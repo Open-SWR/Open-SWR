@@ -33,11 +33,11 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// The troop need of one decision: the total, the defended systems' target garrisons (those the troops cover), the attack troops
-    /// per target, and the attack troops of the targets with known enemy troops (only there do landing troops duel).
+    /// per target.
     /// </summary>
-    internal sealed record TroopNeeds(int Total, Dictionary<StarSystem, int> Defend, Dictionary<StarSystem, int> Attack, int Contested)
+    internal sealed record TroopNeeds(int Total, Dictionary<StarSystem, int> Defend, Dictionary<StarSystem, int> Attack)
     {
-        public static readonly TroopNeeds None = new(0, [], [], 0);
+        public static readonly TroopNeeds None = new(0, [], []);
     }
 
     /// <summary>Known enemy troops at a system: the enemy's troops the side's view shows there.</summary>
@@ -57,8 +57,7 @@ public sealed partial class OpenSWRController
         var own = Own(game).Where(s => s.Populated).ToList();
         var (targets, covered) = Defence(game, k);
         var attack = Targets().ToDictionary(t => t, t => AttackTroopsFor(k, t));
-        return new(own.Sum(Garrison) + targets.Sum(e => Math.Max(0, e.Value - Garrison(e.Key))) + attack.Values.Sum(), covered, attack,
-            attack.Where(e => EnemyTroops(k, e.Key) > 0).Sum(e => e.Value));
+        return new(own.Sum(Garrison) + targets.Sum(e => Math.Max(0, e.Value - Garrison(e.Key))) + attack.Values.Sum(), covered, attack);
     }
 
     /// <summary>Own troops: Existing, anywhere (in systems, aboard ships, under construction).</summary>

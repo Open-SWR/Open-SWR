@@ -143,15 +143,14 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the attack troops
-    /// of every current target (with Contested only of the targets with known enemy troops: the duels need attack strength, an
-    /// undefended landing does not); 0 while a garrison at risk is short.
+    /// of every current target; 0 while a garrison at risk is short.
     /// </summary>
     int AssaultShortfall(GameState game, int deficit)
     {
         if (deficit > 0) return 0;
         var roles = BuildableRoles(game);
         int assaultTroops = game.Created.Count(o => OwnTroop(o, Side) && (roles.TryGetValue(o.Type, out var r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
-        return Math.Max(0, (On(V7.Contested) ? Need.Contested : Need.Attack.Values.Sum()) - assaultTroops);
+        return Math.Max(0, Need.Attack.Values.Sum() - assaultTroops);
     }
 
     /// <summary>
