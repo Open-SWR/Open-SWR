@@ -102,9 +102,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     /// safe share in any sector) first, then neutral systems in the
     /// power base outside it, then the frontier. The views make sector P a power-base sector (two systems seen as own) with one
     /// neutral system, and show one neutral system in a frontier sector F; the home sector's targets are left as they are.
+    /// WideDiplomacy off: nothing beyond the frontier; on: the other known neutral systems after the frontier.
     /// </summary>
-    [GameFact]
-    public void DiplomacyHomeThenPowerBaseThenFrontier()
+    [GameTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DiplomacyHomeThenPowerBaseThenFrontier(bool wide)
     {
         var game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
@@ -122,15 +125,26 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var f = map.Frontier.OrderBy(x => x.Ref).First(x => game.Systems.Any(s => s.Sector == x && Unseen(s)));
         var inF = game.Systems.First(s => s.Sector == f && Unseen(s));
         View(game, inF, Owner.Empire, Owner.Neutral, 40);
-        // the day's budget (10) reaches past the home sector: its neutral systems but one are seen at share 100 (no diplomacy there)
-        foreach (var s in game.Systems.Where(s => s.Sector == home && Unseen(s) && Knowledge.See(game, s, Owner.Empire).Owner == Owner.Neutral).OrderBy(s => s.Key).Skip(1))
+        // the day's budget (10) reaches past the home sector: its neutral systems but one are seen at share 100 (no diplomacy there);
+        // WideDiplomacy: all of them, so a free character is left for the system beyond the frontier
+        foreach (var s in game.Systems.Where(s => s.Sector == home && Unseen(s) && Knowledge.See(game, s, Owner.Empire).Owner == Owner.Neutral).OrderBy(s => s.Key).Skip(wide ? 0 : 1))
             View(game, s, Owner.Empire, Owner.Neutral, 100);
         map = ai.Sectors(game);
         Assert.Contains(f, map.Frontier);
+        // one known neutral system beyond the frontier (neither home, power base nor frontier)
+        var far = game.Systems.First(s => s.Sector != home && !map.PowerBase.Contains(s.Sector) && !map.Frontier.Contains(s.Sector) && Unseen(s) && s.Populated);
+        View(game, far, Owner.Empire, Owner.Neutral, 40);
+        map = ai.Sectors(game);
+        Assert.DoesNotContain(far.Sector, map.Frontier);
+        if (wide) // the other power-base and frontier neutrals at share 100 too, so the last free character is left for it
+            foreach (var s in game.Systems.Where(s => s != inP[2] && s != inF && s.Sector != home && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector))
+                         && Knowledge.See(game, s, Owner.Empire).Owner == Owner.Neutral))
+                View(game, s, Owner.Empire, Owner.Neutral, 100);
         // only diplomacy: no scouting (every system counts as seen today), plenty of budget
         foreach (var s in game.Systems) ai.MarkSeen(s, game.Day);
         foreach (var s in game.Systems) ai.MarkWatched(s, game.Day); // version 7: no watch either
         ai.Features = ai.Features.Remove(OpenSWRController.V7.Recruit); // version 9: recruitment would take the characters first
+        ai.Features = wide ? ai.Features.Add(OpenSWRController.V7.WideDiplomacy) : ai.Features.Remove(OpenSWRController.V7.WideDiplomacy);
         ai.DayDue();
         int from = ai.IssueTrace!.Count;
         ai.Assign(game, new OpenSWRController.Known(game, Owner.Empire), map, []);
@@ -141,7 +155,8 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         Assert.Contains(targets, s => Rank(s) == 1);
         Assert.Contains(targets, s => Rank(s) == 2); // the frontier (inF or another neutral frontier system with more support)
         Assert.All(targets.Zip(targets.Skip(1)), q => Assert.True(Rank(q.First) <= Rank(q.Second)));
-        Assert.DoesNotContain(targets, s => Rank(s) == 3);
+        if (wide) Assert.Contains(targets, s => Rank(s) == 3); // the free characters left go beyond the frontier
+        else Assert.DoesNotContain(targets, s => Rank(s) == 3);
     }
 
     /// <summary>Covert worth on hand-made cases.</summary>

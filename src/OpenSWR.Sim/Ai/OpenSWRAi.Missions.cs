@@ -515,13 +515,14 @@ public sealed partial class OpenSWRController
         }
 
         // 4. expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support for the side
-        // (rim-first: also the safe rim systems anywhere, and those first)
+        // (rim-first: also the safe rim systems anywhere, and those first; WideDiplomacy: then every other known neutral, so free
+        // characters do not sit idle while neutrals beyond the frontier are left to the enemy)
         var rimPlaces = RimFirsting ? EnemyPlaces(game, k) : null;
         bool RimSafeAt(StarSystem s) => rimPlaces is not null && RimSafe(game, s, rimPlaces);
         var expand = game.Systems.Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed
-                         && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) || RimSafeAt(s)));
+                         && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) || RimSafeAt(s) || On(V7.WideDiplomacy)));
         foreach (var s in expand.OrderBy(s => RimSafeAt(s) ? 0 : 1)
-                     .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : 1).ThenBy(s => map.RingOf(s)).ThenByDescending(Share).ThenBy(s => s.Key))
+                     .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2).ThenBy(s => map.RingOf(s)).ThenByDescending(Share).ThenBy(s => s.Key))
         {
             if (free.Count == 0) break; // the later steps need free characters, or (Teams / Intel) special forces
             Send(s, MissionKind.Diplomacy);

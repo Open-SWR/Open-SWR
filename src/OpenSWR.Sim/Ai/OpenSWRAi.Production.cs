@@ -40,6 +40,10 @@ public sealed partial class OpenSWRController
             hangarOrdered[carrier] = hangarOrdered.GetValueOrDefault(carrier) + n;
             return n;
         }
+        // EnergyClaims: facilities ordered into each system this decision; several yards would otherwise take the same last energy
+        // slot and the later orders are refused at execution (category 144, code 1)
+        var energyOrdered = new Dictionary<StarSystem, int>();
+        int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (On(V7.EnergyClaims) ? energyOrdered.GetValueOrDefault(x) : 0);
         var wingYards = On(V7.Wings) ? WingYards(game, k, used, fighterYards) : null; // Wings
         int newYards = 0; // construction yards ordered this decision
         var enemies = game.Systems.Where(x => Knowledge.See(game, x, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
@@ -79,7 +83,7 @@ public sealed partial class OpenSWRController
                     {
                         // a training facility goes to the own system nearest the home sector with room; one at a time
                         facility = t;
-                        site = own.Where(x => x.Energy > x.UsedEnergy).OrderBy(map.RingOf).ThenBy(x => homeOrigin is null ? 0 : Orders.Distance(homeOrigin, x)).ThenBy(x => x.Key).FirstOrDefault();
+                        site = own.Where(x => EnergyLeft(x) > 0).OrderBy(map.RingOf).ThenBy(x => homeOrigin is null ? 0 : Orders.Distance(homeOrigin, x)).ThenBy(x => x.Key).FirstOrDefault();
                         trainingWanted = false;
                     }
                     else if (defenceSites.FirstOrDefault() is var (at, product) && at is not null && game.MaintenanceCost(product!.Common.Ref) <= free)
@@ -95,7 +99,7 @@ public sealed partial class OpenSWRController
                     else if (4 * free >= capacity && ProductionFacility(game, free) is { } p)
                     {
                         facility = p; // production facilities first
-                        site = own.Where(x => x.Energy > x.UsedEnergy && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
+                        site = own.Where(x => EnergyLeft(x) > 0 && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
                     }
                     if (IdleReasons is not null && facility is null && !EconomyOnly && !On(V7.EconomyFirst) && 4 * free >= capacity)
                         Why(m, ProductionFacility(game, int.MaxValue) is null ? "gated: production facility busy-manager + mine 25 %" : "gated: production facility maintenance + mine 25 %");
@@ -106,9 +110,9 @@ public sealed partial class OpenSWRController
                         if (facility is null) Why(m, "none buildable");
                         // the own system with the most free room for it (a Mine needs a raw-material and an energy slot, a
                         // Refinery an energy slot); the yard's current site first when it has room (no retarget), then nearest the yard
-                        int RoomFor(StarSystem x) => family == Families.Mine ? Math.Min(x.RawMaterials - x.UsedRaw, x.Energy - x.UsedEnergy) : x.Energy - x.UsedEnergy;
+                        int RoomFor(StarSystem x) => family == Families.Mine ? Math.Min(x.RawMaterials - x.UsedRaw, EnergyLeft(x)) : EnergyLeft(x);
                         site = !On(V7.LateEconomy)
-                            ? own.Where(x => x.Energy > x.UsedEnergy && (family != Families.Mine || x.RawMaterials > x.UsedRaw)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault()
+                            ? own.Where(x => EnergyLeft(x) > 0 && (family != Families.Mine || x.RawMaterials > x.UsedRaw)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault()
                             : own.Where(x => RoomFor(x) > 0).OrderBy(x => x == m.TargetKey ? 0 : 1).ThenByDescending(RoomFor)
                                 .ThenBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault();
                     }
@@ -116,10 +120,19 @@ public sealed partial class OpenSWRController
                     if (facility is null || site is null) break;
                     if (m.TargetKey != site)
                     {
-                        Why(m, Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = site }, used) ? "retarget" : Room ? "refused" : "budget");
+                        bool moved = Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = site }, used);
+                        if (moved) energyOrdered[site] = energyOrdered.GetValueOrDefault(site) + 1; // the slot this yard will order next
+                        Why(m, moved ? "retarget" : Room ? "refused" : "budget");
                         break; // the order follows at the next decision, once the TargetKey has moved (validation places at the current one)
                     }
-                    Why(m, Build(game, CommandType.ProduceFacility, m, facility, 1, ref free, used) > 0 ? "ordered" : _buildFail);
+                    if (On(V7.EnergyClaims) && EnergyLeft(site) <= 0)
+                    {
+                        Why(m, "no energy left");
+                        break;
+                    }
+                    int ordered = Build(game, CommandType.ProduceFacility, m, facility, 1, ref free, used);
+                    energyOrdered[site] = energyOrdered.GetValueOrDefault(site) + ordered;
+                    Why(m, ordered > 0 ? "ordered" : _buildFail);
                     break;
                 }
                 case ManufacturingKind.Training:
