@@ -8,7 +8,7 @@ namespace OpenSWR.AiMatch;
 
 /// <summary>One character capture or death (measurement): when, where, what the character was doing, why.</summary>
 public sealed record CharacterLoss(int Day, Owner Side, uint Character, bool Death, uint? System, Owner SystemOwner, uint? MissionKind,
-    string Activity, string Cause, OpenSWRController.MissionEstimate? Estimate);
+    string Activity, string Cause, OpenSWRController.MissionEstimate? Estimate, bool VictoryCharacter = false);
 
 /// <summary>One mission of either side: kind, created day, outcome, and the openswr estimate it was ordered with.</summary>
 public sealed class MissionRecord(Mission m, int day)
@@ -139,7 +139,8 @@ public sealed class CharacterRecorder
                     else cause = "other";
                     var rec = p.Mission is { } mm && _missions.TryGetValue(mm, out var mr) ? mr : null;
                     if (rec is not null) rec.Lost = true;
-                    Losses.Add(new(game.Day, p.Owner, c.Ref, death, at?.Ref, at?.Owner ?? Owner.Neutral, (uint?)p.Mission?.Kind, activity, cause, rec?.Estimate));
+                    bool victory = c.Type is Refs.Vader or Refs.Palpatine or Refs.Luke or Refs.Mothma; // in the enemy's standard victory
+                    Losses.Add(new(game.Day, p.Owner, c.Ref, death, at?.Ref, at?.Owner ?? Owner.Neutral, (uint?)p.Mission?.Kind, activity, cause, rec?.Estimate, victory));
                 }
             }
             if (c.Existing) _inPlay.Add(c);
@@ -172,6 +173,15 @@ public sealed class CharacterRecorder
             text.AppendLine("    by mission type (on a mission):");
             foreach (var g in l.Where(x => x.MissionKind is not null).GroupBy(x => x.MissionKind!.Value).OrderByDescending(g => g.Count()))
                 text.AppendLine($"      {Name(g.Key),-34} {g.Count(),6}");
+        }
+        // Measurement: losses of the characters in the enemy's standard victory (Vader, Palpatine, Luke, Mon Mothma)
+        text.AppendLine("victory character captures and deaths (per game): by activity / cause / mission kind");
+        foreach (var who in new[] { "openswr", "original" })
+        {
+            var l = losses.Where(x => x.Who == who && x.l.VictoryCharacter).Select(x => x.l).ToList();
+            text.AppendLine($"  {who}: {l.Count} ({(double)l.Count / games:F2})");
+            foreach (var g in l.GroupBy(x => $"{x.Activity} / {x.Cause} / {(x.MissionKind is { } mk ? Name(mk) : "-")}").OrderByDescending(g => g.Count()))
+                text.AppendLine($"      {g.Key,-70} {g.Count(),5}");
         }
         text.AppendLine("missions per type (created; share succeeded / failed / ended in a capture or death)");
         foreach (var who in new[] { "openswr", "original" })
