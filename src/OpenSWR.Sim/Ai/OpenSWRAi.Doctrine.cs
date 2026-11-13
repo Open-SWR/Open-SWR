@@ -148,9 +148,23 @@ public sealed partial class OpenSWRController
     int AssaultShortfall(GameState game, int deficit)
     {
         if (deficit > 0) return 0;
+        if (On(V7.AssaultPrice) && !AssaultTroopGarrisons(game)) return 0;
         var roles = BuildableRoles(game);
         int assaultTroops = game.Created.Count(o => OwnTroop(o, Side) && (roles.TryGetValue(o.Type, out var r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, Need.Attack.Values.Sum() - assaultTroops);
+    }
+
+    /// <summary>
+    /// AssaultPrice: the best assault troop also garrisons well, its defence per maintenance at least half the best garrison
+    /// troop's; else training it trades good defenders for attack strength the side rarely uses, and rule 1 of AssaultTroops stays
+    /// off. From the unit stats of the side's buildable troops.
+    /// </summary>
+    internal bool AssaultTroopGarrisons(GameState game)
+    {
+        double DefencePerMaintenance(SdRecord? r) => r is null ? 0 : (double)r.GetOrZero(SdField.TroopDefenseStrength) / Math.Max(1, game.MaintenanceCost(r.Common.Ref));
+        double assault = DefencePerMaintenance(BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue));
+        double garrison = DefencePerMaintenance(BestFor(game, UnitKind.Troop, UnitRole.Garrison, int.MaxValue));
+        return assault > 0 && 2 * assault >= garrison;
     }
 
     /// <summary>

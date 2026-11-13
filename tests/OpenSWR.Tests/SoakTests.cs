@@ -50,10 +50,10 @@ public class SoakTests(ITestOutputHelper output)
         Refusal.AllSuspended, Refusal.ObjectiveOwnerRefused, Refusal.NoBlockade, Refusal.Blockaded];
 
     /// <summary>
-    /// The OpenSWR AI's covert mission command at execution, keyed "exec openswr 240 &lt;kind&gt;": (64, 32) = the target character or unit
+    /// The OpenSWR AI's covert or diplomacy mission command at execution, keyed "exec openswr 240 &lt;kind&gt;": (64, 32) = the target character or unit
     /// moved between the decision and the execution tick, (64, 33) = it was destroyed in between.
     /// </summary>
-    static readonly HashSet<string> OpenSWRCovertMoved = [.. new[] { 86, 88, 97, 98, 99, 105 }.Select(k => $"exec openswr 240 {k}")];
+    static readonly HashSet<string> OpenSWRCovertMoved = [.. new[] { 81, 86, 88, 97, 98, 99, 105 }.Select(k => $"exec openswr 240 {k}")];
 
     [GameTheory(Soak)]
     [InlineData(874334749, 1, 0)]

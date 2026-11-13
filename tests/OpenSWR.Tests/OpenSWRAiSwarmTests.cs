@@ -143,6 +143,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         for (int i = 0; i < 2; i++) Objects.Create(game, types[^1].Common.Ref, Owner.Empire, s, completed: true);
         game.Clock.Flush(game);
         uint Attack(GameObject t) => Definitions.Troops.First(r => r.Common.Ref == t.Type).AttackStrength;
+        ai.Features = Swarm.Remove(OpenSWRController.V7.AssaultTroops); // on in the default since AssaultPrice
         var off = ai.SwarmSpareForTest(game, s);
         Assert.NotEmpty(off);
         Assert.Equal(types[0].AttackStrength, Attack(off[0]));
@@ -157,6 +158,21 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Assert.NotNull(pick);
         output.WriteLine($"assault pick {pick!.Common.Ref}, cheapest {cheapest}");
         Assert.True(pick.GetOrZero(SdField.TroopAttackStrength) >= Definitions.Troops.First(r => r.Common.Ref == cheapest).AttackStrength);
+    }
+
+    /// <summary>
+    /// AssaultPrice, from the base install's troop stats: the Empire's best assault troop defends at least half as well per
+    /// maintenance as its best garrison troop (rule 1 of AssaultTroops stays on), the Alliance's does not (rule 1 off).
+    /// </summary>
+    [GameFact]
+    public void AssaultTroopGarrisonsFromStats()
+    {
+        var game = OpenSWRAiTests.NewGame(874334749, Owner.Empire);
+        game.Clock.Step(game);
+        var empire = new OpenSWRController(Owner.Empire);
+        var alliance = new OpenSWRController(Owner.Alliance);
+        Assert.True(empire.AssaultTroopGarrisons(game));
+        Assert.False(alliance.AssaultTroopGarrisons(game));
     }
 
     /// <summary>
