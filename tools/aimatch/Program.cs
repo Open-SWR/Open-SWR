@@ -5,7 +5,7 @@ using OpenSWR.Sim;
 
 const string Usage = """
     usage:
-      aimatch [--games N] [--days D] [--galaxy 1|2|3] [--difficulty 0|1|2] [--seed S] [--csv out.csv] [--features all|none|list] [--slices F] [--parallel P]
+      aimatch [--games N] [--days D] [--galaxy 1|2|3] [--difficulty 0|1|2] [--seed S] [--csv out.csv] [--features all|none|list] [--slices F] [--parallel P] [--salt N] [--side alliance|empire]
     The original game's folder comes from env OPENSWR_GAME_DIR. Each seed is played twice: the OpenSWR AI as Alliance, then as
     Empire, against the original AI. Seeds: S, S+1, … with --seed, else a fixed default list (reproducible runs).
     --hunt-gate G: Hunt's objective-abduction gate (step 22; default OpenSWRController.MinHuntSuccess, 0.25).
@@ -18,6 +18,7 @@ const string Usage = """
     """;
 
 int games = 3, days = 400, galaxy = 1, difficulty = 1, parallel = 1, salt = 0;
+Owner? onlySide = null; // --side: play only the games with the OpenSWR AI as that side
 int? seed = null;
 string? csv = null, slicesCsv = null;
 var features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
@@ -39,6 +40,7 @@ try
             case "--slices": slicesCsv = args[++i]; break;
             case "--parallel": parallel = Next(); break;
             case "--salt": salt = Next(); break;
+            case "--side": onlySide = Enum.Parse<Owner>(args[++i], ignoreCase: true); break;
             case "--hunt-gate": huntGate = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
             case "--yard-ratio": yardRatio = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
             case "--features":
@@ -81,7 +83,8 @@ var jobs = new List<(int Game, int Seed, Owner Side)>();
 for (int g = 0; g < games; g++)
 {
     int s = seed is { } first ? first + g : Match.DefaultSeeds[g % Match.DefaultSeeds.Length];
-    foreach (var side in new[] { Owner.Alliance, Owner.Empire }) jobs.Add((jobs.Count + 1, s, side));
+    foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        if (onlySide is null || side == onlySide) jobs.Add((jobs.Count + 1, s, side));
 }
 // one game: its text and CSV lines are buffered, then written in game order
 (GameResult Result, SliceRecorder? Recorder, string Text, List<string> Csv) Run((int Game, int Seed, Owner Side) job)
