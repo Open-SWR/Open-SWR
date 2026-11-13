@@ -126,7 +126,10 @@ public sealed partial class OpenSWRController
             _groups.Add(new(target) { Staging = (StarSystem)f.Container!, Fleet = f.Ref });
         }
         HoldUprisings(game, fleets, used); // Hold: uprising own systems get the floor from a passing group
-        if (Generals) AssignGenerals(game, used, [.. _groups.Select(g => fleets.First(f => f.Ref == g.Fleet))]); // Generals
+        // Generals (ContestedGenerals: only the groups whose target holds known enemy troops, where landing troops duel and a
+        // general's leadership counts; an undefended landing needs none, and the character stays free for missions)
+        if (Generals) AssignGenerals(game, used, [.. _groups.Where(g => !On(V7.ContestedGenerals) || g.Target is { } t && EnemyTroops(k, t) > 0)
+            .Select(g => fleets.First(f => f.Ref == g.Fleet))]);
         // rule 4: a group without troops aboard and none spare at its base returns to the nearest own base
         foreach (var g in _groups)
         {
