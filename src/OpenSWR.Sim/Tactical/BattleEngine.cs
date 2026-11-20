@@ -181,6 +181,7 @@ public static partial class BattleEngine
         {
             var owner = index == 0 ? Owner.Alliance : Owner.Empire;
             double f = game.Controllers.TryGetValue(owner, out var c) ? c.BattleFloat(game, s) : 0;
+            game.DebugLog?.Float(owner, f);
             return new Side(index, f, RetreatAllowedOverride?.Invoke(s, owner) ?? RetreatDestination(game, s, owner)) { Pending = pending, Battle = battle, Undocked = b64 };
         }
         var sides = new[] { MakeSide(0), MakeSide(1) };

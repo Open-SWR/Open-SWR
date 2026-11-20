@@ -84,6 +84,9 @@ public sealed partial class OpenSWRController
             // the power base is preferred only among the systems within reach of the target
             bases.OrderBy(s => Orders.TravelDays(game, s, target, 100) <= ReachDays ? 0 : 1).ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : 1)
                 .ThenBy(s => Orders.Distance(s, target)).ThenBy(s => s.Key).FirstOrDefault();
+        HuntFleets(game, k, used, bases); // FleetHunt: strikes against enemy fleets seen near a base
+        BlockadeFleets(game, k, used, bases); // Blockades: fleets in orbit of the enemy's mining systems suspend their facilities
+        StationBombard(game, k); // StationBombard: blockade and hunter fleets in the HQ system's orbit bombard it
         // Swarm: one group per idle fleet in place of the normal groups
         if (Swarming)
         {
@@ -153,17 +156,34 @@ public sealed partial class OpenSWRController
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && Carrying(f)).OrderBy(f => f.Key).ToList();
         int landing = TroopRoomLog is null ? 0 : TroopsAboard(there); // measurement only
         // LandGate rule 3: no landing below the target's attack troops; the fleets wait in orbit, then return
-        bool clear = there.Count > 0 && k.Fleets(target, Enemy).Count == 0;
+        bool clear = there.Count > 0 && !EnemyFleetBars(k, target);
         if (there.Count == 0) _orbitWait.Remove(target.Ref); // the waiting fleets left or died: a later arrival waits afresh
         bool siege = g.Fleet is not null && _siege == target; // Siege: bombard until the defence and troops are gone, then land
+        if (siege && SiegeAtTarget is not null && committed) // measurement only: why a siege decision at the target lands or not
+        {
+            var probe = new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target };
+            int enemyShips = k.Fleets(target, Enemy).Sum(f => k.Contents(f).Count(v => Family.IsCapitalShip(v.Object.Type)));
+            string why = there.Count == 0 ? (Fleets(game).Any(f => f.Container == target && Carrying(f)) ? "fleet with troops at or bound for the target, not usable or already ordered" : "own fleets at or bound for the target carry no troops")
+                : !clear ? $"enemy fleet seen ({(enemyShips == 0 ? "no known ships" : "with ships")}), assault {(Orders.Validate(game, probe) is { Success: false } r ? $"refused ({r.Category}, {r.Code})" : "valid")}"
+                : EnemyGarrisonSeen(k, target) ? "bombard"
+                : !LandAllowed(k, there, target) ? "landing held" : Orders.Validate(game, probe) is { Success: false } refused ? $"assault refused ({refused.Category}, {refused.Code})" : "assault";
+            SiegeAtTarget[why] = SiegeAtTarget.GetValueOrDefault(why) + 1;
+        }
         if (siege && SiegeBombard(game, k, target, used)) { }
-        else if (clear && !LandAllowed(k, there, target)) HoldLanding(game, target, staging, there, used);
+        else if (clear && !LandAllowed(k, there, target) && !(_lateGate && target == _siege)) HoldLanding(game, target, staging, there, used);
+        else if (clear && LastStandHold(game, target)) foreach (var f in there) used.Add(f); // LastStandHold: the landing waits in orbit for a Vader abduction
+        else if (clear && AwaitVader(game, target)) foreach (var f in there) used.Add(f); // EndgameVader: the fleets wait in orbit for him
         else if (clear && Issue(game, new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used))
         {
             RecordAge(game, "assault", target);
             RecordOwnLanding(game, target, landing, AttackTroopsFor(k, target)); // measurement only
             _orbitWait.Remove(target.Ref);
         }
+
+        // HqPin: siege fleets in the HQ system's orbit stay while no stronger enemy fleet is known there (a blockaded HQ cannot move)
+        if (siege && On(V7.HqPin))
+            foreach (var f in fleets.Where(f => f.Container == target && !there.Contains(f) && Idle(game, f, used) && SpaceStrength(k, target) <= k.Strength(f, Side)).ToList())
+                used.Add(f);
 
         // gather
         foreach (var f in fleets.Where(f => f.Container != staging && !there.Contains(f) && Idle(game, f, used)).OrderBy(f => f.Key).ToList())
@@ -180,6 +200,8 @@ public sealed partial class OpenSWRController
         int wanted = room.Values.Sum() - staging.Contents.Count(x => OwnTroop(x, Side) && x.Enroute);
         var sources = Own(game).Where(x => x != staging && !AtRisk(x)).OrderBy(x => Orders.Distance(x, staging)).ThenBy(x => x.Key)
             .SelectMany(x => Spare(x, used, game)).ToList();
+        // NearTroops: late in the game only the nearest 2 x wanted spare troops are candidates, so a reload does not wait for troops from far away
+        if (On(V7.NearTroops) && LateGame(game)) sources = [.. sources.Take(2 * Math.Max(wanted, 1))];
         // AssaultTroops rule 2: the strongest spare troops of all own systems first, the nearest among equals
         foreach (var troop in AssaultTroops ? [.. sources.OrderByDescending(x => TroopAttack(game, x))] : sources)
             if (wanted > 0 && Issue(game, Move(Side, troop, staging), used)) wanted--;
@@ -187,12 +209,14 @@ public sealed partial class OpenSWRController
         // launch; a target the gathered fleets stay too weak for during TargetPatienceDays is passed over for PassDays
         // Intel: no launch against a system without a fresh view (its espionage goes first; the patience clock runs on)
         // Swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet
-        int troops = g.Fleet is not null && fleets.Count > 0 ? SwarmTroopsFor(game, k, fleets[0], target) : AttackTroopsFor(k, target);
+        int troops = g.Fleet is not null && fleets.Count > 0 && !_joint.Contains(target) ? SwarmTroopsFor(game, k, fleets[0], target) : AttackTroopsFor(k, target); // JointLanding: the attack troops together
         // an unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1)
         Func<List<Fleet>, bool>? accept = g.Fleet is not null && !Fresh(game, target)
             ? group => SwarmStaleAccept(group.Sum(f => k.Strength(f, Side))) && (MedianEnemyFleet > 0 || !Unscouted(game, target)) : null;
         if (siege) accept = group => group.Sum(f => k.Strength(f, Side)) >= 1.5 * k.Strength(target, Enemy); // Siege: the groups together
-        if (siege && Side == Owner.Empire) troops = Math.Max(troops, SiegeTroopsFor(game, k, target)); // rule 1: attack troops + requirement
+        // rule 1: attack troops + requirement; SiegeLean (LateSiegeLean: in the late game): only the attack troops (taking the HQ system
+        // destroys the HQ, holding it after matters less)
+        if (siege && Side == Owner.Empire && !On(V7.SiegeLean) && !(On(V7.LateSiegeLean) && LateGame(game))) troops = Math.Max(troops, SiegeTroopsFor(game, k, target));
         if ((!On(V7.Intel) || Fresh(game, target))
             && Launch(game, gathered, target, k.Strength(target, Enemy), f => k.Strength(f, Side), used, troops, k, accept))
         {
@@ -208,7 +232,7 @@ public sealed partial class OpenSWRController
         if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, reason == "not enough troops loaded", used); // measurement
         if (gathered.Count == 0) return; // nothing gathered: no patience clock
         g.HeldSince ??= game.Day;
-        if (game.Day - g.HeldSince >= TargetPatienceDays && !committed)
+        if (game.Day - g.HeldSince >= TargetPatienceDays && !committed && !_sweepTargets.Contains(target))
         {
             _passed[target.Ref] = game.Day + PassDays;
             _groups.Remove(g);

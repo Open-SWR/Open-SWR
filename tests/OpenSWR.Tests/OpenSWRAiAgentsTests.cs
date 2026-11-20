@@ -48,7 +48,9 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     public void ShortPoolTrainsEveryTypeEspionageFirst()
     {
         var (game, ai) = Game(Owner.Empire);
-        ai.Features = ai.Features.Remove(OpenSWRController.V7.AssaultTroops); // the training slots this game was written for
+        // the training slots this game was written for: no assault troops, and no hunt scouts (they keep the probe droids busy, so
+        // the pool stays short of them and the later types wait)
+        ai.Features = ai.Features.Remove(OpenSWRController.V7.AssaultTroops).Remove(OpenSWRController.V7.FleetHunt);
         game.Clock.Step(game);
         var types = ai.AgentTypes(game);
         var shortfall = ai.PoolShortfall(game);

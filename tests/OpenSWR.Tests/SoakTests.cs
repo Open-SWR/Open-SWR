@@ -23,7 +23,8 @@ public class SoakTests(ITestOutputHelper output)
     // A target or the destination went Enroute, a target was Destroyed (for example by the stage-13 battle), the destination
     // changed owner, a recruitment validated in the same think as another that took the last candidate, or a destination ship
     // was destroyed. Validation-phase retries of the build command (160, 3) and research (64, 44) are expected too: logged only.
-    // At execution: (160, 3) = the manager's members became Suspended after the decision. (64, 35) = the mission
+    // At execution: (64, 44) = a research mission whose facilities became Suspended after the decision (an enemy fleet arrived and
+    // blockaded the system). (160, 3) = the manager's members became Suspended after the decision. (64, 35) = the mission
     // objective's owner changed after the decision (for example a recon target turned own; recon searches without a team).
     // (Missing) also covers a move sub-command whose target system was destroyed after the issue tick. Validation (144, 1) on a
     // target command [construction manager] that drags another planner's queued units to a full site is expected too: logged only.
@@ -47,7 +48,7 @@ public class SoakTests(ITestOutputHelper output)
     // (243, 1) on a computer build command, at validation and at execution: no re-check after the product pick and no
     // reservation between planners, so another order or a capacity loss can use up the free maintenance first.
     static readonly HashSet<OrderResult> Expected = [Refusal.Enroute, Refusal.Missing, Refusal.DestinationEnroute, Refusal.NoDestination, Refusal.DestinationRefused, Refusal.RecruitmentDone,
-        Refusal.AllSuspended, Refusal.ObjectiveOwnerRefused, Refusal.NoBlockade, Refusal.Blockaded];
+        Refusal.AllSuspended, Refusal.ObjectiveOwnerRefused, Refusal.NoBlockade, Refusal.Blockaded, Refusal.NoResearchFacility];
 
     /// <summary>
     /// The OpenSWR AI's covert or diplomacy mission command at execution, keyed "exec openswr 240 &lt;kind&gt;": (64, 32) = the target character or unit

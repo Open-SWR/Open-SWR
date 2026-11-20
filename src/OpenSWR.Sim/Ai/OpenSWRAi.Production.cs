@@ -43,9 +43,10 @@ public sealed partial class OpenSWRController
         // EnergyClaims: facilities ordered into each system this decision; several yards would otherwise take the same last energy
         // slot and the later orders are refused at execution (category 144, code 1)
         var energyOrdered = new Dictionary<StarSystem, int>();
-        int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (On(V7.EnergyClaims) ? energyOrdered.GetValueOrDefault(x) : 0);
+        int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (On(V7.EnergyClaims) ? energyOrdered.GetValueOrDefault(x) : 0) - CapitalShieldSlots(game, x);
         var wingYards = On(V7.Wings) ? WingYards(game, k, used, fighterYards) : null; // Wings
         int newYards = 0; // construction yards ordered this decision
+        int yards = On(V7.StockYards) ? own.Sum(x => x.Contents.Count(f => Family.Of(f.Type) == Families.ConstructionYard && f.Owner == Side && f.Existing)) : 0; // StockYards
         var enemies = game.Systems.Where(x => Knowledge.See(game, x, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         bool Border(StarSystem x) => enemies.Any(e => Orders.TravelDays(game, x, e, 100) <= ReachDays);
         var home2 = map.Home;
@@ -96,6 +97,15 @@ public sealed partial class OpenSWRController
                         (facility, site) = EconomyFirstPick(game, m, s, free, newYards, Border, home2);
                         if (facility is not null && Family.Of(facility.Common.Ref) == Families.ConstructionYard) newYards++;
                     }
+                    else if (On(V7.StockYards) && game.Sides[Side].RefinedStock >= StockYardsRefined && 4 * free >= capacity && yards + newYards < YardTarget(own.Count)
+                        && Pick(game, Families.ConstructionYard, Families.ConstructionYard) is { } yard && game.MaintenanceCost(yard.Common.Ref) <= free)
+                    {
+                        // StockYards: refined stock piles up unspent, so one more construction yard (the production-facility rule never
+                        // picks one: the asking yard is itself the idle construction manager it skips for)
+                        facility = yard;
+                        site = own.Where(x => EnergyLeft(x) > 0 && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
+                        newYards++;
+                    }
                     else if (4 * free >= capacity && ProductionFacility(game, free) is { } p)
                     {
                         facility = p; // production facilities first
@@ -125,7 +135,9 @@ public sealed partial class OpenSWRController
                         Why(m, moved ? "retarget" : Room ? "refused" : "budget");
                         break; // the order follows at the next decision, once the TargetKey has moved (validation places at the current one)
                     }
-                    if (On(V7.EnergyClaims) && EnergyLeft(site) <= 0)
+                    // a planetary shield may take the slots kept for it
+                    int kept = Family.Of(facility.Common.Ref) == Families.PlanetaryShield ? CapitalShieldSlots(game, site) : 0;
+                    if (On(V7.EnergyClaims) && EnergyLeft(site) + kept <= 0)
                     {
                         Why(m, "no energy left");
                         break;
@@ -297,6 +309,9 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>The construction-yard target of EconomyFirst for a number of owned systems.</summary>
+    /// <summary>StockYards: the refined stock from which an idle construction yard orders another yard.</summary>
+    public const int StockYardsRefined = 800;
+
     internal int YardTarget(int owned) => Math.Max(MinConstructionYards, (int)Math.Ceiling(YardRatio * owned));
 
     /// <summary>

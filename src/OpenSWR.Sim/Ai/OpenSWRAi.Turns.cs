@@ -41,8 +41,15 @@ public sealed partial class OpenSWRController
         Production(game, k, used, deficit, map);
         Part("attack");
         if (On(V7.Bombard)) Bombard(game, k, used); // Bombard: before the landings
+        if (On(V7.Transfer)) Transfer(game, k, used); // Transfer: objective prisoners go to Coruscant, before every other order
+        if (On(V7.Warden)) Warden(game, used); // Warden: guards stay with the objective prisoners, before every other order
+        if (On(V7.VaderPicket)) VaderPicket(game, used); // VaderPicket: before the drops and the attack, so they leave the picket fleet alone
+        if (On(V7.VaderRide) || On(V7.LukeRide)) VaderRide(game, used, idle: false); // VaderRide: before the drops and the attack, so a boarding fleet waits for Vader
+        if (On(V7.LateEscort) && LateGame(game)) VaderRide(game, used, idle: false); // LateEscort: the same boarding, only in the late game
+        if (On(V7.EndgameVader)) EndgameRide(game, k, used); // EndgameVader: before the drops and the attack, so a boarding fleet waits for Vader
         if (RimFirsting) RimDrops(game, k, used); // RimFirst: before the attack, so Swarm leaves the drop fleet alone
         _step = "attack loading";
+        if (On(V7.OrbitAdmirals)) OrbitAdmirals(game, used);
         Attack(game, k, used, threatened, map);
         _step = "other";
         if (On(V7.Fighters)) Carriers(game, used, threatened);
@@ -53,6 +60,9 @@ public sealed partial class OpenSWRController
         }
         Part("missions");
         Assign(game, k, map, used);
+        if (On(V7.IdleRide)) VaderRide(game, used, idle: true); // IdleRide: after the missions, so Vader rides only when they leave him free
+        if (On(V7.IdleGenerals) || On(V7.JailGenerals)) PostIdleGenerals(game, used);
+        if (On(V7.RodGenerals)) PostRodGenerals(game, used); // RodGenerals: one bait general per sector, after the missions // IdleGenerals: after the missions, so idle characters only
         if (Probe is not null) ClassifyIdle(game, used); // measurement only
         Part("after");
         OwnerChanges(game, k);
@@ -60,6 +70,9 @@ public sealed partial class OpenSWRController
         Deciding(false);
         Part(null);
     }
+
+    /// <summary>FightFighters: the lowest win chance at which a troop-free fleet fights a fighters-only defence.</summary>
+    public const double FighterFightWin = 0.25;
 
     /// <summary>Fight when the predicted win chance is at least 0.5 or the enemy's expected loss is at least 1.5 x the own (0.0 = never withdraw), else withdraw at once.</summary>
     internal override double BattleFloat(GameState game, StarSystem s)
@@ -71,7 +84,10 @@ public sealed partial class OpenSWRController
         // times the own value lost
         if (!On(V7.Predict) && !On(V7.PredictBattle)) return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
         var p = PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
-        return p.Win >= 0.5 || p.EnemyLost >= 1.5 * p.OwnLost ? 0.0 : 10000.0;
+        // FightFighters: a fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25, trading ships for squadrons
+        bool fightFighters = On(V7.FightFighters) && p.Win >= FighterFightWin && TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
+            && !k.Fleets(s, Enemy).Any(f => k.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
+        return p.Win >= 0.5 || p.EnemyLost >= 1.5 * p.OwnLost || fightFighters ? 0.0 : 10000.0;
     }
 
     /// <summary>A battle the side took part in has run: a chat line on a win or a loss.</summary>

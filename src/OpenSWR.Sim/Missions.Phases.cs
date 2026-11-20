@@ -123,7 +123,7 @@ public static partial class Missions
             // the group is a key-ordered set: its members leave in ascending SdRef, Team / Decoy / Captured mixed
             var group = pending.Where(p => p.D == first.D).Select(p => p.Agent).OrderBy(a => a.Ref).ToList();
             bool k = group.Any(a => m.Team.Contains(a) || m.Decoys.Contains(a));
-            var origin = group.All(a => a.System == group[0].System) ? group[0].System : null; // origin only when the group shares one system
+            var origin = Location(group[0]) is { } common && group.All(a => Location(a) == common) ? common : null; // origin only when the group shares one location (a system, or an abode such as Dagobah)
             foreach (var a in group) Leave(game, m, a, moving: k);
             if (!k) { foreach (var a in group) if (a is Character { Captured: true, Destroyed: false } c) Prisoners.Release(game, c); }
             else if (first.D is not { } d) foreach (var a in group) Prisoners.NoDestination(game, a);

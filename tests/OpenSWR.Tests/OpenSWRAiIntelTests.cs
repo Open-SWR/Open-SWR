@@ -12,7 +12,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
     /// <summary>The default without Agents and Decoys: these tests cover the team paths only.</summary>
-    static readonly ImmutableHashSet<OpenSWRController.V7> Base = OpenSWRController.DefaultFeatures.Except([OpenSWRController.V7.Agents, OpenSWRController.V7.Decoys, OpenSWRController.V7.Swarm]);
+    static readonly ImmutableHashSet<OpenSWRController.V7> Base = OpenSWRController.DefaultFeatures.Except([OpenSWRController.V7.Agents, OpenSWRController.V7.Decoys, OpenSWRController.V7.Swarm, OpenSWRController.V7.Blockades]);
 
     static (GameState Game, OpenSWRController Ai) Game(Owner side, ImmutableHashSet<OpenSWRController.V7> features)
     {

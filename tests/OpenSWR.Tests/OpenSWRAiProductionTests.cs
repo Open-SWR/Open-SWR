@@ -200,7 +200,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Assert.Equal(OpenSWRController.LandingsKept, fresh.Landings.Count);
         var (game, ai) = AllianceGame(Owner.Empire);
         ai.Features = ai.Features.Add(OpenSWRController.V7.Experience);
-        ai.Features = ai.Features.Remove(OpenSWRController.V7.Swarm).Remove(OpenSWRController.V7.LeanCost); // the version 5 attack groups and the threat garrisons this game was written for (lost assaults to learn from)
+        ai.Features = ai.Features.Remove(OpenSWRController.V7.Swarm).Remove(OpenSWRController.V7.LeanCost).Remove(OpenSWRController.V7.Blockades); // the version 5 attack groups and the threat garrisons this game was written for (lost assaults to learn from)
         int borderTargets = 0, lost = 0;
         var owned = new HashSet<StarSystem>();
         while (game.Day < 800 && !game.GameOver && (game.Day < 300 || ai.Landings.Count == 0))

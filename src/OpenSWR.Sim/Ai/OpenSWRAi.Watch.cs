@@ -31,6 +31,9 @@ public sealed partial class OpenSWRController
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
 
+    /// <summary>CapitalDefence: Coruscant is always held, never evacuated.</summary>
+    bool CapitalHeld(GameState game, StarSystem s) => CapitalDefending(game) && s == game.Known.Coruscant;
+
     /// <summary>
     /// The incoming forces: every own system whose view shows enemy fleets Enroute there. Force = Known.Strength of those fleets +
     /// their troop capacity (view contents). Days to arrival: the views keep no arrival day, so the travel days (speed 100) from the
@@ -59,14 +62,14 @@ public sealed partial class OpenSWRController
                 && Orders.TravelDays(game, x, s, Orders.Speed(game, f)) < days)).ToList();
             if (!On(V7.Predict))
             {
-                result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force); // the value sums
+                result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force || CapitalHeld(game, s)); // the value sums
                 continue;
             }
             double space = PredictSpace(game, k, s, reinforcements, fleets).Win;
             var defenders = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable).Select(t => t.Type).ToList();
             var facilities = s.Contents.Where(f => f.Owner == Side && f.Usable && Family.Of(f.Type) is >= Families.IonCannon and < Families.Shipyard).Select(f => f.Type).ToList();
             double ground = troops == 0 ? 1 : 1 - PredictGround(game, s, [.. Enumerable.Repeat(EnemyArmy, troops)], defenders, facilities);
-            result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && (space >= 0.6 || ground >= 0.6));
+            result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && (space >= 0.6 || ground >= 0.6) || CapitalHeld(game, s));
         }
         Incomings = result;
     }

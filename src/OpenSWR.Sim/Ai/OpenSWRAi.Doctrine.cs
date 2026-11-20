@@ -65,7 +65,8 @@ public sealed partial class OpenSWRController
         var result = new Dictionary<UnitRole, double>();
         _bombardGap = 0;
         void Max(UnitRole r, double v) => result[r] = Math.Max(result.GetValueOrDefault(r), Math.Clamp(v, 0, 1));
-        bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
+        // LateNoInterdictor: in the late game the groups no longer ask for an interdictor (those built stay)
+        bool interdictorBuildable = !(On(V7.LateNoInterdictor) && LateGame(game)) && BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
         // the screen cap over the whole fleet
         var allShips = Fleets(game).SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
@@ -105,6 +106,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal SdRecord? DoctrineShip(GameState game, Known k, int free)
     {
+        if (LateStuck && BestFor(game, UnitKind.CapitalShip, UnitRole.Transport, free, r => r.Main == UnitRole.Transport) is { } carrier) return carrier;
         // bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most bombardment
         var shortfall = RoleShortfall(game, k).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
@@ -171,7 +173,7 @@ public sealed partial class OpenSWRController
     /// Planetary defence sites (doctrine): every high-value own system that is threatened or on the border, by priority (the yards
     /// and the free maintenance limit how many are built):
     /// the best gun per maintenance where the system has no own gun; else the best shield where it has none and the known enemy
-    /// ships in reach have bombardment.
+    /// ships in reach have bombardment. CapitalDefence puts Coruscant's shields ahead of them.
     /// </summary>
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k)
     {
@@ -180,6 +182,11 @@ public sealed partial class OpenSWRController
         var gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
         var shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
         var result = new List<(StarSystem?, SdRecord?)>();
+        // CapitalDefence: Coruscant first, until it has one planetary shield more than the number that stops a troop landing
+        // (the spare one keeps the landing barred when a shield is lost)
+        if (CapitalShielding(game) && shield is not null && game.Known.Coruscant is { } capital && capital.Owner == Side && capital.Energy > capital.UsedEnergy
+            && capital.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) <= game.Rules.BombardShieldCount)
+            result.Add((capital, shield));
         bool Has(StarSystem s, UnitRole role) => s.Contents.Any(x => x.Owner == Side && x.Existing && Roles.KindOf(x.Type) == UnitKind.Defence
             && Roles.RawScores(game, x.Type)![role] > 0);
         foreach (var (s, threat) in Own(game).Where(s => HighValue(s)).Select(s => (s, threat: Threat(game, k, s, places)))

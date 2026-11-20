@@ -107,6 +107,16 @@ public sealed class Clock
     /// </summary>
     public void Step(GameState game)
     {
+        Stepping = true;
+        try { StepStages(game); }
+        finally { Stepping = false; }
+    }
+
+    /// <summary>True inside <see cref="Step"/>. The strategy screen also dispatches a player's order at once, between two steps.</summary>
+    public bool Stepping { get; private set; }
+
+    void StepStages(GameState game)
+    {
         Ai.Controller.StartGame(game); // game start before the first tick; no-op once started
         if (game.HostedBattle is not null) // host waiting in state 6 for a controller's answer: only stage 13 runs
         {

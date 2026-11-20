@@ -21,14 +21,18 @@ public sealed class UiRandom(Func<int>? seed = null)
     /// <summary>When set, every rand(n) call is appended as (site, n, result), n <= 1 included.</summary>
     public List<(string Site, int N, int Result)>? Trace { get; set; }
 
+    /// <summary>Seeds the generator now if nothing has drawn from it yet (the game log records the state a game starts with).</summary>
+    public void EnsureSeeded()
+    {
+        if (_generator is not null) return;
+        _generator = new GameRandom(1);
+        _generator.Restore(_seed(), 0); // the returned seed is the state (any value the routine yields, 0 included)
+    }
+
     /// <summary>rand(n): n <= 1 gives 0 without stepping (and without seeding); else seeds on first use, then as <see cref="GameRandom.Rand"/>.</summary>
     public int Rand(int n, string site = "")
     {
-        if (n > 1 && _generator is null)
-        {
-            _generator = new GameRandom(1);
-            _generator.Restore(_seed(), 0); // the returned seed is the state (any value the routine yields, 0 included)
-        }
+        if (n > 1) EnsureSeeded();
         int result = n <= 1 ? 0 : _generator!.Rand(n);
         Trace?.Add((site, n, result));
         return result;

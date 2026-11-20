@@ -582,6 +582,8 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     public List<Fact>? FactTrace { get; set; }
     /// <summary>Test hook: a lock decrement that hit the floor at 0 (a lost lock). Not saved.</summary>
     public Action<GameObject>? LockFloor { get; set; }
+    /// <summary>The attached debug log of commands and battles; null = none. Not saved.</summary>
+    public GameLog? DebugLog { get; internal set; }
     /// <summary>When set, every hosted space battle appends its report (<see cref="Messages"/>, battle windows; not saved).</summary>
     public List<BattleReport>? BattleTrace { get; set; }
     /// <summary>When set, every bombardment / assault appends its record (<see cref="Messages"/> type Strike; not saved).</summary>

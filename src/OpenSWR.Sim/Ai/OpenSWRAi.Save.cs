@@ -33,7 +33,12 @@ public sealed partial class OpenSWRController
         SaveObjectives(j);
         SaveTroopFit(j);
         SaveBombard(j);
+        SaveIdleGenerals(j);
+        SaveOrbitAdmirals(j);
+        SaveEndgame(j);
         SaveCascade(j);
+        SaveHunt(j);
+        SaveBlockades(j);
         if (RecruitTotal is { } total) j["recruitTotal"] = total;
         if (Recruited > 0) j["recruited"] = Recruited;
         if (EconomyOnly) j["economyOnly"] = true;
@@ -57,7 +62,12 @@ public sealed partial class OpenSWRController
         LoadObjectives(j);
         LoadTroopFit(j);
         LoadBombard(j);
+        LoadIdleGenerals(j);
+        LoadOrbitAdmirals(j);
+        LoadEndgame(j);
         LoadCascade(j);
+        LoadHunt(game, j);
+        LoadBlockades(game, j);
         RecruitTotal = (int?)j["recruitTotal"];
         Recruited = (int?)j["recruited"] ?? 0;
         EconomyOnly = (bool?)j["economyOnly"] ?? false;

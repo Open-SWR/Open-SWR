@@ -31,7 +31,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>LandGate rule 3: a landing goes only with at least the target's attack troops aboard (the view at the target).</summary>
-    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => !GatingLandings || TroopsAboard(there) >= AttackTroopsFor(k, target);
+    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => !(GatingLandings || _lateGate || _joint.Contains(target)) || TroopsAboard(there) >= AttackTroopsFor(k, target); // JointLanding: always gated
 
     /// <summary>
     /// LandGate rule 3 at a held landing: the first held day is kept; after <see cref="OrbitWaitDays"/> the fleets return to the

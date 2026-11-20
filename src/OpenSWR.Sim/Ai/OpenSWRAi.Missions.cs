@@ -125,10 +125,60 @@ public sealed partial class OpenSWRController
     /// An own character free for a mission: Existing, Completed, not Enroute, not on a mission, not captured or injured, no command
     /// post, at a system, and not aboard a ship or fleet ordered this decision (it would be Enroute at the execution).
     /// </summary>
+    /// <summary>Bolster: the own share below which a safe own system still gets diplomacy from the spare characters.</summary>
+    public const int BolsterShare = 80;
+
+    /// <summary>RaceNeutrals: the days it acts in, and the highest enemy share of a race target.</summary>
+    public const int RaceDays = 400, RaceShare = 55;
+
+    /// <summary>JoinRelease: the own share at which an early diplomacy on an own system is recalled.</summary>
+    public const int ReleaseShare = 70;
+
+    /// <summary>RecruitDiplomatsOut: the diplomacy that makes a character a diplomat, and the leadership that makes another a good recruiter.</summary>
+    public const int DiplomatSkill = 70;
+
+    /// <summary>CommandoSubdue: the most subdue missions on one system in uprising.</summary>
+    public const int SubdueTeams = 2;
+
+    /// <summary>TargetSabotage: the idle commandos kept back for new uprisings, and the most decoys with a sabotage lead.</summary>
+    public const int CommandoReserve = 4, SabotageDecoys = 2;
+
+    /// <summary>NoghriMothma: the late game (day, or own systems), the most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
+    public const int LateDay = 800, LateSystems = 80, MothmaTeams = 2, MothmaDecoys = 3;
+
+    /// <summary>The late game of the objective flags: from LateDay, or once the side owns LateSystems systems.</summary>
+    bool LateGame(GameState game) => game.Day >= LateDay || Own(game).Count >= LateSystems;
+
+    /// <summary>MajorsLast: the chance a minor character needs to take a diplomacy before Vader or Palpatine.</summary>
+    public const int MinorDiplomacyChance = 50;
+
+    /// <summary>RaceNeutrals: the target of the Send call in progress when it is a race target.</summary>
+    StarSystem? _raceTarget;
+
+    /// <summary>ShoreUp: the own share below which a troopless own system gets diplomacy after the races, while more than ShoreReserve characters stay free.</summary>
+    public const int ShoreShare = 80, ShoreReserve = 8;
+
+    StarSystem? _shoreTarget; // ShoreUp: the system Send is serving now (Vader and Palpatine stay out)
+
+    /// <summary>Bolster: free characters kept for the later steps.</summary>
+    public const int BolsterReserve = 4;
+
+    /// <summary>PalpatineCover: the fewest own troops directly in an own target system that cover a mission there.</summary>
+    public const int CoverTroops = 2;
+
+    /// <summary>
+    /// PalpatineCover: a mission target where own units take part in the enemy's encounters against him: an own system with at least
+    /// <see cref="CoverTroops"/> usable own troops (troops foil only in a system of their side), or any system with a usable own fleet
+    /// holding a capital ship.
+    /// </summary>
+    bool Covered(GameObject target) => target is StarSystem s
+        && (s.Owner == Side && s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Side) >= CoverTroops
+            || s.Contents.OfType<Fleet>().Any(f => f.Owner == Side && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable)));
+
     bool Free(Character c, HashSet<GameObject> used)
     {
         if (c.Owner != Side || !c.Existing || !c.Completed || c.Enroute || c.OnMission || c.Captured || c.Injury != 0
-            || c.CommandKind != 0 || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
+            || c.CommandKind != 0 && !IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
         for (var p = c.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
         return true;
     }
@@ -200,13 +250,25 @@ public sealed partial class OpenSWRController
     /// <summary>
     /// Recall (MissionOrder command, the mission's order: CompletionStatus := 2, accepted in phase 8 only) of a running
     /// diplomacy or subdue whose best member's attempt chance has been below <see cref="RecallChance"/> for <see cref="RecallDays"/>.
+    /// JoinRelease: before <see cref="RaceDays"/> also a diplomacy on an own system whose own share has reached <see cref="ReleaseShare"/>
+    /// (a mission there runs on to full support), so the diplomat is free for the contested neutrals. LateRelease: from RaceDays on
+    /// the same at <see cref="ShoreShare"/>, except a team with Palpatine (a mission keeps him from abductions).
     /// </summary>
     void Recall(GameState game, Known k, List<Mission> running, HashSet<GameObject> used)
     {
-        var watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising && m.Objective is StarSystem).ToList();
+        var watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising && m.Objective is StarSystem
+            && !(On(V7.CommandoSubdue) && m.Kind == MissionKind.SubdueUprising && m.Team.All(a => a is not Character))).ToList(); // CommandoSubdue: kept for the incident key
         foreach (var r in _lowSince.Keys.Where(r => watched.All(m => m.Ref != r)).ToList()) _lowSince.Remove(r);
         foreach (var m in watched)
         {
+            if (On(V7.JoinRelease) && game.Day < RaceDays && m.Kind == MissionKind.Diplomacy && m.Objective is StarSystem { } joined
+                && joined.Owner == Side && joined.SupportFor(Side) >= ReleaseShare
+                || On(V7.LateRelease) && game.Day >= RaceDays && m.Kind == MissionKind.Diplomacy && m.Objective is StarSystem { } late
+                && late.Owner == Side && late.SupportFor(Side) >= ShoreShare && !m.Team.Any(a => a.Ref == Refs.Palpatine))
+            {
+                if (m.Phase == 8 && Room) Issue(game, new Command(CommandType.MissionOrder, Side) { Targets = [(m, GroupMode.Object)] }, used);
+                continue;
+            }
             int best = m.Team.Select(a => Chance(game, k, m.Kind, a, (StarSystem)m.Objective!)).DefaultIfEmpty(0).Max();
             if (best >= RecallChance)
             {
@@ -345,10 +407,21 @@ public sealed partial class OpenSWRController
                         Spy("sent");
                         return true;
                     }
-                foreach (var c in free.OrderByDescending(c => Missions.Enhanced(game, c, SkillFor(kind))).ThenBy(c => c.Key))
+                // RaceNeutrals: a race target takes the nearest character whose chance passes (Palpatine stays out), so it arrives first
+                bool race = target == _raceTarget;
+                // MajorsLast: a diplomacy (not a race or ShoreUp target) goes first to a minor character whose chance reaches
+                // MinorDiplomacyChance; Vader and Palpatine take only the targets no minor passes
+                bool majorsLast = On(V7.MajorsLast) && kind == MissionKind.Diplomacy && !race && target != _shoreTarget;
+                static bool Major(Character c) => c.Ref is Refs.Vader or Refs.Palpatine;
+                var order = majorsLast ? free.OrderBy(c => Major(c) ? 1 : 0).ThenByDescending(c => Missions.Enhanced(game, c, SkillFor(kind))).ThenBy(c => c.Key)
+                    : race ? free.Where(c => c.Ref != Refs.Palpatine).OrderBy(c => Orders.TravelDays(game, (StarSystem)Missions.Location(c)!, target, Orders.Speed(game, c))).ThenBy(c => c.Key)
+                    : free.Where(c => target != _shoreTarget || c.Ref != Refs.Palpatine && c.Ref != Refs.Vader).OrderByDescending(c => Missions.Enhanced(game, c, SkillFor(kind))).ThenBy(c => c.Key);
+                foreach (var c in order)
                 {
                     if (!Room) return false;
-                    if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising && Chance(game, k, kind, c, target) < MinChance) break; // the best-suited one too low: skip the target
+                    if (majorsLast && !Major(c) && Chance(game, k, kind, c, target) < MinorDiplomacyChance) continue;
+                    if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising && Chance(game, k, kind, c, target) < MinChance) { if (race) continue; break; } // the best-suited one too low: skip the target
+                    if (On(V7.PalpatineCover) && c.Ref == Refs.Palpatine && !Covered(target)) continue; // PalpatineCover: he goes only where own units can foil an abduction
                     if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, [c], [], target) is not null) continue;
                     // rules 7 and 4: a character spy takes a special-force decoy against a known detector; a retry needs decoys
                     var decoys = kind == MissionKind.Espionage ? SpyDecoys(c, type.Common.Ref, target) : [];
@@ -413,6 +486,9 @@ public sealed partial class OpenSWRController
 
         // Hunt: the enemy objective characters' abductions, the search espionage and the HQ search come before every other mission
         if (Hunting) Hunt(game, k, map, free, scoutUnits, running, targeted, used, SendCovert);
+        else if (On(V7.HuntMothma)) HuntMothma(game, k, free, running, targeted, used, SendCovert);
+        if (On(V7.VaderAbduct)) VaderAbduct(game, k, free, targeted, used, SendCovert);
+        if (On(V7.TrackSpies)) TrackSpies(game, k, scoutUnits, running, targeted, used);
 
         // 1. hold home: subdue every own system with an Uprising, home sector first
         foreach (var s in game.Systems.Where(s => views[s].Owner == Side && views[s].Uprising && !views[s].Destroyed)
@@ -428,7 +504,17 @@ public sealed partial class OpenSWRController
         if (On(V7.Recruit) && TypeOf(game, MissionKind.Recruitment) is { } recruit)
         {
             int waiting = RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
-            foreach (var c in free.OrderByDescending(c => c.Skills[SkillIndex.Leadership]).ThenBy(c => c.Key).ToList())
+            var recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership]).ThenBy(c => c.Key).ToList();
+            // RecruitDiplomatsOut: the diplomats (Vader, Palpatine, diplomacy of DiplomatSkill or more) stay for the diplomacy steps and
+            // the other leaders recruit; only when none of those is a good leader and no recruitment runs does one diplomat recruit
+            if (On(V7.RecruitDiplomatsOut))
+            {
+                bool Diplomat(Character c) => c.Ref is Refs.Vader or Refs.Palpatine || Missions.Enhanced(game, c, SkillIndex.Diplomacy) >= DiplomatSkill;
+                var others = recruiters.Where(c => !Diplomat(c)).ToList();
+                recruiters = others.Any(c => Missions.Enhanced(game, c, SkillIndex.Leadership) >= DiplomatSkill) || running.Any(m => m.Kind == MissionKind.Recruitment)
+                    ? others : [.. recruiters.Take(1)];
+            }
+            foreach (var c in recruiters)
             {
                 if (waiting <= 0 || !Room) break;
                 if (Missions.Location(c) is not StarSystem at || MissionEligibility.Validate(game, CommandType.CreateMission, Side, recruit.Common.Ref, [c], [], at) is not null) continue;
@@ -483,6 +569,21 @@ public sealed partial class OpenSWRController
                 scoutUnits.Remove(unit);
                 targeted.Add(s);
             }
+        // DropScout: idle scouting units look again at the stale enemy-fleet sightings that alone keep drop targets closed
+        if (On(V7.DropScout) && TypeOf(game, MissionKind.Reconnaissance) is { } look)
+        {
+            int sent = 0;
+            foreach (var s in StaleDropBlockers(game, k))
+            {
+                if (sent >= MaxDropScouts || scoutUnits.Count == 0 || !Room) break;
+                if (targeted.Contains(s)) continue;
+                var unit = scoutUnits.FirstOrDefault(a => MissionEligibility.Validate(game, CommandType.CreateMission, Side, look.Common.Ref, [a], [], s) is null);
+                if (unit is null || !Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(unit, GroupMode.Object)], ArgRef = s, Fields = [0, 0, look.Common.Ref] }, used)) continue;
+                scoutUnits.Remove(unit);
+                targeted.Add(s);
+                sent++;
+            }
+        }
         int scouts = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character)) + sentWatches;
         var explored = unscouted.Where(s => views[s].Explored).ToList();
         for (int i = 0; i < explored.Count; i++)
@@ -499,14 +600,20 @@ public sealed partial class OpenSWRController
             if (Send(s, MissionKind.Espionage)) scouts++;
         }
 
+        // GarrisonFirst: before the late game an own system whose troops hold it with one to spare (not in uprising, not of high value)
+        // is left out of the strengthening, so the strong diplomats go to neutral systems first
+        bool Garrisoned(GameState g, StarSystem s) => On(V7.GarrisonFirst) && g.Day < LateDay && s.Owner == Side && !s.Uprising && !HighValue(s) && Systems.Surplus(s) >= 1;
         // 3. strengthen: every own system below the safe share, highest value first, then the home sector's neutral
         // systems, lowest support for the side first
         // Pacify: the own systems lowest share first, not in uprising, at most PacifyMax diplomacy running on own systems
         int pacifying = running.Count(m => m.Kind == MissionKind.Diplomacy && m.Objective is StarSystem { } x && views[x].Owner == Side);
         var own = Pacifying ? PacifyTargets(game)
-            : game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && Share(s) < SafeShare)
+            : game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && Share(s) < SafeShare && !Garrisoned(game, s))
                 .OrderByDescending(s => _values.GetValueOrDefault(s.Ref)).ThenBy(Share).ThenBy(s => s.Key).ToList();
-        foreach (var s in own.Concat(game.Systems.Where(s => Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated).OrderBy(Share).ThenBy(s => s.Key)))
+        // RaceFirst: early on the home sector's neutral systems wait until after the race targets of step 4
+        bool raceFirst = On(V7.RaceFirst) && game.Day < RaceDays;
+        var homeNeutrals = game.Systems.Where(s => Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated).OrderBy(Share).ThenBy(s => s.Key).ToList();
+        foreach (var s in own.Concat(raceFirst ? [] : homeNeutrals))
         {
             if (free.Count == 0) break; // the later steps need free characters, or (Teams / Intel) special forces
             bool mine = views[s].Owner == Side;
@@ -521,12 +628,36 @@ public sealed partial class OpenSWRController
         bool RimSafeAt(StarSystem s) => rimPlaces is not null && RimSafe(game, s, rimPlaces);
         var expand = game.Systems.Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed
                          && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) || RimSafeAt(s) || On(V7.WideDiplomacy)));
-        foreach (var s in expand.OrderBy(s => RimSafeAt(s) ? 0 : 1)
-                     .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2).ThenBy(s => map.RingOf(s)).ThenByDescending(Share).ThenBy(s => s.Key))
+        // RaceNeutrals: early on, a populated neutral near a known enemy system, where the enemy's share is at most RaceShare and an own
+        // free character arrives no later than from the nearest enemy system, comes first (two enemy successes there lock it)
+        var enemySystems = On(V7.RaceNeutrals) && game.Day < RaceDays ? game.Systems.Where(s => views[s].Owner == Enemy && !views[s].Destroyed).ToList() : [];
+        bool Race(StarSystem s)
+        {
+            if (enemySystems.Count == 0 || 100 - Share(s) > RaceShare || free.Count == 0) return false;
+            int enemy = enemySystems.Min(e => Orders.TravelDays(game, e, s, 100));
+            return enemy <= ReachDays && free.Min(c => Orders.TravelDays(game, (StarSystem)Missions.Location(c)!, s, Orders.Speed(game, c))) <= enemy;
+        }
+        var races = expand.Where(Race).ToHashSet();
+        var ordered = expand.OrderBy(s => races.Contains(s) ? 0 : 1).ThenBy(s => RimSafeAt(s) ? 0 : 1)
+            .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2).ThenBy(s => map.RingOf(s)).ThenByDescending(Share).ThenBy(s => s.Key).ToList();
+        foreach (var s in ordered.Where(races.Contains).Concat(raceFirst ? homeNeutrals : []).Concat(ordered.Where(s => !races.Contains(s))))
         {
             if (free.Count == 0) break; // the later steps need free characters, or (Teams / Intel) special forces
+            _raceTarget = races.Contains(s) ? s : null;
             Send(s, MissionKind.Diplomacy);
+            _raceTarget = null;
         }
+        // ShoreUp: after the races, the own systems without own troops (where only support decides the owner) and an own share from
+        // SafeShare up to ShoreShare, lowest share first
+        if (On(V7.ShoreUp) && game.Day >= RaceDays)
+            foreach (var s in game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && !views[s].Destroyed && Share(s) >= SafeShare && Share(s) < ShoreShare
+                         && !s.Contents.Any(x => Family.IsTroop(x.Type) && x.Owner == Side)).OrderBy(Share).ThenBy(s => s.Key))
+            {
+                if (free.Count <= ShoreReserve) break;
+                _shoreTarget = s;
+                Send(s, MissionKind.Diplomacy);
+                _shoreTarget = null;
+            }
 
         // covert missions worth running, highest worth first (Intel: the candidates also when the running count is full, for look before acting)
         if ((free.Count > 0 || TeamsOn) && (covert < MaxCovert || On(V7.Intel)))
@@ -566,6 +697,96 @@ public sealed partial class OpenSWRController
             }
             IntelDemand = left;
         }
+
+        HuntScouts(game, running, targeted, used); // FleetHunt: the enemy systems stay in view
+
+        // CommandoSubdue: the idle Imperial Commandos left now run subdue missions, up to SubdueTeams one-commando missions on each own
+        // system in uprising that still holds own troops, the nearest first. Their attempts rarely succeed, but every subdue mission
+        // waiting at the system lowers the uprising incident roll, so the incidents mostly stop killing the last troops there
+        if (On(V7.CommandoSubdue) && TypeOf(game, MissionKind.SubdueUprising) is { } subdue)
+        {
+            var commandos = FreeSpecialForces(game, used).Where(a => a.Type == Refs.ImperialCommandos && Missions.Location(a) is StarSystem).ToList();
+            foreach (var s in game.Systems.Where(s => s.Owner == Side && s.Uprising && !s.Destroyed && s.Contents.Any(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Side)).OrderBy(s => s.Key))
+            {
+                int teams = running.Count(m => m.Kind == MissionKind.SubdueUprising && m.Objective == s);
+                while (teams < SubdueTeams && commandos.Count > 0 && Room)
+                {
+                    var a = commandos.OrderBy(x => Orders.Distance((StarSystem)Missions.Location(x)!, s)).ThenBy(x => x.Key).First();
+                    commandos.Remove(a);
+                    if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, subdue.Common.Ref, [a], [], s) is not null) continue;
+                    if (Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(a, GroupMode.Object)], ArgRef = s, Fields = [0, 0, subdue.Common.Ref] }, used)) teams++;
+                }
+            }
+        }
+
+        // TargetSabotage: the idle Imperial Commandos beyond CommandoReserve sabotage an enemy troop the view shows at a swarm group's
+        // target (not the siege target, none where the view shows an enemy fleet, one sabotage at a time per target): the nearest
+        // commando leads, commandos in the same system go along as decoys. Each success is one defender less before the landing
+        if (On(V7.TargetSabotage) && TypeOf(game, MissionKind.Sabotage) is { } sabotage)
+        {
+            var commandos = FreeSpecialForces(game, used).Where(a => a.Type == Refs.ImperialCommandos && Missions.Location(a) is StarSystem).ToList();
+            foreach (var s in _groups.Select(g => g.Target).OfType<StarSystem>().Distinct().Where(s => s != _siege && k.Fleets(s, Enemy).Count == 0
+                         && !running.Any(m => m.Kind == MissionKind.Sabotage && m.TargetLocation == s)).OrderBy(s => s.Key).ToList())
+            {
+                if (commandos.Count <= CommandoReserve || !Room) break;
+                var troops = k.Contents(s).Where(v => v.Owner == Enemy && Family.IsTroop(v.Object.Type)).ToList();
+                if (troops.Count == 0) continue;
+                var troop = troops[0];
+                var lead = commandos.OrderBy(a => Orders.Distance((StarSystem)Missions.Location(a)!, s)).ThenBy(a => a.Key).First();
+                var decoys = commandos.Where(a => a != lead && Missions.Location(a) == Missions.Location(lead)).OrderBy(a => a.Key).Take(SabotageDecoys).ToList();
+                commandos.Remove(lead);
+                if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, sabotage.Common.Ref, [lead], [.. decoys], troop.Object) is not null) continue;
+                if (!Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(lead, GroupMode.Object)], ArgRef = troop.Object, Fields = [0, 0, sabotage.Common.Ref], Decoys = [.. decoys.Cast<GameObject>()] }, used)) continue;
+                foreach (var d in decoys) commandos.Remove(d);
+            }
+        }
+
+        // NoghriMothma: late in the game (from LateDay, or from LateSystems own systems) idle Noghri run abductions of Mon Mothma
+        // wherever the view last placed her in a system, at any age and without the hunt gate (the mission's legs follow her real
+        // location), at most MothmaTeams at once: the nearest Noghri leads, Noghri in the same system go along as decoys
+        // MothmaSquads: the same abductions also use every other free special force, with one more team at once
+        if ((On(V7.NoghriMothma) || On(V7.MothmaSquads)) && LateGame(game) && TypeOf(game, MissionKind.Abduction) is { } abduction
+            && game.Characters.FirstOrDefault(c => c.Ref == MonMothma) is { } mothma && Knowledge.See(game, mothma, Side) is { Captured: false, Destroyed: false, Location: StarSystem mothmaAt })
+        {
+            int teams = running.Count(m => m.Kind == MissionKind.Abduction && m.Objective == mothma);
+            var noghri = FreeSpecialForces(game, used).Where(a => (On(V7.MothmaSquads) || a.Type == Refs.NoghriCommandos) && Missions.Location(a) is StarSystem).ToList();
+            while (teams < MothmaTeams + (On(V7.MothmaSquads) ? 1 : 0) && noghri.Count > 0 && Room)
+            {
+                var lead = noghri.OrderBy(a => Orders.Distance((StarSystem)Missions.Location(a)!, mothmaAt)).ThenBy(a => a.Key).First();
+                var decoys = noghri.Where(a => a != lead && Missions.Location(a) == Missions.Location(lead)).OrderBy(a => a.Key).Take(MothmaDecoys).ToList();
+                noghri.Remove(lead);
+                if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, abduction.Common.Ref, [lead], [.. decoys], mothma) is not null) continue;
+                if (!Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(lead, GroupMode.Object)], ArgRef = mothma, Fields = [0, 0, abduction.Common.Ref], Decoys = [.. decoys.Cast<GameObject>()] }, used)) continue;
+                foreach (var d in decoys) noghri.Remove(d);
+                teams++;
+            }
+        }
+
+        // NoghriLuke: the same late-game abductions for Luke, one team at a time, led by the nearest idle Noghri
+        if (On(V7.NoghriLuke) && LateGame(game) && TypeOf(game, MissionKind.Abduction) is { } lukeAbduction
+            && game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is { } luke && Knowledge.See(game, luke, Side) is { Captured: false, Destroyed: false, Location: StarSystem lukeAt }
+            && !running.Any(m => m.Kind == MissionKind.Abduction && m.Objective == luke))
+        {
+            var noghri = FreeSpecialForces(game, used).Where(a => a.Type == Refs.NoghriCommandos && Missions.Location(a) is StarSystem).ToList();
+            while (noghri.Count > 0 && Room)
+            {
+                var lead = noghri.OrderBy(a => Orders.Distance((StarSystem)Missions.Location(a)!, lukeAt)).ThenBy(a => a.Key).First();
+                var decoys = noghri.Where(a => a != lead && Missions.Location(a) == Missions.Location(lead)).OrderBy(a => a.Key).Take(MothmaDecoys).ToList();
+                noghri.Remove(lead);
+                if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, lukeAbduction.Common.Ref, [lead], [.. decoys], luke) is not null) continue;
+                if (Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(lead, GroupMode.Object)], ArgRef = luke, Fields = [0, 0, lukeAbduction.Common.Ref], Decoys = [.. decoys.Cast<GameObject>()] }, used)) break;
+            }
+        }
+
+        // Bolster: the characters still free beyond BolsterReserve run diplomacy on own systems just above the safe share (below
+        // BolsterShare, not in uprising), those held by support alone first: a sector wave or an incident can push them under it
+        if (On(V7.Bolster))
+            foreach (var s in game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && !views[s].Uprising && Share(s) >= SafeShare && Share(s) < BolsterShare)
+                         .OrderBy(s => s.Contents.Any(x => OwnTroop(x, Side) && x.Usable) ? 1 : 0).ThenBy(Share).ThenBy(s => s.Key).ToList())
+            {
+                if (free.Count <= BolsterReserve || !Room) break;
+                Send(s, MissionKind.Diplomacy);
+            }
 
         // 5. recruit: fewer than RecruitBelow free characters left and no recruitment running, then the one with the most leadership, at its own system
         // (Recruit: not when nothing is left to recruit)

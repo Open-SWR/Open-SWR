@@ -105,25 +105,37 @@ public static class Match
     /// </summary>
     public static GameResult Play(GameDefinitions definitions, int game, int seed, Owner openswr, int galaxy, int difficulty, int days, int every = 50,
         Action<Checkpoint>? row = null, System.Collections.Immutable.ImmutableHashSet<OpenSWRController.V7>? features = null, SliceRecorder? slices = null,
-        double yardRatio = OpenSWRController.DefaultYardRatio, double huntGate = OpenSWRController.MinHuntSuccess, int salt = 0)
+        double yardRatio = OpenSWRController.DefaultYardRatio, double huntGate = OpenSWRController.MinHuntSuccess, int salt = 0, GameReplay? replay = null, bool liveAi = false)
     {
         var watch = Stopwatch.StartNew();
-        var state = NewGame.Create(new GameSettings(PlayerSide, galaxy, difficulty, 0, seed, Opponent: ComputerOpponent.OpenSWR), definitions);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        // the OpenSWR AI's measurement lists
+        OpenSWRController Probed(OpenSWRController c)
+        {
+            c.PartMs = [];
+            if (slices is null) return c;
+            (c.IdleReasons, c.RefusedEstimates, c.MissionEstimates, c.IntelAges, c.NoLaunchLog) = ([], [], [], [], []);
+            (c.TroopRoomLog, c.TroopMoveLog, c.AssaultLossesSeen, c.PivotEvents, c.RetryRecords) = ([], [], [], [], []);
+            c.SiegeAtTarget = [];
+            return c;
+        }
+        // a replay: the logged game's settings and commands; with liveAi its computer side decides again
+        var state = replay?.Create(definitions, c => !liveAi ? null : replay.LiveController(c) switch { OpenSWRController ai => Probed(ai), var other => other })
+            ?? NewGame.Create(new GameSettings(PlayerSide, galaxy, difficulty, 0, seed, Opponent: ComputerOpponent.OpenSWR), definitions);
+        foreach (var side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
         {
             int ui = (seed ^ (int)side) + salt; // only the original AI reads it
             var rand = new UiRandom(() => ui);
-            state.Controllers[side] = side == openswr ? new OpenSWRController(side) { Features = features ?? OpenSWRController.DefaultFeatures, YardRatio = yardRatio, HuntGate = huntGate, PartMs = [], IdleReasons = slices is null ? null : [], RefusedEstimates = slices is null ? null : [], MissionEstimates = slices is null ? null : [], IntelAges = slices is null ? null : [], NoLaunchLog = slices is null ? null : [], TroopRoomLog = slices is null ? null : [], TroopMoveLog = slices is null ? null : [], AssaultLossesSeen = slices is null ? null : [], PivotEvents = slices is null ? null : [], RetryRecords = slices is null ? null : [] }
+            state.Controllers[side] = side == openswr ? Probed(new OpenSWRController(side) { Features = features ?? OpenSWRController.DefaultFeatures, YardRatio = yardRatio, HuntGate = huntGate })
                 : new ComputerController(side) { Rand = n => rand.Rand(n) };
             state.Sides[side].Speed = TicksPerDay;
         }
         var commands = new Dictionary<Owner, int> { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
-        state.Clock.Executed = (c, r) =>
+        state.Clock.Executed += (c, r) =>
         {
             if (r.Success && c.Type is not (CommandType.TickToken or CommandType.GameSpeed) && commands.ContainsKey(c.Side)) commands[c.Side]++;
             if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy && c.ArgRef is StarSystem at) slices?.Bombard.Order(c.Side, (int)c.Type, at);
         };
-        state.BattleResults = _ => null; // the engine runs every battle
+        state.BattleResults ??= _ => null; // the engine runs every battle (a replay feeds the logged commanded battles)
         state.BattleTrace = []; // battle reports (won side per battle)
         if (slices is not null) (state.StrikeTrace, state.AssaultTrace) = ([], []); // strike records and assault duels (no draw): bombardment and assault measurement
         state.FactTrace = []; // mission TaskStatus changes; read and cleared every tick
@@ -219,23 +231,28 @@ public static class Match
             checkpoints.Add(c);
             row?.Invoke(c);
         }
-        while (state.Day < days && !state.GameOver) // ends when the clock reaches day `days` (or at game over)
+        bool Logged() => replay is null || state.Clock.Tick < replay.LastTick; // a replay ends with its log
+        while (state.Day < days && !state.GameOver && Logged()) // ends when the clock reaches day `days` (or at game over)
         {
             int day = state.Day, start = state.Clock.Tick;
-            while (state.Day == day && !state.GameOver)
+            while (state.Day == day && !state.GameOver && Logged())
             {
+                replay?.BeforeStep();
                 long stepStart = Stopwatch.GetTimestamp();
                 state.Clock.Step(state);
                 ticks.Add((day, Stopwatch.GetElapsedTime(stepStart).TotalMilliseconds));
                 Missions();
                 Owners();
                 slices?.Objectives.Tick(state); // an observer: no draw, no write
-                if (state.Clock.Tick - start > 3 * TicksPerDay) throw new InvalidOperationException($"seed {seed}: day {day} did not finish in {3 * TicksPerDay} ticks");
+                int limit = 3 * Math.Max(TicksPerDay, state.Clock.TicksPerDay); // a logged game runs at the player's speed
+                if (state.Clock.Tick - start > limit) throw new InvalidOperationException($"seed {seed}: day {day} did not finish in {limit} ticks");
             }
             if (state.Day != day) slices?.Day(state, changes); // version 9: time slices (an observer: no draw, no write)
             if (state.Day != day) maintenance.Day(state, changes);
             if (state.Day % every == 0 && state.Day != day) Check();
         }
+        // a victory ends the game inside a day, after that day's slices: score the final state
+        if (state.GameOver) slices?.Objectives.Score(state, changes);
         if (checkpoints.Count == 0 || checkpoints[^1].Day != state.Day) Check();
 
         var last = checkpoints[^1];

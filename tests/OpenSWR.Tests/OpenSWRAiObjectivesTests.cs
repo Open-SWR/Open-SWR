@@ -129,6 +129,22 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
         output.WriteLine($"HQ {Family.Of(record.Common.Ref)}:{SdRef.IndexOf(record.Common.Ref)}: Alliance {record.Alliance}, Empire {record.Empire}");
     }
 
+    /// <summary>SiegeHq: the siege rules with the known HQ system as the target, for the Empire side only (Siege acts for both sides).</summary>
+    [GameFact]
+    public void SiegeHqActsForTheEmpireOnly()
+    {
+        var (game, ai) = Game(Owner.Empire, OpenSWRController.V7.SiegeHq);
+        var hq = HqSystem(game);
+        Knowledge.Update(game, hq, 10, Owner.Empire);
+        var from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
+        game.Clock.Flush(game);
+        Assert.Same(hq, ai.SiegeTargetFor(game, from));
+        ai.Features = ai.Features.Remove(OpenSWRController.V7.SiegeHq);
+        Assert.Null(ai.SiegeTargetFor(game, from));
+        Assert.Contains(OpenSWRController.V7.SiegeHq, OpenSWRController.EmpireOnlyFeatures);
+        Assert.DoesNotContain(OpenSWRController.V7.Siege, OpenSWRController.EmpireOnlyFeatures);
+    }
+
     /// <summary>With all three flags off, play is the default (the flags are off in the default; All covers every bit).</summary>
     [GameFact]
     public void FlagsOffAreTheDefault()

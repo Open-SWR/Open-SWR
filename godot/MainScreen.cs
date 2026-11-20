@@ -776,6 +776,7 @@ public partial class MainScreen : Node2D
         Windows.Clear();
         ShowSide(game.Settings.PlayerSide == SimOwner.Alliance ? 0 : 1, start: false);
         AttachControllers(game);
+        StartGameLog(game, loaded: true);
         _game = game; _fault = null;
         AttachAdvisor(game, newGame: false);
         PickMusic(); // screen entry
@@ -885,14 +886,16 @@ public partial class MainScreen : Node2D
     // Random seed in [1, 2147483646]. The original derives it from the C runtime rand(), seeded by time.
     void StartGame(GameSettings? settings = null)
     {
-        // env OPENSWR_DEMO_SEED: a fixed seed for headless renders
+        // env OPENSWR_DEMO_SEED: a fixed seed for headless renders; env OPENSWR_DEMO_OPPONENT=openswr: the OpenSWR AI as the opponent
         if (!int.TryParse(System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_SEED"), out int fixedSeed)) fixedSeed = 0;
-        settings ??= new GameSettings(_side == 0 ? SimOwner.Alliance : SimOwner.Empire, _galaxySize, Difficulty: 1, VictoryFlag: 0, fixedSeed > 0 ? fixedSeed : (int)GD.RandRange(1, 2147483646), Opponent: FrontSettings.Opponent);
+        var opponent = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPPONENT") == "openswr" ? ComputerOpponent.OpenSWR : FrontSettings.Opponent;
+        settings ??= new GameSettings(_side == 0 ? SimOwner.Alliance : SimOwner.Empire, _galaxySize, Difficulty: 1, VictoryFlag: 0, fixedSeed > 0 ? fixedSeed : (int)GD.RandRange(1, 2147483646), Opponent: opponent);
         var side = settings.PlayerSide;
         int seed = settings.Seed;
         _galaxySize = settings.GalaxySize;
         var game = NewGame.Create(settings, _definitions!);
         AttachControllers(game);
+        StartGameLog(game, loaded: false);
         _game = game; _fault = null;
         AttachAdvisor(game, newGame: true);
         OpenSWR.Sim.Ai.Controller.StartGame(game); // game start before the first tick: both controllers, then the music pick

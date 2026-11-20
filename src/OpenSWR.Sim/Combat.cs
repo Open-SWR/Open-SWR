@@ -689,10 +689,11 @@ public static class Combat
                 if (!tactical.Done) return; // host state 20: the front end runs the turns
                 game.Tactical = null;
                 game.HostedBattle = null;
-                bool withdraw = ApplyBattle(game, s, tactical.Result()); // state 22, automatic flag 0
+                var commanded = tactical.Result();
+                bool withdraw = ApplyBattle(game, s, commanded); // state 22, automatic flag 0
                 game.Clock.Flush(game); // Inferred: the first application's notifications run before the state-8 setup
                 if (withdraw) ApplyBattle(game, s, BattleEngine.Run(game, s)); // state 8 (the human's float: the 0.0 of take command)
-                Finish(game, s, game.TacticalUnits ?? []);
+                Finish(game, s, game.TacticalUnits ?? [], commanded);
                 game.TacticalUnits = null;
                 continue;
             }
@@ -702,7 +703,7 @@ public static class Combat
             game.HostedBattle = s;
             if (!game.Controllers.Values.All(c => c.BattleAnswered(game, s))) return;
             var recorded = game.BattleResults?.Invoke(s);
-            var units = game.BattleTrace is null ? [] : Units(s);
+            var units = game.BattleTrace is null && game.DebugLog is null ? [] : Units(s);
             if (recorded is null && game.Controllers.Values.FirstOrDefault(c => c.BattleTactical) is { } human)
             {
                 game.Clock.NextSerial();
@@ -715,14 +716,19 @@ public static class Combat
             var result = recorded ?? BattleEngine.Run(game, s);
             game.Clock.NextSerial();
             SetBattle(game, s, true);
-            ApplyBattle(game, s, result);
+            // a recorded result of a commanded battle that ended in a withdraw is followed by the automatic engine, as the live one is
+            if (ApplyBattle(game, s, result))
+            {
+                game.Clock.Flush(game);
+                ApplyBattle(game, s, BattleEngine.Run(game, s));
+            }
             Finish(game, s, units);
         }
         game.BattleRequired = false;
     }
 
     /// <summary>The applied battle's end: flush, battle end, controller delivery, the report.</summary>
-    static void Finish(GameState game, StarSystem s, List<GameObject> units)
+    static void Finish(GameState game, StarSystem s, List<GameObject> units, BattleResult? commanded = null)
     {
         game.Clock.Flush(game); // the application's notifications run before the battle end (site Inferred)
         EndBattle(game, s);
@@ -731,6 +737,7 @@ public static class Combat
         if (game.BattleTrace is { } trace)
             trace.Add(new BattleReport(game.Day, s, s.BattleWon, [.. units.Select(u => u.Owner).Distinct()],
                 units.Count(u => u.Destroyed && u.Owner == Owner.Alliance), units.Count(u => u.Destroyed && u.Owner == Owner.Empire), units));
+        game.DebugLog?.Battle(s, commanded, units);
     }
 
     /// <summary>
