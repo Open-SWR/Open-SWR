@@ -6,5 +6,5 @@ namespace OpenSWR.Sim.Ai;
 public sealed partial class OpenSWRController
 {
     /// <summary>The Empire view shows the Alliance HQ destroyed (or there is no HQ object).</summary>
-    bool HqDown(GameState game) => HqObject(game) is not { } hq || Knowledge.See(game, hq, Side).Destroyed;
+    internal bool HqDown(GameState game) => HqObject(game) is not { } hq || Knowledge.See(game, hq, Side).Destroyed;
 }

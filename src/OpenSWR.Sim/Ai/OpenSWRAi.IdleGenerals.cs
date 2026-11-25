@@ -17,7 +17,7 @@ public sealed partial class OpenSWRController
     internal bool IdleGeneral(Character c) => IsEmpire && c.CommandKind == CommandKind.General && _idleGenerals.Contains(c.Ref);
 
     /// <summary>After the missions: each own system without a general gets the idle minor character there with the best leadership.</summary>
-    void PostIdleGenerals(GameState game, Claims used)
+    internal void PostIdleGenerals(GameState game, Claims used)
     {
         _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r) is not { Existing: true, CommandKind: CommandKind.General });
         var idle = game.Characters.Where(c => c.CommandKind == 0 && Free(c, used) && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter

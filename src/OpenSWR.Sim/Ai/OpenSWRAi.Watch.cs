@@ -31,6 +31,12 @@ public sealed partial class OpenSWRController
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
 
+    /// <summary>Forgets the watch starts older than <see cref="WatchDays"/>.</summary>
+    internal void PruneWatched(GameState game)
+    {
+        foreach (var key in _watched.Where(e => game.Day - e.Value >= WatchDays).Select(e => e.Key).ToList()) _watched.Remove(key);
+    }
+
     /// <summary>
     /// The incoming forces: every own system whose view shows enemy fleets Enroute there. Force = Known.Strength of those fleets +
     /// their troop capacity (view contents). Days to arrival: the views keep no arrival day, so the travel days (speed 100) from the

@@ -26,7 +26,16 @@ public sealed partial class OpenSWRController : Controller
         Board = new AttackBoard();
         Memory = new CovertMemory(this);
         Chat = new ChatLines(this);
+        _steps =
+        [
+            new SetupStep(this), new GarrisonStep(this), new DefenceStep(this), new ProductionStep(this), new BombardStep(this),
+            new RimDropStep(this), new AttackStep(this), new CarrierStep(this), new MissionStep(this), new IdleGeneralStep(this),
+            new IdleProbeStep(this), new AfterStep(this),
+        ];
     }
+
+    /// <summary>The steps of a decision, in the order they run.</summary>
+    readonly IAiStep[] _steps;
 
     /// <summary>The run settings (features, hunt gate).</summary>
     internal AiSettings Settings { get; }
@@ -106,7 +115,7 @@ public sealed partial class OpenSWRController : Controller
     // ---- own objects (own data: real values) ----
 
     /// <summary>The troop need of the current decision (<see cref="TroopNeed"/>); not saved.</summary>
-    internal TroopNeeds Need { get; private set; } = TroopNeeds.None;
+    internal TroopNeeds Need { get; set; } = TroopNeeds.None;
 
     /// <summary>Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above 25 %; saved).</summary>
     internal bool EconomyOnly { get; private set; }

@@ -36,7 +36,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>The first reason for each idle own special force after Assign.</summary>
-    void ClassifyIdle(GameState game, Claims used)
+    internal void ClassifyIdle(GameState game, Claims used)
     {
         var p = Recorder!.Probe!;
         p.Day = game.Day;

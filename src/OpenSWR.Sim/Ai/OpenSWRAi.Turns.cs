@@ -15,51 +15,18 @@ public sealed partial class OpenSWRController
     {
         if (game.Day == Decided || game.GameOver) return;
         Decided = game.Day;
-        Recorder?.Part("setup");
-        Deciding(true);
-        Desk.PruneRefusals(game);
-        Memory.PruneFoils(game);
-        PruneGate(game.Day);
-        var k = new Known(game, Side);
-        var used = new Claims();
-        RefreshValues(game);
-        foreach (var key in _watched.Where(e => game.Day - e.Value >= WatchDays).Select(e => e.Key).ToList()) _watched.Remove(key);
-        RefreshIncoming(game, k);
-        Need = TroopNeed(game, k);
-        Recorder?.Part("garrison");
-        if (Recorder is not null) Recorder.Step = "garrison"; // measurement only (TroopMoveLog)
-        used.Current = "garrison";
-        int deficit = Garrisons(game, used);
-        Recorder?.Part("defence");
-        if (Recorder is not null) Recorder.Step = "defence";
-        used.Current = "defence";
-        HoldOrEvacuate(game, k, used);
-        var threatened = Defence(game, k, used);
-        WatchThreats(game, k); // measurement (aimatch only; no effect on play)
-        if (Recorder is not null) Recorder.Step = "other";
-        Recorder?.Part("production");
-        used.Current = "production";
-        var map = Sectors(game);
-        Production(game, k, used, deficit, map);
-        Recorder?.Part("attack");
-        used.Current = "attack";
-        if (IsEmpire && HqDown(game)) Bombard(game, k, used); // before the landings, once the view shows the HQ gone
-        RimDrops(game, k, used); // before the attack, so the attack groups leave the drop fleet alone
-        if (Recorder is not null) Recorder.Step = "attack loading";
-        used.Current = "attack loading";
-        Attack(game, k, used, threatened, map);
-        if (Recorder is not null) Recorder.Step = "other";
-        used.Current = "carriers";
-        Carriers(game, used, threatened);
-        Recorder?.Part("missions");
-        used.Current = "missions";
-        Assign(game, k, map, used);
-        if (IsEmpire) PostIdleGenerals(game, used); // after the missions, so idle characters only
-        if (Recorder?.Probe is not null) ClassifyIdle(game, used); // measurement only
-        Recorder?.Part("after");
-        OwnerChanges(game, k);
-        Arrivals(game);
-        Deciding(false);
+        var c = new DecisionContext(game);
+        string? part = null;
+        foreach (IAiStep step in _steps)
+        {
+            // a part is announced once, by the first step in it
+            if (step.Part != part)
+            {
+                part = step.Part;
+                Recorder?.Part(part);
+            }
+            if (step.ShouldRun(c)) step.Run(c);
+        }
         Recorder?.Part(null);
     }
 

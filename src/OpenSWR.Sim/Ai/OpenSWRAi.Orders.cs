@@ -11,7 +11,7 @@ public sealed partial class OpenSWRController
     internal void OwnerChanges(GameState game, Known? k = null) => Chat.OwnerChanges(game, k);
 
     /// <summary>The attack's chat line once an own fleet has arrived (forwards to <see cref="ChatLines.Arrivals"/>).</summary>
-    void Arrivals(GameState game) => Chat.Arrivals(game);
+    internal void Arrivals(GameState game) => Chat.Arrivals(game);
 
     // ---- command issue ----
 

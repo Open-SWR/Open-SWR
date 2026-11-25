@@ -82,7 +82,7 @@ public sealed partial class OpenSWRController
     /// nearest own systems move there. Then the defended systems short of their target garrison, in priority order. Returns the
     /// troops still missing at the systems at risk (rule 3 trains them first).
     /// </summary>
-    int Garrisons(GameState game, Claims used)
+    internal int Garrisons(GameState game, Claims used)
     {
         var own = Own(game);
         int missing = 0;

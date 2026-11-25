@@ -332,7 +332,7 @@ public sealed partial class OpenSWRController
     void LoadGate(JsonObject j) => Memory.LoadGate(j);
 
     /// <summary>Forwards to <see cref="CovertMemory.PruneGate"/>.</summary>
-    void PruneGate(int day) => Memory.PruneGate(day);
+    internal void PruneGate(int day) => Memory.PruneGate(day);
 
     static int Detection(GameState game, uint type) => game.Definitions.Resolve(type) is { } r ? r.Get(SdField.Detection) : 0;
 

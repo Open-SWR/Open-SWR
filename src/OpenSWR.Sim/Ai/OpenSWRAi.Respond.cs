@@ -43,7 +43,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>Measurement each decision (aimatch only): the first sighting of a threat per own system, kept while it lasts.</summary>
-    void WatchThreats(GameState game, Known k)
+    internal void WatchThreats(GameState game, Known k)
     {
         if (Recorder?.AssaultLossesSeen is null) return;
         var threats = Threats(game, k);

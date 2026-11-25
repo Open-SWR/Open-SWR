@@ -12,7 +12,7 @@ public sealed partial class OpenSWRController
     public const int SquadronsPerScreen = 5;
 
     /// <summary>Forwards to <see cref="DoctrineService.Deciding"/>.</summary>
-    void Deciding(bool on) => Doctrine.Deciding(on);
+    internal void Deciding(bool on) => Doctrine.Deciding(on);
 
     /// <summary>Forwards to <see cref="DoctrineService.BuildableRoles"/>.</summary>
     internal IReadOnlyDictionary<uint, UnitRoles> BuildableRoles(GameState game) => Doctrine.BuildableRoles(game);
