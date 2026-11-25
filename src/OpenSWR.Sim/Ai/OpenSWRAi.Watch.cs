@@ -42,7 +42,7 @@ public sealed partial class OpenSWRController
     {
         var result = new Dictionary<StarSystem, Incoming>();
         var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
-        var used = new HashSet<GameObject>();
+        var used = new Claims();
         foreach (var s in Own(game))
         {
             var fleets = k.Contents(s).Where(v => v.Object is Fleet && v.Owner == Enemy && v.Enroute).Select(v => v.Object).ToList();
@@ -63,7 +63,7 @@ public sealed partial class OpenSWRController
     /// first). Evacuate: the idle own fleets there, the free characters there and the troops beyond 1 leave for the nearest own
     /// system without an incoming force or known enemy fleets.
     /// </summary>
-    internal void HoldOrEvacuate(GameState game, Known k, HashSet<GameObject> used)
+    internal void HoldOrEvacuate(GameState game, Known k, Claims used)
     {
         var own = Own(game);
         foreach (var x in Incomings.Values.OrderByDescending(x => _values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
@@ -80,7 +80,7 @@ public sealed partial class OpenSWRController
                     if (k.Strength(s, Side) + mine >= HoldFactor * x.Force || !Room) break;
                     if (Issue(game, Move(Side, f, s), used)) mine += k.Strength(f, Side);
                 }
-                foreach (var f in Fleets(game).Where(f => f.Container == s)) used.Add(f); // the holders stay
+                foreach (var f in Fleets(game).Where(f => f.Container == s)) used.Claim(f); // the holders stay
                 continue;
             }
             var safe = own.Where(o => o != s && !Incomings.ContainsKey(o) && k.Fleets(o, Enemy).Count == 0).OrderBy(o => Orders.Distance(o, s)).ThenBy(o => o.Key).FirstOrDefault();

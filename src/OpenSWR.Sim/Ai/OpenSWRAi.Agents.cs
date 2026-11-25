@@ -97,7 +97,7 @@ public sealed partial class OpenSWRController
     /// Rule 2 at one training facility: the first short type not yet ordered this decision (so the facilities share the types,
     /// espionage first); true when an order was placed.
     /// </summary>
-    bool TrainAgents(GameState game, ManufacturingManager m, ref int free, HashSet<GameObject> used, HashSet<uint> ordered)
+    bool TrainAgents(GameState game, ManufacturingManager m, ref int free, Claims used, HashSet<uint> ordered)
     {
         var shortfall = PoolShortfall(game);
         if (shortfall.Count == 0) return false;

@@ -62,7 +62,7 @@ public sealed partial class OpenSWRController
     /// on the way to a target, the weakest idle fleet (not in a swarm group) at an own system with a troop aboard moves to the
     /// nearest target, else the weakest with troop room and a spare troop at its system loads one.
     /// </summary>
-    internal void RimDrops(GameState game, Known k, HashSet<GameObject> used)
+    internal void RimDrops(GameState game, Known k, Claims used)
     {
         var targets = RimDropTargets(game, k);
         if (targets.Count == 0) return;
@@ -82,7 +82,7 @@ public sealed partial class OpenSWRController
             {
                 if (EnemyAt(at) && BareSingleSend(k, at, aboard.Count)) BareSingleUses++; // measurement
                 RimDropped.Add(at.Ref);
-                used.Add(f); // stays in orbit this decision
+                used.Claim(f); // stays in orbit this decision
             }
         }
         bool extraTrips = IsEmpire && LateGame(game); // the extra trips in the late game only
@@ -119,10 +119,10 @@ public sealed partial class OpenSWRController
                 bool loaded = false;
                 foreach (var t in Spare((StarSystem)f.Container!, used).Take(Math.Min(Math.Min(DropLoadMax, room), targets.Count)).ToList())
                     loaded |= Issue(game, Move(Side, t, f), used);
-                if (loaded) used.Add(f);
+                if (loaded) used.Claim(f);
                 return;
             }
-            if (Issue(game, Move(Side, troop, f), used)) used.Add(f);
+            if (Issue(game, Move(Side, troop, f), used)) used.Claim(f);
             return;
         }
     }

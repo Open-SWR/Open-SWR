@@ -102,7 +102,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         ai.RefreshValues(game);
         ai.DayDue();
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        ai.Attack(game, k, [], [], ai.Sectors(game));
+        ai.Attack(game, k, new Claims(), [], ai.Sectors(game));
         var g = Assert.Single(ai.Groups, x => x.Fleet == fleet.Ref);
         output.WriteLine($"staging {g.Staging?.Ref}, next target {Family.Of(g.Target.Ref)}:{SdRef.IndexOf(g.Target.Ref)}");
         Assert.Same(taken, g.Staging);
@@ -189,7 +189,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Objects.Create(game, plain, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
         Assert.False(OpenSWRController.HasGeneral(fleet));
-        ai.AssignGenerals(game, [], [fleet]);
+        ai.AssignGenerals(game, new Claims(), [fleet]);
         foreach (var command in ai.IssueTrace!.Select(x => x.Command)) game.Clock.Submit(command);
         for (int i = 0; i < 24 && !OpenSWRController.HasGeneral(fleet); i++) game.Clock.Step(game);
         output.WriteLine($"general {c.Key} leadership {Skill(c, SkillIndex.Leadership)}, kind {c.CommandKind}");

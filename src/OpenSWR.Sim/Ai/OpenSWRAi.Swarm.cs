@@ -60,7 +60,7 @@ public sealed partial class OpenSWRController
     internal void AddSwarmGroup(StarSystem target, StarSystem staging, Fleet fleet) => _groups.Add(new(target) { Staging = staging, Fleet = fleet.Ref });
 
     /// <summary>Test hook: the troops a swarm base gives (rule 4).</summary>
-    internal List<GameObject> SwarmSpareForTest(GameState game, StarSystem s) => SwarmSpare(game, s, []);
+    internal List<GameObject> SwarmSpareForTest(GameState game, StarSystem s) => SwarmSpare(game, s, new Claims());
 
     /// <summary>Test hook: enemy fleet strengths seen on a day.</summary>
     internal void SawEnemyFleets(int day, params int[] strengths) => _enemyStrengths[day] = [.. strengths];
@@ -84,7 +84,7 @@ public sealed partial class OpenSWRController
     /// <see cref="IdleDays"/> with the nearest free target (ties: the higher value), the won-assault move-on (2 troops stay, Inferred:
     /// the troops beyond <see cref="SwarmGarrison"/> re-embark), the return to the nearest own base without troops; then each group's turn.
     /// </summary>
-    void SwarmAttack(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> enemies, List<StarSystem> candidates, Func<StarSystem, StarSystem?> stage)
+    void SwarmAttack(GameState game, Known k, Claims used, List<StarSystem> enemies, List<StarSystem> candidates, Func<StarSystem, StarSystem?> stage)
     {
         // rule 2's memory
         _enemyStrengths[game.Day] = [.. game.Systems.SelectMany(s => k.Fleets(s, Enemy)).Distinct().Select(f => k.Strength(f, Enemy)).Where(x => x > 0)];
@@ -219,7 +219,7 @@ public sealed partial class OpenSWRController
     HashSet<StarSystem> _sweepTargets = []; // this decision's targets that take several groups and are never passed over
 
     /// <summary>Rule 4: the own troops at a swarm base beyond <see cref="SwarmGarrison"/> (and the system's own keep).</summary>
-    List<GameObject> SwarmSpare(GameState game, StarSystem s, HashSet<GameObject> used)
+    List<GameObject> SwarmSpare(GameState game, StarSystem s, Claims used)
     {
         var ready = Leaving(game, s.Contents.Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)));
         int extra = Extra(s, used, Math.Max(Keep(s), SwarmGarrison));

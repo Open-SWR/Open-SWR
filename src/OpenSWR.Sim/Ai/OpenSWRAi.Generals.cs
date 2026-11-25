@@ -14,14 +14,14 @@ public sealed partial class OpenSWRController
     internal static bool HasGeneral(Fleet f) => Combat.Commander(f, (StarSystem)f.Container!, CommandKind.General) is not null;
 
     /// <summary>A free minor character that can be a general and whose leadership is not below its diplomacy and espionage.</summary>
-    bool GeneralCandidate(GameState game, Character c, HashSet<GameObject> used)
+    bool GeneralCandidate(GameState game, Character c, Claims used)
     {
         if (!Free(c, used) || c.Definition.CanBeGeneral == 0 || Family.Of(c.Type) < Families.MinorCharacter) return false;
         int lead = Missions.Enhanced(game, c, SkillIndex.Leadership);
         return lead >= Missions.Enhanced(game, c, SkillIndex.Diplomacy) && lead >= Missions.Enhanced(game, c, SkillIndex.Espionage);
     }
 
-    internal void AssignGenerals(GameState game, HashSet<GameObject> used, List<Fleet> fleets)
+    internal void AssignGenerals(GameState game, Claims used, List<Fleet> fleets)
     {
         foreach (var f in fleets.Where(f => !f.Enroute && f.Container is StarSystem && !HasGeneral(f)).Distinct().OrderBy(f => f.Key))
         {

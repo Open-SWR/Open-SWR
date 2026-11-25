@@ -72,7 +72,7 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         var target = game.Systems.First(s => s.Owner == Owner.Alliance);
         ai.AddSwarmGroup(target, empty, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var reload = ai.ReloadBase(game, k, ai.Groups[^1], fleet, []);
+        var reload = ai.ReloadBase(game, k, ai.Groups[^1], fleet, new Claims());
         output.WriteLine($"base {Family.Of(empty.Ref)}:{SdRef.IndexOf(empty.Ref)} → {reload?.Ref}");
         Assert.NotNull(reload);
         Assert.True(ai.SwarmSpareForTest(game, reload!).Count >= 1);

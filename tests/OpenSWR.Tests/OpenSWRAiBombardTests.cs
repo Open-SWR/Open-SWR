@@ -43,7 +43,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     public void WeakOrbitBombards()
     {
         var (game, ai, fleet, target) = Setup();
-        ai.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), []);
+        ai.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims());
         output.WriteLine($"fleet {Family.Of(fleet.Ref)}:{SdRef.IndexOf(fleet.Ref)} bombard {Combat.FleetBombard(game, fleet)} at {Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)}");
         var c = Assert.Single(Bombards(ai));
         Assert.Equal(CommandType.Bombard, c.Type);
@@ -65,7 +65,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Alliance);
         output.WriteLine($"enemy fleet strength {k.Strength(enemy, Owner.Empire)}, own {k.Strength(fleet, Owner.Alliance)}");
         Assert.True(k.Strength(enemy, Owner.Empire) > k.Strength(fleet, Owner.Alliance));
-        ai.Bombard(game, k, []);
+        ai.Bombard(game, k, new Claims());
         Assert.Empty(Bombards(ai));
     }
 
@@ -83,20 +83,20 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
             Objects.SetParent(game, fresh.Dequeue(), target);
             Knowledge.RecomputeSystem(game, target);
         }
-        ai.Bombard(game, K(), []);
+        ai.Bombard(game, K(), new Claims());
         Assert.Single(Bombards(ai));
-        ai.Bombard(game, K(), []); // same day
+        ai.Bombard(game, K(), new Claims()); // same day
         Assert.Single(Bombards(ai));
         int first = game.Day;
         // both sides are human controllers: the AI's orders never run, nothing is bombarded
         while (game.Day < first + OpenSWRController.BombardDays - 1) game.Clock.Step(game);
         Fresh();
-        ai.Bombard(game, K(), []);
+        ai.Bombard(game, K(), new Claims());
         Assert.Single(Bombards(ai));
         while (game.Day < first + OpenSWRController.BombardDays) game.Clock.Step(game);
         Fresh();
         output.WriteLine($"day {first} → {game.Day}, {Bombards(ai).Count} bombardments");
-        ai.Bombard(game, K(), []);
+        ai.Bombard(game, K(), new Claims());
         Assert.Equal(2, Bombards(ai).Count);
         Assert.All(Bombards(ai), c => Assert.Same(target, c.ArgRef));
     }
@@ -106,7 +106,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     public void CooldownSaved()
     {
         var (game, ai, _, _) = Setup();
-        ai.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), []);
+        ai.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims());
         var j = ai.Save().ToJsonString();
         Assert.Contains("\"bombarded\"", j);
         var copy = new OpenSWRController(Owner.Alliance);

@@ -35,7 +35,7 @@ public sealed partial class OpenSWRController
     /// Rule 4 (with the decisions): each running pivot reserves free special forces up to its team size, the types that can run
     /// its kind first, then the lowest worth for it; reserved ones are kept out of every other mission's decoys.
     /// </summary>
-    internal void ReserveForPivots(GameState game, Known k, HashSet<GameObject> used)
+    internal void ReserveForPivots(GameState game, Known k, Claims used)
     {
         _reserved.Clear();
         var free = FreeSpecialForces(game, used);

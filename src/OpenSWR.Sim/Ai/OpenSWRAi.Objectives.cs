@@ -77,7 +77,7 @@ public sealed partial class OpenSWRController
     /// it goes when <see cref="HuntEstimate"/> reaches <see cref="HuntGate"/>, else the target waits until the view shows it
     /// elsewhere. Highest estimate first.
     /// </summary>
-    internal List<Covert> HuntAbductions(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, HashSet<GameObject> used)
+    internal List<Covert> HuntAbductions(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, Claims used)
     {
         var result = new List<Covert>();
         if (TypeOf(game, MissionKind.Abduction) is not { } type) return result;
@@ -113,7 +113,7 @@ public sealed partial class OpenSWRController
     /// <summary>
     /// The abduction of Mon Mothma (the gate and estimate of <see cref="HuntAbductions"/>), one running at a time.
     /// </summary>
-    void HuntMothma(GameState game, Known k, List<Character> free, List<Mission> running, ISet<GameObject?> targeted, HashSet<GameObject> used,
+    void HuntMothma(GameState game, Known k, List<Character> free, List<Mission> running, ISet<GameObject?> targeted, Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
         if (running.Any(m => m.Kind == MissionKind.Abduction && m.Objective is Character { Ref: MonMothma })) return;
@@ -135,7 +135,7 @@ public sealed partial class OpenSWRController
     /// <see cref="MinVaderSuccess"/>. Han and Chewbacca have no Force, so they never detect him; Luke is a target only while seen with
     /// Force below the Force encounter minimum, since from it his detection pairs the two in a duel Vader can lose.
     /// </summary>
-    void VaderAbduct(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, HashSet<GameObject> used, Action<IEnumerable<Covert>> sendCovert)
+    void VaderAbduct(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, Claims used, Action<IEnumerable<Covert>> sendCovert)
     {
         if (free.FirstOrDefault(c => c.Ref == Refs.Vader) is not { } vader || used.Contains(vader) || TypeOf(game, MissionKind.Abduction) is not { } type) return;
         var median = MedianSystem(game, k);
@@ -248,7 +248,7 @@ public sealed partial class OpenSWRController
     /// facilities (families 34 to 39) there, they bombard.
     /// True when a bombardment went out (no landing this decision).
     /// </summary>
-    bool SiegeBombard(GameState game, Known k, StarSystem target, HashSet<GameObject> used)
+    bool SiegeBombard(GameState game, Known k, StarSystem target, Claims used)
     {
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f)).OrderBy(f => f.Key).ToList();
         if (there.Count == 0 || EnemyFleetBars(k, target) || !EnemyGarrisonSeen(k, target)) return false;

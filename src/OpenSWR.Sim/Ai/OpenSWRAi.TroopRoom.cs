@@ -31,7 +31,7 @@ public sealed partial class OpenSWRController
     /// A swarm group's decision (measurement): (a) the fleet's room is below the troops it needs (it can never launch at that target),
     /// (b) room enough but no spare troops at its base, (c) other; null when the lack of troops was not the reason.
     /// </summary>
-    void RecordSwarmTroops(GameState game, AttackGroup g, Fleet f, StarSystem staging, int need, bool shortOfTroops, HashSet<GameObject> used)
+    void RecordSwarmTroops(GameState game, AttackGroup g, Fleet f, StarSystem staging, int need, bool shortOfTroops, Claims used)
     {
         if (TroopRoomLog is null) return;
         int room = FleetRoom(game, f), ships = f.Contents.Count(x => Family.IsCapitalShip(x.Type) && x.Existing);

@@ -59,7 +59,7 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
 
         int from = ai.IssueTrace!.Count;
         ai.DayDue();
-        ai.Production(game, k, [], 0, ai.Sectors(game));
+        ai.Production(game, k, new Claims(), 0, ai.Sectors(game));
         foreach (var (c, _) in ai.IssueTrace.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
         var order = Assert.Single(ai.IssueTrace.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters

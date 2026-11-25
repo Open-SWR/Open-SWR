@@ -28,7 +28,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int before = ai.Outbox.Count;
         ai.DayDue(); // a fresh budget: the day's decision has used some of it
         // value per fleet 1, defence 0: the group is strong enough whenever a troop is aboard (both outcomes are checked below)
-        bool launched = ai.Launch(game, fleets, target, 0, _ => 1, []);
+        bool launched = ai.Launch(game, fleets, target, 0, _ => 1, new Claims());
         var issued = ai.Outbox.Skip(before).ToList();
         output.WriteLine($"launched {launched}, issued {issued.Count}, carrying {fleets.Count(f => f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type))))}");
         Assert.True(ai.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target })
@@ -66,7 +66,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         Assert.Contains(enemies[1], k.Fleets(own[1], Owner.Alliance));
         int before = ai.Outbox.Count;
         // every other own fleet busy: the holder is the only fleet that could help own[1]
-        var threatened = ai.Defence(game, k, [.. Of(game, Owner.Empire).Where(f => f != holder)]);
+        var busy = new Claims();
+        foreach (var f in Of(game, Owner.Empire).Where(f => f != holder)) busy.Claim(f);
+        var threatened = ai.Defence(game, k, busy);
         Assert.Contains(own[0], threatened);
         Assert.DoesNotContain(ai.Outbox.Skip(before), c => c.Targets.Any(t => t.Target == holder));
     }
@@ -141,7 +143,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         ai.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
         ai.DayDue();
         int from = ai.IssueTrace!.Count;
-        ai.Assign(game, new OpenSWRController.Known(game, side), map, []);
+        ai.Assign(game, new OpenSWRController.Known(game, side), map, new Claims());
         var targets = ai.IssueTrace!.Skip(from).Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy).Select(t => (StarSystem)t.Command.ArgRef!).ToList();
         // version 6: own systems below the safe share (any sector) come with the home sector
         int Rank(StarSystem s) => s.Sector == home || Knowledge.See(game, s, side).Owner == side ? 0 : map.PowerBase.Contains(s.Sector) ? 1 : map.Frontier.Contains(s.Sector) ? 2 : 3;
@@ -267,10 +269,10 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         uint diplomacy = game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Diplomacy).Common.Ref;
         var refused = new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }; // a character is no espionage target
         ai.DayDue();
-        Assert.False(ai.Issue(game, refused, []));
+        Assert.False(ai.Issue(game, refused, new Claims()));
         int traced = ai.IssueTrace!.Count;
         Assert.True(ai.Refused(refused));
-        Assert.False(ai.Issue(game, new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, []));
+        Assert.False(ai.Issue(game, new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, new Claims()));
         Assert.Equal(traced, ai.IssueTrace!.Count); // not validated again
         Assert.False(ai.Refused(new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, diplomacy] }));
     }
@@ -391,7 +393,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute
             && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         ai.DayDue();
-        Assert.False(ai.Launch(game, fleets, game.Systems.First(x => x.Owner == Owner.Alliance), 0, _ => 1, [], troops: 1000));
+        Assert.False(ai.Launch(game, fleets, game.Systems.First(x => x.Owner == Owner.Alliance), 0, _ => 1, new Claims(), troops: 1000));
     }
 
     /// <summary>

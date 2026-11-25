@@ -28,7 +28,7 @@ public sealed partial class OpenSWRController
     /// <see cref="BombardDays"/> ago. The bombarding fleets stay used for this decision, except carriers whose troops already
     /// reach the attack troops: those may still land after the bombardment.
     /// </summary>
-    internal void Bombard(GameState game, Known k, HashSet<GameObject> used)
+    internal void Bombard(GameState game, Known k, Claims used)
     {
         foreach (var r in _bombarded.Where(e => game.Day - e.Value >= BombardDays).Select(e => e.Key).ToList()) _bombarded.Remove(r);
         foreach (var s in game.Systems.Where(s => !_bombarded.ContainsKey(s.Ref) && Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } v && o == Enemy
@@ -42,7 +42,7 @@ public sealed partial class OpenSWRController
             Bombards++;
             if (IsEmpire) TailBombardLog.Add((game.Day, s.Ref)); // measurement
             var carrying = there.Where(Carrying).ToList();
-            if (carrying.Count > 0 && TroopsAboard(carrying) >= AttackTroopsFor(k, s)) used.ExceptWith(carrying);
+            if (carrying.Count > 0 && TroopsAboard(carrying) >= AttackTroopsFor(k, s)) used.Release(carrying);
         }
     }
 
@@ -53,7 +53,7 @@ public sealed partial class OpenSWRController
     /// A bombardment order by these fleets: Bombard = troops, defence, HQ, one extra shot at a production facility;
     /// BombardVariant2 = those, production facilities and energy / raw materials. Only production / energy / raw-material hits cost support.
     /// </summary>
-    bool IssueBombard(GameState game, StarSystem s, List<Fleet> fleets, HashSet<GameObject> used, CommandType type) =>
+    bool IssueBombard(GameState game, StarSystem s, List<Fleet> fleets, Claims used, CommandType type) =>
         Issue(game, new Command(type, Side) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = s }, used);
 
     void SaveBombard(JsonObject j)

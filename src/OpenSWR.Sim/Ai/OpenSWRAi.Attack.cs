@@ -58,7 +58,7 @@ public sealed partial class OpenSWRController
     /// the rest; within that the weakest known defence, then the nearest. The strikes and the blockades go first, then the swarm
     /// groups take these candidates.
     /// </summary>
-    internal void Attack(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> threatened, SectorMap map)
+    internal void Attack(GameState game, Known k, Claims used, List<StarSystem> threatened, SectorMap map)
     {
         var bases = Own(game).Where(s => !threatened.Contains(s)).ToList();
         ResolveLandings(game); // measurement only
@@ -82,7 +82,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>One group's turn: landing at the target, gathering its fleets, troops aboard, the launch, the patience clock.</summary>
-    void Run(GameState game, Known k, HashSet<GameObject> used, AttackGroup g, List<Fleet> fleets)
+    void Run(GameState game, Known k, Claims used, AttackGroup g, List<Fleet> fleets)
     {
         var target = g.Target;
         if (g.Staging is not { } staging) return;

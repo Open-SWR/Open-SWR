@@ -99,7 +99,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         var sf = Forces(game, 4);
         ai.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Assassination, major, [agent], 200, 0.5, [.. sf.Take(2)])]);
         Assert.Single(ai.Pivots);
-        ai.ReserveForPivots(game, k, []);
+        ai.ReserveForPivots(game, k, new Claims());
         output.WriteLine($"reserved {ai.Reserved.Count}");
         Assert.Equal(3, ai.Reserved.Count);
         var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);

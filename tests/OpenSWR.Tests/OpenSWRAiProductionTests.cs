@@ -30,7 +30,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             var side = game.Sides[Owner.Empire];
             side.MaintenanceAllocated = side.MaintenanceCapacity; // free 0: below the cheapest unit, so a Mine or Refinery is wanted
             ai.DayDue(); // a fresh budget
-            ai.Production(game, new OpenSWRController.Known(game, Owner.Empire), [], 0, ai.Sectors(game));
+            ai.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0, ai.Sectors(game));
         }
         int from = ai.IssueTrace!.Count;
         Decide();
@@ -69,7 +69,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             .Select(r => game.MaintenanceCost(r.Common.Ref)).Where(c => c > 0).Min();
         side.MaintenanceAllocated = side.MaintenanceCapacity - (Math.Min(cost, cheapest) - 1);
         ai.DayDue();
-        ai.Production(game, new OpenSWRController.Known(game, Owner.Alliance), [], 0, ai.Sectors(game));
+        ai.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Sectors(game));
         var issued = ai.IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (var c in issued) output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility);

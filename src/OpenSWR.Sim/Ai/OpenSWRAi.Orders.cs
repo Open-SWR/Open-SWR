@@ -87,7 +87,7 @@ public sealed partial class OpenSWRController
     bool Room => Issued < Budget;
 
     /// <summary>Validate, then the outbox (counted); a refusal is remembered for <see cref="RefusalDays"/>.</summary>
-    internal bool Issue(GameState game, Command c, HashSet<GameObject> used)
+    internal bool Issue(GameState game, Command c, Claims used)
     {
         if (!Room || !Valid(game, c)) return false;
         IssueTrace?.Add((c, OrderResult.Ok));
@@ -96,8 +96,8 @@ public sealed partial class OpenSWRController
                 if (Family.IsTroop(t.Type) && Missions.Location(t) is StarSystem from) TroopMoveLog.Add(new(game.Day, t.Ref, from.Ref, _step));
         Append(c);
         Issued++;
-        foreach (var (t, _) in c.Targets) used.Add(t);
-        foreach (var d in c.Decoys) used.Add(d);
+        foreach (var (t, _) in c.Targets) used.Claim(t);
+        foreach (var d in c.Decoys) used.Claim(d);
         return true;
     }
 

@@ -7,7 +7,7 @@ namespace OpenSWR.Sim.Ai;
 public sealed partial class OpenSWRController
 {
 
-    internal void Production(GameState game, Known k, HashSet<GameObject> used, int deficit, SectorMap map)
+    internal void Production(GameState game, Known k, Claims used, int deficit, SectorMap map)
     {
         var state = game.Sides[Side];
         IdleReasons?.Clear();
@@ -244,7 +244,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>A production order of up to <paramref name="count"/> units the free maintenance allows (the production window's estimate); the units ordered.</summary>
-    int Build(GameState game, CommandType type, ManufacturingManager m, SdRecord product, int count, ref int free, HashSet<GameObject> used)
+    int Build(GameState game, CommandType type, ManufacturingManager m, SdRecord product, int count, ref int free, Claims used)
     {
         int cost = game.MaintenanceCost(product.Common.Ref);
         int n = Math.Min(Math.Min(count, 255), cost == 0 ? count : free / cost);
@@ -296,7 +296,7 @@ public sealed partial class OpenSWRController
     /// ship queue, goes to the nearest own shipyard system that is not threatened, one with an empty ship queue first (where the
     /// shipyard orders its fighters).
     /// </summary>
-    internal void Carriers(GameState game, HashSet<GameObject> used, List<StarSystem> threatened)
+    internal void Carriers(GameState game, Claims used, List<StarSystem> threatened)
     {
         var yards = Own(game).Where(x => !threatened.Contains(x) && x.Contents.Any(f => f.Owner == Side && f.Usable && Family.Of(f.Type) == Families.Shipyard)).ToList();
         if (yards.Count == 0) return;
@@ -335,7 +335,7 @@ public sealed partial class OpenSWRController
     /// fleet's own move is validated first, the refused ones drop out, and the rest go only if they still meet both conditions and
     /// the day's budget covers all of them (no piecemeal launch, no lead fleet sent alone by accident).
     /// </summary>
-    internal bool Launch(GameState game, List<Fleet> gathered, StarSystem target, int defence, Func<Fleet, int> value, HashSet<GameObject> used, int troops = 1, Known? k = null,
+    internal bool Launch(GameState game, List<Fleet> gathered, StarSystem target, int defence, Func<Fleet, int> value, Claims used, int troops = 1, Known? k = null,
         Func<List<Fleet>, bool>? accept = null)
     {
         bool Predicted(List<Fleet> group) => group.Sum(value) >= 1.5 * defence;

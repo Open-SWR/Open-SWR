@@ -333,7 +333,7 @@ public sealed partial class OpenSWRController
         [.. game.Created.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && Family.IsSpecialForce(a.Type)).OrderBy(a => a.Key)];
 
     /// <summary>Own special forces free for a mission now (<see cref="FreeUnit"/>).</summary>
-    List<Agent> FreeSpecialForces(GameState game, HashSet<GameObject> used) => [.. SpecialForces(game).Where(a => FreeUnit(a, used))];
+    List<Agent> FreeSpecialForces(GameState game, Claims used) => [.. SpecialForces(game).Where(a => FreeUnit(a, used))];
 
     // ---- stricter covert gate ----
 
@@ -503,11 +503,11 @@ public sealed partial class OpenSWRController
     /// only rescues of major characters (they go right after "hold home").
     /// </summary>
     internal List<Covert> CovertCandidates(GameState game, Known k, SectorMap map, List<Character> free, ISet<GameObject?> targeted, bool rescueOnly,
-        HashSet<GameObject>? usedAgents = null)
+        Claims? usedAgents = null)
     {
         var result = new List<Covert>();
         // the idle own special forces (agents and decoys); one candidate each
-        var freeForces = FreeSpecialForces(game, usedAgents ?? []);
+        var freeForces = FreeSpecialForces(game, usedAgents ?? new Claims());
         var reserved = new HashSet<Agent>();
         var pending = new List<(int Index, int Value, CovertKnown Known, double? Cap, uint Type, GameObject Target)>();
         var usedNow = new HashSet<Agent>();

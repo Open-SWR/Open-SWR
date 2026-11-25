@@ -19,7 +19,7 @@ public sealed partial class OpenSWRController
     /// For a group short of troops with no spare at its base, the nearest own system whose spare troops cover
     /// what it lacks (null: none, keep today's behaviour). Lack = the group's troops - the troops aboard its fleet.
     /// </summary>
-    internal StarSystem? ReloadBase(GameState game, Known k, AttackGroup g, Fleet f, HashSet<GameObject> used)
+    internal StarSystem? ReloadBase(GameState game, Known k, AttackGroup g, Fleet f, Claims used)
     {
         if (g.Staging is not { } s || SwarmSpare(game, s, used).Count > 0) return null;
         int lack = SwarmTroopsFor(game, k, f, g.Target) - TroopsAboard([f]);

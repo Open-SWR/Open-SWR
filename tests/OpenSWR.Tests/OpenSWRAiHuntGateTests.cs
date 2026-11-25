@@ -50,7 +50,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         Assert.True(estimate <= cap / 100.0);
         Assert.True(estimate < OpenSWRController.MinHuntSuccess);
         Assert.Same(coruscant, Knowledge.Location(game, vader, Owner.Alliance));
-        Assert.DoesNotContain(ai.HuntAbductions(game, k, [agent], new HashSet<GameObject?>(), []), x => x.Target == vader);
+        Assert.DoesNotContain(ai.HuntAbductions(game, k, [agent], new HashSet<GameObject?>(), new Claims()), x => x.Target == vader);
     }
 
     /// <summary>The gate passes an abduction of Mon Mothma alone in a system with no enemy units (Vader as the agent).</summary>
@@ -67,7 +67,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Same(empty, Knowledge.Location(game, mothma, Owner.Empire));
         Assert.DoesNotContain(k.Contents(empty), v => v.Owner == Owner.Alliance && v.Object != mothma);
-        var abductions = ai.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), []);
+        var abductions = ai.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), new Claims());
         output.WriteLine(string.Join(", ", abductions.Select(x => $"{Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} {x.Success:F3}")));
         var x = Assert.Single(abductions, a => a.Target == mothma);
         Assert.True(x.Success >= OpenSWRController.MinHuntSuccess);

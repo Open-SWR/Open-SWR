@@ -49,7 +49,7 @@ public sealed partial class OpenSWRController
     /// The scouts of the hunt (in the mission step): idle special forces the reconnaissance mission accepts go to the enemy
     /// systems seen longest ago, so that the enemy fleets stay in view.
     /// </summary>
-    void HuntScouts(GameState game, List<Mission> running, ISet<GameObject?> targeted, HashSet<GameObject> used)
+    void HuntScouts(GameState game, List<Mission> running, ISet<GameObject?> targeted, Claims used)
     {
         if (!IsEmpire || TypeOf(game, MissionKind.Reconnaissance) is not { } type) return;
         int left = HuntScoutsMax - running.Count(m => m.Kind == MissionKind.Reconnaissance && m.TargetLocation is StarSystem at && Knowledge.See(game, at, Side).Owner == Enemy);
@@ -74,7 +74,7 @@ public sealed partial class OpenSWRController
     /// target's <see cref="SpaceStrength"/> goes in one move. Last the rally for the strongest target
     /// when no base could strike it.
     /// </summary>
-    void HuntFleets(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> bases)
+    void HuntFleets(GameState game, Known k, Claims used, List<StarSystem> bases)
     {
         if (!IsEmpire) return;
         var all = Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
@@ -85,11 +85,11 @@ public sealed partial class OpenSWRController
         // after the strike: home to the nearest base, then back to the swarm
         foreach (var f in all.Where(f => _hunters.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
         {
-            if (f.Enroute) { used.Add(f); continue; }
+            if (f.Enroute) { used.Claim(f); continue; }
             if (f.Container is StarSystem { } at && at.Owner == Side) { _hunters.Remove(f.Ref); continue; }
             _huntArrived.TryAdd(f.Ref, game.Day);
             if (game.Day - _huntArrived[f.Ref] >= HuntStayDays && Idle(game, f, used) && bases.OrderBy(b => Orders.Distance(b, (StarSystem)f.Container!)).ThenBy(b => b.Key).FirstOrDefault() is { } back) Issue(game, Move(Side, f, back), used);
-            used.Add(f);
+            used.Claim(f);
         }
 
         int Strength(IEnumerable<Fleet> list) => list.Sum(f => k.Strength(f, Side));
@@ -134,7 +134,7 @@ public sealed partial class OpenSWRController
             {
                 _hunters[f.Ref] = target;
                 _groups.RemoveAll(g => g.Fleet == f.Ref); // it leaves its swarm group
-                used.Add(f);
+                used.Claim(f);
             }
             _huntBusy[target.Ref] = game.Day + wave.Days + HuntSeenDays;
             FleetHuntLaunches++;
@@ -170,7 +170,7 @@ public sealed partial class OpenSWRController
                 }
             }
         }
-        foreach (var f in all.Where(f => _rallied.ContainsKey(f.Ref))) used.Add(f);
+        foreach (var f in all.Where(f => _rallied.ContainsKey(f.Ref))) used.Claim(f);
     }
 
     void SaveHunt(JsonObject j)

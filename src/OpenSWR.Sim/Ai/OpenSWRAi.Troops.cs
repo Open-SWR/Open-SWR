@@ -15,7 +15,7 @@ public sealed partial class OpenSWRController
     IEnumerable<Fleet> Fleets(GameState game) => game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Side && f.Existing);
 
     /// <summary>An own fleet free to move: Usable, not Enroute, in a system, with a ship and a speed.</summary>
-    bool Idle(GameState game, Fleet f, HashSet<GameObject> used) =>
+    bool Idle(GameState game, Fleet f, Claims used) =>
         !used.Contains(f) && f.Usable && !f.Enroute && f.Container is StarSystem && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing) && Orders.Speed(game, f) > 0;
 
     static bool OwnTroop(GameObject x, Owner side) => Family.IsTroop(x.Type) && x.Owner == side && x.Existing;
@@ -69,7 +69,7 @@ public sealed partial class OpenSWRController
     /// Own troops in the system beyond <see cref="Keep"/> that can leave now; for an assault's loading (<paramref name="assault"/>
     /// given) the highest attack strength leaves first.
     /// </summary>
-    List<GameObject> Spare(StarSystem s, HashSet<GameObject> used, GameState? assault = null)
+    List<GameObject> Spare(StarSystem s, Claims used, GameState? assault = null)
     {
         var ready = Leaving(assault, s.Contents.Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)));
         int extra = Extra(s, used, Keep(s));
@@ -81,7 +81,7 @@ public sealed partial class OpenSWRController
     /// the Usable troops sitting there count (only they give military control), and a system the side holds only by its troops (support
     /// control not its own) keeps at least 1, so the troop that holds it never leaves before its relief arrives.
     /// </summary>
-    int Extra(StarSystem s, HashSet<GameObject> used, int keep)
+    int Extra(StarSystem s, Claims used, int keep)
     {
         int all = s.Contents.Count(x => OwnTroop(x, Side) && !used.Contains(x)) - keep;
         if (!IsEmpire) return all;
@@ -91,7 +91,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>Own troops aboard a fleet's ships that can leave now.</summary>
-    List<GameObject> FleetTroops(Fleet f, HashSet<GameObject> used) =>
+    List<GameObject> FleetTroops(Fleet f, Claims used) =>
         [.. f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).SelectMany(x => x.Contents)
             .Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)).OrderBy(x => x.Key)];
 
@@ -103,7 +103,7 @@ public sealed partial class OpenSWRController
     /// nearest own systems move there. Then the defended systems short of their target garrison, in priority order. Returns the
     /// troops still missing at the systems at risk (rule 3 trains them first).
     /// </summary>
-    int Garrisons(GameState game, HashSet<GameObject> used)
+    int Garrisons(GameState game, Claims used)
     {
         var own = Own(game);
         int missing = 0;
@@ -142,7 +142,7 @@ public sealed partial class OpenSWRController
     /// fleets there leave for the nearest own system without known enemy fleets. Every own fleet at a threatened system is then committed for the day
     /// (rule 4 does not gather it); returns the threatened systems.
     /// </summary>
-    internal List<StarSystem> Defence(GameState game, Known k, HashSet<GameObject> used)
+    internal List<StarSystem> Defence(GameState game, Known k, Claims used)
     {
         var own = Own(game);
         var threatened = own.Where(s => k.Fleets(s, Enemy).Count > 0).ToList();
@@ -150,11 +150,11 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>Rule 2 by the known strength sums.</summary>
-    List<StarSystem> DefenceV6(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> own, List<StarSystem> threatened)
+    List<StarSystem> DefenceV6(GameState game, Known k, Claims used, List<StarSystem> own, List<StarSystem> threatened)
     {
         int Enemies(StarSystem s) => k.Fleets(s, Enemy).Sum(f => k.Strength(f, Enemy));
         int Mine(StarSystem s) => Fleets(game).Where(f => f.Container == s).Sum(f => k.Strength(f, Side));
-        foreach (var f in Fleets(game).Where(f => f.Container is StarSystem x && threatened.Contains(x) && Mine(x) >= Enemies(x)).ToList()) used.Add(f);
+        foreach (var f in Fleets(game).Where(f => f.Container is StarSystem x && threatened.Contains(x) && Mine(x) >= Enemies(x)).ToList()) used.Claim(f);
         foreach (var s in threatened)
         {
             if (!Room) break;
@@ -168,7 +168,7 @@ public sealed partial class OpenSWRController
             foreach (var f in Fleets(game).Where(f => f.Container == s && Idle(game, f, used)).OrderBy(f => f.Key).ToList())
                 Issue(game, Move(Side, f, safe), used);
         }
-        foreach (var f in Fleets(game).Where(f => f.Container is StarSystem x && threatened.Contains(x))) used.Add(f);
+        foreach (var f in Fleets(game).Where(f => f.Container is StarSystem x && threatened.Contains(x))) used.Claim(f);
         return threatened;
     }
 

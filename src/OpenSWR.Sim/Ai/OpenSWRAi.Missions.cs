@@ -143,7 +143,7 @@ public sealed partial class OpenSWRController
     /// <summary>The target of the Send call in progress when it is a race target.</summary>
     StarSystem? _raceTarget;
 
-    bool Free(Character c, HashSet<GameObject> used)
+    bool Free(Character c, Claims used)
     {
         if (c.Owner != Side || !c.Existing || !c.Completed || c.Enroute || c.OnMission || c.Captured || c.Injury != 0
             || c.CommandKind != 0 && !IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
@@ -175,7 +175,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>An own unit free for a mission: Completed, not Enroute, not on a mission, at a system, not aboard something ordered this decision.</summary>
-    bool FreeUnit(Agent a, HashSet<GameObject> used)
+    bool FreeUnit(Agent a, Claims used)
     {
         if (!a.Completed || a.Enroute || a.OnMission || used.Contains(a) || Missions.Location(a) is not StarSystem) return false;
         for (var p = a.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
@@ -221,7 +221,7 @@ public sealed partial class OpenSWRController
     /// The Empire: before <see cref="RaceDays"/> also a diplomacy on an own system whose own share has reached <see cref="ReleaseShare"/>
     /// (a mission there runs on to full support), so the diplomat is free for the contested neutrals.
     /// </summary>
-    void Recall(GameState game, Known k, List<Mission> running, HashSet<GameObject> used)
+    void Recall(GameState game, Known k, List<Mission> running, Claims used)
     {
         var watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising && m.Objective is StarSystem
             && !(IsEmpire && m.Kind == MissionKind.SubdueUprising && m.Team.All(a => a is not Character))).ToList(); // the Empire's commando subdue missions: kept for the incident key
@@ -297,7 +297,7 @@ public sealed partial class OpenSWRController
     /// character's rescue right after "hold home"; at most <see cref="MaxCovert"/> running), recruit. Per target the best-suited
     /// free character for whom the type passes there; a target with an own mission running is skipped.
     /// </summary>
-    internal void Assign(GameState game, Known k, SectorMap map, HashSet<GameObject> used)
+    internal void Assign(GameState game, Known k, SectorMap map, Claims used)
     {
         RecordSeen(game);
         EndPivots(game);
@@ -429,7 +429,7 @@ public sealed partial class OpenSWRController
                 if (Probe is { } sentProbe) sentProbe.Sent[x.Kind] = sentProbe.Sent.GetValueOrDefault(x.Kind) + 1;
                 sentKinds.Add(x.Kind);
                 foreach (var a in x.Team.OfType<Character>()) free.Remove(a);
-                foreach (var a in (x.Decoys ?? []).Concat(x.Team)) used.Add(a);
+                foreach (var a in (x.Decoys ?? []).Concat(x.Team)) used.Claim(a);
                 targeted.Add(x.Target);
                 covert++;
                 if (x.Kind == MissionKind.JediTraining) training = true;

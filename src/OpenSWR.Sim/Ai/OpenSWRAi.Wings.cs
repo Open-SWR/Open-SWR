@@ -41,7 +41,7 @@ public sealed partial class OpenSWRController
     /// The wing yards: per system of <see cref="WingNeeds"/> in priority order, the idle ship manager with a working shipyard in
     /// the own system nearest to it (a manager serves one system).
     /// </summary>
-    internal Dictionary<ManufacturingManager, (StarSystem System, int Want)> WingYards(GameState game, Known k, HashSet<GameObject> used)
+    internal Dictionary<ManufacturingManager, (StarSystem System, int Want)> WingYards(GameState game, Known k, Claims used)
     {
         var yards = new Dictionary<ManufacturingManager, (StarSystem, int)>();
         var managers = Own(game).SelectMany(s => ScreenViews.Managers(s, Side).Where(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0 && !used.Contains(m)
@@ -62,7 +62,7 @@ public sealed partial class OpenSWRController
     /// cheapest at the yard's own system), unless the maintenance cannot pay both it and <paramref name="ship"/> and own fighters
     /// >= own capital ships x 2. Retargets the yard first (the fighters follow at the next decision). True: the yard's turn is used.
     /// </summary>
-    bool WingOrder(GameState game, Known k, ManufacturingManager m, StarSystem s, (StarSystem System, int Want) wing, SdRecord? ship, ref int free, HashSet<GameObject> used)
+    bool WingOrder(GameState game, Known k, ManufacturingManager m, StarSystem s, (StarSystem System, int Want) wing, SdRecord? ship, ref int free, Claims used)
     {
         bool here = wing.System == s;
         if ((DoctrineFighter(game, k, free, jumping: !here) ?? (here ? Pick(game, Families.Shipyard, Families.Fighter, cheapest: true) : null)) is not { } fighter) return false;

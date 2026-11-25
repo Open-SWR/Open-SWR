@@ -48,7 +48,7 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         Assert.Contains(s, ai.RimDropTargets(game, k));
 
         ai.DayDue(); // a fresh day's budget
-        ai.RimDrops(game, k, []);
+        ai.RimDrops(game, k, new Claims());
         var drop = Assert.Single(ai.Outbox, c => c.Type == CommandType.Move && c.Targets.Any(t => t.Target == troop));
         Assert.Equal(s, drop.ArgRef);
         Assert.True(Orders.Validate(game, drop).Success);

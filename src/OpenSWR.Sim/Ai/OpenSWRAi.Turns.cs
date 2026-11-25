@@ -22,31 +22,38 @@ public sealed partial class OpenSWRController
         foreach (var key in _foilMarks.Where(e => game.Day - e.Value.Day >= FoilMarkDays).Select(e => e.Key).ToList()) _foilMarks.Remove(key);
         PruneGate(game.Day);
         var k = new Known(game, Side);
-        var used = new HashSet<GameObject>();
+        var used = new Claims();
         RefreshValues(game);
         foreach (var key in _watched.Where(e => game.Day - e.Value >= WatchDays).Select(e => e.Key).ToList()) _watched.Remove(key);
         RefreshIncoming(game, k);
         Need = TroopNeed(game, k);
         Part("garrison");
         _step = "garrison"; // measurement only (TroopMoveLog)
+        used.Current = "garrison";
         int deficit = Garrisons(game, used);
         Part("defence");
         _step = "defence";
+        used.Current = "defence";
         HoldOrEvacuate(game, k, used);
         var threatened = Defence(game, k, used);
         WatchThreats(game, k); // measurement (aimatch only; no effect on play)
         _step = "other";
         Part("production");
+        used.Current = "production";
         var map = Sectors(game);
         Production(game, k, used, deficit, map);
         Part("attack");
+        used.Current = "attack";
         if (IsEmpire && HqDown(game)) Bombard(game, k, used); // before the landings, once the view shows the HQ gone
         RimDrops(game, k, used); // before the attack, so the attack groups leave the drop fleet alone
         _step = "attack loading";
+        used.Current = "attack loading";
         Attack(game, k, used, threatened, map);
         _step = "other";
+        used.Current = "carriers";
         Carriers(game, used, threatened);
         Part("missions");
+        used.Current = "missions";
         Assign(game, k, map, used);
         if (IsEmpire) PostIdleGenerals(game, used); // after the missions, so idle characters only
         if (Probe is not null) ClassifyIdle(game, used); // measurement only

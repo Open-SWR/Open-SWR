@@ -45,7 +45,7 @@ public sealed partial class OpenSWRController
     /// get the weakest idle fleet near enough that is <see cref="HuntFactor"/> times the enemy's known strength in space there,
     /// the one with the fewest troops aboard first.
     /// </summary>
-    void BlockadeFleets(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> bases)
+    void BlockadeFleets(GameState game, Known k, Claims used, List<StarSystem> bases)
     {
         if (!IsEmpire) return;
         var all = Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
@@ -59,13 +59,13 @@ public sealed partial class OpenSWRController
             {
                 // still at a base (the first order did not go through): ordered again
                 if (f.Container is StarSystem { } home && home.Owner == Side && Idle(game, f, used)) Issue(game, Move(Side, f, at), used);
-                used.Add(f);
+                used.Claim(f);
                 continue;
             }
             if (f.Container is StarSystem { } own && own.Owner == Side && !f.Enroute) { _blockades.Remove(f.Ref); continue; }
             if (Idle(game, f, used) && bases.OrderBy(b => Orders.Distance(b, (StarSystem)f.Container!)).ThenBy(b => b.Key).FirstOrDefault() is { } back
                 && Issue(game, Move(Side, f, back), used)) _blockades.Remove(f.Ref);
-            used.Add(f);
+            used.Claim(f);
         }
 
         bool early = EarlyBlockading(game);
@@ -87,7 +87,7 @@ public sealed partial class OpenSWRController
             if (fleet is null || !Issue(game, Move(Side, fleet, target), used)) continue;
             _blockades[fleet.Ref] = target;
             _groups.RemoveAll(g => g.Fleet == fleet.Ref); // it leaves its swarm group
-            used.Add(fleet);
+            used.Claim(fleet);
             BlockadesSent++;
         }
     }
