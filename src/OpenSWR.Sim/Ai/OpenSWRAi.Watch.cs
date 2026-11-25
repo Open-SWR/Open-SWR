@@ -1,12 +1,12 @@
 using OpenSWR.Data.Dat;
-using System.Text.Json.Nodes;
 
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Watch missions: espionage on the own high-value border
 /// systems shows enemy fleets Enroute to them; each
-/// system with an incoming force is held (reinforced) or evacuated.
+/// system with an incoming force is held (reinforced) or evacuated. Here the tuning and the incoming forces; the hold or
+/// evacuate and the watch starts are in <see cref="DefenceStep"/>.
 /// </summary>
 public sealed partial class OpenSWRController
 {
@@ -22,20 +22,11 @@ public sealed partial class OpenSWRController
     /// <summary>Hold when the defence reaches this many times the incoming force.</summary>
     public const double HoldFactor = 1.2;
 
-    /// <summary>Per system ref, the decision day of its last watch start (saved as "watched").</summary>
-    readonly SortedDictionary<uint, int> _watched = [];
-
     /// <summary>An incoming force at an own system: the enemy fleets seen Enroute there, their force, the estimated days to arrival.</summary>
     internal sealed record Incoming(StarSystem System, List<GameObject> Fleets, int Force, int Troops, int Days, int Defence, bool Hold);
 
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
-
-    /// <summary>Forgets the watch starts older than <see cref="WatchDays"/>.</summary>
-    internal void PruneWatched(GameState game)
-    {
-        foreach (var key in _watched.Where(e => game.Day - e.Value >= WatchDays).Select(e => e.Key).ToList()) _watched.Remove(key);
-    }
 
     /// <summary>
     /// The incoming forces: every own system whose view shows enemy fleets Enroute there. Force = Known.Strength of those fleets +
@@ -61,66 +52,5 @@ public sealed partial class OpenSWRController
             result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force); // the value sums
         }
         Incomings = result;
-    }
-
-    /// <summary>
-    /// Hold or evacuate (after rule 1, before rule 2). Hold: the idle own fleets that arrive in time go there, nearest first, until
-    /// the own known strength there reaches <see cref="HoldFactor"/> x the force (rule 2 and the garrison targets take the system
-    /// first). Evacuate: the idle own fleets there, the free characters there and the troops beyond 1 leave for the nearest own
-    /// system without an incoming force or known enemy fleets.
-    /// </summary>
-    internal void HoldOrEvacuate(GameState game, Known k, Claims used)
-    {
-        var own = Own(game);
-        foreach (var x in Incomings.Values.OrderByDescending(x => _values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
-        {
-            if (!Room) return;
-            var s = x.System;
-            if (x.Hold)
-            {
-                int mine = Fleets(game).Where(f => f.Container == s).Sum(f => k.Strength(f, Side));
-                foreach (var f in Fleets(game).Where(f => f.Container is StarSystem at && at != s && !Incomings.ContainsKey(at) && Idle(game, f, used)
-                             && Orders.TravelDays(game, at, s, Orders.Speed(game, f)) < x.Days)
-                             .OrderBy(f => Orders.TravelDays(game, (StarSystem)f.Container!, s, Orders.Speed(game, f))).ThenBy(f => f.Key).ToList())
-                {
-                    if (k.Strength(s, Side) + mine >= HoldFactor * x.Force || !Room) break;
-                    if (Issue(game, Move(Side, f, s), used)) mine += k.Strength(f, Side);
-                }
-                foreach (var f in Fleets(game).Where(f => f.Container == s)) used.Claim(f); // the holders stay
-                continue;
-            }
-            var safe = own.Where(o => o != s && !Incomings.ContainsKey(o) && k.Fleets(o, Enemy).Count == 0).OrderBy(o => Orders.Distance(o, s)).ThenBy(o => o.Key).FirstOrDefault();
-            if (safe is null) continue;
-            foreach (var f in Fleets(game).Where(f => f.Container == s && Idle(game, f, used)).OrderBy(f => f.Key).ToList())
-                if (!Room || !Issue(game, Move(Side, f, safe), used)) break;
-            foreach (var c in s.Contents.OfType<Character>().Where(c => Free(c, used)).OrderBy(c => c.Key).ToList())
-                if (!Room || !Issue(game, Move(Side, c, safe), used)) break;
-            var troops = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(1).ToList();
-            foreach (var t in troops)
-                if (!Room || !Issue(game, Move(Side, t, safe), used)) break;
-        }
-    }
-
-    /// <summary>The watch targets: own high-value border systems, top <see cref="WatchTop"/> by priority, not watched within <see cref="WatchDays"/>.</summary>
-    internal List<StarSystem> WatchTargets(GameState game, Known k)
-    {
-        var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
-        var places = EnemyPlaces(game, k);
-        return [.. Own(game).Where(s => HighValue(s) && enemies.Any(e => Orders.TravelDays(game, s, e, 100) <= ReachDays))
-            .Select(s => (s, p: _values.GetValueOrDefault(s.Ref) * (1 + Threat(game, k, s, places))))
-            .OrderByDescending(x => x.p).ThenBy(x => x.s.Key).Take(WatchTop).Select(x => x.s)
-            .Where(s => !_watched.TryGetValue(s.Ref, out int day) || game.Day - day >= WatchDays)];
-    }
-
-    internal void MarkWatched(StarSystem s, int day) => _watched[s.Ref] = day;
-
-    void SaveWatch(JsonObject j)
-    {
-        if (_watched.Count > 0) j["watched"] = new JsonArray([.. _watched.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
-    }
-
-    void LoadWatch(JsonObject j)
-    {
-        if (j["watched"] is JsonArray a) foreach (var e in a) _watched[(uint)e![0]!] = (int)e[1]!;
     }
 }

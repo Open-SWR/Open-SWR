@@ -20,7 +20,7 @@ public sealed partial class OpenSWRController
     bool EnemyObjective(GameObject o) => o is Character c && ObjectiveRefs(Enemy).Contains(c.Ref);
 
     /// <summary>The Alliance HQ: the first object of families 32 and 33 by key (as Victory.Recompute; the real registry, its view is read through Knowledge).</summary>
-    static GameObject? HqObject(GameState game) => game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key);
+    internal static GameObject? HqObject(GameState game) => game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key);
 
     /// <summary>An objective abduction goes only at this estimated success or more (benchmark variants 0.25 and 0.4: <see cref="HuntGate"/>).</summary>
     public const double MinHuntSuccess = 0.25;
@@ -232,7 +232,7 @@ public sealed partial class OpenSWRController
         if (there.Count == 0 || EnemyFleetBars(k, target) || !EnemyGarrisonSeen(k, target)) return false;
         if (Recorder is not null) Recorder.SiegeBombardTries++;
         // the military bombard aims at troops, defences and the HQ, not at the production facilities and slots
-        bool ok = IssueBombard(game, target, there, used, CommandType.Bombard);
+        bool ok = Bombards.IssueBombard(game, target, there, used, CommandType.Bombard);
         if (ok && Recorder is not null) Recorder.SiegeBombards++;
         return ok;
     }

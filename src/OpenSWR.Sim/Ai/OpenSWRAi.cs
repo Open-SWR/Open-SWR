@@ -26,10 +26,16 @@ public sealed partial class OpenSWRController : Controller
         Board = new AttackBoard();
         Memory = new CovertMemory(this);
         Chat = new ChatLines(this);
+        Defences = new DefenceStep(this);
+        Bombards = new BombardStep(this);
+        RimDrop = new RimDropStep(this);
+        Hunt = new HuntStep(this);
+        Blockades = new BlockadeStep(this);
+        IdleGenerals = new IdleGeneralStep(this);
         _steps =
         [
-            new SetupStep(this), new GarrisonStep(this), new DefenceStep(this), new ProductionStep(this), new BombardStep(this),
-            new RimDropStep(this), new AttackStep(this), new CarrierStep(this), new MissionStep(this), new IdleGeneralStep(this),
+            new SetupStep(this), new GarrisonStep(this), Defences, new ProductionStep(this), Bombards,
+            RimDrop, new AttackStep(this), new CarrierStep(this), new MissionStep(this), IdleGenerals,
             new IdleProbeStep(this), new AfterStep(this),
         ];
     }
@@ -63,6 +69,24 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The chat lines to a human opponent and their state.</summary>
     internal ChatLines Chat { get; }
+
+    /// <summary>The defence step: hold or evacuate, the defence rule, the watch starts.</summary>
+    internal DefenceStep Defences { get; }
+
+    /// <summary>The bombard step and its bombardment days.</summary>
+    internal BombardStep Bombards { get; }
+
+    /// <summary>The rim drop step.</summary>
+    internal RimDropStep RimDrop { get; }
+
+    /// <summary>The fleet hunt (run by the attack) and its strikes and rallies.</summary>
+    internal HuntStep Hunt { get; }
+
+    /// <summary>The blockades (run by the attack).</summary>
+    internal BlockadeStep Blockades { get; }
+
+    /// <summary>The idle general step and the generals it made.</summary>
+    internal IdleGeneralStep IdleGenerals { get; }
 
     public override int Kind => 4;
 

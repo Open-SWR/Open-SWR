@@ -200,7 +200,7 @@ public sealed partial class OpenSWRController
     int ViewYards(Known k, StarSystem s) => k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Shipyard, Families.ConstructionYard + 1));
 
     /// <summary>The planetary shields the view shows in a system.</summary>
-    static int ViewShields(Known k, StarSystem s) => k.Contents(s).Count(v => Family.Of(v.Object.Type) == Families.PlanetaryShield);
+    internal static int ViewShields(Known k, StarSystem s) => k.Contents(s).Count(v => Family.Of(v.Object.Type) == Families.PlanetaryShield);
 
     /// <summary>The most groups sharing one target.</summary>
     public const int MaxShareGroups = 2;

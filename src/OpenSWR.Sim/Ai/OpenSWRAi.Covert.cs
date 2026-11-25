@@ -305,7 +305,7 @@ public sealed partial class OpenSWRController
         [.. game.Created.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && Family.IsSpecialForce(a.Type)).OrderBy(a => a.Key)];
 
     /// <summary>Own special forces free for a mission now (<see cref="FreeUnit"/>).</summary>
-    List<Agent> FreeSpecialForces(GameState game, Claims used) => [.. SpecialForces(game).Where(a => FreeUnit(a, used))];
+    internal List<Agent> FreeSpecialForces(GameState game, Claims used) => [.. SpecialForces(game).Where(a => FreeUnit(a, used))];
 
     // ---- stricter covert gate ----
 

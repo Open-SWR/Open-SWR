@@ -142,7 +142,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool Free(Character c, Claims used)
     {
         if (c.Owner != ai.Side || !c.Existing || !c.Completed || c.Enroute || c.OnMission || c.Captured || c.Injury != 0
-            || c.CommandKind != 0 && !ai.IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
+            || c.CommandKind != 0 && !ai.IdleGenerals.IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
         for (var p = c.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
         return true;
     }

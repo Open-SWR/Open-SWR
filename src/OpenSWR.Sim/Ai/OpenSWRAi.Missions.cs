@@ -402,11 +402,11 @@ public sealed partial class OpenSWRController
         // 1c. espionage on the own high-value border systems (at most MaxWatches running; they count as scouting)
         int watches = running.Count(m => m.Kind == MissionKind.Espionage && m.TargetLocation is StarSystem { } w && w.Owner == Side), sentWatches = 0;
         int scouting = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character));
-        foreach (var s in WatchTargets(game, k))
+        foreach (var s in Defences.WatchTargets(game, k))
         {
             if (watches >= MaxWatches || scouting + sentWatches >= MaxScouts || free.Count == 0 || !Room) break;
             if (!Send(s, MissionKind.Espionage)) continue;
-            MarkWatched(s, game.Day);
+            Defences.MarkWatched(s, game.Day);
             watches++;
             sentWatches++;
         }
@@ -509,7 +509,7 @@ public sealed partial class OpenSWRController
         }
         else if (Recorder?.Probe is { } skipped) skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)"; // measurement only
 
-        HuntScouts(game, running, targeted, used); // the enemy systems stay in view
+        Hunt.HuntScouts(game, running, targeted, used); // the enemy systems stay in view
 
         // the Empire: the idle Imperial Commandos left now run subdue missions, up to SubdueTeams one-commando missions on each own
         // system in uprising that still holds own troops, the nearest first. Their attempts rarely succeed, but every subdue mission

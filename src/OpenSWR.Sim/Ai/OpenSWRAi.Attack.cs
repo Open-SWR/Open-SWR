@@ -68,8 +68,8 @@ public sealed partial class OpenSWRController
             // the power base is preferred only among the systems within reach of the target
             bases.OrderBy(s => Orders.TravelDays(game, s, target, 100) <= ReachDays ? 0 : 1).ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : 1)
                 .ThenBy(s => Orders.Distance(s, target)).ThenBy(s => s.Key).FirstOrDefault();
-        HuntFleets(game, k, used, bases); // strikes against enemy fleets seen near a base
-        BlockadeFleets(game, k, used, bases); // fleets in orbit of the enemy's mining systems suspend their facilities
+        Hunt.HuntFleets(game, k, used, bases); // strikes against enemy fleets seen near a base
+        Blockades.BlockadeFleets(game, k, used, bases); // fleets in orbit of the enemy's mining systems suspend their facilities
         // one group per idle fleet
         SwarmAttack(game, k, used, enemies, candidates, Stage);
     }

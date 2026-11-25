@@ -113,7 +113,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         k = new OpenSWRController.Known(game, Owner.Empire);
         ai.RefreshValues(game);
         ai.RefreshIncoming(game, k);
-        ai.HoldOrEvacuate(game, k, new Claims());
+        ai.Defences.HoldOrEvacuate(game, k, new Claims());
         var (targets, _) = ai.Defence(game, k);
         var x1 = ai.Incomings[held];
         var x2 = ai.Incomings[weak];

@@ -290,33 +290,8 @@ public sealed partial class OpenSWRController
         FighterRoom(game, carrier) - Own(game).SelectMany(x => ScreenViews.Managers(x, Side)).Where(x => x.Kind == ManufacturingKind.Ship && x.TargetKey == carrier)
             .Sum(x => x.Orders.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters));
 
-    /// <summary>
-    /// An idle own fleet with free fighter room, not used this decision, not at an
-    /// attack group's staging system or a threatened system, not carrying troops, and not at an own shipyard system with an empty
-    /// ship queue, goes to the nearest own shipyard system that is not threatened, one with an empty ship queue first (where the
-    /// shipyard orders its fighters).
-    /// </summary>
-    internal void Carriers(GameState game, Claims used, List<StarSystem> threatened)
-    {
-        var yards = Own(game).Where(x => !threatened.Contains(x) && x.Contents.Any(f => f.Owner == Side && f.Usable && Family.Of(f.Type) == Families.Shipyard)).ToList();
-        if (yards.Count == 0) return;
-        var staging = StagingSystems.ToHashSet();
-        foreach (var f in Fleets(game).Where(f => Idle(game, f, used) && FighterRoom(game, f) > 0 && !Carrying(f)).OrderBy(f => f.Key).ToList())
-        {
-            if (!Room) return;
-            var at = (StarSystem)f.Container!;
-            bool idleYardHere = ScreenViews.Managers(at, Side).Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0 && Economy.Members(m).Any());
-            if (staging.Contains(at) || threatened.Contains(at) || yards.Contains(at) && (idleYardHere || !yards.Any(x => x != at
-                && ScreenViews.Managers(x, Side).Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0)))) continue;
-            // a yard whose ship manager has an empty queue first (a long capital ship would keep the fighters waiting)
-            var to = yards.OrderBy(x => ScreenViews.Managers(x, Side).Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0) ? 0 : 1)
-                .ThenBy(x => Orders.TravelDays(game, at, x, Orders.Speed(game, f))).ThenBy(x => x.Key).First();
-            Issue(game, Move(Side, f, to), used);
-        }
-    }
-
     /// <summary>Free fighter places over a fleet's capital ships (own fleet: real contents).</summary>
-    static int FighterRoom(GameState game, Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(ship =>
+    internal static int FighterRoom(GameState game, Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(ship =>
         (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0) - ship.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
 
     internal static int TroopRoom(GameState game, GameObject ship) =>

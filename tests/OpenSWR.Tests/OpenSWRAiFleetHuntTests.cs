@@ -31,12 +31,12 @@ public class OpenSWRAiFleetHuntTests
         Assert.Equal(1, ai.Recorded().FleetHuntLaunches);
         // the strike: one move order for fleets that were idle at one base, to a system where the view shows an enemy fleet
         var strike = ai.Recorded().IssueTrace!.Last(t => t.Result.Success && t.Command.Type == CommandType.Move && t.Command.Targets.All(x => x.Target is Fleet)
-            && t.Command.Targets.All(x => ai.FleetHunters.Contains(x.Target.Ref))).Command;
+            && t.Command.Targets.All(x => ai.Hunt.FleetHunters.Contains(x.Target.Ref))).Command;
         var target = Assert.IsType<StarSystem>(strike.ArgRef);
         Assert.Contains(new OpenSWRController.Known(game, Owner.Empire).Fleets(target, Owner.Alliance), _ => true);
         var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Existing
             && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        Assert.InRange(ai.FleetHunters.Count, 1, fleets.Count / OpenSWRController.HuntShare);
+        Assert.InRange(ai.Hunt.FleetHunters.Count, 1, fleets.Count / OpenSWRController.HuntShare);
         var from = Assert.IsType<StarSystem>(Assert.Single(strike.Targets.Select(x => x.Target.Container).Distinct())); // they leave from one base
         Assert.Equal(Owner.Empire, from.Owner);
         Assert.NotEqual(from, target);
@@ -46,7 +46,7 @@ public class OpenSWRAiFleetHuntTests
         Assert.NotNull(saved["hunters"]);
         var loaded = new OpenSWRController(Owner.Empire);
         loaded.Load(game, ai.Issued, System.Text.Json.Nodes.JsonNode.Parse(saved.ToJsonString())!.AsObject());
-        Assert.Equal(ai.FleetHunters, loaded.FleetHunters);
+        Assert.Equal(ai.Hunt.FleetHunters, loaded.Hunt.FleetHunters);
         Assert.Equal(saved.ToJsonString(), loaded.Save().ToJsonString());
 
         Assert.Equal(0, Play(Owner.Alliance, days: game.Day).Ai.Recorded().FleetHuntLaunches);

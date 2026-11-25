@@ -6,13 +6,6 @@ namespace OpenSWR.Sim.Ai;
 
 public sealed partial class OpenSWRController
 {
-
-    /// <summary>Systems taken from or lost to the other side since the last decision (forwards to <see cref="ChatLines.OwnerChanges"/>).</summary>
-    internal void OwnerChanges(GameState game, Known? k = null) => Chat.OwnerChanges(game, k);
-
-    /// <summary>The attack's chat line once an own fleet has arrived (forwards to <see cref="ChatLines.Arrivals"/>).</summary>
-    internal void Arrivals(GameState game) => Chat.Arrivals(game);
-
     // ---- command issue ----
 
     /// <summary>Refusal key of a command (forwards to <see cref="OrderDesk.KeyOf"/>).</summary>

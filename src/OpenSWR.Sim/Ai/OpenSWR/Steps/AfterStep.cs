@@ -12,8 +12,8 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
     /// <inheritdoc/>
     public void Run(DecisionContext c)
     {
-        ai.OwnerChanges(c.Game, c.K);
-        ai.Arrivals(c.Game);
-        ai.Deciding(false);
+        ai.Chat.OwnerChanges(c.Game, c.K);
+        ai.Chat.Arrivals(c.Game);
+        ai.Doctrine.Deciding(false);
     }
 }

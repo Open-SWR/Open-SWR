@@ -68,7 +68,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         // every other own fleet busy: the holder is the only fleet that could help own[1]
         var busy = new Claims();
         foreach (var f in Of(game, Owner.Empire).Where(f => f != holder)) busy.Claim(f);
-        var threatened = ai.Defence(game, k, busy);
+        var threatened = ai.Defences.Defence(game, k, busy);
         Assert.Contains(own[0], threatened);
         Assert.DoesNotContain(ai.Outbox.Skip(before), c => c.Targets.Any(t => t.Target == holder));
     }
@@ -139,7 +139,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             View(game, s, side, Owner.Neutral, 100);
         // only diplomacy: no scouting (every system counts as seen today), plenty of budget
         foreach (var s in game.Systems) ai.MarkSeen(s, game.Day);
-        foreach (var s in game.Systems) ai.MarkWatched(s, game.Day); // version 7: no watch either
+        foreach (var s in game.Systems) ai.Defences.MarkWatched(s, game.Day); // version 7: no watch either
         ai.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
         ai.DayDue();
         int from = ai.Recorded().IssueTrace!.Count;

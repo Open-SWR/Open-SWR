@@ -11,9 +11,6 @@ public sealed partial class OpenSWRController
     /// <summary>Fighter squadrons one screening ship answers (Inferred: the template's "anti-fighter >= 1.2 x the known fighter attack" in ships).</summary>
     public const int SquadronsPerScreen = 5;
 
-    /// <summary>Forwards to <see cref="DoctrineService.Deciding"/>.</summary>
-    internal void Deciding(bool on) => Doctrine.Deciding(on);
-
     /// <summary>Forwards to <see cref="DoctrineService.BuildableRoles"/>.</summary>
     internal IReadOnlyDictionary<uint, UnitRoles> BuildableRoles(GameState game) => Doctrine.BuildableRoles(game);
 
