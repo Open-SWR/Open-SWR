@@ -10,24 +10,23 @@ public sealed partial class OpenSWRController
     /// <summary>One own troop move order (measurement): day, troop, the system it left, the step that ordered it.</summary>
     public sealed record TroopMove(int Day, uint Troop, uint From, string Step);
 
-    List<StarSystem> Own(GameState game) => [.. game.Systems.Where(s => s.Owner == Side && !s.Destroyed).OrderBy(s => s.Key)];
+    /// <summary>Forwards to <see cref="AiQueries.Own"/>.</summary>
+    internal List<StarSystem> Own(GameState game) => Queries.Own(game);
 
-    IEnumerable<Fleet> Fleets(GameState game) => game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Side && f.Existing);
+    /// <summary>Forwards to <see cref="AiQueries.Fleets"/>.</summary>
+    internal IEnumerable<Fleet> Fleets(GameState game) => Queries.Fleets(game);
 
-    /// <summary>An own fleet free to move: Usable, not Enroute, in a system, with a ship and a speed.</summary>
-    bool Idle(GameState game, Fleet f, Claims used) =>
-        !used.Contains(f) && f.Usable && !f.Enroute && f.Container is StarSystem && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing) && Orders.Speed(game, f) > 0;
+    /// <summary>Forwards to <see cref="AiQueries.Idle"/>.</summary>
+    bool Idle(GameState game, Fleet f, Claims used) => Queries.Idle(game, f, used);
 
-    static bool OwnTroop(GameObject x, Owner side) => Family.IsTroop(x.Type) && x.Owner == side && x.Existing;
+    /// <summary>Forwards to <see cref="AiQueries.OwnTroop"/>.</summary>
+    internal static bool OwnTroop(GameObject x, Owner side) => AiQueries.OwnTroop(x, side);
 
-    /// <summary>
-    /// Troops an own system keeps: the garrison requirement when at risk (at least 1), else 1 in a populated system; a defended system
-    /// at least its target garrison.
-    /// </summary>
-    int Keep(StarSystem s) => Math.Max(Garrison(s), Need.Defend.GetValueOrDefault(s));
+    /// <summary>Forwards to <see cref="AiQueries.Keep"/>.</summary>
+    int Keep(StarSystem s) => Queries.Keep(s);
 
-    /// <summary>Rule 1's garrison of an own system: the garrison requirement when at risk (at least 1), else 1 in a populated system (rim-first rule: 1 in an unpopulated rim system, the drop's troop).</summary>
-    int Garrison(StarSystem s) => !s.Populated ? (!s.Sector.IsCore ? 1 : 0) : AtRisk(s) ? Math.Max(1, s.GarrisonRequirement) : 1;
+    /// <summary>Forwards to <see cref="AiQueries.Garrison"/>.</summary>
+    int Garrison(StarSystem s) => Queries.Garrison(s);
 
     // ---- troops by need ----
 
@@ -40,11 +39,11 @@ public sealed partial class OpenSWRController
         public static readonly TroopNeeds None = new(0, [], []);
     }
 
-    /// <summary>Known enemy troops at a system: the enemy's troops the side's view shows there.</summary>
-    int EnemyTroops(Known k, StarSystem s) => k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Troop, Families.CapitalShip));
+    /// <summary>Forwards to <see cref="AiQueries.EnemyTroops"/>.</summary>
+    internal int EnemyTroops(Known k, StarSystem s) => Queries.EnemyTroops(k, s);
 
-    /// <summary>Attack troops for a target: 1.5 x the known enemy troops there + 1, at least 2.</summary>
-    internal int AttackTroopsFor(Known k, StarSystem target) => Math.Max(2, (int)Math.Ceiling(1.5 * EnemyTroops(k, target)) + 1);
+    /// <summary>Forwards to <see cref="AiQueries.AttackTroopsFor"/>.</summary>
+    internal int AttackTroopsFor(Known k, StarSystem target) => Queries.AttackTroopsFor(k, target);
 
     /// <summary>
     /// The troop need, the sum of: the garrisons (rule 1's need of each own system at risk,
@@ -60,40 +59,20 @@ public sealed partial class OpenSWRController
         return new(own.Sum(Garrison) + targets.Sum(e => Math.Max(0, e.Value - Garrison(e.Key))) + attack.Values.Sum(), covered, attack);
     }
 
-    /// <summary>Own troops: Existing, anywhere (in systems, aboard ships, under construction).</summary>
-    internal int OwnTroops(GameState game) => game.Created.Count(o => OwnTroop(o, Side));
+    /// <summary>Forwards to <see cref="AiQueries.OwnTroops"/>.</summary>
+    internal int OwnTroops(GameState game) => Queries.OwnTroops(game);
 
-    bool AtRisk(StarSystem s) => s.Populated && (s.SupportFor(Side) < SafeShare || s.Uprising);
+    /// <summary>Forwards to <see cref="AiQueries.AtRisk"/>.</summary>
+    bool AtRisk(StarSystem s) => Queries.AtRisk(s);
 
-    /// <summary>
-    /// Own troops in the system beyond <see cref="Keep"/> that can leave now; for an assault's loading (<paramref name="assault"/>
-    /// given) the highest attack strength leaves first.
-    /// </summary>
-    List<GameObject> Spare(StarSystem s, Claims used, GameState? assault = null)
-    {
-        var ready = Leaving(assault, s.Contents.Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)));
-        int extra = Extra(s, used, Keep(s));
-        return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
-    }
+    /// <summary>Forwards to <see cref="AiQueries.Spare"/>.</summary>
+    List<GameObject> Spare(StarSystem s, Claims used, GameState? assault = null) => Queries.Spare(s, used, assault);
 
-    /// <summary>
-    /// Own troops in the system beyond <paramref name="keep"/>. Every own troop counts, also those still arriving; for the Empire side only
-    /// the Usable troops sitting there count (only they give military control), and a system the side holds only by its troops (support
-    /// control not its own) keeps at least 1, so the troop that holds it never leaves before its relief arrives.
-    /// </summary>
-    int Extra(StarSystem s, Claims used, int keep)
-    {
-        int all = s.Contents.Count(x => OwnTroop(x, Side) && !used.Contains(x)) - keep;
-        if (!IsEmpire) return all;
-        int sitting = s.Contents.Count(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x));
-        int floor = s.Control.Support == Side ? 0 : 1;
-        return Math.Min(all, sitting - Math.Max(keep, floor));
-    }
+    /// <summary>Forwards to <see cref="AiQueries.Extra"/>.</summary>
+    int Extra(StarSystem s, Claims used, int keep) => Queries.Extra(s, used, keep);
 
-    /// <summary>Own troops aboard a fleet's ships that can leave now.</summary>
-    List<GameObject> FleetTroops(Fleet f, Claims used) =>
-        [.. f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).SelectMany(x => x.Contents)
-            .Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)).OrderBy(x => x.Key)];
+    /// <summary>Forwards to <see cref="AiQueries.FleetTroops"/>.</summary>
+    List<GameObject> FleetTroops(Fleet f, Claims used) => Queries.FleetTroops(f, used);
 
     // ---- rule 1: garrisons ----
 

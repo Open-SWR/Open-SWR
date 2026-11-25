@@ -12,8 +12,49 @@ namespace OpenSWR.Sim.Ai;
 /// once per day, on the day's first think, so the commands of one decision have run before the next. Rules in order: garrisons,
 /// defence, production, attack. Never takes tactical command; characters, missions, research and the Death Star are left alone.
 /// </summary>
-public sealed partial class OpenSWRController(Owner side) : Controller(side)
+public sealed partial class OpenSWRController : Controller
 {
+    /// <summary>A controller for <paramref name="side"/>; its shared services are created here, once, and live as long as it does.</summary>
+    public OpenSWRController(Owner side) : base(side)
+    {
+        Settings = new AiSettings();
+        Desk = new OrderDesk(this);
+        Queries = new AiQueries(this);
+        SystemValues = new SystemValues(this);
+        Predictor = new SpacePredictor(this);
+        Doctrine = new DoctrineService(this);
+        Board = new AttackBoard();
+        Memory = new CovertMemory(this);
+        Chat = new ChatLines(this);
+    }
+
+    /// <summary>The run settings (features, hunt gate).</summary>
+    internal AiSettings Settings { get; }
+
+    /// <summary>The order desk: validation, refusal memory, the day's budget, the outbox.</summary>
+    internal OrderDesk Desk { get; }
+
+    /// <summary>The stateless queries over own objects and the side's views.</summary>
+    internal AiQueries Queries { get; }
+
+    /// <summary>The own system values of the current decision and the one before.</summary>
+    internal SystemValues SystemValues { get; }
+
+    /// <summary>The space battle predictor and its cache.</summary>
+    internal SpacePredictor Predictor { get; }
+
+    /// <summary>Doctrine: unit roles, role shortfall, the production plan, with their caches.</summary>
+    internal DoctrineService Doctrine { get; }
+
+    /// <summary>The attack groups.</summary>
+    internal AttackBoard Board { get; }
+
+    /// <summary>The covert memory: seen days, foils, foil marks, experience, the kind gate.</summary>
+    internal CovertMemory Memory { get; }
+
+    /// <summary>The chat lines to a human opponent and their state.</summary>
+    internal ChatLines Chat { get; }
+
     public override int Kind => 4;
 
     /// <summary>Counted commands per day.</summary>
@@ -34,36 +75,33 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// <summary>The chat lines (<see cref="OpenSWRTaunts.Parse"/>, supplied by the front end; null = no chat lines). Not saved.</summary>
     public OpenSWRTaunts? Taunts { get; set; }
 
-    /// <summary>Counted commands of the current day.</summary>
-    public int Issued { get; private set; }
+    /// <summary>Counted commands of the current day (the order desk's count).</summary>
+    public int Issued { get => Desk.Issued; private set => Desk.Issued = value; }
     /// <summary>The day of the last decision (0 = none yet).</summary>
     public int Decided { get; private set; }
     readonly SortedDictionary<uint, int> _passed = []; // targets passed over: per system ref, the first day they count again
 
-    /// <summary>Refusal memory, keyed by (type, first target ref, argument ref, first field = the product), giving the first day it may be issued again.</summary>
-    readonly SortedDictionary<(CommandType Type, uint Target, uint Arg, uint Field), int> _refused = [];
-    public int Refusals => _refused.Count;
+    /// <summary>Remembered refusals (the order desk's count).</summary>
+    public int Refusals => Desk.Refusals;
 
     /// <summary>The measurement recorder (null in the game: nothing is recorded; aimatch and tests attach one). Not saved; no effect on play.</summary>
     public IAiRecorder? Recorder { get; set; }
 
-    Owner Enemy => Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+    internal Owner Enemy => Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 
     /// <summary>The steps that act only for the Empire side (benchmarked there; the Alliance plays without them).</summary>
-    bool IsEmpire => Side == Owner.Empire;
+    internal bool IsEmpire => Side == Owner.Empire;
 
     /// <summary>The experimental steps the OpenSWR AI plays with by default: none while no step is being tested.</summary>
     public static readonly ImmutableHashSet<V7> DefaultFeatures = [];
 
     /// <summary>The experimental steps in use (default <see cref="DefaultFeatures"/>). Not saved (a run setting).</summary>
-    public ImmutableHashSet<V7> Features { get; set; } = DefaultFeatures;
+    public ImmutableHashSet<V7> Features { get => Settings.Features; set => Settings.Features = value; }
 
-    (GameState, StarSystem)? _battle;
-    int? _lastTaunt;
-    readonly int[] _taunts = new int[OpenSWRTaunts.Keys.Length];
-    SortedSet<uint>? _owned; // own systems at the last decision; null before the first
-    SortedSet<uint> _enemyHeld = []; // systems this side saw as the other side's at the last decision
-    uint? _launchedAt; // the target of the last launch, until an own fleet is there (its chat line waits for the arrival)
+    /// <summary>The battle this side takes part in, until its result is read (the chat lines' state).</summary>
+    (GameState, StarSystem)? _battle { get => Chat.Battle; set => Chat.Battle = value; }
+    /// <summary>The target of the last launch, until an own fleet is there (the chat lines' state).</summary>
+    uint? _launchedAt { get => Chat.LaunchedAt; set => Chat.LaunchedAt = value; }
 
     // ---- own objects (own data: real values) ----
 

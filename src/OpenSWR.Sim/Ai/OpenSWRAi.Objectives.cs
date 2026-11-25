@@ -26,7 +26,7 @@ public sealed partial class OpenSWRController
     public const double MinHuntSuccess = 0.25;
 
     /// <summary>The gate in use (default <see cref="MinHuntSuccess"/>). Not saved (a run setting).</summary>
-    public double HuntGate { get; set; } = MinHuntSuccess;
+    public double HuntGate { get => Settings.HuntGate; set => Settings.HuntGate = value; }
 
     /// <summary>
     /// Travel days of a team to <paramref name="to"/>: the slowest member, each as a travel start (Fleets.Travel) from its location

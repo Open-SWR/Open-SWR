@@ -17,9 +17,8 @@ public sealed partial class OpenSWRController
         Decided = game.Day;
         Recorder?.Part("setup");
         Deciding(true);
-        foreach (var key in _refused.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList()) _refused.Remove(key);
-        foreach (var key in _foiled.Where(e => game.Day - e.Value >= CovertRetryDays).Select(e => e.Key).ToList()) _foiled.Remove(key);
-        foreach (var key in _foilMarks.Where(e => game.Day - e.Value.Day >= FoilMarkDays).Select(e => e.Key).ToList()) _foilMarks.Remove(key);
+        Desk.PruneRefusals(game);
+        Memory.PruneFoils(game);
         PruneGate(game.Day);
         var k = new Known(game, Side);
         var used = new Claims();
@@ -88,15 +87,8 @@ public sealed partial class OpenSWRController
         return fightFighters ? 0.0 : 10000.0;
     }
 
-    /// <summary>A battle the side took part in has run: a chat line on a win or a loss.</summary>
-    internal override void BattleDone()
-    {
-        if (_battle is not var (game, s)) return;
-        _battle = null;
-        // the real result, read only for a battle this side fought in: the participant learns it anyway (the battle report)
-        if (s.BattleWon == Side) Taunt(game, OpenSWRTaunts.Occasion.BattleWon, s);
-        else if (s.BattleWon == Enemy) Taunt(game, OpenSWRTaunts.Occasion.BattleLost, s);
-    }
+    /// <summary>A battle the side took part in has run (forwards to <see cref="ChatLines.BattleDone"/>).</summary>
+    internal override void BattleDone() => Chat.BattleDone();
 
     // ---- chat lines (not a game rule: no command, no draw) ----
 }

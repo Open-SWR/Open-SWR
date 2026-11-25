@@ -12,7 +12,7 @@ namespace OpenSWR.Sim.Ai;
 public sealed partial class OpenSWRController
 {
     /// <summary>The order troops leave in: key order; with an assault's game the highest attack strength first.</summary>
-    List<GameObject> Leaving(GameState? assault, IEnumerable<GameObject> troops) => assault is not null
+    internal List<GameObject> Leaving(GameState? assault, IEnumerable<GameObject> troops) => assault is not null
         ? [.. troops.OrderByDescending(x => TroopAttack(assault, x)).ThenBy(x => x.Key)]
         : [.. troops.OrderBy(x => x.Key)];
 

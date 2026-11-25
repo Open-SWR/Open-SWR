@@ -11,41 +11,34 @@ public sealed partial class OpenSWRController
     /// <summary>A system lost to the enemy is a counter-attack target for this many days.</summary>
     public const int CounterDays = 60;
 
-    /// <summary>One attack group: its target, its staging system (the own system nearest the target), the first day it was held back.</summary>
-    internal sealed class AttackGroup(StarSystem target)
-    {
-        public StarSystem Target { get; set; } = target;
-        public StarSystem? Staging { get; set; }
-        public int? HeldSince { get; set; }
-        /// <summary>The group's one fleet.</summary>
-        public uint? Fleet { get; set; }
-    }
-
-    readonly List<AttackGroup> _groups = [];
+    /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
+    List<AttackGroup> _groups => Board.Groups;
     /// <summary>Systems lost to the enemy, by system ref: the decision day of the loss (kept <see cref="CounterDays"/>) and its value then.</summary>
     readonly SortedDictionary<uint, (int Day, int Value)> _lost = [];
 
     /// <summary>The attack groups (first = the oldest).</summary>
     internal IReadOnlyList<AttackGroup> Groups => _groups;
 
-    /// <summary>Adds an attack group (tests).</summary>
-    internal void AddGroup(StarSystem target, StarSystem? staging) => _groups.Add(new(target) { Staging = staging });
-    /// <summary>Rule 4: the first group's staging system and target (null = none), and its held-back day.</summary>
-    public StarSystem? Staging => _groups.FirstOrDefault()?.Staging;
+    /// <summary>Forwards to <see cref="AttackBoard.AddGroup"/>.</summary>
+    internal void AddGroup(StarSystem target, StarSystem? staging) => Board.AddGroup(target, staging);
+    /// <summary>Forwards to <see cref="AttackBoard.Staging"/>.</summary>
+    public StarSystem? Staging => Board.Staging;
 
-    /// <summary>The staging systems of the attack groups (for the aimatch measurement).</summary>
-    public IEnumerable<StarSystem> StagingSystems => _groups.Select(g => g.Staging).OfType<StarSystem>();
+    /// <summary>Forwards to <see cref="AttackBoard.StagingSystems"/>.</summary>
+    public IEnumerable<StarSystem> StagingSystems => Board.StagingSystems;
 
     /// <summary>The defence targets the troops cover at the last decision (for the aimatch measurement).</summary>
     public IEnumerable<StarSystem> DefendedSystems => Need.Defend.Keys;
-    public StarSystem? Target => _groups.FirstOrDefault()?.Target;
-    public int? HeldSince => _groups.FirstOrDefault()?.HeldSince;
+    /// <summary>Forwards to <see cref="AttackBoard.Target"/>.</summary>
+    public StarSystem? Target => Board.Target;
+    /// <summary>Forwards to <see cref="AttackBoard.HeldSince"/>.</summary>
+    public int? HeldSince => Board.HeldSince;
 
-    /// <summary>The attack targets (for the aimatch fleet-shape measurement).</summary>
-    public IEnumerable<StarSystem> AttackTargets => _groups.Select(g => g.Target);
+    /// <summary>Forwards to <see cref="AttackBoard.AttackTargets"/>.</summary>
+    public IEnumerable<StarSystem> AttackTargets => Board.AttackTargets;
 
-    /// <summary>The current attack targets.</summary>
-    IEnumerable<StarSystem> Targets() => _groups.Select(g => g.Target).Distinct(); // (several groups may share the siege target)
+    /// <summary>Forwards to <see cref="AttackBoard.Targets"/>.</summary>
+    IEnumerable<StarSystem> Targets() => Board.Targets();
 
     /// <summary>A loss to the enemy (from the owner changes of the decision): the system becomes a counter-attack target.</summary>
     internal void MarkLost(StarSystem s, int day, int? value = null) =>
@@ -168,22 +161,14 @@ public sealed partial class OpenSWRController
     /// <summary>The groups and losses for the save: groups [target, staging (0 none), held since (-1 none)], losses [system, day].</summary>
     void SaveAttack(JsonObject j)
     {
-        if (_groups.Count > 0)
-            j["groups"] = new JsonArray([.. _groups.Select(g => (JsonNode)(g.Fleet is { } f ? new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1, f)
-                : new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1)))]);
+        Board.Save(j);
         if (_lost.Count > 0) j["lost"] = new JsonArray([.. _lost.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Value))]);
     }
 
     /// <summary>Restores <see cref="SaveAttack"/>; a save from before the multi-group format holds one group as "target" / "staging" / "heldSince".</summary>
     void LoadAttack(GameState game, JsonObject j)
     {
-        StarSystem? System(uint r) => r == 0 ? null : game.Systems.First(s => s.Ref == r);
-        if (j["groups"] is JsonArray groups)
-            foreach (var e in groups)
-                _groups.Add(new(System((uint)e![0]!)!) { Staging = System((uint)e[1]!), HeldSince = (int)e[2]! is var h && h >= 0 ? h : null,
-                    Fleet = e.AsArray().Count > 3 ? (uint)e[3]! : null });
-        else if (j["target"] is { } t)
-            _groups.Add(new(System((uint)t)!) { Staging = j["staging"] is { } st ? System((uint)st) : null, HeldSince = (int?)j["heldSince"] });
+        Board.Load(game, j);
         if (j["lost"] is JsonArray lost) foreach (var e in lost) _lost[(uint)e![0]!] = ((int)e[1]!, e.AsArray().Count > 2 ? (int)e[2]! : 0);
     }
 }

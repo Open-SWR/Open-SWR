@@ -237,7 +237,7 @@ public sealed partial class OpenSWRController
         game.Sides[Side].ManufacturingWaitList.Count == 0 && Pick(game, Families.ConstructionYard, Families.TrainingFacility) is { } t && game.MaintenanceCost(t.Common.Ref) <= free ? t : null;
 
     /// <summary>The buildable product of the manager family in [family, family + 4) (the strongest, or the cheapest in maintenance).</summary>
-    SdRecord? Pick(GameState game, uint manager, uint family, bool cheapest = false)
+    internal SdRecord? Pick(GameState game, uint manager, uint family, bool cheapest = false)
     {
         var list = Research.Buildable(game, Side, manager).Where(r => Family.Of(r.Common.Ref) >= family && Family.Of(r.Common.Ref) < family + (family is Families.Troop or Families.Fighter ? 4u : 1u));
         return (cheapest ? list.OrderBy(r => game.MaintenanceCost(r.Common.Ref)) : list.OrderByDescending(r => game.MaintenanceCost(r.Common.Ref))).ThenBy(r => r.Common.Ref).FirstOrDefault();
@@ -319,16 +319,16 @@ public sealed partial class OpenSWRController
     static int FighterRoom(GameState game, Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(ship =>
         (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0) - ship.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
 
-    static int TroopRoom(GameState game, GameObject ship) =>
+    internal static int TroopRoom(GameState game, GameObject ship) =>
         (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.TroopCapacity ?? 0) - ship.Contents.Count(y => Family.IsTroop(y.Type));
 
     // ---- rule 4: attack (OpenSWRAi.Attack.cs) ----
 
-    /// <summary>Own Usable troops aboard the group's Usable capital ships.</summary>
-    int TroopsAboard(IEnumerable<Fleet> group) =>
-        group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable).Sum(x => x.Contents.Count(y => OwnTroop(y, Side) && y.Usable));
+    /// <summary>Forwards to <see cref="AiQueries.TroopsAboard"/>.</summary>
+    int TroopsAboard(IEnumerable<Fleet> group) => Queries.TroopsAboard(group);
 
-    bool Carrying(Fleet f) => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable && x.Contents.Any(y => OwnTroop(y, Side) && y.Usable));
+    /// <summary>Forwards to <see cref="AiQueries.Carrying"/>.</summary>
+    bool Carrying(Fleet f) => Queries.Carrying(f);
 
     /// <summary>
     /// The launch: the group (value >= 1.5 x <paramref name="defence"/>, a troop aboard) in one move. Refused as one order: every

@@ -63,7 +63,7 @@ public sealed partial class OpenSWRController
     /// Measurement at a loss to troop assault (Inferred: a loss where the side's view shows enemy troops):
     /// seen beforehand, warning days, attacker, and the nearest own fleet that could have arrived within the warning.
     /// </summary>
-    void RecordAssaultSeen(GameState game, Known? k, StarSystem lost)
+    internal void RecordAssaultSeen(GameState game, Known? k, StarSystem lost)
     {
         if (Recorder?.AssaultLossesSeen is not { } lossesSeen || k is null || EnemyTroops(k, lost) == 0) return;
         if (!_threatSeen.Remove(lost.Ref, out var seen))

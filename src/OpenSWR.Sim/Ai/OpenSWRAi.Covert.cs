@@ -19,12 +19,8 @@ public sealed partial class OpenSWRController
     /// <summary>Days a covert kind waits before it goes for the same objective again after a foil.</summary>
     public const int CovertRetryDays = 30;
 
-    /// <summary>
-    /// Foiled covert missions: (kind, objective ref) mapped to the day of the foil. The side learns of the foil from its own mission; its
-    /// views often do not show the guards that foiled it (a frozen view of the system), so the same estimate would send the
-    /// next team into them at once.
-    /// </summary>
-    readonly SortedDictionary<(MissionKind Kind, uint Target), int> _foiled = [];
+    /// <summary>Foiled covert missions, (kind, objective ref) to the day of the foil (the covert memory's map).</summary>
+    SortedDictionary<(MissionKind Kind, uint Target), int> _foiled => Memory.Foiled;
 
     /// <summary>
     /// One detecting unit the side's views show: its detection value (foil a4) and the defender for its kind
@@ -192,50 +188,26 @@ public sealed partial class OpenSWRController
     // ---- covert gate from experience, teams with special forces ----
 
     /// <summary>The covert kinds whose own observed success rate caps the chance: incite, rescue, abduction.</summary>
-    static readonly MissionKind[] ExperienceKinds = [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction];
+    internal static readonly MissionKind[] ExperienceKinds = [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction];
 
     /// <summary>Until this many of a kind have ended, the observed rate is the prior <see cref="ExperiencePrior"/>.</summary>
     public const int ExperienceSeen = 5;
     public const double ExperiencePrior = 0.1;
 
-    /// <summary>Own ended missions per experience kind, as (succeeded, ended): missions seen succeed (TaskStatus 3) until they end; missions counted.</summary>
-    readonly SortedDictionary<MissionKind, (int Succeeded, int Ended)> _experience = [];
-    readonly SortedSet<uint> _succeeding = [], _counted = [];
+    /// <summary>Forwards to <see cref="CovertMemory.ObservedRate"/>.</summary>
+    internal double ObservedRate(MissionKind kind) => Memory.ObservedRate(kind);
 
-    /// <summary>The observed success rate of a kind (the prior until <see cref="ExperienceSeen"/> have ended).</summary>
-    internal double ObservedRate(MissionKind kind) =>
-        _experience.TryGetValue(kind, out var e) && e.Ended >= ExperienceSeen ? (double)e.Succeeded / e.Ended : ExperiencePrior;
+    /// <summary>Forwards to <see cref="CovertMemory.RecordExperience"/>.</summary>
+    internal void RecordExperience(MissionKind kind, bool succeeded) => Memory.RecordExperience(kind, succeeded);
 
-    /// <summary>Test hook: one ended mission of the kind.</summary>
-    internal void RecordExperience(MissionKind kind, bool succeeded)
-    {
-        var (s, n) = _experience.GetValueOrDefault(kind);
-        _experience[kind] = (s + (succeeded ? 1 : 0), n + 1);
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.ObserveMission"/>.</summary>
+    internal void ObserveMission(Mission m) => Memory.ObserveMission(m);
 
-    /// <summary>An own mission's TaskStatus 3 (success seen) or end (CompletionStatus != 0): the experience counts.</summary>
-    internal void ObserveMission(Mission m)
-    {
-        if (!ExperienceKinds.Contains(m.Kind) || m.Owner != Side) return;
-        if (m.TaskStatus == MissionTaskStatus.Succeeded) _succeeding.Add(m.Ref);
-        if (m.CompletionStatus == MissionCompletion.None || !_counted.Add(m.Ref)) return;
-        var (s, n) = _experience.GetValueOrDefault(m.Kind);
-        _experience[m.Kind] = (s + (_succeeding.Remove(m.Ref) ? 1 : 0), n + 1);
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.SaveExperience"/>.</summary>
+    void SaveExperience(JsonObject j) => Memory.SaveExperience(j);
 
-    void SaveExperience(JsonObject j)
-    {
-        if (_experience.Count > 0) j["covertSeen"] = new JsonArray([.. _experience.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Succeeded, e.Value.Ended))]);
-        if (_succeeding.Count > 0) j["covertSucceeding"] = new JsonArray([.. _succeeding.Select(r => (JsonNode)r)]);
-        if (_counted.Count > 0) j["covertCounted"] = new JsonArray([.. _counted.Select(r => (JsonNode)r)]);
-    }
-
-    void LoadExperience(JsonObject j)
-    {
-        if (j["covertSeen"] is JsonArray seen) foreach (var e in seen) _experience[(MissionKind)(uint)e![0]!] = ((int)e[1]!, (int)e[2]!);
-        if (j["covertSucceeding"] is JsonArray s) foreach (var r in s) _succeeding.Add((uint)r!);
-        if (j["covertCounted"] is JsonArray c) foreach (var r in c) _counted.Add((uint)r!);
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.LoadExperience"/>.</summary>
+    void LoadExperience(JsonObject j) => Memory.LoadExperience(j);
 
     /// <summary>
     /// The greedy team: from <paramref name="first"/>, repeatedly add the member of
@@ -329,7 +301,7 @@ public sealed partial class OpenSWRController
     static readonly MissionKind[] TeamKinds = [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage];
 
     /// <summary>Own special forces (Existing; on a mission or under construction too).</summary>
-    List<Agent> SpecialForces(GameState game) =>
+    internal List<Agent> SpecialForces(GameState game) =>
         [.. game.Created.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && Family.IsSpecialForce(a.Type)).OrderBy(a => a.Key)];
 
     /// <summary>Own special forces free for a mission now (<see cref="FreeUnit"/>).</summary>
@@ -343,55 +315,29 @@ public sealed partial class OpenSWRController
     /// <summary>After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses <see cref="PauseDays"/>.</summary>
     public const int PauseFoils = 3, PauseDays = 90;
 
-    /// <summary>Foil days per covert kind (within <see cref="PauseDays"/>), and the paused kinds, each with the first day it runs again.</summary>
-    readonly SortedDictionary<MissionKind, List<int>> _kindFoils = [];
-    readonly SortedDictionary<MissionKind, int> _paused = [];
+    /// <summary>Forwards to <see cref="CovertMemory.KindFoiled"/>.</summary>
+    internal void KindFoiled(MissionKind kind, int day) => Memory.KindFoiled(kind, day);
 
-    /// <summary>A foil of an own covert mission of this kind: counted; the third within <see cref="PauseDays"/> pauses the kind.</summary>
-    internal void KindFoiled(MissionKind kind, int day)
-    {
-        if (!_kindFoils.TryGetValue(kind, out var days)) _kindFoils[kind] = days = [];
-        days.RemoveAll(d => day - d >= PauseDays);
-        days.Add(day);
-        if (days.Count < PauseFoils) return;
-        _paused[kind] = day + PauseDays;
-        days.Clear();
-    }
-
-    /// <summary>The kind is paused on that day.</summary>
-    internal bool Paused(MissionKind kind, int day) => _paused.TryGetValue(kind, out int until) && day < until;
+    /// <summary>Forwards to <see cref="CovertMemory.Paused"/>.</summary>
+    internal bool Paused(MissionKind kind, int day) => Memory.Paused(kind, day);
 
     /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>
     internal static double MinSuccess(MissionKind kind, GameObject target) =>
         kind == MissionKind.Rescue && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter ? MinMajorRescueSuccess : GatedKinds.Contains(kind) ? MinCovertSuccess : 0;
 
-    void SaveGate(JsonObject j)
-    {
-        if (_kindFoils.Any(e => e.Value.Count > 0))
-            j["kindFoils"] = new JsonArray([.. _kindFoils.Where(e => e.Value.Count > 0)
-                .Select(e => (JsonNode)new JsonArray([(uint)e.Key, .. e.Value.Select(d => (JsonNode)d)]))]);
-        if (_paused.Count > 0) j["paused"] = new JsonArray([.. _paused.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.SaveGate"/>.</summary>
+    void SaveGate(JsonObject j) => Memory.SaveGate(j);
 
-    void LoadGate(JsonObject j)
-    {
-        if (j["kindFoils"] is JsonArray foils)
-            foreach (var e in foils) _kindFoils[(MissionKind)(uint)e![0]!] = [.. e.AsArray().Skip(1).Select(d => (int)d!)];
-        if (j["paused"] is JsonArray paused) foreach (var e in paused) _paused[(MissionKind)(uint)e![0]!] = (int)e[1]!;
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.LoadGate"/>.</summary>
+    void LoadGate(JsonObject j) => Memory.LoadGate(j);
 
-    /// <summary>Pauses that ended are dropped at the decision.</summary>
-    void PruneGate(int day)
-    {
-        foreach (var kind in _paused.Where(e => e.Value <= day).Select(e => e.Key).ToList()) _paused.Remove(kind);
-        foreach (var days in _kindFoils.Values) days.RemoveAll(d => day - d >= PauseDays);
-        foreach (var kind in _kindFoils.Where(e => e.Value.Count == 0).Select(e => e.Key).ToList()) _kindFoils.Remove(kind);
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.PruneGate"/>.</summary>
+    void PruneGate(int day) => Memory.PruneGate(day);
 
     static int Detection(GameState game, uint type) => game.Definitions.Resolve(type) is { } r ? r.Get(SdField.Detection) : 0;
 
-    /// <summary>A system not seen within <see cref="ScoutAgainDays"/> (its view not live, not stamped since).</summary>
-    bool Stale(GameState game, StarSystem s) => !Knowledge.IsLive(s, Side) && (!_seen.TryGetValue(s.Ref, out int day) || game.Day - day >= ScoutAgainDays);
+    /// <summary>Forwards to <see cref="CovertMemory.Stale"/>.</summary>
+    bool Stale(GameState game, StarSystem s) => Memory.Stale(game, s);
 
     /// <summary>
     /// The known pools at a system for an objective, from the side's views, Usable units only:
@@ -449,22 +395,14 @@ public sealed partial class OpenSWRController
     /// <summary>Days a foil mark lasts after the system's last foil.</summary>
     public const int FoilMarkDays = 60;
 
-    /// <summary>
-    /// Foil marks per target system ref: (the day of its last foil, foils while marked). The side learns of a foil from its own
-    /// mission; a live view can still miss the guards that foiled it, so only the days clear a mark.
-    /// </summary>
-    readonly SortedDictionary<uint, (int Day, int Count)> _foilMarks = [];
+    /// <summary>Forwards to <see cref="CovertMemory.MarkFoil"/>.</summary>
+    internal void MarkFoil(StarSystem s, int day) => Memory.MarkFoil(s, day);
 
-    /// <summary>A foil at the system: a new mark, or one more foil on a running one (its 60 days start again).</summary>
-    internal void MarkFoil(StarSystem s, int day) =>
-        _foilMarks[s.Ref] = _foilMarks.TryGetValue(s.Ref, out var m) && day - m.Day < FoilMarkDays ? (day, m.Count + 1) : (day, 1);
+    /// <summary>Forwards to <see cref="CovertMemory.FoilMark"/>.</summary>
+    internal double FoilMark(StarSystem s, int day) => Memory.FoilMark(s, day);
 
-    /// <summary>The mark's foil chance on a day: 0.5, + 0.15 per further foil while marked, at most 0.9; 0 without a running mark.</summary>
-    internal double FoilMark(StarSystem s, int day) =>
-        _foilMarks.TryGetValue(s.Ref, out var m) && day - m.Day < FoilMarkDays ? Math.Min(0.9, 0.5 + 0.15 * (m.Count - 1)) : 0;
-
-    /// <summary>Test hook: the side saw the system on that day.</summary>
-    internal void MarkSeen(StarSystem s, int day) => _seen[s.Ref] = day;
+    /// <summary>Forwards to <see cref="CovertMemory.MarkSeen"/>.</summary>
+    internal void MarkSeen(StarSystem s, int day) => Memory.MarkSeen(s, day);
 
     /// <summary>The success rule's p for one member at the target, from the side's knowledge (enemy skills: live values, else the definition's).</summary>
     internal int Attempt(GameState game, Known k, MissionKind kind, Agent a, GameObject target)

@@ -14,7 +14,7 @@ public sealed partial class OpenSWRController
     readonly SortedSet<uint> _idleGenerals = [];
 
     /// <summary>A system general made by this step (Empire side), still free for missions.</summary>
-    bool IdleGeneral(Character c) => IsEmpire && c.CommandKind == CommandKind.General && _idleGenerals.Contains(c.Ref);
+    internal bool IdleGeneral(Character c) => IsEmpire && c.CommandKind == CommandKind.General && _idleGenerals.Contains(c.Ref);
 
     /// <summary>After the missions: each own system without a general gets the idle minor character there with the best leadership.</summary>
     void PostIdleGenerals(GameState game, Claims used)

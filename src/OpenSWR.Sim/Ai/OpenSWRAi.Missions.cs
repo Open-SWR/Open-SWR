@@ -17,16 +17,11 @@ public sealed partial class OpenSWRController
     /// <summary>Fewer free characters than this after steps 1-4: one goes recruiting.</summary>
     public const int RecruitBelow = 4;
 
-    /// <summary>
-    /// The last decision day each system's view was live for the side. Missing = never seen
-    /// since the AI started keeping it: views store no "last seen" day, so the controller records it at each decision.
-    /// </summary>
-    readonly SortedDictionary<uint, int> _seen = [];
+    /// <summary>The last decision day each system's view was live for the side (the covert memory's map).</summary>
+    SortedDictionary<uint, int> _seen => Memory.Seen;
 
-    void RecordSeen(GameState game)
-    {
-        foreach (var s in game.Systems.Where(s => Knowledge.IsLive(s, Side))) _seen[s.Ref] = game.Day;
-    }
+    /// <summary>Forwards to <see cref="CovertMemory.RecordSeen"/>.</summary>
+    void RecordSeen(GameState game) => Memory.RecordSeen(game);
 
     /// <summary>
     /// Espionage and reconnaissance refresh only the side's frozen view of their system, so a success (the
@@ -60,59 +55,8 @@ public sealed partial class OpenSWRController
         public int RingOf(StarSystem s) => Ring.GetValueOrDefault(s.Sector, int.MaxValue);
     }
 
-    /// <summary>
-    /// Home sector: the Empire's is Coruscant's sector, the Alliance's its HQ system's (else its first own system's). Rings: a
-    /// breadth-first walk from the home sector where a sector's neighbours are the sectors within 1.5 x the distance to its nearest
-    /// one (Inferred, openswr's own choice: the game has no sector adjacency); a sector the walk misses joins one ring above the
-    /// reached sector nearest to it. Power base: the home sector and every sector where the side owns a majority of the populated
-    /// systems its views know of. Frontier: the sectors outside the power base next to a power-base sector (the walk's neighbour
-    /// relation, from the power-base sector).
-    /// </summary>
-    internal SectorMap Sectors(GameState game)
-    {
-        var all = game.Systems.Select(s => s.Sector).Distinct().OrderBy(x => x.Ref).ToList();
-        Sector? home = Side == Owner.Empire ? game.Known.Coruscant?.Sector
-            : game.HeadquartersSystem is { Owner: var o } hq && o == Side ? hq.Sector : Own(game).FirstOrDefault()?.Sector;
-        var ring = new Dictionary<Sector, int>();
-        static int D(Sector a, Sector b)
-        {
-            int dx = a.Definition.X - b.Definition.X, dy = a.Definition.Y - b.Definition.Y;
-            return Orders.Isqrt(dx * dx + dy * dy);
-        }
-        var near = all.ToDictionary(a => a, a => all.Where(b => b != a).Select(b => D(a, b)).DefaultIfEmpty(0).Min());
-        bool Next(Sector a, Sector b) => a != b && D(a, b) * 2 <= near[a] * 3;
-        if (home is not null)
-        {
-            ring[home] = 0;
-            var queue = new Queue<Sector>([home]);
-            while (true)
-            {
-                while (queue.Count > 0)
-                {
-                    var a = queue.Dequeue();
-                    foreach (var b in all.Where(b => !ring.ContainsKey(b) && Next(a, b)))
-                    {
-                        ring[b] = ring[a] + 1;
-                        queue.Enqueue(b);
-                    }
-                }
-                var missed = all.Where(b => !ring.ContainsKey(b)).ToList();
-                if (missed.Count == 0) break;
-                var (from, to) = missed.SelectMany(b => ring.Keys.Select(a => (a, b))).OrderBy(p => D(p.a, p.b)).ThenBy(p => p.a.Ref).ThenBy(p => p.b.Ref).First();
-                ring[to] = ring[from] + 1;
-                queue.Enqueue(to);
-            }
-        }
-        var power = new HashSet<Sector>();
-        if (home is not null) power.Add(home);
-        foreach (var sector in all)
-        {
-            var known = game.Systems.Where(s => s.Sector == sector).Select(s => Knowledge.See(game, s, Side)).Where(v => v.Populated && !v.Destroyed).ToList();
-            if (known.Count > 0 && 2 * known.Count(v => v.Owner == Side) > known.Count) power.Add(sector);
-        }
-        var frontier = all.Where(x => !power.Contains(x) && power.Any(p => Next(p, x))).ToHashSet();
-        return new(home, ring, power, frontier);
-    }
+    /// <summary>Forwards to <see cref="AiQueries.Sectors"/>.</summary>
+    internal SectorMap Sectors(GameState game) => Queries.Sectors(game);
 
     // ---- rule 5: missions ----
 
@@ -137,19 +81,14 @@ public sealed partial class OpenSWRController
     /// <summary>The late game (day, or own systems), the most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
     public const int LateDay = 800, LaterLateDay = 1000, LateSystems = 80, NinetySystems = 90, MothmaTeams = 2, MothmaDecoys = 3;
 
-    /// <summary>The late game: from LateDay (the Empire: LaterLateDay), or once the side owns LateSystems systems (the Empire: NinetySystems).</summary>
-    bool LateGame(GameState game) => game.Day >= (IsEmpire ? LaterLateDay : LateDay) || Own(game).Count >= (IsEmpire ? NinetySystems : LateSystems);
+    /// <summary>Forwards to <see cref="AiQueries.LateGame"/>.</summary>
+    bool LateGame(GameState game) => Queries.LateGame(game);
 
     /// <summary>The target of the Send call in progress when it is a race target.</summary>
     StarSystem? _raceTarget;
 
-    bool Free(Character c, Claims used)
-    {
-        if (c.Owner != Side || !c.Existing || !c.Completed || c.Enroute || c.OnMission || c.Captured || c.Injury != 0
-            || c.CommandKind != 0 && !IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
-        for (var p = c.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
-        return true;
-    }
+    /// <summary>Forwards to <see cref="AiQueries.Free"/>.</summary>
+    bool Free(Character c, Claims used) => Queries.Free(c, used);
 
     // ---- scouting special forces ----
 
@@ -174,13 +113,8 @@ public sealed partial class OpenSWRController
         return [.. game.Created.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && types.Contains(a.Type)).OrderBy(a => a.Key)];
     }
 
-    /// <summary>An own unit free for a mission: Completed, not Enroute, not on a mission, at a system, not aboard something ordered this decision.</summary>
-    bool FreeUnit(Agent a, Claims used)
-    {
-        if (!a.Completed || a.Enroute || a.OnMission || used.Contains(a) || Missions.Location(a) is not StarSystem) return false;
-        for (var p = a.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
-        return true;
-    }
+    /// <summary>Forwards to <see cref="AiQueries.FreeUnit"/>.</summary>
+    bool FreeUnit(Agent a, Claims used) => Queries.FreeUnit(a, used);
 
     /// <summary>Scouting units still to build: <see cref="ScoutUnitsWanted"/> while the views show unexplored systems in the power base, the frontier or ring 0-1, minus those the side has.</summary>
     internal int ScoutUnitsMissing(GameState game, SectorMap map)
