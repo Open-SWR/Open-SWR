@@ -96,7 +96,7 @@ public sealed partial class OpenSWRController
         // the strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it holds
         bool CapitalThreat(GameState game, Known k, StarSystem s)
         {
-            if (!IsEmpire || game.Known.Coruscant is not { } cor || cor.Owner != Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
+            if (game.Known.Coruscant is not { } cor || cor.Owner != Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
             int held = cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Side);
             return k.Fleets(s, Enemy).Any(f =>
             {
@@ -107,7 +107,7 @@ public sealed partial class OpenSWRController
             });
         }
         int limit = all.Count / HuntShare;
-        var targets = game.Systems.Where(s => !_huntBusy.ContainsKey(s.Ref) && !Unscouted(game, s) && ViewAge(game, s) <= HuntSeenDays && StrongestEnemyFleet(k, s) > 0 && !Pinned(game, s))
+        var targets = game.Systems.Where(s => !_huntBusy.ContainsKey(s.Ref) && !Unscouted(game, s) && ViewAge(game, s) <= HuntSeenDays && StrongestEnemyFleet(k, s) > 0)
             .OrderBy(s => CapitalThreat(game, k, s) ? 0 : 1).ThenBy(s => CapitalThreat(game, k, s) && game.Known.Coruscant is { } cor ? Orders.TravelDays(game, s, cor, 100) : 0)
             .ThenByDescending(s => StrongestEnemyFleet(k, s)).ThenBy(s => s.Key).ToList();
         foreach (var target in targets)
@@ -148,7 +148,7 @@ public sealed partial class OpenSWRController
         {
             double needed = HuntFactor * SpaceStrength(k, first);
             bool Free(Fleet f) => !_hunters.ContainsKey(f.Ref) && (_rallied.ContainsKey(f.Ref) || Idle(game, f, used)) && f.Container is StarSystem { } at && at.Owner == Side;
-            var near = bases.Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays && !Pinned(game, b)).ToList();
+            var near = bases.Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays).ToList();
             var rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
                 ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f)))).ThenBy(b => Orders.Distance(b, first)).ThenBy(b => b.Key).FirstOrDefault();
             // only when the strike can be made at all: the free fleets together are strong enough

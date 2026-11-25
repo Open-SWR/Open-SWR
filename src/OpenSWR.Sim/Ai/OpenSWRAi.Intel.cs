@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
@@ -21,12 +19,6 @@ public sealed partial class OpenSWRController
     internal bool Unscouted(GameState game, StarSystem s) => !Knowledge.IsLive(s, Side) && Knowledge.UpdatedDay(game, s, Side) <= 1;
 
     internal bool Fresh(GameState game, StarSystem s) => ViewAge(game, s) <= FreshDays && !Unscouted(game, s);
-
-    /// <summary>The intel targets of the last decision left without a special force: no longer computed, kept for saves (saved).</summary>
-    internal int IntelDemand { get; private set; }
-
-    /// <summary>The special forces wanted beyond the scouting units: none.</summary>
-    int ForceNeed => 0;
 
     /// <summary>One openswr decision against a system and the side's view age there (measurement; aimatch only).</summary>
     public sealed record IntelDecision(int Day, string Decision, int Age);
@@ -56,29 +48,5 @@ public sealed partial class OpenSWRController
         var c = new OpenSWRController(side);
         var reach = c.IntelReach(game, c.Sectors(game));
         return (reach.Count(s => c.Fresh(game, s)), reach.Count);
-    }
-
-    /// <summary>
-    /// The intel targets in order: the attack groups' targets without a fresh view, then the systems in reach whose view is older
-    /// than <see cref="CoverDays"/>, stalest first.
-    /// </summary>
-    internal List<StarSystem> IntelTargets(GameState game, SectorMap map)
-    {
-        var first = Targets().Where(s => !Fresh(game, s)).Distinct().ToList();
-        var cover = IntelReach(game, map).Where(s => ViewAge(game, s) > CoverDays && !first.Contains(s))
-            .OrderByDescending(s => ViewAge(game, s)).ThenBy(s => s.Key);
-        return [.. first.Concat(cover)];
-    }
-
-    void SaveIntel(JsonObject j)
-    {
-        if (IntelDemand > 0) j["intelDemand"] = IntelDemand;
-        if (SpecialForceDemand > 0) j["forceDemand"] = SpecialForceDemand;
-    }
-
-    void LoadIntel(JsonObject j)
-    {
-        IntelDemand = (int?)j["intelDemand"] ?? 0;
-        SpecialForceDemand = (int?)j["forceDemand"] ?? 0;
     }
 }

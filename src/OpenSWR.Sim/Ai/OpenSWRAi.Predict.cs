@@ -6,9 +6,8 @@ namespace OpenSWR.Sim.Ai;
 /// Battle prediction from known compositions. Space: the
 /// automatic battle engine on a sandbox (<see cref="BattleEngine.Predict"/>) with the own real units against the enemy units the
 /// side's views show (their damage unknown: none, the pessimistic choice), <see cref="PredictRuns"/> runs from private generators
-/// seeded by (game seed, day, system, run). Ground: the assault rule with the
-/// known troops and defence facilities, the leaders' Leadership left out (Inferred), the same private generators. Neither touches
-/// the game generator, the UI generator or the game state; results are cached per (system, day, forces).
+/// seeded by (game seed, day, system, run). It touches neither
+/// the game generator, the UI generator nor the game state; results are cached per (system, day, forces).
 /// </summary>
 public sealed partial class OpenSWRController
 {
@@ -19,7 +18,6 @@ public sealed partial class OpenSWRController
     internal readonly record struct SpacePrediction(double Win, double OwnLost, double EnemyLost);
 
     readonly Dictionary<(uint System, int Day, int Forces), SpacePrediction> _spaceCache = [];
-    readonly Dictionary<(uint System, int Day, int Forces), double> _groundCache = [];
     int _cacheDay = -1;
 
     /// <summary>Predictions run so far (cache misses; aimatch / tests).</summary>
@@ -37,7 +35,6 @@ public sealed partial class OpenSWRController
         if (day == _cacheDay) return;
         _cacheDay = day;
         _spaceCache.Clear();
-        _groundCache.Clear();
     }
 
     /// <summary>
@@ -112,53 +109,6 @@ public sealed partial class OpenSWRController
             }
         var p = new SpacePrediction(wins / PredictRuns, ownLost / PredictRuns, enemyLost / PredictRuns);
         _spaceCache[(s.Ref, game.Day, forces)] = p;
-        return p;
-    }
-
-    /// <summary>
-    /// Ground prediction: the attacker's win chance in an assault of <paramref name="attackers"/> (troop types) against
-    /// <paramref name="defenders"/> (troop types) and <paramref name="facilities"/> (defence facility types, families 34 to 39) at
-    /// <paramref name="s"/>.
-    /// </summary>
-    internal double PredictGround(GameState game, StarSystem s, IReadOnlyList<uint> attackers, IReadOnlyList<uint> defenders, IReadOnlyList<uint> facilities)
-    {
-        ClearCaches(game.Day);
-        if (attackers.Count == 0) return 0;
-        if (defenders.Count == 0 && facilities.Count == 0) return 1;
-        int forces = unchecked((attackers.Aggregate(23, (h, t) => h * 31 + (int)t) * 1_000_003 + defenders.Aggregate(29, (h, t) => h * 31 + (int)t)) * 1_000_003
-            + facilities.Aggregate(37, (h, t) => h * 31 + (int)t));
-        if (_groundCache.TryGetValue((s.Ref, game.Day, forces), out double hit)) return hit;
-        Predictions++;
-        var g = game.Rules;
-        int Sd(uint type, SdField field) => game.Definitions.Resolve(type) is { } r ? r.GetOrZero(field) : 0;
-        int wins = 0;
-        for (int run = 0; run < PredictRuns; run++)
-        {
-            var rand = new GameRandom(RunSeed(game, game.Day, s.Ref, forces, 100 + run));
-            var a = attackers.ToList();
-            var d = defenders.ToList();
-            int a0 = a.Count, d0 = d.Count;
-            foreach (uint f in facilities)
-            {
-                if (a.Count == 0) break;
-                if (!rand.Chance(Sd(f, SdField.DefenseAttackStrength) / Math.Max(1, g.AssaultFireDivisor))) continue;
-                int i = rand.Roll(a0 - 1);
-                if (i >= 0 && i < a.Count) a.RemoveAt(i);
-            }
-            if (a.Count > 0 && d.Count > 0)
-                foreach (uint t in a.ToList())
-                {
-                    int r = rand.Roll(d0 - 1);
-                    if (r >= d.Count) continue;
-                    int v = Combat.Duel(game, rand.Roll(g.DuelRoll), Sd(t, SdField.TroopAttackStrength), 0, Sd(d[r], SdField.TroopDefenseStrength), 0);
-                    if (v > 0) d.RemoveAt(r);
-                    else if (v < 0) a.Remove(t);
-                    if (a.Count == 0 || d.Count == 0) break;
-                }
-            if (a.Count > 0 && d.Count == 0) wins++;
-        }
-        double p = (double)wins / PredictRuns;
-        _groundCache[(s.Ref, game.Day, forces)] = p;
         return p;
     }
 }

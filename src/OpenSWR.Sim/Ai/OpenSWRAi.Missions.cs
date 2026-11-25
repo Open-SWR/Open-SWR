@@ -308,7 +308,7 @@ public sealed partial class OpenSWRController
         var running = game.Missions.Where(m => m.Owner == Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None).ToList();
         Recall(game, k, running, used);
         // (idle special forces alone can still go)
-        if (free.Count == 0 && scoutUnits.Count == 0 && !(TeamsOn && FreeSpecialForces(game, used).Count > 0) || !Room) return;
+        if (free.Count == 0 && scoutUnits.Count == 0 && !(FreeSpecialForces(game, used).Count > 0) || !Room) return;
         var targeted = running.Select(m => m.Objective).Where(o => o is not null).ToHashSet();
         var views = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, Side));
         int Share(StarSystem s) => Side == Owner.Alliance ? views[s].Support : 100 - views[s].Support;
@@ -351,7 +351,7 @@ public sealed partial class OpenSWRController
                     continue;
                 }
                 // espionage by an idle special force the eligibility list offers, before a character
-                if (TeamsOn && kind == MissionKind.Espionage && ScoutUnits(game) is var allScouts)
+                if (kind == MissionKind.Espionage && ScoutUnits(game) is var allScouts)
                     foreach (var a in FreeSpecialForces(game, used).Where(a => !allScouts.Contains(a)).OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key))
                     {
                         if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, [a], [], target) is not null) continue;
@@ -410,9 +410,9 @@ public sealed partial class OpenSWRController
                     if (Probe is { } pr) foreach (var y in candidates.SkipWhile(y => !y.Equals(x))) pr.Dropped.TryAdd((y.Kind, y.Target.Ref), Room ? "MaxCovert" : "command budget"); // measurement only
                     return;
                 }
-                // rule 6: sabotage and incite running at most MaxSabotage / InciteCap
+                // rule 6: sabotage and incite running at most MaxSabotage / MaxIncite
                 if (x.Kind == MissionKind.Sabotage && running.Count(m => m.Kind == MissionKind.Sabotage) + sentKinds.Count(k => k == MissionKind.Sabotage) >= MaxSabotage
-                    || x.Kind == MissionKind.InciteUprising && running.Count(m => m.Kind == MissionKind.InciteUprising) + sentKinds.Count(k => k == MissionKind.InciteUprising) >= InciteCap(game, x.Target))
+                    || x.Kind == MissionKind.InciteUprising && running.Count(m => m.Kind == MissionKind.InciteUprising) + sentKinds.Count(k => k == MissionKind.InciteUprising) >= MaxIncite)
                 {
                     Probe?.Dropped.TryAdd((x.Kind, x.Target.Ref), x.Kind == MissionKind.Sabotage ? "MaxSabotage" : "MaxIncite");
                     continue;
@@ -436,9 +436,8 @@ public sealed partial class OpenSWRController
             }
         }
 
-        // hunting: the enemy objective characters' abductions, the search espionage and the HQ search come before every other mission
-        if (Hunting) Hunt(game, k, map, free, scoutUnits, running, targeted, used, SendCovert);
-        else if (IsEmpire) HuntMothma(game, k, free, running, targeted, used, SendCovert);
+        // the Empire: Mon Mothma's abduction comes before every other mission
+        if (IsEmpire) HuntMothma(game, k, free, running, targeted, used, SendCovert);
         if (IsEmpire) VaderAbduct(game, k, free, targeted, used, SendCovert);
 
         // 1. hold home: subdue every own system with an Uprising, home sector first
@@ -529,25 +528,20 @@ public sealed partial class OpenSWRController
 
         // 3. strengthen: every own system below the safe share, highest value first, then the home sector's neutral
         // systems, lowest support for the side first
-        // while pacifying: the own systems lowest share first, not in uprising, at most PacifyMax diplomacy running on own systems
-        int pacifying = running.Count(m => m.Kind == MissionKind.Diplomacy && m.Objective is StarSystem { } x && views[x].Owner == Side);
-        var own = Pacifying ? PacifyTargets(game)
-            : game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && Share(s) < SafeShare)
-                .OrderByDescending(s => _values.GetValueOrDefault(s.Ref)).ThenBy(Share).ThenBy(s => s.Key).ToList();
+        var own = game.Systems.Where(s => views[s].Owner == Side && views[s].Populated && Share(s) < SafeShare)
+            .OrderByDescending(s => _values.GetValueOrDefault(s.Ref)).ThenBy(Share).ThenBy(s => s.Key).ToList();
         var homeNeutrals = game.Systems.Where(s => Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated).OrderBy(Share).ThenBy(s => s.Key).ToList();
         foreach (var s in own.Concat(homeNeutrals))
         {
             if (free.Count == 0) break; // the later steps need free characters, or special forces
-            bool mine = views[s].Owner == Side;
-            if (Pacifying && mine && pacifying >= PacifyMax) continue;
-            if (Send(s, MissionKind.Diplomacy) && mine) pacifying++;
+            Send(s, MissionKind.Diplomacy);
         }
 
         // 4. expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support for the side
         // (also the safe rim systems anywhere, and those first; then every other known neutral, so free
         // characters do not sit idle while neutrals beyond the frontier are left to the enemy)
-        var rimPlaces = RimFirsting ? EnemyPlaces(game, k) : null;
-        bool RimSafeAt(StarSystem s) => rimPlaces is not null && RimSafe(game, s, rimPlaces);
+        var rimPlaces = EnemyPlaces(game, k);
+        bool RimSafeAt(StarSystem s) => RimSafe(game, s, rimPlaces);
         var expand = game.Systems.Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed);
         // the Empire, early on: a populated neutral near a known enemy system, where the enemy's share is at most RaceShare and an own
         // free character arrives no later than from the nearest enemy system, comes first (two enemy successes there lock it)
@@ -575,14 +569,14 @@ public sealed partial class OpenSWRController
         Expand(ordered.Where(s => !races.Contains(s)));
 
         // covert missions worth running, highest worth first
-        if ((free.Count > 0 || TeamsOn) && covert < MaxCovert)
+        if (covert < MaxCovert)
         {
             var candidates = CovertCandidates(game, k, map, free, targeted, rescueOnly: false, used);
             if (JediTraining(game, free) is { } jedi) candidates.Add(jedi);
             var ranked = Rank(candidates);
-            SendCovert(Hunting ? HuntFirst(ranked) : ranked); // hunting: the objective abductions first
+            SendCovert(ranked);
         }
-        else if (Probe is { } skipped) skipped.CovertSkipped = covert >= MaxCovert ? $"MaxCovert ({MaxCovert} covert missions running)" : "no free character"; // measurement only
+        else if (Probe is { } skipped) skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)"; // measurement only
 
         HuntScouts(game, running, targeted, used); // the enemy systems stay in view
 
@@ -635,6 +629,5 @@ public sealed partial class OpenSWRController
                 Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(c, GroupMode.Object)], ArgRef = at, Fields = [0, 0, type.Common.Ref] }, used);
                 break;
             }
-        if (Guarding) GuardIdle(game, free, used);
     }
 }

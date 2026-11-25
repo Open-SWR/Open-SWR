@@ -27,7 +27,7 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// <summary>Days between two chat lines to a human opponent (<see cref="OpenSWRTaunts"/>); an occasion inside the pause gets none.</summary>
     public const int TauntCooldownDays = 10;
     /// <summary>Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays passed over.</summary>
-    public const int TargetPatienceDays = 10, PassDays = 30, ShortPassDays = 10, LongPassDays = 60;
+    public const int TargetPatienceDays = 10, PassDays = 30;
 
     /// <summary>A system's display name for the chat lines (set by the strategy screen; null = "that system").</summary>
     public Func<SdCommon, string>? Names { get; set; }
@@ -52,30 +52,10 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// <summary>The steps that act only for the Empire side (benchmarked there; the Alliance plays without them).</summary>
     bool IsEmpire => Side == Owner.Empire;
 
-    /// <summary>The doctrine parts.</summary>
-    public static readonly ImmutableHashSet<V7> Doctrine =
-        [V7.DoctrineProduction, V7.DoctrineGather, V7.DoctrineTroops, V7.DoctrineDefence, V7.DoctrineFighterYard];
+    /// <summary>The experimental steps the OpenSWR AI plays with by default: none while no step is being tested.</summary>
+    public static readonly ImmutableHashSet<V7> DefaultFeatures = [];
 
-    /// <summary>The steps an "all" run plays with: every step from Experience through Siege (the later ones stay off, so "all" runs are unchanged).</summary>
-    public static readonly ImmutableHashSet<V7> AllFeatures = [.. Enum.GetValues<V7>().Where(f => f <= V7.Siege)];
-
-    /// <summary>
-    /// The steps the OpenSWR AI plays with by default: each one beat the set without it in computer-against-computer
-    /// benchmarks before it was added.
-    /// </summary>
-    public static readonly ImmutableHashSet<V7> DefaultFeatures =
-    [
-        V7.Fighters, V7.Watch, V7.LateEconomy, V7.DoctrineDefence, V7.Recruit, V7.CovertExperience, V7.Agents, V7.Decoys,
-        V7.Swarm, V7.DoctrineProduction, V7.Wings, V7.RimFirst, V7.LeanCost, V7.WideDiplomacy, V7.EnergyClaims, V7.AssaultTroops,
-        V7.Generals, V7.AssaultPrice, V7.ContestedGenerals, V7.FleetHunt, V7.Blockades, V7.SiegeHq, V7.HuntMothma, V7.UsableKeep,
-        V7.VaderAbduct, V7.WideDrops, V7.FitShare, V7.FitSwap, V7.MilitaryBombard, V7.DropLoad, V7.JailGenerals, V7.BlockadeThird,
-        V7.RaceNeutrals, V7.EarlyBlockades, V7.HqRuins, V7.JoinRelease, V7.CapitalHunt, V7.CommandoSubdue, V7.LateMerge,
-        V7.NoghriMothma, V7.EarlyMerge, V7.LastSweepKeep, V7.LightLoad, V7.LightLoadArmed, V7.LaterLate, V7.LateNinety,
-        V7.LateTrips, V7.LateTripsMore, V7.LateBorder, V7.EarlyFightFighters, V7.LateTripsMost, V7.LastReload, V7.BareDrops,
-        V7.BareSingle, V7.TailBombard
-    ];
-
-    /// <summary>The optional steps in use (default <see cref="DefaultFeatures"/>); a step off takes the older path. Not saved (a run setting).</summary>
+    /// <summary>The experimental steps in use (default <see cref="DefaultFeatures"/>). Not saved (a run setting).</summary>
     public ImmutableHashSet<V7> Features { get; set; } = DefaultFeatures;
 
     (GameState, StarSystem)? _battle;

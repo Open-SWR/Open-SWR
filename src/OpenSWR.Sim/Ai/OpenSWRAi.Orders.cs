@@ -89,7 +89,7 @@ public sealed partial class OpenSWRController
     /// <summary>Validate, then the outbox (counted); a refusal is remembered for <see cref="RefusalDays"/>.</summary>
     internal bool Issue(GameState game, Command c, HashSet<GameObject> used)
     {
-        if (!Room || GuardRefuses(game, c) || !Valid(game, c)) return false;
+        if (!Room || !Valid(game, c)) return false;
         IssueTrace?.Add((c, OrderResult.Ok));
         if (TroopMoveLog is not null && c.Type == CommandType.Move) // measurement only: own troop moves by step
             foreach (var (t, _) in c.Targets)

@@ -108,9 +108,6 @@ public sealed partial class OpenSWRController
         // a held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target
         foreach (var x in Incomings.Values.Where(x => x.Hold && x.System.Populated).OrderByDescending(x => _values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
             targets[x.System] = x.Troops + 1;
-        // Coruscant keeps at least CapitalGarrison troops, ahead of the threat garrisons and whatever the troops cost
-        var capital = CapitalDefending(game) && game.Known.Coruscant is { Populated: true } c && c.Owner == Side ? c : null;
-        if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
         // threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons)
         bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
@@ -122,7 +119,6 @@ public sealed partial class OpenSWRController
             int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
             targets[s] = target;
         }
-        if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
         int available = OwnTroops(game) - Own(game).Where(AtRisk).Sum(Garrison);
         var covered = new Dictionary<StarSystem, int>();
         foreach (var (s, target) in targets)
@@ -134,56 +130,12 @@ public sealed partial class OpenSWRController
         return (targets, covered);
     }
 
-    /// <summary>The least troops Coruscant keeps.</summary>
-    public const int CapitalGarrison = 6;
-
-    /// <summary>
-    /// The energy slots on Coruscant kept free for the planetary shields it still lacks (one more than the
-    /// number that stops a troop landing); other facilities are not sited in them.
-    /// </summary>
-    internal int CapitalShieldSlots(GameState game, StarSystem x) => CapitalShielding(game) && x == game.Known.Coruscant && x.Owner == Side
-        ? Math.Max(0, game.Rules.BombardShieldCount + 1 - x.Contents.Count(o => o.Owner == Side && o.Existing && Family.Of(o.Type) == Families.PlanetaryShield)) : 0;
-
     /// <summary>Threat garrisons are kept only with troops of at most this maintenance.</summary>
     public const int LeanTroopMaintenance = 1;
 
     /// <summary>The maintenance of the side's cheapest buildable troop (int.MaxValue when none is buildable).</summary>
     internal int CheapestTroopMaintenance(GameState game) =>
         Research.Buildable(game, Side, Families.TrainingFacility).Where(r => Family.IsTroop(r.Common.Ref)).Select(r => game.MaintenanceCost(r.Common.Ref)).DefaultIfEmpty(int.MaxValue).Min();
-
-    // ---- garrisons from experience ----
-
-    /// <summary>Landings kept for the expected landing.</summary>
-    public const int LandingsKept = 10;
-
-    /// <summary>Landing used before any was seen.</summary>
-    public const int FirstLanding = 4;
-
-    /// <summary>The troops the side saw land in its last lost assaults (oldest first, at most <see cref="LandingsKept"/>).</summary>
-    readonly List<int> _landings = [];
-
-    internal IReadOnlyList<int> Landings => _landings;
-
-    /// <summary>The mean of the last landings rounded up; <see cref="FirstLanding"/> before any.</summary>
-    internal int ExpectedLanding => _landings.Count == 0 ? FirstLanding : (int)Math.Ceiling(_landings.Average());
-
-    /// <summary>Records the troops seen landed in an assault the side lost.</summary>
-    internal void RecordLanding(int troops)
-    {
-        _landings.Add(troops);
-        if (_landings.Count > LandingsKept) _landings.RemoveAt(0);
-    }
-
-    /// <summary>The landings for the save (optional field "landings"; the expected landing follows from them).</summary>
-    void SaveLandings(JsonObject j)
-    {
-        if (_landings.Count > 0) j["landings"] = new JsonArray([.. _landings.Select(x => (JsonNode)x)]);
-    }
-
-    void LoadLandings(JsonObject j)
-    {
-        if (j["landings"] is JsonArray a) foreach (var x in a) RecordLanding((int)x!);
-    }
 
     /// <summary>
     /// The systems that want a shield or battery: of the top 3 own systems by priority with

@@ -123,7 +123,7 @@ public sealed class ObjectivesRecorder
     /// <summary>Copies the openswr controller's hunt figures at the game end.</summary>
     public void Hunted(OpenSWRController ai)
     {
-        (HuntSpies, HqLeft, HqRelocations, HqFound) = (ai.HuntSpiesSent, ai.HqCandidatesLeft, ai.HqRelocationsSeen, ai.HqFoundDay);
+        (HuntSpies, HqRelocations, HqFound) = (ai.HuntSpiesSent, ai.HqRelocationsSeen, ai.HqFoundDay);
         (SiegeDays, SiegeTries, SiegeBombards) = (ai.SiegeDays, ai.SiegeBombardTries, ai.SiegeBombards);
         (BareSingleUses, HqSearches) = (ai.BareSingleUses, ai.HqSearchesSent);
         TailBombards = ai.TailBombardLog.Count;

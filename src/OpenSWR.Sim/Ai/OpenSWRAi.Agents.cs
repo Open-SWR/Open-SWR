@@ -17,9 +17,6 @@ public sealed partial class OpenSWRController
     /// <summary>Running sabotage / incite missions at most.</summary>
     public const int MaxSabotage = 2, MaxIncite = 1;
 
-    /// <summary>Teams rules in use (covert missions run with special forces too).</summary>
-    bool TeamsOn => true;
-
     /// <summary>The mission kinds a special force may serve in (espionage, reconnaissance and the covert kinds).</summary>
     static readonly MissionKind[] AgentKinds = [MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage];
 
@@ -116,15 +113,14 @@ public sealed partial class OpenSWRController
 
     /// <summary>Rule 6: espionage on enemy systems running at most one per enemy sector in reach, plus one per attack group and planned covert target system.</summary>
     internal int SpyBudget(GameState game, SectorMap map) =>
-        IntelReach(game, map).Select(s => s.Sector).Distinct().Count() * (EspionageIdleOn(game) ? 2 : 1) + _groups.Count + _plannedAt.Count; // 2 per sector while idle espionage forces are above the reserve
+        IntelReach(game, map).Select(s => s.Sector).Distinct().Count() + _groups.Count + _plannedAt.Count;
 
     /// <summary>Rule 6 for one espionage at a system the side does not own: within the budget, and not seen within <see cref="CoverDays"/> unless a target is planned there.</summary>
     string? EspionageBlock(GameState game, StarSystem target, List<Mission> running, int sent, int budget)
     {
         int spying = running.Count(m => m.Kind == MissionKind.Espionage && (m.TargetLocation ?? m.Objective) is StarSystem s && Knowledge.See(game, s, Side).Owner != Side) + sent;
         if (spying >= budget) return "budget";
-        int window = EspionageIdleOn(game) ? CoverDays / 2 : CoverDays; // half while idle espionage forces are above the reserve
-        return ViewAge(game, target) > window || _plannedAt.Contains(target.Ref) || Targets().Contains(target) ? null : "coverdays";
+        return ViewAge(game, target) > CoverDays || _plannedAt.Contains(target.Ref) || Targets().Contains(target) ? null : "coverdays";
     }
 
     /// <summary>The decoys missing at the last decision (rule 4); saved.</summary>

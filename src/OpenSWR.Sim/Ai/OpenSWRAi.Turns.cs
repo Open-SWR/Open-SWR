@@ -41,13 +41,11 @@ public sealed partial class OpenSWRController
         Production(game, k, used, deficit, map);
         Part("attack");
         if (IsEmpire && HqDown(game)) Bombard(game, k, used); // before the landings, once the view shows the HQ gone
-        if (RimFirsting) RimDrops(game, k, used); // before the attack, so the attack groups leave the drop fleet alone
+        RimDrops(game, k, used); // before the attack, so the attack groups leave the drop fleet alone
         _step = "attack loading";
         Attack(game, k, used, threatened, map);
         _step = "other";
         Carriers(game, used, threatened);
-        if (Hunting) UpdateHqSearch(game, k); // the HQ search set
-        if (Hunting) TrackHunt(game, k); // the track measurement
         Part("missions");
         Assign(game, k, map, used);
         if (IsEmpire) PostIdleGenerals(game, used); // after the missions, so idle characters only

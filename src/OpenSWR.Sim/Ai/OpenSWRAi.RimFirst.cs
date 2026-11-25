@@ -12,8 +12,6 @@ public sealed partial class OpenSWRController
 {
     public const int RimDropMax = 1;
 
-    bool RimFirsting => true;
-
     /// <summary>The systems a rim drop took, in drop order (measurement; not saved).</summary>
     public List<uint> RimDropped { get; } = [];
 
@@ -46,33 +44,6 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal bool DropSafe(GameState game, StarSystem s, List<StarSystem> enemySystems, List<StarSystem> enemyFleets) =>
         enemyFleets.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays) && enemySystems.All(e => Orders.TravelDays(game, e, s, 100) > (NearBorder(game) ? ReachDays / 4 : ReachDays / 2)); // late in the game, a quarter of it
-
-    /// <summary>Reconnaissance missions to stale sightings per decision.</summary>
-    public const int MaxDropScouts = 2;
-
-    /// <summary>A sighting older than this many days may be gone.</summary>
-    public const int DropScoutDays = 30;
-
-    /// <summary>
-    /// The systems not enemy-owned in the view, not live and seen more than <see cref="DropScoutDays"/> ago, whose known enemy
-    /// fleets alone close a drop target (a neutral explored unpopulated system that passes the enemy-system half radius but not the fleet
-    /// radius), the systems closing the most targets first.
-    /// </summary>
-    internal List<StarSystem> StaleDropBlockers(GameState game, Known k)
-    {
-        var enemySystems = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
-        var fleets = game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0).ToList();
-        bool Stale(StarSystem s) => !enemySystems.Contains(s) && !Knowledge.IsLive(s, Side) && ViewAge(game, s) > DropScoutDays;
-        var blocked = new Dictionary<StarSystem, int>();
-        foreach (var t in game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }
-                     && enemySystems.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays / 2)))
-        {
-            var near = fleets.Where(e => Orders.TravelDays(game, e, t, 100) <= ReachDays).ToList();
-            if (near.Count == 0 || !near.All(Stale)) continue;
-            foreach (var e in near) blocked[e] = blocked.GetValueOrDefault(e) + 1;
-        }
-        return [.. blocked.OrderByDescending(e => e.Value).ThenBy(e => e.Key.Key).Select(e => e.Key)];
-    }
 
     /// <summary>The most troops a drop fleet loads at once.</summary>
     public const int DropLoadMax = 3;

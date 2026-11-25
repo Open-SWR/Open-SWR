@@ -10,8 +10,6 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    bool Generals => true;
-
     /// <summary>The fleet carries an own general aboard one of its capital ships.</summary>
     internal static bool HasGeneral(Fleet f) => Combat.Commander(f, (StarSystem)f.Container!, CommandKind.General) is not null;
 

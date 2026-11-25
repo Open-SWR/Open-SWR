@@ -13,8 +13,8 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>Of the side's fleets at most one in this many is on a blockade; a blockade is at most this many days from its base.</summary>
-    public const int BlockadeShare = 4, BlockadeTravelDays = 30;
+    /// <summary>A blockade is at most this many days from its base.</summary>
+    public const int BlockadeTravelDays = 30;
 
     /// <summary>The fleets on a blockade, each with its system (saved as "blockades").</summary>
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
@@ -29,10 +29,10 @@ public sealed partial class OpenSWRController
     /// <summary>The days in which the blockades are wider and also aim at the enemy's yards.</summary>
     public const int EarlyBlockadeDays = 400, EarlyBlockadeShare = 2;
 
-    /// <summary>Empire side: of the side's fleets at most one in this many is on a blockade.</summary>
+    /// <summary>Of the side's fleets at most one in this many is on a blockade.</summary>
     public const int BlockadeShareWide = 3;
 
-    bool EarlyBlockading(GameState game) => IsEmpire && game.Day < EarlyBlockadeDays;
+    bool EarlyBlockading(GameState game) => game.Day < EarlyBlockadeDays;
 
     /// <summary>The blockade value of an enemy system: its known mines and refineries; early on also its shipyards, training facilities and construction yards, since a blockade stops the enemy's ship and troop production there.</summary>
     int BlockadeValue(GameState game, Known k, StarSystem s) => EnemyEconomy(k, s)
@@ -54,7 +54,7 @@ public sealed partial class OpenSWRController
         foreach (var f in all.Where(f => _blockades.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
         {
             var at = _blockades[f.Ref];
-            bool held = Knowledge.See(game, at, Side).Owner == Enemy && SpaceStrength(k, at) <= k.Strength(f, Side) && !Pinned(game, at);
+            bool held = Knowledge.See(game, at, Side).Owner == Enemy && SpaceStrength(k, at) <= k.Strength(f, Side);
             if (held)
             {
                 // still at a base (the first order did not go through): ordered again
@@ -69,11 +69,11 @@ public sealed partial class OpenSWRController
         }
 
         bool early = EarlyBlockading(game);
-        int limit = all.Count / (early ? EarlyBlockadeShare : IsEmpire ? BlockadeShareWide : BlockadeShare);
+        int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShareWide);
         // early on, not the system the view places the enemy HQ in (fleets in its orbit make it relocate)
         var hqAt = EarlyBlockading(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed ? Knowledge.Location(game, hq, Side) : null;
         var targets = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy && !_blockades.ContainsValue(s)
-                && !Unscouted(game, s) && BlockadeValue(game, k, s) > 0 && !Pinned(game, s) && s != hqAt)
+                && !Unscouted(game, s) && BlockadeValue(game, k, s) > 0 && s != hqAt)
             .OrderByDescending(s => BlockadeValue(game, k, s)).ThenBy(s => s.Key).ToList();
         foreach (var target in targets)
         {

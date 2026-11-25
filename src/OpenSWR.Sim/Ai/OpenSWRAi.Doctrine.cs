@@ -3,8 +3,7 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Doctrine, behind the <see cref="OpenSWRController.Doctrine"/> parts:
-/// production by role shortfall, fighters by the known enemy composition, troops by garrison / assault role, planetary guns and
+/// Doctrine: production by role shortfall, fighters by the known enemy composition, troops by garrison / assault role, planetary guns and
 /// shields by role, gathering by role, dominated units never built. Roles come from <see cref="Roles"/> (definition stats only).
 /// </summary>
 public sealed partial class OpenSWRController
@@ -105,7 +104,6 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal SdRecord? DoctrineShip(GameState game, Known k, int free)
     {
-        if (LateStuck && BestFor(game, UnitKind.CapitalShip, UnitRole.Transport, free, r => r.Main == UnitRole.Transport) is { } carrier) return carrier;
         // bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most bombardment
         var shortfall = RoleShortfall(game, k).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
@@ -165,7 +163,7 @@ public sealed partial class OpenSWRController
     /// Planetary defence sites (doctrine): every high-value own system that is threatened or on the border, by priority (the yards
     /// and the free maintenance limit how many are built):
     /// the best gun per maintenance where the system has no own gun; else the best shield where it has none and the known enemy
-    /// ships in reach have bombardment. The capital defence puts Coruscant's shields ahead of them.
+    /// ships in reach have bombardment.
     /// </summary>
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k)
     {
@@ -174,11 +172,6 @@ public sealed partial class OpenSWRController
         var gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
         var shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
         var result = new List<(StarSystem?, SdRecord?)>();
-        // Coruscant first while the capital defence is on, until it has one planetary shield more than the number that stops a troop landing
-        // (the spare one keeps the landing barred when a shield is lost)
-        if (CapitalShielding(game) && shield is not null && game.Known.Coruscant is { } capital && capital.Owner == Side && capital.Energy > capital.UsedEnergy
-            && capital.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) <= game.Rules.BombardShieldCount)
-            result.Add((capital, shield));
         bool Has(StarSystem s, UnitRole role) => s.Contents.Any(x => x.Owner == Side && x.Existing && Roles.KindOf(x.Type) == UnitKind.Defence
             && Roles.RawScores(game, x.Type)![role] > 0);
         foreach (var (s, _) in Own(game).Where(s => HighValue(s)).Select(s => (s, threat: Threat(game, k, s, places)))
@@ -213,36 +206,7 @@ public sealed partial class OpenSWRController
         : Fleets(game).Where(f => f.Container is StarSystem x && x != s && f.Completed && !f.Enroute && room(f) > 0)
             .OrderBy(f => Orders.Distance((StarSystem)f.Container!, s)).ThenBy(f => f.Key).FirstOrDefault();
 
-    /// <summary>
-    /// The fighter yards: per system holding own carriers with free room
-    /// (Completed, not Enroute), the ship manager with a working shipyard in the own system nearest to it (the carriers' own system
-    /// first), mapped to the first such carrier fleet there; a manager serves one carrier group.
-    /// </summary>
-    internal Dictionary<ManufacturingManager, Fleet> FighterYards(GameState game)
-    {
-        var yards = new Dictionary<ManufacturingManager, Fleet>();
-        var managers = Own(game).SelectMany(s => ScreenViews.Managers(s, Side).Where(m => m.Kind == ManufacturingKind.Ship && Economy.Members(m).Any(f => !f.Suspended))
-            .Select(m => (System: s, Manager: m))).ToList();
-        foreach (var group in Fleets(game).Where(f => f.Container is StarSystem && f.Completed && !f.Enroute && FighterRoom(game, f) > 0)
-                     .GroupBy(f => (StarSystem)f.Container!).OrderBy(g => g.Key.Key))
-        {
-            var nearest = managers.Where(x => !yards.ContainsKey(x.Manager)).OrderBy(x => Orders.Distance(x.System, group.Key)).ThenBy(x => x.System.Key).Select(x => x.Manager).FirstOrDefault();
-            if (nearest is not null) yards[nearest] = group.OrderBy(f => f.Key).First();
-        }
-        return yards;
-    }
-
     bool EnemyBombardInReach(GameState game, Known k, StarSystem s, List<StarSystem> places) =>
         places.Where(e => Orders.TravelDays(game, e, s, 100) <= ReachDays).SelectMany(e => k.Fleets(e, Enemy)).SelectMany(f => k.Contents(f))
             .Any(v => Family.IsCapitalShip(v.Object.Type) && game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.Bombardment > 0);
-
-    /// <summary>Gathering by role: 0 when the fleet brings a role the group lacks (screen, transport, interdictor, bombard), else 1.</summary>
-    internal int FillsGroup(GameState game, Known k, AttackGroup g, Fleet f, List<Fleet> mine)
-    {
-        var have = mine.SelectMany(x => x.Contents).Where(x => Family.IsCapitalShip(x.Type)).Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
-        var bring = f.Contents.Where(x => Family.IsCapitalShip(x.Type)).Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
-        bool Lacks(Func<UnitRoles, bool> p) => !have.Any(p) && bring.Any(p);
-        return Lacks(r => r.Main == UnitRole.Screen) || Lacks(r => r.Interdictor) || Lacks(r => r.Main == UnitRole.Transport)
-            || Lacks(r => r[UnitRole.Bombard] > 0) ? 0 : 1;
-    }
 }

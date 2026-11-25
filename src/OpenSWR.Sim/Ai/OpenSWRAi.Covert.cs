@@ -206,8 +206,6 @@ public sealed partial class OpenSWRController
     internal double ObservedRate(MissionKind kind) =>
         _experience.TryGetValue(kind, out var e) && e.Ended >= ExperienceSeen ? (double)e.Succeeded / e.Ended : ExperiencePrior;
 
-    internal (int Succeeded, int Ended) Experience(MissionKind kind) => _experience.GetValueOrDefault(kind);
-
     /// <summary>Test hook: one ended mission of the kind.</summary>
     internal void RecordExperience(MissionKind kind, bool succeeded)
     {
@@ -330,18 +328,12 @@ public sealed partial class OpenSWRController
     /// <summary>The kinds a special force may run as the agent (espionage goes through <c>Send</c>).</summary>
     static readonly MissionKind[] TeamKinds = [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage];
 
-    /// <summary>Covert special forces wanted: no longer computed, kept for saves (the special forces of the last covert decision's greedy teams, plus one per candidate without a free one).</summary>
-    internal int SpecialForceDemand { get; private set; }
-
     /// <summary>Own special forces (Existing; on a mission or under construction too).</summary>
     List<Agent> SpecialForces(GameState game) =>
         [.. game.Created.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && Family.IsSpecialForce(a.Type)).OrderBy(a => a.Key)];
 
     /// <summary>Own special forces free for a mission now (<see cref="FreeUnit"/>).</summary>
     List<Agent> FreeSpecialForces(GameState game, HashSet<GameObject> used) => [.. SpecialForces(game).Where(a => FreeUnit(a, used))];
-
-    /// <summary>The special force to train for covert work: none, as no mission kind asks for one.</summary>
-    Data.Dat.SdRecord? CovertForce(GameState game) => null;
 
     // ---- stricter covert gate ----
 
@@ -515,7 +507,7 @@ public sealed partial class OpenSWRController
     {
         var result = new List<Covert>();
         // the idle own special forces (agents and decoys); one candidate each
-        var freeForces = TeamsOn ? FreeSpecialForces(game, usedAgents ?? []) : [];
+        var freeForces = FreeSpecialForces(game, usedAgents ?? []);
         var reserved = new HashSet<Agent>();
         var pending = new List<(int Index, int Value, CovertKnown Known, double? Cap, uint Type, GameObject Target)>();
         var usedNow = new HashSet<Agent>();
@@ -572,7 +564,7 @@ public sealed partial class OpenSWRController
             known = Assume(game, k, at, known, median); // assumed detectors on enemy-held systems
             // the observed success rate caps the chance
             double? cap = ExperienceKinds.Contains(kind) ? ObservedRate(kind) : null;
-            bool teams = TeamsOn && TeamKinds.Contains(kind);
+            bool teams = TeamKinds.Contains(kind);
             var forces = teams ? freeForces.Where(a => !reserved.Contains(a)).ToList() : [];
             bool Fits(List<Agent> team) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, team, [], target) is null;
             var best = FirstAgent(game, k, kind, target, value, known, cap, free, forces, Fits);
@@ -605,7 +597,7 @@ public sealed partial class OpenSWRController
             {
                 int value = CharacterValue(c, ScreenViews.Sees(c, Side));
                 Consider(MissionKind.Abduction, c, at, value + 10);
-                if (!(Hunting && EnemyObjective(c))) Consider(MissionKind.Assassination, c, at, value); // hunting an objective: capture, never assassination
+                Consider(MissionKind.Assassination, c, at, value);
             }
         // sabotage: per known enemy system the most valuable unit or facility its views show (stale systems: contents unknown)
         foreach (var s in enemySystems.Where(s => !Stale(game, s)).OrderBy(s => s.Key))
@@ -635,7 +627,7 @@ public sealed partial class OpenSWRController
         if (Probe is { } probe2)
             foreach (var x in result.Where(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination && x.Worth < top && _pivots.All(p => p.Target != x.Target.Ref)))
                 probe2.Dropped.TryAdd((x.Kind, x.Target.Ref), "abduction / assassination band rule");
-        result.RemoveAll(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination && x.Worth < top && _pivots.All(p => p.Target != x.Target.Ref) && !(Hunting && EnemyObjective(x.Target))); // (hunting: kept)
+        result.RemoveAll(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination && x.Worth < top && _pivots.All(p => p.Target != x.Target.Ref));
         if (Probe is { } probe3)
         {
             foreach (var x in result) probe3.CandidatesAfter[x.Kind] = probe3.CandidatesAfter.GetValueOrDefault(x.Kind) + 1;

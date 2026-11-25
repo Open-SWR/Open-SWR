@@ -31,15 +31,12 @@ public sealed partial class OpenSWRController
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
 
-    /// <summary>Coruscant is always held, never evacuated.</summary>
-    bool CapitalHeld(GameState game, StarSystem s) => CapitalDefending(game) && s == game.Known.Coruscant;
-
     /// <summary>
     /// The incoming forces: every own system whose view shows enemy fleets Enroute there. Force = Known.Strength of those fleets +
     /// their troop capacity (view contents). Days to arrival: the views keep no arrival day, so the travel days (speed 100) from the
     /// nearest system seen as the enemy's (Inferred: the fleet's origin is unknown; at least 1). Defence = the side's known strength
     /// there (garrison, fleets, defence facilities) + the idle own fleets elsewhere that arrive in fewer days (reported). Hold:
-    /// high value and a defence of at least <see cref="HoldFactor"/> x the force, or Coruscant held; otherwise evacuate.
+    /// high value and a defence of at least <see cref="HoldFactor"/> x the force; otherwise evacuate.
     /// </summary>
     internal void RefreshIncoming(GameState game, Known k)
     {
@@ -55,7 +52,7 @@ public sealed partial class OpenSWRController
             int days = Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, s, 100)).DefaultIfEmpty(1).Min());
             int defence = k.Strength(s, Side) + Fleets(game).Where(f => f.Container is StarSystem x && x != s && Idle(game, f, used)
                 && Orders.TravelDays(game, x, s, Orders.Speed(game, f)) < days).Sum(f => k.Strength(f, Side));
-            result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force || CapitalHeld(game, s)); // the value sums
+            result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force); // the value sums
         }
         Incomings = result;
     }

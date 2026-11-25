@@ -8,8 +8,6 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>At most this many attack groups at once.</summary>
-    public const int MaxGroups = 3;
     /// <summary>A system lost to the enemy is a counter-attack target for this many days.</summary>
     public const int CounterDays = 60;
 
@@ -57,8 +55,8 @@ public sealed partial class OpenSWRController
     /// Rule 4. Candidates: known enemy systems within <see cref="ReachDays"/> (speed 100) of an own system that is not
     /// threatened, not passed over; ordered: lost within <see cref="CounterDays"/> first (counter-attack; highest value at
     /// the loss first), then power base, frontier,
-    /// the rest; within that the weakest known defence, then the nearest. The strikes, the blockades and the station bombardment
-    /// go first, then the swarm groups take these candidates.
+    /// the rest; within that the weakest known defence, then the nearest. The strikes and the blockades go first, then the swarm
+    /// groups take these candidates.
     /// </summary>
     internal void Attack(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> threatened, SectorMap map)
     {
@@ -79,7 +77,6 @@ public sealed partial class OpenSWRController
                 .ThenBy(s => Orders.Distance(s, target)).ThenBy(s => s.Key).FirstOrDefault();
         HuntFleets(game, k, used, bases); // strikes against enemy fleets seen near a base
         BlockadeFleets(game, k, used, bases); // fleets in orbit of the enemy's mining systems suspend their facilities
-        StationBombard(game, k); // blockade and hunter fleets in the HQ system's orbit bombard it
         // one group per idle fleet
         SwarmAttack(game, k, used, enemies, candidates, Stage);
     }
@@ -95,7 +92,6 @@ public sealed partial class OpenSWRController
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && Carrying(f)).OrderBy(f => f.Key).ToList();
         int landing = TroopRoomLog is null ? 0 : TroopsAboard(there); // measurement only
         bool clear = there.Count > 0 && !EnemyFleetBars(k, target);
-        if (there.Count == 0) _orbitWait.Remove(target.Ref); // the waiting fleets left or died: a later arrival waits afresh
         bool siege = g.Fleet is not null && _siege == target; // the siege target: bombard until the defence and troops are gone, then land
         if (siege && SiegeAtTarget is not null && committed) // measurement only: why a siege decision at the target lands or not
         {
@@ -108,13 +104,10 @@ public sealed partial class OpenSWRController
             SiegeAtTarget[why] = SiegeAtTarget.GetValueOrDefault(why) + 1;
         }
         if (siege && SiegeBombard(game, k, target, used)) { }
-        else if (clear && LastStandHold(game, target)) foreach (var f in there) used.Add(f); // the landing waits in orbit for a Vader abduction
-        else if (clear && AwaitVader(game, target)) foreach (var f in there) used.Add(f); // the fleets wait in orbit for Vader
         else if (clear && Issue(game, new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used))
         {
             RecordAge(game, "assault", target);
             RecordOwnLanding(game, target, landing, AttackTroopsFor(k, target)); // measurement only
-            _orbitWait.Remove(target.Ref);
         }
 
         // gather
