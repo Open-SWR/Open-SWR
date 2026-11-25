@@ -90,10 +90,10 @@ public sealed partial class OpenSWRController
 
         // at the target: the fleets with troops aboard land them once no known enemy fleet is left; the others gather again
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && Carrying(f)).OrderBy(f => f.Key).ToList();
-        int landing = TroopRoomLog is null ? 0 : TroopsAboard(there); // measurement only
+        int landing = Recorder?.TroopRoomLog is null ? 0 : TroopsAboard(there); // measurement only
         bool clear = there.Count > 0 && !EnemyFleetBars(k, target);
         bool siege = g.Fleet is not null && _siege == target; // the siege target: bombard until the defence and troops are gone, then land
-        if (siege && SiegeAtTarget is not null && committed) // measurement only: why a siege decision at the target lands or not
+        if (siege && Recorder?.SiegeAtTarget is { } atTarget && committed) // measurement only: why a siege decision at the target lands or not
         {
             var probe = new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target };
             int enemyShips = k.Fleets(target, Enemy).Sum(f => k.Contents(f).Count(v => Family.IsCapitalShip(v.Object.Type)));
@@ -101,7 +101,7 @@ public sealed partial class OpenSWRController
                 : !clear ? $"enemy fleet seen ({(enemyShips == 0 ? "no known ships" : "with ships")}), assault {(Orders.Validate(game, probe) is { Success: false } r ? $"refused ({r.Category}, {r.Code})" : "valid")}"
                 : EnemyGarrisonSeen(k, target) ? "bombard"
                 : Orders.Validate(game, probe) is { Success: false } refused ? $"assault refused ({refused.Category}, {refused.Code})" : "assault";
-            SiegeAtTarget[why] = SiegeAtTarget.GetValueOrDefault(why) + 1;
+            atTarget[why] = atTarget.GetValueOrDefault(why) + 1;
         }
         if (siege && SiegeBombard(game, k, target, used)) { }
         else if (clear && Issue(game, new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used))
@@ -118,10 +118,10 @@ public sealed partial class OpenSWRController
         var gathered = fleets.Where(f => f.Container == staging && Idle(game, f, used)).OrderBy(f => f.Key).ToList();
         var ships = gathered.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key)).ToList();
         var room = ships.ToDictionary(x => x, x => TroopRoom(game, x));
-        if (g.Fleet is not null) _step = "swarm re-embark"; // measurement only
+        if (g.Fleet is not null && Recorder is not null) Recorder.Step = "swarm re-embark"; // measurement only
         foreach (var troop in g.Fleet is null ? Spare(staging, used, game) : SwarmSpare(game, staging, used)) // rule 4: 2 troops stay
             if (ships.FirstOrDefault(x => room[x] > 0) is { } ship && Issue(game, Move(Side, troop, ship.Container!), used)) room[ship]--;
-        _step = "attack loading";
+        if (Recorder is not null) Recorder.Step = "attack loading";
         int wanted = room.Values.Sum() - staging.Contents.Count(x => OwnTroop(x, Side) && x.Enroute);
         var sources = Own(game).Where(x => x != staging && !AtRisk(x)).OrderBy(x => Orders.Distance(x, staging)).ThenBy(x => x.Key)
             .SelectMany(x => Spare(x, used, game)).ToList();
@@ -146,15 +146,15 @@ public sealed partial class OpenSWRController
         if (Launch(game, gathered, target, k.Strength(target, Enemy), f => k.Strength(f, Side), used, troops, k, accept))
         {
             RecordAge(game, "attack", target);
-            if (siege) SiegeLaunches.Add((game.Day, gathered.Sum(f => k.Strength(f, Side)), k.Strength(target, Enemy))); // measurement
+            if (siege) Recorder?.SiegeLaunches?.Add((game.Day, gathered.Sum(f => k.Strength(f, Side)), k.Strength(target, Enemy))); // measurement
             (g.HeldSince, _launchedAt) = (null, target.Ref);
-            AttackLaunches++; // measurement
-            if (single) BareSingleUses++; // measurement
+            if (Recorder is not null) Recorder.AttackLaunches++; // measurement
+            if (single && Recorder is not null) Recorder.BareSingleUses++; // measurement
             if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, false, used); // measurement
             return;
         }
-        string reason = NoLaunchLog is null && TroopRoomLog is null ? "" : LaunchReason(k, gathered, target, troops); // measurement
-        if (NoLaunchLog is not null) NoLaunchWhy(game, true, reason);
+        string reason = Recorder?.NoLaunchLog is null && Recorder?.TroopRoomLog is null ? "" : LaunchReason(k, gathered, target, troops); // measurement
+        if (Recorder?.NoLaunchLog is not null) NoLaunchWhy(game, true, reason);
         if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, reason == "not enough troops loaded", used); // measurement
         if (gathered.Count == 0) return; // nothing gathered: no patience clock
         g.HeldSince ??= game.Day;

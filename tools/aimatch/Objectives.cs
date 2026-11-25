@@ -121,17 +121,14 @@ public sealed class ObjectivesRecorder
     readonly List<(int Day, int UsableShields, int Shields, int Troops, int EnemyShips, bool Blockade)> _coruscantStates = [];
 
     /// <summary>Copies the openswr controller's hunt figures at the game end.</summary>
-    public void Hunted(OpenSWRController ai)
+    public void Hunted(MatchRecorder ai)
     {
-        (HuntSpies, HqRelocations, HqFound) = (ai.HuntSpiesSent, ai.HqRelocationsSeen, ai.HqFoundDay);
         (SiegeDays, SiegeTries, SiegeBombards) = (ai.SiegeDays, ai.SiegeBombardTries, ai.SiegeBombards);
-        (BareSingleUses, HqSearches) = (ai.BareSingleUses, ai.HqSearchesSent);
+        BareSingleUses = ai.BareSingleUses;
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System && l.Day >= b.Day && l.Day <= b.Day + 10));
-        TrackGaps.AddRange(ai.TrackGaps);
-        HuntEstimates.AddRange(ai.HuntEstimates);
         SiegeLaunches.AddRange(ai.SiegeLaunches);
-        SiegeGroups = ai.SiegeGroupsFormed;
+        SiegeGroups = ai.SiegeJoined.Count;
         foreach (var (why, n) in ai.SiegeAtTarget ?? []) SiegeAtTarget[why] = n;
     }
     readonly Dictionary<Mission, Attempt> _missions = [];

@@ -14,7 +14,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
@@ -45,7 +45,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         var (game, ai) = Game(Owner.Alliance);
         Assert.Contains(game.Characters, c => Finders.DefinitionSide(c) == Owner.Alliance && !c.Existing && !c.Destroyed);
         game.Clock.Step(game);
-        var missions = ai.IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command).ToList();
+        var missions = ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command).ToList();
         foreach (var c in missions) output.WriteLine($"{(int)Kind(c)} by {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}");
         int recruit = missions.FindIndex(c => Kind(c) == 85);
         Assert.True(recruit >= 0, "no recruitment");
@@ -88,9 +88,9 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         var (fresh, ai2) = Game(Owner.Alliance);
         fresh.Clock.Step(fresh);
         ai2.SetRecruitCounts(5, 5);
-        int from = ai2.IssueTrace!.Count;
+        int from = ai2.Recorded().IssueTrace!.Count;
         while (fresh.Day < 100) fresh.Clock.Step(fresh);
-        Assert.DoesNotContain(ai2.IssueTrace.Skip(from), t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 85);
+        Assert.DoesNotContain(ai2.Recorded().IssueTrace!.Skip(from), t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 85);
     }
 
     /// <summary>After 5 failed abductions (rate 0, below the minimum chance) no abduction is ordered; the counts survive save, load, save byte-equal.</summary>
@@ -101,7 +101,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         for (int i = 0; i < OpenSWRController.ExperienceSeen; i++) ai.RecordExperience(MissionKind.Abduction, false);
         Assert.Equal(0, ai.ObservedRate(MissionKind.Abduction));
         while (game.Day < 200 && !game.GameOver) game.Clock.Step(game);
-        Assert.DoesNotContain(ai.IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 98);
+        Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 98);
         // the counts in the save
         var save = Save(game);
         Assert.Contains("\"covertSeen\":", System.Text.Encoding.UTF8.GetString(save));

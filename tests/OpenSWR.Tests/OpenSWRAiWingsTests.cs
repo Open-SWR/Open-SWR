@@ -13,7 +13,7 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance) { IssueTrace = [] };
+        var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -50,19 +50,19 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         for (int i = 0; i < 40; i++) Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
         ai.RefreshValues(game);
-        ai.IdleReasons = [];
+        ai.Recorded().IdleReasons = [];
         var k = new OpenSWRController.Known(game, Owner.Alliance);
         var needs = ai.WingNeeds(game, k);
         output.WriteLine(string.Join(", ", needs.Select(x => $"{Family.Of(x.System.Ref)}:{SdRef.IndexOf(x.System.Ref)} {x.Want}")));
         Assert.Contains(needs, x => x.System == s && x.Want == OpenSWRController.WingsMax);
         Assert.All(needs, x => Assert.InRange(x.Want, 1, OpenSWRController.WingsMax));
 
-        int from = ai.IssueTrace!.Count;
+        int from = ai.Recorded().IssueTrace!.Count;
         ai.DayDue();
         ai.Production(game, k, new Claims(), 0, ai.Sectors(game));
-        foreach (var (c, _) in ai.IssueTrace.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
+        foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
-        var order = Assert.Single(ai.IssueTrace.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
+        var order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
             && t.Command.Targets[0].Target is ManufacturingManager { TargetKey: var target } && target == s);
         Assert.InRange((int)order.Command.Fields[1], 1, OpenSWRController.WingsMax);
 

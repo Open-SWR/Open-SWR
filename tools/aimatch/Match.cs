@@ -111,11 +111,7 @@ public static class Match
         // the OpenSWR AI's measurement lists
         OpenSWRController Probed(OpenSWRController c)
         {
-            c.PartMs = [];
-            if (slices is null) return c;
-            (c.IdleReasons, c.RefusedEstimates, c.MissionEstimates, c.IntelAges, c.NoLaunchLog) = ([], [], [], [], []);
-            (c.TroopRoomLog, c.TroopMoveLog, c.AssaultLossesSeen, c.PivotEvents, c.RetryRecords) = ([], [], [], [], []);
-            c.SiegeAtTarget = [];
+            c.Recorder = new MatchRecorder(slices is not null);
             return c;
         }
         // a replay: the logged game's settings and commands; with liveAi its computer side decides again
@@ -262,34 +258,35 @@ public static class Match
         (string result, int score) = state.GameOver && state.Winner == openswr ? ("openswr victory", 1)
             : state.GameOver && state.Winner == other ? ("original victory", -1)
             : mine > theirs ? ("openswr ahead", 1) : mine < theirs ? ("original ahead", -1) : ("draw", 0);
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { RefusedEstimates: { } refused }) slices.RefusedAttempts.AddRange(refused);
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { IntelAges: { } ages }) slices.IntelAges.AddRange(ages);
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { TroopRoomLog: { } room } roomer)
+        var measured = (state.Controllers[openswr] as OpenSWRController)?.Recorder as MatchRecorder;
+        if (slices is not null && measured is { RefusedEstimates: { } refused }) slices.RefusedAttempts.AddRange(refused);
+        if (slices is not null && measured is { IntelAges: { } ages }) slices.IntelAges.AddRange(ages);
+        if (slices is not null && measured is { TroopRoomLog: { } room } roomer)
         {
             slices.TroopRoom.Add([.. room]);
             slices.OwnLandings.AddRange(roomer.OwnLandings);
         }
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { NoLaunchLog: { } why } launcher)
+        if (slices is not null && measured is { NoLaunchLog: { } why } launcher)
         {
             slices.NoLaunch.AddRange(why);
             slices.AttackLaunches += launcher.AttackLaunches;
         }
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { AssaultLossesSeen: { } seen }) slices.AssaultLossesSeen.AddRange(seen);
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController hunter) slices.Objectives.Hunted(hunter); // Hunt measurement
-        if (slices is not null && state.Controllers[openswr] is OpenSWRController { PivotEvents: { } pivots, RetryRecords: { } retries })
+        if (slices is not null && measured is { AssaultLossesSeen: { } seen }) slices.AssaultLossesSeen.AddRange(seen);
+        if (slices is not null && measured is { } hunter) slices.Objectives.Hunted(hunter); // Hunt measurement
+        if (slices is not null && measured is { PivotEvents: { } pivots, RetryRecords: { } retries })
         {
             slices.PivotEvents.AddRange(pivots);
             slices.RetryRecords.AddRange(retries);
-            slices.FewerDecoys += ((OpenSWRController)state.Controllers[openswr]).FewerDecoys;
+            slices.FewerDecoys += measured.FewerDecoys;
         }
-        if (state.Controllers[openswr] is OpenSWRController { RimDropped.Count: > 0 } rim) // RimFirst measurement
+        if (measured is { RimDropped.Count: > 0 } rim) // RimFirst measurement
         {
             var dropped = rim.RimDropped.Distinct().Select(r => state.Systems.First(s => s.Ref == r)).ToList();
             Console.WriteLine($"  game {game}: rim drops {rim.RimDropped.Count} at {dropped.Count} systems, held at end {dropped.Count(s => s.Owner == openswr)}, enemy-held at end {dropped.Count(s => s.Owner == (openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance))}, rim systems owned {state.Systems.Count(s => s.Owner == openswr && !s.Sector.IsCore)}");
         }
         return new(game, seed, openswr, state.Day, result, score, mine + theirs == 0 ? 0 : (double)mine / (mine + theirs), watch.Elapsed, checkpoints,
             state.Settings.PlayerSide, missions, changes, assaults, production, slices?.Slices, ticks, maintenance, ShipTypes.Count(state, startObjects),
-            (state.Controllers[openswr] as OpenSWRController)?.PartMs);
+            measured?.PartMs);
     }
 
     /// <summary>One game's clock step times: 99th percentile and slowest step with its day.</summary>

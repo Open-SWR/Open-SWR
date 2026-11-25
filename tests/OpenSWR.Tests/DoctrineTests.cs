@@ -32,7 +32,7 @@ public class DoctrineTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(GameDefinitions definitions, Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
@@ -133,7 +133,7 @@ public class DoctrineTests(ITestOutputHelper output)
         Assert.NotEqual(dud, ai.BestFor(game, UnitKind.Defence, UnitRole.Gun, 1000)!.Common.Ref);
         game.Controllers[Owner.Empire] = new ComputerController(Owner.Empire) { Rand = _ => 0 };
         while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
-        Assert.DoesNotContain(ai.IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.ProduceFacility && t.Command.Fields[0] == dud);
+        Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.ProduceFacility && t.Command.Fields[0] == dud);
         Assert.DoesNotContain(game.Created, o => o.Type == dud && o.Owner == Owner.Alliance);
     }
 

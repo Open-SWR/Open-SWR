@@ -255,15 +255,12 @@ public sealed partial class OpenSWRController
     public sealed record MissionEstimate(int Day, MissionKind Kind, GameObject Target, IReadOnlyList<Agent> Team, double Chance, double Worth,
         int Troops, int SpecialForces, int Characters, int Fleets);
 
-    /// <summary>The mission orders of the side with their estimates (measurement; null = off).</summary>
-    public List<MissionEstimate>? MissionEstimates { get; set; }
-
     void RecordEstimate(GameState game, Known k, MissionKind kind, GameObject target, IReadOnlyList<Agent> team, double chance, double worth)
     {
-        if (MissionEstimates is null) return;
+        if (Recorder?.MissionEstimates is not { } estimates) return;
         var at = target as StarSystem ?? Knowledge.Location(game, target, Side) as StarSystem;
         var seen = at is null ? [] : k.Contents(at).Where(v => v.Owner == Enemy).ToList();
-        MissionEstimates.Add(new(game.Day, kind, target, [.. team], chance, worth, seen.Count(v => v.In(Families.Troop, Families.CapitalShip)), seen.Count(v => v.In(Families.SpecialForce, Families.Mission)),
+        estimates.Add(new(game.Day, kind, target, [.. team], chance, worth, seen.Count(v => v.In(Families.Troop, Families.CapitalShip)), seen.Count(v => v.In(Families.SpecialForce, Families.Mission)),
             seen.Count(v => v.In(Families.MajorCharacter, Families.SpecialForce)), seen.Count(v => v.Object is Fleet)));
     }
 
@@ -327,7 +324,7 @@ public sealed partial class OpenSWRController
                 _decoyShort += shortBy;
                 return null;
             }
-            if (_foiledTargets.Contains(target.Ref)) RetryRecords?.Add(new(game.Day, MissionKind.Espionage, target.Ref, team.Decoys.Count));
+            if (_foiledTargets.Contains(target.Ref)) Recorder?.RetryRecords?.Add(new(game.Day, MissionKind.Espionage, target.Ref, team.Decoys.Count));
             CountFewer(MissionKind.Espionage, target, [agent], team.Decoys.Count);
             return [.. team.Decoys];
         }
@@ -335,7 +332,7 @@ public sealed partial class OpenSWRController
         bool Send(StarSystem target, params MissionKind[] kinds)
         {
             bool spying = kinds.Contains(MissionKind.Espionage) && views[target].Owner != Side;
-            void Spy(string outcome) { if (spying) Probe?.Espionage.Add((target, outcome)); } // measurement only
+            void Spy(string outcome) { if (spying) Recorder?.Probe?.Espionage.Add((target, outcome)); } // measurement only
             if (!Room || targeted.Contains(target))
             {
                 Spy(Room ? "running" : "room");
@@ -407,14 +404,14 @@ public sealed partial class OpenSWRController
             {
                 if (covert >= MaxCovert || !Room)
                 {
-                    if (Probe is { } pr) foreach (var y in candidates.SkipWhile(y => !y.Equals(x))) pr.Dropped.TryAdd((y.Kind, y.Target.Ref), Room ? "MaxCovert" : "command budget"); // measurement only
+                    if (Recorder?.Probe is { } pr) foreach (var y in candidates.SkipWhile(y => !y.Equals(x))) pr.Dropped.TryAdd((y.Kind, y.Target.Ref), Room ? "MaxCovert" : "command budget"); // measurement only
                     return;
                 }
                 // rule 6: sabotage and incite running at most MaxSabotage / MaxIncite
                 if (x.Kind == MissionKind.Sabotage && running.Count(m => m.Kind == MissionKind.Sabotage) + sentKinds.Count(k => k == MissionKind.Sabotage) >= MaxSabotage
                     || x.Kind == MissionKind.InciteUprising && running.Count(m => m.Kind == MissionKind.InciteUprising) + sentKinds.Count(k => k == MissionKind.InciteUprising) >= MaxIncite)
                 {
-                    Probe?.Dropped.TryAdd((x.Kind, x.Target.Ref), x.Kind == MissionKind.Sabotage ? "MaxSabotage" : "MaxIncite");
+                    Recorder?.Probe?.Dropped.TryAdd((x.Kind, x.Target.Ref), x.Kind == MissionKind.Sabotage ? "MaxSabotage" : "MaxIncite");
                     continue;
                 }
                 if (x.Kind == MissionKind.JediTraining && training || targeted.Contains(x.Target) || x.Team.Any(a => a is Character c ? !free.Contains(c) : used.Contains(a))
@@ -424,9 +421,9 @@ public sealed partial class OpenSWRController
                 if (!Issue(game, command, used)) continue;
                 RecordEstimate(game, k, x.Kind, x.Target, x.Team, x.Success < 0 ? -1 : 100 * x.Success, x.Worth);
                 if (x.Kind != MissionKind.JediTraining) RecordAge(game, "covert", x.Target as StarSystem ?? Knowledge.Location(game, x.Target, Side) as StarSystem);
-                if (_foiledTargets.Contains(x.Target.Ref)) RetryRecords?.Add(new(game.Day, x.Kind, x.Target.Ref, x.Decoys?.Count ?? 0));
+                if (_foiledTargets.Contains(x.Target.Ref)) Recorder?.RetryRecords?.Add(new(game.Day, x.Kind, x.Target.Ref, x.Decoys?.Count ?? 0));
                 CountFewer(x.Kind, x.Target, x.Team, x.Decoys?.Count ?? 0);
-                if (Probe is { } sentProbe) sentProbe.Sent[x.Kind] = sentProbe.Sent.GetValueOrDefault(x.Kind) + 1;
+                if (Recorder?.Probe is { } sentProbe) sentProbe.Sent[x.Kind] = sentProbe.Sent.GetValueOrDefault(x.Kind) + 1;
                 sentKinds.Add(x.Kind);
                 foreach (var a in x.Team.OfType<Character>()) free.Remove(a);
                 foreach (var a in (x.Decoys ?? []).Concat(x.Team)) used.Claim(a);
@@ -492,21 +489,21 @@ public sealed partial class OpenSWRController
             {
                 if (scoutUnits.Count == 0 || !Room)
                 {
-                    Probe?.Recon.Add((s, Room ? "no free scouting unit" : "room")); // measurement only (the first target the loop left)
+                    Recorder?.Probe?.Recon.Add((s, Room ? "no free scouting unit" : "room")); // measurement only (the first target the loop left)
                     break;
                 }
                 if (targeted.Contains(s))
                 {
-                    Probe?.Recon.Add((s, "running"));
+                    Recorder?.Probe?.Recon.Add((s, "running"));
                     continue;
                 }
                 var unit = scoutUnits.FirstOrDefault(a => MissionEligibility.Validate(game, CommandType.CreateMission, Side, recon.Common.Ref, [a], [], s) is null);
                 if (unit is null || !Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(unit, GroupMode.Object)], ArgRef = s, Fields = [0, 0, recon.Common.Ref] }, used))
                 {
-                    Probe?.Recon.Add((s, unit is null ? "no valid unit" : "refused"));
+                    Recorder?.Probe?.Recon.Add((s, unit is null ? "no valid unit" : "refused"));
                     continue;
                 }
-                Probe?.Recon.Add((s, "sent"));
+                Recorder?.Probe?.Recon.Add((s, "sent"));
                 scoutUnits.Remove(unit);
                 targeted.Add(s);
             }
@@ -518,7 +515,7 @@ public sealed partial class OpenSWRController
             if (scouts >= MaxScouts || free.Count == 0 || !Room)
             {
                 // measurement only: the targets the loop gate left
-                if (Probe is { } pr)
+                if (Recorder?.Probe is { } pr)
                     foreach (var rest in explored.Skip(i).Where(x => views[x].Owner != Side))
                         pr.Espionage.Add((rest, !Room ? "room" : scouts >= MaxScouts ? "maxscouts" : "no free character"));
                 break;
@@ -576,7 +573,7 @@ public sealed partial class OpenSWRController
             var ranked = Rank(candidates);
             SendCovert(ranked);
         }
-        else if (Probe is { } skipped) skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)"; // measurement only
+        else if (Recorder?.Probe is { } skipped) skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)"; // measurement only
 
         HuntScouts(game, running, targeted, used); // the enemy systems stay in view
 

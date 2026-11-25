@@ -14,7 +14,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(bool control)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [] };
+        var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = control ? ai : new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = control ? new ComputerController(Owner.Alliance) { Rand = _ => 0 } : new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -77,7 +77,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Empire);
         ai.SawEnemyFleets(game.Day - 1, 10 * k.Strength(fleet, Owner.Empire)); // the median enemy fleet: far stronger
         ai.Think(game);
-        var launches = ai.IssueTrace!.Where(t => t.Result.Success && t.Command.ArgRef == target && t.Command.Targets.Any(x => x.Target == fleet)).ToList();
+        var launches = ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.ArgRef == target && t.Command.Targets.Any(x => x.Target == fleet)).ToList();
         output.WriteLine($"target {Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)} from {Family.Of(at.Ref)}:{SdRef.IndexOf(at.Ref)}, fleet strength {k.Strength(fleet, Owner.Empire)}, median {ai.MedianEnemyFleet}, launches {launches.Count}");
         Assert.Empty(launches);
     }
@@ -110,22 +110,30 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Assert.Equal(Owner.Alliance, Knowledge.See(game, g.Target, Owner.Empire).Owner);
     }
 
-    /// <summary>The measurement changes nothing: the same orders for 120 days with the no-launch log on and off.</summary>
+    /// <summary>The measurement changes nothing: the same orders for 120 days with no recorder and with every log on.</summary>
     [GameFact]
     public void MeasurementChangesNothing()
     {
         List<string> Orders(bool measure)
         {
             var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-            var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [], NoLaunchLog = measure ? [] : null };
+            var ai = new OpenSWRController(Owner.Empire) { Recorder = measure ? TestRecorder.AllOn() : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
             foreach (var s in game.Sides.Values) s.Speed = 12;
             game.BattleResults = _ => null;
+            var orders = new List<string>();
+            game.Clock.Executed += (c, r) =>
+            {
+                if (c.Side == Owner.Empire && c.Type is not (CommandType.TickToken or CommandType.GameSpeed))
+                    orders.Add($"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
+            };
             while (game.Day < 120 && !game.GameOver) game.Clock.Step(game);
-            return [.. ai.IssueTrace!.Select(t => $"{(int)t.Command.Type} {string.Join(",", t.Command.Targets.Select(x => x.Target.Ref))} {t.Command.ArgRef?.Ref} {string.Join(",", t.Command.Fields)}")];
+            return orders;
         }
-        Assert.Equal(Orders(false), Orders(true));
+        var off = Orders(false);
+        Assert.NotEmpty(off);
+        Assert.Equal(off, Orders(true));
     }
 
     /// <summary>
@@ -190,7 +198,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         game.Clock.Flush(game);
         Assert.False(OpenSWRController.HasGeneral(fleet));
         ai.AssignGenerals(game, new Claims(), [fleet]);
-        foreach (var command in ai.IssueTrace!.Select(x => x.Command)) game.Clock.Submit(command);
+        foreach (var command in ai.Recorded().IssueTrace!.Select(x => x.Command)) game.Clock.Submit(command);
         for (int i = 0; i < 24 && !OpenSWRController.HasGeneral(fleet); i++) game.Clock.Step(game);
         output.WriteLine($"general {c.Key} leadership {Skill(c, SkillIndex.Leadership)}, kind {c.CommandKind}");
         Assert.True(OpenSWRController.HasGeneral(fleet));

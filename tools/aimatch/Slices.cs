@@ -252,12 +252,12 @@ public sealed class SliceRecorder(int length = 100)
                 var (d, b, i) = _use.GetValueOrDefault(key);
                 bool building = f.State is FacilityState.Processing or FacilityState.Waiting;
                 _use[key] = (d + 1, b + (building ? 1 : 0), i + (!building && free > 0 ? 1 : 0));
-                if (!building && free > 0 && game.Controllers.GetValueOrDefault(side) is OpenSWRController { IdleReasons: { } reasons } && f.Container is StarSystem at)
+                if (!building && free > 0 && game.Controllers.GetValueOrDefault(side) is OpenSWRController { Recorder.IdleReasons: { } reasons } && f.Container is StarSystem at)
                 {
                     var kind = Family.Of(f.Type) switch { 40 => ManufacturingKind.Ship, 41 => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
                     var m = ScreenViews.Managers(at, side).FirstOrDefault(x => x.Kind == kind);
                     string reason = m is null ? "no manager" : reasons.TryGetValue(m, out var r) ? (r == "busy" ? "busy at decision" : r) : "no decision";
-                    if (reason == "refused: estimate" && game.Controllers[side] is OpenSWRController { RefusedEstimates: { } refused }
+                    if (reason == "refused: estimate" && game.Controllers[side] is OpenSWRController { Recorder.RefusedEstimates: { } refused }
                         && refused.LastOrDefault(x => x.Manager == m && x.Day == game.Day) is { } today)
                         RefusedDays.Add(today);
                     var rk = (Family.Of(f.Type), reason);

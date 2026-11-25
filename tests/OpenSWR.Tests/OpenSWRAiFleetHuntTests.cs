@@ -13,14 +13,14 @@ public class OpenSWRAiFleetHuntTests
     static (GameState Game, OpenSWRController Ai) Play(Owner side, int days)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         var rand = new UiRandom(() => 77); // the original AI's own generator, so the game repeats
         game.Controllers[side] = ai;
         game.Controllers[other] = new ComputerController(other) { Rand = n => rand.Rand(n) };
         foreach (var s in game.Sides.Values) s.Speed = 12;
         game.BattleResults = _ => null;
-        while (game.Day < days && ai.FleetHuntLaunches == 0) game.Clock.Step(game);
+        while (game.Day < days && ai.Recorded().FleetHuntLaunches == 0) game.Clock.Step(game);
         return (game, ai);
     }
 
@@ -28,9 +28,9 @@ public class OpenSWRAiFleetHuntTests
     public void IdleFleetsStrikeAnEnemyFleetForTheEmpireOnly()
     {
         var (game, ai) = Play(Owner.Empire, days: 900);
-        Assert.Equal(1, ai.FleetHuntLaunches);
+        Assert.Equal(1, ai.Recorded().FleetHuntLaunches);
         // the strike: one move order for fleets that were idle at one base, to a system where the view shows an enemy fleet
-        var strike = ai.IssueTrace!.Last(t => t.Result.Success && t.Command.Type == CommandType.Move && t.Command.Targets.All(x => x.Target is Fleet)
+        var strike = ai.Recorded().IssueTrace!.Last(t => t.Result.Success && t.Command.Type == CommandType.Move && t.Command.Targets.All(x => x.Target is Fleet)
             && t.Command.Targets.All(x => ai.FleetHunters.Contains(x.Target.Ref))).Command;
         var target = Assert.IsType<StarSystem>(strike.ArgRef);
         Assert.Contains(new OpenSWRController.Known(game, Owner.Empire).Fleets(target, Owner.Alliance), _ => true);
@@ -49,6 +49,6 @@ public class OpenSWRAiFleetHuntTests
         Assert.Equal(ai.FleetHunters, loaded.FleetHunters);
         Assert.Equal(saved.ToJsonString(), loaded.Save().ToJsonString());
 
-        Assert.Equal(0, Play(Owner.Alliance, days: game.Day).Ai.FleetHuntLaunches);
+        Assert.Equal(0, Play(Owner.Alliance, days: game.Day).Ai.Recorded().FleetHuntLaunches);
     }
 }

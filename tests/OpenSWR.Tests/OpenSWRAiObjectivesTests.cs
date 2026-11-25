@@ -14,7 +14,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -39,7 +39,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
         Assert.Same(hq, Knowledge.Location(game, mothma, Owner.Empire));
         ai.HuntGate = 0; // the hunt gate is not under test here; only the order is
         ai.Assign(game, k, ai.Sectors(game), new Claims());
-        var missions = ai.IssueTrace!.Where(x => x.Result.Success && x.Command.Type == CommandType.CreateMission).Select(x => x.Command).ToList();
+        var missions = ai.Recorded().IssueTrace!.Where(x => x.Result.Success && x.Command.Type == CommandType.CreateMission).Select(x => x.Command).ToList();
         output.WriteLine(string.Join(", ", missions.Select(c => $"{c.Fields[2]} → {c.ArgRef!.Ref}")));
         int abduction = missions.FindIndex(c => Family.Of(c.Fields[2]) == (uint)MissionKind.Abduction && c.ArgRef == mothma);
         int diplomacy = missions.FindIndex(c => Family.Of(c.Fields[2]) == (uint)MissionKind.Diplomacy);

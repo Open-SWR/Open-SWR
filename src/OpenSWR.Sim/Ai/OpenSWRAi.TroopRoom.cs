@@ -2,7 +2,7 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Measurement only (aimatch; no effect on play): why swarm groups lack troops, the troop room of their fleets, and the troops
-/// landed at each own assault against the need. Recorded only when <see cref="TroopRoomLog"/> is set.
+/// landed at each own assault against the need. Recorded only when <see cref="IAiRecorder.TroopRoomLog"/> is set.
 /// </summary>
 public sealed partial class OpenSWRController
 {
@@ -19,10 +19,6 @@ public sealed partial class OpenSWRController
         public bool? Won { get; set; }
     }
 
-    /// <summary>The swarm group decisions (null = off).</summary>
-    public List<SwarmTroopDecision>? TroopRoomLog { get; set; }
-    public List<AssaultLanding> OwnLandings { get; } = [];
-
     /// <summary>A fleet's troop room: the troop capacity of its existing capital ships.</summary>
     int FleetRoom(GameState game, Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)
         .Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
@@ -33,23 +29,23 @@ public sealed partial class OpenSWRController
     /// </summary>
     void RecordSwarmTroops(GameState game, AttackGroup g, Fleet f, StarSystem staging, int need, bool shortOfTroops, Claims used)
     {
-        if (TroopRoomLog is null) return;
+        if (Recorder?.TroopRoomLog is not { } decisions) return;
         int room = FleetRoom(game, f), ships = f.Contents.Count(x => Family.IsCapitalShip(x.Type) && x.Existing);
         char? kind = !shortOfTroops ? null : room < need ? 'a' : SwarmSpare(game, staging, used).Count == 0 ? 'b' : 'c';
-        TroopRoomLog.Add(new(game.Day, f.Ref, g.Target.Ref, ships, room, need, kind, g.Target == _siege));
+        decisions.Add(new(game.Day, f.Ref, g.Target.Ref, ships, room, need, kind, g.Target == _siege));
     }
 
     /// <summary>An own troop landing (measurement): the troops aboard the landing fleets against the target's need.</summary>
     void RecordOwnLanding(GameState game, StarSystem target, int landed, int need)
     {
-        if (TroopRoomLog is not null) OwnLandings.Add(new(game.Day, target.Ref, landed, need));
+        if (Recorder?.TroopRoomLog is not null) Recorder.OwnLandings?.Add(new(game.Day, target.Ref, landed, need));
     }
 
     /// <summary>The landings' outcomes (measurement): won when the target is the side's 3 days on (Inferred), else lost.</summary>
     void ResolveLandings(GameState game)
     {
-        if (TroopRoomLog is null) return;
-        foreach (var l in OwnLandings.Where(l => l.Won is null && game.Day - l.Day >= 3))
+        if (Recorder is not { TroopRoomLog: not null, OwnLandings: { } landings }) return;
+        foreach (var l in landings.Where(l => l.Won is null && game.Day - l.Day >= 3))
             l.Won = game.Systems.First(s => s.Ref == l.Target).Owner == Side;
     }
 }

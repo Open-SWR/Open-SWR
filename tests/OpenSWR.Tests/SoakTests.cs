@@ -108,7 +108,7 @@ public class SoakTests(ITestOutputHelper output)
                 }
             }
             // the OpenSWR AI's validation refusals (logged only: it remembers them)
-            var traces = game.Controllers.Select(e => (e.Key, e.Value is ComputerController cc ? cc.IssueTrace! : [.. ((OpenSWRController)e.Value).IssueTrace!.Select(t => (PlannerType.None, t.Command, t.Result))]));
+            var traces = game.Controllers.Select(e => (e.Key, e.Value is ComputerController cc ? cc.IssueTrace! : [.. ((OpenSWRController)e.Value).Recorded().IssueTrace!.Select(t => (PlannerType.None, t.Command, t.Result))]));
             foreach (var (side, trace) in traces)
                 foreach (var (p, cmd, r) in trace.Where(t => !t.Result.Success))
                 {
@@ -121,7 +121,7 @@ public class SoakTests(ITestOutputHelper output)
         {
             foreach (var c in game.Controllers.Values)
                 if (c is ComputerController cc) cc.IssueTrace = [];
-                else ((OpenSWRController)c).IssueTrace = [];
+                else ((OpenSWRController)c).Recorder = new TestRecorder { IssueTrace = [] };
             game.Clock.Executed = (c, r) =>
             {
                 if (c.Type is CommandType.TickToken or CommandType.GameSpeed || ForcedContains(c)) return;

@@ -12,9 +12,6 @@ public sealed partial class OpenSWRController
 {
     public const int RimDropMax = 1;
 
-    /// <summary>The systems a rim drop took, in drop order (measurement; not saved).</summary>
-    public List<uint> RimDropped { get; } = [];
-
     /// <summary>A rim system more than ReachDays from every known enemy system and fleet (<paramref name="places"/> = <see cref="EnemyPlaces"/>).</summary>
     internal bool RimSafe(GameState game, StarSystem s, List<StarSystem> places) =>
         !s.Sector.IsCore && places.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays);
@@ -80,8 +77,8 @@ public sealed partial class OpenSWRController
             else foreach (var troop in aboard.Take(Needed(at))) landed |= Issue(game, Move(Side, troop, at), used);
             if (landed)
             {
-                if (EnemyAt(at) && BareSingleSend(k, at, aboard.Count)) BareSingleUses++; // measurement
-                RimDropped.Add(at.Ref);
+                if (EnemyAt(at) && BareSingleSend(k, at, aboard.Count) && Recorder is not null) Recorder.BareSingleUses++; // measurement
+                Recorder?.RimDropped?.Add(at.Ref);
                 used.Claim(f); // stays in orbit this decision
             }
         }
@@ -104,7 +101,7 @@ public sealed partial class OpenSWRController
             int aboard = FleetTroops(carrier, used).Count;
             if (targets.Where(t => Needed(t) <= aboard).OrderBy(t => Orders.Distance(from, t)).ThenBy(t => t.Key).FirstOrDefault() is { } to)
             {
-                if (Issue(game, Move(Side, carrier, to), used) && EnemyAt(to) && BareSingleSend(k, to, aboard)) BareSingleUses++; // measurement
+                if (Issue(game, Move(Side, carrier, to), used) && EnemyAt(to) && BareSingleSend(k, to, aboard) && Recorder is not null) Recorder.BareSingleUses++; // measurement
                 return;
             }
         }

@@ -15,12 +15,6 @@ public sealed partial class OpenSWRController
     /// <summary>System ref, mapped to the day of the last bombardment issued there. Saved.</summary>
     readonly SortedDictionary<uint, int> _bombarded = [];
 
-    /// <summary>Measurement: bombardments issued by this step.</summary>
-    public int Bombards { get; private set; }
-
-    /// <summary>Measurement: the Empire side's bombardments issued, as (day, system ref).</summary>
-    public List<(int Day, uint System)> TailBombardLog { get; } = [];
-
     /// <summary>
     /// Rule 1-3: per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard &gt; 0, unless its
     /// known enemy fleets are stronger than those fleets, the side's support there is at least 50 % (the bombarder loses support
@@ -39,8 +33,8 @@ public sealed partial class OpenSWRController
                 || k.Fleets(s, Enemy).Sum(f => k.Strength(f, Enemy)) > there.Sum(f => k.Strength(f, Side))) continue;
             if (!IssueBombard(game, s, there, used, CommandType.Bombard)) { if (!Room) return; continue; }
             _bombarded[s.Ref] = game.Day;
-            Bombards++;
-            if (IsEmpire) TailBombardLog.Add((game.Day, s.Ref)); // measurement
+            if (Recorder is not null) Recorder.Bombards++;
+            if (IsEmpire) Recorder?.TailBombardLog?.Add((game.Day, s.Ref)); // measurement
             var carrying = there.Where(Carrying).ToList();
             if (carrying.Count > 0 && TroopsAboard(carrying) >= AttackTroopsFor(k, s)) used.Release(carrying);
         }

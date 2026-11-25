@@ -23,12 +23,9 @@ public sealed partial class OpenSWRController
     /// <summary>One openswr decision against a system and the side's view age there (measurement; aimatch only).</summary>
     public sealed record IntelDecision(int Day, string Decision, int Age);
 
-    /// <summary>The view age at each covert, attack and assault decision (measurement; null = off).</summary>
-    public List<IntelDecision>? IntelAges { get; set; }
-
     void RecordAge(GameState game, string decision, StarSystem? s)
     {
-        if (IntelAges is not null && s is not null) IntelAges.Add(new(game.Day, decision, ViewAge(game, s)));
+        if (Recorder?.IntelAges is { } ages && s is not null) ages.Add(new(game.Day, decision, ViewAge(game, s)));
     }
 
     /// <summary>

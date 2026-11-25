@@ -142,9 +142,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         foreach (var s in game.Systems) ai.MarkWatched(s, game.Day); // version 7: no watch either
         ai.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
         ai.DayDue();
-        int from = ai.IssueTrace!.Count;
+        int from = ai.Recorded().IssueTrace!.Count;
         ai.Assign(game, new OpenSWRController.Known(game, side), map, new Claims());
-        var targets = ai.IssueTrace!.Skip(from).Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy).Select(t => (StarSystem)t.Command.ArgRef!).ToList();
+        var targets = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy).Select(t => (StarSystem)t.Command.ArgRef!).ToList();
         // version 6: own systems below the safe share (any sector) come with the home sector
         int Rank(StarSystem s) => s.Sector == home || Knowledge.See(game, s, side).Owner == side ? 0 : map.PowerBase.Contains(s.Sector) ? 1 : map.Frontier.Contains(s.Sector) ? 2 : 3;
         foreach (var s in targets) output.WriteLine($"diplomacy {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} rank {Rank(s)}");
@@ -241,12 +241,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         while (game.Day < 120 && !game.GameOver)
         {
-            int day = game.Day, from = ai.IssueTrace!.Count;
+            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
             var running = game.Missions.Where(m => m.Owner == Owner.Empire && !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Kind >= MissionKind.Diplomacy).ToList();
             while (game.Day == day && !game.GameOver) game.Clock.Step(game);
             // still running at the decision (a mission that ended during the day frees its target: version 7 watches end and repeat)
             var before = running.Where(m => m.CompletionStatus == MissionCompletion.None).Select(m => m.Objective).ToHashSet();
-            var issued = ai.IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command).ToList();
+            var issued = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command).ToList();
             var members = issued.SelectMany(c => c.Targets.Select(t => t.Target)).ToList();
             Assert.Equal(members.Count, members.Distinct().Count());
             // recruitment goes to the recruiter's own system: several recruiters may share it; the Empire's Imperial Commandos run
@@ -270,10 +270,10 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var refused = new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }; // a character is no espionage target
         ai.DayDue();
         Assert.False(ai.Issue(game, refused, new Claims()));
-        int traced = ai.IssueTrace!.Count;
+        int traced = ai.Recorded().IssueTrace!.Count;
         Assert.True(ai.Refused(refused));
         Assert.False(ai.Issue(game, new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, new Claims()));
-        Assert.Equal(traced, ai.IssueTrace!.Count); // not validated again
+        Assert.Equal(traced, ai.Recorded().IssueTrace!.Count); // not validated again
         Assert.False(ai.Refused(new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, diplomacy] }));
     }
 
@@ -296,11 +296,11 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int built = 0, sent = 0;
         while (game.Day < 150 && !game.GameOver)
         {
-            int day = game.Day, from = ai.IssueTrace!.Count;
+            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
             var map = ai.Sectors(game);
             var explored = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, side).Explored);
             while (game.Day == day && !game.GameOver) game.Clock.Step(game);
-            var issued = ai.IssueTrace.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
+            var issued = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
             built += issued.Where(c => c.Type == CommandType.ProduceTroop && recon.Contains(c.Fields[0])).Sum(c => (int)c.Fields[1]);
             var scouting = issued.Where(c => c.Type == CommandType.CreateMission && Kind(c) == MissionKind.Reconnaissance).Select(c => (StarSystem)c.ArgRef!).ToList();
             sent += scouting.Count;
@@ -331,9 +331,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int ordered = -1, scouts = -1, taken = -1;
         while (game.Day < 250 && !game.GameOver && scouts < 0)
         {
-            int from = ai.IssueTrace!.Count;
+            int from = ai.Recorded().IssueTrace!.Count;
             game.Clock.Step(game);
-            foreach (var c in ai.IssueTrace.Skip(from).Where(t => t.Result.Success).Select(t => t.Command))
+            foreach (var c in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command))
             {
                 // once one stands, more come from "production facilities first" (version 6), not from the version 4 rule
                 if (c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility && !game.Facilities.Any(f => f.Owner == Owner.Alliance && f.Usable && Family.Of(f.Type) == Families.TrainingFacility))
@@ -368,14 +368,14 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int troopOrders = 0, lowDecisions = 0;
         while (game.Day < 300 && !game.GameOver)
         {
-            int from = ai.IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided == decided) continue;
             var need = ai.Need;
             Assert.All(need.Defend.Values, n => Assert.True(n >= 2));
             Assert.All(need.Attack.Values, n => Assert.True(n >= 2));
             Assert.True(need.Total >= need.Defend.Values.Sum() + need.Attack.Values.Sum());
-            var issued = ai.IssueTrace.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
+            var issued = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
             int troopIndex = issued.FindIndex(c => c.Type == CommandType.ProduceTroop && Family.IsTroop(c.Fields[0]));
             int shipIndex = issued.FindIndex(c => c.Type == CommandType.ProduceShip && Family.IsCapitalShip(c.Fields[0]));
             if (troopIndex >= 0) troopOrders++;

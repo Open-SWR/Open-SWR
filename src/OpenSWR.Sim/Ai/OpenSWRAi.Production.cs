@@ -10,7 +10,7 @@ public sealed partial class OpenSWRController
     internal void Production(GameState game, Known k, Claims used, int deficit, SectorMap map)
     {
         var state = game.Sides[Side];
-        IdleReasons?.Clear();
+        Recorder?.IdleReasons?.Clear();
         var reconTypes = ReconTypes(game, Side);
         int scoutsMissing = ScoutUnitsMissing(game, map);
         // no training facility, neither Usable nor on its way (under construction, or Completed and still travelling from
@@ -58,8 +58,8 @@ public sealed partial class OpenSWRController
         {
             if (!Room)
             {
-                if (IdleReasons is not null)
-                    foreach (var (_, rest) in own.SelectMany(x => ScreenViews.Managers(x, Side).Select(y => (x, y))).Where(x => !IdleReasons.ContainsKey(x.y)))
+                if (Recorder?.IdleReasons is { } reasons)
+                    foreach (var (_, rest) in own.SelectMany(x => ScreenViews.Managers(x, Side).Select(y => (x, y))).Where(x => !reasons.ContainsKey(x.y)))
                         Why(rest, rest.Orders.Count > 0 ? "busy" : "budget");
                 return;
             }
@@ -93,7 +93,7 @@ public sealed partial class OpenSWRController
                         facility = p; // production facilities first
                         site = own.Where(x => EnergyLeft(x) > 0 && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
                     }
-                    if (IdleReasons is not null && facility is null && !EconomyOnly && 4 * free >= capacity)
+                    if (Recorder?.IdleReasons is not null && facility is null && !EconomyOnly && 4 * free >= capacity)
                         Why(m, ProductionFacility(game, int.MaxValue) is null ? "gated: production facility busy-manager + mine 25 %" : "gated: production facility maintenance + mine 25 %");
                     if (facility is null && (EconomyOnly || 4 * free < capacity))
                     {
@@ -258,11 +258,11 @@ public sealed partial class OpenSWRController
         if (!estimate.Valid || estimate.Maintenance > free)
         {
             _buildFail = "refused: estimate";
-            if (IdleReasons is not null && RefusedEstimates is not null)
+            if (Recorder is { IdleReasons: not null, RefusedEstimates: { } refusedEstimates })
             {
                 var side = game.Sides[Side];
                 var targetSystem = m.TargetKey as StarSystem ?? m.TargetKey?.System;
-                RefusedEstimates.Add(new(game.Day, m, product.Common.Ref, n, Orders.Validate(game, c),
+                refusedEstimates.Add(new(game.Day, m, product.Common.Ref, n, Orders.Validate(game, c),
                     c.Targets.Select(t => t.Target).OfType<ManufacturingManager>().Any(x => Economy.EstimateDays(game, x, product.Common.Ref, n, false) is null),
                     estimate.Maintenance > free, free, side.MaintenanceCapacity - side.MaintenanceAllocated, targetSystem == m.System,
                     m.TargetKey?.Owner ?? Owner.Neutral, m.Orders.Count > 0));

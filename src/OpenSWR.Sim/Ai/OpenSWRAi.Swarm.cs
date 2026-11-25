@@ -19,13 +19,7 @@ public sealed partial class OpenSWRController
     /// <summary>One decision's first reason a group or an idle fleet launched no assault (measurement).</summary>
     public sealed record NoLaunch(int Day, bool Group, string Reason);
 
-    /// <summary>The no-launch reasons (null = off).</summary>
-    public List<NoLaunch>? NoLaunchLog { get; set; }
-
-    /// <summary>Attack launches of the side (measurement).</summary>
-    public int AttackLaunches { get; private set; }
-
-    void NoLaunchWhy(GameState game, bool group, string reason) => NoLaunchLog?.Add(new(game.Day, group, reason));
+    void NoLaunchWhy(GameState game, bool group, string reason) => Recorder?.NoLaunchLog?.Add(new(game.Day, group, reason));
 
     /// <summary>The first reason a group's gathered fleets did not launch (measurement): gathering, strength, troops, escort, other.</summary>
     string LaunchReason(Known k, List<Fleet> gathered, StarSystem target, int troops)
@@ -112,7 +106,7 @@ public sealed partial class OpenSWRController
         // with no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there
         if (_siege is null && _lastReload && enemies.Count == 1) _siege = enemies[0];
-        if (_siege is not null) SiegeDays++; // measurement
+        if (_siege is not null && Recorder is not null) Recorder.SiegeDays++; // measurement
         if (IsEmpire) FollowSiege(_groups); // the groups follow the siege target
         StarSystem? Nearest(StarSystem from, Fleet f) => SiegeReach(game, from) ? _siege : (candidates.Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? SweepGroups : 1) && (!_lastReload || FitsRoom(game, k, f, c)))
             .OrderBy(c => Orders.Distance(from, c)).ThenByDescending(c => Value(game, c, home)).ThenBy(c => c.Key).FirstOrDefault()
@@ -172,7 +166,7 @@ public sealed partial class OpenSWRController
                 // with the enemy down to its last systems, a siege group short of troops with none spare at the common staging system reloads where the spare troops are
                 if (_lastReload && fleets.FirstOrDefault(f => f.Ref == g.Fleet) is { Enroute: false } waiting && waiting.Container == common && ReloadBase(game, k, g, waiting, used) is { } reload)
                     g.Staging = reload;
-                if (g.Fleet is { } joined) _siegeJoined.Add((joined, sieged.Ref)); // measurement
+                if (g.Fleet is { } joined) Recorder?.SiegeJoined?.Add((joined, sieged.Ref)); // measurement
             }
         // Empire side: late in the game a group waiting at its staging system whose fleet lacks the troop room for its target takes the
         // ships, fighters and troops of other idle own fleets there that lead no group, until the room fits; the same before the late

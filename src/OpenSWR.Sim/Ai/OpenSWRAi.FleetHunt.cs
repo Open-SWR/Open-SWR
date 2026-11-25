@@ -31,8 +31,7 @@ public sealed partial class OpenSWRController
     /// <summary>Per fleet on a strike, the first decision day it was seen in orbit away from home.</summary>
     readonly SortedDictionary<uint, int> _huntArrived = [];
 
-    /// <summary>Measurement: strikes launched and the fleets on a strike now.</summary>
-    public int FleetHuntLaunches { get; private set; }
+    /// <summary>The fleets on a strike now (tests).</summary>
     internal IReadOnlyCollection<uint> FleetHunters => _hunters.Keys;
 
     /// <summary>The known strength of the strongest single enemy fleet the view shows in a system (0: none with a known ship).</summary>
@@ -137,7 +136,7 @@ public sealed partial class OpenSWRController
                 used.Claim(f);
             }
             _huntBusy[target.Ref] = game.Day + wave.Days + HuntSeenDays;
-            FleetHuntLaunches++;
+            if (Recorder is not null) Recorder.FleetHuntLaunches++;
         }
 
         // the rally: no base can strike the strongest target alone, so idle fleets of other bases are called to the base

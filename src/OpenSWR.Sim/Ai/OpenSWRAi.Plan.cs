@@ -62,11 +62,11 @@ public sealed partial class OpenSWRController
 
     void Why(ManufacturingManager m, string reason)
     {
-        if (IdleReasons is not null) IdleReasons[m] = reason;
+        if (Recorder?.IdleReasons is { } reasons) reasons[m] = reason;
     }
 
     /// <summary>
-    /// One production order turned down by the estimate (measurement, recorded only while <see cref="IdleReasons"/> is on): the
+    /// One production order turned down by the estimate (measurement, recorded only while <see cref="IAiRecorder.IdleReasons"/> is on): the
     /// validation result, whether the build-day estimate failed (no non-suspended member) while validation passed, the estimate's
     /// maintenance over the AI's free, the product and count, the AI's free against the side's real free maintenance, the manager's
     /// system against its TargetKey, the TargetKey's owner, and whether the queue was non-empty.

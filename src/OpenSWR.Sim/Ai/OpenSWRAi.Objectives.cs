@@ -22,13 +22,6 @@ public sealed partial class OpenSWRController
     /// <summary>The Alliance HQ: the first object of families 32 and 33 by key (as Victory.Recompute; the real registry, its view is read through Knowledge).</summary>
     static GameObject? HqObject(GameState game) => game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key);
 
-    /// <summary>Measurement (aimatch): the HQ search and the hunt's espionage, which no step runs now, so these keep their start values.</summary>
-    public int? HqFoundDay { get; private set; }
-    public int HqRelocationsSeen { get; private set; }
-    public int HuntSpiesSent { get; private set; }
-    public int HqSearchesSent { get; private set; }
-    public List<(uint Character, int Days)> TrackGaps { get; } = [];
-
     /// <summary>An objective abduction goes only at this estimated success or more (benchmark variants 0.25 and 0.4: <see cref="HuntGate"/>).</summary>
     public const double MinHuntSuccess = 0.25;
 
@@ -44,9 +37,6 @@ public sealed partial class OpenSWRController
 
     /// <summary>A target that failed the gate waits while the view shows it in that system: per character ref, the system ref. Saved.</summary>
     readonly SortedDictionary<uint, uint> _huntWait = [];
-
-    /// <summary>Measurement (aimatch): the hunt's objective abductions with their estimates; no step sends them now, so it stays empty.</summary>
-    public List<(int Day, uint Target, double Estimate, int AssumedCombat, bool Seen)> HuntEstimates { get; } = [];
 
     /// <summary>
     /// The gate's estimate: the attempt chance T(ABDCMSTB, best member's EnhCombat - target's EnhCombat) (<see cref="Attempt"/>)
@@ -200,11 +190,6 @@ public sealed partial class OpenSWRController
     /// <summary>The days the HQ's last system stays the siege target after the HQ is gone.</summary>
     public const int HqRuinsDays = 90;
 
-    /// <summary>Measurement: siege groups formed (fleet, target pairs) and each siege launch's combined strength against the known defence.</summary>
-    public int SiegeGroupsFormed => _siegeJoined.Count;
-    readonly HashSet<(uint, uint)> _siegeJoined = [];
-    public List<(int Day, int Strength, int Defence)> SiegeLaunches { get; } = [];
-
     /// <summary>
     /// Siege rule 1 (Empire side, the HQ system): the troops a siege group carries at launch: the target's attack troops plus
     /// the garrison requirement the side would have there (Systems.BaseRequirement at the side's share in its view of the system).
@@ -226,13 +211,6 @@ public sealed partial class OpenSWRController
         _lastSiege = _siege?.Ref;
     }
 
-    /// <summary>Measurement: decisions with a siege target, bombardments tried and issued.</summary>
-    public int SiegeDays { get; private set; }
-    public int SiegeBombardTries { get; private set; }
-    public int SiegeBombards { get; private set; }
-    /// <summary>Measurement (null = off): decisions with own fleets at the siege target, by what the group did there.</summary>
-    public SortedDictionary<string, int>? SiegeAtTarget { get; set; }
-
     /// <summary>A swarm group's fleet within <see cref="ReachDays"/> (speed 100) of the siege target takes it, whatever other groups hold.</summary>
     bool SiegeReach(GameState game, StarSystem from) => _siege is { } s && Orders.TravelDays(game, from, s, 100) <= ReachDays;
 
@@ -252,10 +230,10 @@ public sealed partial class OpenSWRController
     {
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f)).OrderBy(f => f.Key).ToList();
         if (there.Count == 0 || EnemyFleetBars(k, target) || !EnemyGarrisonSeen(k, target)) return false;
-        SiegeBombardTries++;
+        if (Recorder is not null) Recorder.SiegeBombardTries++;
         // the military bombard aims at troops, defences and the HQ, not at the production facilities and slots
         bool ok = IssueBombard(game, target, there, used, CommandType.Bombard);
-        if (ok) SiegeBombards++;
+        if (ok && Recorder is not null) Recorder.SiegeBombards++;
         return ok;
     }
 

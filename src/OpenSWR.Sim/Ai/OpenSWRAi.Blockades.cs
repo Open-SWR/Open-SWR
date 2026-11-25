@@ -19,8 +19,7 @@ public sealed partial class OpenSWRController
     /// <summary>The fleets on a blockade, each with its system (saved as "blockades").</summary>
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
 
-    /// <summary>Measurement: blockades sent, and the fleets on a blockade now.</summary>
-    public int BlockadesSent { get; private set; }
+    /// <summary>The fleets on a blockade now (aimatch and tests).</summary>
     public IReadOnlyCollection<uint> BlockadeFleetRefs => _blockades.Keys;
 
     /// <summary>The known mines and refineries of the enemy in a system.</summary>
@@ -88,7 +87,7 @@ public sealed partial class OpenSWRController
             _blockades[fleet.Ref] = target;
             _groups.RemoveAll(g => g.Fleet == fleet.Ref); // it leaves its swarm group
             used.Claim(fleet);
-            BlockadesSent++;
+            if (Recorder is not null) Recorder.BlockadesSent++;
         }
     }
 

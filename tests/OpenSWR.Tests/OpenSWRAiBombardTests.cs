@@ -17,7 +17,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai, Fleet Fleet, StarSystem Target) Setup()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance) { IssueTrace = [] };
+        var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -36,7 +36,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         return (game, ai, fleet, target);
     }
 
-    static List<Command> Bombards(OpenSWRController ai) => [.. ai.IssueTrace!.Where(x => x.Result.Success && x.Command.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy).Select(x => x.Command)];
+    static List<Command> Bombards(OpenSWRController ai) => [.. ai.Recorded().IssueTrace!.Where(x => x.Result.Success && x.Command.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy).Select(x => x.Command)];
 
     /// <summary>A fleet with bombardment in an enemy system with a weak orbit bombards (the bombard order at that system, the fleet a target).</summary>
     [GameFact]
@@ -49,7 +49,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         Assert.Equal(CommandType.Bombard, c.Type);
         Assert.Same(target, c.ArgRef);
         Assert.Contains(c.Targets, t => t.Target == fleet);
-        Assert.Equal(1, ai.Bombards);
+        Assert.Equal(1, ai.Recorded().Bombards);
     }
 
     /// <summary>A known enemy fleet stronger than the bombarding fleets blocks the bombardment.</summary>

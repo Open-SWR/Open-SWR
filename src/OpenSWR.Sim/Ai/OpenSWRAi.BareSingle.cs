@@ -6,9 +6,6 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>Measurement: assault and carrier sends that went with one troop because of the lowered need.</summary>
-    public int BareSingleUses;
-
     bool BareView(Known k, StarSystem s) => !EnemyGarrisonSeen(k, s) && ViewShields(k, s) == 0 && ViewYards(k, s) == 0;
 
     /// <summary>The troops a landing at an enemy system needs: its attack troops, one for the Empire side where the need is two and the view shows it bare.</summary>

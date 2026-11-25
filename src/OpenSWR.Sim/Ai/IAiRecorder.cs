@@ -1,0 +1,99 @@
+namespace OpenSWR.Sim.Ai;
+
+/// <summary>
+/// Measurement of the OpenSWR computer opponent: logs and counters the controller fills while it decides, read only by the
+/// benchmark tool and by tests. Recording never changes a decision: the controller plays the same with or without a recorder.
+/// A null list or dictionary is off (nothing recorded, and the measurement work behind it skipped).
+/// </summary>
+public interface IAiRecorder
+{
+    /// <summary>Ends the running part of the decision and starts the part <paramref name="name"/> (null: none), for part timings.</summary>
+    void Part(string? name);
+
+    /// <summary>The step whose orders are being issued, written to <see cref="TroopMoveLog"/> ("other" between steps).</summary>
+    string Step { get; set; }
+
+    /// <summary>The probe of the next decision (null = off); the controller fills it and sets it back to null.</summary>
+    OpenSWRController.IdleProbe? Probe { get; set; }
+
+    /// <summary>Special-force training orders placed while more than half of the pool was idle.</summary>
+    int TrainedWhileIdle { get; set; }
+
+    /// <summary>Every issued command (result Ok) and every refused validation.</summary>
+    List<(Command Command, OrderResult Result)>? IssueTrace { get; }
+
+    /// <summary>The own troop move orders, with the step that issued them.</summary>
+    List<OpenSWRController.TroopMove>? TroopMoveLog { get; }
+
+    /// <summary>For every own manager at the last production decision, why it placed no order (or "ordered" / "busy").</summary>
+    Dictionary<ManufacturingManager, string>? IdleReasons { get; }
+
+    /// <summary>Every production order turned down by the estimate (recorded only while <see cref="IdleReasons"/> is on too).</summary>
+    List<OpenSWRController.RefusedEstimate>? RefusedEstimates { get; }
+
+    /// <summary>The starts and ends of pivots.</summary>
+    List<OpenSWRController.PivotEvent>? PivotEvents { get; }
+
+    /// <summary>The covert missions sent at a target with an earlier foil, with their decoys and outcome.</summary>
+    List<OpenSWRController.RetryRecord>? RetryRecords { get; }
+
+    /// <summary>The mission orders of the side with their estimates.</summary>
+    List<OpenSWRController.MissionEstimate>? MissionEstimates { get; }
+
+    /// <summary>The view age at each covert, attack and assault decision.</summary>
+    List<OpenSWRController.IntelDecision>? IntelAges { get; }
+
+    /// <summary>The first reason a group or an idle fleet launched no assault, per decision.</summary>
+    List<OpenSWRController.NoLaunch>? NoLaunchLog { get; }
+
+    /// <summary>The swarm group decisions; also switches on the landing records.</summary>
+    List<OpenSWRController.SwarmTroopDecision>? TroopRoomLog { get; }
+
+    /// <summary>The own troop landings with their outcome (filled only while <see cref="TroopRoomLog"/> is on).</summary>
+    List<OpenSWRController.AssaultLanding>? OwnLandings { get; }
+
+    /// <summary>The own systems lost to a troop assault, with what the side saw coming.</summary>
+    List<OpenSWRController.AssaultSeen>? AssaultLossesSeen { get; }
+
+    /// <summary>Decisions with own fleets at the siege target, by what the group did there.</summary>
+    SortedDictionary<string, int>? SiegeAtTarget { get; }
+
+    /// <summary>Each siege launch: day, combined strength, known defence.</summary>
+    List<(int Day, int Strength, int Defence)>? SiegeLaunches { get; }
+
+    /// <summary>The siege groups formed, as (fleet ref, target ref) pairs.</summary>
+    HashSet<(uint Fleet, uint Target)>? SiegeJoined { get; }
+
+    /// <summary>The Empire side's bombardments issued, as (day, system ref).</summary>
+    List<(int Day, uint System)>? TailBombardLog { get; }
+
+    /// <summary>The systems a rim drop took, in drop order.</summary>
+    List<uint>? RimDropped { get; }
+
+    /// <summary>Attack launches of the side.</summary>
+    int AttackLaunches { get; set; }
+
+    /// <summary>Assault and carrier sends that went with one troop because of the lowered need.</summary>
+    int BareSingleUses { get; set; }
+
+    /// <summary>Bombardments issued by the bombard step.</summary>
+    int Bombards { get; set; }
+
+    /// <summary>Blockades sent.</summary>
+    int BlockadesSent { get; set; }
+
+    /// <summary>Fleet hunt strikes launched.</summary>
+    int FleetHuntLaunches { get; set; }
+
+    /// <summary>Character-led missions sent with fewer decoys than their target.</summary>
+    int FewerDecoys { get; set; }
+
+    /// <summary>Decisions with a siege target.</summary>
+    int SiegeDays { get; set; }
+
+    /// <summary>Siege bombardments tried.</summary>
+    int SiegeBombardTries { get; set; }
+
+    /// <summary>Siege bombardments issued.</summary>
+    int SiegeBombards { get; set; }
+}

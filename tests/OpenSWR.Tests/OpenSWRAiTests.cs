@@ -21,7 +21,7 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         {
             int state = seed ^ (int)side;
             var ui = new UiRandom(() => state);
-            game.Controllers[side] = side == openswr ? new OpenSWRController(side) { IssueTrace = [] } : new ComputerController(side) { Rand = n => ui.Rand(n) };
+            game.Controllers[side] = side == openswr ? new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } } : new ComputerController(side) { Rand = n => ui.Rand(n) };
             game.Sides[side].Speed = 12;
         }
         game.BattleResults = _ => null;
@@ -64,13 +64,13 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         var list = new List<(int, OpenSWRController.SectorMap, List<Command>, int)>();
         while (game.Day < days && !game.GameOver)
         {
-            int day = game.Day, from = ai.IssueTrace!.Count;
+            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
             var map = ai.Sectors(game);
             while (game.Day == day && !game.GameOver) game.Clock.Step(game);
             foreach (var m in game.Missions.Where(m => m.Owner == Owner.Empire && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.Objective is StarSystem))
                 seen.TryAdd(m, ((StarSystem)m.Objective!, day)); // the day the scouting succeeded
             int scouting = game.Missions.Count(m => m.Owner == Owner.Empire && !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character)); // character scouts (special-force scouts come on top, version 3)
-            list.Add((day, map, [.. ai.IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command)], scouting));
+            list.Add((day, map, [.. ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command)], scouting));
         }
         return list;
     }
@@ -92,7 +92,7 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
     {
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         var game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         int state = seed ^ (int)other;
         var ui = new UiRandom(() => state);
         game.Controllers[side] = ai;

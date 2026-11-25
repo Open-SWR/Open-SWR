@@ -79,7 +79,7 @@ public sealed partial class OpenSWRController
         if (_refused.ContainsKey(key)) return false;
         var result = Orders.Validate(game, c);
         if (result.Success) return true;
-        IssueTrace?.Add((c, result)); // refusals here; an issued command is traced by Issue
+        Recorder?.IssueTrace?.Add((c, result)); // refusals here; an issued command is traced by Issue
         _refused[key] = game.Day + RefusalDays;
         return false;
     }
@@ -90,10 +90,10 @@ public sealed partial class OpenSWRController
     internal bool Issue(GameState game, Command c, Claims used)
     {
         if (!Room || !Valid(game, c)) return false;
-        IssueTrace?.Add((c, OrderResult.Ok));
-        if (TroopMoveLog is not null && c.Type == CommandType.Move) // measurement only: own troop moves by step
+        Recorder?.IssueTrace?.Add((c, OrderResult.Ok));
+        if (Recorder is { TroopMoveLog: { } moves } recorder && c.Type == CommandType.Move) // measurement only: own troop moves by step
             foreach (var (t, _) in c.Targets)
-                if (Family.IsTroop(t.Type) && Missions.Location(t) is StarSystem from) TroopMoveLog.Add(new(game.Day, t.Ref, from.Ref, _step));
+                if (Family.IsTroop(t.Type) && Missions.Location(t) is StarSystem from) moves.Add(new(game.Day, t.Ref, from.Ref, recorder.Step));
         Append(c);
         Issued++;
         foreach (var (t, _) in c.Targets) used.Claim(t);

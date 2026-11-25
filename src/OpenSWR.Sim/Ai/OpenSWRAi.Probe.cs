@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
@@ -31,39 +29,16 @@ public sealed partial class OpenSWRController
         internal string? CovertSkipped { get; set; }
     }
 
-    /// <summary>Measurement (aimatch; null = off): the wall time in ms of each part of every decision, by part name, one entry per decision.</summary>
-    public Dictionary<string, List<double>>? PartMs { get; set; }
-    string? _part;
-    long _partStart;
-
-    /// <summary>Measurement only: ends the running part's timer and starts the timer of <paramref name="name"/> (null: none).</summary>
-    void Part(string? name)
-    {
-        if (PartMs is null) return;
-        long now = Stopwatch.GetTimestamp();
-        if (_part is not null)
-        {
-            if (!PartMs.TryGetValue(_part, out var times)) PartMs[_part] = times = [];
-            times.Add(Stopwatch.GetElapsedTime(_partStart, now).TotalMilliseconds);
-        }
-        (_part, _partStart) = (name, now);
-    }
-
-    /// <summary>The probe of the next decision (null = off).</summary>
-    public IdleProbe? Probe { get; set; }
-
-    /// <summary>Measurement: special-force training orders placed while more than half of the pool was idle.</summary>
-    public int TrainedWhileIdle { get; private set; }
-
+    /// <summary>Measurement: counts a special-force training order placed while more than half of the pool was idle.</summary>
     void NoteTrained(GameState game)
     {
-        if (IdleShare(game) > 0.5) TrainedWhileIdle++;
+        if (IdleShare(game) > 0.5 && Recorder is not null) Recorder.TrainedWhileIdle++;
     }
 
     /// <summary>The first reason for each idle own special force after Assign.</summary>
     void ClassifyIdle(GameState game, Claims used)
     {
-        var p = Probe!;
+        var p = Recorder!.Probe!;
         p.Day = game.Day;
         int capacity = game.Sides[Side].MaintenanceCapacity;
         p.PoolMaintenance = SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type));
@@ -73,12 +48,12 @@ public sealed partial class OpenSWRController
             var (reason, detail) = Why(game, a);
             p.Idle.Add((a.Type, (Missions.Location(a) as StarSystem)?.Ref ?? 0, reason, detail));
         }
-        Probe = null;
+        Recorder.Probe = null;
     }
 
     (string, string) Why(GameState game, Agent a)
     {
-        var p = Probe!;
+        var p = Recorder!.Probe!;
         if (a.Enroute || Missions.Location(a) is not StarSystem) return ("i", "travelling or not at a system");
         if (_reserved.ContainsKey(a)) return ("h", "reserved for a pivot");
         var record = game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == a.Type);

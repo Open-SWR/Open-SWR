@@ -15,9 +15,6 @@ public sealed partial class OpenSWRController
     /// <summary>One own system lost to troop assault, as the side saw it coming (measurement).</summary>
     public sealed record AssaultSeen(int Day, uint System, bool Seen, int WarningDays, int AttackerStrength, int AttackerTroops, int FleetStrength, int FleetDays);
 
-    /// <summary>The losses to troop assault with their warning (null = off).</summary>
-    public List<AssaultSeen>? AssaultLossesSeen { get; set; }
-
     /// <summary>Measurement: per own system, the first decision day a threat was known, its strength and troops, and the own fleets then (travel days, strength).</summary>
     readonly Dictionary<uint, (int First, int Strength, int Troops, List<(int Days, int Strength)> Fleets)> _threatSeen = [];
 
@@ -48,7 +45,7 @@ public sealed partial class OpenSWRController
     /// <summary>Measurement each decision (aimatch only): the first sighting of a threat per own system, kept while it lasts.</summary>
     void WatchThreats(GameState game, Known k)
     {
-        if (AssaultLossesSeen is null) return;
+        if (Recorder?.AssaultLossesSeen is null) return;
         var threats = Threats(game, k);
         foreach (var r in _threatSeen.Keys.Where(r => threats.All(t => t.System.Ref != r) && game.Systems.First(s => s.Ref == r).Owner == Side).ToList())
             _threatSeen.Remove(r);
@@ -68,14 +65,14 @@ public sealed partial class OpenSWRController
     /// </summary>
     void RecordAssaultSeen(GameState game, Known? k, StarSystem lost)
     {
-        if (AssaultLossesSeen is null || k is null || EnemyTroops(k, lost) == 0) return;
+        if (Recorder?.AssaultLossesSeen is not { } lossesSeen || k is null || EnemyTroops(k, lost) == 0) return;
         if (!_threatSeen.Remove(lost.Ref, out var seen))
         {
-            AssaultLossesSeen.Add(new(game.Day, lost.Ref, false, 0, k.Strength(lost, Enemy), EnemyTroops(k, lost), 0, 0));
+            lossesSeen.Add(new(game.Day, lost.Ref, false, 0, k.Strength(lost, Enemy), EnemyTroops(k, lost), 0, 0));
             return;
         }
         int warning = game.Day - seen.First;
         var inTime = seen.Fleets.Where(f => f.Days <= warning).OrderBy(f => f.Days).ToList();
-        AssaultLossesSeen.Add(new(game.Day, lost.Ref, true, warning, seen.Strength, seen.Troops, inTime.Count > 0 ? inTime[0].Strength : -1, inTime.Count > 0 ? inTime[0].Days : -1));
+        lossesSeen.Add(new(game.Day, lost.Ref, true, warning, seen.Strength, seen.Troops, inTime.Count > 0 ? inTime[0].Strength : -1, inTime.Count > 0 ? inTime[0].Days : -1));
     }
 }

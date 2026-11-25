@@ -20,9 +20,6 @@ public sealed partial class OpenSWRController
     readonly Dictionary<(uint System, int Day, int Forces), SpacePrediction> _spaceCache = [];
     int _cacheDay = -1;
 
-    /// <summary>Predictions run so far (cache misses; aimatch / tests).</summary>
-    public int Predictions { get; private set; }
-
     static int RunSeed(GameState game, int day, uint system, int forces, int run)
     {
         long h = (uint)game.Settings.Seed;
@@ -50,7 +47,6 @@ public sealed partial class OpenSWRController
         // a fixed hash (HashCode.Combine is seeded per process: predictions would differ between runs)
         int forces = unchecked(ownList.Aggregate(17, (h, f) => h * 31 + (int)f.Ref) * 1_000_003 + enemyList.Aggregate(19, (h, f) => h * 31 + (int)f.Ref));
         if (_spaceCache.TryGetValue((s.Ref, game.Day, forces), out var hit)) return hit;
-        Predictions++;
         var sandbox = new StarSystem(s.Definition, s.Sector);
         uint id = 8323072;
         var values = new Dictionary<GameObject, (bool Own, int Value, int Size)>();

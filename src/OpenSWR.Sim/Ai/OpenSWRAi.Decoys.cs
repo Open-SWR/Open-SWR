@@ -10,9 +10,6 @@ public sealed partial class OpenSWRController
     /// <summary>Special-force espionage takes a decoy only while the idle special forces exceed this share of the pool.</summary>
     public const double IdleReserve = 0.25;
 
-    /// <summary>Measurement (rule 7): character-led missions sent with fewer decoys than their target.</summary>
-    public int FewerDecoys { get; private set; }
-
     /// <summary>Pivot reservations of the current decision: keyed by special force, giving the pivot's target ref (rule 4).</summary>
     readonly Dictionary<Agent, uint> _reserved = [];
     internal IReadOnlyDictionary<Agent, uint> Reserved => _reserved;
@@ -85,7 +82,7 @@ public sealed partial class OpenSWRController
                 if (character && k is not null && kind != MissionKind.Espionage
                     && TeamSuccess(game, k, kind, target, team, [.. d, a], known, successCap) < TeamSuccess(game, k, kind, target, team, d, known, successCap) - 1e-9)
                 {
-                    Probe?.SuccessSkipped.Add(a); // measurement only
+                    Recorder?.Probe?.SuccessSkipped.Add(a); // measurement only
                     continue;
                 } // (rounding: equal counts as not lower)
                 d.Add(a);
@@ -105,7 +102,7 @@ public sealed partial class OpenSWRController
     /// <summary>Counts a character-led mission sent with fewer decoys than its target within the cap (rule 7).</summary>
     void CountFewer(MissionKind kind, GameObject target, IReadOnlyList<Agent> team, int decoys)
     {
-        if (team.Any(a => a is Character) && decoys < Math.Min(CharacterTarget(kind, target), TeamCap(kind, target) - team.Count)) FewerDecoys++;
+        if (team.Any(a => a is Character) && decoys < Math.Min(CharacterTarget(kind, target), TeamCap(kind, target) - team.Count) && Recorder is not null) Recorder.FewerDecoys++;
     }
 
     /// <summary>Idle own special forces (Completed, no mission) as a share of all own special forces; decoys on missions count as busy.</summary>

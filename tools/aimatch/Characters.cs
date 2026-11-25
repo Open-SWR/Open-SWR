@@ -90,7 +90,7 @@ public sealed class CharacterRecorder
         {
             var r = _missions[m] = new MissionRecord(m, game.Day);
             Missions.Add(r);
-            if (game.Controllers.GetValueOrDefault(m.Owner) is OpenSWRController { MissionEstimates: { } estimates })
+            if (game.Controllers.GetValueOrDefault(m.Owner) is OpenSWRController { Recorder.MissionEstimates: { } estimates })
                 r.Estimate = estimates.LastOrDefault(e => !_usedEstimates.Contains(e) && e.Kind == m.Kind && game.Day - e.Day <= 2 && e.Team.Any(m.Team.Contains));
             if (r.Estimate is not null) _usedEstimates.Add(r.Estimate);
         }

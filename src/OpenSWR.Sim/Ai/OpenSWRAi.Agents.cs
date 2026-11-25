@@ -144,11 +144,10 @@ public sealed partial class OpenSWRController
     readonly List<Pivot> _pivots = [];
     internal IReadOnlyList<Pivot> Pivots => _pivots;
 
-    /// <summary>Pivot measurement (aimatch): started / ended with the reason; null = off.</summary>
+    /// <summary>Pivot measurement (aimatch): started / ended with the reason.</summary>
     public sealed record PivotEvent(int Day, MissionKind Kind, uint Target, bool Started, string Reason);
-    public List<PivotEvent>? PivotEvents { get; set; }
 
-    /// <summary>Retry measurement (aimatch): a covert mission at a target with an earlier foil, its decoys, and its outcome (null while running); null = off.</summary>
+    /// <summary>Retry measurement (aimatch): a covert mission at a target with an earlier foil, its decoys, and its outcome (null while running).</summary>
     public sealed class RetryRecord(int day, MissionKind kind, uint target, int decoys)
     {
         public int Day { get; } = day;
@@ -158,7 +157,6 @@ public sealed partial class OpenSWRController
         public bool Succeeded { get; set; }
         public string? Outcome { get; set; }
     }
-    public List<RetryRecord>? RetryRecords { get; set; }
 
     /// <summary>A major character (families 48 to 55).</summary>
     static bool Major(GameObject o) => o is Character && Family.Of(o.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
@@ -191,7 +189,7 @@ public sealed partial class OpenSWRController
         {
             if (_pivots.Any(p => p.Target == x.Target.Ref) || Knowledge.Location(game, x.Target, Side) is not StarSystem at) continue;
             _pivots.Add(new(x.Kind, x.Target.Ref, at.Ref, game.Day, x.Team.Count + (x.Decoys?.Count ?? 0)));
-            PivotEvents?.Add(new(game.Day, x.Kind, x.Target.Ref, true, "started"));
+            Recorder?.PivotEvents?.Add(new(game.Day, x.Kind, x.Target.Ref, true, "started"));
         }
     }
 
@@ -208,7 +206,7 @@ public sealed partial class OpenSWRController
                 : null;
             if (reason is null) continue;
             _pivots.Remove(p);
-            PivotEvents?.Add(new(game.Day, p.Kind, p.Target, false, reason));
+            Recorder?.PivotEvents?.Add(new(game.Day, p.Kind, p.Target, false, reason));
         }
     }
 
@@ -233,8 +231,8 @@ public sealed partial class OpenSWRController
     /// <summary>Retry measurement: an own mission's TaskStatus 3 or end for an open retry record of its kind and target.</summary>
     void ObserveRetry(Mission m)
     {
-        if (RetryRecords is null || m.Objective is not { } o) return;
-        var r = RetryRecords.FirstOrDefault(x => x.Outcome is null && x.Kind == m.Kind && x.Target == o.Ref);
+        if (Recorder?.RetryRecords is not { } records || m.Objective is not { } o) return;
+        var r = records.FirstOrDefault(x => x.Outcome is null && x.Kind == m.Kind && x.Target == o.Ref);
         if (r is null) return;
         if (m.TaskStatus == MissionTaskStatus.Succeeded) r.Succeeded = true;
         if (m.CompletionStatus != MissionCompletion.None) r.Outcome = r.Succeeded ? "success" : m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled ? "foiled" : "failed";

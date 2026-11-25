@@ -14,7 +14,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
@@ -78,7 +78,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         Assert.Equal(3, OpenSWRController.TeamCap(MissionKind.Espionage, game.Systems[0]));
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
         while (game.Day < 200 && !game.GameOver) game.Clock.Step(game);
-        var spying = ai.IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 82).Select(t => t.Command).ToList();
+        var spying = ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 82).Select(t => t.Command).ToList();
         output.WriteLine($"espionage orders {spying.Count}");
         Assert.NotEmpty(spying);
         Assert.All(spying, c => Assert.InRange(c.Targets.Count + c.Decoys.Count, 1, OpenSWRController.MaxTeamSmall));

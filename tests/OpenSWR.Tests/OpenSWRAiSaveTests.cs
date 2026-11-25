@@ -15,9 +15,9 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         var game = NewGame(874334749, Owner.Empire);
         while (game.Day < 60 && !game.GameOver) game.Clock.Step(game);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
-        output.WriteLine($"day {game.Day}: commands {ai.IssueTrace!.Count(t => t.Result.Success)}, refused {ai.IssueTrace!.Count(t => !t.Result.Success)}, " +
+        output.WriteLine($"day {game.Day}: commands {ai.Recorded().IssueTrace!.Count(t => t.Result.Success)}, refused {ai.Recorded().IssueTrace!.Count(t => !t.Result.Success)}, " +
             $"staging {ai.Staging?.Ref}, target {ai.Target?.Ref}, refusals remembered {ai.Refusals}");
-        Assert.Contains(ai.IssueTrace!, t => t.Result.Success);
+        Assert.Contains(ai.Recorded().IssueTrace!, t => t.Result.Success);
         var first = Save(game);
         var loaded = Load(first);
         Assert.Equal(ComputerOpponent.OpenSWR, loaded.Settings.Opponent);

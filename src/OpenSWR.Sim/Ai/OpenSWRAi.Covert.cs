@@ -548,7 +548,7 @@ public sealed partial class OpenSWRController
 
         void Consider(MissionKind kind, GameObject target, StarSystem at, int value)
         {
-            void Note(string outcome) => Probe?.Considered.Add((kind, target, outcome)); // measurement only
+            void Note(string outcome) => Recorder?.Probe?.Considered.Add((kind, target, outcome)); // measurement only
             if (targeted.Contains(target) || value <= 0 || TypeOf(game, kind) is not { } type || Paused(kind, game.Day))
             {
                 Note(targeted.Contains(target) ? "own mission running" : Paused(kind, game.Day) ? "kind paused" : "no value or type");
@@ -615,7 +615,7 @@ public sealed partial class OpenSWRController
                 Consider(MissionKind.InciteUprising, s, s, map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) ? 30 : 10);
         GrowPending();
         // pivots (rule 3); abduction / assassination only for pivot targets or the top band (rule 6); rank (rule 5)
-        if (Probe is { } probe)
+        if (Recorder?.Probe is { } probe)
             foreach (var x in result)
             {
                 probe.CandidatesBefore[x.Kind] = probe.CandidatesBefore.GetValueOrDefault(x.Kind) + 1;
@@ -624,11 +624,11 @@ public sealed partial class OpenSWRController
         result.RemoveAll(x => double.IsNegativeInfinity(x.Worth));
         StartPivots(game, result);
         double top = TopWorth(result);
-        if (Probe is { } probe2)
+        if (Recorder?.Probe is { } probe2)
             foreach (var x in result.Where(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination && x.Worth < top && _pivots.All(p => p.Target != x.Target.Ref)))
                 probe2.Dropped.TryAdd((x.Kind, x.Target.Ref), "abduction / assassination band rule");
         result.RemoveAll(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination && x.Worth < top && _pivots.All(p => p.Target != x.Target.Ref));
-        if (Probe is { } probe3)
+        if (Recorder?.Probe is { } probe3)
         {
             foreach (var x in result) probe3.CandidatesAfter[x.Kind] = probe3.CandidatesAfter.GetValueOrDefault(x.Kind) + 1;
             probe3.Final.AddRange(result);

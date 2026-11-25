@@ -96,7 +96,7 @@ public sealed class UprisingRecorder
     Loss Close(GameState game, OpenSWRController ai, StarSystem s, int day, Track t, Owner enemy)
     {
         int from = day - Window;
-        var moves = (ai.TroopMoveLog ?? []).Where(m => m.From == s.Ref && m.Day > from && m.Day <= day).GroupBy(m => m.Step).ToDictionary(g => g.Key, g => g.Count());
+        var moves = (ai.Recorder?.TroopMoveLog ?? []).Where(m => m.From == s.Ref && m.Day > from && m.Day <= day).GroupBy(m => m.Step).ToDictionary(g => g.Key, g => g.Count());
         var against = _missions.Values.Where(x => x.Mission.Owner == enemy && x.Day > from && x.Day <= day && (x.Mission.Objective == s || x.Mission.TargetLocation == s)).ToList();
         var support = t.Support.Where(x => x.Day > from).ToList();
         var subdue = _missions.Values.Where(x => x.Mission.Owner == _side && x.Mission.Kind == MissionKind.SubdueUprising && x.Mission.Objective == s && x.Day > from && x.Day <= day).OrderBy(x => x.Day).LastOrDefault();

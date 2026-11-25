@@ -23,14 +23,14 @@ public sealed class IdleProbeRecorder
     public void Day(GameState game)
     {
         var ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
-        if (ai is null) return;
+        if (ai?.Recorder is not { } recorder) return;
         if (_pending is not null && _pending.Day == game.Day)
         {
             Probes.Add(_pending);
-            TrainedWhileIdle[game.Day] = ai.TrainedWhileIdle;
+            TrainedWhileIdle[game.Day] = recorder.TrainedWhileIdle;
             _pending = null;
         }
-        if (Days.Contains(game.Day + 1)) ai.Probe = _pending = new();
+        if (Days.Contains(game.Day + 1)) recorder.Probe = _pending = new();
     }
 
     /// <summary>The type kind of a special-force type from the masks: espionage, reconnaissance, or other.</summary>

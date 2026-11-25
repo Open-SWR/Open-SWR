@@ -32,13 +32,13 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             ai.DayDue(); // a fresh budget
             ai.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0, ai.Sectors(game));
         }
-        int from = ai.IssueTrace!.Count;
+        int from = ai.Recorded().IssueTrace!.Count;
         Decide();
-        Assert.Contains(ai.IssueTrace!.Skip(from), t => t.Command.Type == CommandType.SetProductionTarget && t.Command.Targets[0].Target == yard && t.Result.Success);
+        Assert.Contains(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.SetProductionTarget && t.Command.Targets[0].Target == yard && t.Result.Success);
         game.Clock.Step(game); // the destination command runs
         Assert.NotEqual(full, yard.TargetKey);
         Decide();
-        var trace = ai.IssueTrace!.Skip(from).Where(t => t.Command.Type == CommandType.ProduceFacility && t.Command.Targets[0].Target == yard).ToList();
+        var trace = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Command.Type == CommandType.ProduceFacility && t.Command.Targets[0].Target == yard).ToList();
         Assert.Contains(trace, t => t.Result.Success && Family.Of(t.Command.Fields[0]) is Families.Mine or Families.Refinery);
         Assert.DoesNotContain(trace, t => !t.Result.Success);
     }
@@ -70,7 +70,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         side.MaintenanceAllocated = side.MaintenanceCapacity - (Math.Min(cost, cheapest) - 1);
         ai.DayDue();
         ai.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Sectors(game));
-        var issued = ai.IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
+        var issued = ai.Recorded().IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (var c in issued) output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility);
         Assert.Contains(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) is Families.Mine or Families.Refinery);
@@ -214,14 +214,14 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         int builds = 0, economy = 0, economyOnlyDays = 0, yardDays = 0, idleDays = 0;
         while (game.Day < 800 && !game.GameOver)
         {
-            int from = ai.IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided == decided) continue;
             if (ai.EconomyOnly) economyOnlyDays++;
             foreach (var m in game.Systems.Where(x => x.Owner == Owner.Empire).SelectMany(x => ScreenViews.Managers(x, Owner.Empire)).Where(m => m.Kind == ManufacturingKind.Construction && Economy.Members(m).Any(f => !f.Suspended)))
                 (yardDays, idleDays) = (yardDays + 1, idleDays + (m.Orders.Count == 0 ? 1 : 0));
             var side = game.Sides[Owner.Empire];
-            foreach (var t in ai.IssueTrace.Skip(from).Where(t => t.Result.Success && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
+            foreach (var t in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
                 if (t.Command.Type == CommandType.SetProductionTarget)
@@ -264,7 +264,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         var free = new List<string>();
         while (game.Day < 600 && !game.GameOver)
         {
-            int from = ai.IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided != decided && game.Day % 50 == 0 && game.Day > 100)
             {
@@ -277,7 +277,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 var side = game.Sides[Owner.Empire];
                 free.Add($"{game.Day}:{side.MaintenanceCapacity - side.MaintenanceAllocated}/{side.MaintenanceCapacity}");
             }
-            foreach (var t in ai.IssueTrace.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters))
+            foreach (var t in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
                 periods[(game.Day - 1) / 100] += (int)t.Command.Fields[1];
@@ -300,7 +300,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         while (game.Day < 30)
         {
             game.Clock.Step(game);
-            int now = ai.IssueTrace!.Count(t => t.Result.Success);
+            int now = ai.Recorded().IssueTrace!.Count(t => t.Result.Success);
             if (ai.Decided != decided) (decided, count) = (ai.Decided, 0);
             count += now - total;
             total = now;

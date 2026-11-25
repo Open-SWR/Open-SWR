@@ -42,21 +42,29 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
         Assert.True(threat.Troops > 0 && threat.LandingDays >= 1);
     }
 
-    /// <summary>The measurement changes nothing: the same orders for 120 days with it on and off.</summary>
+    /// <summary>The measurement changes nothing: the same orders for 120 days with no recorder and with every log on.</summary>
     [GameFact]
     public void MeasurementChangesNothing()
     {
         List<string> Orders(bool measure)
         {
             var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-            var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [], AssaultLossesSeen = measure ? [] : null };
+            var ai = new OpenSWRController(Owner.Empire) { Recorder = measure ? TestRecorder.AllOn() : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
             foreach (var s in game.Sides.Values) s.Speed = 12;
             game.BattleResults = _ => null;
+            var orders = new List<string>();
+            game.Clock.Executed += (c, r) =>
+            {
+                if (c.Side == Owner.Empire && c.Type is not (CommandType.TickToken or CommandType.GameSpeed))
+                    orders.Add($"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
+            };
             while (game.Day < 120 && !game.GameOver) game.Clock.Step(game);
-            return [.. ai.IssueTrace!.Select(t => $"{(int)t.Command.Type} {string.Join(",", t.Command.Targets.Select(x => x.Target.Ref))} {t.Command.ArgRef?.Ref} {string.Join(",", t.Command.Fields)}")];
+            return orders;
         }
-        Assert.Equal(Orders(false), Orders(true));
+        var off = Orders(false);
+        Assert.NotEmpty(off);
+        Assert.Equal(off, Orders(true));
     }
 }

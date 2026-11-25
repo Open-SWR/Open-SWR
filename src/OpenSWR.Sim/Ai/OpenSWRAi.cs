@@ -44,8 +44,8 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     readonly SortedDictionary<(CommandType Type, uint Target, uint Arg, uint Field), int> _refused = [];
     public int Refusals => _refused.Count;
 
-    /// <summary>Optional log of every issued command (result Ok) and every refused validation (tests).</summary>
-    public List<(Command Command, OrderResult Result)>? IssueTrace { get; set; }
+    /// <summary>The measurement recorder (null in the game: nothing is recorded; aimatch and tests attach one). Not saved; no effect on play.</summary>
+    public IAiRecorder? Recorder { get; set; }
 
     Owner Enemy => Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 
@@ -64,12 +64,6 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     SortedSet<uint>? _owned; // own systems at the last decision; null before the first
     SortedSet<uint> _enemyHeld = []; // systems this side saw as the other side's at the last decision
     uint? _launchedAt; // the target of the last launch, until an own fleet is there (its chat line waits for the arrival)
-
-    /// <summary>The own troop move orders (null = off; aimatch only, no effect on play).</summary>
-    public List<TroopMove>? TroopMoveLog { get; set; }
-
-    /// <summary>The step whose orders are being issued (measurement only).</summary>
-    string _step = "other";
 
     // ---- own objects (own data: real values) ----
 
@@ -92,15 +86,6 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the strongest that fits) and fighters
     /// (for an own carrier in its system with room). Every order fits the free maintenance (the production window's estimate).
     /// </summary>
-    /// <summary>
-    /// Measurement (aimatch only; null = off): for every own manager at the last production decision, why it
-    /// placed no order (or "ordered" / "busy"). Recording only: it changes no decision.
-    /// </summary>
-    public Dictionary<ManufacturingManager, string>? IdleReasons { get; set; }
-
-    /// <summary>Every refused estimate (measurement; null = off).</summary>
-    public List<RefusedEstimate>? RefusedEstimates { get; set; }
-
     /// <summary>Why the last <see cref="Build"/> placed nothing (measurement).</summary>
     string _buildFail = "";
 

@@ -14,7 +14,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(Owner side, bool control = true)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [], PivotEvents = [], RetryRecords = [] };
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [], PivotEvents = [], RetryRecords = [] } };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = control ? ai : new HumanController(side);
         game.Controllers[other] = new HumanController(other);
@@ -52,7 +52,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         Assert.Equal(types.Count, shortfall.Count);
         int lastEspionage = shortfall.FindLastIndex(x => x.Type.Espionage), firstOther = shortfall.FindIndex(x => !x.Type.Espionage);
         Assert.True(lastEspionage >= 0 && (firstOther < 0 || lastEspionage < firstOther));
-        List<uint> Ordered() => [.. ai.IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceTroop && Family.IsSpecialForce(t.Command.Fields[0])).Select(t => t.Command.Fields[0])];
+        List<uint> Ordered() => [.. ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceTroop && Family.IsSpecialForce(t.Command.Fields[0])).Select(t => t.Command.Fields[0])];
         while (game.Day < 400 && !types.All(t => Ordered().Contains(t.Record.Common.Ref))) game.Clock.Step(game);
         var ordered = Ordered();
         output.WriteLine($"day {game.Day}");
@@ -79,9 +79,9 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             game.Clock.Step(game);
             ai.EndPivots(game);
         }
-        output.WriteLine(string.Join("; ", ai.PivotEvents!.Select(e => $"day {e.Day} {(e.Started ? "start" : "end")} {e.Reason}")));
+        output.WriteLine(string.Join("; ", ai.Recorded().PivotEvents!.Select(e => $"day {e.Day} {(e.Started ? "start" : "end")} {e.Reason}")));
         Assert.Empty(ai.Pivots);
-        Assert.InRange(ai.PivotEvents!.Last().Day - start, 0, OpenSWRController.PivotDays);
+        Assert.InRange(ai.Recorded().PivotEvents!.Last().Day - start, 0, OpenSWRController.PivotDays);
         // a low chance starts none
         ai.StartPivots(game, [.. others, pivot with { Success = 0.1 }]);
         Assert.Empty(ai.Pivots);

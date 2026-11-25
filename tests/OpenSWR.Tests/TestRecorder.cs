@@ -1,0 +1,113 @@
+using OpenSWR.Sim;
+using OpenSWR.Sim.Ai;
+
+namespace OpenSWR.Tests;
+
+/// <summary>The OpenSWR AI's measurement in tests: every log off (null) until a test switches it on.</summary>
+sealed class TestRecorder : IAiRecorder
+{
+    /// <summary>A recorder with every log on.</summary>
+    public static TestRecorder AllOn() => new()
+    {
+        Probe = new(), IssueTrace = [], TroopMoveLog = [], IdleReasons = [], RefusedEstimates = [], PivotEvents = [], RetryRecords = [],
+        MissionEstimates = [], IntelAges = [], NoLaunchLog = [], TroopRoomLog = [], OwnLandings = [], AssaultLossesSeen = [], SiegeAtTarget = [],
+        SiegeLaunches = [], SiegeJoined = [], TailBombardLog = [], RimDropped = [],
+    };
+
+    /// <inheritdoc/>
+    public void Part(string? name) { }
+
+    /// <inheritdoc/>
+    public string Step { get; set; } = "other";
+
+    /// <inheritdoc/>
+    public OpenSWRController.IdleProbe? Probe { get; set; }
+
+    /// <inheritdoc/>
+    public int TrainedWhileIdle { get; set; }
+
+    /// <inheritdoc/>
+    public List<(Command Command, OrderResult Result)>? IssueTrace { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.TroopMove>? TroopMoveLog { get; set; }
+
+    /// <inheritdoc/>
+    public Dictionary<ManufacturingManager, string>? IdleReasons { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.RefusedEstimate>? RefusedEstimates { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.PivotEvent>? PivotEvents { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.RetryRecord>? RetryRecords { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.MissionEstimate>? MissionEstimates { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.IntelDecision>? IntelAges { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.NoLaunch>? NoLaunchLog { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.SwarmTroopDecision>? TroopRoomLog { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.AssaultLanding>? OwnLandings { get; set; }
+
+    /// <inheritdoc/>
+    public List<OpenSWRController.AssaultSeen>? AssaultLossesSeen { get; set; }
+
+    /// <inheritdoc/>
+    public SortedDictionary<string, int>? SiegeAtTarget { get; set; }
+
+    /// <inheritdoc/>
+    public List<(int Day, int Strength, int Defence)>? SiegeLaunches { get; set; }
+
+    /// <inheritdoc/>
+    public HashSet<(uint Fleet, uint Target)>? SiegeJoined { get; set; }
+
+    /// <inheritdoc/>
+    public List<(int Day, uint System)>? TailBombardLog { get; set; }
+
+    /// <inheritdoc/>
+    public List<uint>? RimDropped { get; set; }
+
+    /// <inheritdoc/>
+    public int AttackLaunches { get; set; }
+
+    /// <inheritdoc/>
+    public int BareSingleUses { get; set; }
+
+    /// <inheritdoc/>
+    public int Bombards { get; set; }
+
+    /// <inheritdoc/>
+    public int BlockadesSent { get; set; }
+
+    /// <inheritdoc/>
+    public int FleetHuntLaunches { get; set; }
+
+    /// <inheritdoc/>
+    public int FewerDecoys { get; set; }
+
+    /// <inheritdoc/>
+    public int SiegeDays { get; set; }
+
+    /// <inheritdoc/>
+    public int SiegeBombardTries { get; set; }
+
+    /// <inheritdoc/>
+    public int SiegeBombards { get; set; }
+}
+
+/// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>
+static class TestRecorders
+{
+    /// <summary>The controller's <see cref="TestRecorder"/>.</summary>
+    public static TestRecorder Recorded(this OpenSWRController ai) => (TestRecorder)ai.Recorder!;
+}

@@ -13,7 +13,7 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance);
+        var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { RimDropped = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -52,7 +52,7 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         var drop = Assert.Single(ai.Outbox, c => c.Type == CommandType.Move && c.Targets.Any(t => t.Target == troop));
         Assert.Equal(s, drop.ArgRef);
         Assert.True(Orders.Validate(game, drop).Success);
-        Assert.Equal([s.Ref], ai.RimDropped);
+        Assert.Equal([s.Ref], ai.Recorded().RimDropped);
 
         for (int i = 0; i < 400 && s.Owner != Owner.Alliance; i++) game.Clock.Step(game);
         Assert.Equal(Owner.Alliance, s.Owner);
