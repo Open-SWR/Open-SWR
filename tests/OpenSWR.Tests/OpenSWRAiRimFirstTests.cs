@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -11,12 +10,10 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    const OpenSWRController.V7 RimFirst = OpenSWRController.V7.RimFirst;
-
-    static (GameState Game, OpenSWRController Ai) AllianceAiGame(ImmutableHashSet<OpenSWRController.V7> features)
+    static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance) { Features = features };
+        var ai = new OpenSWRController(Owner.Alliance);
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -33,7 +30,7 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
     [GameFact]
     public void DropTakesAndKeepsASafeRimSystem()
     {
-        var (game, ai) = AllianceAiGame(OpenSWRController.DefaultFeatures.Add(RimFirst));
+        var (game, ai) = AllianceAiGame();
         var k0 = new OpenSWRController.Known(game, Owner.Alliance);
         var known = game.Systems.Where(x => Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire || k0.Fleets(x, Owner.Empire).Count > 0).ToList();
         var rim = game.Systems.Where(x => !x.Sector.IsCore && !x.Populated && x.Owner == Owner.Neutral && x.Energy > 0).ToList();
@@ -67,13 +64,5 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         // the rim defence sites: a shield and a gun ordered there (energy room permitting), so none is wanted any more
         foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun }) Assert.Contains(s.Contents, y => y.Owner == Owner.Alliance && y.Existing && Family.Of(y.Type) == family);
         Assert.DoesNotContain(ai.RimDefenceSites(game), x => x.Site == s);
-    }
-
-    /// <summary>RimFirst is on in the default.</summary>
-    [Fact]
-    public void FlagOnInTheDefault()
-    {
-        Assert.True(OpenSWRController.ParseFeatures("RimFirst") is { } parsed && parsed.SetEquals([RimFirst])); // aimatch --features
-        Assert.Contains(RimFirst, OpenSWRController.DefaultFeatures);
     }
 }

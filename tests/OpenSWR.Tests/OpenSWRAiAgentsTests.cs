@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -11,13 +10,11 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    /// <summary>Agents without Decoys: these tests cover the agent rules only.</summary>
-    static readonly ImmutableHashSet<OpenSWRController.V7> Agents = OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Agents).Remove(OpenSWRController.V7.Decoys);
 
     static (GameState Game, OpenSWRController Ai) Game(Owner side, bool control = true)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [], Features = Agents, PivotEvents = [], RetryRecords = [] };
+        var ai = new OpenSWRController(side) { IssueTrace = [], PivotEvents = [], RetryRecords = [] };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = control ? ai : new HumanController(side);
         game.Controllers[other] = new HumanController(other);
@@ -48,9 +45,6 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     public void ShortPoolTrainsEveryTypeEspionageFirst()
     {
         var (game, ai) = Game(Owner.Empire);
-        // the training slots this game was written for: no assault troops, and no hunt scouts (they keep the probe droids busy, so
-        // the pool stays short of them and the later types wait)
-        ai.Features = ai.Features.Remove(OpenSWRController.V7.AssaultTroops).Remove(OpenSWRController.V7.FleetHunt);
         game.Clock.Step(game);
         var types = ai.AgentTypes(game);
         var shortfall = ai.PoolShortfall(game);
@@ -129,7 +123,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         Assert.Equal([higher, high, low], OpenSWRController.Rank([low, high, higher]));
     }
 
-    /// <summary>Rule 7 (user decision): a sabotage goes to the character when its worth is higher, with at least 1 special-force decoy against a known detector.</summary>
+    /// <summary>Rule 7 (user decision): a sabotage goes to the character when its worth is higher, with a special-force decoy.</summary>
     [GameFact]
     public void SabotageGoesToTheBetterCharacterWithADecoy()
     {
@@ -148,8 +142,6 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var team = ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [force], (_, _) => true, out _);
         Assert.NotNull(team);
         Assert.Contains(force, team!.Value.Decoys);
-        // no detector known: no decoy wanted
-        Assert.Empty(ai.AgentDecoys(game, MissionKind.Sabotage, target, OpenSWRController.CovertKnown.None, [agent], [], [force], (_, _) => true, out _)!.Value.Decoys);
     }
 
     /// <summary>The Agents state (decoy shortfall, foiled targets, planned systems, pivots) survives save, load, save byte-equal mid-game.</summary>

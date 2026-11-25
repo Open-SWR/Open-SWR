@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -12,10 +11,10 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    static (GameState Game, OpenSWRController Ai) Game(Owner side, ImmutableHashSet<OpenSWRController.V7> features)
+    static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [], Features = features };
+        var ai = new OpenSWRController(side) { IssueTrace = [] };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
@@ -39,11 +38,11 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         return SaveGame.Load(stream, Definitions, _ => _ => 0);
     }
 
-    /// <summary>Recruit: an idle character with a recruitable character of the side available gets a recruitment mission before any other mission of the decision.</summary>
+    /// <summary>An idle character with a recruitable character of the side available gets a recruitment mission before any other mission of the decision.</summary>
     [GameFact]
     public void RecruitmentFirst()
     {
-        var (game, ai) = Game(Owner.Alliance, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Recruit));
+        var (game, ai) = Game(Owner.Alliance);
         Assert.Contains(game.Characters, c => Finders.DefinitionSide(c) == Owner.Alliance && !c.Existing && !c.Destroyed);
         game.Clock.Step(game);
         var missions = ai.IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command).ToList();
@@ -61,7 +60,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     [GameFact]
     public void RecruitCount()
     {
-        var (game, ai) = Game(Owner.Alliance, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Recruit));
+        var (game, ai) = Game(Owner.Alliance);
         game.Clock.Step(game);
         int total = ai.RecruitTotal!.Value;
         Assert.True(total > 0);
@@ -86,7 +85,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         Assert.Equal(Text(save), Text(Save(Load(save))));
 
         // after RecruitTotal successes: no recruitment mission
-        var (fresh, ai2) = Game(Owner.Alliance, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Recruit));
+        var (fresh, ai2) = Game(Owner.Alliance);
         fresh.Clock.Step(fresh);
         ai2.SetRecruitCounts(5, 5);
         int from = ai2.IssueTrace!.Count;
@@ -94,11 +93,11 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         Assert.DoesNotContain(ai2.IssueTrace.Skip(from), t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 85);
     }
 
-    /// <summary>CovertExperience: after 5 failed abductions (rate 0, below the minimum chance) no abduction is ordered; the counts survive save, load, save byte-equal.</summary>
+    /// <summary>After 5 failed abductions (rate 0, below the minimum chance) no abduction is ordered; the counts survive save, load, save byte-equal.</summary>
     [GameFact]
     public void FailedAbductionsStopAbductions()
     {
-        var (game, ai) = Game(Owner.Empire, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.CovertExperience));
+        var (game, ai) = Game(Owner.Empire);
         for (int i = 0; i < OpenSWRController.ExperienceSeen; i++) ai.RecordExperience(MissionKind.Abduction, false);
         Assert.Equal(0, ai.ObservedRate(MissionKind.Abduction));
         while (game.Day < 200 && !game.GameOver) game.Clock.Step(game);
@@ -109,14 +108,14 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         var loaded = Load(save);
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(save), Text(Save(loaded)));
-        Assert.Equal((0, OpenSWRController.ExperienceSeen), ((OpenSWRController)loaded.Controllers[Owner.Empire]).Experience(MissionKind.Abduction));
+        Assert.Equal(0, ((OpenSWRController)loaded.Controllers[Owner.Empire]).ObservedRate(MissionKind.Abduction));
     }
 
     /// <summary>The decoy estimate is the table: T(TDECOYTB, or FDECOYTB through a fleet, EnhancedEspionage - the unit's value - pct(the defender's espionage, GeneralParam.DecoyKeyPercent)).</summary>
     [GameFact]
     public void DecoyEstimateIsTheTable()
     {
-        var (game, _) = Game(Owner.Alliance, OpenSWRController.DefaultFeatures);
+        var (game, _) = Game(Owner.Alliance);
         var at = game.Systems.First(s => s.Owner == Owner.Alliance);
         var force = (Agent)Objects.Create(game, Definitions.SpecialForces.First(f => f.Alliance != 0).Common.Ref, Owner.Alliance, at, completed: true);
         int esp = Missions.Enhanced(game, force, SkillIndex.Espionage);
@@ -139,7 +138,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     [GameFact]
     public void GreedyTeams()
     {
-        var (game, ai) = Game(Owner.Empire, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Teams));
+        var (game, ai) = Game(Owner.Empire);
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         var at = game.Systems.First(s => s.Owner == Owner.Empire);
@@ -201,7 +200,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     [GameFact]
     public void SabotageGoesToASpecialForce()
     {
-        var (game, ai) = Game(Owner.Empire, OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Teams));
+        var (game, ai) = Game(Owner.Empire);
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         var at = game.Systems.First(s => s.Owner == Owner.Empire);

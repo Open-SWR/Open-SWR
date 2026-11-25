@@ -10,11 +10,10 @@ public class OpenSWRAiBlockadesTests
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    static (GameState Game, OpenSWRController Ai) Play(Owner side, bool flag, int days)
+    static (GameState Game, OpenSWRController Ai) Play(Owner side, int days)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var features = flag ? OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Blockades) : OpenSWRController.DefaultFeatures.Remove(OpenSWRController.V7.Blockades);
-        var ai = new OpenSWRController(side) { IssueTrace = [], Features = features };
+        var ai = new OpenSWRController(side) { IssueTrace = [] };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         var rand = new UiRandom(() => 77); // the original AI's own generator, so the game repeats
         game.Controllers[side] = ai;
@@ -28,7 +27,7 @@ public class OpenSWRAiBlockadesTests
     [GameFact]
     public void IdleFleetsBlockadeAnEnemyMiningSystemForTheEmpireOnly()
     {
-        var (game, ai) = Play(Owner.Empire, flag: true, days: 900);
+        var (game, ai) = Play(Owner.Empire, days: 900);
         Assert.Equal(1, ai.BlockadesSent);
         // the order: one fleet that was idle at an own base, moved to an enemy system where the view shows enemy mines or refineries
         var order = ai.IssueTrace!.Last(t => t.Result.Success && t.Command.Type == CommandType.Move && t.Command.Targets.Count == 1
@@ -42,12 +41,11 @@ public class OpenSWRAiBlockadesTests
         // a save taken with the blockade under way gives the same blockade back, and saves the same again
         var saved = ai.Save();
         Assert.NotNull(saved["blockades"]);
-        var loaded = new OpenSWRController(Owner.Empire) { Features = ai.Features };
+        var loaded = new OpenSWRController(Owner.Empire);
         loaded.Load(game, ai.Issued, System.Text.Json.Nodes.JsonNode.Parse(saved.ToJsonString())!.AsObject());
         Assert.Equal(ai.BlockadeFleetRefs, loaded.BlockadeFleetRefs);
         Assert.Equal(saved.ToJsonString(), loaded.Save().ToJsonString());
 
-        Assert.Equal(0, Play(Owner.Empire, flag: false, days: game.Day).Ai.BlockadesSent);
-        Assert.Equal(0, Play(Owner.Alliance, flag: true, days: game.Day).Ai.BlockadesSent);
+        Assert.Equal(0, Play(Owner.Alliance, days: game.Day).Ai.BlockadesSent);
     }
 }

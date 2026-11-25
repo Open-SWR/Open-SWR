@@ -10,12 +10,10 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    const OpenSWRController.V7 Wings = OpenSWRController.V7.Wings;
-
     static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance) { IssueTrace = [], Features = OpenSWRController.DefaultFeatures.Add(Wings) };
+        var ai = new OpenSWRController(Owner.Alliance) { IssueTrace = [] };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -74,13 +72,5 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         output.WriteLine($"{queued} fighters in {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} after the tick");
         Assert.Equal((int)order.Command.Fields[1], queued);
         Assert.DoesNotContain(ai.WingNeeds(game, new OpenSWRController.Known(game, Owner.Alliance)), x => x.System == s && x.Want > OpenSWRController.WingsMax - queued);
-    }
-
-    /// <summary>Wings is on in the default.</summary>
-    [Fact]
-    public void FlagOnInTheDefault()
-    {
-        Assert.True(OpenSWRController.ParseFeatures("Wings") is { } parsed && parsed.SetEquals([Wings])); // aimatch --features
-        Assert.Contains(Wings, OpenSWRController.DefaultFeatures);
     }
 }

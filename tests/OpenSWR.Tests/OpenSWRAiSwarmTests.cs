@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -11,12 +10,11 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    static readonly ImmutableHashSet<OpenSWRController.V7> Swarm = OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Swarm);
 
     static (GameState Game, OpenSWRController Ai) Game(bool control)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [], Features = Swarm };
+        var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [] };
         game.Controllers[Owner.Empire] = control ? ai : new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = control ? new ComputerController(Owner.Alliance) { Rand = _ => 0 } : new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -25,7 +23,10 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         return (game, ai);
     }
 
-    /// <summary>Rules 1 and 2: an idle fleet past IdleDays forms a group of its own, and two groups never take the same target.</summary>
+    /// <summary>
+    /// Rules 1 and 2: an idle fleet past IdleDays forms a group of its own; a target is shared by at most MaxShareGroups groups (the
+    /// Empire: a fleet whose troop room fits shares a target whose holder's does not), the HQ siege target aside.
+    /// </summary>
     [GameFact]
     public void IdleFleetsFormGroupsWithTheirOwnTargets()
     {
@@ -36,7 +37,8 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             game.Clock.Step(game);
             var groups = ai.Groups;
             most = Math.Max(most, groups.Count);
-            Assert.Equal(groups.Count, groups.Select(g => g.Target).Distinct().Count());
+            var siege = ai.SiegeTarget(game);
+            Assert.All(groups.Where(g => g.Target != siege).GroupBy(g => g.Target), t => Assert.InRange(t.Count(), 1, OpenSWRController.MaxShareGroups));
             Assert.All(groups, g => Assert.NotNull(g.Fleet));
         }
         output.WriteLine($"most groups at once {most}");
@@ -108,14 +110,14 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Assert.Equal(Owner.Alliance, Knowledge.See(game, g.Target, Owner.Empire).Owner);
     }
 
-    /// <summary>The measurement changes nothing, flag on or off: the same orders for 120 days with the no-launch log on and off.</summary>
+    /// <summary>The measurement changes nothing: the same orders for 120 days with the no-launch log on and off.</summary>
     [GameFact]
-    public void FlagOffIsTheDefault()
+    public void MeasurementChangesNothing()
     {
-        List<string> Orders(bool measure, ImmutableHashSet<OpenSWRController.V7> features)
+        List<string> Orders(bool measure)
         {
             var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-            var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [], NoLaunchLog = measure ? [] : null, Features = features };
+            var ai = new OpenSWRController(Owner.Empire) { IssueTrace = [], NoLaunchLog = measure ? [] : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
             foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -123,13 +125,11 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             while (game.Day < 120 && !game.GameOver) game.Clock.Step(game);
             return [.. ai.IssueTrace!.Select(t => $"{(int)t.Command.Type} {string.Join(",", t.Command.Targets.Select(x => x.Target.Ref))} {t.Command.ArgRef?.Ref} {string.Join(",", t.Command.Fields)}")];
         }
-        Assert.Contains(OpenSWRController.V7.Swarm, OpenSWRController.DefaultFeatures); // in the default since 2026-11-08
-        var off = OpenSWRController.DefaultFeatures.Remove(OpenSWRController.V7.Swarm);
-        Assert.Equal(Orders(false, off), Orders(true, off));
-        Assert.Equal(Orders(false, OpenSWRController.DefaultFeatures), Orders(true, OpenSWRController.DefaultFeatures));
+        Assert.Equal(Orders(false), Orders(true));
     }
+
     /// <summary>
-    /// AssaultTroops: rule 2, a swarm base's spare troops leave highest attack strength first (key order without the flag); rule 1,
+    /// AssaultTroops: rule 2, a swarm base's spare troops leave highest attack strength first; rule 1,
     /// the assault pick is a buildable troop with at least the cheapest troop's attack strength.
     /// </summary>
     [GameFact]
@@ -143,13 +143,8 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         for (int i = 0; i < 2; i++) Objects.Create(game, types[^1].Common.Ref, Owner.Empire, s, completed: true);
         game.Clock.Flush(game);
         uint Attack(GameObject t) => Definitions.Troops.First(r => r.Common.Ref == t.Type).AttackStrength;
-        ai.Features = Swarm.Remove(OpenSWRController.V7.AssaultTroops); // on in the default since AssaultPrice
-        var off = ai.SwarmSpareForTest(game, s);
-        Assert.NotEmpty(off);
-        Assert.Equal(types[0].AttackStrength, Attack(off[0]));
-        ai.Features = Swarm.Add(OpenSWRController.V7.AssaultTroops);
         var on = ai.SwarmSpareForTest(game, s);
-        Assert.Equal(off.Count, on.Count);
+        Assert.NotEmpty(on);
         Assert.Equal(types[^1].AttackStrength, Attack(on[0]));
         Assert.Equal(on.Select(Attack).OrderByDescending(a => a), on.Select(Attack));
         uint cheapest = Research.Buildable(game, Owner.Empire, Families.TrainingFacility).Where(r => Family.IsTroop(r.Common.Ref))
@@ -183,7 +178,6 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     public void GroupFleetTakesAGeneral()
     {
         var (game, ai) = Game(control: false);
-        ai.Features = Swarm.Add(OpenSWRController.V7.Generals);
         int Skill(Character c, int s) => Missions.Enhanced(game, c, s);
         var c = game.Characters.Where(c => c.Owner == Owner.Empire && c.Definition.CanBeGeneral != 0 && Missions.Location(c) is StarSystem && Family.Of(c.Type) >= Families.MinorCharacter
                 && Skill(c, SkillIndex.Leadership) >= Skill(c, SkillIndex.Diplomacy) && Skill(c, SkillIndex.Leadership) >= Skill(c, SkillIndex.Espionage))

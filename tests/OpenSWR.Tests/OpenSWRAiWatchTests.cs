@@ -67,7 +67,6 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     public void WatchHoldOrEvacuate()
     {
         var (game, ai) = AllianceGame(Owner.Empire);
-        ai.Features = ai.Features.Except([OpenSWRController.V7.CovertExperience, OpenSWRController.V7.Decoys, OpenSWRController.V7.Swarm]); // the game this test was written for (two Alliance fleets at day 200)
         int watchesStarted = 0;
         var started = new Dictionary<uint, int>();
         while (game.Day < 200 && !game.GameOver)
@@ -138,7 +137,6 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     public void BattlePrediction()
     {
         var (game, ai) = AllianceGame(Owner.Empire);
-        ai.Features = ai.Features.Add(OpenSWRController.V7.PredictBattle); // off by default: BattleFloat through the predictor
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         game.Clock.Step(game);
         int Sd(uint type, int offset) => (int)game.Definitions.Resolve(type)!.U32At(offset);
@@ -162,14 +160,12 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         var before = Save(game);
         int draws = game.Random.State;
         var p = ai.PredictSpace(game, k, s, [], k.Fleets(s, Owner.Alliance));
-        double ground = ai.PredictGround(game, s, [Refs.AllianceArmy, Refs.AllianceArmy, Refs.AllianceArmy], [Refs.EmpireArmy], []);
         Assert.Equal(draws, game.Random.State);
         Assert.Equal(Text(before), Text(Save(game)));
         var again = new OpenSWRController(Owner.Empire);
         again.RefreshValues(game);
         Assert.Equal(p, again.PredictSpace(game, new OpenSWRController.Known(game, Owner.Empire), s, [], k.Fleets(s, Owner.Alliance)));
-        Assert.Equal(ground, again.PredictGround(game, s, [Refs.AllianceArmy, Refs.AllianceArmy, Refs.AllianceArmy], [Refs.EmpireArmy], []));
-        output.WriteLine($"{n} fighters {fighterType} (value {vFighter} each) against 2 × {noLaser} (value {vShip}): win {p.Win:F2}, own lost {p.OwnLost:F0}, enemy lost {p.EnemyLost:F0}; ground (3 against 1) {ground:F2}");
+        output.WriteLine($"{n} fighters {fighterType} (value {vFighter} each) against 2 × {noLaser} (value {vShip}): win {p.Win:F2}, own lost {p.OwnLost:F0}, enemy lost {p.EnemyLost:F0}");
         Assert.True(n * vFighter < 2 * vShip); // the value sum says: lose
         // the composition: the fighters take more enemy value than their own, and more than they lose
         Assert.True(p.EnemyLost > n * vFighter && p.EnemyLost > p.OwnLost, "the predictor does not see the fighters' edge");
@@ -240,7 +236,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     }
 
     /// <summary>
-    /// Version 3 minimum chance: no diplomacy or subdue starts below MinChance (the member's attempt chance at the decision, from
+    /// Version 3 minimum chance: no diplomacy or character subdue starts below MinChance (the member's attempt chance at the decision, from
     /// the side's view of the target); recalls (the recall command) of low-chance missions pass validation.
     /// </summary>
     [GameFact]
@@ -266,6 +262,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 {
                     if (c.Type == CommandType.MissionOrder) { recalls++; Assert.True(r.Success); }
                     if (c.Type != CommandType.CreateMission || !r.Success || Kind(c) is not (MissionKind.Diplomacy or MissionKind.SubdueUprising)) continue;
+                    // the Empire's Imperial Commandos subdue without the gate: each waiting mission lowers the uprising incident roll
+                    if (Kind(c) == MissionKind.SubdueUprising && c.Targets[0].Target.Type == Refs.ImperialCommandos) continue;
                     started++;
                     int chance = ai.Chance(game, k, Kind(c), (Agent)c.Targets[0].Target, (StarSystem)c.ArgRef!);
                     Assert.True(chance >= OpenSWRController.MinChance, $"day {game.Day}: {(uint)Kind(c)} at {c.ArgRef!.Ref} chance {chance}");
@@ -275,35 +273,5 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         output.WriteLine($"diplomacy / subdue started {started}, recalls {recalls}, recallable checks {recallable}");
         Assert.True(started > 0);
         Assert.True(recallable > 0);
-    }
-
-    /// <summary>
-    /// Rescues go only to captives seen arrived (not Enroute, at a system), at most 2 rescue missions per captive within 30 days
-    /// (a foil holds the captive back for CovertRetryDays), and a major's rescue goes right after "hold home" in its decision.
-    /// </summary>
-    [GameFact]
-    public void RescuesArrivedCaptivesWithBackOff()
-    {
-        // version 7: the first of these seeds whose game has rescues within 400 days (the AI's changes move captures between games)
-        List<(int Day, List<(MissionKind Kind, GameObject? Target, Seen? Captive)> Missions)> days = [];
-        List<(int Day, GameObject? Target, Seen? Captive)> rescues = [];
-        foreach (int seed in new[] { DefaultSeed, 445898697, 401859171, 874334749, 12345, 99991 })
-        {
-            days = RescueGame(400, seed);
-            rescues = [.. days.SelectMany(d => d.Missions.Where(m => m.Kind == MissionKind.Rescue).Select(m => (d.Day, m.Target, m.Captive)))];
-            output.WriteLine($"seed {seed}: rescues {rescues.Count}");
-            if (rescues.Count > 0) break;
-        }
-        foreach (var (day, target, captive) in rescues) output.WriteLine($"day {day}: rescue {target!.Ref} view enroute {captive?.Enroute} at {captive?.Location?.Ref}");
-        Assert.NotEmpty(rescues);
-        Assert.All(rescues, r => Assert.True(r.Captive is { Captured: true, Enroute: false, Location: StarSystem }));
-        foreach (var g in rescues.GroupBy(r => r.Target))
-            foreach (var r in g) Assert.InRange(g.Count(x => x.Day >= r.Day && x.Day < r.Day + 30), 1, 2);
-        // the jump: in each decision with a major's rescue, only subdue ("hold home") comes before it
-        foreach (var (day, missions) in days.Where(d => d.Missions.Any(m => m.Kind == MissionKind.Rescue && Family.Of(m.Target!.Type) is >= Families.MajorCharacter and < Families.MinorCharacter)))
-        {
-            int rescue = missions.FindIndex(m => m.Kind == MissionKind.Rescue && Family.Of(m.Target!.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
-            Assert.All(missions.Take(rescue), m => Assert.Equal(MissionKind.SubdueUprising, m.Kind));
-        }
     }
 }

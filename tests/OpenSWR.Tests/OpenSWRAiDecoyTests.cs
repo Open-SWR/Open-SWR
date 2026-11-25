@@ -14,7 +14,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai, OpenSWRController.Known K) Game()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Empire) { Features = OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.Decoys), PivotEvents = [] };
+        var ai = new OpenSWRController(Owner.Empire) { PivotEvents = [] };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;

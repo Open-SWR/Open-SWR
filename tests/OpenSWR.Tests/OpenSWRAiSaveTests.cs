@@ -52,7 +52,6 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void FoilMarksSaveByteEqual()
     {
         var (game, ai) = AllianceGame();
-        ai.Features = [OpenSWRController.V7.Fighters, OpenSWRController.V7.Watch, OpenSWRController.V7.LateEconomy]; // the game with a foil by day 400
         while (game.Day < 400 && !game.GameOver && !ai.Save().ContainsKey("foilMarks")) game.Clock.Step(game);
         Assert.True(ai.Save().ContainsKey("foilMarks"), "no foil by day 400");
         output.WriteLine($"day {game.Day}: {ai.Save()["foilMarks"]!.ToJsonString()}");

@@ -5,17 +5,15 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>Computer opponent objectives that can work: the Hunt gate and the HQ siege, and their save fields.</summary>
+/// <summary>Computer opponent objectives: the abduction gate and the HQ siege, and their save fields.</summary>
 public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    const OpenSWRController.V7 Hunt = OpenSWRController.V7.Hunt, Siege = OpenSWRController.V7.Siege;
-
-    static (GameState Game, OpenSWRController Ai) Game(Owner side, OpenSWRController.V7 add)
+    static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { Features = OpenSWRController.DefaultFeatures.Add(add), IssueTrace = [] };
+        var ai = new OpenSWRController(side) { IssueTrace = [] };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -33,7 +31,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void VaderAbductionRefusedAtGate()
     {
-        var (game, ai) = Game(Owner.Alliance, Hunt);
+        var (game, ai) = Game(Owner.Alliance);
         var vader = game.Known.Vader!;
         var coruscant = (StarSystem)Missions.Location(vader)!; // where Vader sits (his home system)
         Knowledge.Update(game, coruscant, 10, Owner.Alliance);
@@ -59,7 +57,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void MothmaAlonePasses()
     {
-        var (game, ai) = Game(Owner.Empire, Hunt);
+        var (game, ai) = Game(Owner.Empire);
         var mothma = game.Known.Mothma!;
         var vader = game.Known.Vader!;
         var empty = game.Systems.Where(s => s.Owner != Owner.Alliance && !s.Contents.Any(x => x.Owner == Owner.Alliance && (x is Fleet { Contents.Count: > 0 } || Family.Of(x.Type) is >= Families.Troop and < Families.MajorCharacter))).OrderBy(s => s.Key).First();
@@ -80,7 +78,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void HqSiegeLoadsAttackTroopsPlusRequirement()
     {
-        var (game, ai) = Game(Owner.Empire, Siege);
+        var (game, ai) = Game(Owner.Empire);
         var hq = HqSystem(game);
         Knowledge.Update(game, hq, 10, Owner.Empire);
         game.Clock.Flush(game);
@@ -91,20 +89,12 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         Assert.Equal(attack + requirement, ai.SiegeTroopsFor(game, k, hq));
     }
 
-    /// <summary>With both flags off, play is the default (they are off in the default; the default CSV check is aimatch's).</summary>
-    [GameFact]
-    public void FlagsOffAreTheDefault()
-    {
-        Assert.False(OpenSWRController.DefaultFeatures.Overlaps([Hunt, Siege]));
-        Assert.Equal(OpenSWRController.MinHuntSuccess, new OpenSWRController(Owner.Empire).HuntGate);
-    }
-
-    /// <summary>The optional objective state (HQ candidates, hunt spies and waits, the siege target) survives save, load, save byte-equal.</summary>
+    /// <summary>The objective state (hunt waits, and the siege target and HQ ruins when set) survives save, load, save byte-equal.</summary>
     [GameFact]
     public void ObjectiveStateRoundTrips()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 200001, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Empire) { Features = OpenSWRController.DefaultFeatures.Add(Hunt).Add(Siege).Add(OpenSWRController.V7.Guard) };
+        var ai = new OpenSWRController(Owner.Empire);
         game.Controllers[Owner.Empire] = ai;
         int ui = 200000;
         var rand = new UiRandom(() => ui);
@@ -114,10 +104,8 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
         var j = ai.Save().ToJsonString();
         output.WriteLine(j.Length > 400 ? j[..400] : j);
-        Assert.Contains("\"hqInit\"", j);
-        Assert.Contains("\"hqCandidates\"", j);
-        Assert.Contains("\"huntSpies\"", j);
-        var copy = new OpenSWRController(Owner.Empire) { Features = ai.Features };
+        Assert.Contains("\"huntWait\"", j);
+        var copy = new OpenSWRController(Owner.Empire);
         copy.Load(game, 0, ai.Save());
         Assert.Equal(j, copy.Save().ToJsonString());
         using var a = new MemoryStream();

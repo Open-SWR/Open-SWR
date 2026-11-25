@@ -10,8 +10,6 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-    const OpenSWRController.V7 Bombard = OpenSWRController.V7.Bombard;
-
     /// <summary>
     /// A new game (Alliance side) with the Alliance's weakest fleet with bombardment moved into an Empire-held system whose view shows
     /// Empire troops, no Empire fleet (moved out) and Alliance support below 50 %.
@@ -19,7 +17,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai, Fleet Fleet, StarSystem Target) Setup()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(Owner.Alliance) { Features = OpenSWRController.DefaultFeatures.Add(Bombard), IssueTrace = [] };
+        var ai = new OpenSWRController(Owner.Alliance) { IssueTrace = [] };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         foreach (var s in game.Sides.Values) s.Speed = 12;
@@ -103,17 +101,15 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         Assert.All(Bombards(ai), c => Assert.Same(target, c.ArgRef));
     }
 
-    /// <summary>The flag is off in the default (the flag-off byte-equal CSV is aimatch's check), and the cooldown survives save, then load.</summary>
+    /// <summary>The cooldown survives save, then load.</summary>
     [GameFact]
-    public void OffByDefaultAndSaved()
+    public void CooldownSaved()
     {
-        Assert.DoesNotContain(Bombard, OpenSWRController.DefaultFeatures);
-        Assert.True(OpenSWRController.ParseFeatures("Bombard") is { } parsed && parsed.SetEquals([Bombard])); // aimatch --features
         var (game, ai, _, _) = Setup();
         ai.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), []);
         var j = ai.Save().ToJsonString();
         Assert.Contains("\"bombarded\"", j);
-        var copy = new OpenSWRController(Owner.Alliance) { Features = ai.Features };
+        var copy = new OpenSWRController(Owner.Alliance);
         copy.Load(game, 0, ai.Save());
         Assert.Equal(j, copy.Save().ToJsonString());
     }

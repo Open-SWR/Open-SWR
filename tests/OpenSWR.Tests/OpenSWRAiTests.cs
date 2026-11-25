@@ -61,7 +61,6 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
     {
         var game = NewGame(seed, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
-        ai.Features = ai.Features.Remove(OpenSWRController.V7.Agents); // the version 1-7 mission rules (Agents' espionage budget and pool change them)
         var list = new List<(int, OpenSWRController.SectorMap, List<Command>, int)>();
         while (game.Day < days && !game.GameOver)
         {
@@ -84,27 +83,6 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View();
         (v.Owner, v.Populated, v.Explored, v.Completed, v.Created, v.Usable) = (owner, true, true, true, true, true);
         v.Support = side == Owner.Alliance ? share : 100 - share;
-    }
-
-    /// <summary>
-    /// The aimatch game of seed 532947196 (galaxy 2, Novice) with the OpenSWR AI as Alliance, where its majors get captured: per
-    /// decision the rescue commands (day, captive, the captive's view: Enroute, location) and the mission kinds in issue order.
-    /// </summary>
-    internal static List<(int Day, List<(MissionKind Kind, GameObject? Target, Seen? Captive)> Missions)> RescueGame(int days, int seed = DefaultSeed)
-    {
-        var (game, ai) = AllianceGame(seed: seed);
-        ai.Features = ai.Features.Remove(OpenSWRController.V7.CovertExperience); // version 9: its 10 % prior stops the rescues this test checks
-        var list = new List<(int, List<(MissionKind, GameObject?, Seen?)>)>();
-        while (game.Day < days && !game.GameOver)
-        {
-            int from = ai.IssueTrace!.Count;
-            game.Clock.Step(game);
-            // after the decision tick: the captives' views as at the decision (the tick's dispatch ran before it; nothing after it moves them)
-            var issued = ai.IssueTrace.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission)
-                .Select(t => (Kind(t.Command), t.Command.ArgRef, t.Command.ArgRef is Character c ? Knowledge.See(game, c, Owner.Alliance) : (Seen?)null)).ToList();
-            if (issued.Count > 0) list.Add((ai.Decided, issued));
-        }
-        return list;
     }
 
     /// <summary>The aimatch game of seed 532947196 (galaxy 2, Novice): the OpenSWR AI on <paramref name="side"/> (Alliance: home sector in the rim) against the original AI.</summary>

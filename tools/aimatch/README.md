@@ -53,7 +53,7 @@ If the variable is missing, aimatch stops and tells you to set it.
 
 ```
 aimatch [--games N] [--days D] [--galaxy 1|2|3] [--difficulty 0|1|2] [--seed S] [--csv out.csv]
-        [--features all|none|list] [--slices F] [--parallel P] [--salt N] [--side alliance|empire]
+        [--features none|list] [--slices F] [--parallel P] [--salt N] [--side alliance|empire]
 aimatch --replay F [--live-ai] [--days D] [--slices F] [--csv out.csv]
 ```
 
@@ -68,7 +68,7 @@ Run `aimatch --help` (or any unknown argument) for the full usage text. The main
 | `--seed S` | first seed (S, S+1, ...); without it a fixed seed list, so runs repeat exactly | fixed list |
 | `--side alliance\|empire` | play only the games with the OpenSWR AI on that side | both |
 | `--salt N` | shifts the original AI's decision generator: same galaxies, other decisions | 0 |
-| `--features LIST` | the OpenSWR AI's feature flags, comma-separated, or `all` / `none` | the game's defaults |
+| `--features LIST` | experimental OpenSWR AI steps under test, comma-separated, or `none` | none |
 | `--parallel P` | games at once; output stays in game order | 1 |
 | `--csv F` | one CSV line per game | none |
 | `--slices F` | per-side time slices every 100 days as CSV, plus a comparison table | none |
@@ -93,7 +93,7 @@ $env:OPENSWR_GAME_DIR = "C:\GOG Games\<game folder>"
 .\out\aimatch\aimatch.exe --games 20 --days 2000 --side empire --parallel 2 --csv empire.csv
 ```
 
-Compare one feature flag against the defaults: run the same seeds twice, once with `--features` set to the default list and once with the flag added, then compare the CSVs game by game. The feature names are listed in `src/OpenSWR.Sim/Ai/OpenSWRAi.Features.cs`.
+Compare one experimental step against the default AI: run the same seeds twice, once without `--features` and once with the step's name, then compare the CSVs game by game. The step names are listed in `src/OpenSWR.Sim/Ai/OpenSWRAi.Features.cs` (empty when nothing is under test).
 
 ## Memory and time
 

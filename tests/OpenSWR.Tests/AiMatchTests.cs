@@ -10,28 +10,6 @@ namespace OpenSWR.Tests;
 public class AiMatchTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Version 7 feature flags: with Features = None the OpenSWR AI plays version 6 exactly. Pinned to the version 6 aimatch run
-    /// (commit 8bac510 code, v7base.csv): game 1, seed 200001, galaxy 2, Novice, openswr Alliance, days 50-200 per side (systems,
-    /// fleets, capital ships, troops, battles won / lost, commands).
-    /// </summary>
-    [GameFact]
-    public void FeaturesNoneIsVersion6()
-    {
-        var definitions = GameDefinitions.Load(GameDir.Path);
-        var r = Match.Play(definitions, 1, 200001, Owner.Alliance, 2, 0, 200, every: 50, features: []);
-        int[][] expected =
-        [
-            [7, 6, 8, 16, 0, 0, 29, 5, 3, 3, 20, 0, 0, 342],
-            [8, 6, 8, 22, 0, 0, 65, 5, 3, 4, 22, 0, 0, 421],
-            [10, 6, 8, 47, 0, 0, 92, 5, 4, 4, 23, 0, 0, 563],
-            [10, 6, 9, 47, 0, 1, 134, 7, 4, 4, 28, 1, 0, 773],
-        ];
-        static int[] Row(SideStats x) => [x.Systems, x.Fleets, x.CapitalShips, x.Troops, x.BattlesWon, x.BattlesLost, x.Commands];
-        var actual = r.Checkpoints.Select(c => (int[])[.. Row(c.Alliance), .. Row(c.Empire)]).ToList();
-        for (int i = 0; i < expected.Length; i++) Assert.Equal(expected[i], actual[i]);
-    }
-
-    /// <summary>
     /// Version 9 time slices: an observer. A fixed-seed game played with the slice recorder gives the same checkpoints, owner
     /// changes, missions and result as without it (no draw, no state change), and records one slice per 100 days.
     /// </summary>

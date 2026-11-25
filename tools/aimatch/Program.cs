@@ -5,7 +5,7 @@ using OpenSWR.Sim;
 
 const string Usage = """
     usage:
-      aimatch [--games N] [--days D] [--galaxy 1|2|3] [--difficulty 0|1|2] [--seed S] [--csv out.csv] [--features all|none|list] [--slices F] [--parallel P] [--salt N] [--side alliance|empire]
+      aimatch [--games N] [--days D] [--galaxy 1|2|3] [--difficulty 0|1|2] [--seed S] [--csv out.csv] [--features none|list] [--slices F] [--parallel P] [--salt N] [--side alliance|empire]
       aimatch --replay F [--live-ai] [--days D] [--slices F] [--csv out.csv]
     The original game's folder comes from env OPENSWR_GAME_DIR. Each seed is played twice: the OpenSWR AI as Alliance, then as
     Empire, against the original AI. Seeds: S, S+1, … with --seed, else a fixed default list (reproducible runs).
@@ -17,8 +17,8 @@ const string Usage = """
     --salt N: shifts the original AI's decision generator seed by N (default 0): same galaxies, another draw of its decisions.
     --parallel P: up to P games at once (default 1). Every output (text, CSV, slices CSV) is written in game order, as a serial run.
     --slices F: the version 9 time slices (every 100 days, per side) as CSV to F, and the openswr-minus-original table.
-    --features: the OpenSWR AI's version 7 steps, comma-separated (Experience, LateEconomy, Fighters, Watch, Predict), or all / none.
-    Defaults: --games 3 --days 400 --galaxy 1 --difficulty 1 --features Fighters,Watch,LateEconomy,DoctrineDefence,Recruit,CovertExperience,Agents,Decoys,Swarm,DoctrineProduction,Wings (the controller's default).
+    --features: experimental OpenSWR AI steps under test, comma-separated (the names of OpenSWRController.V7), or none.
+    Defaults: --games 3 --days 400 --galaxy 1 --difficulty 1, no experimental steps.
     """;
 
 int games = 3, days = 400, galaxy = 1, difficulty = 1, parallel = 1, salt = 0;

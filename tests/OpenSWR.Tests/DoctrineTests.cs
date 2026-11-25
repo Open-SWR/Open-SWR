@@ -32,7 +32,7 @@ public class DoctrineTests(ITestOutputHelper output)
     static (GameState Game, OpenSWRController Ai) Game(GameDefinitions definitions, Owner side)
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), definitions);
-        var ai = new OpenSWRController(side) { IssueTrace = [], Features = OpenSWRController.DefaultFeatures.Union(OpenSWRController.Doctrine) };
+        var ai = new OpenSWRController(side) { IssueTrace = [] };
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
@@ -72,7 +72,7 @@ public class DoctrineTests(ITestOutputHelper output)
         // a group with a large line fleet at its staging system (line met) and no screening ship: the screen short
         var target = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
         var staging = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).First();
-        ai = new OpenSWRController(Owner.Alliance) { Features = OpenSWRController.Doctrine }; // no groups of its own
+        ai = new OpenSWRController(Owner.Alliance); // no groups of its own
         var heavy = roles.Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Line).MaxBy(x => x.Maintenance)!.Type;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, staging, completed: true);
         for (int i = 0; i < 20; i++) Objects.Create(game, heavy, Owner.Alliance, fleet, completed: true);
@@ -114,35 +114,6 @@ public class DoctrineTests(ITestOutputHelper output)
         Assert.True(weak.Dominated);
     }
 
-    /// <summary>
-    /// Fighter yard (DoctrineFighterYard): over 300 days, a ship manager that is a fighter yard at a decision orders no capital
-    /// ship there, only fighters (into its carrier group); each carrier group has at most one yard.
-    /// </summary>
-    [GameFact]
-    public void FighterYardTakesOnlyFighters()
-    {
-        var (game, ai) = Game(Definitions, Owner.Empire);
-        ai.Features = OpenSWRController.DefaultFeatures.Remove(OpenSWRController.V7.DoctrineProduction).Add(OpenSWRController.V7.DoctrineFighterYard); // the default before DoctrineProduction, which this test was written for
-        game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-        int yardDecisions = 0, fighterOrders = 0;
-        while (game.Day < 300 && !game.GameOver)
-        {
-            int from = ai.IssueTrace!.Count, decided = ai.Decided;
-            var yards = ai.FighterYards(game);
-            Assert.Equal(yards.Values.Count, yards.Values.Select(f => f.Container).Distinct().Count());
-            game.Clock.Step(game);
-            if (ai.Decided == decided) continue;
-            yardDecisions += yards.Count;
-            foreach (var t in ai.IssueTrace.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip && yards.ContainsKey((ManufacturingManager)t.Command.Targets[0].Target)))
-            {
-                Assert.True(Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters, $"day {game.Day}: a capital ship at a fighter yard");
-                fighterOrders++;
-            }
-        }
-        output.WriteLine($"fighter-yard manager-decisions {yardDecisions}, fighter orders there {fighterOrders}");
-        Assert.True(yardDecisions > 0);
-    }
-
     /// <summary>Dominated units: an invented gun weaker and dearer than a buildable one is marked dominated and never chosen, nor built over 150 days.</summary>
     [GameFact]
     public void DominatedUnitsAreNeverBuilt()
@@ -171,7 +142,7 @@ public class DoctrineTests(ITestOutputHelper output)
     public void TemplateFollowsTheKnownEnemy()
     {
         var (game, _) = Game(Definitions, Owner.Empire);
-        var ai = new OpenSWRController(Owner.Empire) { Features = OpenSWRController.Doctrine }; // no groups of its own
+        var ai = new OpenSWRController(Owner.Empire); // no groups of its own
         var target = game.Systems.Where(s => s.Owner == Owner.Alliance && !s.Contents.OfType<Fleet>().Any(f => f.Usable)).OrderBy(s => s.Key).First();
         var staging = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
         ai.AddGroup(target, staging);
