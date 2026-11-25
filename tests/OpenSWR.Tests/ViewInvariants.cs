@@ -5,7 +5,8 @@ namespace OpenSWR.Tests;
 /// <summary>
 /// Invariants the original keeps by construction, checked between ticks (test only):
 /// no non-live view entry is parented to a deleted object and no character / special-force view holds a deleted mission; every
-/// mission's lock counter equals the views holding it plus the missions whose objective it is; no lock decrement hits the floor.
+/// mission's lock counter equals the views holding it plus the missions whose objective it is; no lock decrement hits the floor;
+/// the view table's parent index matches a full scan of the views.
 /// A live view's entry is skipped: it is not original state .
 /// </summary>
 sealed class ViewInvariants
@@ -51,6 +52,7 @@ sealed class ViewInvariants
             if (m.LockCount != count.GetValueOrDefault(m))
                 errors.Add($"{where}: mission {m.Ref} lock {m.LockCount}, views {count.GetValueOrDefault(m)}");
         foreach (var o in _floored) errors.Add($"{where}: lock of {o.Ref} decremented at 0");
+        errors.AddRange(_game.Views.CheckIndex().Select(e => $"{where}: {e}"));
         _floored.Clear();
         return errors;
     }

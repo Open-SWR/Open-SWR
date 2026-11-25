@@ -106,7 +106,7 @@ public sealed partial class OpenSWRController
                 if (!Room || !Issue(game, Move(Side, f, safe), used)) break;
             foreach (var c in s.Contents.OfType<Character>().Where(c => Free(c, used)).OrderBy(c => c.Key).ToList())
                 if (!Room || !Issue(game, Move(Side, c, safe), used)) break;
-            var troops = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(1).ToList();
+            var troops = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(On(V7.EvacuateKeep) ? Math.Max(1, s.GarrisonRequirement) : 1).ToList(); // EvacuateKeep: the garrison requirement stays, so the system does not rise up
             foreach (var t in troops)
                 if (!Room || !Issue(game, Move(Side, t, safe), used)) break;
         }

@@ -9,7 +9,14 @@ public sealed partial class OpenSWRController
 {
     public const int OrbitWaitDays = 10;
 
-    bool FittingTroops => On(V7.TroopFit);
+    bool FittingTroops => On(V7.TroopFit) || _lastReload;
+
+    /// <summary>LastReload: the most enemy systems the view shows for the TroopFit rules to act without TroopFit.</summary>
+    public const int LastReloadSystems = 2;
+
+    // LastReload: this decision's test (the view shows the enemy owning at most LastReloadSystems systems). Groups at the last
+    // enemy systems otherwise wait for ever at a base with no spare troops, short of the troops a landing needs
+    bool _lastReload;
     bool GatingLandings => On(V7.LandGate);
 
     /// <summary>LandGate: per attack target ref, the first decision day a landing there was held (saved).</summary>
@@ -31,7 +38,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>LandGate rule 3: a landing goes only with at least the target's attack troops aboard (the view at the target).</summary>
-    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => !(GatingLandings || _lateGate || _joint.Contains(target)) || TroopsAboard(there) >= AttackTroopsFor(k, target); // JointLanding: always gated
+    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => !(GatingLandings || _lateGate || _joint.Contains(target)) || TroopsAboard(there) >= LandingNeed(k, target); // JointLanding: always gated; BareSingle: one troop at a bare target
 
     /// <summary>
     /// LandGate rule 3 at a held landing: the first held day is kept; after <see cref="OrbitWaitDays"/> the fleets return to the

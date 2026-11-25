@@ -60,9 +60,13 @@ public sealed partial class WorldModel
     /// <summary>The system's direct contents in the side's view tree that are not Destroyed in the view (mode-3 walks), key order.</summary>
     internal List<GameObject> Contents(GameObject s)
     {
-        _frozenContents ??= _game.Views.Where(e => e.Key.Item2 == Side && e.Value.Parent is not null && !Live(e.Key.Item1))
-            .GroupBy(e => e.Value.Parent!).ToDictionary(g => g.Key, g => g.Select(e => e.Key.Item1).ToList());
-        return [.. s.Contents.Where(Live).Concat(_frozenContents.GetValueOrDefault(s) ?? []).Where(x => !See(x).Destroyed).OrderBy(x => x.Key)];
+        var frozen = _game.Views.ParentedTo(s, Side);
+        var contents = new List<GameObject>(s.Contents.Count + frozen.Count);
+        foreach (var x in s.Contents)
+            if (Live(x) && !x.Destroyed) contents.Add(x);
+        foreach (var x in frozen)
+            if (!Live(x) && Frozen(x) is not { Destroyed: true }) contents.Add(x);
+        return [.. contents.OrderBy(x => x.Key)];
     }
 
     // ---- notifications ----

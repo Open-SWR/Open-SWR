@@ -6,8 +6,8 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>One Swarm group decision: its fleet's capital ships and troop room, and, when it lacked troops, the split (a / b / c).</summary>
-    public sealed record SwarmTroopDecision(int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short);
+    /// <summary>One Swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c), and whether it holds the siege target.</summary>
+    public sealed record SwarmTroopDecision(int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
 
     /// <summary>One own troop landing: troops landed against the target's need, and the outcome (null while open).</summary>
     public sealed class AssaultLanding(int day, uint target, int landed, int need)
@@ -36,7 +36,7 @@ public sealed partial class OpenSWRController
         if (TroopRoomLog is null) return;
         int room = FleetRoom(game, f), ships = f.Contents.Count(x => Family.IsCapitalShip(x.Type) && x.Existing);
         char? kind = !shortOfTroops ? null : room < need ? 'a' : SwarmSpare(game, staging, used).Count == 0 ? 'b' : 'c';
-        TroopRoomLog.Add(new(game.Day, f.Ref, g.Target.Ref, ships, room, need, kind));
+        TroopRoomLog.Add(new(game.Day, f.Ref, g.Target.Ref, ships, room, need, kind, g.Target == _siege));
     }
 
     /// <summary>An own troop landing (measurement): the troops aboard the landing fleets against the target's need.</summary>

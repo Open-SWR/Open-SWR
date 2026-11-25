@@ -35,10 +35,11 @@ public sealed record StrikeReport(int Day, StarSystem System, bool Assault, Owne
 /// <summary>
 /// Per-assault measurement record (not saved, no draw): troops aboard at the start, defenders at the start, attackers shot down by
 /// the defence fire, then per ground duel the sums of the attacker's attack, the defender's defence and both commanders' leadership
-/// (each already divided as the duel rule divides it), the defenders killed and the attackers killed, and whether troops landed.
+/// (each already divided as the duel rule divides it), the defenders killed and the attackers killed, whether troops landed, and
+/// whether an attacking fleet carried a general at the start.
 /// </summary>
 public sealed record AssaultDetail(int Day, StarSystem System, Owner Attacker, int Troops, int Defenders, int ShotDown, int Duels,
-    int AttackSum, int DefenceSum, int LeadAttackerSum, int LeadDefenderSum, int Kills, int Deaths, bool Landed);
+    int AttackSum, int DefenceSum, int LeadAttackerSum, int LeadDefenderSum, int Kills, int Deaths, bool Landed, bool AttackerGeneral);
 
 /// <summary>
 /// The engine's result of one space battle: the automatic flag, the side summary S[0..6] (S[4], S[5]
@@ -228,6 +229,7 @@ public static class Combat
         List<GameObject> Defenders() => [.. s.Contents.Where(t => Family.IsTroop(t.Type) && t.Usable && t.Owner == s.Owner)];
         int a0 = Attackers().Count, d0 = Defenders().Count, a = a0, d = d0, e = 0;
         int shotDown = 0, attackSum = 0, defenceSum = 0, leadA = 0, leadD = 0, kills = 0, deaths = 0; // measurement only
+        bool attackerGeneral = game.AssaultTrace is not null && Attackers().Any(x => Commander(x.Fleet, s, 3) is not null); // measurement only
 
         // 2. defence fire: every Usable defence facility [34, 40), any owner, key order
         foreach (var f in s.Contents.Where(x => In(x, Families.IonCannon, Families.Shipyard) && x.Usable).ToList())
@@ -271,7 +273,7 @@ public static class Combat
         // 6. clear: every fleet of the attacker in the system (mode 4)
         foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Owner == att)) f.Assault = false;
         if (record is not null) game.StrikeTrace!.Add(record());
-        game.AssaultTrace?.Add(new(game.Day, s, att, a0, d0, shotDown, e, attackSum, defenceSum, leadA, leadD, kills, deaths, a > 0 && d == 0));
+        game.AssaultTrace?.Add(new(game.Day, s, att, a0, d0, shotDown, e, attackSum, defenceSum, leadA, leadD, kills, deaths, a > 0 && d == 0, attackerGeneral));
     }
 
     /// <summary>

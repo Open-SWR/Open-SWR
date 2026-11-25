@@ -24,7 +24,7 @@ public sealed partial class OpenSWRController
     void VaderRide(GameState game, HashSet<GameObject> used, bool idle)
     {
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Vader) is not { Owner: var owner } vader || owner != Side || vader.Captured || !vader.Existing) return;
-        if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is { } luke && ScreenViews.Sees(luke, Side) && luke.Force >= MaxPicketLukeForce) return;
+        if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is { } luke && ScreenViews.Sees(luke, Side) && luke.Force >= MaxPicketLukeForce && !LastLeg(game)) return;
         // LukeRide: only the group whose target is the system the view last placed Luke directly in, at any age
         StarSystem? lukeAt = null;
         if (On(V7.LukeRide) && !On(V7.VaderRide))

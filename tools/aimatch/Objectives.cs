@@ -14,8 +14,10 @@ namespace OpenSWR.AiMatch;
 /// </summary>
 public sealed class ObjectivesRecorder
 {
-    static readonly uint[] Characters = [Refs.Luke, Refs.Mothma, Refs.Vader, Refs.Palpatine];
-    static string Name(uint r) => r switch { Refs.Luke => "Luke", Refs.Mothma => "Mon Mothma", Refs.Vader => "Vader", _ => "Palpatine" };
+    static readonly uint[] Characters = [Refs.Luke, Refs.Mothma, Refs.Vader, Refs.Palpatine, Refs.Han, Refs.Chewbacca, Refs.Leia];
+    /// <summary>Alliance major characters whose escape from the Empire costs score.</summary>
+    static readonly uint[] AllianceMajors = [Refs.Luke, Refs.Mothma, Refs.Han, Refs.Chewbacca, Refs.Leia];
+    static string Name(uint r) => r switch { Refs.Luke => "Luke", Refs.Mothma => "Mon Mothma", Refs.Vader => "Vader", Refs.Palpatine => "Palpatine", Refs.Han => "Han", Refs.Chewbacca => "Chewbacca", _ => "Leia" };
 
     /// <summary>Per character: capture history and days per place.</summary>
     public sealed class Person
@@ -63,14 +65,18 @@ public sealed class ObjectivesRecorder
     public List<string> AlliancePath { get; } = [];
     (bool Vader, bool Palpatine, bool Coruscant, bool Luke) _allianceState;
     public int EmpireMet, AllianceMet; // of the 3 conditions, at the last day seen
-    /// <summary>Empire score at the last day seen: 1 per Empire system, 10 each for Luke and Mon Mothma held, 5 each for Han and Chewbacca held, 10 for the Alliance HQ gone;
+    /// <summary>Empire score at the last day seen: 1 per Empire system, 25 for Luke held, 10 for Mon Mothma held, 5 each for Han and Chewbacca held, 10 for the Alliance HQ gone;
     /// minus 1 per system the Empire lost during the game, minus 10 each for Vader and Palpatine held by the Alliance or dead,
-    /// minus 20 per time the Empire lost Coruscant.</summary>
+    /// minus 20 per time the Empire lost Coruscant, minus 25 per Luke escape and 10 per escape of another Alliance major character.</summary>
     public int EmpireScore;
     /// <summary>The score's parts at the last day seen, for the report.</summary>
     public string EmpireScoreParts = "";
     /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
     public int HuntSpies, HqLeft, HqRelocations, SiegeDays, SiegeTries, SiegeBombards;
+    public int BareSingleUses, HqSearches;
+    /// <summary>TailBombard: bombardments issued under the flag, and those followed by an own landing on the system within 10 days.</summary>
+    public int TailBombards, TailBombardLandings;
+    readonly List<(int Day, uint System)> _empireLandings = [];
     public int? HqFound;
     public List<(uint Character, int Days)> TrackGaps { get; } = [];
     /// <summary>Objective abduction estimates (Hunt gate), siege groups formed (Siege), siege launches (strength, known defence), days the Empire view knew the HQ system.</summary>
@@ -83,13 +89,19 @@ public sealed class ObjectivesRecorder
     /// usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days with Mon Mothma there.
     /// </summary>
     public int HqOrbitDays, HqBlockadedDays, HqShieldedDays, HqOrbitTroops, HqOrbitMothmaDays;
+    /// <summary>
+    /// The Alliance's last systems (truth, per day the Alliance owns 2 or fewer systems): system-days by the first reason a
+    /// zero-defender Empire landing there would fail or not happen (shields, no Empire fleet in orbit, not blockaded, Empire
+    /// fleets in orbit without troops, troops in orbit but no landing; "landing" when an Empire landing came that day).
+    /// </summary>
+    public SortedDictionary<string, int> LastSystems { get; } = [];
     /// <summary>Times the Alliance system Luke sat in directly (idle, not captured) the day before became the Empire's, and his Force at those times.</summary>
     public int LukeSystemTaken, LukeSystemTakenForce;
     StarSystem? _lukeIn;
     /// <summary>Empire minor characters with Force above 0 at day 600 and at the last day seen.</summary>
     public int ForceMinors600, ForceMinorsEnd;
     /// <summary>Per take under Luke: the day before (Empire fleet in orbit, view placed him there and its age, Vader free and his travel days).</summary>
-    (bool Fleet, string View, string Vader) _lukeBefore;
+    (bool Fleet, string View, string Vader, bool VaderAboard) _lukeBefore;
     /// <summary>Takes under Luke by dimension value, and the end of each autorouting mission Luke was on.</summary>
     public SortedDictionary<string, int> LukeTakes { get; } = [];
     public SortedDictionary<string, int> LukeAutorouting { get; } = [];
@@ -113,6 +125,9 @@ public sealed class ObjectivesRecorder
     {
         (HuntSpies, HqLeft, HqRelocations, HqFound) = (ai.HuntSpiesSent, ai.HqCandidatesLeft, ai.HqRelocationsSeen, ai.HqFoundDay);
         (SiegeDays, SiegeTries, SiegeBombards) = (ai.SiegeDays, ai.SiegeBombardTries, ai.SiegeBombards);
+        (BareSingleUses, HqSearches) = (ai.BareSingleUses, ai.HqSearchesSent);
+        TailBombards = ai.TailBombardLog.Count;
+        TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System && l.Day >= b.Day && l.Day <= b.Day + 10));
         TrackGaps.AddRange(ai.TrackGaps);
         HuntEstimates.AddRange(ai.HuntEstimates);
         SiegeLaunches.AddRange(ai.SiegeLaunches);
@@ -207,6 +222,21 @@ public sealed class ObjectivesRecorder
         var newStrikes = bombard.Strikes.Skip(_strikes).ToList();
         var newAssaults = bombard.Assaults.Skip(_assaults).ToList();
         (_battles, _strikes, _assaults) = (game.BattleTrace?.Count ?? 0, bombard.Strikes.Count, bombard.Assaults.Count);
+        foreach (var a in newAssaults.Where(a => a.Attacker == Owner.Empire)) _empireLandings.Add((a.Day, a.System));
+        var allianceSystems = game.SystemsOf(Owner.Alliance).ToList();
+        var blockading = (game.Controllers.GetValueOrDefault(Owner.Empire) as OpenSWRController)?.BlockadeFleetRefs ?? [];
+        if (allianceSystems.Count <= 2)
+            foreach (var s in allianceSystems)
+            {
+                var fleets = s.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Existing && !f.Enroute).ToList();
+                string why = s.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable) >= game.Rules.BombardShieldCount ? "shields"
+                    : fleets.Count == 0 ? "no Empire fleet in orbit, Empire view " + Knowledge.See(game, s, Owner.Empire).Owner switch { Owner.Alliance => "Alliance", Owner.Neutral => "neutral", _ => "other" }
+                    : !s.Blockade ? "not blockaded"
+                    : !fleets.Any(f => f.Contents.SelectMany(ship => ship.Contents).Any(x => Family.IsTroop(x.Type) && x.Usable)) ? fleets.Any(f => blockading.Contains(f.Ref)) ? "fleet in orbit without troops, a blockade fleet" : "fleet in orbit without troops, no blockade fleet"
+                    : newAssaults.Any(x => x.System == s.Ref && x.Attacker == Owner.Empire) ? "landing"
+                    : "troops in orbit, no landing";
+                LastSystems[why] = LastSystems.GetValueOrDefault(why) + 1;
+            }
         // the Alliance HQ, wanted by the Empire
         var hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key);
         bool hqGone = hq is not { Destroyed: false };
@@ -258,6 +288,8 @@ public sealed class ObjectivesRecorder
             Take("Vader " + _lukeBefore.Vader);
             if (landing && _lukeBefore.View == "there, <= 30 days" && force == "60-99" && _lukeBefore.Vader == "free, <= 15 days") Take("all: landing, fresh view, Force 60-99, Vader near");
             if (landing && _lukeBefore.Fleet && force == "60-99" && _lukeBefore.Vader == "free, <= 15 days") Take("landing, fleet, Force 60-99, Vader near (any view)");
+            if (_lukeBefore.VaderAboard) Take("Vader aboard orbit fleet");
+            if (Hq.DestroyedDay is not null) Take("after HQ gone");
         }
         _lukeIn = chars[Refs.Luke] is { Captured: false, OnMission: false, Container: StarSystem { Owner: Owner.Alliance } li } ? li : null;
         if (_lukeIn is { } lin && chars[Refs.Luke] is { } luke)
@@ -266,7 +298,8 @@ public sealed class ObjectivesRecorder
             string view = Knowledge.ViewParent(game, luke, Owner.Empire) != lin ? "not there" : game.Day - Knowledge.UpdatedDay(game, luke, Owner.Empire) <= 30 ? "there, <= 30 days" : "there, older";
             string vader = chars[Refs.Vader] is not { Captured: false, Destroyed: false, OnMission: false } v || v.System is not StarSystem vs ? "busy"
                 : Orders.TravelDays(game, vs, lin, Orders.Speed(game, v)) <= 15 ? "free, <= 15 days" : "free, far";
-            _lukeBefore = (fleet, view, vader);
+            bool aboard = chars[Refs.Vader] is { Container: GameObject ship } && Family.IsCapitalShip(ship.Type) && ship.Container is Fleet { Owner: Owner.Empire } vf && vf.Container == lin;
+            _lukeBefore = (fleet, view, vader, aboard);
         }
         if (chars[Refs.Luke] is { } routed)
         {
@@ -331,11 +364,12 @@ public sealed class ObjectivesRecorder
         bool Lost(uint r) => game.Characters.FirstOrDefault(c => c.Ref == r) is not { Captured: false, Destroyed: false };
         int systemsLost = changes.Count(c => c.From == Owner.Empire);
         int coruscantLost = cor is null ? 0 : changes.Count(c => c.From == Owner.Empire && c.System == cor.Ref);
-        EmpireScore = game.SystemsOf(Owner.Empire).Count() + (Held(Refs.Luke) ? 10 : 0) + (Held(Refs.Mothma) ? 10 : 0)
+        int lukeEscapes = People[Refs.Luke].Escaped, otherEscapes = AllianceMajors.Where(r => r != Refs.Luke).Sum(r => People[r].Escaped);
+        EmpireScore = game.SystemsOf(Owner.Empire).Count() + (Held(Refs.Luke) ? 25 : 0) + (Held(Refs.Mothma) ? 10 : 0)
             + (Held(Refs.Han) ? 5 : 0) + (Held(Refs.Chewbacca) ? 5 : 0) + (hqGone ? 10 : 0)
-            - systemsLost - (Lost(Refs.Vader) ? 10 : 0) - (Lost(Refs.Palpatine) ? 10 : 0) - 20 * coruscantLost;
+            - systemsLost - (Lost(Refs.Vader) ? 10 : 0) - (Lost(Refs.Palpatine) ? 10 : 0) - 20 * coruscantLost - 25 * lukeEscapes - 10 * otherEscapes;
         EmpireScoreParts = $"systems {game.SystemsOf(Owner.Empire).Count()}, held:{(Held(Refs.Luke) ? " Luke" : "")}{(Held(Refs.Mothma) ? " Mothma" : "")}{(Held(Refs.Han) ? " Han" : "")}{(Held(Refs.Chewbacca) ? " Chewbacca" : "")}, HQ {(hqGone ? "gone" : "stands")}, "
-            + $"systems lost {systemsLost}, Coruscant lost {coruscantLost}, lost:{(Lost(Refs.Vader) ? " Vader" : "")}{(Lost(Refs.Palpatine) ? " Palpatine" : "")}";
+            + $"systems lost {systemsLost}, Coruscant lost {coruscantLost}, lost:{(Lost(Refs.Vader) ? " Vader" : "")}{(Lost(Refs.Palpatine) ? " Palpatine" : "")}, escapes Luke {lukeEscapes} other {otherEscapes}";
         AllianceMet = (C(Refs.Vader) ? 1 : 0) + (C(Refs.Palpatine) ? 1 : 0) + (cor is not null && (cor.Owner == Owner.Alliance || cor.Destroyed) ? 1 : 0);
     }
 
@@ -399,6 +433,9 @@ public sealed class ObjectivesRecorder
             text.AppendLine($"    conditions met at the last day: " + string.Join(", ", Enumerable.Range(0, 4).Select(k => $"{k} of 3 {P(met.Count(m => m == k), g.Count)}")));
             var won = g.Where(x => x.Recorder.Winner == wanting).ToList();
             text.AppendLine($"    victories {won.Count}" + (won.Count == 0 ? "" : $" (days {string.Join(" ", won.Select(x => x.Recorder.VictoryDay).OrderBy(d => d))})"));
+            if (wanting == Owner.Empire)
+                foreach (var why in g.SelectMany(x => x.Recorder.LastSystems.Keys).Distinct().Order())
+                    text.AppendLine($"    last systems held: {why} {string.Join(" ", g.Select(x => x.Recorder.LastSystems.GetValueOrDefault(why)))}");
             if (wanting == Owner.Alliance)
                 foreach (var x in won) text.AppendLine($"      road to the victory of day {x.Recorder.VictoryDay}: {string.Join("; ", x.Recorder.AlliancePath)}");
         }
@@ -408,7 +445,7 @@ public sealed class ObjectivesRecorder
             + (gaps.Count == 0 ? "" : " (" + string.Join(", ", gaps.GroupBy(g => g.Character).OrderBy(g => Array.IndexOf(Characters, g.Key)).Select(g => $"{Name(g.Key)} {g.Count()} × {F(g.Average(x => x.Days))}")) + ")"));
         var empire = runs.Where(x => x.Result.OpenSWR == Owner.Empire).ToList();
         var found = empire.Where(x => x.Recorder.HqFound is not null).ToList();
-        text.AppendLine($"  openswr HQ search (as Empire, {empire.Count} games): HQ system found in {P(found.Count, empire.Count)} of games (first day {(found.Count == 0 ? "-" : F(found.Average(x => x.Recorder.HqFound!.Value)))}), candidates left at the end {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqLeft)))}, relocations seen {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqRelocations)))} per game");
+        text.AppendLine($"  openswr HQ search (as Empire, {empire.Count} games): HQ system found in {P(found.Count, empire.Count)} of games (first day {(found.Count == 0 ? "-" : F(found.Average(x => x.Recorder.HqFound!.Value)))}), candidates left at the end {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqLeft)))}, relocations seen {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqRelocations)))} per game, searches sent {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqSearches)))} per game");
         double G(Func<ObjectivesRecorder, int> f) => (double)runs.Sum(x => f(x.Recorder)) / Math.Max(1, runs.Count);
         text.AppendLine($"  openswr siege: decisions with a siege target {F(G(x => x.SiegeDays))} per game, bombardments tried {F(G(x => x.SiegeTries))}, issued {F(G(x => x.SiegeBombards))}, siege groups formed {F(G(x => x.SiegeGroups))}");
         // Siege: the HQ siege (openswr as Empire): days known, launches with strength against the known defence
@@ -427,6 +464,8 @@ public sealed class ObjectivesRecorder
             + $"shields refuse a landing {P(asEmpire.Sum(x => x.Recorder.HqShieldedDays), orbit)}, Mon Mothma there {P(asEmpire.Sum(x => x.Recorder.HqOrbitMothmaDays), orbit)}, Alliance troops there {F((double)asEmpire.Sum(x => x.Recorder.HqOrbitTroops) / orbit)}");
         text.AppendLine($"    Luke's own system taken while he sat in it idle: {F(E(x => x.LukeSystemTaken))} per game, in {asEmpire.Count(x => x.Recorder.LukeSystemTaken > 0)} games, mean Force then {F((double)asEmpire.Sum(x => x.Recorder.LukeSystemTakenForce) / Math.Max(1, asEmpire.Sum(x => x.Recorder.LukeSystemTaken)))}");
         text.AppendLine($"    Empire minor characters with Force above 0: day 600 {F(E(x => x.ForceMinors600))}, at the end {F(E(x => x.ForceMinorsEnd))} per game");
+        text.AppendLine($"    BareSingle: one-troop landings {F(E(x => x.BareSingleUses))} per game");
+        text.AppendLine($"    TailBombard: bombardments {F(E(x => x.TailBombards))}, followed by an own landing there within 10 days {F(E(x => x.TailBombardLandings))} per game");
         foreach (var key in asEmpire.SelectMany(x => x.Recorder.LukeTakes.Keys).Distinct().Order())
             text.AppendLine($"      takes under Luke: {key,-50} {F(E(x => x.LukeTakes.GetValueOrDefault(key)))} per game");
         foreach (var key in asEmpire.Where(x => x.Recorder.LukeAtFall is not null).GroupBy(x => x.Recorder.LukeAtFall!).OrderBy(g => g.Key))

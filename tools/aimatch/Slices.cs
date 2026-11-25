@@ -27,6 +27,7 @@ public sealed class SliceFigures
         "flipped_by_support", "flipped_after_sabotage", "garrison_sabotaged", "bombard_troops_lost", "bombard_undefended",
         "rim_owned", "rim_unpopulated_owned", "hq_found_day", "leaders_taken_moving", "ships_lost_maintenance", "rebuilt_100d",
         "retreats_vs_fighters", "chase_days",
+        "hidden_flips", "hidden_flip_age",
     ];
 
     public readonly double[] Values = new double[Names.Length];
@@ -179,6 +180,8 @@ public sealed class SliceRecorder(int length = 100)
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Swarm groups, \"not enough troops loaded\" decisions: {(double)shortOf.Count / games:F1} per game"));
         foreach (var (k, name) in new[] { ('a', "(a) fleet room below the target's need (never launches there)"), ('b', "(b) room enough, no spare troops at the base"), ('c', "(c) other (troops on the way, room enough)") })
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {name,-62} {(double)shortOf.Count(x => x.Short == k) / games,8:F1} per game {Pct(shortOf.Count(x => x.Short == k), shortOf.Count),8}"));
+        var shortA = shortOf.Where(x => x.Short == 'a').ToList();
+        text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  (a) split: siege groups {(double)shortA.Count(x => x.Siege) / games:F1} per game, other groups {(double)shortA.Count(x => !x.Siege) / games:F1} per game"));
         var stuck = runs.SelectMany(x => x.Recorder.TroopRoom).SelectMany(g => g.Where(x => x.Short == 'a').GroupBy(x => (x.Fleet, x.Target))).ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  groups stuck in (a): {(double)stuck.Count / games:F2} per game, mean {(stuck.Count == 0 ? 0 : stuck.Average(s => s.Count())):F1} decision days stuck"));
         var a = all.Where(x => x.Short == 'a').ToList();
@@ -446,6 +449,13 @@ public sealed class SliceRecorder(int length = 100)
             x["rim_owned"] = rim.Count;
             x["rim_unpopulated_owned"] = rim.Count(s => !s.Populated);
             x["hq_found_day"] = _hqFound.GetValueOrDefault(side); // 0 = not yet found
+            if (side == Owner.Empire)
+            {
+                // Alliance systems the Empire view shows as neutral (a diplomatic flip it has not seen, or never seen), and the view's age
+                var hidden = game.Systems.Where(s => s.Owner == Owner.Alliance && !s.Destroyed && Knowledge.See(game, s, Owner.Empire).Owner == Owner.Neutral).ToList();
+                x["hidden_flips"] = hidden.Count;
+                x["hidden_flip_age"] = hidden.Count == 0 ? 0 : hidden.Average(s => game.Day - Knowledge.UpdatedDay(game, s, Owner.Empire));
+            }
         }
         Slices.Add(new(game.Day, figures[Owner.Alliance], figures[Owner.Empire]));
         foreach (var side in Sides.Where(x => game.Controllers.GetValueOrDefault(x) is OpenSWRController))

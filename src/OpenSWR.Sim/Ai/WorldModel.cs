@@ -244,8 +244,6 @@ public sealed partial class WorldModel(Owner side)
 
     // ---- init ----
 
-    Dictionary<GameObject, List<GameObject>>? _frozenContents;
-
     /// <summary>Fleet records by fleet key, created with their first ship record (owner fixed at creation, free flag 4).</summary>
     public SortedDictionary<uint, AiFleet> FleetsById { get; } = [];
 

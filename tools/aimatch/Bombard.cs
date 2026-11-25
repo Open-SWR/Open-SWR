@@ -138,7 +138,7 @@ public sealed class BombardRecorder
     public static string DetailTable(IReadOnlyList<(GameResult Result, BombardRecorder Recorder)> runs)
     {
         var text = new StringBuilder();
-        text.AppendLine("assault duels against defended systems (per assault: troops, defenders, shot down, duels; per duel: attack, defence, leadership attacker / defender, kill %, death %; landed %)");
+        text.AppendLine("assault duels against defended systems (per assault: troops, defenders, shot down, duels; per duel: attack, defence, leadership attacker / defender, kill %, death %; landed %; assaults with an attacker general)");
         var rows = runs.SelectMany(x => x.Recorder.Details.Where(a => a.Defenders > 0)
             .Select(a => (Who: a.Attacker == x.Result.OpenSWR ? "openswr" : "original", Played: x.Result.OpenSWR, a))).ToList();
         foreach (var g in rows.GroupBy(x => (x.Who, x.Played)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Played))
@@ -147,7 +147,7 @@ public sealed class BombardRecorder
             int duels = Math.Max(1, l.Sum(a => a.Duels));
             double D(Func<AssaultDetail, int> f) => (double)l.Sum(f) / duels;
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"  {g.Key.Who,-8} (openswr {g.Key.Played,-8}) {l.Count,4} assaults: troops {l.Average(a => a.Troops),5:F1}, defenders {l.Average(a => a.Defenders),4:F1}, shot down {l.Average(a => a.ShotDown),4:F1}, duels {l.Average(a => a.Duels),4:F1}; attack {D(a => a.AttackSum),4:F1}, defence {D(a => a.DefenceSum),4:F1}, lead {D(a => a.LeadAttackerSum),4:F2} / {D(a => a.LeadDefenderSum),4:F2}, kill {100 * D(a => a.Kills),3:F0} %, death {100 * D(a => a.Deaths),3:F0} %; landed {100.0 * l.Count(a => a.Landed) / l.Count,3:F0} %"));
+                $"  {g.Key.Who,-8} (openswr {g.Key.Played,-8}) {l.Count,4} assaults: troops {l.Average(a => a.Troops),5:F1}, defenders {l.Average(a => a.Defenders),4:F1}, shot down {l.Average(a => a.ShotDown),4:F1}, duels {l.Average(a => a.Duels),4:F1}; attack {D(a => a.AttackSum),4:F1}, defence {D(a => a.DefenceSum),4:F1}, lead {D(a => a.LeadAttackerSum),4:F2} / {D(a => a.LeadDefenderSum),4:F2}, kill {100 * D(a => a.Kills),3:F0} %, death {100 * D(a => a.Deaths),3:F0} %; landed {100.0 * l.Count(a => a.Landed) / l.Count,3:F0} %; with general {l.Count(a => a.AttackerGeneral)}"));
             text.AppendLine("    by troops / defenders: " + string.Join("  ", l.GroupBy(a => a.Troops < a.Defenders ? "<1" : a.Troops < 2 * a.Defenders ? "1-2x" : a.Troops < 4 * a.Defenders ? "2-4x" : ">=4x")
                 .OrderBy(b => b.Key).Select(b => string.Create(CultureInfo.InvariantCulture, $"{b.Key}: {b.Count()} ({100.0 * b.Count(a => a.Landed) / b.Count():F0} % landed)"))));
         }

@@ -38,7 +38,7 @@ static class AiSave
     static bool Skipped(FieldInfo f) =>
         typeof(Delegate).IsAssignableFrom(f.FieldType) || f.FieldType == typeof(WorldModel) || f.FieldType == typeof(GameState)
         || f.FieldType == typeof(Catalogue) || f.FieldType == typeof(Clone) || f.FieldType == typeof(ComputerController)
-        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "_frozenContents" or "<IssueTrace>k__BackingField" or "<StepTrace>k__BackingField";
+        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "<IssueTrace>k__BackingField" or "<StepTrace>k__BackingField";
 
     static readonly Dictionary<Type, List<(string Name, FieldInfo Field)>> Layouts = [];
 

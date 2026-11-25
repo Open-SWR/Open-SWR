@@ -504,7 +504,8 @@ public static class Economy
     public static void RecomputeSide(GameState game, Owner owner)
     {
         if (owner is not (Owner.Alliance or Owner.Empire)) return;
-        int demand = Placed(game).Where(o => o.Existing && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission).Sum(o => game.MaintenanceCost(o.Type));
+        int demand = 0;
+        foreach (var s in game.Systems) demand = checked(demand + Demand(game, s, owner));
         var (mineCapacity, mines) = Reallocate(game, owner, Families.Mine, demand);
         var (refineryCapacity, refineries) = Reallocate(game, owner, Families.Refinery, demand);
         var side = game.Sides[owner];
@@ -520,9 +521,16 @@ public static class Economy
     /// </summary>
     static (int Capacity, int Allocated) Reallocate(GameState game, Owner side, uint family, int demand)
     {
-        var facilities = game.Facilities.Where(f => f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
-            .OrderBy(f => f.Key).ToList();
-        int c = facilities.Sum(f => f.Capacity), t = facilities.Sum(f => f.Allocated);
+        var facilities = new List<Facility>();
+        int c = 0, t = 0;
+        foreach (var f in game.Facilities)
+            if (f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
+            {
+                facilities.Add(f);
+                c = checked(c + f.Capacity);
+                t = checked(t + f.Allocated);
+            }
+        facilities = [.. facilities.OrderBy(f => f.Key)];
         int d = Math.Min(demand, c) - t;
         bool increase = d > 0;
         d = Math.Abs(d);
@@ -576,7 +584,32 @@ public static class Economy
     }
 
     /// <summary>All objects inside systems (destroyed objects have left their container).</summary>
-    static IEnumerable<GameObject> Placed(GameState game) => game.Systems.SelectMany(Descendants);
+    static List<GameObject> Placed(GameState game)
+    {
+        var placed = new List<GameObject>();
+        foreach (var s in game.Systems) AddDescendants(s, placed);
+        return placed;
+    }
 
-    static IEnumerable<GameObject> Descendants(GameObject o) => o.Contents.SelectMany(c => Descendants(c).Prepend(c));
+    /// <summary>Maintenance demand of the owner's Existing objects of families [16, 64) inside a container, at any depth.</summary>
+    static int Demand(GameState game, GameObject container, Owner owner)
+    {
+        int sum = 0;
+        foreach (var o in container.Contents)
+        {
+            if (o.Existing && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission) sum = checked(sum + game.MaintenanceCost(o.Type));
+            sum = checked(sum + Demand(game, o, owner));
+        }
+        return sum;
+    }
+
+    /// <summary>Pre-order walk: each content, then its own contents.</summary>
+    static void AddDescendants(GameObject o, List<GameObject> into)
+    {
+        foreach (var c in o.Contents)
+        {
+            into.Add(c);
+            AddDescendants(c, into);
+        }
+    }
 }

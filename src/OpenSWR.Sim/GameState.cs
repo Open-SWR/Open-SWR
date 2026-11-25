@@ -702,7 +702,7 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     }
 
     /// <summary>Frozen side views (snapshots) by (object, side).</summary>
-    public Dictionary<(GameObject, Owner), View> Views { get; } = [];
+    public ViewTable Views { get; } = new();
 
     /// <summary>Victory state (<see cref="Victory"/>).</summary>
     public VictoryStatus VictoryState { get; set; }

@@ -10,6 +10,9 @@ public sealed partial class OpenSWRController
     /// <summary>One own troop move order (measurement): day, troop, the system it left, the step that ordered it.</summary>
     public sealed record TroopMove(int Day, uint Troop, uint From, string Step);
 
+    /// <summary>InciteFloor: the own support share below which a troop-held system keeps two troops.</summary>
+    public const int InciteFloorShare = 50;
+
     List<StarSystem> Own(GameState game) => [.. game.Systems.Where(s => s.Owner == Side && !s.Destroyed).OrderBy(s => s.Key)];
 
     IEnumerable<Fleet> Fleets(GameState game) => game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Side && f.Existing);
@@ -44,7 +47,7 @@ public sealed partial class OpenSWRController
     int EnemyTroops(Known k, StarSystem s) => k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Troop, Families.CapitalShip));
 
     /// <summary>Attack troops for a target: 1.5 x the known enemy troops there + 1, at least 2.</summary>
-    internal int AttackTroopsFor(Known k, StarSystem target) => Math.Max(2, (int)Math.Ceiling(1.5 * EnemyTroops(k, target)) + 1);
+    internal int AttackTroopsFor(Known k, StarSystem target) => Math.Max(_bareOne ? 1 : 2, (int)Math.Ceiling(1.5 * EnemyTroops(k, target)) + 1);
 
     /// <summary>
     /// The troop need, the sum of: the garrisons (rule 1's need of each own system at risk,
@@ -90,7 +93,10 @@ public sealed partial class OpenSWRController
         int all = s.Contents.Count(x => OwnTroop(x, Side) && !used.Contains(x)) - keep;
         if (!On(V7.UsableKeep)) return all;
         int sitting = s.Contents.Count(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x));
-        return Math.Min(all, sitting - Math.Max(keep, s.Control.Support != Side ? 1 : 0));
+        // InciteFloor: below InciteFloorShare own share the enemy incites here, and one incident destroys at most one troop, so a
+        // system held by a single troop falls to one incite: two stay
+        int floor = s.Control.Support == Side ? 0 : On(V7.InciteFloor) && s.Populated && s.SupportFor(Side) < InciteFloorShare ? 2 : 1;
+        return Math.Min(all, sitting - Math.Max(keep, floor));
     }
 
     /// <summary>Own troops aboard a fleet's ships that can leave now.</summary>

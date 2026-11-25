@@ -18,6 +18,9 @@ public sealed partial class OpenSWRController
     /// <summary>Measurement: bombardments issued by this step.</summary>
     public int Bombards { get; private set; }
 
+    /// <summary>Measurement: TailBombard bombardments issued, as (day, system ref).</summary>
+    public List<(int Day, uint System)> TailBombardLog { get; } = [];
+
     /// <summary>
     /// Rule 1-3: per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard &gt; 0, unless its
     /// known enemy fleets are stronger than those fleets, the side's support there is at least 50 % (the bombarder loses support
@@ -37,6 +40,7 @@ public sealed partial class OpenSWRController
             if (!IssueBombard(game, s, there, used, CommandType.Bombard)) { if (!Room) return; continue; }
             _bombarded[s.Ref] = game.Day;
             Bombards++;
+            if (On(V7.TailBombard)) TailBombardLog.Add((game.Day, s.Ref)); // measurement
             var carrying = there.Where(Carrying).ToList();
             if (carrying.Count > 0 && TroopsAboard(carrying) >= AttackTroopsFor(k, s)) used.ExceptWith(carrying);
         }

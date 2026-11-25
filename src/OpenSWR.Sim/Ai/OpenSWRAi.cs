@@ -27,7 +27,7 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// <summary>Days between two chat lines to a human opponent (<see cref="OpenSWRTaunts"/>); an occasion inside the pause gets none.</summary>
     public const int TauntCooldownDays = 10;
     /// <summary>Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays passed over.</summary>
-    public const int TargetPatienceDays = 10, PassDays = 30;
+    public const int TargetPatienceDays = 10, PassDays = 30, ShortPassDays = 10, LongPassDays = 60;
 
     /// <summary>A system's display name for the chat lines (set by the strategy screen; null = "that system").</summary>
     public Func<SdCommon, string>? Names { get; set; }
@@ -130,23 +130,31 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     {
         readonly GameState _game;
         readonly Owner _side;
-        readonly ILookup<GameObject, GameObject> _frozen;
         readonly Dictionary<uint, int> _values = [];
         readonly Dictionary<GameObject, List<ViewObject>> _contents = []; // per container, read once (the views do not change while a Known is in use)
 
         public Known(GameState game, Owner side)
         {
             (_game, _side) = (game, side);
-            _frozen = game.Views.Where(e => e.Key.Item2 == side && e.Value.Parent is not null && !ScreenViews.Sees(e.Key.Item1, side))
-                .ToLookup(e => e.Value.Parent!, e => e.Key.Item1);
         }
 
-        public List<ViewObject> Contents(GameObject container)
+        public IReadOnlyList<ViewObject> Contents(GameObject container)
         {
-            if (!_contents.TryGetValue(container, out var seen))
-                _contents[container] = seen = [.. container.Contents.Where(o => ScreenViews.Sees(o, _side)).Concat(_frozen[container]).Distinct()
-                    .Select(o => ScreenViews.View(_game, o, _side)).Where(v => v.Existing && !v.Destroyed).OrderBy(v => v.Object.Key)];
-            return [.. seen];
+            if (!_contents.TryGetValue(container, out var seen)) _contents[container] = seen = Collect(container);
+            return seen;
+        }
+
+        List<ViewObject> Collect(GameObject container)
+        {
+            var objects = new List<GameObject>();
+            foreach (var o in container.Contents)
+                if (ScreenViews.Sees(o, _side)) objects.Add(o);
+            foreach (var o in _game.Views.ParentedTo(container, _side))
+                if (!ScreenViews.Sees(o, _side) && !objects.Contains(o)) objects.Add(o);
+            var seen = new List<ViewObject>(objects.Count);
+            foreach (var o in objects)
+                if (ScreenViews.View(_game, o, _side) is { Existing: true, Destroyed: false } v) seen.Add(v);
+            return [.. seen.OrderBy(v => v.Object.Key)];
         }
 
         /// <summary>Fleets of <paramref name="owner"/> in the side's view of a system (Enroute ones included).</summary>

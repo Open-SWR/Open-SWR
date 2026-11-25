@@ -75,7 +75,6 @@ public sealed partial class WorldModel
     public void Update(GameState game)
     {
         _game = game;
-        _frozenContents = null;
         foreach (var r in Agents.Values.Where(r => r.Dirty).ToList())
         {
             UpdateAgent(r);

@@ -65,13 +65,14 @@ public sealed partial class OpenSWRController
     /// team's special forces). Inferred (openswr's estimate): the decoy stage, Force detection, betrayal and the origin phases 2 / 3
     /// are left out; the phase-7 and phase-9 passes count as independent.
     /// </summary>
-    public static double FoilChance(GameState game, IReadOnlyList<Agent> team, CovertKnown known, IReadOnlyList<Agent>? decoys = null)
+    public static double FoilChance(GameState game, IReadOnlyList<Agent> team, CovertKnown known, IReadOnlyList<Agent>? decoys = null) =>
+        team.Count == 0 ? 1 : FoilChanceAfterDecoys(game, team, known, DecoyPass(game, decoys ?? [], known).Active);
+
+    /// <summary>The foil chance of a non-empty team, given per known unit the chance it stays in the foil pass after the decoy stage.</summary>
+    static double FoilChanceAfterDecoys(GameState game, IReadOnlyList<Agent> team, CovertKnown known, double[] active)
     {
-        if (team.Count == 0) return 1;
         int a1 = team.Sum(a => Missions.Enhanced(game, a, SkillIndex.Espionage)) / team.Count, a5 = team.Count(a => Family.IsSpecialForce(a.Type));
         double through = 1;
-        // the decoy stage comes first: a decoyed unit drops out of the foil pass
-        var (active, _) = DecoyPass(game, decoys ?? [], known);
         int i = 0;
         foreach (var d in known.Phase7.Concat(known.Phase9))
             through *= 1 - active[i++] * Math.Clamp(Missions.FoilChance(game, a1, d.DefenderEspionage, d.Value, a5), 0, 100) / 100.0;
@@ -113,15 +114,22 @@ public sealed partial class OpenSWRController
     /// <paramref name="cap"/>; on a foil every member draws its own evasion: the expected loss is foil * sum lost chance * value; the
     /// decoys' expected loss comes on top (<see cref="DecoyPass"/>). One agent: the plain worth.
     /// </summary>
+    /// <remarks><paramref name="memberLoss"/>: a member's lost chance times its loss value, when the caller keeps them (same values, computed once).</remarks>
     public static double TeamWorth(GameState game, IReadOnlyList<Agent> team, IReadOnlyList<int> attempts, int value, CovertKnown known,
-        IReadOnlyList<Agent> decoys, double? cap = null)
+        IReadOnlyList<Agent> decoys, double? cap = null, Func<Agent, double>? memberLoss = null)
     {
-        double foil = FoilChance(game, team, known, decoys);
+        memberLoss ??= a => MemberLoss(game, a, known);
+        // the decoy stage comes first: a decoyed unit drops out of the foil pass
+        var decoyPass = DecoyPass(game, decoys, known, memberLoss);
+        double foil = team.Count == 0 ? 1 : FoilChanceAfterDecoys(game, team, known, decoyPass.Active);
         double none = attempts.Aggregate(1.0, (x, p) => x * (1 - Math.Clamp(p, 0, 100) / 100.0));
         double success = Math.Min((1 - foil) * (1 - none), cap ?? 1);
-        double lost = foil * team.Sum(a => LostChance(game, a, known) * LossValue(game, [a]));
-        return success * value - lost - DecoyPass(game, decoys, known).Loss;
+        double lost = foil * team.Sum(memberLoss);
+        return success * value - lost - decoyPass.Loss;
     }
+
+    /// <summary>A member's lost chance times its loss value.</summary>
+    static double MemberLoss(GameState game, Agent a, CovertKnown known) => LostChance(game, a, known) * LossValue(game, [a]);
 
     /// <summary>
     /// Loss value of a team: its characters' value (<see cref="CharacterValue"/>); a special force its own value,
@@ -151,12 +159,12 @@ public sealed partial class OpenSWRController
     /// and the decoys' expected loss. Inferred: the remaining decoys count by their mean (the distribution over how many are left is
     /// exact, which ones are left is not); each unit is visited once.
     /// </summary>
-    public static (double[] Active, double Loss) DecoyPass(GameState game, IReadOnlyList<Agent> decoys, CovertKnown known)
+    public static (double[] Active, double Loss) DecoyPass(GameState game, IReadOnlyList<Agent> decoys, CovertKnown known, Func<Agent, double>? memberLoss = null)
     {
         var units = known.Phase7.Concat(known.Phase9).ToList();
         var active = Enumerable.Repeat(1.0, units.Count).ToArray();
         if (decoys.Count == 0) return (active, 0);
-        double lossEach = decoys.Average(x => LostChance(game, x, known) * LossValue(game, [x]));
+        double lossEach = decoys.Average(memberLoss ?? (x => MemberLoss(game, x, known)));
         var left = new double[decoys.Count + 1];
         left[decoys.Count] = 1;
         double loss = 0;
@@ -242,7 +250,9 @@ public sealed partial class OpenSWRController
         var team = new List<Agent> { first };
         var decoys = new List<Agent>();
         var attempts = new Dictionary<Agent, int>();
-        double W(List<Agent> t, List<Agent> d) => TeamWorth(game, t, [.. t.Select(a => attempts.TryGetValue(a, out int p) ? p : attempts[a] = Attempt(game, k, kind, a, target))], value, known, d, cap);
+        var losses = new Dictionary<Agent, double>();
+        double Loss(Agent a) => losses.TryGetValue(a, out double l) ? l : losses[a] = MemberLoss(game, a, known);
+        double W(List<Agent> t, List<Agent> d) => TeamWorth(game, t, [.. t.Select(a => attempts.TryGetValue(a, out int p) ? p : attempts[a] = Attempt(game, k, kind, a, target))], value, known, d, cap, Loss);
         double worth = W(team, decoys);
         int max = TeamCap(kind, target);
         var rejected = new HashSet<(Agent, bool)>();
@@ -585,6 +595,8 @@ public sealed partial class OpenSWRController
             known = Assume(game, k, at, known, median); // Decoys: assumed detectors on enemy-held systems
             // CovertExperience: the observed success rate caps the chance
             double? cap = On(V7.CovertExperience) && ExperienceKinds.Contains(kind) ? ObservedRate(kind) : null;
+            // MajorRescue: the rescue of the own objective characters is judged on the base estimate; the experience cap would never let the first one start
+            if (On(V7.MajorRescue) && kind == MissionKind.Rescue && (target.Ref == Refs.Vader || target.Ref == Refs.Palpatine)) cap = null;
             bool teams = TeamsOn && TeamKinds.Contains(kind);
             var forces = teams ? freeForces.Where(a => !reserved.Contains(a)).ToList() : [];
             bool Fits(List<Agent> team) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, team, [], target) is null;

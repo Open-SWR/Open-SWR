@@ -19,6 +19,15 @@ public sealed partial class OpenSWRController
     /// <summary>The fleets on a blockade, each with its system (saved as "blockades").</summary>
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
 
+    /// <summary>BlockadePass (Empire side): an own blockade fleet does not make its system an attack in progress.</summary>
+    bool BlockadePassing(Fleet f) => On(V7.BlockadePass) && Side == Owner.Empire && _blockades.ContainsKey(f.Ref);
+
+    /// <summary>
+    /// GunBlockades: late in the game the battle float weighs the enemy's whole system, guns and troops too, so a blockade goes and
+    /// stays only where its fleet would not withdraw at once.
+    /// </summary>
+    bool Stays(GameState game, Known k, StarSystem s, Fleet f) => !On(V7.GunBlockades) || !LateGame(game) || k.Strength(f, Side) >= k.Strength(s, Enemy);
+
     /// <summary>Measurement: blockades sent, and the fleets on a blockade now.</summary>
     public int BlockadesSent { get; private set; }
     public IReadOnlyCollection<uint> BlockadeFleetRefs => _blockades.Keys;
@@ -27,7 +36,7 @@ public sealed partial class OpenSWRController
     int EnemyEconomy(Known k, StarSystem s) => k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Mine, Families.RefineryEnd));
 
     /// <summary>EarlyBlockades: the days in which the blockades are wider and also aim at the enemy's yards.</summary>
-    public const int EarlyBlockadeDays = 400, EarlyBlockadeShare = 2;
+    public const int EarlyBlockadeDays = 400, EarlyBlockadeShare = 2, LongEarlyBlockadeDays = 600;
 
     /// <summary>BlockadeThird: of the side's fleets at most one in this many is on a blockade.</summary>
     public const int BlockadeShareWide = 3;
@@ -54,7 +63,7 @@ public sealed partial class OpenSWRController
         foreach (var f in all.Where(f => _blockades.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
         {
             var at = _blockades[f.Ref];
-            bool held = Knowledge.See(game, at, Side).Owner == Enemy && SpaceStrength(k, at) <= k.Strength(f, Side) && !Pinned(game, at);
+            bool held = Knowledge.See(game, at, Side).Owner == Enemy && SpaceStrength(k, at) <= k.Strength(f, Side) && !Pinned(game, at) && Stays(game, k, at, f);
             if (held)
             {
                 // still at a base (the first order did not go through): ordered again
@@ -68,7 +77,9 @@ public sealed partial class OpenSWRController
             used.Add(f);
         }
 
-        int limit = all.Count / (EarlyBlockading(game) ? EarlyBlockadeShare : On(V7.BlockadeThird) ? BlockadeShareWide : BlockadeShare);
+        // LateBlockadeHalf: late in the game up to half of the fleets blockade; LongEarlyBlockade: the early share until LongEarlyBlockadeDays
+        bool early = EarlyBlockading(game) || (On(V7.LongEarlyBlockade) && game.Day < LongEarlyBlockadeDays);
+        int limit = all.Count / (early || (On(V7.LateBlockadeHalf) && LateGame(game)) ? EarlyBlockadeShare : On(V7.BlockadeThird) ? BlockadeShareWide : BlockadeShare);
         // EarlyBlockades: not the system the view places the enemy HQ in (fleets in its orbit make it relocate)
         var hqAt = EarlyBlockading(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed ? Knowledge.Location(game, hq, Side) : null;
         var targets = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy && !_blockades.ContainsValue(s)
@@ -88,7 +99,7 @@ public sealed partial class OpenSWRController
             double needed = HuntFactor * SpaceStrength(k, target);
             var fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !_hunters.ContainsKey(f.Ref) && !_rallied.ContainsKey(f.Ref) && Idle(game, f, used)
                     && f.Container is StarSystem { } at && at.Owner == Side && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
-                    && k.Strength(f, Side) >= Math.Max(1, needed))
+                    && k.Strength(f, Side) >= Math.Max(1, needed) && Stays(game, k, target, f))
                 .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => OwnTroop(t, Side)))).ThenBy(f => k.Strength(f, Side)).ThenBy(f => f.Key)
                 // BlockadeOdds: against known enemy fleets or fighters the fleet must also win the predicted battle (the launch bar)
                 .FirstOrDefault(f => !On(V7.BlockadeOdds) || NoSpaceDefence(k, target) || PredictSpace(game, k, target, [f], k.Fleets(target, Enemy)).Win >= 0.7);

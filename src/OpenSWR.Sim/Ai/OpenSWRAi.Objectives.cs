@@ -84,6 +84,7 @@ public sealed partial class OpenSWRController
     public int? HqFoundDay { get; private set; }
     public int HqRelocationsSeen { get; private set; }
     public int HuntSpiesSent { get; private set; }
+    public int HqSearchesSent { get; private set; }
     /// <summary>Measurement: per enemy objective character, the days from losing track (location unknown or older than <see cref="HuntAgeDays"/>) to finding again.</summary>
     public List<(uint Character, int Days)> TrackGaps { get; } = [];
     readonly SortedDictionary<uint, int> _lostSince = [];
@@ -232,6 +233,15 @@ public sealed partial class OpenSWRController
                 spies++;
                 break; // one search per character per decision
             }
+        HqSearch(game, k, free, scoutUnits, running, targeted, used);
+    }
+
+    /// <summary>
+    /// The Empire's HQ search, Hunt's last part: reconnaissance on unexplored candidates by scouting units,
+    /// espionage on explored ones, in search order; at most <see cref="MaxHqSearch"/> running.
+    /// </summary>
+    void HqSearch(GameState game, Known k, List<Character> free, List<Agent> scoutUnits, List<Mission> running, ISet<GameObject?> targeted, HashSet<GameObject> used)
+    {
         if (Side != Owner.Empire) return;
         int searching = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Objective is StarSystem s && _hqCandidates.ContainsKey(s.Ref));
         var recon = TypeOf(game, MissionKind.Reconnaissance);
@@ -253,6 +263,7 @@ public sealed partial class OpenSWRController
             if (!sent) continue;
             targeted.Add(s);
             searching++;
+            HqSearchesSent++; // measurement
         }
     }
 
@@ -469,17 +480,23 @@ public sealed partial class OpenSWRController
             var at = seen.Location as StarSystem;
             if (at is null && r == MonMothma && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed) at = Knowledge.Location(game, hq, Side) as StarSystem;
             if (at is null || targeted.Contains(at) || _trackSpied.ContainsKey(at.Ref) || Knowledge.See(game, at, Side) is not { Owner: var o, Destroyed: false } || o != Enemy) continue;
-            foreach (var a in FreeSpecialForces(game, used).Where(a => !scoutUnits.Contains(a)).OrderBy(a => Missions.Location(a) is StarSystem from ? Orders.TravelDays(game, from, at, Orders.Speed(game, a)) : 0)
-                         .ThenByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key))
-            {
-                if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, [a], [], at) is not null) continue;
-                if (!Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(a, GroupMode.Object)], ArgRef = at, Fields = [0, 0, type.Common.Ref] }, used)) continue;
-                _trackSpied[at.Ref] = game.Day;
-                targeted.Add(at);
-                spies++;
-                break;
-            }
+            if (!SendSpy(game, type, at, scoutUnits, used)) continue;
+            _trackSpied[at.Ref] = game.Day;
+            targeted.Add(at);
+            spies++;
         }
+    }
+
+    /// <summary>One espionage mission on the system by the nearest free special force that is not a scouting unit (the best spy among equals). True when sent.</summary>
+    bool SendSpy(GameState game, MissionRecord type, StarSystem at, List<Agent> scoutUnits, HashSet<GameObject> used)
+    {
+        foreach (var a in FreeSpecialForces(game, used).Where(a => !scoutUnits.Contains(a)).OrderBy(a => Missions.Location(a) is StarSystem from ? Orders.TravelDays(game, from, at, Orders.Speed(game, a)) : 0)
+                     .ThenByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key))
+        {
+            if (MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, [a], [], at) is not null) continue;
+            if (Issue(game, new Command(CommandType.CreateMission, Side) { Targets = [(a, GroupMode.Object)], ArgRef = at, Fields = [0, 0, type.Common.Ref] }, used)) return true;
+        }
+        return false;
     }
 
     /// <summary>Hunt rule 1: the objective abductions first in a ranked covert list.</summary>
@@ -537,15 +554,11 @@ public sealed partial class OpenSWRController
     StarSystem? _siege; // this decision's siege target
 
     /// <summary>
-    /// A known enemy fleet at the target holds back a landing or a siege bombard; with SiegeClear, at the siege target only one the view
-    /// shows with a capital ship does (a fleet view with no known ship is a frozen or passing one, and the landing still needs the
-    /// blockade an armed enemy fleet would deny). BlockadeProof: no enemy fleet view bars a target where an own usable fleet holds
+    /// A known enemy fleet at the target holds back a landing or a siege bombard. BlockadeProof: no enemy fleet view bars a target where an own usable fleet holds
     /// a blockade, since a blockade stands only while no enemy fleet or fighter is there, so such a view is a stale one.
     /// </summary>
     bool EnemyFleetBars(Known k, StarSystem target) => !(On(V7.BlockadeProof) && target.Contents.OfType<Fleet>().Any(f => f.Owner == Side && f.Usable && f.Blockade))
-        && (On(V7.SiegeClear) && target == _siege
-            ? k.Fleets(target, Enemy).Any(f => k.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)))
-            : k.Fleets(target, Enemy).Count > 0);
+        && k.Fleets(target, Enemy).Count > 0;
 
     /// <summary>
     /// HqPin: a system in the known enemy HQ's sector other than the HQ system itself, while the HQ is a siege target. The enemy moves

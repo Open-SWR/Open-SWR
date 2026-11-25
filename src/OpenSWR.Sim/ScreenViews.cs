@@ -66,8 +66,8 @@ public static class ScreenViews
     public static List<ViewObject> Contents(GameState game, GameObject container, Owner side)
     {
         var list = container.Contents.Where(o => Sees(o, side)).Select(o => View(game, o, side)).ToList();
-        foreach (var ((o, s), v) in game.Views)
-            if (s == side && v.Parent == container && !Sees(o, side)) list.Add(View(game, o, side));
+        foreach (var o in game.Views.ParentedTo(container, side))
+            if (!Sees(o, side)) list.Add(View(game, o, side));
         return [.. list.OrderBy(x => x.Object.Key)];
     }
 

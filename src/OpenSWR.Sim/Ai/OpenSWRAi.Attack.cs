@@ -150,7 +150,8 @@ public sealed partial class OpenSWRController
     {
         var target = g.Target;
         if (g.Staging is not { } staging) return;
-        bool committed = Fleets(game).Any(f => f.Container == target);
+        // BlockadePass: an own blockade fleet in orbit is no attack in progress, so a group that cannot land there still passes the target
+        bool committed = Fleets(game).Any(f => f.Container == target && !(BlockadePassing(f) && target != _siege));
 
         // at the target: the fleets with troops aboard land them once no known enemy fleet is left; the others gather again
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && Carrying(f)).OrderBy(f => f.Key).ToList();
@@ -210,13 +211,17 @@ public sealed partial class OpenSWRController
         // Intel: no launch against a system without a fresh view (its espionage goes first; the patience clock runs on)
         // Swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet
         int troops = g.Fleet is not null && fleets.Count > 0 && !_joint.Contains(target) ? SwarmTroopsFor(game, k, fleets[0], target) : AttackTroopsFor(k, target); // JointLanding: the attack troops together
+        // BareSingle: one troop takes a target the view shows bare
+        bool lowered = On(V7.BareSingle) && troops == 2 && BareView(k, target);
+        if (lowered) troops = 1;
+        bool single = lowered && TroopsAboard(gathered) == 1; // measurement
         // an unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1)
         Func<List<Fleet>, bool>? accept = g.Fleet is not null && !Fresh(game, target)
             ? group => SwarmStaleAccept(group.Sum(f => k.Strength(f, Side))) && (MedianEnemyFleet > 0 || !Unscouted(game, target)) : null;
         if (siege) accept = group => group.Sum(f => k.Strength(f, Side)) >= 1.5 * k.Strength(target, Enemy); // Siege: the groups together
-        // rule 1: attack troops + requirement; SiegeLean (LateSiegeLean: in the late game): only the attack troops (taking the HQ system
-        // destroys the HQ, holding it after matters less)
-        if (siege && Side == Owner.Empire && !On(V7.SiegeLean) && !(On(V7.LateSiegeLean) && LateGame(game))) troops = Math.Max(troops, SiegeTroopsFor(game, k, target));
+        // rule 1: attack troops + requirement; SiegeLean (LateSiegeLean: in the late game; LastReload: with the enemy down to its last
+        // systems): only the attack troops (taking the HQ system destroys the HQ, holding it after matters less)
+        if (siege && Side == Owner.Empire && !On(V7.SiegeLean) && !(On(V7.LateSiegeLean) && LateGame(game)) && !_lastReload) troops = Math.Max(troops, SiegeTroopsFor(game, k, target));
         if ((!On(V7.Intel) || Fresh(game, target))
             && Launch(game, gathered, target, k.Strength(target, Enemy), f => k.Strength(f, Side), used, troops, k, accept))
         {
@@ -224,6 +229,7 @@ public sealed partial class OpenSWRController
             if (siege) SiegeLaunches.Add((game.Day, gathered.Sum(f => k.Strength(f, Side)), k.Strength(target, Enemy))); // measurement
             (g.HeldSince, _launchedAt) = (null, target.Ref);
             AttackLaunches++; // measurement
+            if (single) BareSingleUses++; // measurement
             if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, false, used); // measurement
             return;
         }
@@ -234,7 +240,7 @@ public sealed partial class OpenSWRController
         g.HeldSince ??= game.Day;
         if (game.Day - g.HeldSince >= TargetPatienceDays && !committed && !_sweepTargets.Contains(target))
         {
-            _passed[target.Ref] = game.Day + PassDays;
+            _passed[target.Ref] = game.Day + (On(V7.ShortPass) ? ShortPassDays : On(V7.LongPass) ? LongPassDays : PassDays); // ShortPass / LongPass: a passed target comes back sooner / later
             _groups.Remove(g);
         }
     }

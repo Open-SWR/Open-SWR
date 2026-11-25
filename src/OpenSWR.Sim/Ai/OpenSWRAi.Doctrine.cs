@@ -196,12 +196,20 @@ public sealed partial class OpenSWRController
             if (s.Energy <= s.UsedEnergy) continue;
             if (gun is not null && !Has(s, UnitRole.Gun)) result.Add((s, gun));
             else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places)) result.Add((s, shield));
+            // ShieldPair: a threatened system with a gun gets a second planetary shield; the enemy's assault never lands on or bombards
+            // a system with more than one shield
+            else if (On(V7.ShieldPair) && shield is not null && threat > 0
+                && s.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) < ShieldPairCount)
+                result.Add((s, shield));
         }
         return result;
     }
 
     /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
     public const double MaxScreenShare = 0.25;
+
+    /// <summary>ShieldPair: the planetary shields a threatened system with a gun aims for.</summary>
+    public const int ShieldPairCount = 2;
 
     /// <summary>The largest bombardment gap of the last <see cref="RoleShortfall"/> (raw bombardment points).</summary>
     double _bombardGap;

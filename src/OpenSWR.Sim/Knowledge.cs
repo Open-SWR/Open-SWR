@@ -37,7 +37,21 @@ public enum ViewMessageType
 public sealed class View
 {
     public Owner Owner { get; set; }
-    public GameObject? Parent { get; set; }
+    public GameObject? Parent
+    {
+        get => _parent;
+        set
+        {
+            if (_parent == value) return;
+            var old = _parent;
+            _parent = value;
+            Table?.Moved(this, old);
+        }
+    }
+    GameObject? _parent;
+    /// <summary>The table holding this view and its entry there (none: not held); keeps the table's parent index current.</summary>
+    internal ViewTable? Table { get; set; }
+    internal (GameObject Object, Owner Side) Entry { get; set; }
     public bool Destroyed { get; set; }
     public bool Enroute { get; set; }
     /// <summary>EnrouteActive, read by the AI ship records.</summary>
@@ -139,7 +153,7 @@ public static class Knowledge
                 // a live view mirrors the real object: its entry's frozen-period Parent / RoleMission are no state of the original
                 // the next live to frozen snapshot rewrites them
                 if (game.Views.TryGetValue((o, side), out var entry)) (entry.Parent, entry.RoleMission) = (null, null);
-                foreach (var ((x, s), v) in game.Views.Where(e => e.Key.Item2 == side && e.Value.Parent == o && !IsLive(e.Key.Item1, side)).OrderBy(e => e.Key.Item1.Key).ToList())
+                foreach (var (x, v) in FrozenContentViews(game, o, side))
                     if (x.Container != o) { Drop(game, x, side, v); Pass(game, x, side); } // the drop, then the staging pass
                 Objects.ReadyTest(game, o); // the refresh copied Destroyed / parent into the view
             }
@@ -174,8 +188,14 @@ public static class Knowledge
         IsLive(o, side) ? o.Created : game.Views.TryGetValue((o, side), out var v) && v.Created;
 
     /// <summary>Side s's view of o has content views (live views of real contents, frozen views parented to o).</summary>
-    internal static bool HasContentViews(GameState game, GameObject o, Owner side) =>
-        o.Contents.Any(x => IsLive(x, side)) || game.Views.Any(e => e.Key.Item2 == side && e.Value.Parent == o && !IsLive(e.Key.Item1, side));
+    internal static bool HasContentViews(GameState game, GameObject o, Owner side)
+    {
+        foreach (var x in o.Contents)
+            if (IsLive(x, side)) return true;
+        foreach (var x in game.Views.ParentedTo(o, side))
+            if (!IsLive(x, side)) return true;
+        return false;
+    }
 
     /// <summary>
     /// Parent copy of a frozen view, run by the parent setter for side 1 then side 2 before the parent-change hook:
@@ -200,11 +220,21 @@ public static class Knowledge
     public static GameObject? ViewParent(GameState game, GameObject x, Owner side) =>
         IsLive(x, side) ? x.Container : game.Views.TryGetValue((x, side), out var v) ? v.Parent : null;
 
+    /// <summary>Side s's frozen views parented to o with their entries, in ascending key order, taken before any of them changes.</summary>
+    static List<(GameObject Object, View View)> FrozenContentViews(GameState game, GameObject o, Owner side) =>
+        [.. game.Views.ParentedTo(o, side).Where(x => !IsLive(x, side)).OrderBy(x => x.Key).Select(x => (x, game.Views[(x, side)]))];
+
     /// <summary>Side s's content views of o in ascending key order: live views of its real contents and frozen views whose parent is o.</summary>
-    static List<GameObject> ContentViews(GameState game, GameObject o, Owner side) =>
-        o.Contents.Where(x => IsLive(x, side))
-            .Concat(game.Views.Where(e => e.Key.Item2 == side && e.Value.Parent == o && !IsLive(e.Key.Item1, side)).Select(e => e.Key.Item1))
-            .Distinct().OrderBy(x => x.Key).ToList();
+    static List<GameObject> ContentViews(GameState game, GameObject o, Owner side)
+    {
+        var views = new List<GameObject>();
+        foreach (var x in o.Contents)
+            if (IsLive(x, side)) views.Add(x);
+        // a frozen view's object is not live, so it is never one of the live contents above
+        foreach (var x in game.Views.ParentedTo(o, side))
+            if (!IsLive(x, side)) views.Add(x);
+        return [.. views.OrderBy(x => x.Key)];
+    }
 
     /// <summary>
     /// Staging pass on side s's view of x: only when the view's parent chain reaches the staging container;
@@ -530,7 +560,7 @@ public static class Knowledge
                 // refresh the Existing commanders directly in it; drop view commanders no longer there (real CommandKind, Inferred)
                 foreach (var c in container.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing && c.CommandKind != 0).ToList())
                     Refresh(game, c, side);
-                foreach (var ((x, _), v) in game.Views.Where(e => e.Key.Item2 == side && e.Value.Parent == container && !IsLive(e.Key.Item1, side)).OrderBy(e => e.Key.Item1.Key).ToList())
+                foreach (var (x, v) in FrozenContentViews(game, container, side))
                     if (x is Character { CommandKind: not 0 } && x.Container != container) { Drop(game, x, side, v); Pass(game, x, side); }
             }
         Func<GameObject, bool> l1 = mode switch

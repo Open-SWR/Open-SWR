@@ -13,7 +13,6 @@ public sealed partial class WorldModel
     internal void AfterLoad(GameState game)
     {
         _game = game;
-        _frozenContents = null;
         Catalogue = new Catalogue(game.Definitions);
         Summary(game, (ShipLevel, TroopLevel, FacilityLevel));
         foreach (var r in Systems.Values) r.Dirty = true;
@@ -84,16 +83,23 @@ public sealed partial class WorldModel
             if (seen.TryGetValue(o, out var was) && !EqualityComparer<T>.Default.Equals(was, now) && !record) changed(was);
             seen[o] = now;
         }
-        foreach (var s in game.Systems.Where(Live))
+        foreach (var s in game.Systems)
         {
+            if (!Live(s)) continue;
             Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising), was =>
             {
                 if (was.Item1 != s.Owner) TheatersDue = true;
                 Changed(game, s);
             });
-            foreach (var mm in s.Managers.Where(x => x is not null)) Diff(_queues, mm, mm.Orders.Count, _ => Changed(game, mm));
+            foreach (var mm in s.Managers)
+                if (mm is not null) Diff(_queues, mm, mm.Orders.Count, _ => Changed(game, mm));
         }
-        foreach (var o in game.Created.Concat(game.Characters).Where(Live))
+        foreach (var o in game.Created)
+            if (Live(o)) Unit(o);
+        foreach (var o in game.Characters)
+            if (Live(o)) Unit(o);
+
+        void Unit(GameObject o)
         {
             var bits = o is Fleet fb ? (fb.Battle, fb.Bombard, fb.Assault) : default;
             var c = o as Character;

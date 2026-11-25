@@ -6,6 +6,9 @@ namespace OpenSWR.Sim.Ai;
 
 public sealed partial class OpenSWRController
 {
+    /// <summary>LateYards: own systems per construction yard the late game aims for.</summary>
+    public const int LateYardsPer = 6;
+
 
     internal void Production(GameState game, Known k, HashSet<GameObject> used, int deficit, SectorMap map)
     {
@@ -46,7 +49,7 @@ public sealed partial class OpenSWRController
         int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (On(V7.EnergyClaims) ? energyOrdered.GetValueOrDefault(x) : 0) - CapitalShieldSlots(game, x);
         var wingYards = On(V7.Wings) ? WingYards(game, k, used, fighterYards) : null; // Wings
         int newYards = 0; // construction yards ordered this decision
-        int yards = On(V7.StockYards) ? own.Sum(x => x.Contents.Count(f => Family.Of(f.Type) == Families.ConstructionYard && f.Owner == Side && f.Existing)) : 0; // StockYards
+        int yards = On(V7.StockYards) || On(V7.LateYards) ? own.Sum(x => x.Contents.Count(f => Family.Of(f.Type) == Families.ConstructionYard && f.Owner == Side && f.Existing)) : 0; // StockYards
         var enemies = game.Systems.Where(x => Knowledge.See(game, x, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         bool Border(StarSystem x) => enemies.Any(e => Orders.TravelDays(game, x, e, 100) <= ReachDays);
         var home2 = map.Home;
@@ -79,7 +82,16 @@ public sealed partial class OpenSWRController
                 {
                     SdRecord? facility = null;
                     StarSystem? site = null;
-                    if (EconomyOnly) { } // straight to the economy facilities below
+                    // LateYards: late, maintenance binds while refined stock piles up; one more yard per LateYardsPer own systems turns
+                    // free raw and energy slots into mines and refineries, so into maintenance capacity
+                    if (On(V7.LateYards) && LateGame(game) && game.Sides[Side].RefinedStock >= StockYardsRefined && yards + newYards < (own.Count + LateYardsPer - 1) / LateYardsPer
+                        && Pick(game, Families.ConstructionYard, Families.ConstructionYard) is { } lateYard && game.MaintenanceCost(lateYard.Common.Ref) <= free)
+                    {
+                        facility = lateYard;
+                        site = own.Where(x => EnergyLeft(x) > 0 && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
+                        newYards++;
+                    }
+                    else if (EconomyOnly) { } // straight to the economy facilities below
                     else if (trainingWanted && TrainingFacility(game, free) is { } t)
                     {
                         // a training facility goes to the own system nearest the home sector with room; one at a time
