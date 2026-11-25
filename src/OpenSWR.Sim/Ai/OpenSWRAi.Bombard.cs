@@ -40,7 +40,7 @@ public sealed partial class OpenSWRController
             if (!IssueBombard(game, s, there, used, CommandType.Bombard)) { if (!Room) return; continue; }
             _bombarded[s.Ref] = game.Day;
             Bombards++;
-            if (On(V7.TailBombard)) TailBombardLog.Add((game.Day, s.Ref)); // measurement
+            if (IsEmpire) TailBombardLog.Add((game.Day, s.Ref)); // measurement
             var carrying = there.Where(Carrying).ToList();
             if (carrying.Count > 0 && TroopsAboard(carrying) >= AttackTroopsFor(k, s)) used.ExceptWith(carrying);
         }

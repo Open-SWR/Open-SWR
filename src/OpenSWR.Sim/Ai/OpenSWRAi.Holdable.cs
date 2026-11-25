@@ -10,8 +10,8 @@ public sealed partial class OpenSWRController
 {
     public const int HoldShare = 30, PacifyMax = 4;
 
-    bool Holdable => On(V7.Holdable);
-    bool Pacifying => On(V7.Pacify);
+    bool Holdable => false;
+    bool Pacifying => false;
 
     /// <summary>The side's known support share of a system (percent), from its view.</summary>
     int KnownShare(GameState game, StarSystem s)

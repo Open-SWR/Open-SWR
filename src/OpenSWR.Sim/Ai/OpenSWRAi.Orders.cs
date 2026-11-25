@@ -22,10 +22,10 @@ public sealed partial class OpenSWRController
                     MarkLost(lost, game.Day); // a counter-attack target
                     RecordAssaultSeen(game, k, lost); // measurement (aimatch only)
                     // the troops the side sees there now landed in the assault (a loss without troops seen is no landing)
-                    if (On(V7.Experience) && k is not null && EnemyTroops(k, lost) is > 0 and var landed) RecordLanding(landed);
+                    if (false && k is not null && EnemyTroops(k, lost) is > 0 and var landed) RecordLanding(landed);
                     Taunt(game, OpenSWRTaunts.Occasion.SystemLost, lost);
                 }
-            if (On(V7.Cascade)) RecordSupportGains(game, now.Except(_owned).Where(_enemyHeld.Contains)); // cascade rule
+            if (false) RecordSupportGains(game, now.Except(_owned).Where(_enemyHeld.Contains)); // cascade rule
             foreach (uint r in now.Except(_owned).Where(_enemyHeld.Contains)) Taunt(game, OpenSWRTaunts.Occasion.SystemTaken, game.Systems.First(s => s.Ref == r));
         }
         _owned = now;

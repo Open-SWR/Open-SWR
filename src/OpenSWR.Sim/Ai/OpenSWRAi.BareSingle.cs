@@ -15,7 +15,7 @@ public sealed partial class OpenSWRController
     int LandingNeed(Known k, StarSystem s)
     {
         int need = AttackTroopsFor(k, s);
-        return On(V7.BareSingle) && need == 2 && BareView(k, s) ? 1 : need;
+        return IsEmpire && need == 2 && BareView(k, s) ? 1 : need;
     }
 
     /// <summary>A send with this many troops aboard goes only because of the lowered need (measurement).</summary>

@@ -9,7 +9,7 @@ public sealed partial class OpenSWRController
 {
     public const int OrbitWaitDays = 10;
 
-    bool FittingTroops => On(V7.TroopFit) || _lastReload;
+    bool FittingTroops => false || _lastReload;
 
     /// <summary>LastReload: the most enemy systems the view shows for the TroopFit rules to act without TroopFit.</summary>
     public const int LastReloadSystems = 2;
@@ -17,7 +17,7 @@ public sealed partial class OpenSWRController
     // LastReload: this decision's test (the view shows the enemy owning at most LastReloadSystems systems). Groups at the last
     // enemy systems otherwise wait for ever at a base with no spare troops, short of the troops a landing needs
     bool _lastReload;
-    bool GatingLandings => On(V7.LandGate);
+    bool GatingLandings => false;
 
     /// <summary>LandGate: per attack target ref, the first decision day a landing there was held (saved).</summary>
     readonly SortedDictionary<uint, int> _orbitWait = [];

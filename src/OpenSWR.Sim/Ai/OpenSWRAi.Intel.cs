@@ -32,7 +32,7 @@ public sealed partial class OpenSWRController
     internal int IntelDemand { get; private set; }
 
     /// <summary>The special forces wanted beyond the scouting units: the Teams demand and the Intel demand, each when its flag is on.</summary>
-    int ForceNeed => (On(V7.Teams) ? SpecialForceDemand : 0) + (On(V7.Intel) ? IntelDemand : 0);
+    int ForceNeed => (false ? SpecialForceDemand : 0) + (false ? IntelDemand : 0);
 
     /// <summary>One openswr decision against a system and the side's view age there (measurement; aimatch only).</summary>
     public sealed record IntelDecision(int Day, string Decision, int Age);

@@ -6,7 +6,7 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    bool Holding => On(V7.Hold);
+    bool Holding => false;
 
     /// <summary>
     /// The garrison requirement: ceil((60 - own support share %) / 10), at least 0. An own system's view is live,

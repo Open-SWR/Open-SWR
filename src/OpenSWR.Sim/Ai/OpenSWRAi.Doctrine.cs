@@ -66,7 +66,7 @@ public sealed partial class OpenSWRController
         _bombardGap = 0;
         void Max(UnitRole r, double v) => result[r] = Math.Max(result.GetValueOrDefault(r), Math.Clamp(v, 0, 1));
         // LateNoInterdictor: in the late game the groups no longer ask for an interdictor (those built stay)
-        bool interdictorBuildable = !(On(V7.LateNoInterdictor) && LateGame(game)) && BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
+        bool interdictorBuildable = !(false && LateGame(game)) && BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
         // the screen cap over the whole fleet
         var allShips = Fleets(game).SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
@@ -150,7 +150,7 @@ public sealed partial class OpenSWRController
     int AssaultShortfall(GameState game, int deficit)
     {
         if (deficit > 0) return 0;
-        if (On(V7.AssaultPrice) && !AssaultTroopGarrisons(game)) return 0;
+        if (true && !AssaultTroopGarrisons(game)) return 0;
         var roles = BuildableRoles(game);
         int assaultTroops = game.Created.Count(o => OwnTroop(o, Side) && (roles.TryGetValue(o.Type, out var r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, Need.Attack.Values.Sum() - assaultTroops);
@@ -198,7 +198,7 @@ public sealed partial class OpenSWRController
             else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places)) result.Add((s, shield));
             // ShieldPair: a threatened system with a gun gets a second planetary shield; the enemy's assault never lands on or bombards
             // a system with more than one shield
-            else if (On(V7.ShieldPair) && shield is not null && threat > 0
+            else if (false && shield is not null && threat > 0
                 && s.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) < ShieldPairCount)
                 result.Add((s, shield));
         }

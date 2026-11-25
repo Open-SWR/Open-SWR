@@ -20,13 +20,13 @@ public sealed partial class OpenSWRController
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
 
     /// <summary>BlockadePass (Empire side): an own blockade fleet does not make its system an attack in progress.</summary>
-    bool BlockadePassing(Fleet f) => On(V7.BlockadePass) && Side == Owner.Empire && _blockades.ContainsKey(f.Ref);
+    bool BlockadePassing(Fleet f) => false && Side == Owner.Empire && _blockades.ContainsKey(f.Ref);
 
     /// <summary>
     /// GunBlockades: late in the game the battle float weighs the enemy's whole system, guns and troops too, so a blockade goes and
     /// stays only where its fleet would not withdraw at once.
     /// </summary>
-    bool Stays(GameState game, Known k, StarSystem s, Fleet f) => !On(V7.GunBlockades) || !LateGame(game) || k.Strength(f, Side) >= k.Strength(s, Enemy);
+    bool Stays(GameState game, Known k, StarSystem s, Fleet f) => !false || !LateGame(game) || k.Strength(f, Side) >= k.Strength(s, Enemy);
 
     /// <summary>Measurement: blockades sent, and the fleets on a blockade now.</summary>
     public int BlockadesSent { get; private set; }
@@ -41,11 +41,11 @@ public sealed partial class OpenSWRController
     /// <summary>BlockadeThird: of the side's fleets at most one in this many is on a blockade.</summary>
     public const int BlockadeShareWide = 3;
 
-    bool EarlyBlockading(GameState game) => On(V7.EarlyBlockades) && game.Day < EarlyBlockadeDays;
+    bool EarlyBlockading(GameState game) => IsEmpire && game.Day < EarlyBlockadeDays;
 
     /// <summary>The blockade value of an enemy system: its known mines and refineries; EarlyBlockades early on, and YardBlockades all game, also its shipyards, training facilities and construction yards, since a blockade stops the enemy's ship and troop production there.</summary>
     int BlockadeValue(GameState game, Known k, StarSystem s) => EnemyEconomy(k, s)
-        + (EarlyBlockading(game) || On(V7.YardBlockades) ? k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Shipyard, Families.ConstructionYard + 1)) : 0);
+        + (EarlyBlockading(game) || false ? k.Contents(s).Count(v => v.Owner == Enemy && v.In(Families.Shipyard, Families.ConstructionYard + 1)) : 0);
 
     /// <summary>
     /// The blockades' turn, after the strikes and before the swarm (fleets on a blockade are put in <paramref name="used"/>, so
@@ -56,7 +56,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     void BlockadeFleets(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> bases)
     {
-        if (!On(V7.Blockades)) return;
+        if (!IsEmpire) return;
         var all = Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         foreach (var r in _blockades.Keys.Where(r => all.All(f => f.Ref != r)).ToList()) _blockades.Remove(r);
 
@@ -78,16 +78,16 @@ public sealed partial class OpenSWRController
         }
 
         // LateBlockadeHalf: late in the game up to half of the fleets blockade; LongEarlyBlockade: the early share until LongEarlyBlockadeDays
-        bool early = EarlyBlockading(game) || (On(V7.LongEarlyBlockade) && game.Day < LongEarlyBlockadeDays);
-        int limit = all.Count / (early || (On(V7.LateBlockadeHalf) && LateGame(game)) ? EarlyBlockadeShare : On(V7.BlockadeThird) ? BlockadeShareWide : BlockadeShare);
+        bool early = EarlyBlockading(game) || (false && game.Day < LongEarlyBlockadeDays);
+        int limit = all.Count / (early || (false && LateGame(game)) ? EarlyBlockadeShare : IsEmpire ? BlockadeShareWide : BlockadeShare);
         // EarlyBlockades: not the system the view places the enemy HQ in (fleets in its orbit make it relocate)
         var hqAt = EarlyBlockading(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed ? Knowledge.Location(game, hq, Side) : null;
         var targets = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy && !_blockades.ContainsValue(s)
                 && !Unscouted(game, s) && BlockadeValue(game, k, s) > 0 && !Pinned(game, s) && s != hqAt
-                && !(On(V7.SiegeNoBlockade) && s == _siege)) // SiegeNoBlockade: the HQ siege target is left to the siege groups
+                && !(false && s == _siege)) // SiegeNoBlockade: the HQ siege target is left to the siege groups
             .OrderByDescending(s => BlockadeValue(game, k, s)).ThenBy(s => s.Key).ToList();
         // HqBlockade: the HQ siege target goes first, whatever its economy (a blockaded HQ does not relocate)
-        if (On(V7.HqBlockade) && Sieging && SiegeTarget(game) is { } pin && Knowledge.See(game, pin, Side) is { Owner: var pinOwner, Destroyed: false } && pinOwner == Enemy
+        if (false && Sieging && SiegeTarget(game) is { } pin && Knowledge.See(game, pin, Side) is { Owner: var pinOwner, Destroyed: false } && pinOwner == Enemy
             && !_blockades.ContainsValue(pin) && !Pinned(game, pin))
         {
             targets.Remove(pin);
@@ -102,7 +102,7 @@ public sealed partial class OpenSWRController
                     && k.Strength(f, Side) >= Math.Max(1, needed) && Stays(game, k, target, f))
                 .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => OwnTroop(t, Side)))).ThenBy(f => k.Strength(f, Side)).ThenBy(f => f.Key)
                 // BlockadeOdds: against known enemy fleets or fighters the fleet must also win the predicted battle (the launch bar)
-                .FirstOrDefault(f => !On(V7.BlockadeOdds) || NoSpaceDefence(k, target) || PredictSpace(game, k, target, [f], k.Fleets(target, Enemy)).Win >= 0.7);
+                .FirstOrDefault(f => !false || NoSpaceDefence(k, target) || PredictSpace(game, k, target, [f], k.Fleets(target, Enemy)).Win >= 0.7);
             if (fleet is null || !Issue(game, Move(Side, fleet, target), used)) continue;
             _blockades[fleet.Ref] = target;
             _groups.RemoveAll(g => g.Fleet == fleet.Ref); // it leaves its swarm group

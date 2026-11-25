@@ -21,7 +21,7 @@ public sealed partial class OpenSWRController
         bool trainingWanted = !game.Facilities.Any(f => f.Owner == Side && f.Existing && Family.Of(f.Type) == Families.TrainingFacility);
         // late economy: below 10 % free maintenance only economy facilities, until back above 25 %
         int free0 = state.MaintenanceCapacity - state.MaintenanceAllocated;
-        if (!On(V7.LateEconomy)) EconomyOnly = false;
+        if (!true) EconomyOnly = false;
         else if (10 * free0 < state.MaintenanceCapacity) EconomyOnly = true;
         else if (4 * free0 > state.MaintenanceCapacity) EconomyOnly = false;
         var homeOrigin = map.Home is { } home ? game.Systems.Where(x => x.Sector == home).OrderBy(x => x.Key).First() : null;
@@ -30,9 +30,9 @@ public sealed partial class OpenSWRController
         int troops = OwnTroops(game);
         var plan = CurrentPlan = Plan(game, k, map);
         var agentsOrdered = new HashSet<uint>(); // Agents: the types ordered this decision (each facility takes the next short type)
-        var defenceSites = On(V7.DoctrineDefence) ? DoctrineDefenceSites(game, k) : DefenceSites(game, k);
+        var defenceSites = true ? DoctrineDefenceSites(game, k) : DefenceSites(game, k);
         if (RimFirsting) defenceSites.AddRange(RimDefenceSites(game)); // rim-first: a shield and a gun at the rim drops before facilities
-        var fighterYards = On(V7.DoctrineFighterYard) ? FighterYards(game) : null;
+        var fighterYards = false ? FighterYards(game) : null;
         // fighters ordered into each carrier this decision: the orders run only after the decision, so two yards would otherwise
         // both fill the same free room and the later order is refused at execution (category 20, code 1)
         var hangarOrdered = new Dictionary<Fleet, int>();
@@ -46,10 +46,10 @@ public sealed partial class OpenSWRController
         // EnergyClaims: facilities ordered into each system this decision; several yards would otherwise take the same last energy
         // slot and the later orders are refused at execution (category 144, code 1)
         var energyOrdered = new Dictionary<StarSystem, int>();
-        int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (On(V7.EnergyClaims) ? energyOrdered.GetValueOrDefault(x) : 0) - CapitalShieldSlots(game, x);
-        var wingYards = On(V7.Wings) ? WingYards(game, k, used, fighterYards) : null; // Wings
+        int EnergyLeft(StarSystem x) => x.Energy - x.UsedEnergy - (true ? energyOrdered.GetValueOrDefault(x) : 0) - CapitalShieldSlots(game, x);
+        var wingYards = true ? WingYards(game, k, used, fighterYards) : null; // Wings
         int newYards = 0; // construction yards ordered this decision
-        int yards = On(V7.StockYards) || On(V7.LateYards) ? own.Sum(x => x.Contents.Count(f => Family.Of(f.Type) == Families.ConstructionYard && f.Owner == Side && f.Existing)) : 0; // StockYards
+        int yards = false || false ? own.Sum(x => x.Contents.Count(f => Family.Of(f.Type) == Families.ConstructionYard && f.Owner == Side && f.Existing)) : 0; // StockYards
         var enemies = game.Systems.Where(x => Knowledge.See(game, x, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         bool Border(StarSystem x) => enemies.Any(e => Orders.TravelDays(game, x, e, 100) <= ReachDays);
         var home2 = map.Home;
@@ -84,7 +84,7 @@ public sealed partial class OpenSWRController
                     StarSystem? site = null;
                     // LateYards: late, maintenance binds while refined stock piles up; one more yard per LateYardsPer own systems turns
                     // free raw and energy slots into mines and refineries, so into maintenance capacity
-                    if (On(V7.LateYards) && LateGame(game) && game.Sides[Side].RefinedStock >= StockYardsRefined && yards + newYards < (own.Count + LateYardsPer - 1) / LateYardsPer
+                    if (false && LateGame(game) && game.Sides[Side].RefinedStock >= StockYardsRefined && yards + newYards < (own.Count + LateYardsPer - 1) / LateYardsPer
                         && Pick(game, Families.ConstructionYard, Families.ConstructionYard) is { } lateYard && game.MaintenanceCost(lateYard.Common.Ref) <= free)
                     {
                         facility = lateYard;
@@ -104,12 +104,12 @@ public sealed partial class OpenSWRController
                         (facility, site) = (product, at); // a shield or battery where the priority wants one
                         defenceSites.RemoveAt(0);
                     }
-                    else if (On(V7.EconomyFirst))
+                    else if (false)
                     {
                         (facility, site) = EconomyFirstPick(game, m, s, free, newYards, Border, home2);
                         if (facility is not null && Family.Of(facility.Common.Ref) == Families.ConstructionYard) newYards++;
                     }
-                    else if (On(V7.StockYards) && game.Sides[Side].RefinedStock >= StockYardsRefined && 4 * free >= capacity && yards + newYards < YardTarget(own.Count)
+                    else if (false && game.Sides[Side].RefinedStock >= StockYardsRefined && 4 * free >= capacity && yards + newYards < YardTarget(own.Count)
                         && Pick(game, Families.ConstructionYard, Families.ConstructionYard) is { } yard && game.MaintenanceCost(yard.Common.Ref) <= free)
                     {
                         // StockYards: refined stock piles up unspent, so one more construction yard (the production-facility rule never
@@ -123,9 +123,9 @@ public sealed partial class OpenSWRController
                         facility = p; // production facilities first
                         site = own.Where(x => EnergyLeft(x) > 0 && !AtRisk(x)).OrderBy(x => Border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home2)).ThenBy(x => x.Key).FirstOrDefault();
                     }
-                    if (IdleReasons is not null && facility is null && !EconomyOnly && !On(V7.EconomyFirst) && 4 * free >= capacity)
+                    if (IdleReasons is not null && facility is null && !EconomyOnly && !false && 4 * free >= capacity)
                         Why(m, ProductionFacility(game, int.MaxValue) is null ? "gated: production facility busy-manager + mine 25 %" : "gated: production facility maintenance + mine 25 %");
-                    if (facility is null && (EconomyOnly || 4 * free < capacity && !On(V7.EconomyFirst)))
+                    if (facility is null && (EconomyOnly || 4 * free < capacity && !false))
                     {
                         uint family = Capacity(Families.Mine) <= Capacity(Families.Refinery) ? Families.Mine : Families.Refinery;
                         facility = Pick(game, Families.ConstructionYard, family);
@@ -133,7 +133,7 @@ public sealed partial class OpenSWRController
                         // the own system with the most free room for it (a Mine needs a raw-material and an energy slot, a
                         // Refinery an energy slot); the yard's current site first when it has room (no retarget), then nearest the yard
                         int RoomFor(StarSystem x) => family == Families.Mine ? Math.Min(x.RawMaterials - x.UsedRaw, EnergyLeft(x)) : EnergyLeft(x);
-                        site = !On(V7.LateEconomy)
+                        site = !true
                             ? own.Where(x => EnergyLeft(x) > 0 && (family != Families.Mine || x.RawMaterials > x.UsedRaw)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault()
                             : own.Where(x => RoomFor(x) > 0).OrderBy(x => x == m.TargetKey ? 0 : 1).ThenByDescending(RoomFor)
                                 .ThenBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault();
@@ -149,7 +149,7 @@ public sealed partial class OpenSWRController
                     }
                     // a planetary shield may take the slots kept for it
                     int kept = Family.Of(facility.Common.Ref) == Families.PlanetaryShield ? CapitalShieldSlots(game, site) : 0;
-                    if (On(V7.EnergyClaims) && EnergyLeft(site) + kept <= 0)
+                    if (true && EnergyLeft(site) + kept <= 0)
                     {
                         Why(m, "no energy left");
                         break;
@@ -172,7 +172,7 @@ public sealed partial class OpenSWRController
                         if (built > 0) break;
                     }
                     // Agents: the broad pool, espionage types first, when the special forces' shortfall is the larger
-                    if (On(V7.Agents) && deficit == 0 && plan.SpecialForces >= plan.Troops && TrainAgents(game, m, ref free, used, agentsOrdered)) break;
+                    if (true && deficit == 0 && plan.SpecialForces >= plan.Troops && TrainAgents(game, m, ref free, used, agentsOrdered)) break;
                     // AssaultTroops rule 1: the best assault troop up to the attack groups' need, also while the total need is met
                     if (AssaultTroops && AssaultShortfall(game, deficit) is > 0 and var shortfall && BestFor(game, UnitKind.Troop, UnitRole.Assault, free) is { } assault)
                     {
@@ -183,7 +183,7 @@ public sealed partial class OpenSWRController
                     }
                     int want = deficit > 0 ? deficit : Math.Max(0, Need.Total - troops);
                     Why(m, want > 0 ? "none buildable" : "need met");
-                    if (want > 0 && (On(V7.DoctrineTroops) ? DoctrineTroop(game, deficit, free) : Pick(game, Families.TrainingFacility, Families.Troop, cheapest: true)) is { } troop)
+                    if (want > 0 && (false ? DoctrineTroop(game, deficit, free) : Pick(game, Families.TrainingFacility, Families.Troop, cheapest: true)) is { } troop)
                     {
                         if (deficit > 0 && own.FirstOrDefault(x => AtRisk(x) && x.Contents.Count(y => OwnTroop(y, Side)) < Keep(x)) is { } risk && m.TargetKey != risk)
                         {
@@ -202,9 +202,9 @@ public sealed partial class OpenSWRController
                         if (built > 0) Why(m, "ordered");
                         scoutsMissing -= built;
                     }
-                    if (On(V7.Agents) && deficit == 0 && m.Orders.Count == 0 && !used.Contains(m)) TrainAgents(game, m, ref free, used, agentsOrdered);
+                    if (true && deficit == 0 && m.Orders.Count == 0 && !used.Contains(m)) TrainAgents(game, m, ref free, used, agentsOrdered);
                     // Teams and Intel: covert and intel special forces up to the demand, when their shortfall is the larger
-                    if ((On(V7.Teams) || On(V7.Intel)) && deficit == 0 && m.Orders.Count == 0 && !used.Contains(m) && plan.SpecialForces >= plan.Troops
+                    if ((false || false) && deficit == 0 && m.Orders.Count == 0 && !used.Contains(m) && plan.SpecialForces >= plan.Troops
                         && ForceNeed - (SpecialForces(game).Count - ScoutUnits(game).Count) is > 0 and var wantedForces && CovertForce(game) is { } force)
                     {
                         int built = Build(game, CommandType.ProduceTroop, m, force, wantedForces, ref free, used);
@@ -226,16 +226,16 @@ public sealed partial class OpenSWRController
                     }
                     // with Fighters: the free room net of the fighters already queued for the carrier
                     var carrier = s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Existing && f.Completed && !f.Enroute && HangarLeft(f) > 0
-                        && (!On(V7.Fighters) || FreeHangar(game, f) - hangarOrdered.GetValueOrDefault(f) > 0))
+                        && (!true || FreeHangar(game, f) - hangarOrdered.GetValueOrDefault(f) > 0))
                         .OrderBy(f => f.Key).FirstOrDefault();
-                    var fighter = On(V7.DoctrineProduction) ? DoctrineFighter(game, k, free) ?? Pick(game, Families.Shipyard, Families.Fighter, cheapest: true) : Pick(game, Families.Shipyard, Families.Fighter, cheapest: true);
+                    var fighter = true ? DoctrineFighter(game, k, free) ?? Pick(game, Families.Shipyard, Families.Fighter, cheapest: true) : Pick(game, Families.Shipyard, Families.Fighter, cheapest: true);
                     // a carrier with room at this yard gets its fighters first when the fighter shortfall is not the smaller
-                    bool fightersFirst = On(V7.Fighters) ? plan.Fighters > 0 && plan.Fighters >= plan.CapitalShips && carrier is not null && fighter is not null
+                    bool fightersFirst = true ? plan.Fighters > 0 && plan.Fighters >= plan.CapitalShips && carrier is not null && fighter is not null
                         : plan.Fighters > plan.CapitalShips && carrier is not null && fighter is not null;
-                    if (On(V7.DoctrineProduction) && carrier is not null && fighter is not null) fightersFirst = true; // fill all hangar room
+                    if (true && carrier is not null && fighter is not null) fightersFirst = true; // fill all hangar room
                     // no carrier here: fighters that can jump for the nearest own carrier with room elsewhere (the yard's
                     // current target first), when the fighter shortfall is not the smaller one
-                    if (On(V7.DoctrineProduction) && carrier is null && plan.Fighters > 0 && plan.Fighters >= plan.CapitalShips
+                    if (true && carrier is null && plan.Fighters > 0 && plan.Fighters >= plan.CapitalShips
                         && DoctrineFighter(game, k, free, jumping: true) is { } jumper && RemoteCarrier(game, m, s, HangarLeft) is { } remote)
                     {
                         if (m.TargetKey != remote) Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = remote }, used);
@@ -247,13 +247,13 @@ public sealed partial class OpenSWRController
                     // with the fleet need met, or the strongest ship not fitting the maintenance, ships with fighter room
                     // first, by (fighter capacity x fighter value + value) per maintenance
                     var strongest = buildable.OrderByDescending(r => k.Value(r.Common.Ref)).ThenBy(r => r.Common.Ref).FirstOrDefault();
-                    if (On(V7.Fighters) && ships.Count > 0 && (plan.CapitalShips <= 0 || strongest is not null && ships[0] != strongest))
+                    if (true && ships.Count > 0 && (plan.CapitalShips <= 0 || strongest is not null && ships[0] != strongest))
                     {
                         int fighterValue = fighter is null ? 0 : k.Value(fighter.Common.Ref);
                         double Worth(SdRecord r) => (double)(CarrierRoom(game, r.Common.Ref) * fighterValue + k.Value(r.Common.Ref)) / Math.Max(1, game.MaintenanceCost(r.Common.Ref));
                         ships = [.. ships.OrderBy(r => CarrierRoom(game, r.Common.Ref) > 0 ? 0 : 1).ThenByDescending(Worth).ThenBy(r => r.Common.Ref)];
                     }
-                    if (On(V7.DoctrineProduction)) ships = DoctrineShip(game, k, free) is { } role ? [role] : []; // the role with the largest shortfall
+                    if (true) ships = DoctrineShip(game, k, free) is { } role ? [role] : []; // the role with the largest shortfall
                     // Wings: the threatened system's fighters at its wing yard, after the carriers' room
                     if (wingYards is not null && !fightersFirst && wingYards.TryGetValue(m, out var wing)
                         && WingOrder(game, k, m, s, wing, ships.FirstOrDefault(), ref free, used)) break;
@@ -262,7 +262,7 @@ public sealed partial class OpenSWRController
                     {
                         // with Fighters: a target left on a fleet that travels, is gone or is elsewhere goes back to the
                         // yard's own system first; the capital ship follows at the next decision
-                        if (On(V7.Fighters) && StaleTarget(m, s))
+                        if (true && StaleTarget(m, s))
                         {
                             Why(m, Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = s }, used) ? "retarget" : Room ? "refused" : "budget");
                             break;
@@ -274,7 +274,7 @@ public sealed partial class OpenSWRController
                     if (fighter is null || carrier is null)
                     {
                         // no fighter order here: a target still on a fleet goes back to the yard's own system
-                        if (On(V7.Fighters) && StaleTarget(m, s))
+                        if (true && StaleTarget(m, s))
                             Why(m, Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = s }, used) ? "retarget" : Room ? "refused" : "budget");
                         break;
                     }
@@ -283,7 +283,7 @@ public sealed partial class OpenSWRController
                         Why(m, Issue(game, new Command(CommandType.SetProductionTarget, Side) { Targets = [(m, GroupMode.Object)], ArgRef = carrier }, used) ? "retarget" : Room ? "refused" : "budget");
                         break; // fighters at the next decision, into the carrier
                     }
-                    Why(m, BuildFighters(m, fighter, carrier, On(V7.Fighters) ? FreeHangar(game, carrier) : FighterRoom(game, carrier), ref free) > 0 ? "ordered" : _buildFail);
+                    Why(m, BuildFighters(m, fighter, carrier, true ? FreeHangar(game, carrier) : FighterRoom(game, carrier), ref free) > 0 ? "ordered" : _buildFail);
                     break;
                 }
             }
@@ -443,7 +443,7 @@ public sealed partial class OpenSWRController
         // aboard against the known troops and defence facilities, in place of value >= 1.5 x defence
         bool Predicted(List<Fleet> group)
         {
-            if (k is null || !On(V7.Predict)) return group.Sum(value) >= 1.5 * defence;
+            if (k is null || !false) return group.Sum(value) >= 1.5 * defence;
             if (PredictSpace(game, k, target, group, k.Fleets(target, Enemy)).Win < 0.7) return false;
             var attackers = group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
                 .SelectMany(x => x.Contents.Where(y => OwnTroop(y, Side) && y.Usable)).Select(y => y.Type).ToList();

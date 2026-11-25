@@ -24,7 +24,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal CovertKnown Assume(GameState game, Known k, StarSystem at, CovertKnown known, StarSystem? median)
     {
-        if (!On(V7.Decoys) || known.Count >= AssumedDetectors || Knowledge.See(game, at, Side).Owner != Enemy) return known;
+        if (!true || known.Count >= AssumedDetectors || Knowledge.See(game, at, Side).Owner != Enemy) return known;
         if (median is not null && median != at && Pools(game, k, median, true) is { Count: > 0 } pools) return pools with { MinFoil = known.MinFoil };
         var troop = game.Definitions.Troops.Where(t => (Enemy == Owner.Alliance ? t.Alliance : t.Empire) != 0)
             .OrderBy(t => t.MaintenanceCost).ThenBy(t => t.Common.Ref).FirstOrDefault();
@@ -38,7 +38,7 @@ public sealed partial class OpenSWRController
     internal void ReserveForPivots(GameState game, Known k, HashSet<GameObject> used)
     {
         _reserved.Clear();
-        if (!On(V7.Decoys)) return;
+        if (!true) return;
         var free = FreeSpecialForces(game, used);
         foreach (var p in _pivots)
         {
@@ -106,7 +106,7 @@ public sealed partial class OpenSWRController
     /// <summary>Counts a character-led mission sent with fewer decoys than its target within the cap (rule 7).</summary>
     void CountFewer(MissionKind kind, GameObject target, IReadOnlyList<Agent> team, int decoys)
     {
-        if (On(V7.Decoys) && team.Any(a => a is Character) && decoys < Math.Min(CharacterTarget(kind, target), TeamCap(kind, target) - team.Count)) FewerDecoys++;
+        if (true && team.Any(a => a is Character) && decoys < Math.Min(CharacterTarget(kind, target), TeamCap(kind, target) - team.Count)) FewerDecoys++;
     }
 
     /// <summary>Idle own special forces (Completed, no mission) as a share of all own special forces; decoys on missions count as busy.</summary>

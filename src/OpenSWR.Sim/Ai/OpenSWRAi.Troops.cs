@@ -62,7 +62,7 @@ public sealed partial class OpenSWRController
         var attack = Targets().ToDictionary(t => t, t => AttackTroopsFor(k, t));
         int ledger = 0;
         // TroopLedger: the troops the drops leave in unpopulated own systems (they never leave again) and a reserve for the next drops
-        if (On(V7.TroopLedger) && !EconomyOnly)
+        if (false && !EconomyOnly)
             ledger = Own(game).Count(s => !s.Populated && s.Contents.Any(x => OwnTroop(x, Side))) + Math.Min(RimDropTargets(game, k).Count, WideDropMax * DropLoadMax);
         return new(own.Sum(Garrison) + targets.Sum(e => Math.Max(0, e.Value - Garrison(e.Key))) + attack.Values.Sum() + ledger, covered, attack);
     }
@@ -91,11 +91,11 @@ public sealed partial class OpenSWRController
     int Extra(StarSystem s, HashSet<GameObject> used, int keep)
     {
         int all = s.Contents.Count(x => OwnTroop(x, Side) && !used.Contains(x)) - keep;
-        if (!On(V7.UsableKeep)) return all;
+        if (!IsEmpire) return all;
         int sitting = s.Contents.Count(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x));
         // InciteFloor: below InciteFloorShare own share the enemy incites here, and one incident destroys at most one troop, so a
         // system held by a single troop falls to one incite: two stay
-        int floor = s.Control.Support == Side ? 0 : On(V7.InciteFloor) && s.Populated && s.SupportFor(Side) < InciteFloorShare ? 2 : 1;
+        int floor = s.Control.Support == Side ? 0 : false && s.Populated && s.SupportFor(Side) < InciteFloorShare ? 2 : 1;
         return Math.Min(all, sitting - Math.Max(keep, floor));
     }
 
@@ -134,7 +134,7 @@ public sealed partial class OpenSWRController
             // the spare troops, nearest first: those beyond the keep of the systems not defended, and those aboard idle
             // fleets outside the attack groups (fleets at a group's staging system)
             var staging = StagingSystems.ToHashSet();
-            var sources = !On(V7.Experience)
+            var sources = !false
                 ? own.Where(x => x != s && !AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).Select(x => (At: x, Troops: Spare(x, used))).ToList()
                 : own.Where(x => x != s && !AtRisk(x) && !Need.Defend.ContainsKey(x)).Select(x => (At: x, Troops: Spare(x, used)))
                     .Concat(Fleets(game).Where(f => Idle(game, f, used) && f.Container is StarSystem at && !staging.Contains(at) && at != s)
@@ -147,7 +147,7 @@ public sealed partial class OpenSWRController
                     if (Issue(game, Move(Side, troop, s), used)) have++;
                 }
         }
-        if (On(V7.FillGarrisons)) FillGarrisons(game, own, used);
+        if (false) FillGarrisons(game, own, used);
         return missing;
     }
 
@@ -193,7 +193,7 @@ public sealed partial class OpenSWRController
     {
         var own = Own(game);
         var threatened = own.Where(s => k.Fleets(s, Enemy).Count > 0).ToList();
-        if (!On(V7.Predict)) return DefenceV6(game, k, used, own, threatened);
+        if (!false) return DefenceV6(game, k, used, own, threatened);
         // the space predictor's win chance of the own fleets there (plus one more) against the known enemy fleets
         List<Fleet> Here(StarSystem s) => [.. Fleets(game).Where(f => f.Container == s && f.Usable)];
         double Win(StarSystem s, Fleet? extra = null) => PredictSpace(game, k, s, extra is null ? Here(s) : [.. Here(s), extra], k.Fleets(s, Enemy)).Win;

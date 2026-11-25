@@ -25,14 +25,14 @@ public sealed partial class OpenSWRController
         var used = new HashSet<GameObject>();
         RefreshValues(game);
         foreach (var key in _watched.Where(e => game.Day - e.Value >= WatchDays).Select(e => e.Key).ToList()) _watched.Remove(key);
-        if (On(V7.Watch)) RefreshIncoming(game, k);
+        if (true) RefreshIncoming(game, k);
         Need = TroopNeed(game, k);
         Part("garrison");
         _step = "garrison"; // measurement only (TroopMoveLog)
         int deficit = Garrisons(game, used);
         Part("defence");
         _step = "defence";
-        if (On(V7.Watch)) HoldOrEvacuate(game, k, used);
+        if (true) HoldOrEvacuate(game, k, used);
         var threatened = Defence(game, k, used);
         WatchThreats(game, k); // measurement (aimatch only; no effect on play)
         _step = "other";
@@ -40,27 +40,27 @@ public sealed partial class OpenSWRController
         var map = Sectors(game);
         Production(game, k, used, deficit, map);
         Part("attack");
-        if (On(V7.Bombard) || (On(V7.TailBombard) && HqDown(game))) Bombard(game, k, used); // Bombard: before the landings; TailBombard: once the view shows the HQ gone
-        if (On(V7.Transfer)) Transfer(game, k, used); // Transfer: objective prisoners go to Coruscant, before every other order
-        if (On(V7.Warden)) Warden(game, used); // Warden: guards stay with the objective prisoners, before every other order
-        if (On(V7.VaderPicket)) VaderPicket(game, used); // VaderPicket: before the drops and the attack, so they leave the picket fleet alone
-        if (On(V7.VaderRide) || On(V7.LukeRide)) VaderRide(game, used, idle: false); // VaderRide: before the drops and the attack, so a boarding fleet waits for Vader
-        if (On(V7.LateEscort) && LateGame(game)) VaderRide(game, used, idle: false); // LateEscort: the same boarding, only in the late game
-        if (On(V7.EndgameVader) || On(V7.LastLeg)) EndgameRide(game, k, used); // EndgameVader, LastLeg: before the drops and the attack, so a boarding fleet waits for Vader
+        if (false || (IsEmpire && HqDown(game))) Bombard(game, k, used); // Bombard: before the landings; TailBombard: once the view shows the HQ gone
+        if (false) Transfer(game, k, used); // Transfer: objective prisoners go to Coruscant, before every other order
+        if (false) Warden(game, used); // Warden: guards stay with the objective prisoners, before every other order
+        if (false) VaderPicket(game, used); // VaderPicket: before the drops and the attack, so they leave the picket fleet alone
+        if (false || false) VaderRide(game, used, idle: false); // VaderRide: before the drops and the attack, so a boarding fleet waits for Vader
+        if (false && LateGame(game)) VaderRide(game, used, idle: false); // LateEscort: the same boarding, only in the late game
+        if (false || false) EndgameRide(game, k, used); // EndgameVader, LastLeg: before the drops and the attack, so a boarding fleet waits for Vader
         if (RimFirsting) RimDrops(game, k, used); // RimFirst: before the attack, so Swarm leaves the drop fleet alone
         _step = "attack loading";
-        if (On(V7.OrbitAdmirals)) OrbitAdmirals(game, used);
+        if (false) OrbitAdmirals(game, used);
         Attack(game, k, used, threatened, map);
         _step = "other";
-        if (On(V7.Fighters)) Carriers(game, used, threatened);
+        if (true) Carriers(game, used, threatened);
         if (Hunting) UpdateHqSearch(game, k); // Hunt: the HQ search set
         if (Hunting) TrackHunt(game, k); // Hunt: the track measurement
         Part("missions");
         Assign(game, k, map, used);
-        if (On(V7.OrbitPickets)) OrbitPickets(game, k, used); // OrbitPickets: after the missions, so only fleets every other step left idle
-        if (On(V7.IdleRide)) VaderRide(game, used, idle: true); // IdleRide: after the missions, so Vader rides only when they leave him free
-        if (On(V7.IdleGenerals) || On(V7.JailGenerals)) PostIdleGenerals(game, used);
-        if (On(V7.RodGenerals)) PostRodGenerals(game, used); // RodGenerals: one bait general per sector, after the missions // IdleGenerals: after the missions, so idle characters only
+        if (false) OrbitPickets(game, k, used); // OrbitPickets: after the missions, so only fleets every other step left idle
+        if (false) VaderRide(game, used, idle: true); // IdleRide: after the missions, so Vader rides only when they leave him free
+        if (false || IsEmpire) PostIdleGenerals(game, used);
+        if (false) PostRodGenerals(game, used); // RodGenerals: one bait general per sector, after the missions // IdleGenerals: after the missions, so idle characters only
         if (Probe is not null) ClassifyIdle(game, used); // measurement only
         Part("after");
         OwnerChanges(game, k);
@@ -82,19 +82,19 @@ public sealed partial class OpenSWRController
         // times the own value lost
         // OrbitFloat: late in the game, away from own systems, only what fights in orbit counts for the enemy (troops and facilities
         // never join a space battle), so a fleet stays against a few fighters and wins the blockade a landing needs
-        if (On(V7.OrbitFloat) && LateGame(game) && s.Owner != Side && !On(V7.Predict) && !On(V7.PredictBattle))
+        if (false && LateGame(game) && s.Owner != Side && !false && !false)
             return s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable).Sum(f => k.Strength(f, Side)) >= SpaceStrength(k, s) ? 0.0 : 10000.0;
         // LateFightFighters / EarlyFightFighters: the FightFighters rule only in the late game / only before it; SafeFightFighters: the rule at a
         // win chance of SafeFighterFightWin
-        bool fighterRule = On(V7.FightFighters) || On(V7.SafeFightFighters) || (On(V7.LateFightFighters) && LateGame(game)) || (On(V7.EarlyFightFighters) && !LateGame(game));
-        if (!On(V7.Predict) && !On(V7.PredictBattle) && !fighterRule) return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
-        if (!On(V7.Predict) && !On(V7.PredictBattle) && own >= k.Strength(s, Enemy)) return 0.0; // FightFighters alone: the strength test, then its own rule below
+        bool fighterRule = false || false || (false && LateGame(game)) || (IsEmpire && !LateGame(game));
+        if (!false && !false && !fighterRule) return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
+        if (!false && !false && own >= k.Strength(s, Enemy)) return 0.0; // FightFighters alone: the strength test, then its own rule below
         var p = PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
         // FightFighters: a fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25, trading ships for squadrons
-        bool fightFighters = fighterRule && p.Win >= (On(V7.SafeFightFighters) ? SafeFighterFightWin : On(V7.BoldFightFighters) ? BoldFighterFightWin : FighterFightWin) // BoldFightFighters: a lower bar
+        bool fightFighters = fighterRule && p.Win >= (false ? SafeFighterFightWin : false ? BoldFighterFightWin : FighterFightWin) // BoldFightFighters: a lower bar
             && TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
             && !k.Fleets(s, Enemy).Any(f => k.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
-        if (!On(V7.Predict) && !On(V7.PredictBattle)) return fightFighters ? 0.0 : 10000.0;
+        if (!false && !false) return fightFighters ? 0.0 : 10000.0;
         return p.Win >= 0.5 || p.EnemyLost >= 1.5 * p.OwnLost || fightFighters ? 0.0 : 10000.0;
     }
 

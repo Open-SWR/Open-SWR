@@ -51,7 +51,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     void HuntScouts(GameState game, List<Mission> running, ISet<GameObject?> targeted, HashSet<GameObject> used)
     {
-        if (!On(V7.FleetHunt) || TypeOf(game, MissionKind.Reconnaissance) is not { } type) return;
+        if (!IsEmpire || TypeOf(game, MissionKind.Reconnaissance) is not { } type) return;
         int left = HuntScoutsMax - running.Count(m => m.Kind == MissionKind.Reconnaissance && m.TargetLocation is StarSystem at && Knowledge.See(game, at, Side).Owner == Enemy);
         foreach (var s in game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy && !Knowledge.IsLive(s, Side)
                      && ViewAge(game, s) > HuntScoutDays && !targeted.Contains(s)).OrderByDescending(s => ViewAge(game, s)).ThenBy(s => s.Key))
@@ -76,7 +76,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     void HuntFleets(GameState game, Known k, HashSet<GameObject> used, List<StarSystem> bases)
     {
-        if (!On(V7.FleetHunt)) return;
+        if (!IsEmpire) return;
         var all = Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         foreach (var r in _hunters.Keys.Where(r => all.All(f => f.Ref != r)).ToList()) _hunters.Remove(r);
         foreach (var r in _huntArrived.Keys.Where(r => !_hunters.ContainsKey(r)).ToList()) _huntArrived.Remove(r);
@@ -96,7 +96,7 @@ public sealed partial class OpenSWRController
         // CapitalHunt: the strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it holds
         bool CapitalThreat(GameState game, Known k, StarSystem s)
         {
-            if (!On(V7.CapitalHunt) || game.Known.Coruscant is not { } cor || cor.Owner != Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
+            if (!IsEmpire || game.Known.Coruscant is not { } cor || cor.Owner != Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
             int held = cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Side);
             return k.Fleets(s, Enemy).Any(f =>
             {
@@ -153,7 +153,7 @@ public sealed partial class OpenSWRController
                 ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f)))).ThenBy(b => Orders.Distance(b, first)).ThenBy(b => b.Key).FirstOrDefault();
             // CapitalRally: against a threat to the side's Coruscant the fleets gather in its orbit, where an arriving enemy fleet must
             // fight them before it can land
-            if (On(V7.CapitalRally) && CapitalThreat(game, k, first) && game.Known.Coruscant is { } cor && cor.Owner == Side && cor != first) rally = cor;
+            if (false && CapitalThreat(game, k, first) && game.Known.Coruscant is { } cor && cor.Owner == Side && cor != first) rally = cor;
             // only when the strike can be made at all: the free fleets together are strong enough
             var free = all.Where(Free).ToList();
             if (rally is not null && Strength(free) >= needed)

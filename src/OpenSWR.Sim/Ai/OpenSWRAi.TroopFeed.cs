@@ -14,7 +14,7 @@ public sealed partial class OpenSWRController
 
     void FeedGroups(GameState game, Known k, HashSet<GameObject> used, IReadOnlyList<Fleet> fleets)
     {
-        if (!On(V7.TroopFeed)) return;
+        if (!false) return;
         int moves = 0;
         foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege))
         {

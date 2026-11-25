@@ -111,19 +111,19 @@ public sealed partial class OpenSWRController
             targets[x.System] = x.Troops + 1;
         // CapitalDefence: Coruscant keeps at least CapitalGarrison troops, ahead of the threat garrisons and whatever the troops cost
         // CapitalTroops: only CapitalDefence's troop floor at Coruscant (no kept shield slots, no hold)
-        var capital = (CapitalDefending(game) || On(V7.CapitalTroops)) && game.Known.Coruscant is { Populated: true } c && c.Owner == Side ? c : null;
+        var capital = (CapitalDefending(game) || false) && game.Known.Coruscant is { Populated: true } c && c.Owner == Side ? c : null;
         if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
         // LeanCost: threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons)
-        bool lean = On(V7.LeanCost) && CheapestTroopMaintenance(game) > LeanTroopMaintenance;
+        bool lean = true && CheapestTroopMaintenance(game) > LeanTroopMaintenance;
         foreach (var (s, threat, border) in Own(game).Where(s => !lean && s.Populated && HighValue(s) && !Incomings.ContainsKey(s))
                      .Select(s => (s, threat: Threat(game, k, s, places), border: enemies.Any(e => Orders.TravelDays(game, s, e, 100) <= ReachDays)))
-                     .Where(x => x.threat > 0 || x.border && On(V7.Experience))
+                     .Where(x => x.threat > 0 || x.border && false)
                      .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
             int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
             // a high-value border system keeps at least the expected landing + 1, threat seen or not
-            targets[s] = border && On(V7.Experience) ? Math.Max(target, ExpectedLanding + 1) : target;
+            targets[s] = border && false ? Math.Max(target, ExpectedLanding + 1) : target;
         }
         if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
         int available = OwnTroops(game) - Own(game).Where(AtRisk).Sum(Garrison);

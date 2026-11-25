@@ -33,7 +33,7 @@ public sealed partial class OpenSWRController
             || game.Systems.Any(x => x != s && x.Sector == s.Sector && Knowledge.See(game, x, Side) is { Owner: var o, Uprising: true, Destroyed: false } && o == Enemy));
 
     /// <summary>The running incite cap for a target: <see cref="MaxIncite"/>, under Cascade <see cref="CascadeIncite"/> at a cascade target.</summary>
-    internal int InciteCap(GameState game, GameObject target) => On(V7.Cascade) && CascadeTarget(game, target) ? CascadeIncite : MaxIncite;
+    internal int InciteCap(GameState game, GameObject target) => false && CascadeTarget(game, target) ? CascadeIncite : MaxIncite;
 
     /// <summary>Test hook: the support gain record.</summary>
     internal IReadOnlyDictionary<uint, int> SupportGains => _supportGains;

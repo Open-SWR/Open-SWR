@@ -18,7 +18,7 @@ public sealed partial class OpenSWRController
 
     /// <summary>ExploreTrial: the kind may run a trial today (an experience kind with fewer than <see cref="ExperienceSeen"/> ended, no trial within <see cref="TrialDays"/>).</summary>
     internal bool TrialOpen(MissionKind kind, int day) =>
-        On(V7.ExploreTrial) && ExperienceKinds.Contains(kind) && Experience(kind).Ended < ExperienceSeen
+        false && ExperienceKinds.Contains(kind) && Experience(kind).Ended < ExperienceSeen
         && (!_lastTrial.TryGetValue(kind, out int last) || day - last >= TrialDays);
 
     void TrialSent(MissionKind kind, int day) => _lastTrial[kind] = day;
@@ -52,7 +52,7 @@ public sealed partial class OpenSWRController
     /// <summary>EspionageIdle: idle espionage-capable special forces above <see cref="IdleReserve"/> of the espionage-capable pool.</summary>
     internal bool EspionageIdleOn(GameState game)
     {
-        if (!On(V7.EspionageIdle)) return false;
+        if (!false) return false;
         var types = AgentKindsByType(game);
         var spies = SpecialForces(game).Where(a => types.TryGetValue(a.Type, out var kinds) && kinds.Contains(MissionKind.Espionage)).ToList();
         return spies.Count > 0 && spies.Count(a => !a.OnMission && a.Completed) > IdleReserve * spies.Count;

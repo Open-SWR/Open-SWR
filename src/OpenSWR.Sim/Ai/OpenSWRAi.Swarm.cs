@@ -19,7 +19,7 @@ public sealed partial class OpenSWRController
 
     public const int IdleDays = 10, QuickIdleDays = 4, SlowIdleDays = 20, SwarmTroops = 4, SwarmGarrison = 2, SwarmMemoryDays = 60;
 
-    bool Swarming => On(V7.Swarm);
+    bool Swarming => true;
 
     // ---- measurement (aimatch; no effect on play) ----
 
@@ -82,7 +82,7 @@ public sealed partial class OpenSWRController
             .Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
         // LightLoad: late in the game a target with no known enemy troops takes only its attack troops, so a load can take two bare systems; LightLoadAll does the same from the first day;
         // LightLoadArmed: late, a target with known enemy troops also takes only its attack troops (they already cover those troops)
-        if (((On(V7.LightLoad) && LateGame(game)) || On(V7.LightLoadAll)) && (EnemyTroops(k, target) == 0 || On(V7.LightLoadArmed))) return AttackTroopsFor(k, target);
+        if (((IsEmpire && LateGame(game)) || false) && (EnemyTroops(k, target) == 0 || IsEmpire)) return AttackTroopsFor(k, target);
         return Math.Max(AttackTroopsFor(k, target), Math.Min(SwarmTroops, room));
     }
 
@@ -110,16 +110,16 @@ public sealed partial class OpenSWRController
         var home = HomeSector(game, Side);
         // LastSweep: late in the game, with at most SweepSystems enemy systems left and none of them defended, the last targets take
         // up to SweepGroups groups (SweepFour: SweepFourGroups), are never passed over and the bases give troops down to one
-        _lateGate = On(V7.LateLandGate) && LateGame(game);
-        _lastReload = On(V7.LastReload) && enemies.Count <= LastReloadSystems;
+        _lateGate = false && LateGame(game);
+        _lastReload = IsEmpire && enemies.Count <= LastReloadSystems;
         bool Bare(StarSystem s) => !EnemyGarrisonSeen(k, s) && ViewShields(k, s) == 0;
-        _sweep = (On(V7.LastSweep) || On(V7.LastSweepKeep)) && LateGame(game) && enemies.Count > 0 && enemies.Count <= (On(V7.SweepTen) ? SweepTenSystems : SweepSystems) && enemies.All(Bare);
+        _sweep = (false || IsEmpire) && LateGame(game) && enemies.Count > 0 && enemies.Count <= (false ? SweepTenSystems : SweepSystems) && enemies.All(Bare);
         // SweepWide: the same for each undefended enemy system on its own, whatever the others hold
-        _bareOne = (On(V7.BareOne) && LateGame(game)) || (On(V7.SweepBareOne) && _sweep);
-        _sweepTargets = _sweep ? [.. enemies] : On(V7.SweepWide) && LateGame(game) ? [.. enemies.Where(Bare)] : [];
+        _bareOne = (false && LateGame(game)) || (false && _sweep);
+        _sweepTargets = _sweep ? [.. enemies] : false && LateGame(game) ? [.. enemies.Where(Bare)] : [];
         // BlockadeLand: late in the game an enemy system held by an own blockade fleet, whose attack troops fit the fleet's troop room,
         // is taken first: characters sitting there are caught when it falls
-        bool BlockadeFirst(Fleet f, StarSystem c) => On(V7.BlockadeLand) && LateGame(game) && _blockades.ContainsValue(c) && FitsRoom(game, k, f, c);
+        bool BlockadeFirst(Fleet f, StarSystem c) => false && LateGame(game) && _blockades.ContainsValue(c) && FitsRoom(game, k, f, c);
         // TroopFit rule 1: only targets whose attack troops fit the fleet's troop room
         _siege = Sieging ? SiegeTarget(game) : null; // Siege
         // LastReload: with no siege target and the view showing one enemy system left, that system is the siege target: the groups
@@ -127,22 +127,22 @@ public sealed partial class OpenSWRController
         if (_siege is null && _lastReload && enemies.Count == 1) _siege = enemies[0];
         if (_siege is not null) SiegeDays++; // measurement
         if (Sieging) FollowSiege(_groups); // Siege rule 2
-        StarSystem? Nearest(StarSystem from, Fleet f) => SiegeReach(game, from) ? _siege : (Yards(from, candidates.Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? (On(V7.SweepFour) ? SweepFourGroups : SweepGroups) : 1) && (!FittingTroops || FitsRoom(game, k, f, c))
+        StarSystem? Nearest(StarSystem from, Fleet f) => SiegeReach(game, from) ? _siege : (Yards(from, candidates.Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? (false ? SweepFourGroups : SweepGroups) : 1) && (!FittingTroops || FitsRoom(game, k, f, c))
                 && (!Holdable || HoldableTarget(game, k, f, c))) // Holdable
             .OrderBy(c => BlockadeFirst(f, c) ? 0 : 1).ThenBy(c => Orders.Distance(from, c)).ThenByDescending(c => Value(game, c, home)).ThenBy(c => c.Key).ToList())
-            ?? (On(V7.FitShare) ? Shared(from, f) : null));
+            ?? (IsEmpire ? Shared(from, f) : null));
         // YardTargets: among the targets at most YardSlackPercent farther than the nearest, the one the view shows with the most enemy
         // shipyards, training facilities and construction yards (a taken system's facilities pass to the taker)
         StarSystem? Yards(StarSystem from, List<StarSystem> ordered)
         {
-            if (!On(V7.YardTargets) || ordered.Count == 0) return ordered.FirstOrDefault();
+            if (!false || ordered.Count == 0) return ordered.FirstOrDefault();
             int reach = Orders.Distance(from, ordered[0]) * (100 + YardSlackPercent) / 100;
             return ordered.Where(c => Orders.Distance(from, c) <= reach).Select((c, i) => (c, i)).OrderByDescending(x => ViewYards(k, x.c)).ThenBy(x => x.i).First().c;
         }
         // FitShare: with no free target, a fleet whose troop room fits a target may share it with at most one group whose fleets do not
         // JointLanding: also a fleet that does not fit, while the groups there together are short of the target's attack troops (up to
         // MaxJoinGroups groups, only where the view shows fewer shields than refuse a landing)
-        bool Joins(Fleet f, StarSystem c) => On(V7.JointLanding) && _groups.Count(g => g.Target == c) < MaxJoinGroups && ViewShields(k, c) < game.Rules.BombardShieldCount
+        bool Joins(Fleet f, StarSystem c) => false && _groups.Count(g => g.Target == c) < MaxJoinGroups && ViewShields(k, c) < game.Rules.BombardShieldCount
             && _groups.Where(g => g.Target == c).Sum(g => fleets.FirstOrDefault(x => x.Ref == g.Fleet) is { } h ? FleetRoom(game, h) : 0) < AttackTroopsFor(k, c);
         StarSystem? Shared(StarSystem from, Fleet f) => candidates.Where(c => (FitsRoom(game, k, f, c) && _groups.Count(g => g.Target == c) < MaxShareGroups || Joins(f, c))
                 && (!Holdable || HoldableTarget(game, k, f, c))
@@ -155,7 +155,7 @@ public sealed partial class OpenSWRController
                 if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from != g.Target && SiegeReach(game, from)) g.Target = siege;
         // FitSwap: a group whose fleet's troop room can never carry its target's attack troops, with no own fleet at or bound for it,
         // takes the nearest free target its fleet fits that has no known enemy troops (a landing on no defenders always takes it)
-        if (On(V7.FitSwap))
+        if (IsEmpire)
             foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege).ToList())
                 if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from == g.Staging && !FitsRoom(game, k, f, g.Target)
                     && fleets.All(x => x.Container != g.Target || BlockadePassing(x))
@@ -164,7 +164,7 @@ public sealed partial class OpenSWRController
                     (g.Target, g.HeldSince) = (empty, null);
         // LateFit: in the late game a stuck group (its fleet at staging cannot carry its target's attack troops, no own fleet at or bound
         // for the target) takes the nearest free target its fleet fits, whatever the known enemy troops there
-        if (On(V7.LateFit) && LateGame(game))
+        if (false && LateGame(game))
             foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege).ToList())
                 if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from == g.Staging && !FitsRoom(game, k, f, g.Target)
                     && fleets.All(x => x.Container != g.Target || BlockadePassing(x))
@@ -178,7 +178,7 @@ public sealed partial class OpenSWRController
             else _groups.Remove(g);
         }
         // rule 1: new groups for the fleets idle past IdleDays (QuickSwarm: QuickIdleDays)
-        int idleDays = On(V7.QuickSwarm) ? QuickIdleDays : On(V7.SlowSwarm) ? SlowIdleDays : IdleDays; // SlowSwarm: SlowIdleDays
+        int idleDays = false ? QuickIdleDays : false ? SlowIdleDays : IdleDays; // SlowSwarm: SlowIdleDays
         foreach (var f in fleets.Where(f => _idleSince.TryGetValue(f.Ref, out int since) && game.Day - since > idleDays && _groups.All(g => g.Fleet != f.Ref)).OrderBy(f => f.Key))
         {
             if (Nearest((StarSystem)f.Container!, f) is not { } target)
@@ -192,7 +192,7 @@ public sealed partial class OpenSWRController
         HoldUprisings(game, fleets, used); // Hold: uprising own systems get the floor from a passing group
         // Generals (ContestedGenerals: only the groups whose target holds known enemy troops, where landing troops duel and a
         // general's leadership counts; an undefended landing needs none, and the character stays free for missions)
-        if (Generals) AssignGenerals(game, used, [.. _groups.Where(g => !On(V7.ContestedGenerals) || g.Target is { } t && EnemyTroops(k, t) > 0)
+        if (Generals) AssignGenerals(game, used, [.. _groups.Where(g => !true || g.Target is { } t && EnemyTroops(k, t) > 0)
             .Select(g => fleets.First(f => f.Ref == g.Fleet))]);
         // rule 4: a group without troops aboard and none spare at its base returns to the nearest own base
         foreach (var g in _groups)
@@ -215,7 +215,7 @@ public sealed partial class OpenSWRController
             }
         // JointLanding: the targets two or more groups hold with no fleet fitting alone share one staging system, gather and land as one
         _joint.Clear();
-        if (On(V7.JointLanding))
+        if (false)
             foreach (var t in _groups.Where(g => g.Target is not null && g.Target != _siege).GroupBy(g => g.Target).Where(e => e.Count() > 1
                          && e.All(g => fleets.FirstOrDefault(x => x.Ref == g.Fleet) is not { } h || !FitsRoom(game, k, h, e.Key))).Select(e => e.Key).ToList())
                 if (stage(t) is { } jointStage)
@@ -225,13 +225,13 @@ public sealed partial class OpenSWRController
                 }
         // LateTransport: a late-game group waiting at its staging system without the troop room for its target makes the next capital
         // ship a troop carrier (see DoctrineShip)
-        LateStuck = On(V7.LateTransport) && LateGame(game) && _groups.Any(g => g.Target is not null && g.Target != _siege
+        LateStuck = false && LateGame(game) && _groups.Any(g => g.Target is not null && g.Target != _siege
             && fleets.FirstOrDefault(x => x.Ref == g.Fleet) is { Enroute: false } host && host.Container == g.Staging && !FitsRoom(game, k, host, g.Target));
         // LateMerge: late in the game a group waiting at its staging system whose fleet lacks the troop room for its target takes the
         // ships, fighters and troops of other idle own fleets there that lead no group, until the room fits
         // EarlyMerge: the same before the late game, from EarlyMergeDay, but only fleets already idle past IdleDays give their cargo
-        bool earlyMerge = On(V7.EarlyMerge) && !LateGame(game) && game.Day >= (On(V7.OpeningMerge) ? OpeningMergeDay : On(V7.MidMerge) ? MidMergeDay : EarlyMergeDay);
-        if ((On(V7.LateMerge) && LateGame(game)) || earlyMerge)
+        bool earlyMerge = IsEmpire && !LateGame(game) && game.Day >= (false ? OpeningMergeDay : false ? MidMergeDay : EarlyMergeDay);
+        if ((IsEmpire && LateGame(game)) || earlyMerge)
             foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege))
             {
                 if (fleets.First(x => x.Ref == g.Fleet) is not { Enroute: false } host || host.Container != g.Staging || FitsRoom(game, k, host, g.Target)) continue;
@@ -250,7 +250,7 @@ public sealed partial class OpenSWRController
             }
         // LateGather: a stuck group's staging system also calls in a few idle own fleets from elsewhere, so LateMerge can take their
         // room once they arrive; only idle fleets that lead no group move, and only a short way
-        if (On(V7.LateGather) && LateGame(game))
+        if (false && LateGame(game))
             foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege))
             {
                 if (fleets.First(x => x.Ref == g.Fleet) is not { Enroute: false } host || host.Container != g.Staging || g.Staging is not { } staging || FitsRoom(game, k, host, g.Target)) continue;
@@ -323,7 +323,7 @@ public sealed partial class OpenSWRController
     List<GameObject> SwarmSpare(GameState game, StarSystem s, HashSet<GameObject> used)
     {
         var ready = Leaving(game, s.Contents.Where(x => OwnTroop(x, Side) && x.Usable && !x.Enroute && !used.Contains(x)));
-        int extra = Extra(s, used, _sweep && On(V7.LastSweep) ? 1 : Math.Max(Keep(s), SwarmFloor(game, s))); // Hold: the requirement; LastSweep: one stays
+        int extra = Extra(s, used, _sweep && false ? 1 : Math.Max(Keep(s), SwarmFloor(game, s))); // Hold: the requirement; LastSweep: one stays
         return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
     }
 

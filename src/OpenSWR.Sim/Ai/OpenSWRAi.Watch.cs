@@ -60,7 +60,7 @@ public sealed partial class OpenSWRController
             // wins with chance >= 0.6 against a landing of the incoming troop capacity (the enemy's standard troops, Inferred)
             var reinforcements = Fleets(game).Where(f => f.Container is StarSystem x && (x == s || Idle(game, f, used)
                 && Orders.TravelDays(game, x, s, Orders.Speed(game, f)) < days)).ToList();
-            if (!On(V7.Predict))
+            if (!false)
             {
                 result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force || CapitalHeld(game, s)); // the value sums
                 continue;
@@ -106,7 +106,7 @@ public sealed partial class OpenSWRController
                 if (!Room || !Issue(game, Move(Side, f, safe), used)) break;
             foreach (var c in s.Contents.OfType<Character>().Where(c => Free(c, used)).OrderBy(c => c.Key).ToList())
                 if (!Room || !Issue(game, Move(Side, c, safe), used)) break;
-            var troops = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(On(V7.EvacuateKeep) ? Math.Max(1, s.GarrisonRequirement) : 1).ToList(); // EvacuateKeep: the garrison requirement stays, so the system does not rise up
+            var troops = s.Contents.Where(t => OwnTroop(t, Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(false ? Math.Max(1, s.GarrisonRequirement) : 1).ToList(); // EvacuateKeep: the garrison requirement stays, so the system does not rise up
             foreach (var t in troops)
                 if (!Room || !Issue(game, Move(Side, t, safe), used)) break;
         }

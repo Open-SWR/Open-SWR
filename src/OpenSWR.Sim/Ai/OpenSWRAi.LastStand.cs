@@ -17,7 +17,7 @@ public sealed partial class OpenSWRController
 
     bool LastStandHold(GameState game, StarSystem target)
     {
-        if (!On(V7.LastStandHold) || !LateGame(game)) return false;
+        if (!false || !LateGame(game)) return false;
         if (game.Systems.Count(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy) > LastStandSystems) return false;
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is not { } luke || Knowledge.See(game, luke, Side) is not { Captured: false, Destroyed: false, Location: StarSystem at } || at != target) return false;
         if (!ScreenViews.Sees(luke, Side) || luke.Force >= game.Rules.ForceEncounterMinForce) return false;

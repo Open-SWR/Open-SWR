@@ -18,7 +18,7 @@ public sealed partial class OpenSWRController
     public const int MaxSabotage = 2, MaxIncite = 1;
 
     /// <summary>Teams rules in use: the Teams flag, or Agents (which runs covert missions with special forces too).</summary>
-    bool TeamsOn => On(V7.Teams) || On(V7.Agents);
+    bool TeamsOn => false || true;
 
     /// <summary>The mission kinds a special force may serve in (espionage, reconnaissance and the covert kinds).</summary>
     static readonly MissionKind[] AgentKinds = [MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage];
@@ -72,7 +72,7 @@ public sealed partial class OpenSWRController
         double target = AgentPool * capacity;
         int weights = types.Sum(t => t.Weight);
         // PoolUseful: only useful types are counted and trained; each keeps its share of the full target (Inferred)
-        if (On(V7.PoolUseful))
+        if (false)
         {
             bool unexplored = UnexploredInReach(game, Sectors(game));
             types = [.. types.Where(t => Useful(t, game.Day, unexplored))];
@@ -231,7 +231,7 @@ public sealed partial class OpenSWRController
         List<Agent> decoys, IEnumerable<Agent> pool, Func<List<Agent>, List<Agent>, bool> valid, out int shortBy,
         Known? k = null, int value = 0, double? successCap = null)
     {
-        if (On(V7.Decoys)) return StepDecoys(game, kind, target, known, team, decoys, pool, valid, out shortBy, k, value, successCap);
+        if (true) return StepDecoys(game, kind, target, known, team, decoys, pool, valid, out shortBy, k, value, successCap);
         shortBy = 0;
         int cap = TeamCap(kind, target);
         int need = 0;

@@ -27,7 +27,7 @@ public sealed partial class OpenSWRController
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is { } luke && ScreenViews.Sees(luke, Side) && luke.Force >= MaxPicketLukeForce && !LastLeg(game)) return;
         // LukeRide: only the group whose target is the system the view last placed Luke directly in, at any age
         StarSystem? lukeAt = null;
-        if (On(V7.LukeRide) && !On(V7.VaderRide))
+        if (false && !false)
         {
             if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is not { } l || Knowledge.See(game, l, Side) is not { Captured: false, Destroyed: false, Location: StarSystem seenAt }
                 || Knowledge.ViewParent(game, l, Side) != seenAt) return;

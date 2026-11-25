@@ -17,16 +17,16 @@ public sealed partial class OpenSWRController
     const int HuntSpyDays = 60;
     const uint MonMothma = Refs.Mothma;
 
-    bool Guarding => On(V7.Guard);
+    bool Guarding => false;
 
     /// <summary>CapitalDefence: the capital's shield slots, shields, garrison floor and hold.</summary>
-    internal bool CapitalDefending(GameState game) => On(V7.CapitalDefence);
+    internal bool CapitalDefending(GameState game) => false;
 
     /// <summary>CapitalShields: only the shield part of CapitalDefence (shields first at Coruscant, their energy slots kept), no troop floor.</summary>
-    internal bool CapitalShielding(GameState game) => CapitalDefending(game) || On(V7.CapitalShields);
-    bool Hunting => On(V7.Hunt);
+    internal bool CapitalShielding(GameState game) => CapitalDefending(game) || false;
+    bool Hunting => false;
     /// <summary>Siege for both sides, or SiegeHq: the same siege rules for the Empire side only (the Alliance HQ as the target).</summary>
-    bool Sieging => On(V7.Siege) || On(V7.SiegeHq);
+    bool Sieging => false || IsEmpire;
 
     /// <summary>The objective characters of a side: Alliance Luke and Mon Mothma, Empire Vader and Palpatine.</summary>
     static uint[] ObjectiveRefs(Owner side) => side == Owner.Alliance ? [Refs.Luke, MonMothma] : [Refs.Vader, Refs.Palpatine];
@@ -331,20 +331,20 @@ public sealed partial class OpenSWRController
         {
             var seen = Knowledge.See(game, c, Side);
             // MothmaChase: Mon Mothma is chased on an old view too (the mission's legs follow her real location)
-            bool chase = On(V7.MothmaChase) && c.Ref == MonMothma;
+            bool chase = false && c.Ref == MonMothma;
             if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || !chase && game.Day - Knowledge.UpdatedDay(game, c, Side) > HuntAgeDays) continue;
             if (_huntWait.TryGetValue(c.Ref, out uint waitAt))
             {
                 if (waitAt == at.Ref) continue;
                 _huntWait.Remove(c.Ref);
             }
-            bool still = On(V7.HuntStill);
+            bool still = false;
             if (still && Knowledge.ViewParent(game, c, Side) != at) continue; // only a target the view places directly in the system
             var known = Assume(game, k, at, KnownAt(game, k, at, Knowledge.ViewParent(game, c, Side) is StarSystem, median), median);
             var pool = free.Cast<Agent>().Concat(forces).Where(a => !used.Contains(a) && result.All(x => !x.Team.Contains(a) && !(x.Decoys ?? []).Contains(a))).ToList();
             bool Valid(List<Agent> team, List<Agent> decoys) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, team, [.. decoys], c) is null;
             (List<Agent> Team, List<Agent> Decoys) Plan(Agent a) =>
-                On(V7.Agents) && AgentDecoys(game, MissionKind.Abduction, c, known, [a], [], pool.Where(x => x != a), Valid, out _, k) is { } p ? p : ([a], []);
+                true && AgentDecoys(game, MissionKind.Abduction, c, known, [a], [], pool.Where(x => x != a), Valid, out _, k) is { } p ? p : ([a], []);
             if (still)
             {
                 // HuntStill: among the candidates whose planned estimate reaches the gate, the fewest travel days, then the higher estimate
@@ -362,13 +362,13 @@ public sealed partial class OpenSWRController
             }
             // SquadAbduct: Mon Mothma's abductors are first a squad of free special forces from one system (characters stay on their
             // missions): the best estimate that reaches the gate, then the fewest travel days
-            if (On(V7.SquadAbduct) && c.Ref == MonMothma)
+            if (false && c.Ref == MonMothma)
             {
                 var squad = pool.Where(a => a is not Character && Valid([a], [])).GroupBy(a => Missions.Location(a)).Select(g =>
                     {
                         List<Agent> members = [.. g.OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key).Take(SquadSize)];
                         while (members.Count > 1 && !Valid(members, [])) members.RemoveAt(members.Count - 1);
-                        var p = On(V7.Agents) && AgentDecoys(game, MissionKind.Abduction, c, known, members, [], g.Where(a => !members.Contains(a)), Valid, out _, k) is { } planned ? planned : (members, []);
+                        var p = true && AgentDecoys(game, MissionKind.Abduction, c, known, members, [], g.Where(a => !members.Contains(a)), Valid, out _, k) is { } planned ? planned : (members, []);
                         return (Plan: p, Key: members[0].Key, Estimate: HuntEstimate(game, k, p.Team, p.Decoys, c, known), Days: HuntDays(game, p.Team, at));
                     })
                     .Where(x => x.Estimate >= HuntGate && x.Days <= MaxHuntDays).OrderByDescending(x => x.Estimate).ThenBy(x => x.Days).ThenBy(x => x.Key).ToList();
@@ -381,7 +381,7 @@ public sealed partial class OpenSWRController
             var agent = pool.Where(a => Valid([a], [])).OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Combat)).ThenBy(a => a.Key).FirstOrDefault();
             if (agent is null) continue;
             List<Agent> team = [agent], decoys = [];
-            if (On(V7.Agents) && AgentDecoys(game, MissionKind.Abduction, c, known, team, [], pool.Where(a => a != agent), Valid, out _, k) is { } planned) (team, decoys) = planned;
+            if (true && AgentDecoys(game, MissionKind.Abduction, c, known, team, [], pool.Where(a => a != agent), Valid, out _, k) is { } planned) (team, decoys) = planned;
             double estimate = HuntEstimate(game, k, team, decoys, c, known);
             if (estimate < HuntGate)
             {
@@ -432,13 +432,13 @@ public sealed partial class OpenSWRController
             if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || game.Day - Knowledge.UpdatedDay(game, c, Side) > HuntAgeDays) continue;
             if (Knowledge.ViewParent(game, c, Side) != at || HuntDays(game, [vader], at) > MaxVaderDays) continue;
             // LukeEarly: before the latest day his Dagobah training can start, Luke still has his starting Force (below the encounter minimum)
-            bool early = On(V7.LukeEarly) && game.Day < game.Rules.DagobahDays + game.Rules.DagobahVariance;
+            bool early = false && game.Day < game.Rules.DagobahDays + game.Rules.DagobahVariance;
             if (c.Ref == Refs.Luke && !early && !(ScreenViews.Sees(c, Side) && c.Force < game.Rules.ForceEncounterMinForce)) continue;
             bool Valid(List<Agent> team, List<Agent> decoys) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, team, [.. decoys], c) is null;
             if (!Valid([vader], [])) continue;
             var known = Assume(game, k, at, KnownAt(game, k, at, true, median), median);
             var pool = free.Cast<Agent>().Concat(forces).Where(a => a != vader && !used.Contains(a));
-            var (team, decoys) = On(V7.Agents) && AgentDecoys(game, MissionKind.Abduction, c, known, [vader], [], pool, Valid, out _, k) is { } planned ? planned : ([vader], []);
+            var (team, decoys) = true && AgentDecoys(game, MissionKind.Abduction, c, known, [vader], [], pool, Valid, out _, k) is { } planned ? planned : ([vader], []);
             double estimate = HuntEstimate(game, k, team, decoys, c, known);
             double worth = early && c.Ref == Refs.Luke ? 2 : 1; // LukeEarly: Luke counts twice what Han or Chewbacca do
             if (estimate >= MinVaderSuccess && (best is null || estimate * worth > bestValue))
@@ -514,13 +514,13 @@ public sealed partial class OpenSWRController
             ? HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed ? Knowledge.Location(game, hq, Side) as StarSystem : null
             : game.Known.Coruscant;
         // MothmaSiege: once the view shows the HQ gone, the system the view places Mon Mothma directly in (seen at most HuntAgeDays ago)
-        if (s is null && Side == Owner.Empire && On(V7.MothmaSiege) && (HqObject(game) is not { } gone || Knowledge.See(game, gone, Side).Destroyed)
+        if (s is null && Side == Owner.Empire && false && (HqObject(game) is not { } gone || Knowledge.See(game, gone, Side).Destroyed)
             && game.Characters.FirstOrDefault(c => c.Ref == MonMothma) is { } mothma && Knowledge.See(game, mothma, Side) is { Captured: false, Destroyed: false, Location: StarSystem at }
             && Knowledge.ViewParent(game, mothma, Side) == at && game.Day - Knowledge.UpdatedDay(game, mothma, Side) <= HuntAgeDays)
             s = at;
         // HqRuins: once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for at
         // most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it
-        if (Side == Owner.Empire && On(V7.HqRuins))
+        if (Side == Owner.Empire && IsEmpire)
         {
             bool hqDown = HqObject(game) is not { } fallen || Knowledge.See(game, fallen, Side).Destroyed;
             if (!hqDown && s is not null) { _ruinsAt = s.Ref; _ruinsFellDay = null; }
@@ -534,7 +534,7 @@ public sealed partial class OpenSWRController
         // MothmaRefuge: while the HQ stands its system is where a refuge search starts; once the view shows it gone and Mon Mothma free,
         // the target is the system her flight would pick: the nearest enemy system without a blockade from the last start, which moves
         // on to each refuge the side takes
-        if (Side == Owner.Empire && On(V7.MothmaRefuge))
+        if (Side == Owner.Empire && false)
         {
             if (s is not null && !(HqObject(game) is not { } down || Knowledge.See(game, down, Side).Destroyed)) _refugeFrom = s.Ref;
             else if (s is null && _refugeFrom is { } fromRef && game.Systems.FirstOrDefault(x => x.Ref == fromRef) is { } from
@@ -557,14 +557,14 @@ public sealed partial class OpenSWRController
     /// A known enemy fleet at the target holds back a landing or a siege bombard. BlockadeProof: no enemy fleet view bars a target where an own usable fleet holds
     /// a blockade, since a blockade stands only while no enemy fleet or fighter is there, so such a view is a stale one.
     /// </summary>
-    bool EnemyFleetBars(Known k, StarSystem target) => !(On(V7.BlockadeProof) && target.Contents.OfType<Fleet>().Any(f => f.Owner == Side && f.Usable && f.Blockade))
+    bool EnemyFleetBars(Known k, StarSystem target) => !(false && target.Contents.OfType<Fleet>().Any(f => f.Owner == Side && f.Usable && f.Blockade))
         && k.Fleets(target, Enemy).Count > 0;
 
     /// <summary>
     /// HqPin: a system in the known enemy HQ's sector other than the HQ system itself, while the HQ is a siege target. The enemy moves
     /// its HQ when it sees a ready fleet of ours in that sector, but not while the HQ system is blockaded.
     /// </summary>
-    bool Pinned(GameState game, StarSystem s) => On(V7.HqPin) && Sieging && SiegeTarget(game) is { } hq && s.Sector == hq.Sector && s != hq;
+    bool Pinned(GameState game, StarSystem s) => false && Sieging && SiegeTarget(game) is { } hq && s.Sector == hq.Sector && s != hq;
     uint? _lastSiege; // the previous decision's siege target (the siege follows the HQ). Saved.
     uint? _refugeFrom, _refugeAt; // MothmaRefuge: where the refuge search starts, and the refuge targeted. Saved.
     uint? _ruinsAt; // HqRuins: the HQ's last known system. Saved.
@@ -624,10 +624,10 @@ public sealed partial class OpenSWRController
     bool SiegeBombard(GameState game, Known k, StarSystem target, HashSet<GameObject> used)
     {
         var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f)).OrderBy(f => f.Key).ToList();
-        if (there.Count == 0 || EnemyFleetBars(k, target) || !(EnemyGarrisonSeen(k, target) || On(V7.StationBombard) && EnemyHqSeen(k, target))) return false;
+        if (there.Count == 0 || EnemyFleetBars(k, target) || !(EnemyGarrisonSeen(k, target) || false && EnemyHqSeen(k, target))) return false;
         SiegeBombardTries++;
         // MilitaryBombard: the military bombard aims at troops, defences and the HQ, not at the production facilities and slots
-        bool ok = IssueBombard(game, target, there, used, On(V7.MilitaryBombard) ? CommandType.Bombard : CommandType.BombardVariant2);
+        bool ok = IssueBombard(game, target, there, used, IsEmpire ? CommandType.Bombard : CommandType.BombardVariant2);
         if (ok) SiegeBombards++;
         return ok;
     }
@@ -642,7 +642,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     void StationBombard(GameState game, Known k)
     {
-        if (!On(V7.StationBombard) || !Sieging || SiegeTarget(game) is not { } target) return;
+        if (!false || !Sieging || SiegeTarget(game) is not { } target) return;
         if (_bombarded.TryGetValue(target.Ref, out int day) && game.Day - day < BombardDays) return;
         var there = Fleets(game).Where(f => (_blockades.ContainsKey(f.Ref) || _hunters.ContainsKey(f.Ref)) && f.Container == target && f.Usable && !f.Enroute
             && Combat.FleetBombard(game, f) > 0).OrderBy(f => f.Key).ToList();

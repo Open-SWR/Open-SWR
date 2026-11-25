@@ -11,7 +11,7 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    bool AssaultTroops => On(V7.AssaultTroops);
+    bool AssaultTroops => true;
 
     /// <summary>The order troops leave in: key order; with AssaultTroops and an assault's game the highest attack strength first.</summary>
     List<GameObject> Leaving(GameState? assault, IEnumerable<GameObject> troops) => AssaultTroops && assault is not null

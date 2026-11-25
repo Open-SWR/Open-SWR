@@ -37,7 +37,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     bool LastLeg(GameState game)
     {
-        if (!On(V7.LastLeg) || Side != Owner.Empire || game.Day < LastLegDay || game.Day >= EndgameLastDay) return false;
+        if (!false || Side != Owner.Empire || game.Day < LastLegDay || game.Day >= EndgameLastDay) return false;
         bool Held(uint r) => game.Characters.FirstOrDefault(c => c.Ref == r) is { } c && Knowledge.See(game, c, Side) is { Captured: true };
         return HqDown(game) && Held(Refs.Mothma) && !Held(Refs.Luke);
     }
@@ -48,7 +48,7 @@ public sealed partial class OpenSWRController
     /// <summary>The endgame step, before the drops and the attack: Vader rides, and stays off the missions.</summary>
     void EndgameRide(GameState game, Known k, HashSet<GameObject> used)
     {
-        _endgame = (On(V7.EndgameVader) && Endgame(game, k)) || LastLeg(game);
+        _endgame = (false && Endgame(game, k)) || LastLeg(game);
         if (!_endgame) return;
         if (!LastHop(game, used)) VaderRide(game, used, idle: false);
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Vader) is { } vader && vader.Owner == Side) used.Add(vader);
@@ -61,7 +61,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     bool LastHop(GameState game, HashSet<GameObject> used)
     {
-        if (!On(V7.LastHop) || !LastLeg(game)) return false;
+        if (!false || !LastLeg(game)) return false;
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Vader) is not { } vader || vader.Owner != Side || vader.Captured || !vader.Existing || vader.OnMission) return false;
         foreach (uint sysRef in _vaderWait.OrderBy(e => e.Value).ThenBy(e => e.Key).Select(e => e.Key))
         {
@@ -83,7 +83,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     bool AwaitVader(GameState game, StarSystem target)
     {
-        if (!(On(V7.EndgameVader) || On(V7.LastLeg)) || !_endgame) return false;
+        if (!(false || false) || !_endgame) return false;
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Vader) is not { } vader || vader.Owner != Side || vader.Captured || !vader.Existing) return false;
         if (game.Characters.FirstOrDefault(c => c.Ref == Refs.Luke) is { } luke && ScreenViews.Sees(luke, Side) && luke.Force >= MaxPicketLukeForce && !LastLeg(game)) return false;
         if (vader.Container is GameObject ship && Family.IsCapitalShip(ship.Type) && ship.Container is Fleet riding && riding.Owner == Side && riding.Container == target)
@@ -94,7 +94,7 @@ public sealed partial class OpenSWRController
         }
         if (Missions.Location(vader) is not StarSystem at) return false;
         int days = Orders.TravelDays(game, at, target, Orders.Speed(game, vader));
-        bool hop = On(V7.LastHop) && LastLeg(game); // LastHop: Vader comes from anywhere, so the wait follows his travel time
+        bool hop = false && LastLeg(game); // LastHop: Vader comes from anywhere, so the wait follows his travel time
         if (!hop && days > MaxRideDays) return false;
         if (!_vaderWait.TryGetValue(target.Ref, out int since)) _vaderWait[target.Ref] = since = game.Day;
         return game.Day - since < (hop ? days + LastHopSlack : MaxRideDays);

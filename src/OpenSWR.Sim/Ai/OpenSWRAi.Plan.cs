@@ -41,8 +41,8 @@ public sealed partial class OpenSWRController
             Short(Need.Total, OwnTroops(game)) * (phase == "hold" ? 1.5 : 1),
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
-            (On(V7.Agents) ? Short(AgentPool * game.Sides[Side].MaintenanceCapacity, SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
-                : On(V7.Teams) || On(V7.Intel) ? Short(scoutsWanted + ForceNeed, SpecialForces(game).Count) : Short(scoutsWanted, ScoutUnits(game).Count)) * (expansion ? 1.5 : 1),
+            (true ? Short(AgentPool * game.Sides[Side].MaintenanceCapacity, SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
+                : false || false ? Short(scoutsWanted + ForceNeed, SpecialForces(game).Count) : Short(scoutsWanted, ScoutUnits(game).Count)) * (expansion ? 1.5 : 1),
             (DefenceSites(game, k).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
     }
 

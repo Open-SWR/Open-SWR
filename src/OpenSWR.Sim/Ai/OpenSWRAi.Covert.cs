@@ -349,7 +349,7 @@ public sealed partial class OpenSWRController
     {
         var buildable = Research.Buildable(game, Side, Families.TrainingFacility).Where(r => Family.IsSpecialForce(r.Common.Ref)).Select(r => r.Common.Ref).ToHashSet();
         // the type the eligibility lists offer for the most team kinds (a type's MissionMask within the mission's SpecialForceMask)
-        MissionKind[] kinds = [.. On(V7.Teams) ? TeamKinds : [], .. On(V7.Intel) ? new MissionKind[] { MissionKind.Espionage } : []];
+        MissionKind[] kinds = [.. false ? TeamKinds : [], .. false ? new MissionKind[] { MissionKind.Espionage } : []];
         int Kinds(SpecialForceRecord f) => kinds.Count(kind => TypeOf(game, kind) is { } m && f.MissionMask != 0 && m.AllowsSpecialForce(f.MissionMask));
         var best = game.Definitions.SpecialForces.Where(f => buildable.Contains(f.Common.Ref) && Kinds(f) > 0)
             .OrderByDescending(Kinds).ThenByDescending(f => (double)(f.Skills.Espionage.Base + f.Skills.Combat.Base) / Math.Max(1, f.MaintenanceCost)).ThenBy(f => f.Common.Ref).FirstOrDefault();
@@ -541,13 +541,13 @@ public sealed partial class OpenSWRController
                 var chosen = result[index];
                 if (chosen.Team.Any(a => a is Character c ? usedNow.Contains(c) : false))
                 {
-                    if (On(V7.Agents)) result[index] = chosen with { Worth = double.NegativeInfinity }; // its agent went to a better mission
+                    if (true) result[index] = chosen with { Worth = double.NegativeInfinity }; // its agent went to a better mission
                     continue;
                 }
                 var pool = (chosen.Trial ? [] : free.Cast<Agent>()).Concat(freeForces).Where(a => !reserved.Contains(a) && !usedNow.Contains(a) && !chosen.Team.Contains(a)).Distinct().ToList();
                 var (team, decoys, worth) = GrowTeam(game, k, chosen.Kind, target, value, known, cap, chosen.Team[0], pool,
                     (t, d) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, typeRef, t, d, target) is null);
-                if (On(V7.Agents))
+                if (true)
                 {
                     // Character agents take special-force decoys against a known detector; a retry needs decoys (rules 7, 4)
                     var left = pool.Where(a => !team.Contains(a) && !decoys.Contains(a));
@@ -586,7 +586,7 @@ public sealed partial class OpenSWRController
             }
             // T: the objective is the system or sits directly in it (its view parent)
             // Intel: look before acting; the system's espionage is ordered first
-            if (On(V7.Intel) && !Fresh(game, at))
+            if (false && !Fresh(game, at))
             {
                 if (!_lookFirst.Contains(at)) _lookFirst.Add(at);
                 return;
@@ -594,19 +594,19 @@ public sealed partial class OpenSWRController
             var known = KnownAt(game, k, at, target is StarSystem || Knowledge.ViewParent(game, target, Side) is StarSystem, median);
             known = Assume(game, k, at, known, median); // Decoys: assumed detectors on enemy-held systems
             // CovertExperience: the observed success rate caps the chance
-            double? cap = On(V7.CovertExperience) && ExperienceKinds.Contains(kind) ? ObservedRate(kind) : null;
+            double? cap = true && ExperienceKinds.Contains(kind) ? ObservedRate(kind) : null;
             // MajorRescue: the rescue of the own objective characters is judged on the base estimate; the experience cap would never let the first one start
-            if (On(V7.MajorRescue) && kind == MissionKind.Rescue && (target.Ref == Refs.Vader || target.Ref == Refs.Palpatine)) cap = null;
+            if (false && kind == MissionKind.Rescue && (target.Ref == Refs.Vader || target.Ref == Refs.Palpatine)) cap = null;
             bool teams = TeamsOn && TeamKinds.Contains(kind);
             var forces = teams ? freeForces.Where(a => !reserved.Contains(a)).ToList() : [];
             bool Fits(List<Agent> team) => MissionEligibility.Validate(game, CommandType.CreateMission, Side, type.Common.Ref, team, [], target) is null;
             // ExploreTrial (no cap, a special-force agent) or ExplorePrior (the cap from the base estimate)
             bool trial = cap is not null && TrialOpen(kind, game.Day);
             if (trial) cap = null;
-            else if (cap is not null && On(V7.ExplorePrior) && FirstAgent(game, k, kind, target, value, known, null, free, forces, Fits) is { } raw) cap = PriorCap(kind, raw.Success);
+            else if (cap is not null && false && FirstAgent(game, k, kind, target, value, known, null, free, forces, Fits) is { } raw) cap = PriorCap(kind, raw.Success);
             var best = FirstAgent(game, k, kind, target, value, known, cap, trial ? [] : free, forces, Fits);
             if (trial && best is { } tried) best = tried with { Trial = true };
-            if (best is not null && On(V7.PoolUseful)) Passed(kind, game.Day); // PoolUseful
+            if (best is not null && false) Passed(kind, game.Day); // PoolUseful
             // Teams: then decoys and further agents while they raise the worth
             if (teams)
             {
@@ -628,7 +628,7 @@ public sealed partial class OpenSWRController
         if (rescueOnly)
         {
             GrowPending();
-            if (On(V7.Agents)) return Rank(result.Where(x => !double.IsNegativeInfinity(x.Worth)));
+            if (true) return Rank(result.Where(x => !double.IsNegativeInfinity(x.Worth)));
             return [.. result.OrderByDescending(x => x.Worth)];
         }
 
@@ -655,8 +655,8 @@ public sealed partial class OpenSWRController
             if (Knowledge.See(game, s, Side) is { Populated: true } v && (Side == Owner.Alliance ? 100 - v.Support : v.Support) < 50)
                 Consider(MissionKind.InciteUprising, s, s, map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) ? 30 : 10);
         GrowPending();
-        if (!rescueOnly && On(V7.Teams)) SpecialForceDemand = demand + result.Sum(x => x.Team.Concat(x.Decoys ?? []).Count(a => Family.IsSpecialForce(a.Type)));
-        if (On(V7.Agents))
+        if (!rescueOnly && false) SpecialForceDemand = demand + result.Sum(x => x.Team.Concat(x.Decoys ?? []).Count(a => Family.IsSpecialForce(a.Type)));
+        if (true)
         {
             // pivots (rule 3); abduction / assassination only for pivot targets or the top band (rule 6); rank (rule 5)
             if (Probe is { } probe)

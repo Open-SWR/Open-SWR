@@ -94,7 +94,7 @@ public sealed partial class OpenSWRController
             if (!list.Any(x => Valid(kind, x.Target, [a], []))) return ("b", $"{Name(kind)}: mask rejected at every target");
             var open = list.Where(x => x.Outcome is not ("sent" or "running")).ToList();
             if (open.Count == 0)
-                return kind == MissionKind.Espionage && IdleShare(game) <= IdleReserve && On(V7.Decoys) ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
+                return kind == MissionKind.Espionage && IdleShare(game) <= IdleReserve && true ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
                     : ("e", $"{Name(kind)}: every target covered; decoy target met");
             string o = open[0].Outcome;
             return o switch
@@ -131,7 +131,7 @@ public sealed partial class OpenSWRController
         foreach (var x in usable.Where(x => !p.Dropped.ContainsKey((x.Kind, x.Target.Ref))))
         {
             int room = TeamCap(x.Kind, x.Target) - x.Team.Count - x.Decoys.Count;
-            int target = x.Team.Any(m => m is Character) && On(V7.Decoys) ? CharacterTarget(x.Kind, x.Target) : 0;
+            int target = x.Team.Any(m => m is Character) && true ? CharacterTarget(x.Kind, x.Target) : 0;
             if (room > 0 && x.Decoys.Count < target) return ("i", "decoy target not met though free (not chosen: lower-worth order or mask)");
             if (room > 0 && target == 0) return ("f", "not added: MinJoinGain (worth gain below 1 % of the value)");
         }
