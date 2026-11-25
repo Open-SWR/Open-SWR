@@ -1,12 +1,12 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Measurement only (aimatch; no effect on play): why Swarm groups lack troops, the troop room of their fleets, and the troops
+/// Measurement only (aimatch; no effect on play): why swarm groups lack troops, the troop room of their fleets, and the troops
 /// landed at each own assault against the need. Recorded only when <see cref="TroopRoomLog"/> is set.
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>One Swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c), and whether it holds the siege target.</summary>
+    /// <summary>One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c), and whether it holds the siege target.</summary>
     public sealed record SwarmTroopDecision(int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
 
     /// <summary>One own troop landing: troops landed against the target's need, and the outcome (null while open).</summary>
@@ -19,7 +19,7 @@ public sealed partial class OpenSWRController
         public bool? Won { get; set; }
     }
 
-    /// <summary>The Swarm group decisions (null = off).</summary>
+    /// <summary>The swarm group decisions (null = off).</summary>
     public List<SwarmTroopDecision>? TroopRoomLog { get; set; }
     public List<AssaultLanding> OwnLandings { get; } = [];
 
@@ -28,7 +28,7 @@ public sealed partial class OpenSWRController
         .Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
 
     /// <summary>
-    /// A Swarm group's decision (measurement): (a) the fleet's room is below the troops it needs (it can never launch at that target),
+    /// A swarm group's decision (measurement): (a) the fleet's room is below the troops it needs (it can never launch at that target),
     /// (b) room enough but no spare troops at its base, (c) other; null when the lack of troops was not the reason.
     /// </summary>
     void RecordSwarmTroops(GameState game, AttackGroup g, Fleet f, StarSystem staging, int need, bool shortOfTroops, HashSet<GameObject> used)

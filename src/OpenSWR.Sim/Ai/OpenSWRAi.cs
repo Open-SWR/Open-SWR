@@ -104,7 +104,7 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
 
     public const int MinConstructionYards = 2;
 
-    /// <summary>The construction-yard ratio r of EconomyFirst (a run setting for aimatch; not saved).</summary>
+    /// <summary>The construction-yard ratio r (a run setting for aimatch; not saved).</summary>
     public double YardRatio { get; set; } = DefaultYardRatio;
 
     /// <summary>The production plan of the current decision; not saved.</summary>

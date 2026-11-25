@@ -3,11 +3,8 @@ using System.Text.Json.Nodes;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Intel: a system's view is
-/// fresh when the side's view was updated within <see cref="FreshDays"/> (<see cref="Knowledge.UpdatedDay"/>; live = today).
-/// Covert missions and attacks against a system without a fresh view wait, and an espionage there is ordered first; every known
-/// enemy system in the power base, the frontier or attack reach keeps a view no older than <see cref="CoverDays"/>, stalest first,
-/// special forces before characters. Views only; no draws.
+/// A system's view is fresh when the side's view was updated within <see cref="FreshDays"/> (<see cref="Knowledge.UpdatedDay"/>;
+/// live = today); the systems in reach whose view is older than <see cref="CoverDays"/> are the intel targets. Views only; no draws.
 /// </summary>
 public sealed partial class OpenSWRController
 {
@@ -25,14 +22,11 @@ public sealed partial class OpenSWRController
 
     internal bool Fresh(GameState game, StarSystem s) => ViewAge(game, s) <= FreshDays && !Unscouted(game, s);
 
-    /// <summary>Systems of this decision's covert candidates that waited for a fresh view (look before acting).</summary>
-    readonly List<StarSystem> _lookFirst = [];
-
-    /// <summary>Intel targets of the last decision left without a special force (the special-force need; saved).</summary>
+    /// <summary>The intel targets of the last decision left without a special force: no longer computed, kept for saves (saved).</summary>
     internal int IntelDemand { get; private set; }
 
-    /// <summary>The special forces wanted beyond the scouting units: the Teams demand and the Intel demand, each when its flag is on.</summary>
-    int ForceNeed => (false ? SpecialForceDemand : 0) + (false ? IntelDemand : 0);
+    /// <summary>The special forces wanted beyond the scouting units: none.</summary>
+    int ForceNeed => 0;
 
     /// <summary>One openswr decision against a system and the side's view age there (measurement; aimatch only).</summary>
     public sealed record IntelDecision(int Day, string Decision, int Age);
@@ -65,12 +59,12 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// The Intel targets in order: the look-before-acting systems (this decision's waiting covert targets, then the attack groups'
-    /// targets) without a fresh view, then the systems in reach whose view is older than <see cref="CoverDays"/>, stalest first.
+    /// The intel targets in order: the attack groups' targets without a fresh view, then the systems in reach whose view is older
+    /// than <see cref="CoverDays"/>, stalest first.
     /// </summary>
     internal List<StarSystem> IntelTargets(GameState game, SectorMap map)
     {
-        var first = _lookFirst.Concat(Targets()).Where(s => !Fresh(game, s)).Distinct().ToList();
+        var first = Targets().Where(s => !Fresh(game, s)).Distinct().ToList();
         var cover = IntelReach(game, map).Where(s => ViewAge(game, s) > CoverDays && !first.Contains(s))
             .OrderByDescending(s => ViewAge(game, s)).ThenBy(s => s.Key);
         return [.. first.Concat(cover)];

@@ -1,32 +1,28 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// TroopFit (Swarm targets within the fleet's troop
-/// room; reload where spare troops are) and LandGate (no under-strength landings; wait in orbit up to <see cref="OrbitWaitDays"/>).
+/// With the enemy down to its last systems, swarm targets within the fleet's troop room and reloads where spare troops are.
 /// Views and own data only; no draws.
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    public const int OrbitWaitDays = 10;
+    bool FittingTroops => _lastReload;
 
-    bool FittingTroops => false || _lastReload;
-
-    /// <summary>LastReload: the most enemy systems the view shows for the TroopFit rules to act without TroopFit.</summary>
+    /// <summary>The most enemy systems the view shows for the troop-room rules to act.</summary>
     public const int LastReloadSystems = 2;
 
-    // LastReload: this decision's test (the view shows the enemy owning at most LastReloadSystems systems). Groups at the last
+    // this decision's test (the view shows the enemy owning at most LastReloadSystems systems). Groups at the last
     // enemy systems otherwise wait for ever at a base with no spare troops, short of the troops a landing needs
     bool _lastReload;
-    bool GatingLandings => false;
 
-    /// <summary>LandGate: per attack target ref, the first decision day a landing there was held (saved).</summary>
+    /// <summary>Per attack target ref, the first decision day a landing there was held (saved; nothing adds to it now, a loaded entry is removed).</summary>
     readonly SortedDictionary<uint, int> _orbitWait = [];
 
-    /// <summary>TroopFit rule 1: the target's attack troops fit the fleet's troop room.</summary>
+    /// <summary>The target's attack troops fit the fleet's troop room.</summary>
     internal bool FitsRoom(GameState game, Known k, Fleet f, StarSystem target) => AttackTroopsFor(k, target) <= FleetRoom(game, f);
 
     /// <summary>
-    /// TroopFit rule 2: for a group short of troops with no spare at its base, the nearest own system whose spare troops cover
+    /// For a group short of troops with no spare at its base, the nearest own system whose spare troops cover
     /// what it lacks (null: none, keep today's behaviour). Lack = the group's troops - the troops aboard its fleet.
     /// </summary>
     internal StarSystem? ReloadBase(GameState game, Known k, AttackGroup g, Fleet f, HashSet<GameObject> used)
@@ -37,21 +33,8 @@ public sealed partial class OpenSWRController
         return Own(game).Where(x => x != s && SwarmSpare(game, x, used).Count >= lack).OrderBy(x => Orders.Distance(s, x)).ThenBy(x => x.Key).FirstOrDefault();
     }
 
-    /// <summary>LandGate rule 3: a landing goes only with at least the target's attack troops aboard (the view at the target).</summary>
-    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => !(GatingLandings || _lateGate || _joint.Contains(target)) || TroopsAboard(there) >= LandingNeed(k, target); // JointLanding: always gated; BareSingle: one troop at a bare target
-
-    /// <summary>
-    /// LandGate rule 3 at a held landing: the first held day is kept; after <see cref="OrbitWaitDays"/> the fleets return to the
-    /// group's base (Inferred: its staging system) and the wait ends.
-    /// </summary>
-    void HoldLanding(GameState game, StarSystem target, StarSystem staging, List<Fleet> there, HashSet<GameObject> used)
-    {
-        if (!_orbitWait.TryGetValue(target.Ref, out int since)) _orbitWait[target.Ref] = since = game.Day;
-        if (game.Day - since < OrbitWaitDays) return;
-        foreach (var f in there)
-            if (!Issue(game, Move(Side, f, staging), used) && !Room) break;
-        _orbitWait.Remove(target.Ref);
-    }
+    /// <summary>Every landing is allowed (kept for the tests).</summary>
+    internal bool LandAllowed(Known k, IEnumerable<Fleet> there, StarSystem target) => true;
 
     void SaveTroopFit(System.Text.Json.Nodes.JsonObject j)
     {

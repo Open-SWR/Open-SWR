@@ -1,14 +1,14 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// OrbitPickets (Empire side): the Alliance AI never picks an assault target with an enemy fleet in orbit, and it lands on the
+/// Empire side: the Alliance AI never picks an assault target with an enemy fleet in orbit, and it lands on the
 /// richest own system it can reach. So after the missions, fleets every other step left idle go to the most valuable threatened
 /// own systems that have no own fleet in orbit, at most <see cref="MaxPickets"/> per decision. A fleet is never taken from a
 /// threatened system it alone guards.
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>OrbitPickets: the most picket moves per decision.</summary>
+    /// <summary>The most picket moves per decision.</summary>
     public const int MaxPickets = 4;
 
     void OrbitPickets(GameState game, Known k, HashSet<GameObject> used)

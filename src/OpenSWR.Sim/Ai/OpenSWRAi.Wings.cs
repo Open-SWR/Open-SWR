@@ -3,7 +3,7 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Wings (fighters as system defence and battle weight): every own system whose view
+/// Fighters as system defence and battle weight: every own system whose view
 /// shows an enemy fleet in reach gets a fighter garrison target of ceil((known enemy fighters + capital ships in reach) / 4), at least
 /// 2 and at most <see cref="WingsMax"/>; the nearest idle shipyard builds the shortfall with the existing fighter pick, aimed at the
 /// system (fighters ordered into an own system stay there). Carriers keep their
@@ -39,14 +39,13 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// The wing yards: per system of <see cref="WingNeeds"/> in priority order, the idle ship manager with a working shipyard in
-    /// the own system nearest to it (a manager serves one system; fighter-yard managers excluded).
+    /// the own system nearest to it (a manager serves one system).
     /// </summary>
-    internal Dictionary<ManufacturingManager, (StarSystem System, int Want)> WingYards(GameState game, Known k, HashSet<GameObject> used,
-        Dictionary<ManufacturingManager, Fleet>? fighterYards)
+    internal Dictionary<ManufacturingManager, (StarSystem System, int Want)> WingYards(GameState game, Known k, HashSet<GameObject> used)
     {
         var yards = new Dictionary<ManufacturingManager, (StarSystem, int)>();
         var managers = Own(game).SelectMany(s => ScreenViews.Managers(s, Side).Where(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0 && !used.Contains(m)
-                && fighterYards?.ContainsKey(m) != true && Economy.Members(m).Any(f => !f.Suspended))
+                && Economy.Members(m).Any(f => !f.Suspended))
             .Select(m => (System: s, Manager: m))).ToList();
         foreach (var need in WingNeeds(game, k))
         {

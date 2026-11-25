@@ -161,7 +161,4 @@ public sealed partial class OpenSWRController
         _groundCache[(s.Ref, game.Day, forces)] = p;
         return p;
     }
-
-    /// <summary>The enemy's standard troop type (an incoming troop capacity of unknown troops is assumed to be these; Inferred).</summary>
-    uint EnemyArmy => Enemy == Owner.Alliance ? Refs.AllianceArmy : Refs.EmpireArmy;
 }

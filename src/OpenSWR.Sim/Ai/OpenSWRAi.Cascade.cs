@@ -3,10 +3,8 @@ using System.Text.Json.Nodes;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Cascade: incite runs at most <see cref="CascadeIncite"/> instead of
-/// <see cref="MaxIncite"/> when the target lies in a sector where the side took a system from the enemy without its own troops in
-/// control in the last <see cref="CascadeDays"/> days, or in a sector with another enemy system the views show in uprising.
-/// Views and own data only; no draws.
+/// The support gains: the sectors where the side took a system from the enemy without its own troops in control in the last
+/// <see cref="CascadeDays"/> days (saved). Incite runs at most <see cref="MaxIncite"/>. Views and own data only; no draws.
 /// </summary>
 public sealed partial class OpenSWRController
 {
@@ -27,13 +25,8 @@ public sealed partial class OpenSWRController
         foreach (var key in _supportGains.Where(e => game.Day - e.Value > CascadeDays).Select(e => e.Key).ToList()) _supportGains.Remove(key);
     }
 
-    /// <summary>A cascade target: a system in a sector with a support gain in the last <see cref="CascadeDays"/> days or another enemy system in uprising (views).</summary>
-    internal bool CascadeTarget(GameState game, GameObject target) =>
-        target is StarSystem s && (_supportGains.TryGetValue(s.Sector.Ref, out int day) && game.Day - day <= CascadeDays
-            || game.Systems.Any(x => x != s && x.Sector == s.Sector && Knowledge.See(game, x, Side) is { Owner: var o, Uprising: true, Destroyed: false } && o == Enemy));
-
-    /// <summary>The running incite cap for a target: <see cref="MaxIncite"/>, under Cascade <see cref="CascadeIncite"/> at a cascade target.</summary>
-    internal int InciteCap(GameState game, GameObject target) => false && CascadeTarget(game, target) ? CascadeIncite : MaxIncite;
+    /// <summary>The running incite cap for a target: <see cref="MaxIncite"/>.</summary>
+    internal int InciteCap(GameState game, GameObject target) => MaxIncite;
 
     /// <summary>Test hook: the support gain record.</summary>
     internal IReadOnlyDictionary<uint, int> SupportGains => _supportGains;

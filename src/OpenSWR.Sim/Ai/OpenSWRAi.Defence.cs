@@ -104,26 +104,23 @@ public sealed partial class OpenSWRController
     internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(GameState game, Known k)
     {
         var places = EnemyPlaces(game, k);
-        var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         var targets = new Dictionary<StarSystem, int>();
-        // Watch: a held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target
+        // a held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target
         foreach (var x in Incomings.Values.Where(x => x.Hold && x.System.Populated).OrderByDescending(x => _values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
             targets[x.System] = x.Troops + 1;
-        // CapitalDefence: Coruscant keeps at least CapitalGarrison troops, ahead of the threat garrisons and whatever the troops cost
-        // CapitalTroops: only CapitalDefence's troop floor at Coruscant (no kept shield slots, no hold)
-        var capital = (CapitalDefending(game) || false) && game.Known.Coruscant is { Populated: true } c && c.Owner == Side ? c : null;
+        // Coruscant keeps at least CapitalGarrison troops, ahead of the threat garrisons and whatever the troops cost
+        var capital = CapitalDefending(game) && game.Known.Coruscant is { Populated: true } c && c.Owner == Side ? c : null;
         if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
-        // LeanCost: threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
+        // threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons)
-        bool lean = true && CheapestTroopMaintenance(game) > LeanTroopMaintenance;
-        foreach (var (s, threat, border) in Own(game).Where(s => !lean && s.Populated && HighValue(s) && !Incomings.ContainsKey(s))
-                     .Select(s => (s, threat: Threat(game, k, s, places), border: enemies.Any(e => Orders.TravelDays(game, s, e, 100) <= ReachDays)))
-                     .Where(x => x.threat > 0 || x.border && false)
+        bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
+        foreach (var (s, threat) in Own(game).Where(s => !lean && s.Populated && HighValue(s) && !Incomings.ContainsKey(s))
+                     .Select(s => (s, threat: Threat(game, k, s, places)))
+                     .Where(x => x.threat > 0)
                      .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
             int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
-            // a high-value border system keeps at least the expected landing + 1, threat seen or not
-            targets[s] = border && false ? Math.Max(target, ExpectedLanding + 1) : target;
+            targets[s] = target;
         }
         if (capital is not null) targets[capital] = Math.Max(targets.GetValueOrDefault(capital), CapitalGarrison);
         int available = OwnTroops(game) - Own(game).Where(AtRisk).Sum(Garrison);
@@ -137,17 +134,17 @@ public sealed partial class OpenSWRController
         return (targets, covered);
     }
 
-    /// <summary>CapitalDefence: the least troops Coruscant keeps.</summary>
+    /// <summary>The least troops Coruscant keeps.</summary>
     public const int CapitalGarrison = 6;
 
     /// <summary>
-    /// CapitalDefence: the energy slots on Coruscant kept free for the planetary shields it still lacks (one more than the
+    /// The energy slots on Coruscant kept free for the planetary shields it still lacks (one more than the
     /// number that stops a troop landing); other facilities are not sited in them.
     /// </summary>
     internal int CapitalShieldSlots(GameState game, StarSystem x) => CapitalShielding(game) && x == game.Known.Coruscant && x.Owner == Side
         ? Math.Max(0, game.Rules.BombardShieldCount + 1 - x.Contents.Count(o => o.Owner == Side && o.Existing && Family.Of(o.Type) == Families.PlanetaryShield)) : 0;
 
-    /// <summary>LeanCost: threat garrisons are kept only with troops of at most this maintenance.</summary>
+    /// <summary>Threat garrisons are kept only with troops of at most this maintenance.</summary>
     public const int LeanTroopMaintenance = 1;
 
     /// <summary>The maintenance of the side's cheapest buildable troop (int.MaxValue when none is buildable).</summary>

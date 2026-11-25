@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// FleetHunt: own fleets that idle together at one base go after an enemy fleet the views show in a system nearby. The swarm
+/// Empire side: own fleets that idle together at one base go after an enemy fleet the views show in a system nearby. The swarm
 /// groups avoid enemy fleets, so the enemy's main fleet is never fought although the side's navy is larger; that fleet is the
 /// one that carries the enemy's landings. A strike goes only when the fleets of one base, arriving together, are clearly
 /// stronger than the enemy fleets and fighters known in the target system (a beaten fleet is destroyed or driven off); nothing
@@ -13,18 +13,18 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>FleetHunt: a strike is this many times the known strength of the enemy fleets and fighters in the target system.</summary>
+    /// <summary>A strike is this many times the known strength of the enemy fleets and fighters in the target system.</summary>
     public const double HuntFactor = 1.5;
-    /// <summary>FleetHunt: the enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets at most one in this many is on a strike.</summary>
+    /// <summary>The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets at most one in this many is on a strike.</summary>
     public const int HuntSeenDays = 60, HuntTravelDays = 30, HuntShare = 3;
-    /// <summary>FleetHunt: a strike stays this many days in the target's orbit (the battle is fought after the arrival, not on it) before it goes home.</summary>
+    /// <summary>A strike stays this many days in the target's orbit (the battle is fought after the arrival, not on it) before it goes home.</summary>
     public const int HuntStayDays = 3;
 
     /// <summary>The fleets on a strike, each with its target system (saved as "hunters").</summary>
     readonly SortedDictionary<uint, StarSystem> _hunters = [];
     /// <summary>Per target system ref, the day until which no new strike goes there (one is on its way).</summary>
     readonly SortedDictionary<uint, int> _huntBusy = [];
-    /// <summary>FleetHunt: a fleet called to a rally base waits there this many days after its arrival for a strike before it swarms again.</summary>
+    /// <summary>A fleet called to a rally base waits there this many days after its arrival for a strike before it swarms again.</summary>
     public const int HuntRallyDays = 15;
     /// <summary>The rally: fleets called to one base for a strike none of the bases could make alone, each with the day its wait ends (saved as "rallied").</summary>
     readonly SortedDictionary<uint, int> _rallied = [];
@@ -42,7 +42,7 @@ public sealed partial class OpenSWRController
     int SpaceStrength(Known k, StarSystem s) => k.Fleets(s, Enemy).Sum(f => k.Strength(f, Enemy))
         + k.Contents(s).Where(v => v.Owner == Enemy && v.In(Families.Fighter, Families.Headquarters)).Sum(v => k.Value(v.Object.Type));
 
-    /// <summary>FleetHunt: enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
+    /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
     public const int HuntScoutDays = 30, HuntScoutsMax = 6;
 
     /// <summary>
@@ -93,7 +93,7 @@ public sealed partial class OpenSWRController
         }
 
         int Strength(IEnumerable<Fleet> list) => list.Sum(f => k.Strength(f, Side));
-        // CapitalHunt: the strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it holds
+        // the strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it holds
         bool CapitalThreat(GameState game, Known k, StarSystem s)
         {
             if (!IsEmpire || game.Known.Coruscant is not { } cor || cor.Owner != Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
@@ -151,9 +151,6 @@ public sealed partial class OpenSWRController
             var near = bases.Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays && !Pinned(game, b)).ToList();
             var rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
                 ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f)))).ThenBy(b => Orders.Distance(b, first)).ThenBy(b => b.Key).FirstOrDefault();
-            // CapitalRally: against a threat to the side's Coruscant the fleets gather in its orbit, where an arriving enemy fleet must
-            // fight them before it can land
-            if (false && CapitalThreat(game, k, first) && game.Known.Coruscant is { } cor && cor.Owner == Side && cor != first) rally = cor;
             // only when the strike can be made at all: the free fleets together are strong enough
             var free = all.Where(Free).ToList();
             if (rally is not null && Strength(free) >= needed)

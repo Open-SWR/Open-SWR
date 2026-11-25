@@ -14,7 +14,7 @@ public sealed partial class OpenSWRController
     /// The plan: per category the shortfall (need - have) / need (0 when nothing is needed) x the
     /// phase's weight. Needs: troops the troop need (<see cref="TroopNeed"/>); capital ships a fleet value of max(1.2 x the known enemy
     /// fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the fighter room of own
-    /// capital ships; special forces the scouting units (the covert special forces are not built: deviation); defence
+    /// capital ships; special forces their maintenance against <see cref="AgentPool"/> x the maintenance capacity; defence
     /// facilities the systems that want one (<see cref="DefenceSites"/>). Phases: expansion (day &lt; 150, or under 30 % of the known
     /// populated systems own): special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else hold:
     /// troops 1.5, defence facilities 1.2.
@@ -32,7 +32,6 @@ public sealed partial class OpenSWRController
         var ships = fleets.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         int fighterRoom = ships.Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
         int fighters = ships.Sum(x => x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
-        int scoutsWanted = ScoutUnitsMissing(game, map) > 0 ? ScoutUnitsWanted : 0;
         var known = game.Systems.Select(s => Knowledge.See(game, s, Side)).Where(v => v.Populated && !v.Destroyed).ToList();
         bool expansion = game.Day < 150 || known.Count > 0 && known.Count(v => v.Owner == Side) < 0.3 * known.Count;
         bool buildUp = !expansion && own < allEnemy;
@@ -41,8 +40,7 @@ public sealed partial class OpenSWRController
             Short(Need.Total, OwnTroops(game)) * (phase == "hold" ? 1.5 : 1),
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
-            (true ? Short(AgentPool * game.Sides[Side].MaintenanceCapacity, SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
-                : false || false ? Short(scoutsWanted + ForceNeed, SpecialForces(game).Count) : Short(scoutsWanted, ScoutUnits(game).Count)) * (expansion ? 1.5 : 1),
+            Short(AgentPool * game.Sides[Side].MaintenanceCapacity, SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type))) * (expansion ? 1.5 : 1),
             (DefenceSites(game, k).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
     }
 

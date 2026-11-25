@@ -4,7 +4,7 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Agents: special-force capabilities from the masks, a broad pool of every buildable type, the pivot to a
+/// Covert agents: special-force capabilities from the masks, a broad pool of every buildable type, the pivot to a
 /// vulnerable major character, retries only with decoys, ranking by chance then worth, a mission budget, the agent by worth with
 /// special-force decoys for character agents. Views only; no draws.
 /// </summary>
@@ -14,11 +14,11 @@ public sealed partial class OpenSWRController
     public const double AgentPool = 0.03, AgentShare = 0.05;
     /// <summary>A pivot lasts at most this many days.</summary>
     public const int PivotDays = 60;
-    /// <summary>Running sabotage / incite missions at most (Agents).</summary>
+    /// <summary>Running sabotage / incite missions at most.</summary>
     public const int MaxSabotage = 2, MaxIncite = 1;
 
-    /// <summary>Teams rules in use: the Teams flag, or Agents (which runs covert missions with special forces too).</summary>
-    bool TeamsOn => false || true;
+    /// <summary>Teams rules in use (covert missions run with special forces too).</summary>
+    bool TeamsOn => true;
 
     /// <summary>The mission kinds a special force may serve in (espionage, reconnaissance and the covert kinds).</summary>
     static readonly MissionKind[] AgentKinds = [MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage];
@@ -71,12 +71,6 @@ public sealed partial class OpenSWRController
         if (room <= 0) return [];
         double target = AgentPool * capacity;
         int weights = types.Sum(t => t.Weight);
-        // PoolUseful: only useful types are counted and trained; each keeps its share of the full target (Inferred)
-        if (false)
-        {
-            bool unexplored = UnexploredInReach(game, Sectors(game));
-            types = [.. types.Where(t => Useful(t, game.Day, unexplored))];
-        }
         var result = new List<(AgentType Type, int Missing)>();
         foreach (var t in types)
         {
@@ -122,21 +116,21 @@ public sealed partial class OpenSWRController
 
     /// <summary>Rule 6: espionage on enemy systems running at most one per enemy sector in reach, plus one per attack group and planned covert target system.</summary>
     internal int SpyBudget(GameState game, SectorMap map) =>
-        IntelReach(game, map).Select(s => s.Sector).Distinct().Count() * (EspionageIdleOn(game) ? 2 : 1) + _groups.Count + _plannedAt.Count; // EspionageIdle: 2 per sector
+        IntelReach(game, map).Select(s => s.Sector).Distinct().Count() * (EspionageIdleOn(game) ? 2 : 1) + _groups.Count + _plannedAt.Count; // 2 per sector while idle espionage forces are above the reserve
 
     /// <summary>Rule 6 for one espionage at a system the side does not own: within the budget, and not seen within <see cref="CoverDays"/> unless a target is planned there.</summary>
     string? EspionageBlock(GameState game, StarSystem target, List<Mission> running, int sent, int budget)
     {
         int spying = running.Count(m => m.Kind == MissionKind.Espionage && (m.TargetLocation ?? m.Objective) is StarSystem s && Knowledge.See(game, s, Side).Owner != Side) + sent;
         if (spying >= budget) return "budget";
-        int window = EspionageIdleOn(game) ? CoverDays / 2 : CoverDays; // EspionageIdle
+        int window = EspionageIdleOn(game) ? CoverDays / 2 : CoverDays; // half while idle espionage forces are above the reserve
         return ViewAge(game, target) > window || _plannedAt.Contains(target.Ref) || Targets().Contains(target) ? null : "coverdays";
     }
 
     /// <summary>The decoys missing at the last decision (rule 4); saved.</summary>
     int _decoyShort;
 
-    /// <summary>Targets of foiled own missions (rule 4, from the side's own CompletionStatus messages; Agents only; saved).</summary>
+    /// <summary>Targets of foiled own missions (rule 4, from the side's own CompletionStatus messages; saved).</summary>
     readonly SortedSet<uint> _foiledTargets = [];
 
     /// <summary>Test hook / measurement: the decoys missing at the last decision.</summary>
@@ -223,35 +217,17 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// Rule 7 and rule 4 for a grown team: a character agent takes at least one special-force decoy when any
-    /// detector is known; a retry at a foiled target needs max(1, known detectors) decoys (within the team cap). Null: not enough
+    /// Rule 7 and rule 4 for a grown team: the team and its decoys as <see cref="StepDecoys"/> picks them. Null: not enough
     /// free special forces (the mission waits; <paramref name="shortBy"/> the decoys missing).
     /// </summary>
     internal (List<Agent> Team, List<Agent> Decoys)? AgentDecoys(GameState game, MissionKind kind, GameObject target, CovertKnown known, List<Agent> team,
         List<Agent> decoys, IEnumerable<Agent> pool, Func<List<Agent>, List<Agent>, bool> valid, out int shortBy,
         Known? k = null, int value = 0, double? successCap = null)
     {
-        if (true) return StepDecoys(game, kind, target, known, team, decoys, pool, valid, out shortBy, k, value, successCap);
-        shortBy = 0;
-        int cap = TeamCap(kind, target);
-        int need = 0;
-        if (team.Any(a => a is Character) && known.Count > 0) need = 1;
-        if (_foiledTargets.Contains(target.Ref)) need = Math.Max(need, Math.Max(1, known.Count));
-        need = Math.Min(need, cap - team.Count);
-        if (decoys.Count >= need) return (team, decoys);
-        var d = new List<Agent>(decoys);
-        foreach (var a in pool.Where(a => Family.IsSpecialForce(a.Type) && !team.Contains(a) && !d.Contains(a))
-                     .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key))
-        {
-            if (d.Count >= need) break;
-            if (valid(team, [.. d, a])) d.Add(a);
-        }
-        if (d.Count >= need) return (team, d);
-        shortBy = need - d.Count;
-        return null;
+        return StepDecoys(game, kind, target, known, team, decoys, pool, valid, out shortBy, k, value, successCap);
     }
 
-    /// <summary>p_success of a team with its decoys (the CovertExperience cap included): (1 - foil) * (1 - product (1 - p_i)).</summary>
+    /// <summary>p_success of a team with its decoys (the success cap included): (1 - foil) * (1 - product (1 - p_i)).</summary>
     internal double TeamSuccess(GameState game, Known k, MissionKind kind, GameObject target, IReadOnlyList<Agent> team, IReadOnlyList<Agent> decoys, CovertKnown known, double? cap)
     {
         double none = team.Aggregate(1.0, (x, a) => x * (1 - Math.Clamp(Attempt(game, k, kind, a, target), 0, 100) / 100.0));

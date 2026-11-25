@@ -30,12 +30,8 @@ public sealed partial class OpenSWRController
         var places = EnemyPlaces(game, k);
         bool wide = IsEmpire;
         var enemySystems = wide ? game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList() : [];
-        // TroopReach: a known enemy fleet with no troops aboard in the view only reaches as far as an enemy system (it must load first)
-        bool Laden(StarSystem s) => !false || k.Fleets(s, Enemy).Any(f => k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type))
-            .Any(v => k.Contents(v.Object).Any(x => x.In(Families.Troop, Families.CapitalShip))));
-        var enemyFleets = wide ? game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0 && Laden(s)).ToList() : [];
-        if (wide && false) enemySystems.AddRange(game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0 && !Laden(s) && !enemySystems.Contains(s)));
-        // BareDrops: also the enemy systems the view shows bare (no troops, capital ships, guns, yards, shields or fleet), out of reach of every known enemy fleet
+        var enemyFleets = wide ? game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0).ToList() : [];
+        // also the enemy systems the view shows bare (no troops, capital ships, guns, yards, shields or fleet), out of reach of every known enemy fleet
         var fleetsAt = IsEmpire ? game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0).ToList() : [];
         bool Bare(StarSystem s) => IsEmpire && Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy && !EnemyGarrisonSeen(k, s)
             && ViewShields(k, s) == 0 && fleetsAt.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays);
@@ -44,44 +40,21 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// WideDrops: a drop target in any sector and at any energy, more than ReachDays from every known enemy fleet but only more than
+    /// Empire side: a drop target in any sector and at any energy, more than ReachDays from every known enemy fleet but only more than
     /// half of it from every known enemy system (an enemy system without a fleet carries no troops out). An unpopulated system has no
     /// garrison requirement, so it changes owner only when enemy troops land.
     /// </summary>
     internal bool DropSafe(GameState game, StarSystem s, List<StarSystem> enemySystems, List<StarSystem> enemyFleets) =>
-        enemyFleets.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays) && enemySystems.All(e => Orders.TravelDays(game, e, s, 100) > (NearBorder(game) ? (false && LateGame(game) ? ReachDays / 6 : ReachDays / 4) : ReachDays / 2)); // LateBorder: late, a quarter of it (BorderSixth: a sixth); EarlyBorder: from the first day
+        enemyFleets.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays) && enemySystems.All(e => Orders.TravelDays(game, e, s, 100) > (NearBorder(game) ? ReachDays / 4 : ReachDays / 2)); // late in the game, a quarter of it
 
-    /// <summary>LateAnnex: the highest Empire share (percent) of a populated neutral annexed by troops; from it diplomacy wins it.</summary>
-    public const int MaxAnnexShare = 50;
-
-    /// <summary>
-    /// LateAnnex: once no drop target is left and no siege target is known, the drop trips go to populated neutral systems the view
-    /// shows below <see cref="MaxAnnexShare"/> own share, explored, out of enemy reach as for WideDrops. Troops directly in a system give
-    /// military control, which sets the owner over support control.
-    /// </summary>
-    internal List<StarSystem> AnnexTargets(GameState game, Known k)
-    {
-        var enemySystems = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
-        var enemyFleets = game.Systems.Where(s => k.Fleets(s, Enemy).Count > 0).ToList();
-        return [.. game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: true } v
-            && (Side == Owner.Alliance ? v.Support : 100 - v.Support) < MaxAnnexShare && DropSafe(game, s, enemySystems, enemyFleets)).OrderBy(s => s.Key)];
-    }
-
-    /// <summary>LateAnnex: the troops an annex lands: the garrison requirement at the side's share in its view, plus one, so no uprising starts.</summary>
-    internal int AnnexTroops(GameState game, StarSystem s)
-    {
-        int support = Knowledge.See(game, s, Side).Support;
-        return Systems.BaseRequirement(game, Side == Owner.Alliance ? support : 100 - support) + 1;
-    }
-
-    /// <summary>DropScout: reconnaissance missions to stale sightings per decision.</summary>
+    /// <summary>Reconnaissance missions to stale sightings per decision.</summary>
     public const int MaxDropScouts = 2;
 
-    /// <summary>DropScout: a sighting older than this many days may be gone.</summary>
+    /// <summary>A sighting older than this many days may be gone.</summary>
     public const int DropScoutDays = 30;
 
     /// <summary>
-    /// DropScout: the systems not enemy-owned in the view, not live and seen more than <see cref="DropScoutDays"/> ago, whose known enemy
+    /// The systems not enemy-owned in the view, not live and seen more than <see cref="DropScoutDays"/> ago, whose known enemy
     /// fleets alone close a drop target (a neutral explored unpopulated system that passes the enemy-system half radius but not the fleet
     /// radius), the systems closing the most targets first.
     /// </summary>
@@ -101,26 +74,17 @@ public sealed partial class OpenSWRController
         return [.. blocked.OrderByDescending(e => e.Value).ThenBy(e => e.Key.Key).Select(e => e.Key)];
     }
 
-    /// <summary>DropLoad: the most troops a drop fleet loads at once.</summary>
+    /// <summary>The most troops a drop fleet loads at once.</summary>
     public const int DropLoadMax = 3;
 
-    /// <summary>LateLoad: the troops a drop fleet loads at once in the late game instead of DropLoadMax.</summary>
-    public const int LateLoadMax = 6;
-
-    /// <summary>StuckDrops: drop trips by stuck swarm fleets beyond the drop cap.</summary>
-    public const int StuckDropMax = 2;
-
-    /// <summary>WideDrops: drop trips at once.</summary>
+    /// <summary>Empire side: drop trips at once.</summary>
     public const int WideDropMax = 2;
 
-    /// <summary>DropTrips: extra drop trips at once while the targets outnumber what the open trips can carry.</summary>
-    public const int DropTripsExtra = 2;
+    /// <summary>Empire side, late in the game: drops nearer the enemy systems, none into the HQ sector.</summary>
+    bool NearBorder(GameState game) => IsEmpire && LateGame(game);
 
-    /// <summary>LateBorder (late) and EarlyBorder (all game): drops nearer the enemy systems, none into the HQ sector.</summary>
-    bool NearBorder(GameState game) => (IsEmpire && LateGame(game)) || false;
-
-    /// <summary>LateTripsMore / LateTripsMost / LateTripsTen: the extra late drop trips instead of DropTripsExtra.</summary>
-    public const int LateTripsMoreExtra = 4, LateTripsMostExtra = 6, LateTripsTenExtra = 10;
+    /// <summary>The extra late drop trips at once while the targets outnumber what the open trips can carry.</summary>
+    public const int LateTripsMostExtra = 6;
 
     /// <summary>
     /// The drops of one decision: a fleet at a target lands one troop there; with fewer than <see cref="RimDropMax"/> fleets at or
@@ -130,15 +94,9 @@ public sealed partial class OpenSWRController
     internal void RimDrops(GameState game, Known k, HashSet<GameObject> used)
     {
         var targets = RimDropTargets(game, k);
-        bool annex = false;
-        if (targets.Count == 0 && false && !(Sieging && SiegeTarget(game) is not null))
-        {
-            targets = AnnexTargets(game, k);
-            annex = true;
-        }
         if (targets.Count == 0) return;
         bool EnemyAt(StarSystem s) => Knowledge.See(game, s, Side).Owner == Enemy;
-        int Needed(StarSystem s) => annex ? AnnexTroops(game, s) : EnemyAt(s) ? LandingNeed(k, s) : 1; // BareSingle: one troop for a bare enemy system
+        int Needed(StarSystem s) => EnemyAt(s) ? LandingNeed(k, s) : 1; // Empire side: one troop for a bare enemy system
         var fleets = Fleets(game).OrderBy(f => f.Key).ToList();
         foreach (var f in fleets.Where(f => !f.Enroute && f.Usable && !used.Contains(f) && f.Container is StarSystem at && targets.Contains(at)))
         {
@@ -146,7 +104,7 @@ public sealed partial class OpenSWRController
             var aboard = FleetTroops(f, used);
             if (aboard.Count < Needed(at)) continue;
             bool landed = false;
-            // BareDrops: a bare enemy system is taken by an assault of the fleet's troops
+            // a bare enemy system is taken by an assault of the fleet's troops
             if (EnemyAt(at)) landed = Issue(game, new Command(CommandType.Assault, Side) { Targets = [(f, GroupMode.Object)], ArgRef = at }, used);
             else foreach (var troop in aboard.Take(Needed(at))) landed |= Issue(game, Move(Side, troop, at), used);
             if (landed)
@@ -156,43 +114,20 @@ public sealed partial class OpenSWRController
                 used.Add(f); // stays in orbit this decision
             }
         }
-        bool extraTrips = false || (IsEmpire && LateGame(game)); // LateTrips: the DropTrips extra trips in the late game only
-        int Cap(int open) => (IsEmpire ? WideDropMax : RimDropMax) + (!(extraTrips && targets.Count > open * DropLoadMax) ? 0 : false && LateGame(game) ? LateTripsTenExtra : IsEmpire && (LateGame(game) || false) ? LateTripsMostExtra : IsEmpire && LateGame(game) ? LateTripsMoreExtra : DropTripsExtra); // LateTripsMost: more again; LateTripsTen: more still; AllTripsMost: LateTripsMost all game
+        bool extraTrips = IsEmpire && LateGame(game); // the extra trips in the late game only
+        int Cap(int open) => (IsEmpire ? WideDropMax : RimDropMax) + (extraTrips && targets.Count > open * DropLoadMax ? LateTripsMostExtra : 0);
         // a fleet at or on the way to a target is an open trip (a moving fleet's container is already its destination)
         int trips = fleets.Count(f => f.Container is StarSystem at && targets.Contains(at));
         int cap = Cap(trips);
-        // StuckDrops: a swarm group whose fleet can never carry its target's attack troops (it has failed to launch, no own fleet at or bound
-        // for the target) gives its fleet to a drop trip instead, up to StuckDropMax trips beyond the cap
-        if (false && trips < cap + StuckDropMax)
-            foreach (var g in _groups.Where(g => g.Target is not null && g.HeldSince is not null).ToList())
-            {
-                if (fleets.FirstOrDefault(x => x.Ref == g.Fleet) is not { Enroute: false, Usable: true, Container: StarSystem from } f || from != g.Staging || used.Contains(f)
-                    || !Carrying(f) || FitsRoom(game, k, f, g.Target) || fleets.Any(x => x.Container == g.Target)) continue;
-                if (targets.Where(t => fleets.All(x => x.Container != t)).OrderBy(t => Orders.Distance(from, t)).ThenBy(t => t.Key).FirstOrDefault() is not { } drop) break;
-                if (Issue(game, Move(Side, f, drop), used)) _groups.Remove(g);
-                break; // one per decision
-            }
         if (trips >= cap) return;
-        // HqQuiet, LateBorder: no new trip into the sector the view places the enemy HQ in (a fleet in its sector moves the HQ away)
-        if ((false || NearBorder(game)) && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed && Knowledge.Location(game, hq, Side) is StarSystem hqAt)
+        // late in the game no new trip into the sector the view places the enemy HQ in (a fleet in its sector moves the HQ away)
+        if (NearBorder(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, Side).Destroyed && Knowledge.Location(game, hq, Side) is StarSystem hqAt)
             targets = [.. targets.Where(t => t.Sector != hqAt.Sector)];
         if (targets.Count == 0) return;
         var idle = fleets.Where(f => Idle(game, f, used) && f.Container is StarSystem at && at.Owner == Side && _groups.All(g => g.Fleet != f.Ref)
-            && !(extraTrips && at == game.Known.Coruscant)) // DropTrips, LateTrips: Coruscant keeps its fleets
+            && !(extraTrips && at == game.Known.Coruscant)) // with the extra trips Coruscant keeps its fleets
             .OrderBy(f => k.Strength(f, Side)).ThenBy(f => f.Key).ToList();
-        if (annex)
-        {
-            // LateAnnex: a fleet carrying enough troops for its nearest target goes there
-            foreach (var f in idle.Where(Carrying))
-            {
-                var from = (StarSystem)f.Container!;
-                var nearest = targets.OrderBy(t => Orders.Distance(from, t)).ThenBy(t => t.Key).First();
-                if (FleetTroops(f, used).Count < Needed(nearest)) continue;
-                Issue(game, Move(Side, f, nearest), used);
-                return;
-            }
-        }
-        else if (idle.FirstOrDefault(Carrying) is { } carrier)
+        if (idle.FirstOrDefault(Carrying) is { } carrier)
         {
             var from = (StarSystem)carrier.Container!;
             int aboard = FleetTroops(carrier, used).Count;
@@ -206,12 +141,12 @@ public sealed partial class OpenSWRController
         {
             var ship = f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key).FirstOrDefault(x => TroopRoom(game, x) > 0);
             if (ship is null || Spare((StarSystem)f.Container!, used).FirstOrDefault() is not { } troop) continue;
-            if (IsEmpire && !annex && _groups.All(g => g.Staging != f.Container))
+            if (IsEmpire && _groups.All(g => g.Staging != f.Container))
             {
-                // DropLoad: up to DropLoadMax troops at once, so the fleet drops on the next targets in turn without coming back to load
+                // up to DropLoadMax troops at once, so the fleet drops on the next targets in turn without coming back to load
                 int room = f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).Sum(x => TroopRoom(game, x));
                 bool loaded = false;
-                foreach (var t in Spare((StarSystem)f.Container!, used).Take(Math.Min(Math.Min(false && LateGame(game) ? LateLoadMax : DropLoadMax, room), targets.Count)).ToList())
+                foreach (var t in Spare((StarSystem)f.Container!, used).Take(Math.Min(Math.Min(DropLoadMax, room), targets.Count)).ToList())
                     loaded |= Issue(game, Move(Side, t, f), used);
                 if (loaded) used.Add(f);
                 return;

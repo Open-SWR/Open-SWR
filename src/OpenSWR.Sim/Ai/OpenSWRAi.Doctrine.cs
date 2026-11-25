@@ -65,8 +65,7 @@ public sealed partial class OpenSWRController
         var result = new Dictionary<UnitRole, double>();
         _bombardGap = 0;
         void Max(UnitRole r, double v) => result[r] = Math.Max(result.GetValueOrDefault(r), Math.Clamp(v, 0, 1));
-        // LateNoInterdictor: in the late game the groups no longer ask for an interdictor (those built stay)
-        bool interdictorBuildable = !(false && LateGame(game)) && BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
+        bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
         // the screen cap over the whole fleet
         var allShips = Fleets(game).SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
@@ -137,28 +136,21 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// The troop to train (doctrine): garrison troops for the systems' garrisons; assault troops only while the side holds fewer
-    /// assault-role troops than the attack groups' troops need.
-    /// </summary>
-    internal SdRecord? DoctrineTroop(GameState game, int deficit, int free) =>
-        AssaultShortfall(game, deficit) > 0 ? BestFor(game, UnitKind.Troop, UnitRole.Assault, free) : BestFor(game, UnitKind.Troop, UnitRole.Garrison, free);
-
-    /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the attack troops
     /// of every current target; 0 while a garrison at risk is short.
     /// </summary>
     int AssaultShortfall(GameState game, int deficit)
     {
         if (deficit > 0) return 0;
-        if (true && !AssaultTroopGarrisons(game)) return 0;
+        if (!AssaultTroopGarrisons(game)) return 0;
         var roles = BuildableRoles(game);
         int assaultTroops = game.Created.Count(o => OwnTroop(o, Side) && (roles.TryGetValue(o.Type, out var r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, Need.Attack.Values.Sum() - assaultTroops);
     }
 
     /// <summary>
-    /// AssaultPrice: the best assault troop also garrisons well, its defence per maintenance at least half the best garrison
-    /// troop's; else training it trades good defenders for attack strength the side rarely uses, and rule 1 of AssaultTroops stays
+    /// The best assault troop also garrisons well, its defence per maintenance at least half the best garrison
+    /// troop's; else training it trades good defenders for attack strength the side rarely uses, and the assault troop training rule stays
     /// off. From the unit stats of the side's buildable troops.
     /// </summary>
     internal bool AssaultTroopGarrisons(GameState game)
@@ -173,7 +165,7 @@ public sealed partial class OpenSWRController
     /// Planetary defence sites (doctrine): every high-value own system that is threatened or on the border, by priority (the yards
     /// and the free maintenance limit how many are built):
     /// the best gun per maintenance where the system has no own gun; else the best shield where it has none and the known enemy
-    /// ships in reach have bombardment. CapitalDefence puts Coruscant's shields ahead of them.
+    /// ships in reach have bombardment. The capital defence puts Coruscant's shields ahead of them.
     /// </summary>
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k)
     {
@@ -182,34 +174,26 @@ public sealed partial class OpenSWRController
         var gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
         var shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
         var result = new List<(StarSystem?, SdRecord?)>();
-        // CapitalDefence: Coruscant first, until it has one planetary shield more than the number that stops a troop landing
+        // Coruscant first while the capital defence is on, until it has one planetary shield more than the number that stops a troop landing
         // (the spare one keeps the landing barred when a shield is lost)
         if (CapitalShielding(game) && shield is not null && game.Known.Coruscant is { } capital && capital.Owner == Side && capital.Energy > capital.UsedEnergy
             && capital.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) <= game.Rules.BombardShieldCount)
             result.Add((capital, shield));
         bool Has(StarSystem s, UnitRole role) => s.Contents.Any(x => x.Owner == Side && x.Existing && Roles.KindOf(x.Type) == UnitKind.Defence
             && Roles.RawScores(game, x.Type)![role] > 0);
-        foreach (var (s, threat) in Own(game).Where(s => HighValue(s)).Select(s => (s, threat: Threat(game, k, s, places)))
+        foreach (var (s, _) in Own(game).Where(s => HighValue(s)).Select(s => (s, threat: Threat(game, k, s, places)))
                      .Where(x => x.threat > 0 || enemies.Any(e => Orders.TravelDays(game, x.s, e, 100) <= ReachDays))
                      .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
             if (s.Energy <= s.UsedEnergy) continue;
             if (gun is not null && !Has(s, UnitRole.Gun)) result.Add((s, gun));
             else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places)) result.Add((s, shield));
-            // ShieldPair: a threatened system with a gun gets a second planetary shield; the enemy's assault never lands on or bombards
-            // a system with more than one shield
-            else if (false && shield is not null && threat > 0
-                && s.Contents.Count(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == Families.PlanetaryShield) < ShieldPairCount)
-                result.Add((s, shield));
         }
         return result;
     }
 
     /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
     public const double MaxScreenShare = 0.25;
-
-    /// <summary>ShieldPair: the planetary shields a threatened system with a gun aims for.</summary>
-    public const int ShieldPairCount = 2;
 
     /// <summary>The largest bombardment gap of the last <see cref="RoleShortfall"/> (raw bombardment points).</summary>
     double _bombardGap;

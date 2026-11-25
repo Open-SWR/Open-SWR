@@ -21,11 +21,8 @@ public sealed partial class OpenSWRController
                 {
                     MarkLost(lost, game.Day); // a counter-attack target
                     RecordAssaultSeen(game, k, lost); // measurement (aimatch only)
-                    // the troops the side sees there now landed in the assault (a loss without troops seen is no landing)
-                    if (false && k is not null && EnemyTroops(k, lost) is > 0 and var landed) RecordLanding(landed);
                     Taunt(game, OpenSWRTaunts.Occasion.SystemLost, lost);
                 }
-            if (false) RecordSupportGains(game, now.Except(_owned).Where(_enemyHeld.Contains)); // cascade rule
             foreach (uint r in now.Except(_owned).Where(_enemyHeld.Contains)) Taunt(game, OpenSWRTaunts.Occasion.SystemTaken, game.Systems.First(s => s.Ref == r));
         }
         _owned = now;
@@ -92,7 +89,7 @@ public sealed partial class OpenSWRController
     /// <summary>Validate, then the outbox (counted); a refusal is remembered for <see cref="RefusalDays"/>.</summary>
     internal bool Issue(GameState game, Command c, HashSet<GameObject> used)
     {
-        if (!Room || GuardRefuses(game, c) || !Valid(game, c)) return false; // Guard
+        if (!Room || GuardRefuses(game, c) || !Valid(game, c)) return false;
         IssueTrace?.Add((c, OrderResult.Ok));
         if (TroopMoveLog is not null && c.Type == CommandType.Move) // measurement only: own troop moves by step
             foreach (var (t, _) in c.Targets)

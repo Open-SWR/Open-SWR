@@ -1,7 +1,7 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Generals: a landing troop's duel adds its fleet general's leadership (divided by the duel rule's divisor), so an attack group
+/// Fleet generals: a landing troop's duel adds its fleet general's leadership (divided by the duel rule's divisor), so an attack group
 /// with a general kills more defenders per troop. Each decision, every attack group fleet at a system without a general aboard
 /// takes the nearest free own minor character (major characters carry the story and the victory) that can be a general and whose
 /// leadership is its best skill among diplomacy, espionage and leadership (diplomats and spies stay on their missions); highest

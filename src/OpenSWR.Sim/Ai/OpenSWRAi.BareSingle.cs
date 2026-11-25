@@ -1,7 +1,7 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// BareSingle (Empire side): an enemy system the view shows bare (no troops, defence facilities, yards or shields) has nobody to
+/// Empire side: an enemy system the view shows bare (no troops, defence facilities, yards or shields) has nobody to
 /// fight the landing, so one troop takes it instead of the usual two.
 /// </summary>
 public sealed partial class OpenSWRController
@@ -11,7 +11,7 @@ public sealed partial class OpenSWRController
 
     bool BareView(Known k, StarSystem s) => !EnemyGarrisonSeen(k, s) && ViewShields(k, s) == 0 && ViewYards(k, s) == 0;
 
-    /// <summary>The troops a landing at an enemy system needs: its attack troops, one where the flag is on and the view shows it bare.</summary>
+    /// <summary>The troops a landing at an enemy system needs: its attack troops, one for the Empire side where the need is two and the view shows it bare.</summary>
     int LandingNeed(Known k, StarSystem s)
     {
         int need = AttackTroopsFor(k, s);

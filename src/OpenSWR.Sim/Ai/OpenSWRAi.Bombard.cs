@@ -4,7 +4,7 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Bombard: own fleets with bombardment in an enemy-held system bombard its garrison
+/// Own fleets with bombardment in an enemy-held system bombard its garrison
 /// (military-only Bombard command: no support cost unless its one extra shot hits a production facility) at most once every <see cref="BombardDays"/> per system. Commands only, no draws.
 /// </summary>
 public sealed partial class OpenSWRController
@@ -18,7 +18,7 @@ public sealed partial class OpenSWRController
     /// <summary>Measurement: bombardments issued by this step.</summary>
     public int Bombards { get; private set; }
 
-    /// <summary>Measurement: TailBombard bombardments issued, as (day, system ref).</summary>
+    /// <summary>Measurement: the Empire side's bombardments issued, as (day, system ref).</summary>
     public List<(int Day, uint System)> TailBombardLog { get; } = [];
 
     /// <summary>
