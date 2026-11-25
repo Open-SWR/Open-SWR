@@ -53,7 +53,6 @@ public sealed class LogController
     public LogControllerKind Kind { get; set; }
     public int Speed { get; set; }
     public List<string>? Features { get; set; }
-    public double YardRatio { get; set; }
     public double HuntGate { get; set; }
 }
 
@@ -213,7 +212,7 @@ public sealed class GameLog : IDisposable
     static LogController Describe(GameState game, Controller c)
     {
         var d = new LogController { Side = c.Side, Speed = game.Sides[c.Side].Speed, Kind = c is OpenSWRController ? LogControllerKind.OpenSWR : c is ComputerController ? LogControllerKind.Original : LogControllerKind.Human };
-        if (c is OpenSWRController ai) (d.Features, d.YardRatio, d.HuntGate) = ([.. ai.Features.Select(f => f.ToString()).Order()], ai.YardRatio, ai.HuntGate);
+        if (c is OpenSWRController ai) (d.Features, d.HuntGate) = ([.. ai.Features.Select(f => f.ToString()).Order()], ai.HuntGate);
         return d;
     }
 

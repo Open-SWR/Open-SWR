@@ -105,7 +105,7 @@ public static class Match
     /// </summary>
     public static GameResult Play(GameDefinitions definitions, int game, int seed, Owner openswr, int galaxy, int difficulty, int days, int every = 50,
         Action<Checkpoint>? row = null, System.Collections.Immutable.ImmutableHashSet<OpenSWRController.V7>? features = null, SliceRecorder? slices = null,
-        double yardRatio = OpenSWRController.DefaultYardRatio, double huntGate = OpenSWRController.MinHuntSuccess, int salt = 0, GameReplay? replay = null, bool liveAi = false)
+        double huntGate = OpenSWRController.MinHuntSuccess, int salt = 0, GameReplay? replay = null, bool liveAi = false)
     {
         var watch = Stopwatch.StartNew();
         // the OpenSWR AI's measurement lists
@@ -125,7 +125,7 @@ public static class Match
         {
             int ui = (seed ^ (int)side) + salt; // only the original AI reads it
             var rand = new UiRandom(() => ui);
-            state.Controllers[side] = side == openswr ? Probed(new OpenSWRController(side) { Features = features ?? OpenSWRController.DefaultFeatures, YardRatio = yardRatio, HuntGate = huntGate })
+            state.Controllers[side] = side == openswr ? Probed(new OpenSWRController(side) { Features = features ?? OpenSWRController.DefaultFeatures, HuntGate = huntGate })
                 : new ComputerController(side) { Rand = n => rand.Rand(n) };
             state.Sides[side].Speed = TicksPerDay;
         }

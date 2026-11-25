@@ -227,39 +227,7 @@ public sealed partial class OpenSWRController
         }
     }
 
-    /// <summary>
-    /// An idle construction yard's order, the first that
-    /// applies: another construction yard while the side has fewer than max(<see cref="MinConstructionYards"/>, ceil(<see cref="YardRatio"/>
-    /// x owned systems)), at a
-    /// safe own system, interior first; else the fewer of Mine / Refinery in the own system with the most free room of its slot kind
-    /// (no free-maintenance gate); else a production facility by the older order and gates. (null, null): none.
-    /// </summary>
-    internal (SdRecord? Facility, StarSystem? Site) EconomyFirstPick(GameState game, ManufacturingManager m, StarSystem s, int free, int ordered,
-        Func<StarSystem, bool>? border = null, Sector? home = null)
-    {
-        var own = Own(game);
-        if (border is null)
-        {
-            var enemies = game.Systems.Where(x => Knowledge.See(game, x, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
-            border = x => enemies.Any(e => Orders.TravelDays(game, x, e, 100) <= ReachDays);
-        }
-        StarSystem? Safe() => own.Where(x => x.Energy > x.UsedEnergy && !AtRisk(x)).OrderBy(x => border(x) ? 1 : 0).ThenByDescending(x => Value(game, x, home)).ThenBy(x => x.Key).FirstOrDefault();
-        int yards = game.Facilities.Count(f => f.Owner == Side && f.Existing && Family.Of(f.Type) == Families.ConstructionYard) + ordered;
-        if (yards < YardTarget(own.Count) && Pick(game, Families.ConstructionYard, Families.ConstructionYard) is { } yard
-            && game.MaintenanceCost(yard.Common.Ref) <= free && Safe() is { } at)
-            return (yard, at);
-        int Count(uint family) => game.Facilities.Count(f => f.Owner == Side && f.Existing && Family.Of(f.Type) == family);
-        uint family = Count(Families.Mine) <= Count(Families.Refinery) ? Families.Mine : Families.Refinery;
-        int RoomFor(StarSystem x) => family == Families.Mine ? Math.Min(x.RawMaterials - x.UsedRaw, x.Energy - x.UsedEnergy) : x.Energy - x.UsedEnergy;
-        if (Pick(game, Families.ConstructionYard, family) is { } economy
-            && own.Where(x => RoomFor(x) > 0).OrderBy(x => x == m.TargetKey ? 0 : 1).ThenByDescending(RoomFor).ThenBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).FirstOrDefault() is { } site)
-            return (economy, site);
-        return ProductionFacility(game, free) is { } pf && Safe() is { } safe ? (pf, safe) : (null, null);
-    }
-
-    /// <summary>The construction-yard target for a number of owned systems.</summary>
-    internal int YardTarget(int owned) => Math.Max(MinConstructionYards, (int)Math.Ceiling(YardRatio * owned));
-
+    
     /// <summary>
     /// The training facility a construction yard would order now, or null: buildable, its maintenance within
     /// <paramref name="free"/>, and no manufacturing waiting for refined material (the Refinery comes first then). Whether the side

@@ -129,7 +129,7 @@ public sealed class GameReplay
         foreach (string name in c.Features ?? [])
             if (Enum.TryParse<OpenSWRController.V7>(name, out var f)) features.Add(f);
             else Differ($"the logged OpenSWR AI feature {name} does not exist in this build");
-        return new OpenSWRController(c.Side) { Features = [.. features], YardRatio = c.YardRatio, HuntGate = c.HuntGate };
+        return new OpenSWRController(c.Side) { Features = [.. features], HuntGate = c.HuntGate };
     }
 
     /// <summary>

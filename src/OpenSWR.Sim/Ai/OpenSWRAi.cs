@@ -79,14 +79,6 @@ public sealed partial class OpenSWRController(Owner side) : Controller(side)
     /// <summary>Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above 25 %; saved).</summary>
     internal bool EconomyOnly { get; private set; }
 
-    /// <summary>The construction-yard target is max(<see cref="MinConstructionYards"/>, ceil(r x owned systems)), r by default this.</summary>
-    public const double DefaultYardRatio = 0.75;
-
-    public const int MinConstructionYards = 2;
-
-    /// <summary>The construction-yard ratio r (a run setting for aimatch; not saved).</summary>
-    public double YardRatio { get; set; } = DefaultYardRatio;
-
     /// <summary>The production plan of the current decision; not saved.</summary>
     internal ProductionPlan CurrentPlan { get; private set; } = new("expansion", 0, 0, 0, 0, 0);
 

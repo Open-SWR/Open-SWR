@@ -10,7 +10,6 @@ const string Usage = """
     The original game's folder comes from env OPENSWR_GAME_DIR. Each seed is played twice: the OpenSWR AI as Alliance, then as
     Empire, against the original AI. Seeds: S, S+1, … with --seed, else a fixed default list (reproducible runs).
     --hunt-gate G: Hunt's objective-abduction gate (step 22; default OpenSWRController.MinHuntSuccess, 0.25).
-    --yard-ratio R: EconomyFirst's construction-yard ratio r (yards wanted = max(2, ⌈r × owned systems⌉); default 0.75).
     --replay F: plays the game of the game log F (written by the game under its user folder, gamelogs) again from its seed: the logged commands
       of both sides and the logged results of commanded battles, every day compared with the log. --live-ai: the computer side decides again
       (the AI of this build with the logged settings) and its commands are compared with the logged ones. --days D stops earlier than the log.
@@ -27,7 +26,6 @@ int? seed = null;
 string? csv = null, slicesCsv = null, replayFile = null;
 bool liveAi = false, daysGiven = false;
 var features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
-double yardRatio = OpenSWR.Sim.Ai.OpenSWRController.DefaultYardRatio;
 double huntGate = OpenSWR.Sim.Ai.OpenSWRController.MinHuntSuccess;
 try
 {
@@ -49,7 +47,6 @@ try
             case "--salt": salt = Next(); break;
             case "--side": onlySide = Enum.Parse<Owner>(args[++i], ignoreCase: true); break;
             case "--hunt-gate": huntGate = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
-            case "--yard-ratio": yardRatio = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
             case "--features":
                 string list = args[++i];
                 features = OpenSWR.Sim.Ai.OpenSWRController.ParseFeatures(list) ?? throw new FormatException($"unknown features '{list}'");
@@ -78,7 +75,7 @@ output?.WriteLine(Match.CsvHeader);
 using var slicesOutput = slicesCsv is null ? null : new StreamWriter(slicesCsv);
 slicesOutput?.WriteLine(SliceRecorder.CsvHeader);
 
-Console.WriteLine($"OpenSWR AI version 7 features: {string.Join(",", features.OrderBy(f => f))}; yard ratio {yardRatio.ToString(System.Globalization.CultureInfo.InvariantCulture)}; hunt gate {huntGate.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+Console.WriteLine($"OpenSWR AI version 7 features: {string.Join(",", features.OrderBy(f => f))}; hunt gate {huntGate.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 var results = new List<GameResult>();
 var recorders = new List<(GameResult, SliceRecorder)>();
 var total = Stopwatch.StartNew();
@@ -120,7 +117,7 @@ for (int g = 0; g < games && replay is null; g++)
     var lines = new List<string>();
     text.AppendLine($"game {job.Game}: seed {job.Seed}, galaxy {galaxy}, difficulty {difficulty}, openswr plays {job.Side}, player settings column: {replay?.Header.PlayerSide ?? Match.PlayerSide}");
     var recorder = slicesCsv is null ? null : new SliceRecorder();
-    var r = Match.Play(definitions, job.Game, job.Seed, job.Side, galaxy, difficulty, days, features: features, yardRatio: yardRatio, huntGate: huntGate, salt: salt, slices: recorder, replay: replay, liveAi: liveAi, row: c =>
+    var r = Match.Play(definitions, job.Game, job.Seed, job.Side, galaxy, difficulty, days, features: features, huntGate: huntGate, salt: salt, slices: recorder, replay: replay, liveAi: liveAi, row: c =>
     {
         text.AppendLine(Match.Row(c));
         if (output is not null) lines.AddRange(Match.Csv(c));
