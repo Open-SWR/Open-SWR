@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using OpenSWR.Data;
 using OpenSWR.Data.Advisor;
 
 /// <summary>
@@ -103,9 +104,9 @@ public sealed class AdvisorSprites(SpriteDll dll)
 
     public Texture2D Bitmap(ushort id)
     {
-        if (!_bitmaps.TryGetValue(id, out var texture))
+        if (!_bitmaps.TryGetValue(id, out Texture2D? texture))
         {
-            var b = dll.Bitmap(id);
+            IndexedBitmap b = dll.Bitmap(id);
             _bitmaps[id] = texture = Texture(b.Width, b.Height, b.Pixels, b.Palette);
             DrawLog.Register(texture, Module, id, new Vector2I(b.Width, b.Height), SpriteDll.TransparentIndex);
         }
@@ -115,10 +116,10 @@ public sealed class AdvisorSprites(SpriteDll dll)
     /// <summary>Clip entry <paramref name="rcId"/>: frames from this DLL, voice from <paramref name="voices"/> (the clip's VoiceModule), second sound from this DLL.</summary>
     public ClipCommand Clip(ushort rcId, AdvisorSprites? voices)
     {
-        var clip = dll.Clip(rcId);
-        if (!_clips.TryGetValue(rcId, out var frames))
+        AdvisorClip clip = dll.Clip(rcId);
+        if (!_clips.TryGetValue(rcId, out Texture2D[]? frames))
         {
-            var indexed = dll.ClipFrames(clip);
+            IndexedFrames indexed = dll.ClipFrames(clip);
             _clips[rcId] = frames = [.. System.Linq.Enumerable.Select(indexed.Frames, f => Texture(indexed.Width, indexed.Height, f, indexed.Palette))];
             if (DrawLog.On)
             {
@@ -193,7 +194,7 @@ public sealed class RelayCommand(Texture2D? texture, AdvisorDisplay secondary, F
     public override void Start(AdvisorDisplay display)
     {
         display.Show(texture);
-        foreach (var command in secondaryCommands(() => _secondaryDone = true))
+        foreach (AdvisorCommand command in secondaryCommands(() => _secondaryDone = true))
         {
             secondary.Enqueue(command);
         }

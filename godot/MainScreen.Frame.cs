@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using OpenSWR.Data;
 using OpenSWR.Sim;
 using SimOwner = OpenSWR.Sim.Owner;
 
@@ -51,9 +52,9 @@ public partial class MainScreen
     {
         bool a = _side == 0;
         _messageButtons.Clear();
-        foreach (var m in MessageButtons)
+        foreach ((int Id, int Tip, MessageCategory Category, int AY, ushort AUp, ushort ADown, int EY, ushort EUp, ushort EDown) m in MessageButtons)
         {
-            var lit = Assets.Strategy(a ? m.AUp : m.EUp);
+            Texture2D lit = Assets.Strategy(a ? m.AUp : m.EUp);
             var button = new FrontButton { Up = Assets.Strategy(a ? m.ADown : m.EDown), Down = lit, CheckedImage = lit, TooltipText = UiFrame.Label(m.Tip) };
             int tab = MessageTab.TabOf(m.Category);
             button.Command = () => OpenMessages(tab);
@@ -83,7 +84,7 @@ public partial class MainScreen
     /// </summary>
     void MessagesArrived(IEnumerable<GameMessage> added)
     {
-        foreach (var m in added)
+        foreach (GameMessage m in added)
         {
             if (m.Kind is MessageKinds.Normal or MessageKinds.Encyclopedia or MessageKinds.ContinueQuestion or MessageKinds.NoTarget && m.AdvisorCode != 0 && !AlertSilent(m.Category))
             {
@@ -101,8 +102,8 @@ public partial class MainScreen
             return;
         }
 
-        var lit = Messages.LitCategories(_game);
-        foreach (var (category, button) in _messageButtons)
+        HashSet<MessageCategory> lit = Messages.LitCategories(_game);
+        foreach ((MessageCategory category, FrontButton? button) in _messageButtons)
         {
             button.Checked = lit.Contains(category);
         }
@@ -111,9 +112,9 @@ public partial class MainScreen
     /// <summary>Tab exit: the tab category's new bits cleared and its button dark (All: every message and button).</summary>
     internal void MessageTabExit(int tab)
     {
-        var category = MessageTab.CategoryOf(tab);
+        MessageCategory category = MessageTab.CategoryOf(tab);
         Messages.ClearNew(_game!, category);
-        foreach (var (buttonCategory, button) in _messageButtons)
+        foreach ((MessageCategory buttonCategory, FrontButton? button) in _messageButtons)
         {
             if (category == MessageCategory.None || buttonCategory == category)
             {
@@ -167,9 +168,9 @@ public partial class MainScreen
         GetNode("Hud").AddChild(_frameControls);
         GetNode("Hud").MoveChild(_frameControls, 0); // under the panels and windows
         bool a = _side == 0;
-        foreach (var b in Buttons)
+        foreach ((int Id, int Tip, Rect2I A, ushort AUp, ushort ADown, Rect2I E, ushort EUp, ushort EDown) b in Buttons)
         {
-            var (rect, up, down) = a ? (b.A, b.AUp, b.ADown) : (b.E, b.EUp, b.EDown);
+            (Rect2I rect, ushort up, ushort down) = a ? (b.A, b.AUp, b.ADown) : (b.E, b.EUp, b.EDown);
             var button = new FrontButton { Up = Assets.Strategy(up), Down = Assets.Strategy(down), TooltipText = UiFrame.Label(b.Tip) };
             int id = b.Id;
             button.Sound = id == ControlIds.GalacticInformationDisplayButton ? Assets.Wave(StrategySounds.FilterPickerButton, "STRATEGY.DLL") : Assets.Click; // 600 for the picker button, else 608
@@ -206,7 +207,7 @@ public partial class MainScreen
             return;
         }
 
-        var side = _game.Sides[_map.Side];
+        SideState side = _game.Sides[_map.Side];
         (_topBar.Day, _topBar.Speed, _topBar.Raw, _topBar.Refined) = (_game.Day, _auto ? _speed : 0, side.RawStock, side.RefinedStock);
         (_topBar.Maintenance, _topBar.Capacity) = (side.MaintenanceCapacity - side.MaintenanceAllocated, side.MaintenanceCapacity);
         _topBar.QueueRedraw();
@@ -289,7 +290,7 @@ public partial class MainScreen
     void OpenSpeedMenu(Vector2 at)
     {
         int first = _side == 0 ? ControlIds.SpeedMenuAllianceFirst : ControlIds.SpeedMenuEmpireFirst;
-        var rows = OpenSWR.Data.UiRcData.BuildMenu(Enumerable.Range(first, 5).Select(id => (id, true, false)), Assets.Menu);
+        List<MenuRow> rows = OpenSWR.Data.UiRcData.BuildMenu(Enumerable.Range(first, 5).Select(id => (id, true, false)), Assets.Menu);
         OpenMenu(new GameMenu(rows, at, SideOne, id => SetSpeed(id - first)));
     }
 

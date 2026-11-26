@@ -55,7 +55,7 @@ public partial class EncyclopediaWindow : GameWindow
 
     public EncyclopediaWindow(MainScreen screen, Entry? start) : base(screen, WindowKind.Encyclopedia, new Vector2(470, 330))
     {
-        var r = screen.MapRect;
+        Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor();
         _catalogue = Catalogue(screen);
         _entry = start is null ? null : _catalogue.FirstOrDefault(e => e.Ref == start.Ref) ?? start;
@@ -67,7 +67,7 @@ public partial class EncyclopediaWindow : GameWindow
     /// <summary>The global catalogue (Inferred): one entry per definition with a name, keyed by SdRef.</summary>
     static List<Entry> Catalogue(MainScreen screen)
     {
-        var d = screen.Game!.Definitions;
+        GameDefinitions d = screen.Game!.Definitions;
         IEnumerable<SdCommon> all = d.Systems.Select(x => x.Common).Concat(d.CapitalShips.Select(x => x.Common)).Concat(d.Fighters.Select(x => x.Common))
             .Concat(d.Troops.Select(x => x.Common)).Concat(d.Facilities.Select(x => x.Common)).Concat(d.DefenseFacilities.Select(x => x.Common))
             .Concat(d.MajorCharacters.Select(x => x.Common)).Concat(d.MinorCharacters.Select(x => x.Common)).Concat(d.SpecialForces.Select(x => x.Common))
@@ -108,10 +108,10 @@ public partial class EncyclopediaWindow : GameWindow
 
     public override void _Ready()
     {
-        var close = Btn(A ? new Rect2(423, 25, 32, 31) : new Rect2(426, 21, 44, 41), A ? StrategyBitmaps.PanelCloseAllianceUp : StrategyBitmaps.PanelCloseEmpireUp, A ? StrategyBitmaps.PanelCloseAllianceDown : StrategyBitmaps.PanelCloseEmpireDown, StrategyTexts.Close, () => Screen.Windows.Close(this));
+        FrontButton close = Btn(A ? new Rect2(423, 25, 32, 31) : new Rect2(426, 21, 44, 41), A ? StrategyBitmaps.PanelCloseAllianceUp : StrategyBitmaps.PanelCloseEmpireUp, A ? StrategyBitmaps.PanelCloseAllianceDown : StrategyBitmaps.PanelCloseEmpireDown, StrategyTexts.Close, () => Screen.Windows.Close(this));
         _display = Btn(A ? new Rect2(423, 93, 32, 31) : new Rect2(426, 89, 44, 41), A ? StrategyBitmaps.DisplayTopicAllianceUp : StrategyBitmaps.DisplayTopicEmpireUp, A ? StrategyBitmaps.DisplayTopicAllianceDown : StrategyBitmaps.DisplayTopicEmpireDown, StrategyTexts.DisplayTopic, () => ShowEntry(_entry ?? Selected));
         _index = Btn(A ? new Rect2(423, 147, 32, 31) : new Rect2(426, 143, 44, 41), A ? StrategyBitmaps.IndexAllianceUp : StrategyBitmaps.IndexEmpireUp, A ? StrategyBitmaps.IndexAllianceDown : StrategyBitmaps.IndexEmpireDown, StrategyTexts.EncyclopediaIndex, ShowIndex);
-        foreach (var b in new[] { close, _display, _index })
+        foreach (FrontButton? b in new[] { close, _display, _index })
         {
             b.Sound = Assets.Click; // close, display and index buttons click
         }
@@ -120,7 +120,7 @@ public partial class EncyclopediaWindow : GameWindow
         _next = Btn(new Rect2(380, 14, 21, 17), StrategyBitmaps.NextTopicUp, StrategyBitmaps.NextTopicDown, StrategyTexts.NextTopic, () => Step(1));
         for (int i = 0; i < Topics.Length; i++)
         {
-            var t = Topics[i];
+            (int Id, int Tip, uint Lo, uint Hi, int AUp, int ADown, int EUp, int EDown) t = Topics[i];
             _topics.Add((t.Id, Btn(new Rect2(36 + 52 * i, 78, 49, 41), A ? t.AUp : t.EUp, A ? t.ADown : t.EDown, t.Tip, () => SetTopic(t.Id))));
         }
         _rows = new CellList(StrategyRcData.PanelScrollSkin) { Single = true, Cell = new Vector2(330, 20), Position = new Vector2(36, 137), Size = new Vector2(350, 160), DrawCell = DrawRow };
@@ -161,12 +161,12 @@ public partial class EncyclopediaWindow : GameWindow
 
     void Fill()
     {
-        var t = Topics.First(x => x.Id == _topic);
+        (int Id, int Tip, uint Lo, uint Hi, int AUp, int ADown, int EUp, int EDown) t = Topics.First(x => x.Id == _topic);
         _list = [.. _catalogue.Where(e => e.Family >= t.Lo && e.Family < t.Hi).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)];
         _rows.Count = _list.Count;
         _rows.Selected.Clear();
         _rows.First = 0;
-        foreach (var (id, b) in _topics)
+        foreach ((int id, FrontButton? b) in _topics)
         {
             b.Checked = id == _topic;
         }
@@ -179,7 +179,8 @@ public partial class EncyclopediaWindow : GameWindow
         int i = Finders.TypeAhead([.. _list.Select(e => new FinderRow(Screen.Game!.Staging, e.Name))], typed);
         _typing = true;
         if (i >= 0)
-        { if (!_rows.Selected.Contains(i))
+        {
+            if (!_rows.Selected.Contains(i))
             {
                 _rows.Select(i);
             }
@@ -222,7 +223,7 @@ public partial class EncyclopediaWindow : GameWindow
     void Update()
     {
         bool index = _page == 1;
-        foreach (var (_, b) in _topics)
+        foreach ((int _, FrontButton? b) in _topics)
         {
             b.Visible = index;
         }
@@ -241,7 +242,7 @@ public partial class EncyclopediaWindow : GameWindow
         if (ModArt.Picture(Game.Definitions, e.Ref, 0) is var (mod, modSize))
         { size = modSize; return mod; }
         int id = e.Family is >= Families.Mission and < Families.Sector or >= Families.Fleet and < Families.Troop ? e.Id + (A ? 0 : PictureIds.EncyclopediaEmpireOffset) : e.Id;
-        var t = e.Mod ? null : Assets.EData(id);
+        Texture2D? t = e.Mod ? null : Assets.EData(id);
         size = t?.GetSize() ?? Vector2.Zero;
         return t;
     }
@@ -279,7 +280,7 @@ public partial class EncyclopediaWindow : GameWindow
 
         if (_page == 2 && _entry is { } e)
         {
-            if (Picture(e, out var size) is { } pic)
+            if (Picture(e, out Vector2 size) is { } pic)
             {
                 CellList.Centred(this, pic, size, new Rect2(12, 31, 400, 200));
             }

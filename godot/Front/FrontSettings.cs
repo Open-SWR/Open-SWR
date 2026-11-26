@@ -40,7 +40,7 @@ public static class FrontSettings
         MusicVolume = (int)cfg.GetValue("options", "music_volume", 0);
         Volume = (int)cfg.GetValue("options", "volume", 0);
         MusicOn = (bool)cfg.GetValue("options", "music_on", true);
-        foreach (var o in Enum.GetValues<DisplayOption>())
+        foreach (DisplayOption o in Enum.GetValues<DisplayOption>())
         {
             Displays[o] = (bool)cfg.GetValue("options", DisplayKey(o), true);
         }
@@ -62,7 +62,7 @@ public static class FrontSettings
         cfg.SetValue("options", "music_volume", MusicVolume);
         cfg.SetValue("options", "volume", Volume);
         cfg.SetValue("options", "music_on", MusicOn);
-        foreach (var o in Enum.GetValues<DisplayOption>())
+        foreach (DisplayOption o in Enum.GetValues<DisplayOption>())
         {
             cfg.SetValue("options", DisplayKey(o), Displays[o]);
         }
@@ -96,7 +96,7 @@ public static class FrontSettings
             return;
         }
         window.Mode = Window.ModeEnum.Windowed;
-        var screen = DisplayServer.ScreenGetUsableRect(window.CurrentScreen).Size; // 0 x 0 when headless
+        Vector2I screen = DisplayServer.ScreenGetUsableRect(window.CurrentScreen).Size; // 0 x 0 when headless
         window.Size = screen.X > 0 && screen.Y > 0 ? Resolution.Min(screen) : Resolution;
         window.MoveToCenter();
     }

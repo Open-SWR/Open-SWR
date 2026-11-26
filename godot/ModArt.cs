@@ -42,7 +42,7 @@ public static class ModArt
             return null;
         }
 
-        if (Textures.TryGetValue(path, out var known))
+        if (Textures.TryGetValue(path, out Texture2D? known))
         {
             return known;
         }
@@ -64,7 +64,7 @@ public static class ModArt
     /// <summary><paramref name="t"/> scaled (aspect kept) to fit <paramref name="box"/>, whole pixels.</summary>
     public static Vector2 Fit(Texture2D t, Vector2 box)
     {
-        var size = t.GetSize();
+        Vector2 size = t.GetSize();
         float k = Mathf.Min(box.X / size.X, box.Y / size.Y);
         return (size * k).Floor();
     }
@@ -82,12 +82,12 @@ public static class ModArt
         }
 
         uint family = new SdRef(sdRef).Family;
-        if (!Boxes.TryGetValue((family, form), out var box))
+        if (!Boxes.TryGetValue((family, form), out Vector2 box))
         {
             box = Vector2.Zero;
-            foreach (var (_, _, records) in d.SdFiles)
+            foreach ((string _, SdHeader _, List<SdRecord>? records) in d.SdFiles)
             {
-                foreach (var r in records)
+                foreach (SdRecord r in records)
                 {
                     if (box == Vector2.Zero && new SdRef(r.Common.Ref).Family == family && r.Common.StringModule != GameDefinitions.ModStringModule
                         && Install(true, PictureNumber(r.Common.StringId) + form) is { } install)
@@ -115,7 +115,7 @@ public static class ModArt
             return null;
         }
 
-        if (!Keyed.TryGetValue((gokres, id), out var t))
+        if (!Keyed.TryGetValue((gokres, id), out Texture2D? t))
         {
             Keyed[(gokres, id)] = t = Assets.Texture(b, b.Key);
             DrawLog.Register(t, gokres ? "GOKRES.DLL" : "STRATEGY.DLL", (ushort)id, new Vector2I(b.Width, b.Height), b.Key);
@@ -141,7 +141,7 @@ public static class ModArt
             return [];
         }
 
-        var b = layers[at];
+        ScreenViews.PictureLayer b = layers[at];
         if ((b.Gokres ? Picture(game.Definitions, Ref(o), b.Id - ScreenViews.PictureId(game, o)) : null) is { } mod)
         {
             var under = layers.Take(at).Where(l => !l.Gokres).ToList();
@@ -158,7 +158,7 @@ public static class ModArt
     static (Texture2D, Vector2)? Compose(List<ScreenViews.PictureLayer> layers, int w, int h, int fill)
     {
         string id = $"{w}x{h}:{fill}:" + string.Join(",", layers.Select(l => $"{(l.Gokres ? "G" : "S")}{l.Id}{(int)l.Role}"));
-        if (Composed.TryGetValue(id, out var known))
+        if (Composed.TryGetValue(id, out (Texture2D, Vector2)? known))
         {
             return known;
         }
@@ -170,8 +170,8 @@ public static class ModArt
             return Composed[id] = null;
         }
 
-        var (picture, key) = IndexedBitmap.Compose(w, h, fill, parts[0].Item1.Palette, parts);
-        var texture = Assets.Texture(picture, key);
+        (IndexedBitmap picture, int key) = IndexedBitmap.Compose(w, h, fill, parts[0].Item1.Palette, parts);
+        Texture2D texture = Assets.Texture(picture, key);
         if (DrawLog.On)
         {
             DrawLog.Tag(texture, "composed:" + string.Join("+", layers.Select(l => (l.Gokres ? "G" : "S") + l.Id)), key);

@@ -83,18 +83,18 @@ public partial class MessageWindow : GameWindow
         for (int i = 0; i < 10; i++)
         {
             int tab = MessageTab.All + i;
-            var (au, ad, eu, ed) = TabImages[i];
-            var b = Btn(new Rect2(22 + TabX[i], 46, i == 9 ? 37 : 36, 41), A ? au : eu, A ? ad : ed, 0, TabTips[i], () => SelectTab(tab));
+            (int au, int ad, int eu, int ed) = TabImages[i];
+            FrontButton b = Btn(new Rect2(22 + TabX[i], 46, i == 9 ? 37 : 36, 41), A ? au : eu, A ? ad : ed, 0, TabTips[i], () => SelectTab(tab));
             b.CheckedImage = b.Down;
             _tabs.Add(b);
         }
-        var close = Btn(Strip(423, 25, 426, 21), A ? StrategyBitmaps.PanelCloseAllianceUp : StrategyBitmaps.PanelCloseEmpireUp, A ? StrategyBitmaps.PanelCloseAllianceDown : StrategyBitmaps.PanelCloseEmpireDown, 0, StrategyTexts.Close, () => Screen.Windows.Close(this));
+        FrontButton close = Btn(Strip(423, 25, 426, 21), A ? StrategyBitmaps.PanelCloseAllianceUp : StrategyBitmaps.PanelCloseEmpireUp, A ? StrategyBitmaps.PanelCloseAllianceDown : StrategyBitmaps.PanelCloseEmpireDown, 0, StrategyTexts.Close, () => Screen.Windows.Close(this));
         _display = Btn(Strip(423, 93, 426, 89), 0, 0, 0, 0, DisplayOrIndex);
         _alert = Btn(Strip(423, 147, 426, 148), 0, 0, 0, 0, ToggleAlert);
         _goTo = Btn(Strip(423, 201, 426, 207), 0, 0, A ? StrategyBitmaps.GoToDisabledAlliance : StrategyBitmaps.GoToDisabledEmpire, 0, GoTo);
         _compose = Btn(Strip(423, 255, 426, 266), A ? StrategyBitmaps.ComposeAllianceUp : StrategyBitmaps.ComposeEmpireUp, A ? StrategyBitmaps.ComposeAllianceDown : StrategyBitmaps.ComposeEmpireDown, A ? StrategyBitmaps.ComposeAllianceDisabled : StrategyBitmaps.ComposeEmpireDisabled, StrategyTexts.ComposeChat, () => { });
         _compose.Disabled = true; // single player
-        foreach (var b in new[] { close, _display, _alert, _goTo, _compose })
+        foreach (FrontButton b in new[] { close, _display, _alert, _goTo, _compose })
         {
             b.Sound = Assets.Click; // buttons click; tabs silent
         }
@@ -162,7 +162,7 @@ public partial class MessageWindow : GameWindow
     void Update()
     {
         bool list = _mode == 1;
-        foreach (var t in _tabs)
+        foreach (FrontButton t in _tabs)
         {
             t.Visible = list;
         }
@@ -190,7 +190,7 @@ public partial class MessageWindow : GameWindow
         (_alert.Up, _alert.Down) = silent ? (Bmp(A ? StrategyBitmaps.SilentAllianceUp : StrategyBitmaps.SilentEmpireUp), Bmp(A ? StrategyBitmaps.AlertAllianceDown : StrategyBitmaps.AlertEmpireDown)) : (Bmp(A ? StrategyBitmaps.AlertAllianceUp : StrategyBitmaps.AlertEmpireUp), Bmp(A ? StrategyBitmaps.AlertAllianceDown : StrategyBitmaps.AlertEmpireDown));
         _alert.TooltipText = UiFrame.Label(silent ? StrategyTexts.PostWithAlert : StrategyTexts.PostSilently);
         // go-to button: one selected (or shown) message: kind 3, or 5 with a game running: go-to; kind 4: encyclopedia; else disabled
-        var m = Current;
+        GameMessage? m = Current;
         bool ency = m?.Kind == MessageKinds.Encyclopedia;
         (_goTo.Up, _goTo.Down) = ency ? (Bmp(A ? StrategyBitmaps.EncyclopediaAllianceUp : StrategyBitmaps.EncyclopediaEmpireUp), Bmp(A ? StrategyBitmaps.EncyclopediaAllianceDown : StrategyBitmaps.EncyclopediaEmpireDown)) : (Bmp(A ? StrategyBitmaps.DisplayAllianceUp : StrategyBitmaps.DisplayEmpireUp), Bmp(A ? StrategyBitmaps.DisplayAllianceDown : StrategyBitmaps.DisplayEmpireDown));
         _goTo.TooltipText = UiFrame.Label(ency ? StrategyTexts.MessageEncyclopedia : StrategyTexts.MessageDisplay);
@@ -237,7 +237,7 @@ public partial class MessageWindow : GameWindow
         {
             int tab = _tab;
             m.Read = true;
-            var screen = Screen;
+            MainScreen screen = Screen;
             screen.Windows.Close(this);
             screen.OpenStrike(m, () => screen.OpenMessages(tab));
             return;
@@ -410,7 +410,7 @@ public partial class MessageWindow : GameWindow
     /// </summary>
     static (Texture2D Texture, Vector2 Size)? RowPicture(int icon, int bar)
     {
-        if (RowPictures.TryGetValue((icon, bar), out var p))
+        if (RowPictures.TryGetValue((icon, bar), out (Texture2D Texture, Vector2 Size)? p))
         {
             return p;
         }
@@ -422,7 +422,7 @@ public partial class MessageWindow : GameWindow
             return RowPictures[(icon, bar)] = null;
         }
 
-        var b = OpenSWR.Data.MessageRowPicture.Build(i, Load(bar));
+        OpenSWR.Data.IndexedBitmap b = OpenSWR.Data.MessageRowPicture.Build(i, Load(bar));
         var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8, OpenSWR.Data.IndexedBitmap.ToRgba(b.Pixels, b.Palette, 0));
         var texture = ImageTexture.CreateFromImage(image);
         if (DrawLog.On)
@@ -441,7 +441,7 @@ public partial class MessageWindow : GameWindow
     /// </summary>
     void DrawRow(CellList list, int i, Rect2 r)
     {
-        var m = _list[i];
+        GameMessage m = _list[i];
         bool selected = list.Selected.Contains(i);
         if (RowPicture(RowIcon(m.Category), selected ? (A ? StrategyBitmaps.SelectedRowAlliance : StrategyBitmaps.SelectedRowEmpire) : 0) is var (t, size))
         { list.DrawTextureRect(t, new Rect2(r.Position, size), false); DrawLog.Bitmap(list, t, new Rect2(r.Position, size)); }
@@ -453,7 +453,7 @@ public partial class MessageWindow : GameWindow
     {
         if (_mode == 1)
         {
-            var page = Bmp(StrategyBitmaps.MessageListPage)!;
+            Texture2D page = Bmp(StrategyBitmaps.MessageListPage)!;
             DrawTextureRect(page, new Rect2(12, 13, 400, 306), false);
             DrawLog.Bitmap(this, page, new Rect2(12, 13, 400, 306));
         }
@@ -461,7 +461,7 @@ public partial class MessageWindow : GameWindow
         {
             DrawRect(new Rect2(12, 13, 400, 306), Colors.Black);
             DrawLog.Fill(this, new Rect2(12, 13, 400, 306), Colors.Black);
-            var (top, bottom) = (Bmp(StrategyBitmaps.MessageDisplayTop)!, Bmp(StrategyBitmaps.MessageDisplayBottom)!);
+            (Texture2D top, Texture2D? bottom) = (Bmp(StrategyBitmaps.MessageDisplayTop)!, Bmp(StrategyBitmaps.MessageDisplayBottom)!);
             DrawTextureRect(top, new Rect2(12, 14, 400, 18), false);
             DrawLog.Bitmap(this, top, new Rect2(12, 14, 400, 18));
             DrawTextureRect(bottom, new Rect2(12, 232, 400, 87), false);
@@ -482,7 +482,7 @@ public partial class MessageWindow : GameWindow
                 Assets.DrawText(this, new Rect2(16, 14, 345, 18), MessageFormat.Title(m), 10, Colors.White, TextFormat.Row);
             }
         }
-        var (frame, strip) = (Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!, Bmp(A ? StrategyBitmaps.PanelStripAlliance : StrategyBitmaps.PanelStripEmpire)!);
+        (Texture2D frame, Texture2D? strip) = (Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!, Bmp(A ? StrategyBitmaps.PanelStripAlliance : StrategyBitmaps.PanelStripEmpire)!);
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));
         DrawTextureRect(strip, new Rect2(412, 0, 58, 330), false);
@@ -560,8 +560,8 @@ public partial class TextBox : Control
     {
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left })
         { _grab = null; return; }
-        var layout = Layout(_top);
-        var (first, visible, total) = Bar(layout);
+        OpenSWR.Data.TextLayout.ScrollLayout layout = Layout(_top);
+        (int first, int visible, int total) = Bar(layout);
         bool bar = layout.Scrolls && total > visible && _skin is not null;
         if (e is InputEventMouseMotion m && _grab is { } grab && bar && Input.IsMouseButtonPressed(MouseButton.Left))
         {
@@ -588,7 +588,7 @@ public partial class TextBox : Control
         }
         else if (b.ButtonIndex == MouseButton.Left && bar && ScrollBar.InBar(_skin!, Bounds, b.Position))
         {
-            var (y0, len) = ScrollBar.Thumb(_skin!, Bounds, first, visible, total);
+            (float y0, float len) = ScrollBar.Thumb(_skin!, Bounds, first, visible, total);
             if (b.Position.Y < y0)
             {
                 ScrollTo(first - visible); // track above / below the thumb: a page
@@ -613,11 +613,11 @@ public partial class TextBox : Control
 
     public override void _Draw()
     {
-        var layout = Layout(_top);
+        OpenSWR.Data.TextLayout.ScrollLayout layout = Layout(_top);
         int h = Assets.LineHeight(_font);
         for (int i = 0; i < layout.Visible && i < layout.Lines.Count; i++)
         {
-            foreach (var (x, word) in layout.Lines[i])
+            foreach ((int x, string? word) in layout.Lines[i])
             {
                 Assets.DrawText(this, new Rect2(x, i * h, Assets.TextWidth(_font, word), h), word, _font, Colors.White, new TextFormat { SingleLine = true, NoClip = true, NoPrefix = true }); // TextOut: "&" literal
             }

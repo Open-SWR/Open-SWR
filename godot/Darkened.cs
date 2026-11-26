@@ -44,7 +44,7 @@ public partial class Darkened : Control
     {
         if (Rects is null)
         { DrawRect(new Rect2(Vector2.Zero, GetParent<Control>().Size), Colors.White); return; }
-        foreach (var r in Rects())
+        foreach (Rect2 r in Rects())
         {
             DrawRect(r, Colors.White);
         }

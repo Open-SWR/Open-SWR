@@ -55,9 +55,9 @@ public partial class TacticalScreen : Control
         Battle.StartIntro(); // world state 2: the jump-in intro
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Stop;
-        foreach (var u in Battle.Units)
+        foreach (TacticalUnit u in Battle.Units)
         {
-            var node = u.Fighter ? Fighter(u) : TacticalModels.Ship(Definitions, u.Object.Type);
+            Node3D node = u.Fighter ? Fighter(u) : TacticalModels.Ship(Definitions, u.Object.Type);
             _nodes[u] = node;
             if (!u.Fighter && Box(node) is { } box)
             {
@@ -86,17 +86,17 @@ public partial class TacticalScreen : Control
     public override void _Ready()
     {
         AddChild(_viewport);
-        var world = _world = new Node3D();
+        Node3D world = _world = new Node3D();
         _viewport.AddChild(world);
         Background(world);
         world.AddChild(_camera);
-        foreach (var node in _nodes.Values)
+        foreach (Node3D node in _nodes.Values)
         {
             world.AddChild(node);
         }
 
-        var tetra = Tetrahedron();
-        foreach (var p in Battle.NavPoints)
+        ArrayMesh tetra = Tetrahedron();
+        foreach (TacticalNavPoint p in Battle.NavPoints)
         {
             var m = new MeshInstance3D { Mesh = tetra, Visible = false, MaterialOverride = Flat(Colors.White) };
             world.AddChild(m);
@@ -118,7 +118,7 @@ public partial class TacticalScreen : Control
 
     public override void _Draw()
     {
-        var frame = Assets.Bitmap(TacticalBitmaps.Frame, Dll);
+        Texture2D frame = Assets.Bitmap(TacticalBitmaps.Frame, Dll);
         DrawTextureRect(frame, new Rect2(0, 0, 640, 480), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 640, 480));
     }
@@ -157,7 +157,7 @@ public partial class TacticalScreen : Control
         int? image = TacticalModels.FighterImage(Definitions, u.Object.Type, Battle.Local);
         foreach (int k in new[] { 0, 5 })
         {
-            var tex = image is { } i ? TacticalModels.Image(i + k) : null;
+            Texture2D? tex = image is { } i ? TacticalModels.Image(i + k) : null;
             var sprite = new Sprite3D { Name = k == 0 ? "near" : "mid", Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, Visible = false };
             if (tex is not null)
             {
@@ -176,7 +176,7 @@ public partial class TacticalScreen : Control
     {
         double size = Math.Tan(f * 0.5) * depth;
         int level = high && size < 5 ? 0 : size < 10 ? 1 : 2;
-        var (near, mid) = (node.GetNode<Sprite3D>("near"), node.GetNode<Sprite3D>("mid"));
+        (Sprite3D near, Sprite3D? mid) = (node.GetNode<Sprite3D>("near"), node.GetNode<Sprite3D>("mid"));
         near.Visible = level == 0 && near.Texture is not null;
         mid.Visible = level == 1 && mid.Texture is not null;
         node.GetNode<Node3D>("dot").Visible = !near.Visible && !mid.Visible;
@@ -187,21 +187,21 @@ public partial class TacticalScreen : Control
     /// <summary>Unit frame axes in the world: +x = normalise(-f.z, 0, f.x), +y up, +z = -f. The model's nose points to -z.</summary>
     static (V3 X, V3 Y, V3 Z) Frame(TacticalUnit u)
     {
-        var f = u.Facing.IsZero ? new V3(0, 0, 1) : u.Facing.Normalised();
+        V3 f = u.Facing.IsZero ? new V3(0, 0, 1) : u.Facing.Normalised();
         return (new V3(-f.Z, 0, f.X).Normalised(), new V3(0, 1, 0), -f);
     }
 
     /// <summary>Nodes from the units (hidden while docked, landed, jumped, withdrawn or dead: a dead capital ship stays until its death effect hides it), LODs, nav markers and boxes.</summary>
     void Place()
     {
-        var (_, _, field) = Ui.Camera.Pose();
+        (V3 _, V3 _, double field) = Ui.Camera.Pose();
         bool high = _high; // "Use High Detail Models", read at battle start
-        foreach (var (u, node) in _nodes)
+        foreach ((TacticalUnit u, Node3D? node) in _nodes)
         {
             node.Visible = (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Recovered or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed) || DeadShown(u)) && !u.Hidden; // a run member is hidden (state 10)
-            var p = Shown(u);
+            Vector3 p = Shown(u);
             node.Position = p;
-            var h = G(u.Facing);
+            Vector3 h = G(u.Facing);
             if (h.LengthSquared() > 0)
             {
                 node.LookAt(p - h, Math.Abs(h.Normalized().Y) > 0.999f ? Vector3.Right : Vector3.Up); // the nose is model -z in D3D, which is +Z here
@@ -222,9 +222,9 @@ public partial class TacticalScreen : Control
             _dsFrame.Visible = Battle.SceneHull > 0 && !Battle.SceneWithdrawn; // removed at once: no explosion, no jump
         }
 
-        foreach (var (p, node) in _navNodes)
+        foreach ((TacticalNavPoint p, MeshInstance3D? node) in _navNodes)
         {
-            var style = Ui.NavStyle(p);
+            TacticalNavStyle style = Ui.NavStyle(p);
             node.Visible = style != TacticalNavStyle.Hidden;
             ((StandardMaterial3D)node.MaterialOverride).AlbedoColor = style switch
             {
@@ -244,20 +244,20 @@ public partial class TacticalScreen : Control
     {
         _boxes.ClearSurfaces();
         bool any = false;
-        foreach (var (u, node) in _nodes)
+        foreach ((TacticalUnit u, Node3D? node) in _nodes)
         {
             if (!node.Visible)
             {
                 continue;
             }
 
-            var style = Ui.Box(u);
+            TacticalBox style = Ui.Box(u);
             if (style is TacticalBox.Hidden or TacticalBox.Normal)
             {
                 continue;
             }
 
-            var colour = style switch
+            Color colour = style switch
             {
                 TacticalBox.Selected => new Color(1, 1, 0),
                 TacticalBox.Primary => new Color(1, 1, 1),
@@ -269,11 +269,11 @@ public partial class TacticalScreen : Control
             }
 
             any = true;
-            var (ax, ay, az) = Frame(u);
-            var c = node.Position;
-            var b = u.Box * 0.5;
+            (V3 ax, V3 ay, V3 az) = Frame(u);
+            Vector3 c = node.Position;
+            V3 b = u.Box * 0.5;
             Vector3 Corner(int i) => c + G(ax * (CubeCorners[i].X * b.X) + ay * (CubeCorners[i].Y * b.Y) + az * (CubeCorners[i].Z * b.Z));
-            foreach (var (i, j) in CubeEdges)
+            foreach ((int i, int j) in CubeEdges)
             {
                 _boxes.SurfaceSetColor(colour);
                 _boxes.SurfaceAddVertex(Corner(i));
@@ -293,14 +293,14 @@ public partial class TacticalScreen : Control
     /// <summary>The camera pose of the Sim's orbit / follow camera; f = the D3D RM field: horizontal field of view 2*atan f (Inferred); clips 1.0 / 2.5*D.</summary>
     void UpdateCamera()
     {
-        var (eye, at, field) = Ui.Camera.Pose();
+        (V3 eye, V3 at, double field) = Ui.Camera.Pose();
         Vector3 e = G(eye), a = G(at);
         if ((a - e).LengthSquared() < 1e-9f)
         {
             a = e + Vector3.Forward;
         }
 
-        var dir = (a - e).Normalized();
+        Vector3 dir = (a - e).Normalized();
         _camera.LookAtFromPosition(e, a, Math.Abs(dir.Y) > 0.999f ? Vector3.Forward : Vector3.Up);
         float near = Ui.Camera.Follow is null ? 1.0f : 0.05f; // follow camera clips: Inferred
         // a frustum of width 2*f at distance 1: Godot's perspective FOV stops at 1 deg (f ~ 0.0087), the zoom floor is f = 0.005
@@ -425,15 +425,15 @@ public partial class TacticalScreen : Control
     /// </summary>
     object? PickAt(Vector2 p)
     {
-        var at = (p - View.Position) * 2;
-        var o = _camera.ProjectRayOrigin(at);
-        var d = _camera.ProjectRayNormal(at);
+        Vector2 at = (p - View.Position) * 2;
+        Vector3 o = _camera.ProjectRayOrigin(at);
+        Vector3 d = _camera.ProjectRayNormal(at);
         V3 ro = new(o.X, o.Y, -o.Z), rd = new(d.X, d.Y, -d.Z);
         object? best = null;
         double near = double.MaxValue;
         void Sphere(object key, V3 c, double r)
         {
-            var oc = ro - c;
+            V3 oc = ro - c;
             double b = oc.Dot(rd), q = oc.Dot(oc) - r * r, disc = b * b - q;
             if (disc < 0)
             {
@@ -446,7 +446,7 @@ public partial class TacticalScreen : Control
                 (best, near) = (key, t);
             }
         }
-        foreach (var (u, node) in _nodes)
+        foreach ((TacticalUnit u, Node3D? node) in _nodes)
         {
             if (!node.Visible)
             {
@@ -455,11 +455,11 @@ public partial class TacticalScreen : Control
 
             if (u.Fighter)
             { Sphere(u, u.Position, 0.15); continue; }
-            var (ax, ay, az) = Frame(u);
-            var rel = ro - u.Position;
+            (V3 ax, V3 ay, V3 az) = Frame(u);
+            V3 rel = ro - u.Position;
             double t0 = double.MinValue, t1 = double.MaxValue;
             bool hit = true;
-            foreach (var (axis, half) in new[] { (ax, u.Box.X / 2), (ay, u.Box.Y / 2), (az, u.Box.Z / 2) })
+            foreach ((V3 axis, double half) in new[] { (ax, u.Box.X / 2), (ay, u.Box.Y / 2), (az, u.Box.Z / 2) })
             {
                 double e = axis.Dot(rel), f = axis.Dot(rd);
                 if (Math.Abs(f) < 1e-12)
@@ -477,7 +477,7 @@ public partial class TacticalScreen : Control
                 (best, near) = (u, Math.Max(t0, 0));
             }
         }
-        foreach (var n in Battle.NavPoints)
+        foreach (TacticalNavPoint n in Battle.NavPoints)
         {
             if (!n.Hidden)
             {
@@ -494,7 +494,7 @@ public partial class TacticalScreen : Control
         (int, int)[] points = right
             ? [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1), (-2, -2), (0, -2), (2, -2), (2, 0), (2, 2), (0, 2), (-2, 2), (-2, 0)]
             : [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)];
-        foreach (var (dx, dy) in points)
+        foreach ((int dx, int dy) in points)
         {
             if (PickAt(p + new Vector2(dx, dy)) is { } hit)
             {
@@ -670,7 +670,7 @@ public partial class TacticalScreen : Control
                 break;
             case "multi":
                 Click(own.FirstOrDefault(), false);
-                foreach (var u in own.Skip(1))
+                foreach (TacticalUnit u in own.Skip(1))
                 {
                     Click(u, false, ctrl: true);
                 }
@@ -678,7 +678,7 @@ public partial class TacticalScreen : Control
                 break;
             case "tf" or "closing" or "fire":
                 Click(own.FirstOrDefault(), false);
-                foreach (var u in own.Skip(1))
+                foreach (TacticalUnit u in own.Skip(1))
                 {
                     Click(u, false, ctrl: true);
                 }
@@ -713,7 +713,7 @@ public partial class TacticalScreen : Control
                 Ui.Frame();
                 break;
             case "nav":
-                foreach (var id in TacticalUi.NavListCommands)
+                foreach (TacticalCommand id in TacticalUi.NavListCommands)
                 {
                     Ui.Command(id);
                 }

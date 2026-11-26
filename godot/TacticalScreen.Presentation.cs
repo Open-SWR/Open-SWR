@@ -61,7 +61,7 @@ public partial class TacticalScreen
                 return null;
             }
 
-            var p = _players.Find(x => !x.Playing);
+            AudioStreamPlayer? p = _players.Find(x => !x.Playing);
             if (p is null)
             {
                 owner.AddChild(p = new AudioStreamPlayer { Bus = "Sound" });
@@ -116,7 +116,7 @@ public partial class TacticalScreen
     /// </summary>
     void SelectionSound(double now)
     {
-        var mode = Ui.Current;
+        TacticalUi.Mode mode = Ui.Current;
         if (!ReferenceEquals(mode, _selection.Mode))
         {
             if (_selection.Handle is { } old)
@@ -144,7 +144,7 @@ public partial class TacticalScreen
     /// </summary>
     static ArrayMesh BoltMesh(int style, float length)
     {
-        if (BoltMeshes.TryGetValue((style, length), out var m))
+        if (BoltMeshes.TryGetValue((style, length), out ArrayMesh? m))
         {
             return m;
         }
@@ -178,15 +178,15 @@ public partial class TacticalScreen
     /// </summary>
     // the three bolt colours share their materials (never changed after creation); nav markers keep their own (recoloured per frame)
     static readonly Dictionary<Color, StandardMaterial3D> BoltMaterials = [];
-    static StandardMaterial3D BoltMaterial(Color c) => BoltMaterials.TryGetValue(c, out var m) ? m : BoltMaterials[c] = Flat(c);
+    static StandardMaterial3D BoltMaterial(Color c) => BoltMaterials.TryGetValue(c, out StandardMaterial3D? m) ? m : BoltMaterials[c] = Flat(c);
 
     void Bolts(double delta)
     {
         for (; _shotsSeen < Battle.Shots.Count; _shotsSeen++)
         {
-            var shot = Battle.Shots[_shotsSeen];
-            var (length, style) = BoltShape(shot);
-            var colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0);
+            TacticalShot shot = Battle.Shots[_shotsSeen];
+            (float length, int style) = BoltShape(shot);
+            Color colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0);
             var node = new MeshInstance3D { Mesh = BoltMesh(style, length), MaterialOverride = BoltMaterial(colour) };
             _world.AddChild(node);
             Vector3 from = Shown(shot.From), to = Shown(shot.To);
@@ -200,7 +200,7 @@ public partial class TacticalScreen
         }
         for (int i = _bolts.Count - 1; i >= 0; i--)
         {
-            var b = _bolts[i];
+            Bolt b = _bolts[i];
             b.Time += delta;
             if (b.Time >= 1.0)
             {
@@ -249,8 +249,8 @@ public partial class TacticalScreen
         if (length < 1e-3f)
         { beam.Node.Visible = false; return; }
         beam.Node.Visible = true;
-        var dir = (to - from).Normalized();
-        var basis = new Basis(new Quaternion(Vector3.Up, dir)).Scaled(new Vector3(1, length, 1));
+        Vector3 dir = (to - from).Normalized();
+        Basis basis = new Basis(new Quaternion(Vector3.Up, dir)).Scaled(new Vector3(1, length, 1));
         beam.Node.Transform = new Transform3D(basis, from + dir * (length / 2));
     }
 
@@ -258,7 +258,7 @@ public partial class TacticalScreen
 
     Fx FxOf(TacticalUnit u)
     {
-        if (_fx.TryGetValue(u, out var f))
+        if (_fx.TryGetValue(u, out Fx? f))
         {
             return f;
         }
@@ -277,7 +277,7 @@ public partial class TacticalScreen
     /// </summary>
     void StartEffect(TacticalEffect e)
     {
-        var f = FxOf(e.Unit);
+        Fx f = FxOf(e.Unit);
         if (!_pyro)
         {
             if (e.Kind == TacticalEffectKind.Death)
@@ -292,7 +292,7 @@ public partial class TacticalScreen
             return;
         }
 
-        var (flag, b, frames) = (e.Kind, e.Weapon) switch
+        (int flag, int b, int frames) = (e.Kind, e.Weapon) switch
         {
             (TacticalEffectKind.Spark, TacticalWeapon.Ion) => (TacticalEffectFlags.IonSpark, TacticalBitmaps.IonSparkEffect, 6),
             (TacticalEffectKind.Spark, _) => (TacticalEffectFlags.Spark, TacticalBitmaps.SparkEffect, 6),
@@ -324,10 +324,10 @@ public partial class TacticalScreen
             StartEffect(Battle.Effects[_effectsSeen]);
         }
 
-        var cam = _camera.GlobalPosition;
-        foreach (var u in Battle.Units)
+        Vector3 cam = _camera.GlobalPosition;
+        foreach (TacticalUnit u in Battle.Units)
         {
-            var f = _fx.GetValueOrDefault(u);
+            Fx? f = _fx.GetValueOrDefault(u);
             int loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death ? 0 : Battle.GravityLoop(u) ? 2 : u.HeldBy.Count > 0 ? 1 : 0;
             if (f is null && loop == 0)
             {
@@ -335,9 +335,9 @@ public partial class TacticalScreen
             }
 
             f ??= FxOf(u);
-            var p = Shown(u);
+            Vector3 p = Shown(u);
             var toward = new Vector3(cam.X - p.X, 0, cam.Z - p.Z);
-            var at = toward.LengthSquared() > 1e-8f ? p + toward.Normalized() : p;
+            Vector3 at = toward.LengthSquared() > 1e-8f ? p + toward.Normalized() : p;
             if (f.Flag != 0)
             {
                 f.Time += delta;
@@ -369,7 +369,7 @@ public partial class TacticalScreen
 
         static void Show(Sprite3D s, int image, Vector3 at)
         {
-            var tex = TacticalModels.Image(image);
+            Texture2D? tex = TacticalModels.Image(image);
             s.Texture = tex;
             s.Visible = tex is not null;
             s.Position = at;
@@ -378,7 +378,7 @@ public partial class TacticalScreen
                 return;
             }
 
-            var (size, ox, oy) = DecalShape(image);
+            (float size, int ox, int oy) = DecalShape(image);
             float w = tex.GetWidth(), h = tex.GetHeight();
             s.PixelSize = size / w;
             s.Scale = new Vector3(1, w / h, 1); // square s x s whatever the image's aspect
@@ -397,7 +397,7 @@ public partial class TacticalScreen
     };
 
     /// <summary>A capital ship in state 11 stays drawn until its death effect hides it (frame 11, or at once without pyrotechnics).</summary>
-    bool DeadShown(TacticalUnit u) => !u.Fighter && u.State == TacticalUnitState.Destroyed && _fx.TryGetValue(u, out var f) && !f.MeshGone && f.Flag == TacticalEffectFlags.Death;
+    bool DeadShown(TacticalUnit u) => !u.Fighter && u.State == TacticalUnitState.Destroyed && _fx.TryGetValue(u, out Fx? f) && !f.MeshGone && f.Flag == TacticalEffectFlags.Death;
 
     // ---- background ----
 
@@ -442,7 +442,7 @@ public partial class TacticalScreen
         if (Battle.HasScene)
         {
             int r1 = _present.Rand((int)(0.4 * w)), r2 = _present.Rand((int)(0.4 * w));
-            var tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage : TacticalBitmaps.DeathStarImage);
+            Texture2D? tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage : TacticalBitmaps.DeathStarImage);
             var s = new Sprite3D { Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, AlphaCut = SpriteBase3D.AlphaCutMode.Discard };
             if (tex is not null)
             {
@@ -458,7 +458,7 @@ public partial class TacticalScreen
             var st = new SurfaceTool();
             st.Begin(Mesh.PrimitiveType.Lines);
             Vector3 C(int i) => new(CubeCorners[i].X * h, CubeCorners[i].Y * h, CubeCorners[i].Z * h);
-            foreach (var (i, j) in CubeEdges)
+            foreach ((int i, int j) in CubeEdges)
             {
                 st.AddVertex(C(i));
                 st.AddVertex(C(j));

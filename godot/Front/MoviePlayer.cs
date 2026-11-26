@@ -119,7 +119,8 @@ public partial class MoviePlayer : Control
     bool Next()
     {
         try
-        { if (!_video.NextFrame())
+        {
+            if (!_video.NextFrame())
             {
                 return false;
             }
@@ -182,7 +183,7 @@ public partial class MoviePlayer : Control
         }
 
         Assets.DrawText(this, CaptionRect, Caption, 4, Colors.White, TextFormat.Wrap);
-        var button = DialogArt.CaptionContinue;
+        Texture2D button = DialogArt.CaptionContinue;
         DrawTextureRect(button, ButtonRect, false);
         DrawLog.Bitmap(this, button, ButtonRect);
     }

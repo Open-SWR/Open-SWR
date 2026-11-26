@@ -36,11 +36,11 @@ public static class ScrollBar
         }
 
         float cx = list.End.X - k.Thickness / 2f;
-        var (top, bottom) = Track(k, list);
+        (float top, float bottom) = Track(k, list);
         Part(c, pressed < 0 ? k.UpPressed : k.Up, cx, list.Position.Y, Dim(k.Up).Y);
         Part(c, pressed > 0 ? k.DownPressed : k.Down, cx, bottom, Dim(k.Down).Y);
         float th = Dim(k.Track).Y;
-        var t = Assets.Strategy(k.Track);
+        Texture2D t = Assets.Strategy(k.Track);
         for (float y = top; y < bottom; y += th)
         {
             float part = Math.Min(th, bottom - y);
@@ -48,7 +48,7 @@ public static class ScrollBar
             c.DrawTextureRectRegion(t, at, new Rect2(0, 0, t.GetWidth(), t.GetHeight() * part / th));
             DrawLog.Bitmap(c, t, at, new Rect2(0, 0, Dim(k.Track).X, part));
         }
-        var (y0, len) = Thumb(k, list, first, visible, total);
+        (float y0, float len) = Thumb(k, list, first, visible, total);
         float caps = Dim(k.ThumbStart).Y + Dim(k.ThumbEnd).Y;
         Part(c, k.ThumbStart, cx, y0, Dim(k.ThumbStart).Y);
         Part(c, k.ThumbMiddle, cx, y0 + Dim(k.ThumbStart).Y, len - caps);
@@ -61,7 +61,7 @@ public static class ScrollBar
     /// <summary>Thumb top and length (rows overflow: <paramref name="total"/> &gt; <paramref name="visible"/>); drawing and hit tests share it.</summary>
     public static (float Y, float Length) Thumb(ScrollSkin k, Rect2 list, int first, int visible, int total)
     {
-        var (top, bottom) = Track(k, list);
+        (float top, float bottom) = Track(k, list);
         return OpenSWR.Data.UiMath.Thumb(top, bottom, MinThumb(k), first, visible, total);
     }
 
@@ -70,7 +70,7 @@ public static class ScrollBar
     /// <summary>First row for a thumb dragged to top <paramref name="y"/> (inverse of <see cref="Thumb"/>, unclamped).</summary>
     public static int FirstAt(ScrollSkin k, Rect2 list, float y, int visible, int total)
     {
-        var (top, bottom) = Track(k, list);
+        (float top, float bottom) = Track(k, list);
         return OpenSWR.Data.UiMath.FirstAt(top, bottom, MinThumb(k), y, visible, total);
     }
 
@@ -197,7 +197,7 @@ public partial class CellList : Control
                         }
                         else if (b.ButtonIndex == MouseButton.Left)
                         {
-                            var (y0, len) = ScrollBar.Thumb(k, Bounds, _first, VisibleRows, Rows);
+                            (float y0, float len) = ScrollBar.Thumb(k, Bounds, _first, VisibleRows, Rows);
                             if (b.Position.Y < y0)
                             {
                                 First -= VisibleRows; // track above / below the thumb: a page

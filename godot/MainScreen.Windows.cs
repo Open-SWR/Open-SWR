@@ -96,7 +96,7 @@ public partial class MainScreen
                 WindowKind.SystemFleet => new FleetWindow(this, id, s),
                 _ => new MissionsWindow(this, id, s),
             };
-            var r = MapRect;
+            Rect2 r = MapRect;
             w.Position = new Vector2(Mathf.Clamp(at.X, r.Position.X, r.End.X - w.Size.X), Mathf.Clamp(at.Y, r.Position.Y, r.End.Y - w.Size.Y));
             return w;
         }, StrategySounds.SubWindowOpen);
@@ -110,8 +110,8 @@ public partial class MainScreen
     /// </summary>
     GameWindow? ReopenWindow(SavedWindow saved)
     {
-        var (kind, index) = (saved.Kind, saved.Index);
-        var game = _game!;
+        (WindowKind kind, int index) = (saved.Kind, saved.Index);
+        GameState game = _game!;
         switch (kind)
         {
             case WindowKind.Sector:
@@ -233,8 +233,8 @@ public partial class MainScreen
             return;
         }
 
-        var local = at - target.GetGlobalRect().Position;
-        foreach (var (id, selection, to) in ScreenViews.Drop(_game, Side, source.Kind, source.Selection, target.DestAt(local), target.MoveAt(local), ctrl))
+        Vector2 local = at - target.GetGlobalRect().Position;
+        foreach ((CommandType id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? to) in ScreenViews.Drop(_game, Side, source.Kind, source.Selection, target.DestAt(local), target.MoveAt(local), ctrl))
         {
             Dispatch((int)id, selection, to);
         }
@@ -261,8 +261,8 @@ public partial class MainScreen
             return;
         }
 
-        var (system, kind, _) = goTo;
-        var sector = Windows.OpenSector(system.Sector);
+        (StarSystem system, WindowKind kind, GameObject _) = goTo;
+        SectorWindow sector = Windows.OpenSector(system.Sector);
         if (kind == WindowKind.None && planet)
         {
             kind = WindowKind.SystemPlanet; // finders: a system opens its planet window too (as observed)
@@ -274,7 +274,7 @@ public partial class MainScreen
             return;
         }
         GroupMode mode = kind switch { WindowKind.SystemManufacturing => GroupMode.Facilities, WindowKind.SystemPlanet => GroupMode.Ground, WindowKind.SystemFleet => GroupMode.Fleets, _ => GroupMode.Missions };
-        var at = sector.GetGlobalRect().Position + new Vector2(ScreenViews.PicturePosition(system).X + 37, ScreenViews.PicturePosition(system).Y);
+        Vector2 at = sector.GetGlobalRect().Position + new Vector2(ScreenViews.PicturePosition(system).X + 37, ScreenViews.PicturePosition(system).Y);
         OpenSystemWindow(system, mode, at)?.SelectObject(o);
     }
 
@@ -298,8 +298,8 @@ public partial class MainScreen
         }
 
         Only(null);
-        var s = game.Systems.SelectMany(OwnFleets).FirstOrDefault()?.System ?? game.Systems.First(x => x.Owner == Side);
-        var demo = DemoRef is { } r ? game.Created.FirstOrDefault(o => o.Type == r && o.Existing) : null;
+        StarSystem s = game.Systems.SelectMany(OwnFleets).FirstOrDefault()?.System ?? game.Systems.First(x => x.Owner == Side);
+        GameObject? demo = DemoRef is { } r ? game.Created.FirstOrDefault(o => o.Type == r && o.Existing) : null;
         if (DemoRef is { } dr)
         {
             s = game.Systems.FirstOrDefault(x => x.Definition.Common.Ref == dr)
@@ -313,11 +313,11 @@ public partial class MainScreen
         }
         if (window?.Contains("+enemy") == true || window?.Contains("+neutral") == true)
         {
-            var want = window.Contains("+neutral") ? SimOwner.Neutral : Side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
+            SimOwner want = window.Contains("+neutral") ? SimOwner.Neutral : Side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
             var known = game.Systems.Where(x => Knowledge.See(game, x, Side).Owner == want).ToList();
             s = known.FirstOrDefault(x => ScreenViews.Planet(game, x, ControlIds.PlanetPersonnelTab, Side).Count + ScreenViews.Planet(game, x, ControlIds.PlanetTroopsTab, Side).Count > 0) ?? known.FirstOrDefault() ?? s;
         }
-        var w = Windows.OpenSector(s.Sector);
+        SectorWindow w = Windows.OpenSector(s.Sector);
         if (string.IsNullOrEmpty(window))
         {
             return;
@@ -330,7 +330,7 @@ public partial class MainScreen
             s = busy;
         }
 
-        var sub = OpenSystemWindow(s, mode, w.GetGlobalRect().Position + new Vector2(ScreenViews.PicturePosition(s).X + 40, ScreenViews.PicturePosition(s).Y));
+        GameWindow? sub = OpenSystemWindow(s, mode, w.GetGlobalRect().Position + new Vector2(ScreenViews.PicturePosition(s).X + 40, ScreenViews.PicturePosition(s).Y));
         if (mode == GroupMode.Fleets && demo?.Container is Fleet own)
         {
             sub?.SelectObject(demo);
@@ -434,7 +434,7 @@ public partial class MainScreen
     /// </summary>
     internal void OpenMission(List<(GameObject Object, GroupMode Mode)> selection, GameObject target)
     {
-        var game = _game!;
+        GameState game = _game!;
         List<Agent> team = [.. selection.SelectMany(s => s.Object is StarSystem sys
             ? sys.Contents.OfType<Agent>().Where(a => a.Owner == Side && a.Existing && Family.Of(a.Type) is >= Families.MajorCharacter and < Families.SpecialForce)
             : s.Object is Agent a ? [a] : [])];
@@ -443,7 +443,7 @@ public partial class MainScreen
             target = at as StarSystem ?? at.System ?? at;
         }
 
-        var types = MissionEligibility.WindowTypes(game, Side, team, [], target);
+        List<MissionRecord> types = MissionEligibility.WindowTypes(game, Side, team, [], target);
         if (types.Count == 0)
         {
             Submit(new Command(CommandType.CreateMission, Side) { Targets = [.. team.Select(a => ((GameObject)a, GroupMode.Object))], ArgRef = target, Fields = [0, 0, 0] });
@@ -471,13 +471,13 @@ public partial class MainScreen
         }
 
         List<Agent> Free(StarSystem s) => [.. s.Contents.OfType<Character>().Where(c => c.Owner == Side && c.Usable && !c.OnMission)];
-        var home = game.Systems.Where(s => s.Owner == Side).MaxBy(s => Free(s).Count);
+        StarSystem? home = game.Systems.Where(s => s.Owner == Side).MaxBy(s => Free(s).Count);
         if (home is null || Free(home).Count == 0)
         {
             return;
         }
 
-        var target = game.Systems.Where(s => s != home && Knowledge.See(game, s, Side) is { Populated: true, Owner: SimOwner.Neutral }).MinBy(s => Orders.Distance(home, s));
+        StarSystem? target = game.Systems.Where(s => s != home && Knowledge.See(game, s, Side) is { Populated: true, Owner: SimOwner.Neutral }).MinBy(s => Orders.Distance(home, s));
         if (target is null)
         {
             return;
@@ -516,14 +516,14 @@ public partial class MainScreen
         }
 
         bool Has(StarSystem s, ManufacturingKind k) => s.Owner == Side && s.Managers[(int)k] is { } m && Economy.Members(m).Count > 0;
-        var yard = game.Systems.FirstOrDefault(s => Has(s, ManufacturingKind.Ship)) ?? game.Systems.FirstOrDefault(s => System.Enum.GetValues<ManufacturingKind>().Any(k => Has(s, k)));
+        StarSystem? yard = game.Systems.FirstOrDefault(s => Has(s, ManufacturingKind.Ship)) ?? game.Systems.FirstOrDefault(s => System.Enum.GetValues<ManufacturingKind>().Any(k => Has(s, k)));
         if (yard is null)
         {
             return null;
         }
 
-        var kind = Has(yard, ManufacturingKind.Ship) ? ManufacturingKind.Ship : System.Enum.GetValues<ManufacturingKind>().First(k => Has(yard, k));
-        var manager = yard.Managers[(int)kind];
+        ManufacturingKind kind = Has(yard, ManufacturingKind.Ship) ? ManufacturingKind.Ship : System.Enum.GetValues<ManufacturingKind>().First(k => Has(yard, k));
+        ManufacturingManager manager = yard.Managers[(int)kind];
         Only(null);
         OpenProduction(ObjectCommands.Build(CommandType.ProduceFacility + kind switch { ManufacturingKind.Construction => ProduceFacilityOffset.Construction, ManufacturingKind.Ship => ProduceFacilityOffset.Ship, _ => ProduceFacilityOffset.Training }, Side, [(manager, GroupMode.Object)]));
         if (Windows.Find(ProductionWindow.WindowId) is not ProductionWindow w)
@@ -586,7 +586,7 @@ public partial class MainScreen
 
         _menu?.Close();
         Only(null);
-        var entry = o is null && definition == 0 ? null : EncyclopediaWindow.EntryOf(_game, o, definition, DisplayName);
+        EncyclopediaWindow.Entry? entry = o is null && definition == 0 ? null : EncyclopediaWindow.EntryOf(_game, o, definition, DisplayName);
         Windows.Open(WindowKind.Encyclopedia, () => new EncyclopediaWindow(this, entry));
     }
 

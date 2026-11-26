@@ -52,7 +52,7 @@ public partial class ZoomOutline : Control
     void Place(Rect2I r)
     {
         // a hollow 1-pixel rectangle; a negative extent (the picker's legend quirk) is drawn normalised
-        var n = new Rect2(r.Position, r.Size).Abs();
+        Rect2 n = new Rect2(r.Position, r.Size).Abs();
         _edges[0].Position = n.Position;
         _edges[0].Size = new Vector2(n.Size.X, 1);
         _edges[1].Position = new Vector2(n.Position.X, n.End.Y - 1);
@@ -98,7 +98,7 @@ public partial class ZoomOutline : Control
 
         Done = true;
         QueueFree();
-        var then = Then;
+        Action? then = Then;
         Then = null;
         then?.Invoke();
     }

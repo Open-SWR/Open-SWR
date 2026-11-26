@@ -27,7 +27,7 @@ public partial class ConfirmWindow : GameWindow
         (_yes, _picture) = (yes, picture);
         Position = (screen.MapRect.Position + (screen.MapRect.Size - Size) / 2).Floor();
         AddChild(new TextBox(4) { Text = text, Position = new Vector2(24, 242), Size = new Vector2(322, 70) });
-        foreach (var (y, up, down, tip, act) in new (int, int, int, int, Action)[] { (244, StrategyBitmaps.YesUp, StrategyBitmaps.YesDown, StrategyTexts.Yes, Yes), (281, StrategyBitmaps.NoUp, StrategyBitmaps.NoDown, StrategyTexts.No, No) })
+        foreach ((int y, int up, int down, int tip, Action? act) in new (int, int, int, int, Action)[] { (244, StrategyBitmaps.YesUp, StrategyBitmaps.YesDown, StrategyTexts.Yes, Yes), (281, StrategyBitmaps.NoUp, StrategyBitmaps.NoDown, StrategyTexts.No, No) })
         {
             var b = new FrontButton { Up = Assets.Strategy((ushort)up), Down = Assets.Strategy((ushort)down), Command = act, TooltipText = Assets.Tip(Assets.Stra(tip)) };
             b.Place(355, y, 51, 35);
@@ -68,7 +68,7 @@ public partial class ConfirmWindow : GameWindow
 
     public override void _Draw()
     {
-        var back = Assets.Strategy((ushort)(A ? StrategyBitmaps.ConfirmBackgroundAlliance : StrategyBitmaps.ConfirmBackgroundEmpire));
+        Texture2D back = Assets.Strategy((ushort)(A ? StrategyBitmaps.ConfirmBackgroundAlliance : StrategyBitmaps.ConfirmBackgroundEmpire));
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         if (Assets.Strategy(_picture) is { } p)

@@ -30,7 +30,7 @@ public partial class FinderWindow : GameWindow
 
     public FinderWindow(MainScreen screen, WindowKind id) : base(screen, id, new Vector2(470, 330))
     {
-        var r = screen.MapRect;
+        Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor(); // centred in the map rect
         _filter = id is WindowKind.TroopFinder or WindowKind.PersonnelFinder ? (screen.Side == SimOwner.Alliance ? 1 : 2) : 1;
     }
@@ -69,7 +69,7 @@ public partial class FinderWindow : GameWindow
         int fy = Kind is WindowKind.SystemFinder or WindowKind.FleetFinder ? 78 : 72;
         for (int i = 0; i < filters.Length; i++)
         {
-            var f = filters[i];
+            (int Id, int Up, int Down, int Tip) f = filters[i];
             _filters.Add((f.Id, Btn(new Rect2(36 + 52 * i, fy, 49, 42), f.Up, f.Down, f.Tip, () => SetFilter(f.Id)), f.Tip));
             if (Kind == WindowKind.TroopFinder)
             {
@@ -85,15 +85,15 @@ public partial class FinderWindow : GameWindow
         };
         for (int i = 0; i < modes.Length; i++)
         {
-            var m = modes[i];
-            var r = A ? new Rect2(423, 147 + 54 * i, 32, 31) : new Rect2(426, 143 + 54 * i, Kind == WindowKind.FleetFinder ? 44 : 42, 41);
+            (int Id, int AUp, int ADown, int EUp, int EDown, int Tip) m = modes[i];
+            Rect2 r = A ? new Rect2(423, 147 + 54 * i, 32, 31) : new Rect2(426, 143 + 54 * i, Kind == WindowKind.FleetFinder ? 44 : 42, 41);
             _modes.Add((m.Id, Btn(r, A ? m.AUp : m.EUp, A ? m.ADown : m.EDown, m.Tip, () => SetMode(m.Id))));
             if (Kind == WindowKind.FleetFinder)
             {
                 _modes[^1].Button.Sound = Assets.Click; // fleet finder mode buttons
             }
         }
-        var list = Kind switch { WindowKind.TroopFinder => new Rect2(37, 144, 349, 159), WindowKind.PersonnelFinder => new Rect2(37, 143, 349, 161), _ => new Rect2(36, 138, 350, 165) };
+        Rect2 list = Kind switch { WindowKind.TroopFinder => new Rect2(37, 144, 349, 159), WindowKind.PersonnelFinder => new Rect2(37, 143, 349, 161), _ => new Rect2(36, 138, 350, 165) };
         _list = new CellList(StrategyRcData.PanelScrollSkin) { Single = true, Cell = new Vector2(330, Kind == WindowKind.TroopFinder ? 25 : 20), Position = list.Position, Size = list.Size, DrawCell = DrawRow };
         _list.Pressed = () => Screen.Windows.Focus(this);
         _list.SelectionChanged = Selected;
@@ -136,8 +136,8 @@ public partial class FinderWindow : GameWindow
     void Fill(bool keep = false)
     {
         string N(GameObject o) => Screen.ObjectName(o, title: false);
-        var side = Side;
-        var s = _filter == 1 ? SimOwner.Alliance : SimOwner.Empire;
+        SimOwner side = Side;
+        SimOwner s = _filter == 1 ? SimOwner.Alliance : SimOwner.Empire;
         _rows = Kind switch
         {
             WindowKind.SystemFinder => Finders.Systems(Game, side, _filter, N),
@@ -149,12 +149,12 @@ public partial class FinderWindow : GameWindow
         _list.Count = _rows.Count;
         if (!keep)
         { _list.Selected.Clear(); _list.First = 0; }
-        foreach (var (id, b, _) in _filters)
+        foreach ((int id, FrontButton? b, int _) in _filters)
         {
             b.Checked = id == _filter;
         }
 
-        foreach (var (id, b) in _modes)
+        foreach ((int id, FrontButton? b) in _modes)
         {
             b.Checked = id == (Kind == WindowKind.FleetFinder ? _mode : _category);
         }
@@ -189,7 +189,7 @@ public partial class FinderWindow : GameWindow
             return;
         }
 
-        var row = _rows[_list.Selected.Min];
+        FinderRow row = _rows[_list.Selected.Min];
         _current = row.Key;
         if (Kind == WindowKind.PersonnelFinder && !ScreenViews.View(Game, row.Key, Side).Existing)
         {
@@ -236,8 +236,8 @@ public partial class FinderWindow : GameWindow
             return;
         }
 
-        var key = _rows[_list.Selected.Min].Key;
-        var rows = OpenSWR.Data.UiRcData.BuildMenu([((int)ObjectCommands.Encyclopedia, true, false), ((int)ObjectCommands.Status, key is not StarSystem, false)], Assets.Menu);
+        GameObject key = _rows[_list.Selected.Min].Key;
+        List<MenuRow> rows = OpenSWR.Data.UiRcData.BuildMenu([((int)ObjectCommands.Encyclopedia, true, false), ((int)ObjectCommands.Status, key is not StarSystem, false)], Assets.Menu);
         Screen.OpenMenuAt(rows, at, id => Screen.Dispatch(id, [(key, GroupMode.Object)]));
     }
 
@@ -321,13 +321,13 @@ public partial class FinderWindow : GameWindow
 
     public override void _Draw()
     {
-        var (picture, title, label) = Page;
+        (int picture, int title, int label) = Page;
         if (Bmp(picture) is { } p)
         { DrawTextureRect(p, new Rect2(12, 13, 400, 306), false); DrawLog.Bitmap(this, p, new Rect2(12, 13, 400, 306)); }
-        var frame = Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
+        Texture2D frame = Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));
-        var strip = Bmp(Wide ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire) : (A ? StrategyBitmaps.FinderStripAlliance : StrategyBitmaps.FinderStripEmpire))!;
+        Texture2D strip = Bmp(Wide ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire) : (A ? StrategyBitmaps.FinderStripAlliance : StrategyBitmaps.FinderStripEmpire))!;
         DrawTextureRect(strip, new Rect2(412, 0, 58, 330), false);
         DrawLog.Bitmap(this, strip, new Rect2(412, 0, 58, 330));
         // text items: title fixed width 350 centred, height measured; label measured, top-left at (36, 48)
@@ -339,7 +339,7 @@ public partial class FinderWindow : GameWindow
     /// <summary>Row (no marker: the Inferred 10365 / 10366 row markers dropped, openswr): text grey RGB (120, 120, 120) or white when selected, font 10 (Inferred); location rows add the count cells.</summary>
     void DrawRow(CellList list, int i, Rect2 r)
     {
-        var row = _rows[i];
+        FinderRow row = _rows[i];
         bool selected = list.Selected.Contains(i);
         float textWidth = row.Counts is null ? r.Size.X - 4 : (Kind == WindowKind.TroopFinder ? 194 : 222) - 4;
         Assets.DrawCellText(list, new Rect2(r.Position.X + 2, r.Position.Y, textWidth, r.Size.Y), row.Text, 10, selected ? Colors.White : Color.Color8(120, 120, 120), TextFormat.Row);
@@ -359,7 +359,7 @@ public partial class FinderWindow : GameWindow
                 continue;
             }
             bool usable = row.Usable![c];
-            var fill = one ? (usable ? Color.Color8(255, 0, 0) : Color.Color8(128, 0, 0)) : (usable ? Color.Color8(0, 255, 0) : Color.Color8(0, 128, 0));
+            Color fill = one ? (usable ? Color.Color8(255, 0, 0) : Color.Color8(128, 0, 0)) : (usable ? Color.Color8(0, 255, 0) : Color.Color8(0, 128, 0));
             list.DrawRect(cell, fill);
             DrawLog.Fill(list, cell, fill);
             Assets.DrawText(list, cell, counts[c].ToString(), 10, one ? Colors.White : Colors.Black, TextFormat.CentredRow);
@@ -556,7 +556,7 @@ public partial class NameField : Control
             Shadowed(0, text, new TextFormat { VCenter = true, SingleLine = true, NoPrefix = true });
             return;
         }
-        var (a, b) = _field.Selection;
+        (int a, int b) = _field.Selection;
         float xa = _field.X(a), xb = _field.X(b), line = Assets.LineHeight(font);
         Shadowed(0, text[..a], new TextFormat { VCenter = true, SingleLine = true, NoPrefix = true });
         DrawRect(new Rect2(xa - s, (int)(h - line) / 2, xb - xa, line), Colors.White);

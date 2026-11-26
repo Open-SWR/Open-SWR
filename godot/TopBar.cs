@@ -20,13 +20,13 @@ public partial class TopBar : Control
 
     public override void _Draw()
     {
-        var colour = UiFrame.SideColour(SideOne);
-        var (day, indicator) = SideOne ? (new Vector2(104, 18), new Vector2(167, 20)) : (new Vector2(500, 18), new Vector2(561, 20));
+        Color colour = UiFrame.SideColour(SideOne);
+        (Vector2 day, Vector2 indicator) = SideOne ? (new Vector2(104, 18), new Vector2(167, 20)) : (new Vector2(500, 18), new Vector2(561, 20));
         Assets.DrawText(this, new Rect2(day, new Vector2(60, Assets.LineHeight(10))), Day.ToString(), 10, colour, TextFormat.Row);
         int s = System.Math.Clamp(Speed, 0, 4);
         ushort image = (ushort)(s == 4 ? (SideOne ? StrategyBitmaps.SpeedIndicatorFastestAlliance : StrategyBitmaps.SpeedIndicatorFastestEmpire) : (SideOne ? StrategyBitmaps.SpeedIndicatorAllianceBase : StrategyBitmaps.SpeedIndicatorEmpireBase) + s);
         var box = new Rect2(indicator, Assets.BitmapSize(image, "STRATEGY.DLL"));
-        var texture = Assets.Strategy(image);
+        Texture2D texture = Assets.Strategy(image);
         DrawTextureRect(texture, box, false);
         DrawLog.Bitmap(this, texture, box);
         string max = Capacity > 99999 ? StrategyText.MaintenanceMax : Maintenance.ToString();

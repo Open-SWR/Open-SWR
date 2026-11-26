@@ -75,7 +75,7 @@ public partial class Launcher : Control
         row.AddChild(label);
         var pick = new OptionButton();
         pick.AddThemeFontSizeOverride("font_size", 12);
-        foreach (var r in FrontSettings.Resolutions)
+        foreach (Vector2I r in FrontSettings.Resolutions)
         {
             pick.AddItem($"{r.X} × {r.Y} window");
         }

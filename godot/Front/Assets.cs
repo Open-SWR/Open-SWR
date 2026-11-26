@@ -29,22 +29,22 @@ public static class Assets
         or (>= CommonBitmaps.DisplayToggleOff and <= CommonBitmaps.DisplayToggleDisabled) or (>= CommonBitmaps.MusicSliderTrack and <= CommonBitmaps.SaveSideHeadToHead);
 
     public static PeResources Module(string name) =>
-        Modules.TryGetValue(name, out var m) ? m : Modules[name] = PeResources.Load(Path.Combine(GameDir, name));
+        Modules.TryGetValue(name, out PeResources? m) ? m : Modules[name] = PeResources.Load(Path.Combine(GameDir, name));
 
     /// <summary>COMMON.DLL (or <paramref name="module"/>) bitmap; index 252 transparent unless the bitmap is one of COMMON's opaque ones.</summary>
     public static Texture2D Bitmap(ushort id, string module = "COMMON.DLL")
     {
-        if (Bitmaps.TryGetValue((module, id), out var t))
+        if (Bitmaps.TryGetValue((module, id), out Texture2D? t))
         {
             return t;
         }
 
-        var res = Module(module).Find(ResId.Bitmap, id) ?? throw new FileNotFoundException($"Bitmap {id} not in {module}.");
+        PeResource res = Module(module).Find(ResId.Bitmap, id) ?? throw new FileNotFoundException($"Bitmap {id} not in {module}.");
         var b = IndexedBitmap.FromDib(res.Data.Span);
         Sizes[(module, id)] = new Vector2I(b.Width, b.Height);
         bool opaque = module == "COMMON.DLL" && Opaque(id);
         var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8, IndexedBitmap.ToRgba(b.Pixels, b.Palette, opaque ? -1 : ColourKey));
-        var texture = Bitmaps[(module, id)] = ImageTexture.CreateFromImage(image);
+        Texture2D texture = Bitmaps[(module, id)] = ImageTexture.CreateFromImage(image);
         DrawLog.Register(texture, module, id, Sizes[(module, id)], opaque ? -1 : ColourKey);
         return texture;
     }
@@ -54,7 +54,7 @@ public static class Assets
     /// <summary><see cref="Bitmap"/>, or null when the module lacks the bitmap (the miss is cached too).</summary>
     public static Texture2D? TryBitmap(ushort id, string module = "COMMON.DLL")
     {
-        if (Optional.TryGetValue((module, id), out var t))
+        if (Optional.TryGetValue((module, id), out Texture2D? t))
         {
             return t;
         }
@@ -69,7 +69,7 @@ public static class Assets
     /// <summary>A bitmap of <paramref name="module"/> as palette indices (for object-picture composition); null when missing.</summary>
     public static IndexedBitmap? Indexed(ushort id, string module)
     {
-        if (IndexedBitmaps.TryGetValue((module, id), out var b))
+        if (IndexedBitmaps.TryGetValue((module, id), out IndexedBitmap? b))
         {
             return b;
         }
@@ -90,7 +90,7 @@ public static class Assets
     /// </summary>
     public static Texture2D? EData(int id)
     {
-        if (EDataPictures.TryGetValue(id, out var t))
+        if (EDataPictures.TryGetValue(id, out Texture2D? t))
         {
             return t;
         }
@@ -176,7 +176,7 @@ public static class Assets
     /// <summary>COMMON.DLL (or <paramref name="module"/>, e.g. STRATEGY.DLL window sounds) WAVE resource (PCM WAV).</summary>
     public static AudioStream? Wave(ushort id, string module = "COMMON.DLL")
     {
-        if (Waves.TryGetValue((module, id), out var s))
+        if (Waves.TryGetValue((module, id), out AudioStream? s))
         {
             return s;
         }
@@ -202,7 +202,7 @@ public static class Assets
         }
 
         Players.RemoveAll(p => !GodotObject.IsInstanceValid(p));
-        var player = Players.Find(p => !p.Playing);
+        AudioStreamPlayer? player = Players.Find(p => !p.Playing);
         if (player is null)
         {
             SoundRoot.AddChild(player = new AudioStreamPlayer { Bus = "Sound" });
@@ -215,7 +215,7 @@ public static class Assets
     /// <summary>RT_STRING text of a module (TEXTCOMM.DLL front-end labels, REBDLOG.DLL dialog texts); "" if missing.</summary>
     public static string Text(string module, int id)
     {
-        if (!Strings.TryGetValue(module, out var table))
+        if (!Strings.TryGetValue(module, out Dictionary<int, string>? table))
         {
             Strings[module] = table = StringTable.All(Module(module));
         }
@@ -238,7 +238,7 @@ public static class Assets
         }
 
         var text = new System.Text.StringBuilder();
-        foreach (var part in MessageText.Decode(r.Data.Span))
+        foreach (MessagePart part in MessageText.Decode(r.Data.Span))
         {
             text.Append(part switch
             {
@@ -285,7 +285,7 @@ public static class Assets
     /// </summary>
     public static Font Font(int index)
     {
-        if (Fonts.TryGetValue(index, out var f))
+        if (Fonts.TryGetValue(index, out Font? f))
         {
             return f;
         }
@@ -316,9 +316,9 @@ public static class Assets
     public static void DrawText(CanvasItem canvas, Rect2 rect, string text, int font, Color colour, TextFormat format)
     {
         DrawLog.Text(canvas, rect, text, font, colour, format);
-        var f = Font(font);
+        Font f = Font(font);
         int size = FontSize(font), ascent = Ascent(font);
-        foreach (var g in TextLayout.Glyphs(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font, format))
+        foreach (TextLayout.Glyph g in TextLayout.Glyphs(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font, format))
         {
             // the glyph centred in its GDI cell (Inferred: Godot's outlines are not x-hinted, so a hinted-wide GDI advance
             // such as 'w' at 11 px would leave its whole gap on the right)
@@ -337,14 +337,14 @@ public static class Assets
     /// </summary>
     public static void DrawTextItem(CanvasItem canvas, Rect2 rect, string text, int font, Color colour, TextFormat format, TextItemSize size)
     {
-        var (x, y, w, h, f) = TextLayout.TextItem(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font, format, size);
+        (float x, float y, float w, float h, TextFormat f) = TextLayout.TextItem(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font, format, size);
         DrawText(canvas, new Rect2(x, y, w, h), text, font, colour, f);
     }
 
     /// <summary>A cell-list item's text: list text offset, alignment inset, clipped unless word break.</summary>
     public static void DrawCellText(CanvasItem canvas, Rect2 rect, string text, int font, Color colour, TextFormat format, float offset = 1)
     {
-        var (x, y, w, h, f) = TextLayout.CellText(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, format, offset);
+        (float x, float y, float w, float h, TextFormat f) = TextLayout.CellText(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, format, offset);
         DrawText(canvas, new Rect2(x, y, w, h), text, font, colour, f);
     }
 

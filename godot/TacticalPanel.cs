@@ -41,8 +41,8 @@ public partial class TacticalPanel : Control
 
     HudButton Button(int x, int y, int w, int h, int up, int down, int tooltip, Action? command = null, int? disabled = null)
     {
-        var (u, dn) = (Bmp(up), Bmp(down));
-        var dis = disabled is { } d ? Bmp(d) : null;
+        (Texture2D? u, Texture2D? dn) = (Bmp(up), Bmp(down));
+        Texture2D? dis = disabled is { } d ? Bmp(d) : null;
         var b = new HudButton { Up = u, Down = dn, CheckedImage = dn, DisabledImage = dis, Command = command, TooltipText = tooltip == 0 ? "" : Assets.Tip(TacticalScreen.Text(tooltip)), FocusMode = FocusModeEnum.None };
         b.Place(x, y, w, h);
         AddChild(b);
@@ -93,7 +93,7 @@ public partial class TacticalPanel : Control
             _observe.Checked = !Ui.InCommand; // Inferred: checked while observing
             _observe.TooltipText = Assets.Tip(TacticalScreen.Text(Ui.InCommand ? TacticalTexts.ObserveOrTakeCommand : TacticalTexts.TakeCommandOrObserve));
         }
-        foreach (var (button, value) in _radios)
+        foreach ((HudButton? button, TacticalMissionNumber value) in _radios)
         {
             button.Checked = value == _mission;
         }
@@ -109,7 +109,7 @@ public partial class TacticalPanel : Control
     /// <summary>The page's controls, rebuilt on each page switch.</summary>
     void Build()
     {
-        foreach (var c in GetChildren())
+        foreach (Node? c in GetChildren())
         {
             c.QueueFree();
         }
@@ -146,7 +146,7 @@ public partial class TacticalPanel : Control
                 Radio(18, 159, 46, 26, a ? TacticalBitmaps.AttackFightersAllianceUp : TacticalBitmaps.AttackFightersEmpireUp, a ? TacticalBitmaps.AttackFightersAllianceDown : TacticalBitmaps.AttackFightersEmpireDown, TacticalMissionNumber.AttackFighters, true, null); // Attack Fighters
                 // Attack Death Star: an Alliance player's fighter group while the attack is possible
                 Radio(86, 159, 46, 26, TacticalBitmaps.AttackDeathStarUp, TacticalBitmaps.AttackDeathStarDown, TacticalMissionNumber.AttackDeathStar, a && fighters && _s.Battle.AttackPossible, TacticalBitmaps.AttackDeathStarDisabled);
-                Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown, TacticalTexts.AssignMission, () => { var m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
+                Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown, TacticalTexts.AssignMission, () => { TacticalMissionNumber m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
                 Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel, Ui.ClosePage);
                 break;
             case TacticalPage.Tactics:
@@ -156,11 +156,11 @@ public partial class TacticalPanel : Control
                 Radio(43, 129, 28, 28, TacticalBitmaps.AnvilUp, TacticalBitmaps.AnvilDown, TacticalMissionNumber.Anvil, true, null, TacticalTexts.Anvil);
                 Radio(75, 144, 28, 28, TacticalBitmaps.StopUp, TacticalBitmaps.StopDown, TacticalMissionNumber.Stop, true, null, TacticalTexts.Stop);
                 _tacticToggle = Button(111, 132, 24, 52, TacticalBitmaps.TacticToggleUp, TacticalBitmaps.TacticToggleDown, TacticalTexts.SurroundOrStandOff, () => _tactic = _tactic == TacticalTactic.Surround ? TacticalTactic.StandOff : TacticalTactic.Surround);
-                var oldMission = _mission;
+                TacticalMissionNumber oldMission = _mission;
                 TacticalTactic oldTactic = _tactic;
                 Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown, TacticalTexts.AssignManeuver, () =>
                 {
-                    var m = _mission;
+                    TacticalMissionNumber m = _mission;
                     TacticalTactic t = _tactic;
                     Ui.ClosePage();
                     if (m != oldMission)
@@ -212,7 +212,7 @@ public partial class TacticalPanel : Control
 
     void Radio(int x, int y, int w, int h, int up, int down, TacticalMissionNumber value, bool enabled, int? disabled, int tooltip = 0)
     {
-        var b = Button(x, y, w, h, up, down, tooltip, () => _mission = value, disabled);
+        HudButton b = Button(x, y, w, h, up, down, tooltip, () => _mission = value, disabled);
         b.Disabled = !enabled;
 
         _radios.Add((b, value));
@@ -232,7 +232,7 @@ public partial class TacticalPanel : Control
     /// <summary>A 0-100 bar (fill colour Inferred).</summary>
     void Bar(int x, int y, int w, int h, double value)
     {
-        var (r, c) = (new Rect2(x, y, (float)(w * Math.Clamp(value, 0, 100) / 100), h), new Color(0.2f, 0.85f, 0.2f));
+        (Rect2 r, Color c) = (new Rect2(x, y, (float)(w * Math.Clamp(value, 0, 100) / 100), h), new Color(0.2f, 0.85f, 0.2f));
         DrawRect(r, c);
         DrawLog.Fill(this, r, c);
     }
@@ -272,7 +272,10 @@ public partial class TacticalPanel : Control
         }
     }
 
-    void DrawDiagram(int id) { DrawTextureRect(Bmp(id), new Rect2(14, 14, 124, 106), false); if (DrawLog.On)
+    void DrawDiagram(int id)
+    {
+        DrawTextureRect(Bmp(id), new Rect2(14, 14, 124, 106), false);
+        if (DrawLog.On)
         {
             DrawLog.Bitmap(this, Bmp(id), new Rect2(14, 14, 124, 106));
         }
@@ -337,7 +340,7 @@ public partial class TacticalPanel : Control
         var k = ScrollSkin.Decode(r.Data.Span);
         float y = 126 + 45 - k.Thickness, x0 = 13, x1 = 13 + 124;
         float at = x0;
-        foreach (var o in Ui.Officers(u))
+        foreach (GameObject o in Ui.Officers(u))
         {
             int icon = _s.Definitions.Resolve(o.Type) is { } rec ? TacticalUi.OfficerIcon(ModArt.PictureNumber(rec.Common.StringId)) : 0;
             if (icon == 0 || Bmp(icon) is not { } tex)
@@ -345,7 +348,7 @@ public partial class TacticalPanel : Control
                 continue;
             }
 
-            var size = Assets.BitmapSize((ushort)icon, TacticalScreen.Dll);
+            Vector2I size = Assets.BitmapSize((ushort)icon, TacticalScreen.Dll);
             if (at + size.X > x1)
             {
                 break;
@@ -357,7 +360,7 @@ public partial class TacticalPanel : Control
         }
         Vector2 Dim(ushort id) => Assets.BitmapSize(id, TacticalScreen.Dll);
         float left = Dim(k.Up).X, right = Dim(k.Down).X;
-        var track = Bmp(k.Track);
+        Texture2D? track = Bmp(k.Track);
         for (float x = x0 + left; x < x1 - right; x += Dim(k.Track).X)
         {
             float part = Math.Min(Dim(k.Track).X, x1 - right - x);
@@ -384,7 +387,7 @@ public partial class TacticalPanel : Control
     void DrawFighters(TacticalGroup g)
     {
         Text(26, 9, 97, 9, T(TacticalTexts.GroupNameBase + Math.Max(0, g.Colour)), TextFormat.Centred);
-        var first = g.UiMembers.FirstOrDefault();
+        TacticalUnit? first = g.UiMembers.FirstOrDefault();
         Text(20, 20, 102, 9, Line(Ui.OrdersLine(g.Side, g, g, first)));
         Text(20, 31, 102, 9, T(TacticalTexts.Tactics).TrimEnd() + " " + T(g.Tactic == TacticalTactic.Surround ? TacticalTexts.Surround : TacticalTexts.StandOff));
         if (first is null)

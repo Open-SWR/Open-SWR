@@ -53,7 +53,7 @@ public partial class MainMenu : Control
         Animated(ControlIds.MainMenuHeadToHead, CommonBitmaps.HeadToHeadFrames, 30, CommonBitmaps.HeadToHeadStill, 67, 381, 51, 61, CommonTexts.HeadToHead, CommonSounds.HeadToHead, null); // head to head: skipped, inert
 
         AddChild(_timer = new Timer { WaitTime = 0.066, Autostart = true });
-        _timer.Timeout += () => { foreach (var b in _animated) { b.Step(); } };
+        _timer.Timeout += () => { foreach (AnimatedButton b in _animated) { b.Step(); } };
     }
 
     T Add<T>(int id, T control, int x, int y, int w, int h, int tooltip, ushort? sound, Action? command) where T : FrontButton
@@ -69,7 +69,7 @@ public partial class MainMenu : Control
 
     AnimatedButton Animated(int id, ushort first, int count, ushort still, int x, int y, int w, int h, int tooltip, ushort sound, Action? command, bool radio = false)
     {
-        var b = Add(id, new AnimatedButton { Frames = Assets.Frames(first, count), Down = Assets.Bitmap(still), CheckedImage = radio ? Assets.Bitmap(still) : null },
+        AnimatedButton b = Add(id, new AnimatedButton { Frames = Assets.Frames(first, count), Down = Assets.Bitmap(still), CheckedImage = radio ? Assets.Bitmap(still) : null },
             x, y, w, h, tooltip, sound, command);
         _animated.Add(b);
         return b;
@@ -118,7 +118,7 @@ public partial class MainMenu : Control
             DrawLog.Bitmap(this, CommonArt.MainMenuBackground, new Rect2(0, 0, 640, 480));
         }
 
-        var (indicator, x) = _galaxySize switch { 1 => (CommonBitmaps.GalaxySizeStandard, 290), 2 => (CommonBitmaps.GalaxySizeLarge, 326), _ => (CommonBitmaps.GalaxySizeHuge, 362) };
+        (ushort indicator, int x) = _galaxySize switch { 1 => (CommonBitmaps.GalaxySizeStandard, 290), 2 => (CommonBitmaps.GalaxySizeLarge, 326), _ => (CommonBitmaps.GalaxySizeHuge, 362) };
         DrawTextureRect(Assets.Bitmap((ushort)indicator), new Rect2(x, 293, 24, 21), false);
         if (DrawLog.On)
         {

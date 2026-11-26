@@ -29,10 +29,10 @@ public partial class StatusWindow : GameWindow
     public StatusWindow(MainScreen screen, GameObject? o, bool overview) : base(screen, WindowId, new Vector2(379, 272))
     {
         (_object, _overview) = (o, overview);
-        var game = screen.Game!;
+        GameState game = screen.Game!;
         _page = o is not null ? StatusPage.Build(game, screen.Side, o, screen.ObjectName, screen.DisplayName)
             : overview ? StatusPage.Overview(game, screen.Side, screen.DisplayName) : StatusPage.Objectives(game, screen.Side);
-        var r = screen.MapRect;
+        Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
 
@@ -55,7 +55,7 @@ public partial class StatusWindow : GameWindow
             DisabledImage = Bmp(StrategyBitmaps.EncyclopediaDisabled),
             TooltipText = Assets.Tip(StrategyText.Encyclopedia),
             Disabled = _object is null,
-            Command = () => { var o = _object!; Screen.Windows.Close(this); Screen.OpenEncyclopedia(o, 0); }
+            Command = () => { GameObject o = _object!; Screen.Windows.Close(this); Screen.OpenEncyclopedia(o, 0); }
         };
         enc.Place(258, 218, 32, 31);
         AddChild(enc);
@@ -79,11 +79,11 @@ public partial class StatusWindow : GameWindow
 
     void DrawItem(CellList list, int i, Rect2 r)
     {
-        var item = _page.Items[i];
+        StatusItem item = _page.Items[i];
         string module = item.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL";
         if (Bmp(item.Picture, module) is { } t)
         {
-            var size = Dim(item.Picture, module);
+            Vector2 size = Dim(item.Picture, module);
             float k = Math.Min(1, Math.Min(36 / size.X, 40 / size.Y));
             CellList.Centred(list, t, (size * k).Floor(), new Rect2(r.Position, new Vector2(36, r.Size.Y)));
         }
@@ -99,7 +99,7 @@ public partial class StatusWindow : GameWindow
             return A ? StrategyBitmaps.StatusAllianceAllianceObject : StrategyBitmaps.StatusEmpireEmpireObject;
         }
 
-        var owner = ScreenViews.View(Game, _object, Side).Owner;
+        SimOwner owner = ScreenViews.View(Game, _object, Side).Owner;
         if (_object is StarSystem s)
         {
             owner = Knowledge.See(Game, s, Side).Owner;
@@ -120,14 +120,14 @@ public partial class StatusWindow : GameWindow
 
     public override void _Draw()
     {
-        var back = Bmp(Background())!;
+        Texture2D back = Bmp(Background())!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         bool manager = _object is ManufacturingManager;
         // text items: fixed size, not clipped
         Assets.DrawTextItem(this, new Rect2(15, 18, 211, manager ? 36 : 18), Title, 5, Colors.White, manager ? TextFormat.CentredWrap : new TextFormat { Center = true, SingleLine = true }, TextItemSize.Fixed);
         Assets.DrawTextItem(this, new Rect2(242, 137, 130, 44), NameText, 5, Colors.White, TextFormat.CentredWrap, TextItemSize.Fixed);
-        foreach (var (t, size) in Picture())
+        foreach ((Texture2D t, Vector2 size) in Picture())
         {
             var at = new Rect2(new Vector2(307 - (int)(size.X / 2), 64 - (int)(size.Y / 2)), size);
             DrawTextureRect(t, at, false);
@@ -217,7 +217,7 @@ public partial class StatusWindow : GameWindow
                         break;
                     }
 
-                    var (first, visible, total) = Lines;
+                    (int first, int visible, int total) = Lines;
                     if (ScrollBar.Button(k, Bounds, b.Position) is var dir && dir != 0)
                     {
                         _pressed = dir;
@@ -240,7 +240,7 @@ public partial class StatusWindow : GameWindow
                     }
                     break;
                 case InputEventMouseMotion m when _grab is { } grab && BarSkin is { } skin && Input.IsMouseButtonPressed(MouseButton.Left):
-                    var (_, vis, tot) = Lines;
+                    (int _, int vis, int tot) = Lines;
                     Scroll(ScrollBar.FirstAt(skin, Bounds, m.Position.Y - grab, vis, tot) * Step - _offset);
                     break;
                 case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }:
@@ -257,7 +257,7 @@ public partial class StatusWindow : GameWindow
         public override void _Draw()
         {
             float y = -_offset, valueWidth = 207 - 103 - Bar;
-            foreach (var (label, value) in _rows)
+            foreach ((string label, string? value) in _rows)
             {
                 float h = Math.Max(TextHeight(label, 103), TextHeight(value, valueWidth));
                 if (y + h > 0 && y < Size.Y)

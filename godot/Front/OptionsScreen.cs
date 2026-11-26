@@ -78,7 +78,7 @@ public partial class OptionsScreen : Control
                 MusicChanged?.Invoke();
                 QueueRedraw();
             });
-        foreach (var (id, y, _, _, option) in Tactical)
+        foreach ((int id, int y, int _, int _, DisplayOption option) in Tactical)
         {
             Add(id, new FrontButton
             {
@@ -214,7 +214,7 @@ public partial class OptionsScreen : Control
 
     public override void _Draw()
     {
-        var back = CommonArt.OptionsBackground;
+        Texture2D back = CommonArt.OptionsBackground;
         DrawTextureRect(back, new Rect2(0, 0, 640, 480), false);
         DrawLog.Bitmap(this, back, new Rect2(0, 0, 640, 480));
         var green = new Color(0, 1, 0);
@@ -230,14 +230,14 @@ public partial class OptionsScreen : Control
             }
 
             var side = (SimOwner)(int)_slots.GetValue($"slot{i}", "side", 1);
-            var mark = Assets.Bitmap(side == SimOwner.Empire ? (ushort)CommonBitmaps.SaveSideEmpire : (ushort)CommonBitmaps.SaveSideAlliance);
+            Texture2D mark = Assets.Bitmap(side == SimOwner.Empire ? (ushort)CommonBitmaps.SaveSideEmpire : (ushort)CommonBitmaps.SaveSideAlliance);
             DrawTextureRect(mark, new Rect2(85, 81 + 42 * (i - 1) + 2, 26, 19), false);
             DrawLog.Bitmap(this, mark, new Rect2(85, 81 + 42 * (i - 1) + 2, 26, 19));
         }
-        var music = FrontSettings.MusicOn ? On : Off;
+        Color music = FrontSettings.MusicOn ? On : Off;
         Assets.DrawText(this, new Rect2(376, 79, 183, 33), CommonText.PlayMusic, 7, music, TextFormat.Row);
         Assets.DrawText(this, new Rect2(581, 79, 31, 33), Assets.Comm(FrontSettings.MusicOn ? CommonTexts.On : CommonTexts.Off), 7, music, TextFormat.Row);
-        foreach (var (_, _, ly, text, option) in Tactical)
+        foreach ((int _, int _, int ly, int text, DisplayOption option) in Tactical)
         {
             bool on = FrontSettings.Display(option);
             Assets.DrawText(this, new Rect2(394, ly, 183, 16), Assets.Comm(text), 7, on ? On : Off, TextFormat.Wrap);

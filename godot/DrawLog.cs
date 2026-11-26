@@ -84,11 +84,11 @@ public static class DrawLog
             return;
         }
 
-        bool known = Tags.TryGetValue(t, out var tag);
-        var size = known ? tag.Size : (Vector2I)t.GetSize();
-        var s = src ?? new Rect2(0, 0, size.X, size.Y);
-        var d = Screen(c, dst, xf);
-        var f = Begin(known && tag.Key >= 0 ? "bm_kblit" : "bm_blit", c);
+        bool known = Tags.TryGetValue(t, out (string? Res, Vector2I Size, int Key, string? Src) tag);
+        Vector2I size = known ? tag.Size : (Vector2I)t.GetSize();
+        Rect2 s = src ?? new Rect2(0, 0, size.X, size.Y);
+        Rect2 d = Screen(c, dst, xf);
+        StringBuilder f = Begin(known && tag.Key >= 0 ? "bm_kblit" : "bm_blit", c);
         f.Append(",\"res\":").Append(tag.Res is { } res ? Json(res) : "null");
         if ((known ? tag.Src : origin) is { } from)
         {
@@ -118,7 +118,7 @@ public static class DrawLog
             return;
         }
 
-        var f = Begin("drawtext", c);
+        StringBuilder f = Begin("drawtext", c);
         f.Append(",\"s\":").Append(Json(text)).Append(",\"r\":").Append(Ltrb(Screen(c, rect, xf), 0));
         f.Append(",\"fmt\":").Append(format.Win32).Append(",\"font\":").Append(font).Append(",\"c\":\"").Append(Rgb(colour)).Append('"');
         End(f);
@@ -142,7 +142,7 @@ public static class DrawLog
             return;
         }
 
-        var f = Begin("rectangle", c);
+        StringBuilder f = Begin("rectangle", c);
         f.Append(",\"r\":").Append(Ltrb(Screen(c, rect, xf), 1)).Append(",\"brush\":\"").Append(Rgb(brush)).Append("\",\"pen\":null");
         if (brush.A < 1)
         {
@@ -172,8 +172,8 @@ public static class DrawLog
             return;
         }
 
-        var x = c.GetGlobalTransformWithCanvas() * (xf ?? Transform2D.Identity);
-        var f = Begin("moveto", c);
+        Transform2D x = c.GetGlobalTransformWithCanvas() * (xf ?? Transform2D.Identity);
+        StringBuilder f = Begin("moveto", c);
         Num(f, "x", (x * a).X);
         Num(f, "y", (x * a).Y);
         End(f);
@@ -217,7 +217,7 @@ public static class DrawLog
             return;
         }
 
-        var f = Begin("ellipse", c);
+        StringBuilder f = Begin("ellipse", c);
         f.Append(",\"r\":").Append(Ltrb(Screen(c, new Rect2(centre - Vector2.One * radius, Vector2.One * 2 * radius), xf), 0));
         f.Append(filled ? ",\"brush\":\"" : ",\"pen\":\"").Append(Rgb(colour)).Append('"');
         End(f);
@@ -239,7 +239,7 @@ public static class DrawLog
         static void Walk(Node n)
         {
             Watch(n);
-            foreach (var child in n.GetChildren())
+            foreach (Node child in n.GetChildren())
             {
                 Walk(child);
             }
@@ -281,7 +281,7 @@ public static class DrawLog
                         return;
                     }
 
-                    var size = tex.GetSize();
+                    Vector2 size = tex.GetSize();
                     Bitmap(s, tex, new Rect2((s.Centered ? -size / 2 : Vector2.Zero) + s.Offset, size), origin: Origin(s));
                 };
                 break;

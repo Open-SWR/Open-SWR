@@ -43,12 +43,12 @@ public partial class LegendWindow : Control
             return;
         }
 
-        foreach (var item in _data.Items)
+        foreach (LegendItem item in _data.Items)
         {
             switch (item)
             {
                 case LegendImage i:
-                    var image = Assets.Strategy(i.Bitmap);
+                    Texture2D image = Assets.Strategy(i.Bitmap);
                     var at = new Rect2(i.X, i.Y, Assets.BitmapSize(i.Bitmap, "STRATEGY.DLL"));
                     DrawTextureRect(image, at, false);
                     DrawLog.Bitmap(this, image, at);

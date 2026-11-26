@@ -31,7 +31,7 @@ public partial class MissionWindow : GameWindow
     public MissionWindow(MainScreen screen, List<MissionRecord> types, List<Agent> team, GameObject target) : base(screen, WindowId, new Vector2(259, 355))
     {
         (_types, _team, _decoys, _target) = (types, [.. team], [], target);
-        var r = screen.MapRect;
+        Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
 
@@ -48,7 +48,7 @@ public partial class MissionWindow : GameWindow
     {
         var b = new FrontButton { Up = Bmp(up), Down = Bmp(down), Command = command, TooltipText = Assets.Tip(Assets.Stra(tip)) };
         b.CheckedImage = b.Down;
-        var size = Dim(up);
+        Vector2 size = Dim(up);
         b.Place(x, y, (int)size.X, (int)size.Y);
         AddChild(b);
         return b;
@@ -113,7 +113,7 @@ public partial class MissionWindow : GameWindow
     void Move(CellList from, List<Agent> source, List<Agent> into)
     {
         var moved = from.Selected.Where(i => i < source.Count).Select(i => source[i]).ToList();
-        foreach (var a in moved)
+        foreach (Agent a in moved)
         {
             source.Remove(a);
         }
@@ -191,7 +191,7 @@ public partial class MissionWindow : GameWindow
 
     void DrawType(CanvasItem c, int i, Rect2 r)
     {
-        var t = _types[i];
+        MissionRecord t = _types[i];
         int form = A ? 0 : PictureIds.GokresEmpireForm;
         if ((ModArt.Picture(Game.Definitions, t.Common.Ref, form) ?? ModArt.Install(true, ModArt.PictureNumber(t.Common.StringId) + form)) is var (pic, size))
         {
@@ -202,7 +202,7 @@ public partial class MissionWindow : GameWindow
     /// <summary>Object picture with overlays: agent / decoy cells pass small = 0, the target picture 1.</summary>
     void DrawLayers(CanvasItem c, GameObject o, Rect2 r, bool small = false)
     {
-        foreach (var (t, size) in ModArt.Layers(Game, o, ScreenViews.Picture(Game, ScreenViews.View(Game, o, Side), Side, small, overlays: true)))
+        foreach ((Texture2D t, Vector2 size) in ModArt.Layers(Game, o, ScreenViews.Picture(Game, ScreenViews.View(Game, o, Side), Side, small, overlays: true)))
         {
             CellList.Centred(c, t, size, r);
         }
@@ -219,18 +219,18 @@ public partial class MissionWindow : GameWindow
     public override void _Draw()
     {
         bool mission = _page == ControlIds.MissionPage;
-        var back = Bmp(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
+        Texture2D back = Bmp(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         int strip = A ? StrategyBitmaps.ProductionTitleStripAlliance : StrategyBitmaps.ProductionTitleStripEmpire;
-        var stripImage = Bmp(strip)!;
+        Texture2D stripImage = Bmp(strip)!;
         DrawTextureRect(stripImage, new Rect2(new Vector2(2, 2), Dim(strip)), false);
         DrawLog.Bitmap(this, stripImage, new Rect2(new Vector2(2, 2), Dim(strip)));
         Assets.DrawText(this, new Rect2(5, 2, 230, 16), Title, 5, Colors.Black, TextFormat.Row);
         if (!mission)
         {
             int h1 = A ? StrategyBitmaps.AgentsHeaderAlliance : StrategyBitmaps.AgentsHeaderEmpire, h2 = A ? StrategyBitmaps.DecoysHeaderAlliance : StrategyBitmaps.DecoysHeaderEmpire;
-            var (t1, t2) = (Bmp(h1)!, Bmp(h2)!);
+            (Texture2D t1, Texture2D? t2) = (Bmp(h1)!, Bmp(h2)!);
             DrawTextureRect(t1, new Rect2(8, 65, 108, 27), false);
             DrawLog.Bitmap(this, t1, new Rect2(8, 65, 108, 27));
             DrawTextureRect(t2, new Rect2(136, 65, 108, 27), false);
@@ -241,8 +241,8 @@ public partial class MissionWindow : GameWindow
         var area = new Rect2(51, 211, 165, 79);
         if (_target is StarSystem s)
         {
-            var e = ScreenViews.SectorEntry(Game, s, Side);
-            var (pic, size) = ModArt.SystemPicture(Game.Definitions, s, e.Picture, e.Destroyed);
+            SectorSystem e = ScreenViews.SectorEntry(Game, s, Side);
+            (Texture2D pic, Vector2 size) = ModArt.SystemPicture(Game.Definitions, s, e.Picture, e.Destroyed);
             CellList.Centred(this, pic, size, area);
         }
         else

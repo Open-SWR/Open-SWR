@@ -73,9 +73,9 @@ public partial class SectorWindow : GameWindow
     /// <summary>Hit test: the icons first (they lie over the picture; Inferred order), then the picture rect (the original tests its opaque pixels).</summary>
     (StarSystem System, GroupMode Mode)? Hit(Vector2 p)
     {
-        foreach (var s in _systems)
+        foreach (SectorSystem s in _systems)
         {
-            foreach (var icon in s.Icons.Where(i => i.Shown))
+            foreach (SectorIcon icon in s.Icons.Where(i => i.Shown))
             {
                 if (new Rect2(IconAt(s, icon.Mode), new Vector2(28, 19)).HasPoint(p))
                 {
@@ -84,7 +84,7 @@ public partial class SectorWindow : GameWindow
             }
         }
 
-        foreach (var s in _systems)
+        foreach (SectorSystem s in _systems)
         {
             if (Picture(s).HasPoint(p))
             {
@@ -121,7 +121,7 @@ public partial class SectorWindow : GameWindow
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } b:
                 {
-                    var hit = Hit(b.Position);
+                    (StarSystem System, GroupMode Mode)? hit = Hit(b.Position);
                     if (b.ButtonIndex == MouseButton.Left)
                     {
                         (_press, _dragging) = (b.Position, false);
@@ -157,7 +157,7 @@ public partial class SectorWindow : GameWindow
                     }
 
                     _dragging = true;
-                    var (image, size) = DragImage(pressed);
+                    (Texture2D image, Vector2 size) = DragImage(pressed);
                     Screen.BeginDrag(this, start + GetGlobalRect().Position, image, size);
                 }
                 else
@@ -187,7 +187,7 @@ public partial class SectorWindow : GameWindow
 
     (Texture2D, Vector2) DragImage((StarSystem System, GroupMode Mode) item)
     {
-        var s = _systems.First(x => x.System == item.System);
+        SectorSystem s = _systems.First(x => x.System == item.System);
         if (item.Mode == GroupMode.Picture)
         {
             return ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
@@ -208,10 +208,10 @@ public partial class SectorWindow : GameWindow
     {
         UiFrame.Draw(this, new Rect2(Vector2.Zero, Size), fill: false);
         DrawTitle();
-        foreach (var s in _systems)
+        foreach (SectorSystem s in _systems)
         {
-            var pic = Picture(s);
-            var (texture, size) = ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
+            Rect2 pic = Picture(s);
+            (Texture2D texture, Vector2 size) = ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
             CellList.Centred(this, texture, size, pic);
             if (s.Uprising && s.Owner is SimOwner.Alliance or SimOwner.Empire)
             {
@@ -242,7 +242,7 @@ public partial class SectorWindow : GameWindow
                     Bar(new Rect2(s.X, s.Y + 47, 37, 3), s.Support, 100, UiFrame.SideColour(A), UiFrame.SideColour(!A));
                 }
             }
-            foreach (var icon in s.Icons.Where(i => i.Shown))
+            foreach (SectorIcon icon in s.Icons.Where(i => i.Shown))
             {
                 bool selected = _selected.Contains((s.System, icon.Mode)) && icon.Colour == Side; // only the player's colour has a selected look; other icons show no selection (openswr: no white box)
                 var image = IconImage(icon.Mode, icon.Colour, selected);
@@ -273,7 +273,7 @@ public partial class SectorWindow : GameWindow
 
     void Fill(Rect2 r, Color c) { DrawRect(r, c); DrawLog.Fill(this, r, c); }
 
-    void Overlay(ushort image, Rect2 at) { var t = Assets.Strategy(image); DrawTextureRect(t, at, false); DrawLog.Bitmap(this, t, at); }
+    void Overlay(ushort image, Rect2 at) { Texture2D t = Assets.Strategy(image); DrawTextureRect(t, at, false); DrawLog.Bitmap(this, t, at); }
 
     /// <summary>
     /// CoolwinStatusBar slot bar: 3 * total wide; per slot i a grey RGB (128, 128, 128)
@@ -299,7 +299,7 @@ public partial class SectorWindow : GameWindow
     /// <summary>Bar tooltips: 6178 "Energy Consumption" / 6179 "Raw Materials" + " " + used + "/" + total; 6177 "Popular Support" (order Inferred).</summary>
     public override string _GetTooltip(Vector2 at)
     {
-        foreach (var s in _systems.Where(s => !s.Destroyed))
+        foreach (SectorSystem s in _systems.Where(s => !s.Destroyed))
         {
             if (s.Explored && new Rect2(s.X, s.Y + 39, 3 * s.Energy, 3).Grow(1).HasPoint(at))
             {

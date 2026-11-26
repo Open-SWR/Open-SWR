@@ -118,8 +118,8 @@ public abstract partial class GameWindow : Control
                 _drag = null;
                 break;
             case InputEventMouseMotion m when _drag is { } grab:
-                var map = Screen.MapRect;
-                var at = GetGlobalMousePosition() - grab;
+                Rect2 map = Screen.MapRect;
+                Vector2 at = GetGlobalMousePosition() - grab;
                 Position = new Vector2(Mathf.Clamp(at.X, map.Position.X, map.End.X - Size.X), Mathf.Clamp(at.Y, map.Position.Y, map.End.Y - Size.Y));
                 AcceptEvent();
                 return;

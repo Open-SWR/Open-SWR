@@ -33,7 +33,7 @@ public partial class TacticalHud : Control
     /// <summary>A camera button: the operation at press, repeated every 100 ms while held when <paramref name="repeat"/>.</summary>
     void Camera(int x, int y, int w, int h, int up, int down, int tooltip, TacticalCameraOperation op, bool repeat)
     {
-        var b = Button(this, x, y, w, h, up, down, tooltip);
+        HudButton b = Button(this, x, y, w, h, up, down, tooltip);
         if (repeat)
         { b.Pressed = () => _s.Hold(op); b.Released = _s.Release; }
         else
@@ -47,7 +47,7 @@ public partial class TacticalHud : Control
         _s = screen;
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Ignore;
-        var ui = screen.Ui;
+        TacticalUi ui = screen.Ui;
         bool alliance = screen.Battle.Local == 0;
         AddChild(new TextureRect { Texture = Bmp(alliance ? TacticalBitmaps.TaskForcesLabelAlliance : TacticalBitmaps.TaskForcesLabelEmpire), Position = new Vector2(9, 1), Size = new Vector2(49, 19), TooltipText = Assets.Tip(TacticalText.TaskForcesLabel), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale });
         AddChild(new TextureRect { Texture = Bmp(alliance ? TacticalBitmaps.FighterSquadronsLabelAlliance : TacticalBitmaps.FighterSquadronsLabelEmpire), Position = new Vector2(296, 1), Size = new Vector2(49, 19), TooltipText = Assets.Tip(TacticalText.FighterSquadronsLabel), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale });
@@ -64,7 +64,7 @@ public partial class TacticalHud : Control
         }
         for (int k = 0; k < 4; k++)
         {
-            var id = TacticalUi.NavListCommands[k];
+            TacticalCommand id = TacticalUi.NavListCommands[k];
             _navs[k] = Button(this, 485 + 39 * k, 272, 27, 27, TacticalBitmaps.NavPointSetUpBase + k, TacticalBitmaps.NavPointSetDownBase + k, TacticalTexts.NavPointSetBase + k, () => ui.Command(id));
         }
         _highlightEmpire = Button(this, 483, 305, 30, 26, TacticalBitmaps.HighlightEmpireUp, TacticalBitmaps.HighlightEmpireDown, TacticalTexts.HighlightEmpire, () => ui.Command(TacticalCommand.HighlightEmpire));
@@ -88,7 +88,7 @@ public partial class TacticalHud : Control
     /// <summary>Death Star panel: bitmap 1024; charge bar (34, 9) 95 x 6 green (colour shade Inferred).</summary>
     void DrawDeathStar()
     {
-        var panel = Bmp(TacticalBitmaps.DeathStarPanel);
+        Texture2D? panel = Bmp(TacticalBitmaps.DeathStarPanel);
         _deathStar.DrawTextureRect(panel, new Rect2(0, 0, 166, 25), false);
         DrawLog.Bitmap(_deathStar, panel, new Rect2(0, 0, 166, 25));
         var charge = new Rect2(34, 9, (float)(95 * Math.Clamp(_s.Ui.PanelValue / 100.0, 0, 1)), 6);
@@ -103,10 +103,10 @@ public partial class TacticalHud : Control
     /// </summary>
     public void Refresh()
     {
-        var ui = _s.Ui;
+        TacticalUi ui = _s.Ui;
         for (int i = 0; i < 8; i++)
         {
-            var b = _taskForces[i];
+            HudButton b = _taskForces[i];
             bool used = ui.TaskForces[i] is not null;
             (b.Up, b.Down, b.CheckedImage) = used ? (Bmp(TacticalBitmaps.TaskForceUp), Bmp(TacticalBitmaps.TaskForceDown), Bmp(TacticalBitmaps.TaskForceDown)) : (Bmp(TacticalBitmaps.TaskForceEmpty), Bmp(TacticalBitmaps.TaskForceEmpty), Bmp(TacticalBitmaps.TaskForceEmpty));
             b.Caption = used ? TacticalScreen.Text(TacticalTexts.TaskForceDigitBase + i) : "";
@@ -117,7 +117,7 @@ public partial class TacticalHud : Control
         }
         for (int c = 0; c < 4; c++)
         {
-            var b = _fighters[c];
+            HudButton b = _fighters[c];
             b.Disabled = ui.Fighters[c] is null;
             b.Checked = ui.Current is TacticalUi.FighterMode f && f.Colour == c;
             b.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Fighters[c] is null ? TacticalTexts.InactiveFighterGroup : TacticalTexts.FighterGroupBase + c));

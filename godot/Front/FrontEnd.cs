@@ -100,7 +100,7 @@ public partial class FrontEnd : Node
                     ZIndex = 100,
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 };
-                var label = _modStatus;
+                Label label = _modStatus;
                 Callable.From(() => AddChild(label)).CallDeferred(); // above the menu
             }
             _modStatus.Text = "Mods not loaded (fix or disable them on the Mods screen, or OPENSWR_MODS):\n" + string.Join("\n", e.Errors);
@@ -208,7 +208,7 @@ public partial class FrontEnd : Node
     // Settings: new game: side movie: strategy screen. The demo skips the movie.
     void StartGame(GameSettings settings)
     {
-        var screen = NewMainScreen();
+        MainScreen screen = NewMainScreen();
         screen.Settings = settings;
         if (_skipMovies)
         {
@@ -222,13 +222,13 @@ public partial class FrontEnd : Node
 
     MainScreen NewMainScreen()
     {
-        var screen = GD.Load<PackedScene>("res://MainScreen.tscn").Instantiate<MainScreen>();
+        MainScreen screen = GD.Load<PackedScene>("res://MainScreen.tscn").Instantiate<MainScreen>();
         screen.GameDir = GameDir;
         screen.OptionsRequested = () => Options();
         // States 16-19 play the end movie, then the main menu (state 3); the game is gone
         screen.GameEnded = movie => Callable.From(() => // deferred: the call comes from inside the screen's own _Process
         {
-            var old = _game;
+            MainScreen? old = _game;
             _game = null;
             _menu?.QueueFree(); // State 3 builds a new menu, with the controls at their defaults; credits keep theirs
             _menu = null;
@@ -261,7 +261,7 @@ public partial class FrontEnd : Node
             Load = LoadGame,
             Restart = () =>
             {
-                var old = _game;
+                MainScreen? old = _game;
                 _game = null;
                 Menu();
                 old?.QueueFree();
@@ -292,7 +292,7 @@ public partial class FrontEnd : Node
 
             return;
         }
-        var screen = NewMainScreen();
+        MainScreen screen = NewMainScreen();
         screen.LoadPath = path;
         Enter(screen);
     }

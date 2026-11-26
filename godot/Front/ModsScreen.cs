@@ -59,14 +59,14 @@ public partial class ModsScreen : Control
         AddChild(Button("Save", new Vector2(404, 440), Save));
         AddChild(Button("Back", new Vector2(516, 440), () => Back?.Invoke()));
 
-        var available = ModLoader.Available(GameFiles.ModsDir());
-        var enabled = GameFiles.EnabledMods();
+        List<ModManifest> available = ModLoader.Available(GameFiles.ModsDir());
+        List<string> enabled = GameFiles.EnabledMods();
         foreach (string id in enabled)
         {
             _rows.Add((available.FirstOrDefault(m => m.Id == id) ?? new ModManifest(id, id + " (not found)", "", [], [], ""), true));
         }
 
-        foreach (var m in available.Where(m => !enabled.Contains(m.Id)))
+        foreach (ModManifest m in available.Where(m => !enabled.Contains(m.Id)))
         {
             _rows.Add((m, false));
         }
@@ -84,7 +84,7 @@ public partial class ModsScreen : Control
 
     void Rebuild()
     {
-        foreach (var child in _list.GetChildren())
+        foreach (Node child in _list.GetChildren())
         {
             child.QueueFree();
         }
@@ -97,7 +97,7 @@ public partial class ModsScreen : Control
         for (int i = 0; i < _rows.Count; i++)
         {
             int at = i;
-            var (mod, on) = _rows[i];
+            (ModManifest mod, bool on) = _rows[i];
             var row = new HBoxContainer();
             var box = new CheckBox { ButtonPressed = on, Text = $"{mod.Name}  ({mod.Id} {mod.Version})", CustomMinimumSize = new Vector2(500, 0) };
             box.Toggled += v => _rows[at] = (_rows[at].Mod, v);
@@ -127,7 +127,7 @@ public partial class ModsScreen : Control
     /// <summary>Test-loads the active set (what the next new game uses) and shows the result.</summary>
     void Check()
     {
-        var active = GameFiles.EnabledMods();
+        List<string> active = GameFiles.EnabledMods();
         GameFiles.ForgetDefinitions();
         try
         {

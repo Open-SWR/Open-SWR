@@ -58,10 +58,10 @@ public partial class ResearchPanel : Control
             return;
         }
 
-        var side = game.Sides[_side];
+        SideState side = game.Sides[_side];
         var sums = Research.AccrualSums(game, _side);
         var lines = new List<string> { $"RESEARCH  {_side}   day {game.Day}   cost scale {side.CostScale}", "" };
-        foreach (var (k, title, facilities) in Lines)
+        foreach ((int k, string title, string? facilities) in Lines)
         {
             uint family = Research.FacilityFamily(k);
             string accrual = sums is null ? "accrual blocked (a system lacks a manager)" : $"+{sums[k]} per accrual ({facilities})";
@@ -69,7 +69,7 @@ public partial class ResearchPanel : Control
             if (Research.Next(game, side, k) is { } next)
             {
                 int order = (int)next.U32At(40), cost = Research.Cost(side, next);
-                var unlocks = Research.Candidates(game, _side, family).Where(r => r.U32At(40) == order).Select(r => _name(r.Common));
+                IEnumerable<string> unlocks = Research.Candidates(game, _side, family).Where(r => r.U32At(40) == order).Select(r => _name(r.Common));
                 lines.Add($"  next level {order}: cost {cost} ({Math.Max(0, cost - side.ResearchPoints[k])} to go) unlocks {string.Join(", ", unlocks)}");
             }
             else
@@ -87,7 +87,7 @@ public partial class ResearchPanel : Control
             lines.Add("  none");
         }
 
-        foreach (var m in missions)
+        foreach (Mission m in missions)
         {
             lines.Add($"  {_name(m.Record.Common)}: {string.Join(", ", m.Members.Select(a => a is Character c ? _name(c.Definition.Common) : game.Definitions.Resolve(a.Type) is { } r ? _name(r.Common) : $"{Family.Of(a.Type)}:{SdRef.IndexOf(a.Type)}"))}   phase {m.Phase}");
         }

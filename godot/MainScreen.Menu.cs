@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using OpenSWR.Data;
 using OpenSWR.Sim;
 using SimOwner = OpenSWR.Sim.Owner;
 
@@ -73,7 +74,7 @@ public partial class MainScreen
     /// <summary>Advisor menu commands: Galaxy Overview / Objectives = the status window's side / objectives pages, messages, alert toggles.</summary>
     void AdvisorCommand(int id)
     {
-        var game = _game!;
+        GameState game = _game!;
         switch (id)
         {
             case AdvisorMenu.GalaxyOverview:
@@ -96,7 +97,7 @@ public partial class MainScreen
             case AdvisorMenu.ManageGarrisons or AdvisorMenu.ManageProduction or AdvisorMenu.Translate or AdvisorMenu.Tips:
                 _advisor?.Toggle(id); // the record runs in the delegation cycle
                 break;
-            case var a when AlertRows.TryGetValue(a, out var category):
+            case var a when AlertRows.TryGetValue(a, out MessageCategory category):
                 ToggleAlert(category);
                 break;
         }
@@ -104,8 +105,8 @@ public partial class MainScreen
 
     internal void OpenObjectMenu(List<(GameObject Object, GroupMode Mode)> selection, Vector2 at)
     {
-        var rows = ObjectCommands.Rows(_game!, _map.Side, selection);
-        var built = OpenSWR.Data.UiRcData.BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Assets.Menu);
+        List<CommandRow> rows = ObjectCommands.Rows(_game!, _map.Side, selection);
+        List<MenuRow> built = OpenSWR.Data.UiRcData.BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Assets.Menu);
         if (built.Count > 0)
         {
             OpenMenu(new GameMenu(built, at, _map.Side == SimOwner.Alliance, id => Dispatch(id, selection)));
@@ -131,7 +132,7 @@ public partial class MainScreen
     /// </summary>
     internal void Dispatch(int id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? target = null, bool confirm = true)
     {
-        var first = selection[0].Object;
+        GameObject first = selection[0].Object;
         switch (id)
         {
             case (int)ObjectCommands.Encyclopedia:
@@ -156,7 +157,7 @@ public partial class MainScreen
                 OpenMission(selection, target!);
                 break;
             default:
-                var command = ObjectCommands.Build((CommandType)id, _map.Side, selection, target);
+                Command command = ObjectCommands.Build((CommandType)id, _map.Side, selection, target);
                 // validated first: a refused command gets no dialog, Execute below gives its refusal and drops it;
                 // the dialog holds the command built now; Yes validates again and submits it
                 if (confirm && ObjectCommands.NeedsConfirm(_game!, _map.Side, command, selection))
@@ -182,7 +183,7 @@ public partial class MainScreen
     string ConfirmText(Command c, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
         // scrap walks the resolved target set (group modes expanded), the others the raw target list; key order (Inferred)
-        var targets = c.Type == CommandType.Scrap ? Orders.Targets(c) : c.Targets.Select(t => t.Target).OrderBy(o => o.Ref).ToList();
+        List<GameObject> targets = c.Type == CommandType.Scrap ? Orders.Targets(c) : c.Targets.Select(t => t.Target).OrderBy(o => o.Ref).ToList();
         string Product(ManufacturingManager m) =>
             m.Orders.FirstOrDefault() is { } head && _game!.Definitions.Resolve(head.Type) is { } d ? _map.DisplayName(d.Common) : "";
         return c.Type switch
@@ -213,8 +214,8 @@ public partial class MainScreen
     /// </summary>
     internal OrderResult? Submit(Command command)
     {
-        var game = _game!;
-        var valid = Orders.Validate(game, command);
+        GameState game = _game!;
+        OrderResult valid = Orders.Validate(game, command);
         OrderResult? result = valid;
         AdvisorOrder(command, valid);
         if (valid.Success)
@@ -242,12 +243,12 @@ public partial class MainScreen
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }:
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } up:
-                var (id, selection) = _pending!.Value;
+                (int id, List<(GameObject Object, GroupMode Mode)>? selection) = _pending!.Value;
                 EndTargeting();
                 // the window under the pointer: its T_move (the move commands) or T_dest; else the map's system
-                var window = Windows.WindowAt(up.Position);
-                var local = window is null ? Vector2.Zero : up.Position - window.GetGlobalRect().Position;
-                var target = window is not null ? (id is (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
+                GameWindow? window = Windows.WindowAt(up.Position);
+                Vector2 local = window is null ? Vector2.Zero : up.Position - window.GetGlobalRect().Position;
+                GameObject? target = window is not null ? (id is (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
                     : _map.HoveredSystem;
                 if (id is >= AdvisorMenu.BuildShips and <= AdvisorMenu.BuildFacilities)
                 {
@@ -319,17 +320,17 @@ public partial class MainScreen
         if (mode is "window" or "alert") // the advisor window / alert menu at its display
         {
             Only(null);
-            var r = AdvisorRect(mode == "window" ? 0 : 1);
+            Rect2 r = AdvisorRect(mode == "window" ? 0 : 1);
             OpenAdvisorMenu(r.GetCenter(), mode == "window");
             return;
         }
-        var fleet = _game!.Systems.SelectMany(OwnFleets).FirstOrDefault();
+        Fleet? fleet = _game!.Systems.SelectMany(OwnFleets).FirstOrDefault();
         if (fleet?.System is not { } s)
         {
             return;
         }
 
-        var at = _map.ScreenPosition(s) + new Vector2(6, 4);
+        Vector2 at = _map.ScreenPosition(s) + new Vector2(6, 4);
         if (mode == "system")
         { OpenObjectMenu([(s, GroupMode.Fleets)], at); return; } // a system's fleets group (no map menu in the game; demo of the group mode only)
         if (mode == "target")

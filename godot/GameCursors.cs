@@ -36,7 +36,7 @@ public static class GameCursors
 
     static void Apply()
     {
-        var size = DisplayServer.WindowGetSize();
+        Vector2I size = DisplayServer.WindowGetSize();
         int k = Math.Max(1, (int)Math.Min(size.X / 640f, size.Y / 480f));
         if (k == _scale)
         {

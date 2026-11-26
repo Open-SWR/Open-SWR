@@ -32,7 +32,7 @@ public partial class MainScreen
     /// </summary>
     void AttachAdvisor(GameState game, bool newGame)
     {
-        var side = game.Settings.PlayerSide;
+        SimOwner side = game.Settings.PlayerSide;
         bool one = side == SimOwner.Alliance;
         _sprites = new AdvisorSprites(new SpriteDll(PeResources.Load(Path.Combine(_gameDir, one ? "ALSPRITE.DLL" : "EMSPRITE.DLL"))));
         if (DrawLog.On)
@@ -73,16 +73,16 @@ public partial class MainScreen
     {
         _advMain?.QueueFree();
         _advSecondary?.QueueFree();
-        var sprites = _sprites!;
+        AdvisorSprites sprites = _sprites!;
         _advMain = new AdvisorDisplay { Position = AdvisorRect(0).Position };
         _advSecondary = new AdvisorDisplay { Position = AdvisorRect(1).Position };
-        var hud = GetNode("Hud");
+        Node hud = GetNode("Hud");
         hud.AddChild(_advMain);
         hud.AddChild(_advSecondary);
         hud.MoveChild(_advMain, 0); // under the windows
         hud.MoveChild(_advSecondary, 0);
-        var main = sprites.Bitmap(sprites.Dll.Words(MainIdle)[1]);
-        var second = sprites.Bitmap(sprites.Dll.Words(_side == 0 ? (ushort)AdvisorRcData.SecondaryIdleAlliance : (ushort)AdvisorRcData.SecondaryIdleEmpire)[1]);
+        Texture2D main = sprites.Bitmap(sprites.Dll.Words(MainIdle)[1]);
+        Texture2D second = sprites.Bitmap(sprites.Dll.Words(_side == 0 ? (ushort)AdvisorRcData.SecondaryIdleAlliance : (ushort)AdvisorRcData.SecondaryIdleEmpire)[1]);
         _advMain.Idle = () => new StillCommand(main, 15, () => _advisor?.GateOpen()); // type 18 hold, callback = the gate
         _advSecondary.Idle = () => new StillCommand(second, 15, () => { if (_advisor is not null) { _advisor.SecondaryIdle = 1; } }); // type 5 hold
         _advMain.Enqueue(new StillCommand(main, 5));
@@ -123,7 +123,7 @@ public partial class MainScreen
             }
             else
             {
-                var music = _music; // the root may be busy setting up its children: added and started at the frame's end
+                AudioStreamPlayer music = _music; // the root may be busy setting up its children: added and started at the frame's end
                 Callable.From(() =>
                 {
                     if (!IsInstanceValid(music))
@@ -231,7 +231,7 @@ public partial class MainScreen
     /// </summary>
     void PlayAction(int id)
     {
-        if (!_script.TryGetValue((uint)id, out var action) || action.Enabled == 0 || _advMain is null)
+        if (!_script.TryGetValue((uint)id, out SptAction? action) || action.Enabled == 0 || _advMain is null)
         {
             return;
         }
@@ -241,21 +241,21 @@ public partial class MainScreen
             _hooks = true;
         }
 
-        foreach (var step in action.Steps)
+        foreach (SptStep step in action.Steps)
         {
             if (!_advisor!.Plays(step.Commentary))
             {
                 continue;
             }
 
-            var sprites = step.Briefing ? _briefing : _sprites;
+            AdvisorSprites? sprites = step.Briefing ? _briefing : _sprites;
             if (sprites is null || !sprites.Dll.Has(step.RcId))
             {
                 continue;
             }
 
-            var command = sprites.Dll.Command(step.RcId);
-            var (p1, p2) = command.Parameters(step);
+            SpriteCommand command = sprites.Dll.Command(step.RcId);
+            (uint p1, uint p2) = command.Parameters(step);
             if (Build(sprites, command, () => _advisor.Posted((int)p1, (int)p2)) is { } c)
             {
                 _advMain.Enqueue(c);
@@ -266,7 +266,7 @@ public partial class MainScreen
     /// <summary>Sprite command of a type; type 17 finishes with <paramref name="finished"/> (the post command), 21 with the relay's done.</summary>
     AdvisorCommand? Build(AdvisorSprites sprites, SpriteCommand command, System.Action? finished = null)
     {
-        var dll = sprites.Dll;
+        SpriteDll dll = sprites.Dll;
         switch (command.Type)
         {
             case SpriteCommand.Clip or SpriteCommand.VoiceClip:
@@ -275,7 +275,7 @@ public partial class MainScreen
                     return null;
                 }
 
-                var clip = dll.Clip(command.ResId);
+                AdvisorClip clip = dll.Clip(command.ResId);
                 return sprites.Clip(command.ResId, clip.VoiceModule == 13 ? _briefing : _sprites);
             case SpriteCommand.Still or SpriteCommand.SecondaryStill:
                 return new StillCommand(sprites.Bitmap(dll.Words(command.ResId)[0]), 2, finished);
@@ -283,7 +283,7 @@ public partial class MainScreen
                 return new StillCommand(sprites.Bitmap(dll.Words(command.ResId)[1]), command.W2 > 0 ? command.W2 : 15);
             case SpriteCommand.Relay:
                 var words = dll.Words(command.ResId);
-                var main = _sprites!; // the secondary's commands are module 9
+                AdvisorSprites main = _sprites!; // the secondary's commands are module 9
                 return new RelayCommand(sprites.Bitmap(words[1]), _advSecondary!, done =>
                     new[] { Build(main, main.Dll.Command(words[2])), Build(main, main.Dll.Command(SecondaryEnd), done) }.OfType<AdvisorCommand>());
         }
@@ -325,7 +325,7 @@ public partial class MainScreen
 
         _menu?.Close();
         Windows.Clear();
-        foreach (var w in _strikeWindows.ToList())
+        foreach (StrikeResultWindow w in _strikeWindows.ToList())
         {
             w.QueueFree();
         }
@@ -392,7 +392,7 @@ public partial class MainScreen
             EmpireGuidedStep.VaderList => (FilterModes.AdvisorListEmpire, StrategyTexts.GuidedVader, Refs.Vader),
             _ => (0, 0, 0),
         };
-        var step = shared ?? (imp ? EmpireStep((EmpireGuidedStep)n) : AllianceStep((AllianceGuidedStep)n));
+        (int Mode, int Title, uint Of) step = shared ?? (imp ? EmpireStep((EmpireGuidedStep)n) : AllianceStep((AllianceGuidedStep)n));
         if (n == GuidedStep.InstallInputHooks)
         {
             _hooks = true;
@@ -544,7 +544,7 @@ public partial class MainScreen
         }
         _messageSound.Stop();
         _messageVoice!.Stop();
-        foreach (var (player, stream) in new[] { (_messageSound, m.Sound != 0 ? Assets.Wave((ushort)m.Sound, "STRATEGY.DLL") : null), (_messageVoice, Voice(m.Voice)) })
+        foreach ((AudioStreamPlayer player, AudioStream? stream) in new[] { (_messageSound, m.Sound != 0 ? Assets.Wave((ushort)m.Sound, "STRATEGY.DLL") : null), (_messageVoice, Voice(m.Voice)) })
         {
             if (stream is not null)
             {
@@ -561,14 +561,14 @@ public partial class MainScreen
     /// </summary>
     void HelperTarget(GameObject? target)
     {
-        var game = _game!;
+        GameState game = _game!;
         if (_advisor?.HelperPick(game, target) is not var (destination, build))
         {
             _message = "";
             UpdateStatus();
             return;
         }
-        var valid = Orders.Validate(game, destination);
+        OrderResult valid = Orders.Validate(game, destination);
         if (!valid.Success)
         {
             _advisor.Refused(valid, destination, game);

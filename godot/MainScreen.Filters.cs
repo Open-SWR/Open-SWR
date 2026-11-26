@@ -62,7 +62,7 @@ public partial class MainScreen
             return;
         }
 
-        var (x, y, w, h, format) = MapFilter.Title(_side == 0, _titleText);
+        (float x, float y, float w, float h, TextFormat format) = MapFilter.Title(_side == 0, _titleText);
         Assets.DrawText(_title, new Rect2(x, y, w, h), _titleText, OpenSWR.Data.TextLayout.SystemFont, UiFrame.SideColour(_side == 0), format);
     }
 
@@ -99,7 +99,7 @@ public partial class MainScreen
             return;
         }
 
-        var size = Assets.BitmapSize(StrategyBitmaps.LegendButton, "STRATEGY.DLL");
+        Vector2I size = Assets.BitmapSize(StrategyBitmaps.LegendButton, "STRATEGY.DLL");
         _legendButton = new FrontButton { Up = StrategyArt.LegendButton, TooltipText = UiFrame.Label(StrategyTexts.Legend), Command = ShowLegend };
         var at = new Vector2(_side == 0 ? 55 : 113, 50);
         _legendButton.Place((int)at.X, (int)at.Y, size.X, size.Y);
@@ -122,7 +122,7 @@ public partial class MainScreen
             return;
         }
 
-        var button = _legendButton;
+        FrontButton? button = _legendButton;
         void Hide()
         {
             if (IsInstanceValid(legend))
@@ -153,7 +153,7 @@ public partial class MainScreen
             return;
         }
 
-        var button = _legendButton;
+        FrontButton? button = _legendButton;
         void Show()
         {
             if (!IsInstanceValid(legend))
@@ -192,7 +192,7 @@ public partial class MainScreen
         if (_legend is { Visible: true } legend && _legendButton is { } button)
         {
             // a visible legend collapses first; the `from` bottom is the legend's height, not top + height (as coded)
-            var r = legend.GetGlobalRect();
+            Rect2 r = legend.GetGlobalRect();
             Zoom(new Rect2(r.Position, new Vector2(r.Size.X, r.Size.Y - r.Position.Y)), button.GetGlobalRect(), () =>
             {
                 HideLegend();
@@ -212,14 +212,14 @@ public partial class MainScreen
         }
 
         var hidden = new List<Control>(new Control[] { _research }.Where(p => p.Visible));
-        foreach (var p in hidden)
+        foreach (Control p in hidden)
         {
             p.Visible = false;
         }
 
         Windows.HideAll(); // every open window hidden; the filter command shows again those not in a slot
-        var picker = FilterPicker.Create(SideOne, m => SetFilter(m));
-        var gid = _gidButton?.GetGlobalRect() ?? new Rect2();
+        GameMenu picker = FilterPicker.Create(SideOne, m => SetFilter(m));
+        Rect2 gid = _gidButton?.GetGlobalRect() ?? new Rect2();
         Rect2 at = new();
         OpenMenu(picker, () =>
         {
@@ -230,7 +230,7 @@ public partial class MainScreen
 
             Zoom(at, gid, () =>
             {
-                foreach (var p in hidden)
+                foreach (Control p in hidden)
                 {
                     p.Visible = true;
                 }

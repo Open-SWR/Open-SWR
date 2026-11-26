@@ -64,7 +64,7 @@ public partial class AdvisorTest : Node2D
     void LoadSide(int side)
     {
         _side = side;
-        var (_, script, dll, frame) = Sides[side];
+        (string _, string script, string? dll, ushort frame) = Sides[side];
         _dll = new SpriteDll(PeResources.Load(Path.Combine(_gameDir, dll)));
         _sprites = new AdvisorSprites(_dll);
         _actions = SptFile.Read(File.ReadAllBytes(Path.Combine(_gameDir, "GData", script)));
@@ -103,7 +103,7 @@ public partial class AdvisorTest : Node2D
 
     void UpdateInfo()
     {
-        var a = _actions[_action];
+        SptAction a = _actions[_action];
         string steps = string.Join(" | ", a.Steps.Select(s => s.Briefing ? $"briefing {s.RcId}" : $"{s.RcId}: type {_dll.Command(s.RcId).Type}"));
         _info.Text = $"{Sides[_side].Side} action {a.Id}/{_actions.Count}: {steps}   {Help}";
     }
@@ -111,15 +111,15 @@ public partial class AdvisorTest : Node2D
     // Verbose commentary is on by default.
     void Play(SptAction action)
     {
-        foreach (var step in action.Steps)
+        foreach (SptStep step in action.Steps)
         {
             if (step.Briefing)
             {
                 continue; // briefing DLL (module 13): not shipped by the 1.02 install
             }
 
-            var command = _dll.Command(step.RcId);
-            var (p1, p2) = command.Parameters(step);
+            SpriteCommand command = _dll.Command(step.RcId);
+            (uint p1, uint p2) = command.Parameters(step);
             if (Build(command, () => _info.Text = $"Post-action command ({p1}, {p2})   {Help}") is { } c)
             {
                 _main.Enqueue(c);

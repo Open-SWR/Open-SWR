@@ -18,7 +18,7 @@ public static class UiFrame
         { c.DrawRect(r, Colors.Black); DrawLog.Fill(c, r, Colors.Black); }
         Vector2 p = r.Position, e = r.End;
         void Piece(ushort id, Rect2 at)
-        { var t = Assets.Strategy(id); c.DrawTextureRect(t, at, false); DrawLog.Bitmap(c, t, at); }
+        { Texture2D t = Assets.Strategy(id); c.DrawTextureRect(t, at, false); DrawLog.Bitmap(c, t, at); }
         Piece(StrategyBitmaps.WindowFrameTop, new Rect2(p.X + 2, p.Y, r.Size.X - 4, 2));
         Piece(StrategyBitmaps.WindowFrameBottom, new Rect2(p.X + 2, e.Y - 2, r.Size.X - 4, 2));
         Piece(StrategyBitmaps.WindowFrameLeft, new Rect2(p.X, p.Y + 2, 2, r.Size.Y - 4));
@@ -36,7 +36,7 @@ public static class UiFrame
     /// <summary>Text paragraph (= panel line) under the mouse, or -1 (wrapped lines stay in their paragraph).</summary>
     public static int Paragraph(RichTextLabel text)
     {
-        var p = text.GetLocalMousePosition();
+        Vector2 p = text.GetLocalMousePosition();
         if (!new Rect2(Vector2.Zero, text.Size).HasPoint(p))
         {
             return -1;
@@ -109,8 +109,8 @@ public partial class GameMenu : Control
         (_sideOne, _command, _layout, _arrow, _clickOpens) = (sideOne, command, layout ?? MenuLayout, arrow, clickOpens);
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Stop;
-        var l = _layout(rows);
-        var size = l.Rect.Size;
+        Level l = _layout(rows);
+        Vector2 size = l.Rect.Size;
         if (at.Y + size.Y > Size.Y)
         {
             at.Y -= size.Y;
@@ -145,7 +145,7 @@ public partial class GameMenu : Control
     public static Level MenuLayout(List<Entry> rows)
     {
         float w0 = 0, imageH = 0, width = 0;
-        foreach (var r in rows)
+        foreach (Entry r in rows)
         {
             w0 = Mathf.Max(w0, Img(r.Image).X);
             if (r.Checked)
@@ -160,7 +160,7 @@ public partial class GameMenu : Control
 
             imageH = Mathf.Max(imageH, Img(r.Image).Y);
         }
-        foreach (var r in rows)
+        foreach (Entry r in rows)
         {
             width = Mathf.Max(width, w0 + 12 + OpenSWR.Data.TextLayout.DrawnWidth(RowFont, r.Text));
         }
@@ -173,9 +173,9 @@ public partial class GameMenu : Control
 
     void OpenSub(int i)
     {
-        var parent = _levels[^1];
-        var sub = _layout(parent.Rows[i].Children);
-        var row = parent.RowRect(i);
+        Level parent = _levels[^1];
+        Level sub = _layout(parent.Rows[i].Children);
+        Rect2 row = parent.RowRect(i);
         float x = parent.Rect.Position.X - sub.Rect.Size.X + 3;
         if (x < 0)
         {
@@ -208,7 +208,7 @@ public partial class GameMenu : Control
     public override void _Process(double delta)
     {
         _dark.QueueRedraw(); // follows the open levels
-        var top = _levels[^1];
+        Level top = _levels[^1];
         if (_clickOpens || top.Hot < 0 || top.Rows[top.Hot].Children.Count == 0)
         {
             return;
@@ -225,7 +225,7 @@ public partial class GameMenu : Control
     {
         for (int k = _levels.Count - 1; k >= 0; k--)
         {
-            var l = _levels[k];
+            Level l = _levels[k];
             if (!l.Rect.HasPoint(p))
             {
                 continue;
@@ -249,7 +249,7 @@ public partial class GameMenu : Control
         switch (e)
         {
             case InputEventMouseMotion m:
-                var (k, i) = Hit(m.Position);
+                (int k, int i) = Hit(m.Position);
                 if (k < 0)
                 {
                     break;
@@ -268,7 +268,7 @@ public partial class GameMenu : Control
                 QueueRedraw();
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: false } b:
-                var (level, row) = Hit(b.Position);
+                (int level, int row) = Hit(b.Position);
                 if (level < 0)
                 {
                     ClickedAway = true;
@@ -287,7 +287,7 @@ public partial class GameMenu : Control
     /// <summary>Keys while open: Enter = click on the highlighted row, Esc closes the submenu / the menu; Up / Down / Right (own additions).</summary>
     public void HandleKey(Key key)
     {
-        var top = _levels[^1];
+        Level top = _levels[^1];
         switch (key)
         {
             case Key.Escape when _levels.Count > 1:
@@ -314,7 +314,7 @@ public partial class GameMenu : Control
 
     void Choose(int level, int index)
     {
-        var row = _levels[level].Rows[index];
+        Entry row = _levels[level].Rows[index];
         if (row.Children.Count > 0 && _clickOpens && row.Enabled)
         {
             while (_levels.Count - 1 > level)
@@ -341,32 +341,32 @@ public partial class GameMenu : Control
     public void Close()
     {
         QueueFree();
-        var closed = Closed;
+        Action? closed = Closed;
         Closed = null;
         closed?.Invoke();
     }
 
     public override void _Draw()
     {
-        var colour = UiFrame.SideColour(_sideOne);
-        foreach (var l in _levels)
+        Color colour = UiFrame.SideColour(_sideOne);
+        foreach (Level l in _levels)
         {
             UiFrame.Draw(this, l.Rect, fill: false);
             for (int i = 0; i < l.Rows.Count; i++)
             {
-                var r = l.Rows[i];
-                var rect = l.RowRect(i);
-                var (_, iconX, textX) = l.Geometry[i];
+                Entry r = l.Rows[i];
+                Rect2 rect = l.RowRect(i);
+                (Rect2 _, float iconX, float textX) = l.Geometry[i];
                 bool hot = i == l.Hot;
                 ushort image = r.Checked && r.CheckImage != 0 ? r.CheckImage
                     : !r.Enabled ? (r.DisabledImage != 0 ? r.DisabledImage : r.Image)
                     : hot && r.HotImage != 0 ? r.HotImage : r.Image;
                 if (image != 0)
                 {
-                    var size = Img(image);
+                    Vector2 size = Img(image);
                     DrawTextureRect(Assets.Strategy(image), new Rect2(rect.Position + new Vector2(iconX, (rect.Size.Y - size.Y) / 2), size), false);
                 }
-                var text = !r.Enabled ? UiFrame.Disabled : hot ? Colors.White : colour;
+                Color text = !r.Enabled ? UiFrame.Disabled : hot ? Colors.White : colour;
                 Assets.DrawText(this, new Rect2(rect.Position.X + textX, rect.Position.Y, rect.Size.X - textX, rect.Size.Y), r.Text, RowFont, text, TextFormat.Row);
                 if (r.Children.Count == 0)
                 {
@@ -376,12 +376,12 @@ public partial class GameMenu : Control
                 if (_arrow is { } arrow)
                 {
                     ushort a = hot ? arrow.Hot : arrow.Normal;
-                    var size = Img(a);
+                    Vector2 size = Img(a);
                     DrawTextureRect(Assets.Strategy(a), new Rect2(rect.Position + new Vector2(6, (rect.Size.Y - size.Y) / 2), size), false);
                 }
                 else
                 {
-                    var c = rect.Position + new Vector2(textX / 2, rect.Size.Y / 2);
+                    Vector2 c = rect.Position + new Vector2(textX / 2, rect.Size.Y / 2);
                     DrawColoredPolygon([c + new Vector2(3, -4), c + new Vector2(-3, 0), c + new Vector2(3, 4)], text); // points left: submenus open to the left
                 }
             }

@@ -31,7 +31,7 @@ public partial class ProductionWindow : GameWindow
     ProductionWindow(MainScreen screen, Command command, List<SdRecord> products) : base(screen, WindowId, new Vector2(210, 261))
     {
         (_command, _products) = (command, products);
-        var r = screen.MapRect;
+        Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
 
@@ -44,7 +44,7 @@ public partial class ProductionWindow : GameWindow
         }
 
         uint family = m.Kind switch { ManufacturingKind.Ship => Families.Shipyard, ManufacturingKind.Construction => Families.ConstructionYard, _ => Families.TrainingFacility };
-        var products = Research.Buildable(screen.Game!, m.Owner, family);
+        List<SdRecord> products = Research.Buildable(screen.Game!, m.Owner, family);
         return products.Count == 0 ? null : new ProductionWindow(screen, command, products);
     }
 
@@ -123,7 +123,7 @@ public partial class ProductionWindow : GameWindow
     FrontButton Add(int up, int down, int x, int y, int tip, Action command)
     {
         var b = new FrontButton { Up = Assets.Strategy((ushort)up), Down = Assets.Strategy((ushort)down), Command = command, TooltipText = Assets.Tip(Assets.Stra(tip)) };
-        var size = Assets.BitmapSize((ushort)up, "STRATEGY.DLL");
+        Vector2I size = Assets.BitmapSize((ushort)up, "STRATEGY.DLL");
         b.Place(x, y, size.X, size.Y);
         AddChild(b);
         return b;
@@ -152,7 +152,7 @@ public partial class ProductionWindow : GameWindow
     void Done()
     {
         _count = Parse();
-        var product = _products[_box.Selected];
+        SdRecord product = _products[_box.Selected];
         Screen.LastProduct[Slot(product.Common.Ref)] = product;
         Screen.Windows.Close(this);
         Screen.Submit(Pending);
@@ -204,15 +204,15 @@ public partial class ProductionWindow : GameWindow
 
     public override void _Draw()
     {
-        var back = StrategyArt.ProductionBackground;
+        Texture2D back = StrategyArt.ProductionBackground;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         var strip = (ushort)(A ? StrategyBitmaps.ProductionTitleStripAlliance : StrategyBitmaps.ProductionTitleStripEmpire);
-        var (stripImage, stripAt) = (Assets.Strategy(strip), new Rect2(new Vector2(2, 2), Assets.BitmapSize(strip, "STRATEGY.DLL")));
+        (Texture2D stripImage, Rect2 stripAt) = (Assets.Strategy(strip), new Rect2(new Vector2(2, 2), Assets.BitmapSize(strip, "STRATEGY.DLL")));
         DrawTextureRect(stripImage, stripAt, false);
         DrawLog.Bitmap(this, stripImage, stripAt);
         Assets.DrawText(this, new Rect2(2, 2, 202, 14), Title, 5, Colors.Black, new TextFormat { Center = true, SingleLine = true });
-        var e = _estimate;
+        ProductionEstimate e = _estimate;
         string na = StrategyText.NotAvailable, days = StrategyText.Days;
         // value boxes = text items (one line, centred or right-aligned): unclipped; title and labels = direct window texts: clipped at
         // their rects, never ellipsized

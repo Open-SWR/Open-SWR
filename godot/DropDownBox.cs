@@ -61,8 +61,8 @@ public partial class DropDownBox : Control
             return;
         }
 
-        var box = GetGlobalRect();
-        var p = OpenSWR.Data.DropDownLayout.Of(box.Position.X, box.Position.Y, Size.X, Size.Y, RowHeight > 0 ? RowHeight : (int)Size.Y, VisibleRows, 0, PopupBottom);
+        Rect2 box = GetGlobalRect();
+        OpenSWR.Data.DropDownLayout.Popup p = OpenSWR.Data.DropDownLayout.Of(box.Position.X, box.Position.Y, Size.X, Size.Y, RowHeight > 0 ? RowHeight : (int)Size.Y, VisibleRows, 0, PopupBottom);
         _popup = new Popup(this, p) { Size = new Vector2(p.Width, p.Height) };
         Node host = this;
         while (host is not GameWindow && host.GetParent() is { } up)
@@ -112,7 +112,7 @@ public partial class DropDownBox : Control
             return;
         }
 
-        var colour = RowColours is var (normal, sel) ? (selected ? sel : normal) : Colour;
+        Color colour = RowColours is var (normal, sel) ? (selected ? sel : normal) : Colour;
         Assets.DrawCellText(c, new Rect2(r.Position.X, r.Position.Y + y, r.Size.X, r.Size.Y), text, Font, colour, Format, offset: 0);
     }
 
@@ -129,7 +129,7 @@ public partial class DropDownBox : Control
 
         public override void _Ready()
         {
-            var l = _layout;
+            OpenSWR.Data.DropDownLayout.Popup l = _layout;
             var list = new CellList(StrategyRcData.DefaultScrollSkin) { Single = true, Cell = new Vector2(l.CellWidth, l.CellHeight), Position = new Vector2(l.ListX, l.ListY), Size = new Vector2(l.ListWidth, l.ListHeight) };
             list.Count = _box.Count;
             list.DrawCell = (l, i, r) =>

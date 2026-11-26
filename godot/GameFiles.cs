@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
 using OpenSWR.Data;
+using OpenSWR.Data.Dat;
 
 /// <summary>Locates the original game install and reads assets from it at runtime (nothing is copied).</summary>
 public static class GameFiles
@@ -125,21 +127,21 @@ public static class GameFiles
     /// </summary>
     public static OpenSWR.Data.Dat.GameDefinitions Definitions(string gameDir)
     {
-        var enabled = EnabledMods();
+        List<string> enabled = EnabledMods();
         string modsDir = ModsDir(), key = gameDir + "|" + modsDir + "|" + string.Join(",", enabled);
         if (_definitions is { } known && known.Key == key)
         {
             return known.Definitions;
         }
 
-        var definitions = OpenSWR.Data.Mods.ModLoader.Load(gameDir, modsDir, enabled);
+        GameDefinitions definitions = OpenSWR.Data.Mods.ModLoader.Load(gameDir, modsDir, enabled);
         _definitions = (key, definitions);
         return definitions;
     }
 
     public static Image LoadBitmap(string gameDir, string module, ushort id)
     {
-        var res = (gameDir == Assets.GameDir ? Assets.Module(module) : PeResources.Load(Path.Combine(gameDir, module))).Find(ResId.Bitmap, id)
+        PeResource res = (gameDir == Assets.GameDir ? Assets.Module(module) : PeResources.Load(Path.Combine(gameDir, module))).Find(ResId.Bitmap, id)
             ?? throw new FileNotFoundException($"Bitmap {id} not in {module}.");
         var image = new Image();
         image.LoadBmpFromBuffer(Dib.ToBmp(res.Data.Span));

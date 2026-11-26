@@ -75,7 +75,7 @@ public static class TacticalModels
     public static Texture2D? Image(int id, int palette = TacticalBitmaps.ScenePalette)
     {
         string key = "#" + id + "/" + palette;
-        if (Textures.TryGetValue(key, out var cached))
+        if (Textures.TryGetValue(key, out Texture2D? cached))
         {
             return cached;
         }
@@ -126,7 +126,7 @@ public static class TacticalModels
 
     // one parsed glTF per file (outside the tree); every ship of the class gets a copy sharing its meshes
     static readonly Dictionary<string, Node3D?> GltfScenes = [];
-    static Node3D? GltfScene(string path) => GltfScenes.TryGetValue(path, out var scene) ? scene : GltfScenes[path] = Gltf(path);
+    static Node3D? GltfScene(string path) => GltfScenes.TryGetValue(path, out Node3D? scene) ? scene : GltfScenes[path] = Gltf(path);
 
     static Node3D? Gltf(string path)
     {
@@ -161,7 +161,7 @@ public static class TacticalModels
 
     static ArrayMesh? Mesh(int id)
     {
-        if (Meshes.TryGetValue(id, out var cached))
+        if (Meshes.TryGetValue(id, out ArrayMesh? cached))
         {
             return cached;
         }
@@ -239,15 +239,15 @@ public static class TacticalModels
     /// <summary>A named type-303 RLE image with palette 15001. Inferred: the image does not say which palette it uses.</summary>
     static Texture2D? Texture(string file)
     {
-        if (Textures.TryGetValue(file, out var cached))
+        if (Textures.TryGetValue(file, out Texture2D? cached))
         {
             return cached;
         }
 
-        var named = _named ??= Assets.Module(Module).OfType(new ResId(ResourceTypes.TacticalImage)).Where(e => e.Name.Name is not null)
+        Dictionary<string, PeResource> named = _named ??= Assets.Module(Module).OfType(new ResId(ResourceTypes.TacticalImage)).Where(e => e.Name.Name is not null)
             .GroupBy(e => e.Name.Name!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         Texture2D? texture = null;
-        if (named.TryGetValue(file, out var res) && !RleImage.IsPalette(res.Data.Span))
+        if (named.TryGetValue(file, out PeResource? res) && !RleImage.IsPalette(res.Data.Span))
         {
             texture = Texture(RleImage.Decode(res.Data.Span), transparent: -1);
         }
@@ -257,11 +257,11 @@ public static class TacticalModels
 
     static Texture2D Texture(RleImage image, int transparent, int paletteId = TacticalBitmaps.ScenePalette)
     {
-        var palette = paletteId == TacticalBitmaps.ScenePalette ? _palette ??= Palette(TacticalBitmaps.ScenePalette) : Palette(paletteId);
+        Color[] palette = paletteId == TacticalBitmaps.ScenePalette ? _palette ??= Palette(TacticalBitmaps.ScenePalette) : Palette(paletteId);
         var rgba = new byte[image.Width * image.Height * 4];
         for (int i = 0; i < image.Pixels.Length; i++)
         {
-            var c = palette[image.Pixels[i]];
+            Color c = palette[image.Pixels[i]];
             (rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2], rgba[4 * i + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(image.Pixels[i] == transparent ? 0 : 255));
         }
         var img = Godot.Image.CreateFromData(image.Width, image.Height, false, Godot.Image.Format.Rgba8, rgba);
@@ -272,7 +272,7 @@ public static class TacticalModels
     static Color[] Palette(int id)
     {
         // An unmodded install has no 15001-15200: 5557 is byte-equal to the mod's 15001.
-        var module = Assets.Module(Module);
+        PeResources module = Assets.Module(Module);
         var data = (module.Find(new ResId(ResourceTypes.TacticalImage), (ushort)id) ?? module.Find(new ResId(ResourceTypes.TacticalImage), TacticalBitmaps.PlainScenePalette))?.Data.ToArray() ?? new byte[768];
         return [.. Enumerable.Range(0, 256).Select(i => Color.Color8(data[3 * i], data[3 * i + 1], data[3 * i + 2]))];
     }
