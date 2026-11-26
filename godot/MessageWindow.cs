@@ -83,7 +83,9 @@ public partial class MessageWindow : GameWindow
         Position = screen.Side == SimOwner.Alliance ? new Vector2(62, 49) : new Vector2(125, 52);
     }
 
+    /// <summary>True when the window draws the standard frame; false here, it draws its own.</summary>
     protected override bool Framed => false;
+    /// <summary>Title strip text; empty here, the window has no title strip.</summary>
     protected override string Title => "";
     MessageCategory TabCategory => MessageTab.CategoryOf(_tab);
 

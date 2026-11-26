@@ -71,15 +71,14 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // Duel: v = r + (attack + leadA div 30) - (defense + leadD div 30); v >= 6 kills the defender, v <= 4 kills the
     // attacker.
+    /// <summary>Duel outcome from the roll, attack, defense and the leadership of both sides.</summary>
     [GameTheory]
     [InlineData(6, 2, 0, 2, 0, 1)]
     [InlineData(5, 2, 0, 2, 0, 0)]
     [InlineData(4, 2, 0, 2, 0, -1)]
     // Leadership 60 div 30 = 2.
     [InlineData(4, 2, 60, 2, 0, 1)]
-    /// <summary>
-    /// 59 div 30 = 1.
-    /// </summary>
+    // 59 div 30 = 1.
     [InlineData(5, 2, 0, 2, 59, -1)]
     [InlineData(0, 10, 0, 4, 0, 1)]
     public void DuelFormula(int r, int attack, int leadA, int defense, int leadD, int expected)
@@ -339,9 +338,9 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Critical hit: x = 0 gives no draw; h <= 0 gives destroyed (DestroyedReason.Bombardment), no draw; else roll(50)
-    /// + 100*x div (h + x) >= 50 gives roll(50) picks the CSCRHTTB kind (2-5 CH + 1, 6 hyperdrive modifier, 7
-    /// destroyed).
+    /// Critical hit: x = 0 gives no draw; h &lt;= 0 gives destroyed (DestroyedReason.Bombardment), no draw; else
+    /// roll(50) + 100*x div (h + x) &gt;= 50 gives roll(50) picks the CSCRHTTB kind (2-5 CH + 1, 6 hyperdrive
+    /// modifier, 7 destroyed).
     /// </summary>
     [GameFact]
     public void CriticalHitThresholds()

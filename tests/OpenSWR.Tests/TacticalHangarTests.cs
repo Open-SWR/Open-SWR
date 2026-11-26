@@ -340,8 +340,8 @@ public class TacticalHangarTests
     }
 
     /// <summary>
-    /// Example: DamageControl in [7, 54], entering with ShieldCH 1 (crit total 1). Turn 0: timer 0 - 1000 <= 0 gives
-    /// 50000, r = 7 <= DC, j = 1 gives the RepairShield message posted, ShieldCH 0 at turn 4 (total 0; the timer stands
+    /// Example: DamageControl in [7, 54], entering with ShieldCH 1 (crit total 1). Turn 0: timer 0 - 1000 &lt;= 0 gives
+    /// 50000, r = 7 &lt;= DC, j = 1 gives the RepairShield message posted, ShieldCH 0 at turn 4 (total 0; the timer stands
     /// still). A WeaponCH crit applied at turn 20 makes the total 1; the next check comes in turn 66 (r = 55 &gt; DC:
     /// nothing), the one after in turn 116 (the timer also runs in turns 1-3 while the total is still 1: 47000 left at
     /// turn 4).

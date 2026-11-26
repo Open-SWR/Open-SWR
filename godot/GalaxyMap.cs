@@ -125,6 +125,7 @@ public partial class GalaxyMap : Node2D
     }
 
     /// <param name="definitions">
+    /// <param name="gameDir">The game install folder.</param>
     /// The game's definitions (mods included); null = the install's SECTORSD / SYSTEMSD.
     /// </param>
     public void Load(string gameDir, GameDefinitions? definitions = null)

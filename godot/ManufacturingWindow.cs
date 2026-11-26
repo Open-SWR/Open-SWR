@@ -89,6 +89,7 @@ public partial class ManufacturingWindow : SystemWindow
         SelectTab(ControlIds.ManufacturingTab);
     }
 
+    /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected override GameObject? ItemOf(CellList list, int i) => _items.ElementAtOrDefault(i).Object;
 
     void SelectTab(int tab)
@@ -190,6 +191,7 @@ public partial class ManufacturingWindow : SystemWindow
         return null;
     }
 
+    /// <summary>Handles raw input for the window.</summary>
     protected override void WindowInput(InputEvent e)
     {
         if (_tab != ControlIds.ManufacturingTab)

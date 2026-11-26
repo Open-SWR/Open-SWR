@@ -241,7 +241,7 @@ public partial class TacticalTests
 
     /// <summary>
     /// Pursuit: a task force of one ISD with a Nebulon-B as target (no fire, the Nebulon holds): the nav point advances
-    /// at 0.95 * 1.96 = 1.862 u/s toward the target until L <= 33 (inside the band [17, 35]: lo <= L + 2 <= hi), from
+    /// at 0.95 * 1.96 = 1.862 u/s toward the target until L &lt;= 33 (inside the band [17, 35]: lo &lt;= L + 2 &lt;= hi), from
     /// 103 apart after about 70 / 1.862 ~ 38 s after the order's message (turn 4); the ship follows its slot.
     /// </summary>
     [GameFact]

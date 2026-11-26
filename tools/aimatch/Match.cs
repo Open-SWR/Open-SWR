@@ -57,7 +57,21 @@ public sealed record MissionCount(int Started, int Succeeded, int Failed, int En
 /// Why a system changed owner (observed by the runner around the change; Inferred classification, see
 /// <see cref="Match.Cause"/>).
 /// </summary>
-public enum ChangeCause { Troops, Uprising, Diplomacy, Abandonment, Destruction, Other }
+public enum ChangeCause
+{
+    /// <summary>Troops took the system.</summary>
+    Troops,
+    /// <summary>An uprising turned the system.</summary>
+    Uprising,
+    /// <summary>Support won through diplomacy.</summary>
+    Diplomacy,
+    /// <summary>The owner abandoned the system.</summary>
+    Abandonment,
+    /// <summary>The system was destroyed.</summary>
+    Destruction,
+    /// <summary>None of the other causes.</summary>
+    Other
+}
 
 /// <summary>One system owner change: day, system, old and new owner, cause.</summary>
 public sealed record OwnerChange(int Day, uint System, Owner From, Owner To, ChangeCause Cause);
@@ -75,7 +89,21 @@ public sealed record AssaultLoss(int Day, Owner Loser, int Value, int TroopsBefo
 /// <summary>Production categories of the mix table.</summary>
 public enum ProductCategory
 {
-    CapitalShips, Fighters, Troops, SpecialForces, ProductionFacilities, Mines, Refineries,
+    /// <summary>Capital ships.</summary>
+    CapitalShips,
+    /// <summary>Fighters.</summary>
+    Fighters,
+    /// <summary>Troop units.</summary>
+    Troops,
+    /// <summary>Special forces.</summary>
+    SpecialForces,
+    /// <summary>Production facilities.</summary>
+    ProductionFacilities,
+    /// <summary>Mines.</summary>
+    Mines,
+    /// <summary>Refineries.</summary>
+    Refineries,
+    /// <summary>Defence facilities.</summary>
     DefenceFacilities
 }
 

@@ -78,6 +78,7 @@ public partial class FleetWindow : SystemWindow
         }
     }
 
+    /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected override GameObject? ItemOf(CellList list, int i) =>
         list == _fleets ? _rows.ElementAtOrDefault(i).Item.Object : _contents.ElementAtOrDefault(i).Object;
 

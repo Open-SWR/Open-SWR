@@ -14,8 +14,10 @@ public partial class HudButton : FrontButton
     /// <summary>Runs when the button is released.</summary>
     public Action? Released { get; set; }
 
+    /// <summary>Runs the Pressed action.</summary>
     protected override void OnPress() => Pressed?.Invoke();
 
+    /// <summary>Runs the Released action, then the base release.</summary>
     protected override void OnRelease(bool inside)
     {
         Released?.Invoke();

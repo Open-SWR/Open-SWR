@@ -23,9 +23,9 @@ public static class TacticalModels
     static Color[]? _palette;
 
     /// <summary>
-    /// Model id of a capital-ship class: the type index i from the class's SD StringId (BattleEngine.TypeIndex), which
-    /// is not the record order. i <= 14: 2010 + 10*i, 15 <= i <= 28: 2510 + 10*(i - 15). The Death Star has no type-301
-    /// model: it is a decal of the 303 image 5010 / 5020 (<see cref="TacticalScreen"/>).
+    /// Model id of a capital-ship class: the type index i from the class's SD StringId (BattleEngine.TypeIndex),
+    /// which is not the record order. i &lt;= 14: 2010 + 10*i, 15 &lt;= i &lt;= 28: 2510 + 10*(i - 15). The Death
+    /// Star has no type-301 model: it is a decal of the 303 image 5010 / 5020 (<see cref="TacticalScreen"/>).
     /// </summary>
     static int? ModelId(OpenSWR.Data.Dat.GameDefinitions defs, uint type)
     {
@@ -36,8 +36,8 @@ public static class TacticalModels
     }
 
     /// <summary>
-    /// Level of detail of a capital ship, every frame: depth = |(position - camera) * view direction|, f = the
-    /// camera field. "Use High Detail Models" off: depth <= 20/f: _MEDIUM, else _FAR; on: depth &lt; 15/f: _CLOSE, &gt;
+    /// Level of detail of a capital ship, every frame: depth = |(position - camera) * view direction|, f = the camera
+    /// field. "Use High Detail Models" off: depth &lt;= 20/f: _MEDIUM, else _FAR; on: depth &lt; 15/f: _CLOSE, &gt;
     /// 40/f: _FAR, between: _MEDIUM; exactly on a boundary the current level stays. A node with one mesh (glTF,
     /// placeholder) has no levels.
     /// </summary>

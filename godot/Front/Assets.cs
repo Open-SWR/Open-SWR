@@ -356,7 +356,7 @@ public static class Assets
     public static List<string> Lines(int index, string text, int width = -1) => TextLayout.Lines(index, text, width);
 
     /// <summary>
-    /// Tooltip text: "&" stripped as the tooltip control does (Inferred; <see cref="TextLayout.Tooltip"/>).
+    /// Tooltip text: "&amp;" stripped as the tooltip control does (Inferred; <see cref="TextLayout.Tooltip"/>).
     /// </summary>
     public static string Tip(string text) => TextLayout.Tooltip(text);
 

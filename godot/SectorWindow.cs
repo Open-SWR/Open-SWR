@@ -32,6 +32,7 @@ public partial class SectorWindow : GameWindow
 
     /// <summary>The sector this window shows.</summary>
     public Sector Sector => _sector;
+    /// <summary>Title strip text: the sector name.</summary>
     protected override string Title => Screen.DisplayName(_sector.Definition.Common);
     /// <summary>None: a sector window is about no single object.</summary>
     public override GameObject? Subject => null;
@@ -153,6 +154,7 @@ public partial class SectorWindow : GameWindow
         QueueRedraw();
     }
 
+    /// <summary>Handles raw input for the window.</summary>
     protected override void WindowInput(InputEvent e)
     {
         switch (e)

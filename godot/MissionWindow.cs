@@ -42,6 +42,7 @@ public partial class MissionWindow : GameWindow
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
 
+    /// <summary>Title strip text: Create Mission.</summary>
     protected override string Title => StrategyText.CreateMission;
 
     static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")

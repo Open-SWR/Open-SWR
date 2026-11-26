@@ -90,7 +90,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The 5-day cooldown: no second bombardment of the system before <see cref="OpenSWRController.BombardDays"/> days,
+    /// The 5-day cooldown: no second bombardment of the system before <c>BombardStep.BombardDays</c> days,
     /// one after.
     /// </summary>
     [GameFact]

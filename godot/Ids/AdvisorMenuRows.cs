@@ -35,14 +35,23 @@ public static class AdvisorAlertMenu
 /// </summary>
 public enum AllianceGuidedStep
 {
+    /// <summary>Filter: own controlled systems.</summary>
     OwnControlled = 2,
+    /// <summary>Filter: list of headquarters.</summary>
     HeadquartersList = 3,
+    /// <summary>Filter: list of Empire systems around Coruscant.</summary>
     EmpireCoruscantList = 4,
+    /// <summary>Filter: list showing Mothma.</summary>
     MothmaList = 7,
+    /// <summary>Same list as EmpireCoruscantList, sent at step 8.</summary>
     EmpireCoruscantListAt8 = 8,
+    /// <summary>Filter: enemy systems not under control.</summary>
     EnemyUncontrolled = 16,
+    /// <summary>Filter: list showing Yavin.</summary>
     YavinList = 18,
+    /// <summary>Filter: list showing Luke.</summary>
     LukeList = 19,
+    /// <summary>Same list as EmpireCoruscantList, sent at step 14.</summary>
     EmpireCoruscantListAt14 = 20,
 }
 
@@ -51,14 +60,23 @@ public enum AllianceGuidedStep
 /// </summary>
 public enum EmpireGuidedStep
 {
+    /// <summary>Filter: list showing Coruscant.</summary>
     CoruscantList = 2,
+    /// <summary>Filter: list showing Yavin.</summary>
     YavinList = 3,
+    /// <summary>Filter: unexplored systems.</summary>
     Unexplored = 4,
+    /// <summary>Filter: list showing Palpatine.</summary>
     PalpatineList = 7,
+    /// <summary>Same list as YavinList, sent at step 8.</summary>
     YavinListAt8 = 8,
+    /// <summary>Filter: own systems not under control.</summary>
     OwnUncontrolled = 16,
+    /// <summary>Same list as CoruscantList, sent at step 12.</summary>
     CoruscantListAt12 = 18,
+    /// <summary>Filter: list showing Vader.</summary>
     VaderList = 19,
+    /// <summary>Same list as YavinList, sent at step 14.</summary>
     YavinListAt14 = 20,
 }
 

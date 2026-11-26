@@ -43,7 +43,7 @@ public partial class MainScreen
     /// <summary>
     /// Display name of an object: definitions for systems, sectors, characters, units, missions; fleets "Fleet" + id
     /// (fleet names are not kept, Inferred). An own character with a command kind gets its title in front ("General
-    /// Veers": 34818 / 34817 / 34816, the finder's command strings; observed by the user);<paramref name="title"/>
+    /// Veers": 34818 / 34817 / 34816, the finder's command strings; observed by the user); with <c>title</c>
     /// false: the plain name (the finder adds the kind itself).
     /// </summary>
     internal string ObjectName(GameObject o) => ObjectName(o, true);
@@ -254,7 +254,7 @@ public partial class MainScreen
     /// <summary>
     /// Drop: nothing unless the pointer moved more than 4 px in x or y; the manufacturing and planet windows forward
     /// only outside themselves; the window under the point gives T_dest / T_move (no window: the bare galaxy map,
-    /// nothing, as observed in the original); the commands (<see cref="ScreenViews.Drop"/>) go through the dispatcher
+    /// nothing, as observed in the original); the commands (<c>ScreenViews.Drop</c>) go through the dispatcher
     /// (confirmation, validation, submit).
     /// </summary>
     void Drop(GameWindow source, Vector2 start, Vector2 at, bool ctrl)

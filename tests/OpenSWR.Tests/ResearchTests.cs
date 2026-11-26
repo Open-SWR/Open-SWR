@@ -80,6 +80,7 @@ public class ResearchTests
     }
 
     // Alliance facility line 1:24 2:40 4:40 5:60 (no order 3). Cost = difficulty * scale div 100.
+    /// <summary>Level advance when the research levels have gaps between orders.</summary>
     [GameTheory]
     // 24, 40, gap, 40 gives order 4, next costs 60.
     [InlineData(100, 104, 4, 0)]
@@ -87,9 +88,7 @@ public class ResearchTests
     [InlineData(150, 100, 2, 4)]
     // 24 * 125 div 100 = 30.
     [InlineData(125, 29, 0, 29)]
-    /// <summary>
-    /// Next costs 50.
-    /// </summary>
+    // Next costs 50.
     [InlineData(125, 30, 1, 0)]
     public void LevelAdvanceWithGaps(int scale, int points, int order, int left)
     {

@@ -3,15 +3,26 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
+/// <summary>Tactical display options (the original's registry DisplayOpts), each switched on or off.</summary>
+public enum DisplayOption
+{
+    /// <summary>Detailed capital-ship models (more levels of detail).</summary>
+    HighDetailModels,
+    /// <summary>Explosions, bolts and other effects.</summary>
+    Pyrotechnics,
+    /// <summary>The planet backdrop.</summary>
+    Planet,
+    /// <summary>The holocube.</summary>
+    Holocube,
+    /// <summary>The starfield backdrop.</summary>
+    Starfield
+}
+
 /// <summary>
 /// Sound / display options in user://settings.cfg [options] (the original keeps them in the registry): music and
 /// effects attenuation in hundredths of dB (0 = full), music switch, tactical display switches. Applied to the "Music"
 /// / "Sound" buses.
 /// </summary>
-/// <summary>Tactical display options (the original's registry DisplayOpts), each switched on or off.</summary>
-public enum DisplayOption { HighDetailModels, Pyrotechnics, Planet, Holocube, Starfield }
-
-/// <summary>User settings of the front end (music, volume, display), kept in the settings file.</summary>
 public static class FrontSettings
 {
     const string Path = "user://settings.cfg";

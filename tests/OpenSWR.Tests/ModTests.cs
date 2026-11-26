@@ -292,6 +292,7 @@ public class ModTests(ITestOutputHelper output)
         finally { Directory.Delete(dir, true); }
     }
 
+    /// <summary>Malformed mod records are refused with a message that says what is wrong.</summary>
     [GameTheory]
     // Families with an object class only; no new major characters, missions or HQ.
     [InlineData("""{"op": "add", "type": "capitalShip", "id": "x", "name": "X", "family": 21}""",
@@ -373,10 +374,8 @@ public class ModTests(ITestOutputHelper output)
     [InlineData("""{"op": "replace", "type": "table", "id": "SYFCCRTB", "entries": [{"key": 0, "value": true}]}""",
         "bad defs.json: record 0:")]
     [InlineData("""{"op": "replace", "type": "seedTable", "id": "CMUNALTB", "entries": [{"key": 1, "items": [true]}]}""", "bad defs.json: record 0:")]
-    /// <summary>
-    /// The old hex forms (no 0x prefix either) and numbers written as strings are refused, with a message that says
-    /// what to write.
-    /// </summary>
+    // The old hex forms (no 0x prefix either) and numbers written as strings are refused, with a message that says
+    // what to write.
     [InlineData("""{"op": "add", "type": "capitalShip", "id": "x", "name": "X", "family": "15"}""",
         "family: capitalShip family must be one of capitalShip, deathStar")]
     [InlineData("""{"op": "add", "type": "fighter", "id": "x", "name": "X", "from": "base:14000041"}""",

@@ -28,9 +28,13 @@ public abstract partial class GameWindow : Control
     public WindowAddress Id { get; }
     /// <summary>Kind of the window.</summary>
     public WindowKind Kind => Id.Kind;
+    /// <summary>The main screen the window belongs to.</summary>
     protected readonly MainScreen Screen;
+    /// <summary>The game being shown.</summary>
     protected GameState Game => Screen.Game!;
+    /// <summary>The side the player controls.</summary>
     protected SimOwner Side => Screen.Side;
+    /// <summary>True on the Alliance side.</summary>
     protected bool A => Side == SimOwner.Alliance;
 
     /// <summary>
@@ -65,6 +69,7 @@ public abstract partial class GameWindow : Control
     /// <summary>Keys while focused; true = consumed. Esc closes in the manager.</summary>
     public virtual bool HandleKey(InputEventKey key) => false;
 
+    /// <summary>Creates the window at the given address and size.</summary>
     protected GameWindow(MainScreen screen, WindowAddress id, Vector2 size)
     {
         (Screen, Id) = (screen, id);
@@ -94,6 +99,7 @@ public abstract partial class GameWindow : Control
             () => { if (System is { } s) { Screen.Windows.OpenSector(s.Sector); } });
     }
 
+    /// <summary>Adds a button with its images, position and command; returns its index.</summary>
     protected int Button(ushort up, ushort down, int x, int y, global::System.Action command, int w = 14, int h = 14,
         AudioStream? sound = null)
     {

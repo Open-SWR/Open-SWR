@@ -29,7 +29,9 @@ public partial class FrontButton : Control
     /// <summary>True while the button ignores input and shows its disabled image.</summary>
     public bool Disabled { get => _disabled; set { _disabled = value; QueueRedraw(); } }
 
+    /// <summary>True while the pointer button is held down on the button.</summary>
     protected bool Held;
+    /// <summary>True while the pointer is inside the button.</summary>
     protected bool Inside;
 
     /// <summary>Sets the position and size in logical pixels.</summary>
@@ -83,8 +85,10 @@ public partial class FrontButton : Control
         QueueRedraw();
     }
 
+    /// <summary>Called when the button is pressed; does nothing by default.</summary>
     protected virtual void OnPress() { }
 
+    /// <summary>Called when the pointer button is released; inside says whether it was over the button.</summary>
     protected virtual void OnRelease(bool inside)
     {
         if (!inside)
@@ -100,8 +104,10 @@ public partial class FrontButton : Control
         Command?.Invoke();
     }
 
+    /// <summary>Image shown while the button is idle.</summary>
     protected virtual Texture2D? UpImage => Up;
 
+    /// <summary>Image for the current state of the button.</summary>
     protected virtual Texture2D? Current() =>
         Disabled ? DisabledImage ?? UpImage : Held && Inside ? Down ?? UpImage : Checked ? CheckedImage ?? UpImage
             : UpImage;
@@ -137,6 +143,7 @@ public partial class AnimatedButton : FrontButton
         QueueRedraw();
     }
 
+    /// <summary>Current animation frame as the idle image.</summary>
     protected override Texture2D? UpImage => Frames.Length > 0 ? Frames[_frame] : Up;
 }
 
@@ -172,6 +179,7 @@ public partial class Lever : FrontButton
         QueueRedraw();
     }
 
+    /// <summary>Moves the lever one notch, turning around at either end, and runs the command.</summary>
     protected override void OnPress()
     {
         if (Notch + _direction is < 0 or > 2)
@@ -184,8 +192,10 @@ public partial class Lever : FrontButton
         Command?.Invoke();
     }
 
+    /// <summary>Remembers the notch the lever rests at.</summary>
     protected override void OnRelease(bool inside) => _from = Notch;
 
+    /// <summary>Rest image of the notch, or the in-between image while the lever moves.</summary>
     protected override Texture2D? Current() => _from != Notch ? Between[Math.Min(_from, Notch)] : Rest[Notch];
 }
 

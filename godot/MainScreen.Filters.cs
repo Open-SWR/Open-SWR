@@ -51,7 +51,7 @@ public partial class MainScreen
         RebuildLegend(mode);
     }
 
-    /// <summary>The filter title text (raw TEXTSTRA: "&" prefixes are processed by the draw).</summary>
+    /// <summary>The filter title text (raw TEXTSTRA: "&amp;" prefixes are processed by the draw).</summary>
     void SetTitle(string text)
     {
         _titleText = text;

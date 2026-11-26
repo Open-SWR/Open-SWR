@@ -44,7 +44,9 @@ public partial class ConfirmWindow : GameWindow
         }
     }
 
+    /// <summary>True when the window draws the standard frame; false here, it draws its own.</summary>
     protected override bool Framed => false;
+    /// <summary>Title strip text; empty here, the window has no title strip.</summary>
     protected override string Title => "";
 
     /// <summary>

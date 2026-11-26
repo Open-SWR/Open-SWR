@@ -15,20 +15,24 @@ using SimOwner = OpenSWR.Sim.Owner;
 /// </summary>
 public abstract partial class SystemWindow : GameWindow
 {
+    /// <summary>The system the window shows.</summary>
     protected readonly StarSystem Sys;
     readonly ushort _background;
-    // The list the selection comes from.
+    /// <summary>The list the current selection comes from.</summary>
     protected CellList? Active;
 
+    /// <summary>Creates the window for a system with its background bitmap and size.</summary>
     protected SystemWindow(MainScreen screen, WindowAddress id, StarSystem s, ushort background, Vector2 size)
         : base(screen, id, size)
     {
         (Sys, _background) = (s, background);
     }
 
+    /// <summary>True: this window is a sub-window of the system window group.</summary>
     protected override bool SubWindow => true;
     /// <summary>The system the window shows.</summary>
     public override StarSystem System => Sys;
+    /// <summary>Title strip text: the system name.</summary>
     protected override string Title => Screen.DisplayName(Sys.Definition.Common);
 
     /// <summary>The skin's side: the view owner of the system (the fleet window overrides it).</summary>
@@ -94,6 +98,7 @@ public abstract partial class SystemWindow : GameWindow
         return list;
     }
 
+    /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected virtual GameObject? ItemOf(CellList list, int i) => null;
 
     /// <summary>The selected items of the active list.</summary>
@@ -102,6 +107,7 @@ public abstract partial class SystemWindow : GameWindow
             : [.. Active.Selected.Select(i => ItemOf(Active, i)).Where(o => o is not null).Select(o => (o!,
             GroupMode.Object))];
 
+    /// <summary>Bitmap with this id from GOKRES (true) or STRATEGY (false), or null when missing.</summary>
     protected static Texture2D? Bitmap(bool gokres, int id)
     {
         return Assets.TryBitmap((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL");
@@ -192,6 +198,7 @@ public abstract partial class SystemWindow : GameWindow
     /// <summary>The system is the move target anywhere in the window.</summary>
     public override GameObject? MoveAt(Vector2 local) => Sys;
 
+    /// <summary>Object at a point inside the window, or null when no cell is there.</summary>
     protected GameObject? CellAt(Vector2 local)
     {
         foreach (CellList list in GetChildren().OfType<CellList>().Where(l => l.Visible))

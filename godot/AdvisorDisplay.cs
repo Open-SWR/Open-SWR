@@ -166,6 +166,7 @@ public sealed class AdvisorSprites(SpriteDll dll)
 /// <summary>Sprite command (types 4/19 clip, 17/21 still, 18 hold, 20 relay).</summary>
 public abstract class AdvisorCommand
 {
+    /// <summary>Set when the command was interrupted; the next tick ends it.</summary>
     protected bool Interrupted;
     /// <summary>Begins the command on the display.</summary>
     public abstract void Start(AdvisorDisplay display);

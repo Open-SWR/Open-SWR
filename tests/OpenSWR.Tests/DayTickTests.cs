@@ -140,6 +140,7 @@ public class DayTickTests
         Assert.Equal(7u, slot.Serial);
     }
 
+    /// <summary>Production cycle length from capacity, allocation and modifier.</summary>
     [Theory]
     [InlineData(50, 0, 100, 5)]
     [InlineData(50, 10, 100, 6)]
@@ -150,9 +151,7 @@ public class DayTickTests
     [InlineData(50, 9, 166, 9)]
     // Capacity 0: d = 1, k = allocated.
     [InlineData(0, 3, 100, 8)]
-    /// <summary>
-    /// pct(4, 20) = 0 gives d = 1.
-    /// </summary>
+    // pct(4, 20) = 0 gives d = 1.
     [InlineData(4, 3, 100, 8)]
     public void CycleLength(int capacity, int allocated, int modifier, int expected)
     {

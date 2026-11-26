@@ -60,9 +60,9 @@ public static class UiFrame
     }
 
     /// <summary>
-    /// A TEXTSTRA string as the tooltip control shows it ("&" stripped); also for Godot labels, which do not run the
-    /// DrawText emulation. Text drawn through <see cref="Assets.DrawText"/> takes the raw string (prefixes processed
-    /// there).
+    /// A TEXTSTRA string as the tooltip control shows it ("&amp;" stripped); also for Godot labels, which do not run
+    /// the DrawText emulation. Text drawn through <see cref="Assets.DrawText"/> takes the raw string (prefixes
+    /// processed there).
     /// </summary>
     public static string Label(int id) => OpenSWR.Data.TextLayout.Tooltip(Assets.Stra(id));
 }

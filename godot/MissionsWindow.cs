@@ -65,6 +65,7 @@ public partial class MissionsWindow : SystemWindow
         }
     }
 
+    /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected override GameObject? ItemOf(CellList list, int i) => list == _list ? _missions.ElementAtOrDefault(i)
         : _members.ElementAtOrDefault(i);
 

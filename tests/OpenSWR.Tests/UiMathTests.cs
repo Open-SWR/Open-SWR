@@ -5,12 +5,11 @@ namespace OpenSWR.Tests;
 /// <summary>Tests for the UI math code.</summary>
 public class UiMathTests
 {
+    /// <summary>The scroll thumb round-trips and stays on the track.</summary>
     [Theory]
     [InlineData(16, 200, 9, 5, 40)]
     [InlineData(16, 200, 9, 30, 31)]
-    /// <summary>
-    /// Min length beats the proportional one.
-    /// </summary>
+    // Min length beats the proportional one.
     [InlineData(10, 60, 30, 3, 200)]
     public void ThumbRoundTripsAndStaysOnTrack(float top, float bottom, float min, int visible, int total)
     {

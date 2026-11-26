@@ -53,6 +53,7 @@ public partial class PlanetWindow : SystemWindow
         SelectTab(ControlIds.PlanetPersonnelTab);
     }
 
+    /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected override GameObject? ItemOf(CellList list, int i) => _items.ElementAtOrDefault(i).Object;
 
     void SelectTab(int tab)

@@ -7,6 +7,7 @@ namespace OpenSWR.DrawDiff;
 /// <summary>Reader for the openswr draw log (godot/DrawLog.cs): positions are screen coordinates already.</summary>
 public static class OpenSWRLogReader
 {
+    /// <param name="lines">Lines of the draw log.</param>
     /// <param name="alias">openswr res id gives original res id (e.g. the other side's skin of the same frame).</param>
     public static List<Item> Read(IEnumerable<string> lines, IReadOnlyDictionary<string, string>? alias = null)
     {

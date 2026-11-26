@@ -40,7 +40,9 @@ public partial class StatusWindow : GameWindow
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
 
+    /// <summary>True when the window draws the standard frame; false here, it draws its own.</summary>
     protected override bool Framed => false;
+    /// <summary>Title strip text: the title of the shown status page, empty when it has none.</summary>
     protected override string Title => _page.Title == 0 ? "" : Assets.Stra(_page.Title);
 
     static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")

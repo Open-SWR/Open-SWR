@@ -140,8 +140,8 @@ public partial class TacticalTests
     }
 
     /// <summary>
-    /// Hits: shield held gives crit 0 when rand 0...100 <= max(1, 100 * d / s0); broken gives the whole overflow on the
-    /// hull, then rand 0...100 + 100 * delta hull / hull in the bands; d at least 1; hull <= 0 gives state 11, hull 0,
+    /// Hits: shield held gives crit 0 when rand 0...100 &lt;= max(1, 100 * d / s0); broken gives the whole overflow on the
+    /// hull, then rand 0...100 + 100 * delta hull / hull in the bands; d at least 1; hull &lt;= 0 gives state 11, hull 0,
     /// no draw.
     /// </summary>
     [GameFact]

@@ -406,7 +406,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Assert.True(2 * atYards >= withRoom);
     }
 
-    /// <summary>At most <see cref="OpenSWRController.Budget"/> counted commands per day.</summary>
+    /// <summary>At most <c>OrderDesk.Budget</c> counted commands per day.</summary>
     [GameFact]
     public void DailyBudget()
     {

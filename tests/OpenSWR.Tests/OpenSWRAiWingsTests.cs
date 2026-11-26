@@ -29,7 +29,7 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         return (game, ai);
     }
 
-    /// <summary>Target ceil(enemy / 4), at least 2, at most <see cref="OpenSWRController.WingsMax"/>.</summary>
+    /// <summary>Target ceil(enemy / 4), at least 2, at most <c>ProductionStep.WingsMax</c>.</summary>
     [Fact]
     public void TargetBounds()
     {

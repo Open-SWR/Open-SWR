@@ -54,7 +54,9 @@ public partial class ProductionWindow : GameWindow
         return products.Count == 0 ? null : new ProductionWindow(screen, command, products);
     }
 
+    /// <summary>Title strip text: Build Selection.</summary>
     protected override string Title => StrategyText.BuildSelection;
+    /// <summary>True: the window can be moved by dragging its title strip.</summary>
     protected override bool Draggable => true;
 
     /// <summary>
@@ -303,6 +305,7 @@ public partial class RepeatButton : FrontButton
 {
     Timer? _timer;
 
+    /// <summary>Starts the repeat timer so the command runs again while the button is held.</summary>
     protected override void OnPress()
     {
         Command?.Invoke();
@@ -315,5 +318,6 @@ public partial class RepeatButton : FrontButton
         _timer.Start();
     }
 
+    /// <summary>Stops the repeat timer.</summary>
     protected override void OnRelease(bool inside) => _timer?.Stop();
 }

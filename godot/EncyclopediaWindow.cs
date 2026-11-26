@@ -88,7 +88,9 @@ public partial class EncyclopediaWindow : GameWindow
         _entry = start is null ? null : _catalogue.FirstOrDefault(e => e.Ref == start.Ref) ?? start;
     }
 
+    /// <summary>True when the window draws the standard frame; false here, it draws its own.</summary>
     protected override bool Framed => false;
+    /// <summary>Title strip text; empty here, the window has no title strip.</summary>
     protected override string Title => "";
 
     /// <summary>The global catalogue (Inferred): one entry per definition with a name, keyed by SdRef.</summary>

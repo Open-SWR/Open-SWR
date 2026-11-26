@@ -24,16 +24,22 @@ enum StrikeFilter { CapitalShips, Fighters, Manufacturing, DefenceFacilities, Tr
 /// </summary>
 public abstract partial class BattleWindow : Control
 {
+    /// <summary>White used for drawn text.</summary>
     protected static readonly Color White = Colors.White;
+    /// <summary>Black used for drawn text.</summary>
     protected static readonly Color Black = Colors.Black;
+    /// <summary>True on the Alliance side (art and colours follow the side).</summary>
     protected readonly bool A;
+    /// <summary>Text colour of the side: red for the Alliance, green for the Empire.</summary>
     protected Color Ink => A ? new Color(1, 0, 0) : new Color(0, 1, 0);
     readonly AudioStreamPlayer _music = new() { Bus = "Music" };
     readonly List<FrontButton> _tabs = [];
+    /// <summary>Index of the selected tab.</summary>
     protected int Tab { get; private set; }
     /// <summary>Runs once when the window closes (after it left the tree).</summary>
     public Action? Closed { get; set; }
 
+    /// <summary>Creates the window for the given side.</summary>
     protected BattleWindow(bool alliance)
     {
         A = alliance;
@@ -44,11 +50,13 @@ public abstract partial class BattleWindow : Control
         AddChild(_music);
     }
 
+    /// <summary>Bitmap of the STRATEGY resource with this id, or null when it is missing.</summary>
     protected static Texture2D? Pic(int id)
     {
         return Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
     }
 
+    /// <summary>Draws a bitmap into a rectangle in logical coordinates.</summary>
     protected void Blit(int id, float x, float y, float w, float h)
     {
         if (Pic(id) is { } t)
@@ -123,6 +131,7 @@ public abstract partial class BattleWindow : Control
         catch (IOException) { }
     }
 
+    /// <summary>Adds a front-end button with its images, tooltip and command.</summary>
     protected FrontButton Button(int x, int y, int w, int h, int up, int down, int disabled = 0, int tooltip = 0,
         Action? command = null)
     {
@@ -154,6 +163,7 @@ public abstract partial class BattleWindow : Control
         _tabs.Add(b);
     }
 
+    /// <summary>Selects a tab and redraws.</summary>
     protected void Select(int index)
     {
         Tab = index;
@@ -165,6 +175,7 @@ public abstract partial class BattleWindow : Control
         QueueRedraw();
     }
 
+    /// <summary>Closes the window.</summary>
     protected void Close()
     {
         if (!IsInsideTree())

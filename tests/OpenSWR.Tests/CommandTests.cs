@@ -60,6 +60,7 @@ public class CommandTests
     }
 
     // Isqrt' quirk; verified exhaustively in the original.
+    /// <summary>The integer square root matches the original, including its rounding quirk.</summary>
     [Theory]
     [InlineData(0, 0)]
     [InlineData(-5, 0)]
@@ -74,9 +75,7 @@ public class CommandTests
     [InlineData(100, 10)]
     [InlineData(1048576, 1023)]
     [InlineData(1048577, 1024)]
-    /// <summary>
-    /// Coruscant (423, 392) gives (462, 315): 39^2 + 77^2.
-    /// </summary>
+    // Coruscant (423, 392) gives (462, 315): 39^2 + 77^2.
     [InlineData(7417, 86)]
     public void IsqrtQuirk(int n, int expected) => Assert.Equal(expected, Orders.Isqrt(n));
 }

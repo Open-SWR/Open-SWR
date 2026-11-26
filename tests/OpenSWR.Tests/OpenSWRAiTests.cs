@@ -118,7 +118,7 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The aimatch game of seed 532947196 (galaxy 2, Novice): the OpenSWR AI on <paramref name="side"/> (Alliance: home
+    /// The aimatch game of seed 532947196 (galaxy 2, Novice): the OpenSWR AI on <c>side</c> (Alliance: home
     /// sector in the rim) against the original AI.
     /// </summary>
     internal const int DefaultSeed = 532947196;
