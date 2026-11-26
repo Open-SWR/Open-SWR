@@ -95,7 +95,7 @@ public sealed class Item
         }
 
         s.Append("at ").Append(Position);
-        foreach (var (n, v) in Attributes())
+        foreach ((string n, string? v) in Attributes())
         {
             if (v is not null)
             {
@@ -150,19 +150,19 @@ public static class Strings
 
     /// <summary>An int property of a trace record, def when absent.</summary>
     public static int Num(JsonElement e, string name, int def = 0) =>
-        e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number ? (int)Math.Round(p.GetDouble()) : def;
+        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.Number ? (int)Math.Round(p.GetDouble()) : def;
 
     /// <summary>A number property of a trace record, null when absent.</summary>
     public static double? Dbl(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number ? p.GetDouble() : null;
+        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.Number ? p.GetDouble() : null;
 
     /// <summary>A string property of a trace record, null when absent.</summary>
     public static string? Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
 
     /// <summary>An int array property of a trace record, null when absent.</summary>
     public static int[]? Ints(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Array
+        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.Array
             ? p.EnumerateArray().Select(x => (int)Math.Round(x.GetDouble())).ToArray() : null;
 
     /// <summary>Records of a JSON-lines log; lines that do not parse (a cut-off last line) are skipped.</summary>
@@ -265,14 +265,14 @@ public sealed class TraceReader
     public static List<Item> Read(IEnumerable<string> lines, (long From, long To)? window = null)
     {
         var r = new TraceReader();
-        foreach (var e in Strings.Records(lines))
+        foreach (JsonElement e in Strings.Records(lines))
         {
             r.Add(e);
         }
 
         r.Resolve();
         var items = new List<Item>();
-        foreach (var (item, surf, lx, ly) in r._items)
+        foreach ((Item item, Surf? surf, int lx, int ly) in r._items)
         {
             if (window is { } w && (item.T < w.From || item.T > w.To))
             {
@@ -287,13 +287,13 @@ public sealed class TraceReader
         return items;
     }
 
-    Surf Bm(string? tag) => tag is not null && _bms.TryGetValue(tag, out var s) ? s
+    Surf Bm(string? tag) => tag is not null && _bms.TryGetValue(tag, out Surf? s) ? s
         : new Surf(tag ?? "?", "unknown", 0, 0, null);
 
     Dc DcOf(string? id)
     {
         id ??= "?";
-        return _dcs.TryGetValue(id, out var d) ? d : _dcs[id] = new Dc(id, "unknown");
+        return _dcs.TryGetValue(id, out Dc? d) ? d : _dcs[id] = new Dc(id, "unknown");
     }
 
     Surf SurfOf(Dc d) => d.Selected ?? (d.Own ??= new Surf(d.Id, d.Kind, d.W, d.H, null));
@@ -311,7 +311,7 @@ public sealed class TraceReader
             return;
         }
 
-        var s = SurfOf(d);
+        Surf s = SurfOf(d);
         s.Root = true;
         s.Origin = (0, 0);
     }
@@ -319,7 +319,7 @@ public sealed class TraceReader
     void Add(JsonElement e)
     {
         string ev = Strings.Str(e, "ev") ?? "";
-        long t = e.TryGetProperty("t", out var tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
+        long t = e.TryGetProperty("t", out JsonElement tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
         if (ev is "meta" or "hook" or "module")
         {
             return;
@@ -332,7 +332,7 @@ public sealed class TraceReader
             case "bm_new":
                 {
                     string tag = Strings.Str(e, "bm")!, kind = Strings.Str(e, "kind")!;
-                    var s = _bms[tag] = new Surf(tag, kind, Math.Abs(Strings.Num(e, "w")),
+                    Surf s = _bms[tag] = new Surf(tag, kind, Math.Abs(Strings.Num(e, "w")),
                         Math.Abs(Strings.Num(e, "h")),
                         Strings.Str(e, "res"));
                     // The DIB section's GDI bitmap is created just before the object (CreateDIBSection inside the
@@ -409,7 +409,7 @@ public sealed class TraceReader
             // bm_kdraw is skipped: it runs bm_kblit with the source's own key, and that call is traced too.
             case "bm_draw":
                 {
-                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Dc dc = DcOf(Strings.Str(e, "dc"));
                     Surf b = Bm(Strings.Str(e, "bm")), d = SurfOf(dc);
                     int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"),
                         sy = Strings.Num(e, "sy");
@@ -432,7 +432,7 @@ public sealed class TraceReader
                         break;
                     }
 
-                    var dc = DcOf(Strings.Str(e, "dst"));
+                    Dc dc = DcOf(Strings.Str(e, "dst"));
                     int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"),
                         sy = Strings.Num(e, "sy");
                     ScreenIf(b, dc, x, y, sx, sy);
@@ -441,7 +441,7 @@ public sealed class TraceReader
                 }
             case "bm_fill":
                 {
-                    var d = Bm(Strings.Str(e, "dst"));
+                    Surf d = Bm(Strings.Str(e, "dst"));
                     Place(new Item
                     {
                         Kind = "fill",
@@ -462,9 +462,9 @@ public sealed class TraceReader
                         break;
                     }
 
-                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Dc dc = DcOf(Strings.Str(e, "dc"));
                     int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                    var (hash, text) = Strings.TextOf(e);
+                    (string? hash, string? text) = Strings.TextOf(e);
                     Place(new Item
                     {
                         Kind = "text",
@@ -482,7 +482,7 @@ public sealed class TraceReader
                 }
             case "rectangle":
                 {
-                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Dc dc = DcOf(Strings.Str(e, "dc"));
                     int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                     Place(new Item
                     {
@@ -497,14 +497,14 @@ public sealed class TraceReader
                 }
             case "moveto":
                 {
-                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Dc dc = DcOf(Strings.Str(e, "dc"));
                     dc.CurX = Strings.Num(e, "x");
                     dc.CurY = Strings.Num(e, "y");
                     break;
                 }
             case "lineto":
                 {
-                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Dc dc = DcOf(Strings.Str(e, "dc"));
                     int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
                     Place(new Item
                     {
@@ -536,7 +536,7 @@ public sealed class TraceReader
         {
             dc.Pen = p;
         }
-        else if (_gdiBitmaps.TryGetValue(obj, out var s))
+        else if (_gdiBitmaps.TryGetValue(obj, out Surf? s))
         {
             dc.Selected = s;
             if (!s.Composite)
@@ -632,12 +632,12 @@ public sealed class TraceReader
             .Where(g => g.Distinct().Count() > 1).Select(g => g.Key).ToList();
         var placed = _edges.SelectMany(e => new[] { e.B, e.T }).Distinct().Where(s => s.Origin is not null && !s.Root)
             .ToList();
-        foreach (var s in bad)
+        foreach (Surf s in bad)
         { s.Origin = null; s.From = null; }
         for (bool changed = bad.Count > 0; changed;)
         {
             changed = false;
-            foreach (var s in placed.Where(s => s.Origin is not null && s.From is { Origin: null }))
+            foreach (Surf s in placed.Where(s => s.Origin is not null && s.From is { Origin: null }))
             {
                 s.Origin = null;
                 s.From = null;
@@ -649,13 +649,13 @@ public sealed class TraceReader
     bool Step(bool forward)
     {
         bool changed = false;
-        var groups = forward
+        IEnumerable<IGrouping<Surf, ((int, int) At, Surf From)>> groups = forward
             ? _edges.Where(e => e.B.Composite && e.B.Origin is null && e.T.Origin is not null)
                 .GroupBy(e => e.B, e => (At: (e.T.Origin!.Value.X + e.Ox, e.T.Origin!.Value.Y + e.Oy), From: e.T))
             : _edges.Where(e => e.Capture && e.B.Composite && e.T.Composite && e.T.Origin is null
             && e.B.Origin is not null)
                 .GroupBy(e => e.T, e => (At: (e.B.Origin!.Value.X - e.Ox, e.B.Origin!.Value.Y - e.Oy), From: e.B));
-        foreach (var g in groups.ToList())
+        foreach (IGrouping<Surf, ((int, int) At, Surf From)> g in groups.ToList())
         {
             var at = g.Select(x => x.At).Distinct().ToList();
             if (at.Count != 1)
@@ -680,9 +680,9 @@ public static class OpenSWRLogReader
         var items = new List<Item>();
         long? t0 = null;
         (int X, int Y) cur = (0, 0);
-        foreach (var e in Strings.Records(lines))
+        foreach (JsonElement e in Strings.Records(lines))
         {
-            long t = e.TryGetProperty("t", out var tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
+            long t = e.TryGetProperty("t", out JsonElement tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
             t0 ??= t;
             t -= t0.Value;
             string node = Strings.Str(e, "node") ?? "";
@@ -716,7 +716,7 @@ public static class OpenSWRLogReader
                 case "drawtext":
                     {
                         int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                        var (hash, text) = Strings.TextOf(e);
+                        (string? hash, string? text) = Strings.TextOf(e);
                         int font = Strings.Num(e, "font");
                         items.Add(new Item
                         {
@@ -853,7 +853,7 @@ public sealed class Report
         s.AppendLine(
             "unique records are compared; counts (xN) are how often each was drawn. Original positions (?) did not "
             + "resolve.");
-        foreach (var g in Findings.GroupBy(f => f.Group).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (IGrouping<string, Finding> g in Findings.GroupBy(f => f.Group).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             s.AppendLine().Append('[').Append(g.Key).Append(']');
             string? text = g.Select(f => f.Original?.Text ?? f.OpenSWR?.Text).FirstOrDefault(x => x is not null);
@@ -863,7 +863,7 @@ public sealed class Report
             }
 
             s.AppendLine();
-            foreach (var f in g.OrderBy(f => ClassOrder(f.Class)))
+            foreach (Finding f in g.OrderBy(f => ClassOrder(f.Class)))
             {
                 s.Append("  ").Append(f.Class.PadRight(10)).Append(f.Detail);
                 if (f.Original is { } o)
@@ -891,17 +891,17 @@ public static class Differ
     /// <summary>Matches the draws of the two logs and reports what is missing, extra, moved or different.</summary>
     public static Report Compare(IReadOnlyList<Item> original, IReadOnlyList<Item> openSWR)
     {
-        var a = Unique(original);
-        var b = Unique(openSWR);
+        List<(Item Item, int Count)> a = Unique(original);
+        List<(Item Item, int Count)> b = Unique(openSWR);
         var findings = new List<Finding>();
         int matched = 0;
         var bByGroup = b.GroupBy(x => x.Item.Group).ToDictionary(g => g.Key, g => g.ToList());
-        foreach (var ga in a.GroupBy(x => x.Item.Group))
+        foreach (IGrouping<string, (Item Item, int Count)> ga in a.GroupBy(x => x.Item.Group))
         {
             var left = ga.ToList();
-            var right = bByGroup.Remove(ga.Key, out var r) ? r : [];
+            List<(Item Item, int Count)> right = bByGroup.Remove(ga.Key, out List<(Item Item, int Count)>? r) ? r : [];
             // Exact records first.
-            foreach (var x in left.ToList())
+            foreach ((Item Item, int Count) x in left.ToList())
             {
                 int i = right.FindIndex(y => y.Item.Full == x.Item.Full);
                 if (i < 0)
@@ -922,7 +922,7 @@ public static class Differ
                          select (x, y, d)).ToList();
             var usedA = new HashSet<Item>();
             var usedB = new HashSet<Item>();
-            foreach (var (x, y, d) in pairs)
+            foreach (((Item Item, int Count) x, (Item Item, int Count) y, List<string>? d) in pairs)
             {
                 if (usedA.Contains(x.Item) || usedB.Contains(y.Item))
                 {
@@ -947,18 +947,18 @@ public static class Differ
                         string.Join(", ", d) + $" at {x.Item.Position} -> {y.Item.Position}{delta}"));
                 }
             }
-            foreach (var x in left.Where(x => !usedA.Contains(x.Item)))
+            foreach ((Item Item, int Count) x in left.Where(x => !usedA.Contains(x.Item)))
             {
                 findings.Add(new Finding("missing", ga.Key, x.Item, null, x.Count, 0, x.Item.Describe()));
             }
 
-            foreach (var y in right.Where(y => !usedB.Contains(y.Item)))
+            foreach ((Item Item, int Count) y in right.Where(y => !usedB.Contains(y.Item)))
             {
                 findings.Add(new Finding("extra", ga.Key, null, y.Item, 0, y.Count,
                     y.Item.Describe() + Scaled(y.Item)));
             }
         }
-        foreach (var y in bByGroup.Values.SelectMany(v => v))
+        foreach ((Item Item, int Count) y in bByGroup.Values.SelectMany(v => v))
         {
             findings.Add(new Finding("extra", y.Item.Group, null, y.Item, 0, y.Count,
                 y.Item.Describe() + Scaled(y.Item)));
@@ -1040,7 +1040,7 @@ public static class Vector
         }
     }
 
-    static long T(JsonElement e) => e.TryGetProperty("t", out var tp) && tp.ValueKind == JsonValueKind.Number
+    static long T(JsonElement e) => e.TryGetProperty("t", out JsonElement tp) && tp.ValueKind == JsonValueKind.Number
         ? tp.GetInt64() : 0;
 
     /// <summary>
@@ -1075,7 +1075,7 @@ public static class Vector
             ? Strings.Str(recs[o], "bm")! : "dc:" + dc;
         for (int i = 0; i < start; i++)
         {
-            var e = recs[i];
+            JsonElement e = recs[i];
             string ev = Strings.Str(e, "ev")!;
             string? S(string n) => Strings.Str(e, n);
             switch (ev)
@@ -1201,7 +1201,7 @@ public static class Vector
         while (queue.Count > 0)
         {
             string x = queue.Dequeue();
-            foreach (var e in valid)
+            foreach ((int Index, string B, string T, bool Capture, string[] Bms, string[] Dcs) e in valid)
             {
                 string? next = e.B == x ? e.T : e.Capture && e.T == x ? e.B : null;
                 if (next is null)
@@ -1232,7 +1232,7 @@ public static class Vector
                 keep.Add(c);
             }
 
-            foreach (var ((dc, _), (sel, defIndex)) in selects)
+            foreach (((string dc, string _), (int sel, int? defIndex)) in selects)
             {
                 if (dc != d)
                 {
@@ -1286,7 +1286,7 @@ public static class Vector
         using (var j = new Utf8JsonWriter(ms))
         {
             j.WriteStartObject();
-            foreach (var p in e.EnumerateObject())
+            foreach (JsonProperty p in e.EnumerateObject())
             {
                 // Not read by the diff.
                 if (p.Name is "ra" or "seq" or "rop" or "mode")
