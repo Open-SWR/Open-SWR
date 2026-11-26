@@ -20,13 +20,13 @@ public static class Retakes
         {
             var counts = new int[Bands.Length];
             int lost = 0, never = 0;
-            foreach (var r in results)
+            foreach (GameResult r in results)
             {
-                var side = openswr ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-                foreach (var loss in r.Changes.Where(c => c.From == side && c.Cause == ChangeCause.Troops))
+                Owner side = openswr ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                foreach (OwnerChange loss in r.Changes.Where(c => c.From == side && c.Cause == ChangeCause.Troops))
                 {
                     lost++;
-                    var back = r.Changes.FirstOrDefault(c => c.System == loss.System && c.To == side && c.Day > loss.Day);
+                    OwnerChange? back = r.Changes.FirstOrDefault(c => c.System == loss.System && c.To == side && c.Day > loss.Day);
                     if (back is null)
                     { never++; continue; }
                     counts[Array.FindIndex(Bands, b => back.Day - loss.Day <= b.Days)]++;

@@ -115,9 +115,9 @@ public static class Match
             return c;
         }
         // a replay: the logged game's settings and commands; with liveAi its computer side decides again
-        var state = replay?.Create(definitions, c => !liveAi ? null : replay.LiveController(c) switch { OpenSWRController ai => Probed(ai), var other => other })
+        GameState state = replay?.Create(definitions, c => !liveAi ? null : replay.LiveController(c) switch { OpenSWRController ai => Probed(ai), var other => other })
             ?? NewGame.Create(new GameSettings(PlayerSide, galaxy, difficulty, 0, seed, Opponent: ComputerOpponent.OpenSWR), definitions);
-        foreach (var side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
+        foreach (Owner side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
         {
             int ui = (seed ^ (int)side) + salt; // only the original AI reads it
             var rand = new UiRandom(() => ui);
@@ -152,7 +152,7 @@ public static class Match
         var ended = new HashSet<uint>();
         void Missions()
         {
-            foreach (var m in state.Missions.Where(m => !owners.ContainsKey(m.Ref)))
+            foreach (Mission? m in state.Missions.Where(m => !owners.ContainsKey(m.Ref)))
             {
                 owners[m.Ref] = (m.Owner, (uint)m.Kind);
                 if (m.Owner == openswr)
@@ -161,15 +161,15 @@ public static class Match
                 }
             }
             // foiled (3 / 4), or ended early without a success (a rescue that succeeded ends with 6 after TaskStatus 3: not counted)
-            foreach (var m in state.Missions.Where(m => m.Owner == openswr && (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled || m.CompletionStatus is not (MissionCompletion.None or MissionCompletion.Done) && m.TaskStatus != MissionTaskStatus.Succeeded)
+            foreach (Mission? m in state.Missions.Where(m => m.Owner == openswr && (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled || m.CompletionStatus is not (MissionCompletion.None or MissionCompletion.Done) && m.TaskStatus != MissionTaskStatus.Succeeded)
                          && ended.Add(m.Ref)))
             {
                 Count((uint)m.Kind, new(0, 0, 0, 1));
             }
 
-            foreach (var f in state.FactTrace!.Where(f => f.Kind == FactKind.TaskStatus && (MissionTaskStatus)f.New is MissionTaskStatus.Failed or MissionTaskStatus.Succeeded))
+            foreach (Fact f in state.FactTrace!.Where(f => f.Kind == FactKind.TaskStatus && (MissionTaskStatus)f.New is MissionTaskStatus.Failed or MissionTaskStatus.Succeeded))
             {
-                if (owners.TryGetValue(f.Object, out var o) && o.Owner == openswr)
+                if (owners.TryGetValue(f.Object, out (Owner Owner, uint Kind) o) && o.Owner == openswr)
                 {
                     Count(o.Kind, (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded ? new(0, 1, 0) : new(0, 0, 1));
                 }
@@ -185,7 +185,7 @@ public static class Match
         // the owner's troops and the system's value for its owner at the start of the previous day (facilities change owner with the
         // system, so the value is taken before the loss)
         var yesterday = state.Systems.ToDictionary(s => s, s => (Troops: 0, Value: 0, Fighters: 0, Guns: 0));
-        var today = yesterday;
+        Dictionary<StarSystem, (int Troops, int Value, int Fighters, int Guns)> today = yesterday;
         // version 7: the openswr side's covered defence targets at the start of the previous day
         HashSet<StarSystem> defendedYesterday = [], defendedToday = [];
         int troopDay = state.Day;
@@ -199,13 +199,13 @@ public static class Match
             {
                 (yesterday, troopDay) = (today, state.Day);
                 (defendedYesterday, defendedToday) = (defendedToday, (state.Controllers[openswr] as OpenSWRController)?.DefendedSystems.ToHashSet() ?? []);
-                var homes = new[] { Owner.Alliance, Owner.Empire }.ToDictionary(o => o, o => OpenSWRController.HomeSector(state, o));
+                Dictionary<Owner, Sector?> homes = new[] { Owner.Alliance, Owner.Empire }.ToDictionary(o => o, o => OpenSWRController.HomeSector(state, o));
                 today = state.Systems.ToDictionary(s => s, s => (OwnTroops(s, s.Owner),
                     s.Owner is Owner.Alliance or Owner.Empire ? OpenSWRController.SystemValue(state, s.Owner, s, homes[s.Owner], x => (x.Owner, x.Populated)) : 0,
                     s.Contents.Count(x => x.Owner == s.Owner && x.Usable && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters),
                     s.Contents.Count(x => x.Owner == s.Owner && x.Usable && Family.Of(x.Type) is >= Families.IonCannon and < Families.PlanetaryShield)));
             }
-            foreach (var s in state.Systems)
+            foreach (StarSystem s in state.Systems)
             {
                 bool foreign = s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Existing && f.Owner is Owner.Alliance or Owner.Empire && f.Owner != s.Owner);
                 if (!foreign)
@@ -217,19 +217,19 @@ public static class Match
                     orbitSince.TryAdd(s, state.Day);
                 }
             }
-            foreach (var s in state.Systems)
+            foreach (StarSystem s in state.Systems)
             {
-                var was = before[s];
+                (Owner Owner, bool Uprising, int OwnerTroops) was = before[s];
                 if (s.Owner != was.Owner)
                 {
-                    var cause = Cause(s, was.Uprising, was.OwnerTroops);
+                    ChangeCause cause = Cause(s, was.Uprising, was.OwnerTroops);
                     changes.Add(new(state.Day, s.Ref, was.Owner, s.Owner, cause));
                     if (cause == ChangeCause.Troops && was.Owner is Owner.Alliance or Owner.Empire)
                     {
-                        var loser = was.Owner;
+                        Owner loser = was.Owner;
                         bool border = state.Systems.Any(x => x.Owner == s.Owner && x != s && Orders.TravelDays(state, x, s, 100) <= OpenSWRController.ReachDays);
                         bool orbit = orbitSince.TryGetValue(s, out int since) && state.Day - since >= 1;
-                        var (troopsBefore, value, fighters, guns) = yesterday.GetValueOrDefault(s);
+                        (int troopsBefore, int value, int fighters, int guns) = yesterday.GetValueOrDefault(s);
                         bool battle = (state.BattleTrace ?? []).Any(b => b.System == s && state.Day - b.Day <= 3);
                         assaults.Add(new(state.Day, loser, value, troopsBefore, OwnTroops(s, s.Owner), orbit, border, loser == openswr && defendedYesterday.Contains(s),
                             fighters, guns, battle));
@@ -239,14 +239,14 @@ public static class Match
             }
             for (; created < state.Created.Count; created++)
             {
-                var o = state.Created[created];
+                GameObject o = state.Created[created];
                 if (o.Owner is not (Owner.Alliance or Owner.Empire) || Category(o.Type) is not { } category)
                 {
                     continue;
                 }
 
-                var key = (o.Owner, (state.Day - 1) / 100, category);
-                var (n, m) = production.GetValueOrDefault(key);
+                (Owner Owner, int, ProductCategory category) key = (o.Owner, (state.Day - 1) / 100, category);
+                (int n, int m) = production.GetValueOrDefault(key);
                 production[key] = (n + 1, m + state.MaintenanceCost(o.Type));
             }
         }
@@ -305,8 +305,8 @@ public static class Match
             Check();
         }
 
-        var last = checkpoints[^1];
-        var other = openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Checkpoint last = checkpoints[^1];
+        Owner other = openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         int Systems(Owner side) => (side == Owner.Alliance ? last.Alliance : last.Empire).Systems;
         int mine = Systems(openswr), theirs = Systems(other);
         (string result, int score) = state.GameOver && state.Winner == openswr ? ("openswr victory", 1)
@@ -368,7 +368,7 @@ public static class Match
         }
 
         var sorted = ticks.Select(t => t.Ms).Order().ToList();
-        var worst = ticks.MaxBy(t => t.Ms);
+        (int Day, double Ms) worst = ticks.MaxBy(t => t.Ms);
         return string.Create(CultureInfo.InvariantCulture, $"  tick ms: p99 {Percentile(sorted, 0.99):F1}, max {worst.Ms:F1} (day {worst.Day})");
     }
 
@@ -438,7 +438,7 @@ public static class Match
         text.AppendLine($"  {"loser",-8} {"value",-7} {"place",-9} {"orbit",-6} {"count",6} {"troops before",14} {"landed",7}");
         static string Band(int v) => v < 20 ? "<20" : v <= 60 ? "20-60" : ">60";
         var rows = results.SelectMany(r => r.AssaultLosses.Select(a => (Who: a.Loser == r.OpenSWR ? "openswr" : "original", a))).ToList();
-        foreach (var g in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
+        foreach (IGrouping<(string Who, string, bool Border, bool Orbit), (string Who, AssaultLoss a)>? g in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
                      .OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Item2).ThenBy(g => g.Key.Border).ThenBy(g => g.Key.Orbit))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -481,7 +481,7 @@ public static class Match
         var text = new StringBuilder();
         text.AppendLine("facilities and unused maintenance (averages per game)");
         text.AppendLine($"  {"day",5} {"openswr yards",14} {"prod fac",9} {"unused",7}   {"original yards",15} {"prod fac",9} {"unused",7}");
-        var days = results.SelectMany(r => r.Checkpoints.Select(c => c.Day)).Where(d => d % 100 == 0).Distinct().Order();
+        IOrderedEnumerable<int> days = results.SelectMany(r => r.Checkpoints.Select(c => c.Day)).Where(d => d % 100 == 0).Distinct().Order();
         foreach (int day in days)
         {
             var at = results.Select(r => (r, c: r.Checkpoints.FirstOrDefault(c => c.Day == day))).Where(x => x.c is not null).ToList();
@@ -512,7 +512,7 @@ public static class Match
         var text = new StringBuilder();
         text.AppendLine("where the troops are (averages per game; defended / staging: openswr only)");
         text.AppendLine($"  {"day",5} | {"openswr defended",16} {"staging",8} {"other gar",9} {"fleets",7} {"enroute",8} | {"original garrisons",18} {"fleets",7} {"enroute",8}");
-        foreach (var (day, mine, theirs) in Hundreds(results))
+        foreach ((int day, List<SideStats>? mine, List<SideStats>? theirs) in Hundreds(results))
         {
             double A(List<SideStats> l, Func<TroopSplit, int> f) => l.Average(x => x.Split is null ? 0 : f(x.Split));
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -531,9 +531,9 @@ public static class Match
         {
             text.AppendLine($"  {who}");
             text.AppendLine($"  {"day",5} {"mines",6} {"refin",6} {"mine alloc",11} {"ref alloc",11} {"free raw",9} {"free energy",12} {"unused maint",13}");
-            foreach (var (day, mine, theirs) in Hundreds(results))
+            foreach ((int day, List<SideStats>? mine, List<SideStats>? theirs) in Hundreds(results))
             {
-                var l = who == "openswr" ? mine : theirs;
+                List<SideStats> l = who == "openswr" ? mine : theirs;
                 double A(Func<EconomyStats, int> f) => l.Average(x => x.Economy is null ? 0 : f(x.Economy));
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {day,5} {A(e => e.Mines),6:F1} {A(e => e.Refineries),6:F1} {$"{A(e => e.MineAllocated):F0}/{A(e => e.MineCapacity):F0}",11} {$"{A(e => e.RefineryAllocated):F0}/{A(e => e.RefineryCapacity):F0}",11} "
@@ -549,7 +549,7 @@ public static class Match
         var text = new StringBuilder();
         text.AppendLine("fighters and carrier room (averages per game)");
         text.AppendLine($"  {"day",5} | {"openswr fighters",16} {"capacity",9} {"free room",10} | {"original fighters",17} {"capacity",9} {"free room",10}");
-        foreach (var (day, mine, theirs) in Hundreds(results))
+        foreach ((int day, List<SideStats>? mine, List<SideStats>? theirs) in Hundreds(results))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {day,5} | {mine.Average(x => x.Fighters),16:F1} {mine.Average(x => x.FighterCapacity),9:F1} {mine.Average(x => x.FighterRoom),10:F1} | "
@@ -564,11 +564,11 @@ public static class Match
     {
         var text = new StringBuilder();
         text.AppendLine("role mix (averages per game; fleet maintenance by main role; fighters, troops by main role; guns, shields; high-value border systems gunned)");
-        foreach (var (who, side) in new[] { "openswr", "original" }.SelectMany(w => new[] { Owner.Alliance, Owner.Empire }.Select(s => (w, s))))
+        foreach ((string? who, Owner side) in new[] { "openswr", "original" }.SelectMany(w => new[] { Owner.Alliance, Owner.Empire }.Select(s => (w, s))))
         {
             text.AppendLine($"  {who} (openswr {side})");
             text.AppendLine($"  {"day",5} {"line",6} {"screen",6} {"carr",6} {"trans",6} {"intd",6} {"bomb",6} | {"intc",5} {"bmbr",5} {"supr",5} | {"garr",5} {"asslt",5} | {"guns",5} {"shld",5} {"hv-gunned",10}");
-            foreach (var (day, mine, theirs) in Hundreds([.. results.Where(r => r.OpenSWR == side)]))
+            foreach ((int day, List<SideStats>? mine, List<SideStats>? theirs) in Hundreds([.. results.Where(r => r.OpenSWR == side)]))
             {
                 var l = (who == "openswr" ? mine : theirs).Where(x => x.Roles is not null).Select(x => x.Roles!).ToList();
                 if (l.Count == 0)
@@ -591,7 +591,7 @@ public static class Match
     {
         var text = new StringBuilder();
         text.AppendLine("production mix: maintenance ordered per 100 days, average per game (units in brackets)");
-        var cats = Enum.GetValues<ProductCategory>();
+        ProductCategory[] cats = Enum.GetValues<ProductCategory>();
         string Short(ProductCategory c) => c switch
         {
             ProductCategory.CapitalShips => "capital",
@@ -611,13 +611,13 @@ public static class Match
             for (int p = 0; p < periods; p++)
             {
                 var line = new StringBuilder($"  {$"{p * 100 + 1}-{p * 100 + 100}",-10}");
-                foreach (var c in cats)
+                foreach (ProductCategory c in cats)
                 {
                     double m = 0, n = 0;
-                    foreach (var r in results)
+                    foreach (GameResult r in results)
                     {
-                        var side = who == "openswr" ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-                        var (units, maint) = r.Production.GetValueOrDefault((side, p, c));
+                        Owner side = who == "openswr" ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                        (int units, int maint) = r.Production.GetValueOrDefault((side, p, c));
                         (m, n) = (m + maint, n + units);
                     }
                     line.Append(string.Create(CultureInfo.InvariantCulture, $" {$"{m / results.Count:F0} ({n / results.Count:F1})",14}"));
@@ -645,7 +645,7 @@ public static class Match
             return ChangeCause.Destruction;
         }
 
-        var military = s.Control.Military;
+        Owner military = s.Control.Military;
         if (military != Owner.None && military == s.Owner)
         {
             return ChangeCause.Troops;
@@ -684,7 +684,7 @@ public static class Match
             var list = rows.ToList();
             text.AppendLine(title);
             text.AppendLine($"  {"cause",-12} {"openswr +",9} {"openswr -",9} {"original +",10} {"original -",10}");
-            foreach (var cause in Enum.GetValues<ChangeCause>())
+            foreach (ChangeCause cause in Enum.GetValues<ChangeCause>())
             {
                 var c = list.Where(x => x.Change.Cause == cause).ToList();
                 Owner Other(Owner o) => o == Owner.Alliance ? Owner.Empire : Owner.Alliance;
@@ -705,7 +705,7 @@ public static class Match
     static SideStats Stats(GameState game, Owner side, Dictionary<Owner, int> commands)
     {
         var ai = game.Controllers.GetValueOrDefault(side) as OpenSWRController;
-        var roles = Roles.Compute(game, Roles.SideTypes(game, side));
+        Dictionary<uint, UnitRoles> roles = Roles.Compute(game, Roles.SideTypes(game, side));
         UnitRoles? R(GameObject o) => roles.GetValueOrDefault(o.Type);
         var fleetShips = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == side && f.Existing)
             .SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
@@ -713,7 +713,7 @@ public static class Match
         var units = game.Created.Where(o => o.Owner == side && o.Existing).ToList();
         int Count(UnitKind kind, UnitRole role) => units.Count(o => R(o) is { } r && r.Kind == kind && r.Main == role);
         var enemySystems = game.Systems.Where(s => s.Owner is Owner.Alliance or Owner.Empire && s.Owner != side).ToList();
-        var home = OpenSWRController.HomeSector(game, side);
+        Sector? home = OpenSWRController.HomeSector(game, side);
         var highBorder = game.Systems.Where(s => s.Owner == side && !s.Destroyed
             && OpenSWRController.SystemValue(game, side, s, home, x => (x.Owner, x.Populated)) > 60
             && enemySystems.Any(e => Orders.TravelDays(game, s, e, 100) <= OpenSWRController.ReachDays)).ToList();
@@ -726,17 +726,18 @@ public static class Match
             Count(UnitKind.Troop, UnitRole.Garrison), Count(UnitKind.Troop, UnitRole.Assault),
             game.Systems.Sum(s => s.Contents.Count(Gun)), game.Systems.Sum(s => s.Contents.Count(f => f.Owner == side && f.Usable && R(f) is { Kind: UnitKind.Defence, Main: UnitRole.Shield })),
             highBorder.Count, highBorder.Count(s => s.Contents.Any(Gun)));
-        var defended = ai?.DefendedSystems.ToHashSet() ?? [];
-        var staging = ai?.StagingSystems.ToHashSet() ?? [];
+        HashSet<StarSystem> defended = ai?.DefendedSystems.ToHashSet() ?? [];
+        HashSet<StarSystem> staging = ai?.StagingSystems.ToHashSet() ?? [];
         int d = 0, st = 0, g = 0, fl = 0, en = 0;
-        foreach (var t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
+        foreach (GameObject? t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
         {
             if (t.Enroute)
             {
                 en++;
             }
             else if (t.Container is StarSystem s)
-            { if (staging.Contains(s))
+            {
+                if (staging.Contains(s))
                 {
                     st++;
                 }
@@ -767,7 +768,7 @@ public static class Match
         int aboard = ships.Sum(x => x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Existing));
         int fighters = game.Created.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters && o.Owner == side && o.Existing);
         var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == side && f.Existing).ToList();
-        var battles = game.BattleTrace ?? [];
+        List<BattleReport> battles = game.BattleTrace ?? [];
         return new(
             game.Systems.Count(s => s.Owner == side && !s.Destroyed),
             fleets.Count(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)),
@@ -794,7 +795,7 @@ public static class Match
     /// <summary>Two CSV lines (Alliance, Empire) of a checkpoint.</summary>
     public static IEnumerable<string> Csv(Checkpoint c)
     {
-        foreach (var (side, s) in new[] { (Owner.Alliance, c.Alliance), (Owner.Empire, c.Empire) })
+        foreach ((Owner side, SideStats? s) in new[] { (Owner.Alliance, c.Alliance), (Owner.Empire, c.Empire) })
         {
             yield return string.Join(",", c.Game, c.Seed, c.OpenSWR, c.Day, side, s.Systems, s.Fleets, s.CapitalShips, s.Troops, s.BattlesWon, s.BattlesLost, s.Commands,
                 s.Shipyards, s.ProductionFacilities, s.Capacity, s.Allocated,
@@ -838,7 +839,7 @@ public static class Match
     {
         var text = new StringBuilder();
         text.AppendLine($"{"mission",-15} {"started",7} {"ok",5} {"failed",6} {"rate",6} {"foiled/early",12}");
-        foreach (var (kind, c) in counts.OrderBy(x => x.Key))
+        foreach ((uint kind, MissionCount? c) in counts.OrderBy(x => x.Key))
         {
             int attempts = c.Succeeded + c.Failed;
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -867,9 +868,9 @@ public static class Match
         Line("Empire", [.. results.Where(r => r.OpenSWR == Owner.Empire)]);
         Line("all", results);
         var all = new SortedDictionary<uint, MissionCount>();
-        foreach (var r in results)
+        foreach (GameResult r in results)
         {
-            foreach (var (kind, c) in r.Missions)
+            foreach ((uint kind, MissionCount? c) in r.Missions)
             {
                 all[kind] = all.GetValueOrDefault(kind, new(0, 0, 0)) + c;
             }

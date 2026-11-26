@@ -59,7 +59,7 @@ public sealed class CharacterRecorder
     /// <summary>The system a character is in (through its containers), or null.</summary>
     static StarSystem? SystemOf(GameObject o)
     {
-        for (var x = o.Container; x is not null; x = x.Container)
+        for (GameObject? x = o.Container; x is not null; x = x.Container)
         {
             if (x is StarSystem s)
             {
@@ -75,9 +75,9 @@ public sealed class CharacterRecorder
 
     void Count(GameState game, int day)
     {
-        foreach (var side in Sides)
+        foreach (Owner side in Sides)
         {
-            var mine = game.Characters.Where(c => c.Owner == side || _prev.TryGetValue(c, out var p) && p.Owner == side).ToList();
+            var mine = game.Characters.Where(c => c.Owner == side || _prev.TryGetValue(c, out (bool Captured, bool Existing, Owner Owner, Mission? Mission, GameObject? Container, StarSystem? Location) p) && p.Owner == side).ToList();
             Counts[(day, side)] = (mine.Count(c => c.Existing && !c.Captured), mine.Count(c => c.Existing && c.Captured),
                 mine.Count(c => !c.Existing && _inPlay.Contains(c)), mine.Count(c => !c.Existing && !_inPlay.Contains(c)));
         }
@@ -88,7 +88,7 @@ public sealed class CharacterRecorder
         if (!_started)
         {
             _started = true;
-            foreach (var c in game.Characters.Where(c => c.Existing))
+            foreach (Character c in game.Characters.Where(c => c.Existing))
             {
                 _inPlay.Add(c);
             }
@@ -96,9 +96,9 @@ public sealed class CharacterRecorder
             Count(game, 0); // the state after the first day stands for day 0
         }
         // missions: new ones (with the openswr estimate they were ordered with), outcomes
-        foreach (var m in game.Missions.Where(m => !_missions.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire && m.Kind >= MissionKind.Diplomacy))
+        foreach (Mission m in game.Missions.Where(m => !_missions.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire && m.Kind >= MissionKind.Diplomacy))
         {
-            var r = _missions[m] = new MissionRecord(m, game.Day);
+            MissionRecord r = _missions[m] = new MissionRecord(m, game.Day);
             Missions.Add(r);
             if (game.Controllers.GetValueOrDefault(m.Owner) is OpenSWRController { Recorder.MissionEstimates: { } estimates })
             {
@@ -110,7 +110,7 @@ public sealed class CharacterRecorder
                 _usedEstimates.Add(r.Estimate);
             }
         }
-        foreach (var (m, r) in _missions)
+        foreach ((Mission m, MissionRecord? r) in _missions)
         {
             if (m.TaskStatus == MissionTaskStatus.Succeeded)
             {
@@ -123,7 +123,7 @@ public sealed class CharacterRecorder
             }
         }
         // special forces lost
-        foreach (var f in game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner is Owner.Alliance or Owner.Empire))
+        foreach (GameObject f in game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner is Owner.Alliance or Owner.Empire))
         {
             if (f.Existing)
             {
@@ -137,10 +137,10 @@ public sealed class CharacterRecorder
         // characters
         var battles = (game.BattleTrace ?? []).Where(b => b.Day == game.Day).ToList();
         var changedToday = changes.Where(c => c.Day == game.Day).ToList();
-        foreach (var c in game.Characters)
+        foreach (Character c in game.Characters)
         {
-            var location = SystemOf(c);
-            if (_prev.TryGetValue(c, out var p))
+            StarSystem? location = SystemOf(c);
+            if (_prev.TryGetValue(c, out (bool Captured, bool Existing, Owner Owner, Mission? Mission, GameObject? Container, StarSystem? Location) p))
             {
                 bool captured = !p.Captured && c.Captured, death = p.Existing && !c.Existing;
                 if (p.Captured && !c.Captured && c.Existing)
@@ -158,7 +158,7 @@ public sealed class CharacterRecorder
 
                 if ((captured || death) && p.Owner is Owner.Alliance or Owner.Empire)
                 {
-                    var at = location ?? p.Location;
+                    StarSystem? at = location ?? p.Location;
                     string activity;
                     if (p.Mission is { } pm)
                     {
@@ -181,7 +181,7 @@ public sealed class CharacterRecorder
                         activity = "other";
                     }
 
-                    var enemy = p.Owner == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                    Owner enemy = p.Owner == Owner.Alliance ? Owner.Empire : Owner.Alliance;
                     string cause;
                     if (p.Mission is { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled })
                     {
@@ -208,7 +208,7 @@ public sealed class CharacterRecorder
                         cause = "other";
                     }
 
-                    var rec = p.Mission is { } mm && _missions.TryGetValue(mm, out var mr) ? mr : null;
+                    MissionRecord? rec = p.Mission is { } mm && _missions.TryGetValue(mm, out MissionRecord? mr) ? mr : null;
                     if (rec is not null)
                     {
                         rec.Lost = true;
@@ -223,7 +223,7 @@ public sealed class CharacterRecorder
                 _inPlay.Add(c);
             }
 
-            _prev[c] = (c.Captured, c.Existing, c.Owner, c.Existing ? MissionOf(game, c) : null, c.Container, location ?? (_prev.TryGetValue(c, out var q) ? q.Location : null));
+            _prev[c] = (c.Captured, c.Existing, c.Owner, c.Existing ? MissionOf(game, c) : null, c.Container, location ?? (_prev.TryGetValue(c, out (bool Captured, bool Existing, Owner Owner, Mission? Mission, GameObject? Container, StarSystem? Location) q) ? q.Location : null));
         }
         if (game.Day is 100 or 500 or 1000)
         {
@@ -247,19 +247,19 @@ public sealed class CharacterRecorder
             var l = losses.Where(x => x.Who == who).Select(x => x.l).ToList();
             text.AppendLine($"  {who}: {l.Count} ({(double)l.Count / games:F1}), captures {l.Count(x => !x.Death)}, deaths {l.Count(x => x.Death)}");
             text.AppendLine("    by cause:");
-            foreach (var g in l.GroupBy(x => x.Cause).OrderByDescending(g => g.Count()))
+            foreach (IGrouping<string, CharacterLoss> g in l.GroupBy(x => x.Cause).OrderByDescending(g => g.Count()))
             {
                 text.AppendLine($"      {g.Key,-34} {g.Count(),6} {100.0 * g.Count() / Math.Max(1, l.Count),6:F1} %");
             }
 
             text.AppendLine("    by activity:");
-            foreach (var g in l.GroupBy(x => x.Activity).OrderByDescending(g => g.Count()))
+            foreach (IGrouping<string, CharacterLoss> g in l.GroupBy(x => x.Activity).OrderByDescending(g => g.Count()))
             {
                 text.AppendLine($"      {g.Key,-34} {g.Count(),6} {100.0 * g.Count() / Math.Max(1, l.Count),6:F1} %");
             }
 
             text.AppendLine("    by mission type (on a mission):");
-            foreach (var g in l.Where(x => x.MissionKind is not null).GroupBy(x => x.MissionKind!.Value).OrderByDescending(g => g.Count()))
+            foreach (IGrouping<uint, CharacterLoss> g in l.Where(x => x.MissionKind is not null).GroupBy(x => x.MissionKind!.Value).OrderByDescending(g => g.Count()))
             {
                 text.AppendLine($"      {Name(g.Key),-34} {g.Count(),6}");
             }
@@ -270,7 +270,7 @@ public sealed class CharacterRecorder
         {
             var l = losses.Where(x => x.Who == who && x.l.VictoryCharacter).Select(x => x.l).ToList();
             text.AppendLine($"  {who}: {l.Count} ({(double)l.Count / games:F2})");
-            foreach (var g in l.GroupBy(x => $"{x.Activity} / {x.Cause} / {(x.MissionKind is { } mk ? Name(mk) : "-")}").OrderByDescending(g => g.Count()))
+            foreach (IGrouping<string, CharacterLoss> g in l.GroupBy(x => $"{x.Activity} / {x.Cause} / {(x.MissionKind is { } mk ? Name(mk) : "-")}").OrderByDescending(g => g.Count()))
             {
                 text.AppendLine($"      {g.Key,-70} {g.Count(),5}");
             }
@@ -279,7 +279,7 @@ public sealed class CharacterRecorder
         foreach (var who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}");
-            foreach (var g in missions.Where(x => x.Who == who).Select(x => x.m).GroupBy(m => m.Kind).OrderByDescending(g => g.Count()))
+            foreach (IGrouping<uint, MissionRecord> g in missions.Where(x => x.Who == who).Select(x => x.m).GroupBy(m => m.Kind).OrderByDescending(g => g.Count()))
             {
                 var ended = g.Where(m => m.Ended).ToList();
                 int n = Math.Max(1, ended.Count);
@@ -288,19 +288,19 @@ public sealed class CharacterRecorder
             }
         }
         text.AppendLine("openswr estimated chance against the actual success (ended missions with an estimate)");
-        foreach (var (lo, hi) in new[] { (0.0, 40.0), (40.0, 60.0), (60.0, 80.0), (80.0, 101.0) })
+        foreach ((double lo, double hi) in new[] { (0.0, 40.0), (40.0, 60.0), (60.0, 80.0), (80.0, 101.0) })
         {
             var band = missions.Where(x => x.Who == "openswr" && x.m.Ended && x.m.Estimate is { Chance: >= 0 } e && e.Chance >= lo && e.Chance < hi).Select(x => x.m).ToList();
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {(hi > 100 ? $">= {lo:F0} %" : $"{lo:F0}–{hi:F0} %"),-10} missions {band.Count,6}, mean estimate {(band.Count == 0 ? 0 : band.Average(m => m.Estimate!.Chance)),5:F1} %, actual success {(band.Count == 0 ? 0 : 100.0 * band.Count(m => m.Succeeded) / band.Count),5:F1} %, lost {(band.Count == 0 ? 0 : 100.0 * band.Count(m => m.Lost) / band.Count),5:F1} %"));
-            foreach (var g in band.GroupBy(m => m.Kind).OrderByDescending(g => g.Count()).Take(4))
+            foreach (IGrouping<uint, MissionRecord> g in band.GroupBy(m => m.Kind).OrderByDescending(g => g.Count()).Take(4))
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"      {Name(g.Key),-16} {g.Count(),6}  success {100.0 * g.Count(m => m.Succeeded) / g.Count(),5:F1} %"));
             }
         }
         // Measurement: openswr diplomacy by the objective's owner at the order
         text.AppendLine("openswr diplomacy missions by objective (per game; ended: succeeded)");
-        foreach (var (name, pick) in new (string, Func<GameResult, MissionRecord, bool>)[] {
+        foreach ((string name, Func<GameResult, MissionRecord, bool>? pick) in new (string, Func<GameResult, MissionRecord, bool>)[] {
             ("own systems", (r, m) => m.ObjectiveOwner == r.OpenSWR), ("neutral systems", (r, m) => m.ObjectiveOwner == Owner.Neutral),
             ("other", (r, m) => m.ObjectiveOwner != r.OpenSWR && m.ObjectiveOwner != Owner.Neutral) })
         {
@@ -311,14 +311,14 @@ public sealed class CharacterRecorder
         }
         // Rule 5 (always): per kind, the estimated success at the send against the realized success
         text.AppendLine("openswr estimate against reality per kind (ended missions with an estimate): missions, mean estimated success, realized success");
-        foreach (var g in missions.Where(x => x.Who == "openswr" && x.m.Ended && x.m.Estimate is { Chance: >= 0 }).Select(x => x.m).GroupBy(m => m.Kind).OrderBy(g => g.Key))
+        foreach (IGrouping<uint, MissionRecord> g in missions.Where(x => x.Who == "openswr" && x.m.Ended && x.m.Estimate is { Chance: >= 0 }).Select(x => x.m).GroupBy(m => m.Kind).OrderBy(g => g.Key))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {Name(g.Key),-16} {g.Count(),7}  estimate {g.Average(m => m.Estimate!.Chance),5:F1} %  realized {100.0 * g.Count(m => m.Succeeded) / g.Count(),5:F1} %  lost {100.0 * g.Count(m => m.Lost) / g.Count(),5:F1} %"));
         }
 
         text.AppendLine("top 5 openswr mission types by characters lost, with the known target defences at the order (mean troops / special forces / characters / fleets)");
-        foreach (var g in losses.Where(x => x.Who == "openswr" && x.l.MissionKind is not null).GroupBy(x => x.l.MissionKind!.Value).OrderByDescending(g => g.Count()).Take(5))
+        foreach (IGrouping<uint, (string Who, CharacterLoss l)> g in losses.Where(x => x.Who == "openswr" && x.l.MissionKind is not null).GroupBy(x => x.l.MissionKind!.Value).OrderByDescending(g => g.Count()).Take(5))
         {
             var e = g.Select(x => x.l.Estimate).OfType<OpenSWRController.MissionEstimate>().ToList();
             string d = e.Count == 0 ? "no estimate recorded" : string.Create(CultureInfo.InvariantCulture,
@@ -329,7 +329,7 @@ public sealed class CharacterRecorder
         foreach (var who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}: special forces lost {(double)runs.Sum(x => x.Recorder.ForcesLost.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR))) / games:F1} per game");
-            foreach (var g in missions.Where(x => x.Who == who).Select(x => x.m).GroupBy(m => (m.Kind, m.Major)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Major))
+            foreach (IGrouping<(uint Kind, bool Major), MissionRecord> g in missions.Where(x => x.Who == who).Select(x => x.m).GroupBy(m => (m.Kind, m.Major)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Major))
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"    {Name(g.Key.Kind) + (g.Key.Kind is 97 or 98 or 99 ? g.Key.Major ? " (major)" : " (minor)" : ""),-26} {g.Count(),7}  agents {g.Average(m => m.Agents),4:F2} decoys {g.Average(m => m.Decoys),4:F2}  special-force agents {100.0 * g.Count(m => m.ForceAgents > 0) / g.Count(),5:F1} %, decoys {100.0 * g.Count(m => m.ForceDecoys > 0) / g.Count(),5:F1} %"));
@@ -341,7 +341,7 @@ public sealed class CharacterRecorder
             var line = new StringBuilder($"  {who,-9}");
             foreach (int day in new[] { 0, 100, 500, 1000 })
             {
-                var v = runs.Select(x => x.Recorder.Counts.TryGetValue((day, who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR)), out var c) ? c : ((int, int, int, int)?)null).OfType<(int, int, int, int)>().ToList();
+                var v = runs.Select(x => x.Recorder.Counts.TryGetValue((day, who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR)), out (int Alive, int Captured, int Dead, int NotInPlay) c) ? c : ((int, int, int, int)?)null).OfType<(int, int, int, int)>().ToList();
                 if (v.Count > 0)
                 {
                     line.Append(string.Create(CultureInfo.InvariantCulture, $"  d{day} {v.Average(x => x.Item1):F1} / {v.Average(x => x.Item2):F1} / {v.Average(x => x.Item3):F1} / {v.Average(x => x.Item4):F1}"));

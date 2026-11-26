@@ -42,14 +42,14 @@ public sealed class AgentRecorder
 
     public void Day(GameState game, int length)
     {
-        foreach (var m in game.Missions.Where(m => !_runs.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire && m.Kind >= MissionKind.Diplomacy && m.Team.Count + m.Decoys.Count > 0))
+        foreach (Mission m in game.Missions.Where(m => !_runs.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire && m.Kind >= MissionKind.Diplomacy && m.Team.Count + m.Decoys.Count > 0))
         {
-            var r = _runs[m] = new Run(m, m.Objective is { } o && _foiled.Contains((m.Owner, o.Ref)), game.Day);
+            Run r = _runs[m] = new Run(m, m.Objective is { } o && _foiled.Contains((m.Owner, o.Ref)), game.Day);
             _all.Add(r);
         }
-        foreach (var r in _all.Where(r => !r.Ended))
+        foreach (Run r in _all.Where(r => !r.Ended))
         {
-            var m = r.Mission;
+            Mission m = r.Mission;
             if (m.TaskStatus == MissionTaskStatus.Succeeded)
             {
                 r.Succeeded = true;
@@ -71,7 +71,7 @@ public sealed class AgentRecorder
                 _foiled.Add((r.Side, o.Ref));
             }
         }
-        foreach (var f in game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner is Owner.Alliance or Owner.Empire))
+        foreach (GameObject f in game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner is Owner.Alliance or Owner.Empire))
         {
             if (f.Existing)
             {
@@ -87,23 +87,23 @@ public sealed class AgentRecorder
             return;
         }
 
-        foreach (var side in Sides)
+        foreach (Owner side in Sides)
         {
             var onMission = game.Missions.Where(m => m.Owner == side && !m.Deleted && m.CompletionStatus == MissionCompletion.None).SelectMany(m => m.Team.Concat(m.Decoys)).ToHashSet();
             var mine = game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner == side && o.Existing).ToList();
-            var table = Forces[(game.Day, side)] = [];
+            Dictionary<uint, (int Count, int OnMission, int Idle, int Lost)> table = Forces[(game.Day, side)] = [];
             foreach (var type in mine.Select(o => o.Type).Concat(_lost.Keys.Where(k => k.Item1 == side).Select(k => k.Item2)).Distinct())
             {
                 var of = mine.Where(o => o.Type == type).ToList();
                 table[type] = (of.Count, of.Count(onMission.Contains), of.Count(o => !onMission.Contains(o)), _lost.GetValueOrDefault((side, type)));
             }
-            var created = Created[(game.Day, side)] = [];
-            foreach (var g in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day).GroupBy(r => (r.Kind, r.ForceAgent)))
+            Dictionary<(uint Kind, bool Force), (int Missions, int Decoys)> created = Created[(game.Day, side)] = [];
+            foreach (IGrouping<(uint Kind, bool ForceAgent), Run> g in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day).GroupBy(r => (r.Kind, r.ForceAgent)))
             {
                 created[g.Key] = (g.Count(), g.Sum(r => r.Decoys));
             }
         }
-        foreach (var k in _lost.Keys.ToList())
+        foreach ((Owner, uint) k in _lost.Keys.ToList())
         {
             _lost[k] = 0;
         }
@@ -119,7 +119,7 @@ public sealed class AgentRecorder
         text.AppendLine($"special forces by type (mean per game: count / on a mission / idle / lost in the slice), {runs.Count} games");
         foreach (var who in new[] { "openswr", "original" })
         {
-            foreach (var played in Sides)
+            foreach (Owner played in Sides)
             {
                 var mine = runs.Where(x => x.Result.OpenSWR == played).ToList();
                 if (mine.Count == 0)
@@ -127,7 +127,7 @@ public sealed class AgentRecorder
                     continue;
                 }
 
-                var side = who == "openswr" ? played : Other(played);
+                Owner side = who == "openswr" ? played : Other(played);
                 text.AppendLine($"  {who} as {side} ({mine.Count} games)");
                 var types = mine.SelectMany(x => x.Recorder.Forces.Where(e => e.Key.Side == side).SelectMany(e => e.Value.Keys)).Distinct().Order().ToList();
                 foreach (var type in types)
@@ -149,7 +149,7 @@ public sealed class AgentRecorder
             text.AppendLine($"  {who}");
             var all = runs.SelectMany(x => x.Recorder.Created.Where(e => Who(x.Result, e.Key.Side) == who).SelectMany(e => e.Value)).GroupBy(e => e.Key)
                 .Select(g => (g.Key.Kind, g.Key.Force, Missions: g.Sum(e => e.Value.Missions), Decoys: g.Sum(e => e.Value.Decoys))).OrderBy(x => x.Kind).ThenBy(x => x.Force).ToList();
-            foreach (var x in all)
+            foreach ((uint Kind, bool Force, int Missions, int Decoys) x in all)
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"    {Match.MissionName(x.Kind),-16} {(x.Force ? "special force" : "character"),-14} {(double)x.Missions / games,8:F1} per game, decoys {(double)x.Decoys / Math.Max(1, x.Missions),5:F2}"));
@@ -167,12 +167,12 @@ public sealed class AgentRecorder
         foreach (var who in new[] { "openswr", "original" })
         {
             var ended = runs.SelectMany(x => x.Recorder._all.Where(r => r.Ended && Who(x.Result, r.Side) == who)).ToList();
-            foreach (var (name, set) in new[] { ("first tries", ended.Where(r => !r.Retry)), ("retries, no decoys", ended.Where(r => r.Retry && r.Decoys == 0)), ("retries with decoys", ended.Where(r => r.Retry && r.Decoys > 0)) })
+            foreach ((string name, IEnumerable<Run>? set) in new[] { ("first tries", ended.Where(r => !r.Retry)), ("retries, no decoys", ended.Where(r => r.Retry && r.Decoys == 0)), ("retries with decoys", ended.Where(r => r.Retry && r.Decoys > 0)) })
             {
                 var l = set.ToList();
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-9} {name,-20} {(double)l.Count / games,8:F1} per game  success {100.0 * l.Count(r => r.Succeeded) / Math.Max(1, l.Count),5:F1} %  lost {100.0 * l.Count(r => r.Lost) / Math.Max(1, l.Count),5:F1} %"));
-                foreach (var g in l.GroupBy(r => r.Kind).OrderByDescending(g => g.Count()).Take(name == "first tries" ? 0 : 4))
+                foreach (IGrouping<uint, Run> g in l.GroupBy(r => r.Kind).OrderByDescending(g => g.Count()).Take(name == "first tries" ? 0 : 4))
                 {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                         $"      {Match.MissionName(g.Key),-16} {(double)g.Count() / games,6:F1}  success {100.0 * g.Count(r => r.Succeeded) / g.Count(),5:F1} %  lost {100.0 * g.Count(r => r.Lost) / g.Count(),5:F1} %"));

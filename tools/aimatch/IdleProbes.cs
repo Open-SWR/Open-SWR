@@ -22,7 +22,7 @@ public sealed class IdleProbeRecorder
     /// <summary>Called at the end of every game day: arms the probe for the next day's decision, collects the filled one.</summary>
     public void Day(GameState game)
     {
-        var ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
+        OpenSWRController? ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
         if (ai?.Recorder is not { } recorder)
         {
             return;
@@ -43,7 +43,7 @@ public sealed class IdleProbeRecorder
     /// <summary>The type kind of a special-force type from the masks: espionage, reconnaissance, or other.</summary>
     static string KindOf(GameDefinitions d, uint type)
     {
-        var f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
+        SpecialForceRecord? f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
         if (f is null || f.MissionMask == 0)
         {
             return "other";
@@ -77,7 +77,7 @@ public sealed class IdleProbeRecorder
         }
         text.AppendLine("  by type kind (all probe days, mean per game and probe day)");
         var all = runs.SelectMany(x => x.Recorder.Probes).ToList();
-        foreach (var g in all.SelectMany(p => p.Idle).GroupBy(x => KindOf(d, x.Type)).OrderBy(g => g.Key))
+        foreach (IGrouping<string, (uint Type, uint System, string Reason, string Detail)> g in all.SelectMany(p => p.Idle).GroupBy(x => KindOf(d, x.Type)).OrderBy(g => g.Key))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    {g.Key,-10} {(double)g.Count() / Math.Max(1, all.Count),6:F1} idle: ")
                 + string.Join(", ", g.GroupBy(x => x.Reason).OrderByDescending(r => r.Count()).Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Key} {(double)r.Count() / Math.Max(1, all.Count):F1}"))));
@@ -85,19 +85,19 @@ public sealed class IdleProbeRecorder
 
         text.AppendLine("  reasons in detail (share of idle special-force probes)");
         int n = Math.Max(1, all.Sum(p => p.Idle.Count));
-        foreach (var g in all.SelectMany(p => p.Idle).GroupBy(x => (x.Reason, x.Detail)).OrderByDescending(g => g.Count()).Take(20))
+        foreach (IGrouping<(string Reason, string Detail), (uint Type, uint System, string Reason, string Detail)> g in all.SelectMany(p => p.Idle).GroupBy(x => (x.Reason, x.Detail)).OrderByDescending(g => g.Count()).Take(20))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    {g.Key.Reason} {100.0 * g.Count() / n,5:F1} %  {g.Key.Detail}"));
         }
 
         text.AppendLine("  covert targets considered per kind and outcome (mean per game and probe day)");
-        foreach (var g in all.SelectMany(p => p.Considered).GroupBy(x => (x.Kind, x.Outcome)).OrderBy(g => g.Key.Kind).ThenByDescending(g => g.Count()))
+        foreach (IGrouping<(MissionKind Kind, string Outcome), (MissionKind Kind, GameObject Target, string Outcome)> g in all.SelectMany(p => p.Considered).GroupBy(x => (x.Kind, x.Outcome)).OrderBy(g => g.Key.Kind).ThenByDescending(g => g.Count()))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    {Match.MissionName(g.Key.Kind),-16} {g.Key.Outcome,-40} {(double)g.Count() / Math.Max(1, all.Count),7:F2}"));
         }
 
         text.AppendLine("  covert candidates per kind at the probe decisions (mean per game and probe day): before caps / after caps / sent");
-        foreach (var kind in all.SelectMany(p => p.CandidatesBefore.Keys.Concat(p.CandidatesAfter.Keys).Concat(p.Sent.Keys)).Distinct().Order())
+        foreach (MissionKind kind in all.SelectMany(p => p.CandidatesBefore.Keys.Concat(p.CandidatesAfter.Keys).Concat(p.Sent.Keys)).Distinct().Order())
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"    {Match.MissionName(kind),-16} {all.Average(p => p.CandidatesBefore.GetValueOrDefault(kind)),6:F2} / {all.Average(p => p.CandidatesAfter.GetValueOrDefault(kind)),6:F2} / {all.Average(p => p.Sent.GetValueOrDefault(kind)),6:F2}"));

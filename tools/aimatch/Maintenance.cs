@@ -25,12 +25,12 @@ public sealed class MaintenanceProbe
 
     public MaintenanceProbe(GameState game)
     {
-        foreach (var o in game.Systems.SelectMany(Descendants))
+        foreach (GameObject o in game.Systems.SelectMany(Descendants))
         {
             _units.Add(o);
         }
 
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             _capacity[side] = game.Sides[side].MaintenanceCapacity;
         }
@@ -50,11 +50,11 @@ public sealed class MaintenanceProbe
             }
         }
 
-        var uprising = Flagged(game, s => s.Uprising);
-        var blockade = Flagged(game, s => s.Blockade);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        HashSet<StarSystem> uprising = Flagged(game, s => s.Uprising);
+        HashSet<StarSystem> blockade = Flagged(game, s => s.Blockade);
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var state = game.Sides[side];
+            SideState state = game.Sides[side];
             if (state.Demand > state.MaintenanceCapacity)
             {
                 DaysOver[side]++;
@@ -63,21 +63,21 @@ public sealed class MaintenanceProbe
             int drop = _capacity[side] - state.MaintenanceCapacity;
             if (drop > 0)
             {
-                string cause = lost.TryGetValue(side, out var c) ? c.ToString()
+                string cause = lost.TryGetValue(side, out ChangeCause c) ? c.ToString()
                     : uprising.Any(s => s.Owner == side && !_uprising.Contains(s)) ? "new uprising"
                     : blockade.Any(s => s.Owner == side && !_blockade.Contains(s)) ? "new blockade" : "other";
-                var (n, sum) = Drops.GetValueOrDefault((side, cause));
+                (int n, int sum) = Drops.GetValueOrDefault((side, cause));
                 Drops[(side, cause)] = (n + 1, sum + drop);
             }
             _capacity[side] = state.MaintenanceCapacity;
         }
         (_uprising, _blockade) = (uprising, blockade);
-        foreach (var o in game.Created)
+        foreach (GameObject o in game.Created)
         {
             _units.Add(o);
         }
 
-        foreach (var o in _units.Where(o => o.Destroyed && o.DestroyedReason == DestroyedReason.MaintenanceScrap && _counted.Add(o)))
+        foreach (GameObject o in _units.Where(o => o.Destroyed && o.DestroyedReason == DestroyedReason.MaintenanceScrap && _counted.Add(o)))
         {
             if (Match.Category(o.Type) is { } category)
             {
@@ -105,10 +105,10 @@ public sealed class MaintenanceProbe
 
             double Avg(Func<(Owner Side, MaintenanceProbe Probe), double> f) => probes.Average(f);
             string who = openswr ? "openswr" : "original";
-            var scraps = Enum.GetValues<ProductCategory>().Select(c => (c, n: Avg(p => p.Probe.Scrapped.GetValueOrDefault((p.Side, c))))).Where(x => x.n > 0);
+            IEnumerable<(ProductCategory c, double n)> scraps = Enum.GetValues<ProductCategory>().Select(c => (c, n: Avg(p => p.Probe.Scrapped.GetValueOrDefault((p.Side, c))))).Where(x => x.n > 0);
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {who,-8} days over {Avg(p => p.Probe.DaysOver[p.Side]):F1}; scrapped {string.Join(", ", scraps.Select(x => string.Create(CultureInfo.InvariantCulture, $"{x.c} {x.n:F2}")))}"));
-            var causes = probes.SelectMany(p => p.Probe.Drops.Where(d => d.Key.Side == p.Side).Select(d => d.Key.Cause)).Distinct().Order();
+            IOrderedEnumerable<string> causes = probes.SelectMany(p => p.Probe.Drops.Where(d => d.Key.Side == p.Side).Select(d => d.Key.Cause)).Distinct().Order();
             foreach (var cause in causes)
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,

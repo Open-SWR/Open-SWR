@@ -15,16 +15,16 @@ public static class ShipTypes
     public static List<ShipTypeCount> Count(GameState game, int startObjects)
     {
         var result = new List<ShipTypeCount>();
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var roles = Roles.Compute(game, Roles.SideTypes(game, side));
+            Dictionary<uint, UnitRoles> roles = Roles.Compute(game, Roles.SideTypes(game, side));
             var ships = game.Created.Skip(startObjects).Where(o => o.Owner == side && Family.IsCapitalShip(o.Type)).ToList();
             var alive = game.Created.Where(o => o.Owner == side && o.Existing && Family.IsCapitalShip(o.Type)).ToList();
             foreach (var type in ships.Select(o => o.Type).Concat(alive.Select(o => o.Type)).Distinct())
             {
-                var r = roles.GetValueOrDefault(type);
+                UnitRoles? r = roles.GetValueOrDefault(type);
                 string role = r is null ? "?" : r.Interdictor ? "interdictor" : r[UnitRole.Bombard] > 0 ? $"{r.Main} bombard" : r.Main.ToString();
-                var d = game.Definitions.Resolve(type);
+                SdRecord? d = game.Definitions.Resolve(type);
                 result.Add(new(side, type, ships.Count(o => o.Type == type), alive.Count(o => o.Type == type), game.MaintenanceCost(type), role,
                     d?.Get(SdField.GravityWell) ?? 0, d?.Get(SdField.InterdictionStrength) ?? 0));
             }
@@ -37,7 +37,7 @@ public static class ShipTypes
     {
         var text = new StringBuilder();
         text.AppendLine("capital ships by type (mean per game: built during the game / alive at the end; maintenance each, main role, gravity well and interdiction strength)");
-        foreach (var played in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner played in new[] { Owner.Alliance, Owner.Empire })
         {
             foreach (bool openswr in new[] { true, false })
             {
@@ -47,12 +47,12 @@ public static class ShipTypes
                     continue;
                 }
 
-                var side = openswr ? played : played == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                Owner side = openswr ? played : played == Owner.Alliance ? Owner.Empire : Owner.Alliance;
                 var rows = games.SelectMany(r => r.ShipTypes!).Where(x => x.Side == side).GroupBy(x => x.Type)
                     .Select(g => (Type: g.Key, Built: g.Sum(x => x.Built) / (double)games.Count, Alive: g.Sum(x => x.Alive) / (double)games.Count, g.First().Maintenance, g.First().Role, g.First().GravityWell, g.First().Interdiction))
                     .OrderByDescending(x => x.Alive * x.Maintenance).ToList();
                 text.AppendLine($"  {(openswr ? "openswr" : "original")} as {side} ({games.Count} games)");
-                foreach (var x in rows)
+                foreach ((uint Type, double Built, double Alive, int Maintenance, string Role, int GravityWell, int Interdiction) x in rows)
                 {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                         $"    {Family.Of(x.Type)}:{SdRef.IndexOf(x.Type),-4} m{x.Maintenance,-3} {x.Role,-18} well {x.GravityWell,-4} interdiction {x.Interdiction,-4} built {x.Built,6:F2}  alive {x.Alive,6:F2}  alive maintenance {x.Alive * x.Maintenance,7:F0}"));

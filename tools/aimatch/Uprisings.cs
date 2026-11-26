@@ -46,21 +46,21 @@ public sealed class UprisingRecorder
     /// <summary>Called once at the end of every game day.</summary>
     public void Day(GameState game, IReadOnlyList<OwnerChange> changes)
     {
-        var ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
+        OpenSWRController? ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
         if (ai is null)
         {
             return;
         }
 
         _side = ai.Side;
-        var enemy = _side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Owner enemy = _side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         // missions of either side, first seen and outcome
-        foreach (var m in game.Missions.Where(m => !_missions.ContainsKey(m)))
+        foreach (Mission m in game.Missions.Where(m => !_missions.ContainsKey(m)))
         {
             _missions[m] = new(m, game.Day);
         }
 
-        foreach (var x in _missions.Values.Where(x => x.Result == "running"))
+        foreach (Seen x in _missions.Values.Where(x => x.Result == "running"))
         {
             if (x.Mission.TaskStatus == MissionTaskStatus.Succeeded)
             {
@@ -74,7 +74,7 @@ public sealed class UprisingRecorder
         }
         var today = changes.Where(c => c.Day == game.Day).ToList();
         var battles = (game.BattleTrace ?? []).Where(b => b.Day == game.Day).Select(b => b.System).ToHashSet();
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             int share = s.SupportFor(_side);
             // taken: own today, not own at the last day (the first day's systems count as held since the start)
@@ -86,7 +86,7 @@ public sealed class UprisingRecorder
             if (s.Owner != _side)
             {
                 // a loss to uprising today: the record ends
-                if (today.FirstOrDefault(c => c.System == s.Ref && c.From == _side && c.Cause == ChangeCause.Uprising) is { } lost && _tracks.Remove(s.Ref, out var t))
+                if (today.FirstOrDefault(c => c.System == s.Ref && c.From == _side && c.Cause == ChangeCause.Uprising) is { } lost && _tracks.Remove(s.Ref, out Track? t))
                 {
                     Losses.Add(Close(game, ai, s, lost.Day, t, enemy));
                 }
@@ -97,7 +97,7 @@ public sealed class UprisingRecorder
 
                 continue;
             }
-            if (!_tracks.TryGetValue(s.Ref, out var tr))
+            if (!_tracks.TryGetValue(s.Ref, out Track? tr))
             {
                 _tracks[s.Ref] = tr = new() { ShareAtCapture = share, Lowest = share, LastShare = share }; // held since the start
             }
@@ -134,7 +134,7 @@ public sealed class UprisingRecorder
         var moves = (ai.Recorder?.TroopMoveLog ?? []).Where(m => m.From == s.Ref && m.Day > from && m.Day <= day).GroupBy(m => m.Step).ToDictionary(g => g.Key, g => g.Count());
         var against = _missions.Values.Where(x => x.Mission.Owner == enemy && x.Day > from && x.Day <= day && (x.Mission.Objective == s || x.Mission.TargetLocation == s)).ToList();
         var support = t.Support.Where(x => x.Day > from).ToList();
-        var subdue = _missions.Values.Where(x => x.Mission.Owner == _side && x.Mission.Kind == MissionKind.SubdueUprising && x.Mission.Objective == s && x.Day > from && x.Day <= day).OrderBy(x => x.Day).LastOrDefault();
+        Seen? subdue = _missions.Values.Where(x => x.Mission.Owner == _side && x.Mission.Kind == MissionKind.SubdueUprising && x.Mission.Objective == s && x.Day > from && x.Day <= day).OrderBy(x => x.Day).LastOrDefault();
         return new(day, s.Ref, t.Taken, t.ShareAtCapture, t.ShareAtStart < 0 ? s.SupportFor(_side) : t.ShareAtStart, t.Lowest, t.TroopsAtStart, t.Requirement, t.MaxTroops, moves,
             against.Count(x => x.Mission.Kind == MissionKind.InciteUprising), against.Count(x => x.Mission.Kind == MissionKind.InciteUprising && x.Succeeded), against.Count(x => x.Mission.Kind == MissionKind.Espionage),
             against.Count(x => x.Mission.Kind is not (MissionKind.InciteUprising or MissionKind.Espionage)),

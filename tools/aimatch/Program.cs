@@ -1,7 +1,9 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using OpenSWR.AiMatch;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
+using OpenSWR.Sim.Ai;
 
 const string Usage = """
     usage:
@@ -25,7 +27,7 @@ Owner? onlySide = null; // --side: play only the games with the OpenSWR AI as th
 int? seed = null;
 string? csv = null, slicesCsv = null, replayFile = null;
 bool liveAi = false, daysGiven = false;
-var features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
+ImmutableHashSet<OpenSWRController.V7> features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
 double huntGate = OpenSWR.Sim.Ai.OpenSWRController.MinHuntSuccess;
 try
 {
@@ -101,9 +103,9 @@ if (string.IsNullOrWhiteSpace(dir) || !File.Exists(Path.Combine(dir, "STRATEGY.D
     return 2;
 }
 var definitions = GameDefinitions.Load(dir);
-using var output = csv is null ? null : new StreamWriter(csv);
+using StreamWriter? output = csv is null ? null : new StreamWriter(csv);
 output?.WriteLine(Match.CsvHeader);
-using var slicesOutput = slicesCsv is null ? null : new StreamWriter(slicesCsv);
+using StreamWriter? slicesOutput = slicesCsv is null ? null : new StreamWriter(slicesCsv);
 slicesOutput?.WriteLine(SliceRecorder.CsvHeader);
 
 Console.WriteLine($"OpenSWR AI version 7 features: {string.Join(",", features.OrderBy(f => f))}; hunt gate {huntGate.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
@@ -127,7 +129,7 @@ if (replayFile is not null)
         Console.Error.WriteLine(e.Message);
         return 2;
     }
-    var h = replay.Header;
+    LogHeader h = replay.Header;
     (galaxy, difficulty, parallel) = (h.GalaxySize, h.Difficulty, 1);
     days = daysGiven ? days : replay.LastDay + 1; // without --days: to the log's last tick
     Console.WriteLine($"replay of {replayFile}: game version {h.GameVersion} (this build {GameLog.GameVersion}), player {h.PlayerSide}, opponent {h.Opponent}, AI generator state {h.AiRandomState}, logged to day {replay.LastDay}{(liveAi ? ", computer side live" : "")}");
@@ -142,7 +144,7 @@ if (replay is not null)
 for (int g = 0; g < games && replay is null; g++)
 {
     int s = seed is { } first ? first + g : Match.DefaultSeeds[g % Match.DefaultSeeds.Length];
-    foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+    foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
     {
         if (onlySide is null || side == onlySide)
         {
@@ -156,8 +158,8 @@ for (int g = 0; g < games && replay is null; g++)
     var text = new System.Text.StringBuilder();
     var lines = new List<string>();
     text.AppendLine($"game {job.Game}: seed {job.Seed}, galaxy {galaxy}, difficulty {difficulty}, openswr plays {job.Side}, player settings column: {replay?.Header.PlayerSide ?? Match.PlayerSide}");
-    var recorder = slicesCsv is null ? null : new SliceRecorder();
-    var r = Match.Play(definitions, job.Game, job.Seed, job.Side, galaxy, difficulty, days, features: features, huntGate: huntGate, salt: salt, slices: recorder, replay: replay, liveAi: liveAi, row: c =>
+    SliceRecorder? recorder = slicesCsv is null ? null : new SliceRecorder();
+    GameResult r = Match.Play(definitions, job.Game, job.Seed, job.Side, galaxy, difficulty, days, features: features, huntGate: huntGate, salt: salt, slices: recorder, replay: replay, liveAi: liveAi, row: c =>
     {
         text.AppendLine(Match.Row(c));
         if (output is not null)
@@ -208,7 +210,7 @@ void Emit((GameResult Result, SliceRecorder? Recorder, string Text, List<string>
 }
 if (parallel == 1)
 {
-    foreach (var job in jobs)
+    foreach ((int Game, int Seed, Owner Side) job in jobs)
     {
         Emit(Run(job));
     }
@@ -224,7 +226,7 @@ else
         { return Run(job); }
         finally { gate.Release(); }
     })).ToList();
-    foreach (var task in tasks)
+    foreach (Task<(GameResult Result, SliceRecorder? Recorder, string Text, List<string> Csv)>? task in tasks)
     {
         Emit(task.Result);
     }
@@ -283,13 +285,13 @@ return 0;
 // Special-force type by its ref, the mission kinds that accept it (from the masks), skills and maintenance
 static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
 {
-    var f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
+    SpecialForceRecord? f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
     if (f is null)
     {
         return $"{Family.Of(type)}:{SdRef.IndexOf(type)}";
     }
 
-    var kinds = d.Missions.Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask)).Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
+    IEnumerable<string> kinds = d.Missions.Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask)).Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
         .Select(k => Match.MissionName(k)[..3]);
     return $"{Family.Of(type)}:{SdRef.IndexOf(type)} {string.Join("+", kinds)} e{f.Skills.Espionage.Base}c{f.Skills.Combat.Base}m{f.MaintenanceCost}";
 }

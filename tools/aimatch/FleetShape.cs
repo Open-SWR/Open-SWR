@@ -26,7 +26,7 @@ public sealed class FleetShapeRecorder
             return;
         }
 
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             var ai = game.Controllers.GetValueOrDefault(side) as OpenSWRController;
             int Line(Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(x =>
@@ -34,10 +34,10 @@ public sealed class FleetShapeRecorder
             var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == side && f.Existing && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
             var strengths = fleets.Select(Line).OrderDescending().ToList();
             int total = strengths.Sum();
-            var doing = Doings.ToDictionary(d => d, _ => 0);
-            var staging = ai?.StagingSystems.ToHashSet() ?? [];
-            var targets = ai?.AttackTargets.ToHashSet() ?? [];
-            foreach (var f in fleets)
+            Dictionary<string, int> doing = Doings.ToDictionary(d => d, _ => 0);
+            HashSet<StarSystem> staging = ai?.StagingSystems.ToHashSet() ?? [];
+            HashSet<StarSystem> targets = ai?.AttackTargets.ToHashSet() ?? [];
+            foreach (Fleet f in fleets)
             {
                 var at = f.Container as StarSystem;
                 string d = at is not null && targets.Contains(at) ? "attack"

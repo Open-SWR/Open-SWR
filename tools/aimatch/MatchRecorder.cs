@@ -35,7 +35,7 @@ public sealed class MatchRecorder : IAiRecorder
         long now = Stopwatch.GetTimestamp();
         if (_part is not null)
         {
-            if (!PartMs.TryGetValue(_part, out var times))
+            if (!PartMs.TryGetValue(_part, out List<double>? times))
             {
                 PartMs[_part] = times = [];
             }
