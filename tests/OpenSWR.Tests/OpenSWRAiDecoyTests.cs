@@ -38,16 +38,16 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     {
         var (game, ai, k) = Game();
         var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
-        var known = ai.Assume(game, k, target, OpenSWRController.CovertKnown.None, ai.MedianSystem(game, k));
+        var known = ai.CharacterMissions.Assume(game, k, target, OpenSWRController.CovertKnown.None, ai.CharacterMissions.MedianSystem(game, k));
         output.WriteLine($"assumed detectors {known.Count}");
         Assert.True(known.Count >= OpenSWRController.AssumedDetectors);
         var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
         var sf = Forces(game, 2);
-        var team = ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], sf, Any, out _, k, 200, null);
+        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], sf, Any, out _, k, 200, null);
         Assert.NotNull(team);
         Assert.Equal(2, team!.Value.Decoys.Count);
         // none free: the mission still goes
-        Assert.Empty(ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [], Any, out _, k, 200, null)!.Value.Decoys);
+        Assert.Empty(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [], Any, out _, k, 200, null)!.Value.Decoys);
     }
 
     /// <summary>Rule 2: a major-character abduction takes 3 decoys; a minor-character abduction stops at character + 2.</summary>
@@ -60,8 +60,8 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         var known = new OpenSWRController.CovertKnown([], [new OpenSWRController.Detector(10)]);
         var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
         var minor = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter));
-        Assert.Equal(3, ai.AgentDecoys(game, MissionKind.Abduction, major, known, [agent], [], sf, Any, out _, k, 120, null)!.Value.Decoys.Count);
-        var small = ai.AgentDecoys(game, MissionKind.Abduction, minor, known, [agent], [], sf, Any, out _, k, 30, null)!.Value;
+        Assert.Equal(3, ai.CharacterMissions.AgentDecoys(game, MissionKind.Abduction, major, known, [agent], [], sf, Any, out _, k, 120, null)!.Value.Decoys.Count);
+        var small = ai.CharacterMissions.AgentDecoys(game, MissionKind.Abduction, minor, known, [agent], [], sf, Any, out _, k, 30, null)!.Value;
         Assert.Equal(OpenSWRController.MaxTeamSmall, small.Team.Count + small.Decoys.Count);
         Assert.Equal(2, small.Decoys.Count);
     }
@@ -78,7 +78,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         Forces(game, 4 * all + 8, completed: false);
         var spy = Forces(game, 1)[0];
         var decoy = Forces(game, 1);
-        int Decoys() => ai.AgentDecoys(game, MissionKind.Espionage, target, known, [spy], [], decoy, Any, out _)!.Value.Decoys.Count;
+        int Decoys() => ai.CharacterMissions.AgentDecoys(game, MissionKind.Espionage, target, known, [spy], [], decoy, Any, out _)!.Value.Decoys.Count;
         int total = game.Created.Count(o => o.Owner == Owner.Empire && o.Existing && Family.IsSpecialForce(o.Type));
         int idle = game.Created.OfType<Agent>().Count(o => o.Owner == Owner.Empire && o.Existing && Family.IsSpecialForce(o.Type) && !o.OnMission && o.Completed);
         output.WriteLine($"idle {idle} of {total}");
@@ -97,19 +97,19 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
         var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
         var sf = Forces(game, 4);
-        ai.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Assassination, major, [agent], 200, 0.5, [.. sf.Take(2)])]);
-        Assert.Single(ai.Pivots);
-        ai.ReserveForPivots(game, k, new Claims());
-        output.WriteLine($"reserved {ai.Reserved.Count}");
-        Assert.Equal(3, ai.Reserved.Count);
+        ai.CharacterMissions.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Assassination, major, [agent], 200, 0.5, [.. sf.Take(2)])]);
+        Assert.Single(ai.CharacterMissions.Pivots);
+        ai.CharacterMissions.ReserveForPivots(game, k, new Claims());
+        output.WriteLine($"reserved {ai.CharacterMissions.Reserved.Count}");
+        Assert.Equal(3, ai.CharacterMissions.Reserved.Count);
         var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
         var free = game.Created.OfType<Agent>().Where(a => a.Owner == Owner.Empire && a.Existing && Family.IsSpecialForce(a.Type) && !a.OnMission).ToList();
         var known = new OpenSWRController.CovertKnown([], [new OpenSWRController.Detector(10)]);
-        var team = ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], free, Any, out _, k, 200, null)!.Value;
+        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], free, Any, out _, k, 200, null)!.Value;
         output.WriteLine($"decoys {team.Decoys.Count} of {free.Count} free");
-        Assert.DoesNotContain(team.Decoys, ai.Reserved.ContainsKey);
+        Assert.DoesNotContain(team.Decoys, ai.CharacterMissions.Reserved.ContainsKey);
         // the pivot's own mission may use them
-        var own = ai.AgentDecoys(game, MissionKind.Assassination, major, known, [agent], [], [.. ai.Reserved.Keys], Any, out _, k, 120, null)!.Value;
+        var own = ai.CharacterMissions.AgentDecoys(game, MissionKind.Assassination, major, known, [agent], [], [.. ai.CharacterMissions.Reserved.Keys], Any, out _, k, 120, null)!.Value;
         Assert.NotEmpty(own.Decoys);
     }
 }

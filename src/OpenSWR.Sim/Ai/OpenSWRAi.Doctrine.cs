@@ -26,17 +26,8 @@ public sealed partial class OpenSWRController
     /// <summary>Forwards to <see cref="DoctrineService.DoctrineShip"/>.</summary>
     internal SdRecord? DoctrineShip(GameState game, Known k, int free) => Doctrine.DoctrineShip(game, k, free);
 
-    /// <summary>Forwards to <see cref="DoctrineService.DoctrineFighter"/>.</summary>
-    internal SdRecord? DoctrineFighter(GameState game, Known k, int free, bool jumping = false) => Doctrine.DoctrineFighter(game, k, free, jumping);
-
-    /// <summary>Forwards to <see cref="DoctrineService.AssaultShortfall"/>.</summary>
-    int AssaultShortfall(GameState game, int deficit) => Doctrine.AssaultShortfall(game, deficit);
-
     /// <summary>Forwards to <see cref="DoctrineService.AssaultTroopGarrisons"/>.</summary>
     internal bool AssaultTroopGarrisons(GameState game) => Doctrine.AssaultTroopGarrisons(game);
-
-    /// <summary>Forwards to <see cref="DoctrineService.DoctrineDefenceSites"/>.</summary>
-    internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k) => Doctrine.DoctrineDefenceSites(game, k);
 
     /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
     public const double MaxScreenShare = 0.25;
@@ -46,9 +37,6 @@ public sealed partial class OpenSWRController
 
     /// <summary>Forwards to <see cref="DoctrineService.BombardNeed"/>.</summary>
     int BombardNeed(GameState game, Known k, StarSystem target) => Doctrine.BombardNeed(game, k, target);
-
-    /// <summary>Forwards to <see cref="DoctrineService.RemoteCarrier"/>.</summary>
-    Fleet? RemoteCarrier(GameState game, ManufacturingManager m, StarSystem s, Func<Fleet, int> room) => Doctrine.RemoteCarrier(game, m, s, room);
 
     /// <summary>Forwards to <see cref="DoctrineService.EnemyBombardInReach"/>.</summary>
     bool EnemyBombardInReach(GameState game, Known k, StarSystem s, List<StarSystem> places) => Doctrine.EnemyBombardInReach(game, k, s, places);

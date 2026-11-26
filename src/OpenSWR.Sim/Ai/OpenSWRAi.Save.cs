@@ -15,20 +15,20 @@ public sealed partial class OpenSWRController
         if (_passed.Count > 0) j["passed"] = new JsonArray([.. _passed.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         Chat.Save(j);
         Memory.SaveSeen(j);
-        if (_lowSince.Count > 0) j["lowSince"] = new JsonArray([.. _lowSince.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        CharacterMissions.SaveLowSince(j);
         SaveAttack(j);
         Defences.Save(j);
         SaveExperience(j);
-        SaveAgents(j);
+        CharacterMissions.SaveAgents(j);
         SaveSwarm(j);
+        CharacterMissions.SaveHuntWait(j);
         SaveObjectives(j);
         Bombards.Save(j);
         IdleGenerals.Save(j);
         Hunt.Save(j);
         Blockades.Save(j);
-        if (RecruitTotal is { } total) j["recruitTotal"] = total;
-        if (Recruited > 0) j["recruited"] = Recruited;
-        if (EconomyOnly) j["economyOnly"] = true;
+        CharacterMissions.SaveRecruits(j);
+        Productions.Save(j);
         SaveGate(j);
         return j;
     }
@@ -41,21 +41,21 @@ public sealed partial class OpenSWRController
         LoadAttack(game, j);
         Defences.Load(game, j);
         LoadExperience(j);
-        LoadAgents(j);
+        CharacterMissions.LoadAgents(j);
         LoadSwarm(j);
+        CharacterMissions.LoadHuntWait(j);
         LoadObjectives(j);
         Bombards.Load(game, j);
         IdleGenerals.Load(game, j);
         Hunt.Load(game, j);
         Blockades.Load(game, j);
-        RecruitTotal = (int?)j["recruitTotal"];
-        Recruited = (int?)j["recruited"] ?? 0;
-        EconomyOnly = (bool?)j["economyOnly"] ?? false;
+        CharacterMissions.LoadRecruits(j);
+        Productions.Load(game, j);
         LoadGate(j);
         Desk.Load(j);
         Chat.Load(j);
         if (j["passed"] is JsonArray passed) foreach (var e in passed) _passed[(uint)e![0]!] = (int)e[1]!;
         Memory.LoadSeen(j);
-        if (j["lowSince"] is JsonArray low) foreach (var e in low) _lowSince[(uint)e![0]!] = (int)e[1]!;
+        CharacterMissions.LoadLowSince(j);
     }
 }

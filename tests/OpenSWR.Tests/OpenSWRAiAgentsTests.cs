@@ -46,8 +46,8 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     {
         var (game, ai) = Game(Owner.Empire);
         game.Clock.Step(game);
-        var types = ai.AgentTypes(game);
-        var shortfall = ai.PoolShortfall(game);
+        var types = ai.CharacterMissions.AgentTypes(game);
+        var shortfall = ai.CharacterMissions.PoolShortfall(game);
         output.WriteLine("shortfall " + string.Join(", ", shortfall.Select(x => $"{Family.Of(x.Type.Record.Common.Ref)}:{SdRef.IndexOf(x.Type.Record.Common.Ref)}{(x.Type.Espionage ? " esp" : "")} {x.Missing}")));
         Assert.Equal(types.Count, shortfall.Count);
         int lastEspionage = shortfall.FindLastIndex(x => x.Type.Espionage), firstOther = shortfall.FindIndex(x => !x.Type.Espionage);
@@ -71,20 +71,20 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var others = game.Systems.Where(s => s.Owner == Owner.Alliance).Take(4)
             .Select((s, i) => new OpenSWRController.Covert(MissionKind.Sabotage, s, [agent], 5 + i, 0.7)).ToList();
         var pivot = new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, OpenSWRController.MinChance / 100.0, []);
-        ai.StartPivots(game, [.. others, pivot]);
-        Assert.Single(ai.Pivots);
+        ai.CharacterMissions.StartPivots(game, [.. others, pivot]);
+        Assert.Single(ai.CharacterMissions.Pivots);
         int start = game.Day;
-        while (ai.Pivots.Count > 0 && game.Day <= start + OpenSWRController.PivotDays)
+        while (ai.CharacterMissions.Pivots.Count > 0 && game.Day <= start + OpenSWRController.PivotDays)
         {
             game.Clock.Step(game);
-            ai.EndPivots(game);
+            ai.CharacterMissions.EndPivots(game);
         }
         output.WriteLine(string.Join("; ", ai.Recorded().PivotEvents!.Select(e => $"day {e.Day} {(e.Started ? "start" : "end")} {e.Reason}")));
-        Assert.Empty(ai.Pivots);
+        Assert.Empty(ai.CharacterMissions.Pivots);
         Assert.InRange(ai.Recorded().PivotEvents!.Last().Day - start, 0, OpenSWRController.PivotDays);
         // a low chance starts none
-        ai.StartPivots(game, [.. others, pivot with { Success = 0.1 }]);
-        Assert.Empty(ai.Pivots);
+        ai.CharacterMissions.StartPivots(game, [.. others, pivot with { Success = 0.1 }]);
+        Assert.Empty(ai.CharacterMissions.Pivots);
     }
 
     /// <summary>Rule 4: a retry after a foil waits without decoys and goes with them (max(1, known detectors), within the cap).</summary>
@@ -100,15 +100,15 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50), new OpenSWRController.Detector(30, 50)], []);
         bool Any(List<Agent> t, List<Agent> d) => true;
         // no foil: a special-force agent needs no decoy
-        Assert.NotNull(ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [], Any, out _));
-        ai.MarkFoiledTarget(target);
-        Assert.Null(ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [], Any, out int shortBy));
+        Assert.NotNull(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [], Any, out _));
+        ai.CharacterMissions.MarkFoiledTarget(target);
+        Assert.Null(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [], Any, out int shortBy));
         Assert.Equal(2, shortBy);
-        var go = ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], forces.Skip(1), Any, out _);
+        var go = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], forces.Skip(1), Any, out _);
         Assert.NotNull(go);
         Assert.Equal(2, go!.Value.Decoys.Count);
         // the cap: a team of 3 has no room, so no decoy is needed
-        Assert.NotNull(ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [.. forces], [], [], Any, out _));
+        Assert.NotNull(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [.. forces], [], [], Any, out _));
     }
 
     /// <summary>Rule 5: a 65 % candidate ranks before a higher-worth 45 % one.</summary>
@@ -136,10 +136,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         force.Skills[SkillIndex.Espionage] = force.Skills[SkillIndex.Combat] = 1; // a weak special force
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(5, 0)], []);
         var characters = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).Cast<Agent>().ToList();
-        var pick = ai.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, characters, [force], _ => true);
+        var pick = ai.CharacterMissions.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, characters, [force], _ => true);
         Assert.NotNull(pick);
         var agent = Assert.IsAssignableFrom<Character>(pick!.Value.Team[0]);
-        var team = ai.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [force], (_, _) => true, out _);
+        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [force], (_, _) => true, out _);
         Assert.NotNull(team);
         Assert.Contains(force, team!.Value.Decoys);
     }
@@ -150,19 +150,19 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     {
         var (game, ai) = Game(Owner.Empire);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-        while ((game.Day < 200 || ai.PlannedAt.Count == 0) && game.Day < 800 && !game.GameOver) game.Clock.Step(game);
-        Assert.NotEmpty(ai.PlannedAt);
-        output.WriteLine($"day {game.Day}: decoy shortfall {ai.DecoyShort}, pivots {ai.Pivots.Count}, planned {ai.PlannedAt.Count}");
+        while ((game.Day < 200 || ai.CharacterMissions.PlannedAt.Count == 0) && game.Day < 800 && !game.GameOver) game.Clock.Step(game);
+        Assert.NotEmpty(ai.CharacterMissions.PlannedAt);
+        output.WriteLine($"day {game.Day}: decoy shortfall {ai.CharacterMissions.DecoyShort}, pivots {ai.CharacterMissions.Pivots.Count}, planned {ai.CharacterMissions.PlannedAt.Count}");
         // what the run left empty is set through the hooks
-        if (ai.DecoyShort == 0) ai.DecoyShort = 2;
-        ai.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance));
-        if (ai.Pivots.Count == 0)
+        if (ai.CharacterMissions.DecoyShort == 0) ai.CharacterMissions.DecoyShort = 2;
+        ai.CharacterMissions.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance));
+        if (ai.CharacterMissions.Pivots.Count == 0)
         {
             var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
             var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
-            ai.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, 0.5, [])]);
+            ai.CharacterMissions.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, 0.5, [])]);
         }
-        Assert.NotEmpty(ai.Pivots);
+        Assert.NotEmpty(ai.CharacterMissions.Pivots);
         static byte[] Save(GameState g)
         {
             using var stream = new MemoryStream();
@@ -181,7 +181,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var loaded = Load(save);
         Assert.Equal(Text(save), Text(Save(loaded)));
         var back = (OpenSWRController)loaded.Controllers[Owner.Empire];
-        Assert.Equal(ai.Pivots, back.Pivots);
-        Assert.Equal(ai.DecoyShort, back.DecoyShort);
+        Assert.Equal(ai.CharacterMissions.Pivots, back.CharacterMissions.Pivots);
+        Assert.Equal(ai.CharacterMissions.DecoyShort, back.CharacterMissions.DecoyShort);
     }
 }

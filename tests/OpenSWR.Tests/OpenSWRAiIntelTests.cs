@@ -55,10 +55,10 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50)], []);
         foreach (int value in new[] { 50, 200, 1000, 5000 })
         {
-            int attempt = ai.Attempt(game, k, MissionKind.Sabotage, agent, target);
+            int attempt = ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, agent, target);
             double alone = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, []);
             double decoyed = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, [sf]);
-            var (team, decoys, worth) = ai.GrowTeam(game, k, MissionKind.Sabotage, target, value, known, null, agent, [sf], (_, _) => true);
+            var (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, value, known, null, agent, [sf], (_, _) => true);
             output.WriteLine($"value {value}: worth {alone:F2} → with decoy {decoyed:F2} (gain {decoyed - alone:F2}, min {OpenSWRController.MinJoinGain * value:F2}); decoys {decoys.Count}");
             bool joins = decoyed > alone && decoyed - alone >= OpenSWRController.MinJoinGain * value;
             Assert.Equal(joins, decoys.Contains(sf));
@@ -66,7 +66,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
             if (value == 5000) Assert.True(joins, "the decoy does not join a high-value target");
         }
         // no detector known: no decoy
-        Assert.Empty(ai.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, OpenSWRController.CovertKnown.None, null, agent, [sf], (_, _) => true).Decoys);
+        Assert.Empty(ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, OpenSWRController.CovertKnown.None, null, agent, [sf], (_, _) => true).Decoys);
     }
 
     /// <summary>An espionage team stays within MaxTeamSmall (3): the cap, and every espionage the AI orders over 200 days.</summary>

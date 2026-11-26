@@ -62,7 +62,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     {
         var (game, ai) = Game(Owner.Alliance);
         game.Clock.Step(game);
-        int total = ai.RecruitTotal!.Value;
+        int total = ai.CharacterMissions.RecruitTotal!.Value;
         Assert.True(total > 0);
         // the live list changes: one character not yet in play is gone (destroyed); the count stays
         var gone = game.Characters.First(c => Finders.DefinitionSide(c) == Owner.Alliance && !c.Existing && !c.Destroyed);
@@ -72,22 +72,22 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         {
             game.Clock.Step(game);
             int running = game.Missions.Count(m => m.Owner == Owner.Alliance && !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Kind == MissionKind.Recruitment);
-            Assert.True(running <= Math.Max(0, total - ai.Recruited) + 0, $"day {game.Day}: {running} running, {total - ai.Recruited} left");
+            Assert.True(running <= Math.Max(0, total - ai.CharacterMissions.Recruited) + 0, $"day {game.Day}: {running} running, {total - ai.CharacterMissions.Recruited} left");
         }
-        Assert.Equal(total, ai.RecruitTotal);
-        output.WriteLine($"total {total}, recruited {ai.Recruited}");
+        Assert.Equal(total, ai.CharacterMissions.RecruitTotal);
+        output.WriteLine($"total {total}, recruited {ai.CharacterMissions.Recruited}");
         // the counts in the save
         var save = Save(game);
         Assert.Contains("\"recruitTotal\":", System.Text.Encoding.UTF8.GetString(save));
         var loaded = (OpenSWRController)Load(save).Controllers[Owner.Alliance];
-        Assert.Equal((ai.RecruitTotal, ai.Recruited), (loaded.RecruitTotal, loaded.Recruited));
+        Assert.Equal((ai.CharacterMissions.RecruitTotal, ai.CharacterMissions.Recruited), (loaded.CharacterMissions.RecruitTotal, loaded.CharacterMissions.Recruited));
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(save), Text(Save(Load(save))));
 
         // after RecruitTotal successes: no recruitment mission
         var (fresh, ai2) = Game(Owner.Alliance);
         fresh.Clock.Step(fresh);
-        ai2.SetRecruitCounts(5, 5);
+        ai2.CharacterMissions.SetRecruitCounts(5, 5);
         int from = ai2.Recorded().IssueTrace!.Count;
         while (fresh.Day < 100) fresh.Clock.Step(fresh);
         Assert.DoesNotContain(ai2.Recorded().IssueTrace!.Skip(from), t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 85);
@@ -150,30 +150,30 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         bool Any(List<Agent> t, List<Agent> d) => true;
 
         // a special-force agent and the other special force: grows only while worth rises
-        var (team, decoys, worth) = ai.GrowTeam(game, k, MissionKind.Sabotage, target, 400, detector, null, sf[0], [sf[1]], Any);
-        double single = OpenSWRController.TeamWorth(game, [sf[0]], [ai.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, []);
+        var (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 400, detector, null, sf[0], [sf[1]], Any);
+        double single = OpenSWRController.TeamWorth(game, [sf[0]], [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, []);
         output.WriteLine($"special forces: team {team.Count}, decoys {decoys.Count}, worth {single:F1} → {worth:F1}");
         Assert.True(worth >= single);
         double minGain = OpenSWRController.MinJoinGain * 400; // the join rule
         if (team.Count + decoys.Count > 1) Assert.True(worth - single >= minGain);
-        else Assert.True(OpenSWRController.TeamWorth(game, [sf[0]], [ai.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, [sf[1]]) - single < minGain
-            && OpenSWRController.TeamWorth(game, sf, [.. sf.Select(a => ai.Attempt(game, k, MissionKind.Sabotage, a, target))], 400, detector, []) - single < minGain);
+        else Assert.True(OpenSWRController.TeamWorth(game, [sf[0]], [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, [sf[1]]) - single < minGain
+            && OpenSWRController.TeamWorth(game, sf, [.. sf.Select(a => ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, target))], 400, detector, []) - single < minGain);
 
         // a character with two special forces: the character is the only agent, the special forces decoys
         var two = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50), new OpenSWRController.Detector(30, 50)], []); // a decoy for each
-        (team, decoys, worth) = ai.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, two, null, chars[0], sf, Any);
+        (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, two, null, chars[0], sf, Any);
         output.WriteLine($"mixed: agents {string.Join(",", team.Select(a => a.Ref.ToString()))}, decoys {decoys.Count}");
         Assert.All(team, a => Assert.IsAssignableFrom<Character>(a));
         Assert.Equal(2, decoys.Count);
         Assert.All(decoys, a => Assert.True(Family.IsSpecialForce(a.Type)));
 
         // no decoy without a known detector
-        (_, decoys, _) = ai.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, OpenSWRController.CovertKnown.None, null, chars[0], sf, Any);
+        (_, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, OpenSWRController.CovertKnown.None, null, chars[0], sf, Any);
         Assert.Empty(decoys);
 
         // the small cap: espionage and sabotage teams never exceed MaxTeamSmall
         Assert.Equal(OpenSWRController.MaxTeamSmall, OpenSWRController.TeamCap(MissionKind.Espionage, target));
-        (team, decoys, _) = ai.GrowTeam(game, k, MissionKind.Sabotage, target, 100000, detector, null, chars[0], [.. chars.Skip(1), .. sf], Any);
+        (team, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 100000, detector, null, chars[0], [.. chars.Skip(1), .. sf], Any);
         Assert.InRange(team.Count + decoys.Count, 1, OpenSWRController.MaxTeamSmall);
 
         // a major character's abduction: no cap beyond worth
@@ -186,7 +186,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
             foreach (int value in new[] { 300, 1000, 3000, 10000 })
             {
                 var known = new OpenSWRController.CovertKnown([.. Enumerable.Repeat(new OpenSWRController.Detector(30, 50), n)], []);
-                (team, decoys, _) = ai.GrowTeam(game, k, MissionKind.Abduction, major, value, known, null, chars[0], [.. chars.Skip(1), .. sf, .. more], Any);
+                (team, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Abduction, major, value, known, null, chars[0], [.. chars.Skip(1), .. sf, .. more], Any);
                 output.WriteLine($"major abduction, {n} detectors, value {value}: agents {team.Count}, decoys {decoys.Count}");
                 largest = Math.Max(largest, team.Count + decoys.Count);
             }
@@ -216,13 +216,13 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         foreach (var known in new[] { 0, 2, 5, 10, 20 }.Select(v => v == 0 ? OpenSWRController.CovertKnown.None
                      : new OpenSWRController.CovertKnown([.. Enumerable.Repeat(new OpenSWRController.Detector(v, 0), 3)], [])))
         {
-            double Worth(Agent a) => OpenSWRController.Worth(game, MissionKind.Sabotage, [a], ai.Attempt(game, k, MissionKind.Sabotage, a, target), 200, known);
-            bool Passes(Agent a) => Worth(a) > 0 && OpenSWRController.Success(game, [a], ai.Attempt(game, k, MissionKind.Sabotage, a, target), known) >= OpenSWRController.MinCovertSuccess;
+            double Worth(Agent a) => OpenSWRController.Worth(game, MissionKind.Sabotage, [a], ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, target), 200, known);
+            bool Passes(Agent a) => Worth(a) > 0 && OpenSWRController.Success(game, [a], ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, target), known) >= OpenSWRController.MinCovertSuccess;
             output.WriteLine($"guards {known.Count}: special force {Worth(force):F1}; characters " + string.Join(", ", characters.Select(c => $"{Worth(c):F1}")));
             if (!Passes(force)) continue;
             foreach (var c in characters.Where(Passes))
             {
-                var pick = ai.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, [c], [force], _ => true);
+                var pick = ai.CharacterMissions.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, [c], [force], _ => true);
                 Assert.NotNull(pick);
                 if (Worth(force) >= Worth(c))
                 {

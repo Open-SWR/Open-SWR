@@ -38,7 +38,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
         var mothma = game.Known.Mothma!;
         Assert.Same(hq, Knowledge.Location(game, mothma, Owner.Empire));
         ai.HuntGate = 0; // the hunt gate is not under test here; only the order is
-        ai.Assign(game, k, ai.Sectors(game), new Claims());
+        ai.CharacterMissions.Assign(game, k, ai.Sectors(game), new Claims());
         var missions = ai.Recorded().IssueTrace!.Where(x => x.Result.Success && x.Command.Type == CommandType.CreateMission).Select(x => x.Command).ToList();
         output.WriteLine(string.Join(", ", missions.Select(c => $"{c.Fields[2]} → {c.ArgRef!.Ref}")));
         int abduction = missions.FindIndex(c => Family.Of(c.Fields[2]) == (uint)MissionKind.Abduction && c.ArgRef == mothma);

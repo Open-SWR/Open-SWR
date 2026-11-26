@@ -52,14 +52,14 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         ai.RefreshValues(game);
         ai.Recorded().IdleReasons = [];
         var k = new OpenSWRController.Known(game, Owner.Alliance);
-        var needs = ai.WingNeeds(game, k);
+        var needs = ai.Productions.WingNeeds(game, k);
         output.WriteLine(string.Join(", ", needs.Select(x => $"{Family.Of(x.System.Ref)}:{SdRef.IndexOf(x.System.Ref)} {x.Want}")));
         Assert.Contains(needs, x => x.System == s && x.Want == OpenSWRController.WingsMax);
         Assert.All(needs, x => Assert.InRange(x.Want, 1, OpenSWRController.WingsMax));
 
         int from = ai.Recorded().IssueTrace!.Count;
         ai.DayDue();
-        ai.Production(game, k, new Claims(), 0, ai.Sectors(game));
+        ai.Productions.Production(game, k, new Claims(), 0, ai.Sectors(game));
         foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
         var order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
@@ -71,6 +71,6 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         int queued = s.Contents.Count(y => y.Owner == Owner.Alliance && Fighter(y));
         output.WriteLine($"{queued} fighters in {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} after the tick");
         Assert.Equal((int)order.Command.Fields[1], queued);
-        Assert.DoesNotContain(ai.WingNeeds(game, new OpenSWRController.Known(game, Owner.Alliance)), x => x.System == s && x.Want > OpenSWRController.WingsMax - queued);
+        Assert.DoesNotContain(ai.Productions.WingNeeds(game, new OpenSWRController.Known(game, Owner.Alliance)), x => x.System == s && x.Want > OpenSWRController.WingsMax - queued);
     }
 }

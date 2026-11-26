@@ -49,7 +49,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                      && ai.ViewAge(game, s) > HuntScoutDays && !targeted.Contains(s)).OrderByDescending(s => ai.ViewAge(game, s)).ThenBy(s => s.Key))
         {
             if (left <= 0 || !ai.Desk.Room) break;
-            var scout = ai.FreeSpecialForces(game, used).Where(a => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, [a], [], s) is null)
+            var scout = ai.CharacterMissions.FreeSpecialForces(game, used).Where(a => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, [a], [], s) is null)
                 .OrderBy(a => game.MaintenanceCost(a.Type)).ThenBy(a => a.Key).FirstOrDefault();
             if (scout is null) break;
             if (!ai.Desk.Issue(game, new Command(CommandType.CreateMission, ai.Side) { Targets = [(scout, GroupMode.Object)], ArgRef = s, Fields = [0, 0, type.Common.Ref] }, used)) continue;

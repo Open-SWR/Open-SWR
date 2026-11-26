@@ -43,14 +43,14 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         int vaderCombat = Missions.Enhanced(game, vader, SkillIndex.Combat);
         output.WriteLine($"agent {Family.Of(agent.Ref)}:{SdRef.IndexOf(agent.Ref)} EnhCombat {Missions.Enhanced(game, agent, SkillIndex.Combat)}, Vader EnhCombat {vaderCombat} (definition base {vader.Definition.Skills.Combat.Base})");
         Assert.Equal(120, Missions.Enhanced(game, agent, SkillIndex.Combat));
-        var known = ai.KnownAt(game, k, coruscant, true, null);
-        double estimate = ai.HuntEstimate(game, k, [agent], [], vader, known);
+        var known = ai.CharacterMissions.KnownAt(game, k, coruscant, true, null);
+        double estimate = ai.CharacterMissions.HuntEstimate(game, k, [agent], [], vader, known);
         int cap = Math.Clamp(Missions.Table(game, "ABDCMSTB", 120 - 220) ?? 0, 0, 100);
         output.WriteLine($"estimate {estimate:F3}, T(ABDCMSTB, -100) = {cap}");
         Assert.True(estimate <= cap / 100.0);
         Assert.True(estimate < OpenSWRController.MinHuntSuccess);
         Assert.Same(coruscant, Knowledge.Location(game, vader, Owner.Alliance));
-        Assert.DoesNotContain(ai.HuntAbductions(game, k, [agent], new HashSet<GameObject?>(), new Claims()), x => x.Target == vader);
+        Assert.DoesNotContain(ai.CharacterMissions.HuntAbductions(game, k, [agent], new HashSet<GameObject?>(), new Claims()), x => x.Target == vader);
     }
 
     /// <summary>The gate passes an abduction of Mon Mothma alone in a system with no enemy units (Vader as the agent).</summary>
@@ -67,7 +67,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Same(empty, Knowledge.Location(game, mothma, Owner.Empire));
         Assert.DoesNotContain(k.Contents(empty), v => v.Owner == Owner.Alliance && v.Object != mothma);
-        var abductions = ai.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), new Claims());
+        var abductions = ai.CharacterMissions.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), new Claims());
         output.WriteLine(string.Join(", ", abductions.Select(x => $"{Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} {x.Success:F3}")));
         var x = Assert.Single(abductions, a => a.Target == mothma);
         Assert.True(x.Success >= OpenSWRController.MinHuntSuccess);

@@ -30,9 +30,9 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>Measurement: counts a special-force training order placed while more than half of the pool was idle.</summary>
-    void NoteTrained(GameState game)
+    internal void NoteTrained(GameState game)
     {
-        if (IdleShare(game) > 0.5 && Recorder is not null) Recorder.TrainedWhileIdle++;
+        if (CharacterMissions.IdleShare(game) > 0.5 && Recorder is not null) Recorder.TrainedWhileIdle++;
     }
 
     /// <summary>The first reason for each idle own special force after Assign.</summary>
@@ -41,9 +41,9 @@ public sealed partial class OpenSWRController
         var p = Recorder!.Probe!;
         p.Day = game.Day;
         int capacity = game.Sides[Side].MaintenanceCapacity;
-        p.PoolMaintenance = SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type));
+        p.PoolMaintenance = CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type));
         p.PoolTarget = AgentPool * capacity;
-        foreach (var a in SpecialForces(game).Where(a => a.Completed && !a.OnMission && !used.Contains(a)))
+        foreach (var a in CharacterMissions.SpecialForces(game).Where(a => a.Completed && !a.OnMission && !used.Contains(a)))
         {
             var (reason, detail) = Why(game, a);
             p.Idle.Add((a.Type, (Missions.Location(a) as StarSystem)?.Ref ?? 0, reason, detail));
@@ -55,7 +55,7 @@ public sealed partial class OpenSWRController
     {
         var p = Recorder!.Probe!;
         if (a.Enroute || Missions.Location(a) is not StarSystem) return ("i", "travelling or not at a system");
-        if (_reserved.ContainsKey(a)) return ("h", "reserved for a pivot");
+        if (CharacterMissions.Reserved.ContainsKey(a)) return ("h", "reserved for a pivot");
         var record = game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == a.Type);
         var kinds = record is null ? [] : KindsFor(game, Side, record);
         if (kinds.Count == 0) return ("a", "type serves no mission kind");
@@ -69,7 +69,7 @@ public sealed partial class OpenSWRController
             if (!list.Any(x => Valid(kind, x.Target, [a], []))) return ("b", $"{Name(kind)}: mask rejected at every target");
             var open = list.Where(x => x.Outcome is not ("sent" or "running")).ToList();
             if (open.Count == 0)
-                return kind == MissionKind.Espionage && IdleShare(game) <= IdleReserve ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
+                return kind == MissionKind.Espionage && CharacterMissions.IdleShare(game) <= IdleReserve ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
                     : ("e", $"{Name(kind)}: every target covered; decoy target met");
             string o = open[0].Outcome;
             return o switch

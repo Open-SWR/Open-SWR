@@ -32,10 +32,12 @@ public sealed partial class OpenSWRController : Controller
         Hunt = new HuntStep(this);
         Blockades = new BlockadeStep(this);
         IdleGenerals = new IdleGeneralStep(this);
+        Productions = new ProductionStep(this);
+        CharacterMissions = new MissionStep(this);
         _steps =
         [
-            new SetupStep(this), new GarrisonStep(this), Defences, new ProductionStep(this), Bombards,
-            RimDrop, new AttackStep(this), new CarrierStep(this), new MissionStep(this), IdleGenerals,
+            new SetupStep(this), new GarrisonStep(this), Defences, Productions, Bombards,
+            RimDrop, new AttackStep(this), new CarrierStep(this), CharacterMissions, IdleGenerals,
             new IdleProbeStep(this), new AfterStep(this),
         ];
     }
@@ -87,6 +89,12 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The idle general step and the generals it made.</summary>
     internal IdleGeneralStep IdleGenerals { get; }
+
+    /// <summary>The production step: rule 3, the fighter wings, the agent training and the late-economy flag.</summary>
+    internal ProductionStep Productions { get; }
+
+    /// <summary>The mission step: rule 5, the covert missions, the agent pool and the objective abductions, with their state.</summary>
+    internal MissionStep CharacterMissions { get; }
 
     public override int Kind => 4;
 
@@ -140,25 +148,6 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The troop need of the current decision (<see cref="TroopNeed"/>); not saved.</summary>
     internal TroopNeeds Need { get; set; } = TroopNeeds.None;
-
-    /// <summary>Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above 25 %; saved).</summary>
-    internal bool EconomyOnly { get; private set; }
-
-    /// <summary>The production plan of the current decision; not saved.</summary>
-    internal ProductionPlan CurrentPlan { get; private set; } = new("expansion", 0, 0, 0, 0, 0);
-
-    /// <summary>
-    /// Rule 3. Construction yards first, then the other managers by their category's weighted shortfall (training: troops
-    /// or special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training facility when the side
-    /// has none; else a shield or battery for a system that wants one (<see cref="DefenceSites"/>); else, with the free
-    /// maintenance at 25 % of the capacity or more, a production facility (<see cref="ProductionFacility"/>) at the safe own system
-    /// with room, interior before border, highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total
-    /// capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk, then the higher
-    /// shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the strongest that fits) and fighters
-    /// (for an own carrier in its system with room). Every order fits the free maintenance (the production window's estimate).
-    /// </summary>
-    /// <summary>Why the last <see cref="Build"/> placed nothing (measurement).</summary>
-    string _buildFail = "";
 
     /// <summary>
     /// What the side knows of contents and strength, for one decision: the side's view contents of a container (real contents it

@@ -140,10 +140,10 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         // only diplomacy: no scouting (every system counts as seen today), plenty of budget
         foreach (var s in game.Systems) ai.MarkSeen(s, game.Day);
         foreach (var s in game.Systems) ai.Defences.MarkWatched(s, game.Day); // version 7: no watch either
-        ai.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
+        ai.CharacterMissions.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
         ai.DayDue();
         int from = ai.Recorded().IssueTrace!.Count;
-        ai.Assign(game, new OpenSWRController.Known(game, side), map, new Claims());
+        ai.CharacterMissions.Assign(game, new OpenSWRController.Known(game, side), map, new Claims());
         var targets = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy).Select(t => (StarSystem)t.Command.ArgRef!).ToList();
         // version 6: own systems below the safe share (any sector) come with the home sector
         int Rank(StarSystem s) => s.Sector == home || Knowledge.See(game, s, side).Owner == side ? 0 : map.PowerBase.Contains(s.Sector) ? 1 : map.Frontier.Contains(s.Sector) ? 2 : 3;
@@ -200,16 +200,16 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var seen = enemy.OrderByDescending(s => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable)).First();
         var stale = enemy.First(s => s != seen && !Knowledge.IsLive(s, Owner.Empire));
         var k0 = new OpenSWRController.Known(game, Owner.Empire);
-        Assert.Null(ai.MedianSystem(game, k0)); // no enemy system seen yet
-        Assert.Equal(OpenSWRController.CovertKnown.None, ai.KnownAt(game, k0, stale, true, null));
+        Assert.Null(ai.CharacterMissions.MedianSystem(game, k0)); // no enemy system seen yet
+        Assert.Equal(OpenSWRController.CovertKnown.None, ai.CharacterMissions.KnownAt(game, k0, stale, true, null));
         var fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).First(f => f.Owner == Owner.Empire && f.Existing && f.Usable && !f.Enroute);
         Objects.SetParent(game, fleet, seen);
         Knowledge.RecomputeSystem(game, seen); // the own fleet makes the system's view live
         Assert.True(Knowledge.IsLive(seen, Owner.Empire));
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        Assert.Equal(seen, ai.MedianSystem(game, k));
-        var own = ai.KnownAt(game, k, seen, true, null);
-        var viaMedian = ai.KnownAt(game, k, stale, true, ai.MedianSystem(game, k));
+        Assert.Equal(seen, ai.CharacterMissions.MedianSystem(game, k));
+        var own = ai.CharacterMissions.KnownAt(game, k, seen, true, null);
+        var viaMedian = ai.CharacterMissions.KnownAt(game, k, stale, true, ai.CharacterMissions.MedianSystem(game, k));
         output.WriteLine($"median {Family.Of(seen.Ref)}:{SdRef.IndexOf(seen.Ref)}: phase 7 {own.Phase7.Count}, phase 9 {own.Phase9.Count}");
         Assert.True(own.Count > 0);
         Assert.Equal(own.Phase7, viaMedian.Phase7);
@@ -381,7 +381,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             if (troopIndex >= 0) troopOrders++;
             int troops = game.Created.Count(o => Family.IsTroop(o.Type) && o.Owner == Owner.Empire && o.Existing);
             // version 6 production plan: the larger weighted shortfall first (the version 5 troops-first rule is gone)
-            if (troops < 0.75 * need.Total && troopIndex >= 0 && shipIndex >= 0 && ai.CurrentPlan.Troops > Math.Max(ai.CurrentPlan.CapitalShips, ai.CurrentPlan.Fighters))
+            if (troops < 0.75 * need.Total && troopIndex >= 0 && shipIndex >= 0 && ai.Productions.CurrentPlan.Troops > Math.Max(ai.Productions.CurrentPlan.CapitalShips, ai.Productions.CurrentPlan.Fighters))
             {
                 lowDecisions++;
                 Assert.True(troopIndex < shipIndex, $"day {game.Day}: a capital ship before the troops");
@@ -413,12 +413,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             var k = new OpenSWRController.Known(game, Owner.Alliance);
             var map = ai.Sectors(game);
             var free = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission && !c.Captured && c.Injury == 0 && c.CommandKind == 0).ToList();
-            foreach (var x in ai.CovertCandidates(game, k, map, free, new HashSet<GameObject?>(), rescueOnly: false))
+            foreach (var x in ai.CharacterMissions.CovertCandidates(game, k, map, free, new HashSet<GameObject?>(), rescueOnly: false))
             {
                 if (OpenSWRController.MinSuccess(x.Kind, x.Target) == 0) continue;
                 var at = x.Target as StarSystem ?? (StarSystem)Knowledge.Location(game, x.Target, Owner.Alliance)!;
-                var known = ai.KnownAt(game, k, at, x.Target is StarSystem || Knowledge.ViewParent(game, x.Target, Owner.Alliance) is StarSystem, ai.MedianSystem(game, k));
-                double success = OpenSWRController.Success(game, x.Team, ai.Attempt(game, k, x.Kind, x.Team[0], x.Target), known);
+                var known = ai.CharacterMissions.KnownAt(game, k, at, x.Target is StarSystem || Knowledge.ViewParent(game, x.Target, Owner.Alliance) is StarSystem, ai.CharacterMissions.MedianSystem(game, k));
+                double success = OpenSWRController.Success(game, x.Team, ai.CharacterMissions.Attempt(game, k, x.Kind, x.Team[0], x.Target), known);
                 // the candidate's own success (the gated figure; a larger team is scored on the team, which the single-agent
                 // recomputation here does not model) passes the gate; the recomputation is printed for reference
                 Assert.True(x.Success >= OpenSWRController.MinSuccess(x.Kind, x.Target), $"day {game.Day}: {(uint)x.Kind} at {Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} p_success {x.Success:F2} (single agent {success:F2}, team {x.Team.Count})");

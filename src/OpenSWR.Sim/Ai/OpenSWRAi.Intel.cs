@@ -23,27 +23,17 @@ public sealed partial class OpenSWRController
     /// <summary>One openswr decision against a system and the side's view age there (measurement; aimatch only).</summary>
     public sealed record IntelDecision(int Day, string Decision, int Age);
 
-    void RecordAge(GameState game, string decision, StarSystem? s)
+    /// <summary>Measurement (aimatch only): records a decision against a system with the side's view age there.</summary>
+    internal void RecordAge(GameState game, string decision, StarSystem? s)
     {
         if (Recorder?.IntelAges is { } ages && s is not null) ages.Add(new(game.Day, decision, ViewAge(game, s)));
-    }
-
-    /// <summary>
-    /// The known enemy systems in reach: the side's views show them enemy-owned and not destroyed, in a power-base or frontier
-    /// sector or within <see cref="ReachDays"/> of an own system. Ascending key.
-    /// </summary>
-    internal List<StarSystem> IntelReach(GameState game, SectorMap map)
-    {
-        var own = Own(game);
-        return [.. game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy
-            && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector) || own.Any(b => Orders.TravelDays(game, b, s, 100) <= ReachDays))).OrderBy(s => s.Key)];
     }
 
     /// <summary>Measurement (aimatch): the side's known enemy systems in reach and how many of them have a fresh view.</summary>
     public static (int Fresh, int Total) FreshShare(GameState game, Owner side)
     {
         var c = new OpenSWRController(side);
-        var reach = c.IntelReach(game, c.Sectors(game));
+        var reach = c.CharacterMissions.IntelReach(game, c.Sectors(game));
         return (reach.Count(s => c.Fresh(game, s)), reach.Count);
     }
 }

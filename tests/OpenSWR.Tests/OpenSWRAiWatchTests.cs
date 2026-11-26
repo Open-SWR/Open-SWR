@@ -220,13 +220,13 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         var s = game.Systems.First(x => x.Owner == Owner.Alliance);
         var team = new List<Agent> { game.Characters.First(c => c.Owner == Owner.Empire && c.Existing) };
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        double Foil() => OpenSWRController.FoilChance(game, team, ai.KnownAt(game, k, s, true, null));
+        double Foil() => OpenSWRController.FoilChance(game, team, ai.CharacterMissions.KnownAt(game, k, s, true, null));
         double before = Foil();
         int day = game.Day;
         ai.MarkFoil(s, day);
         Assert.Equal(0.5, ai.FoilMark(s, day), 6);
         Assert.True(Foil() >= 0.5 && Foil() >= before);
-        Assert.True(OpenSWRController.FoilChance(game, team, ai.KnownAt(game, k, s, false, null)) >= 0.5); // any objective at s
+        Assert.True(OpenSWRController.FoilChance(game, team, ai.CharacterMissions.KnownAt(game, k, s, false, null)) >= 0.5); // any objective at s
         ai.MarkFoil(s, day + 5);
         Assert.Equal(0.65, ai.FoilMark(s, day + 5), 6);
         Assert.Equal(0.65, ai.FoilMark(s, day + 5 + OpenSWRController.FoilMarkDays - 1), 6);
@@ -265,7 +265,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                     // the Empire's Imperial Commandos subdue without the gate: each waiting mission lowers the uprising incident roll
                     if (Kind(c) == MissionKind.SubdueUprising && c.Targets[0].Target.Type == Refs.ImperialCommandos) continue;
                     started++;
-                    int chance = ai.Chance(game, k, Kind(c), (Agent)c.Targets[0].Target, (StarSystem)c.ArgRef!);
+                    int chance = ai.CharacterMissions.Chance(game, k, Kind(c), (Agent)c.Targets[0].Target, (StarSystem)c.ArgRef!);
                     Assert.True(chance >= OpenSWRController.MinChance, $"day {game.Day}: {(uint)Kind(c)} at {c.ArgRef!.Ref} chance {chance}");
                 }
             }

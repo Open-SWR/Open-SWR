@@ -248,7 +248,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             Short(ai.Need.Total, ai.OwnTroops(game)) * (phase == "hold" ? 1.5 : 1),
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
-            Short(OpenSWRController.AgentPool * game.Sides[ai.Side].MaintenanceCapacity, ai.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type))) * (expansion ? 1.5 : 1),
+            Short(OpenSWRController.AgentPool * game.Sides[ai.Side].MaintenanceCapacity, ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type))) * (expansion ? 1.5 : 1),
             (ai.DefenceSites(game, k).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
     }
 
@@ -263,7 +263,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         foreach (var (kind, family) in new[] { (ManufacturingKind.Ship, Families.Shipyard), (ManufacturingKind.Training, Families.TrainingFacility), (ManufacturingKind.Construction, Families.ConstructionYard) })
         {
             if (managers.Any(m => m.Kind == kind && m.Orders.Count == 0)) continue;
-            if (ai.Pick(game, Families.ConstructionYard, family) is { } facility && game.MaintenanceCost(facility.Common.Ref) <= free) return facility;
+            if (ai.Productions.Pick(game, Families.ConstructionYard, family) is { } facility && game.MaintenanceCost(facility.Common.Ref) <= free) return facility;
         }
         return null;
     }
