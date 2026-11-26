@@ -172,6 +172,9 @@ public sealed partial class ObjectivesRecorder
             : " (" + string.Join(", ",
             gaps.GroupBy(g => g.Character).OrderBy(g => Array.IndexOf(Characters, g.Key))
             .Select(g => $"{Name(g.Key)} {g.Count()} × {F(g.Average(x => x.Days))}")) + ")"));
+        // The openswr side's guarded rest (GuardedRest; zero without the flag).
+        text.AppendLine(
+            $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games");
         var empire = runs.Where(x => x.Result.OpenSWR == Owner.Empire).ToList();
         var found = empire.Where(x => x.Recorder.HqFound is not null).ToList();
         text.AppendLine(

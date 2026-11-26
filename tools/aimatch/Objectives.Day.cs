@@ -94,6 +94,16 @@ public sealed partial class ObjectivesRecorder
                 where += (at == HqSystem(game) ? " (HQ)" : " (not HQ)")
                     + (at.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != c.Owner) ? " enemy fleet" : "");
             }
+            // Mon Mothma in an own system: the HQ system or another, and whether an own fleet with at least 3 detecting
+            // units (capital ships and the fighters aboard) is in its orbit.
+            if (r == Refs.Mothma && where == "own system" && c.System is { } restAt)
+            {
+                where += (restAt == HqSystem(game) ? " (HQ)" : " (not HQ)")
+                    + (restAt.Contents.OfType<Fleet>().Any(f => f.Usable && !f.Enroute && f.Owner == c.Owner
+                    && f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
+                    .Sum(x => 1 + x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter
+                    and < Families.Headquarters && y.Usable)) >= 3) ? " guarded" : "");
+            }
             // Luke on a mission: whether an enemy fleet with a usable capital ship is in the orbit of the mission's
             // system.
             if (r == Refs.Luke && where.StartsWith("mission ")

@@ -11,6 +11,11 @@ public sealed partial class OpenSWRController
     /// </summary>
     public enum V7
     {
+        /// <summary>
+        /// Mon Mothma and Luke, when no step gave them an order, wait in the own system with the most detecting units
+        /// in orbit, out of the enemy's reach (Alliance only).
+        /// </summary>
+        GuardedRest,
     }
 
     /// <summary>
@@ -52,13 +57,13 @@ public sealed partial class OpenSWRController
     /// The steps under test that act only when this AI plays the Alliance; as the Empire the AI plays without them.
     /// Empty when none is being tested.
     /// </summary>
-    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures = [];
+    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures = [V7.GuardedRest];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
     /// Alliance side only when it is Alliance-only. This is how new steps are gated.
     /// </summary>
-    bool On(V7 feature) =>
+    internal bool On(V7 feature) =>
         Features.Contains(feature)
         && (Side == Owner.Empire || !EmpireOnlyFeatures.Contains(feature))
         && (Side == Owner.Alliance || !AllianceOnlyFeatures.Contains(feature));

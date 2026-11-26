@@ -118,6 +118,9 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int SiegeBombards { get; set; }
+
+    /// <inheritdoc/>
+    public int GuardedRestMoves { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>

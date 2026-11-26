@@ -111,4 +111,7 @@ public interface IAiRecorder
 
     /// <summary>Siege bombardments issued.</summary>
     int SiegeBombards { get; set; }
+
+    /// <summary>Leader moves of the guarded rest (Mon Mothma and Luke to a guarded own system).</summary>
+    int GuardedRestMoves { get; set; }
 }
