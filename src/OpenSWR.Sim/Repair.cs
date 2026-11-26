@@ -82,7 +82,7 @@ public static class Repair
         }
 
         unit.RepairActive = active;
-        var slot = TimerCatalogue.Slot(game, TimerType.Repair, unit.Ref, unit);
+        TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Repair, unit.Ref, unit);
         if (active)
         {
             slot.Start(game, Period(game, unit), 0);
@@ -102,7 +102,7 @@ public static class Repair
         }
 
         unit.FastRepair = value;
-        if (game.Timers.TryGetValue((TimerType.Repair, unit.Ref), out var slot))
+        if (game.Timers.TryGetValue((TimerType.Repair, unit.Ref), out TimerSlot? slot))
         {
             slot.SetBase(game, Period(game, unit));
         }
@@ -129,19 +129,19 @@ public static class Repair
     /// </summary>
     internal static void RefreshSystem(GameState game, StarSystem s)
     {
-        foreach (var fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
+        foreach (Fleet fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
         {
-            foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList())
+            foreach (GameObject ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList())
             {
                 UpdateFastRepair(game, s, ship);
-                foreach (var f in ship.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+                foreach (GameObject f in ship.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
                 {
                     UpdateFastRepair(game, s, f);
                 }
             }
         }
 
-        foreach (var f in s.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+        foreach (GameObject f in s.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
         {
             UpdateFastRepair(game, s, f);
         }

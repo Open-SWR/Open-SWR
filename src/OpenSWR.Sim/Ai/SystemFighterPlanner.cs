@@ -62,8 +62,8 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     {
         if (Status != PlannerStatus.Active)
         { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)FighterState.Start, true); return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase is not (PlannerPhase.FighterMove or PlannerPhase.FighterProduction or PlannerPhase.Facility))
         { (Phase, State) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start); return null; }
         if (CurrentPhase == PlannerPhase.Facility)
@@ -94,12 +94,12 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                 return null;
             case FighterState.Destination: // destination
                 {
-                    var dest = Destination(m);
+                    AiSystem? dest = Destination(m);
                     if (dest is { } d && d.FighterBalance < 0)
                     { (_destination, State) = (d.System, (int)FighterState.Pick); return null; }
                     if (dest is null && Budget(m) > 0)
                     {
-                        foreach (var k in new[] { ModelConstant.FighterMargin, ModelConstant.RoleFighterMargin, ModelConstant.KeyFighterMargin })
+                        foreach (ModelConstant k in new[] { ModelConstant.FighterMargin, ModelConstant.RoleFighterMargin, ModelConstant.KeyFighterMargin })
                         {
                             m.RaiseConstant(k);
                         }
@@ -113,8 +113,8 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                     int b = Budget(m);
                     if (b < 0)
                     { State = (int)FighterState.OverBudget; return null; }
-                    var rec = m.Systems[(StarSystem)_destination!];
-                    var (product, cost) = b > 0 ? (rec.HasRole || rec.KeySystem) ? m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.AntiFighterFirepower, RankOrder.Ascending) : m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.MaintenanceCost, RankOrder.Descending) : (null, 0);
+                    AiSystem rec = m.Systems[(StarSystem)_destination!];
+                    (Product? product, int cost) = b > 0 ? (rec.HasRole || rec.KeySystem) ? m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.AntiFighterFirepower, RankOrder.Ascending) : m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.MaintenanceCost, RankOrder.Descending) : (null, 0);
                     // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
                     // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
                     if (product is null)
@@ -178,7 +178,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
             case FighterState.Destination:
                 {
                     _fleet = FleetDestination(m, _source!.System, HeldWithRoom) ?? FleetDestination(m, _source.System, FreeWithRoom);
-                    var d = _fleet is not null ? null
+                    AiSystem? d = _fleet is not null ? null
                         : SectorThenSystem(() => [m.SectorDistanceList(_source.System, x => x.UsableFighterShort, RankOrder.Descending)], x => [m.SystemList(x, r => r.FighterShort && r.UsableFighterShort && r.Own && !r.Blockade, r => r.FighterBalance, RankOrder.Descending)]);
                     _destination = _fleet?.Fleet ?? (GameObject?)d?.System ?? OperationFallback(m, _source.System);
                     State = _destination is null ? (int)FighterState.Scrap : (int)FighterState.Move;
@@ -188,7 +188,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                 {
                     int want = _fleet is not null ? _fleet.FighterRoom : -m.Systems[(StarSystem)_destination!].FighterBalance; // also for the fallback's system (as specced)
                     int n = Math.Min(want, _source!.UsableFighterBalance);
-                    var squadron = Fighter(m, _source.System);
+                    GameObject? squadron = Fighter(m, _source.System);
                     if (n <= 0 || squadron is null)
                     { State = (int)FighterState.Scrap; return null; }
                     EndMoves(); // no priority (run 2 tick 9: planner 7's move does not keep it urgent)
@@ -197,7 +197,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
             default: // FighterState.Scrap
                 {
                     int n = _source!.FighterBalance;
-                    var squadron = Fighter(m, _source.System);
+                    GameObject? squadron = Fighter(m, _source.System);
                     EndMoves();
                     return n <= 0 || squadron is null ? null : Scrap(side, Enumerable.Repeat(squadron, n));
                 }
@@ -241,7 +241,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
         }
 
         AiSystem? d = null;
-        foreach (var (bit, excl) in new (Func<AiSector, bool>, Func<AiSystem, bool>)[] { (x => x.RoleFighterShort, r => r.CalmWithoutRole || r.Unrest),
+        foreach ((Func<AiSector, bool> bit, Func<AiSystem, bool>? excl) in new (Func<AiSector, bool>, Func<AiSystem, bool>)[] { (x => x.RoleFighterShort, r => r.CalmWithoutRole || r.Unrest),
             (x => x.KeySystem, r => r.Unrest), (x => x.FighterShort, r => r.Unrest) })
         {
             d ??= SectorThenSystem(() => [m.SectorDistanceList(_manager, bit, RankOrder.Descending)], x => [m.SystemList(x, r => r.FighterShort && r.Own && !excl(r), r => r.FighterBalance, RankOrder.Descending)]);
@@ -258,7 +258,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     /// </summary>
     static Command? OverBudget(WorldModel m, Owner side)
     {
-        var source = SectorThenSystem(() => [m.SectorList(x => x.HasUsableFighterSurplus, x => x.UsableFighterSurplus, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own && !r.Base, r => r.UsableFighterBalance, RankOrder.Ascending)])
+        AiSystem? source = SectorThenSystem(() => [m.SectorList(x => x.HasUsableFighterSurplus, x => x.UsableFighterSurplus, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own && !r.Base, r => r.UsableFighterBalance, RankOrder.Ascending)])
             ?? SectorThenSystem(() => [m.SectorList(x => x.OwnFighters && !x.KeySystem, x => x.Fighters, RankOrder.Descending)], x => [m.SystemList(x, r => r.OwnFighters && !r.KeySystem && !r.Base, r => r.Fighters, RankOrder.Descending)])
             ?? SectorThenSystem(() => [m.SectorList(x => x.OwnFighters, x => x.Fighters, RankOrder.Descending)], x => [m.SystemList(x, r => r.OwnFighters && !r.Base, r => r.Fighters, RankOrder.Descending)]);
         if (source is null || Fighter(m, source.System) is not { } squadron)
@@ -266,7 +266,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
             return null;
         }
 
-        var dest = (GameObject?)(FleetDestination(m, source.System, HeldWithRoom) ?? FleetDestination(m, source.System, FreeWithRoom))?.Fleet
+        GameObject? dest = (GameObject?)(FleetDestination(m, source.System, HeldWithRoom) ?? FleetDestination(m, source.System, FreeWithRoom))?.Fleet
             ?? OperationFallback(m, source.System);
         return dest is not null ? new Command(CommandType.Move, side) { Targets = [(squadron, GroupMode.Object)], ArgRef = dest } : Scrap(side, [squadron]);
     }

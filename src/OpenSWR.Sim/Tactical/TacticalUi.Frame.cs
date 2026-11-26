@@ -37,13 +37,13 @@ public sealed partial class TacticalUi
         }
 
         _cycle.Clear();
-        foreach (var id in _commands.ToList())
+        foreach (TacticalCommand id in _commands.ToList())
         {
             Dispatch(id);
         }
 
         _commands.Clear();
-        foreach (var (key, ctrl) in _picks.ToList())
+        foreach ((object? key, bool ctrl) in _picks.ToList())
         {
             Route(key, ctrl);
         }
@@ -109,7 +109,7 @@ public sealed partial class TacticalUi
         {
             int list = 3 - nav; // the four buttons toggle lists 3 to 0
             NavShown[list] = !NavShown[list];
-            foreach (var p in _b.NavPoints.Where(p => p.Set == list + 1))
+            foreach (TacticalNavPoint p in _b.NavPoints.Where(p => p.Set == list + 1))
             {
                 p.Hidden = !NavShown[list];
             }

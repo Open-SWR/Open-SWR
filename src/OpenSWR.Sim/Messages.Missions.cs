@@ -89,7 +89,7 @@ public sealed partial class Messages
         }
 
         bool a = _side == Owner.Alliance;
-        var (picture, sound) = (m.Kind, status) switch
+        (int picture, int sound) = (m.Kind, status) switch
         {
             (MissionKind.Diplomacy, _) => (1044, 1150),
             (MissionKind.Espionage, _) => (1045, 1152),
@@ -98,7 +98,7 @@ public sealed partial class Messages
             (MissionKind.SubdueUprising, MissionTaskStatus.Succeeded) => (a ? 1011 : 1012, 1109),
             _ => (a ? 1042 : 1043, a ? 1148 : 1149),
         };
-        var reporter = Reporter(m);
+        Agent? reporter = Reporter(m);
         // the reporter through the player's view: a character to overlay; anything else to picture, replacing
         // the type's picture whenever the view exists (a picture that then fails to load shows none); no view to the type's picture
         bool seen = reporter is not null && (Knowledge.IsLive(reporter, _side) || _game.Views.ContainsKey((reporter, _side)));
@@ -107,7 +107,7 @@ public sealed partial class Messages
             picture = Pic(reporter);
         }
 
-        var msg = Tag(Add(day, MessageType.MissionReport, MessageCategory.Mission, asks ? 5 : 3, title, body, m.TargetLocation as StarSystem ?? m.Objective, picture, sound),
+        GameMessage msg = Tag(Add(day, MessageType.MissionReport, MessageCategory.Mission, asks ? 5 : 3, title, body, m.TargetLocation as StarSystem ?? m.Objective, picture, sound),
             Code(reporter), reporter, ok ? SuccessVoices : FailedVoices); // anyone but a major character (or none): AdvisorCode.MinorCharacterMessage
         if (asks)
         {
@@ -162,7 +162,7 @@ public sealed partial class Messages
                 (title, body) = major ? (T(TextId.MyMissionFailedBecauseTargetTitle, who, type), T(TextId.MyMissionFailedBecauseTarget, who, type, sys)) : (T(TextId.MissionFailedBecauseTargetTitle, who, type), T(TextId.MissionFailedBecauseTarget, who, type, sys));
                 break;
             case MissionCompletion.ObjectiveOwnerRefused:
-                var owner = Knowledge.See(_game, t, _side).Owner;
+                Owner owner = Knowledge.See(_game, t, _side).Owner;
                 title = T(major ? TextId.MajorMissionAborted : TextId.MinorMissionAborted, who, type);
                 body = owner == Owner.Neutral ? T(major ? TextId.MyMissionAbortedBecauseSystemDeclared : TextId.MissionAbortedBecauseSystemDeclared, who, type, sys)
                     : T(major ? TextId.MyMissionAbortedBecauseSystemJoined : TextId.MissionAbortedBecauseSystemJoined, who, type, sys, MessageArg.Of(owner == Owner.Alliance ? Owner.Alliance : Owner.Empire));
@@ -173,7 +173,7 @@ public sealed partial class Messages
             default:
                 return;
         }
-        var code = leader.Type switch
+        AdvisorCode code = leader.Type switch
         {
             Mothma => AdvisorCode.MothmaMessage,
             Refs.Leia => AdvisorCode.LeiaMessage,
@@ -183,7 +183,7 @@ public sealed partial class Messages
             Refs.Vader => AdvisorCode.VaderMessage,
             _ => leader is Character ? major ? AdvisorCode.None : AdvisorCode.MinorCharacterMessage : AdvisorCode.Report, // special forces: the class default Report
         };
-        var msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, title, [body, Where(m)], t, picture, sound), code, leader, FailedVoices);
+        GameMessage msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, title, [body, Where(m)], t, picture, sound), code, leader, FailedVoices);
         if (leader is Character)
         {
             msg.Overlay = Pic(leader); // the leader's portrait
@@ -193,15 +193,15 @@ public sealed partial class Messages
     /// <summary>Location line: the first member (key order, Inferred) whose view is present, not Destroyed and not Captured, with a system or fleet above its view to TextId.PersonnelReturning (its name), else <see cref="Mission.ReportPlace"/>, else TextId.AllPersonnelAssignedMission.</summary>
     MessageText Where(Mission m)
     {
-        foreach (var x in m.Members.OrderBy(x => x.Key))
+        foreach (Agent x in m.Members.OrderBy(x => x.Key))
         {
-            var v = Knowledge.See(_game, x, _side);
+            Seen v = Knowledge.See(_game, x, _side);
             if (!Knowledge.IsLive(x, _side) && !_game.Views.ContainsKey((x, _side)) || v.Destroyed || v.Captured)
             {
                 continue;
             }
 
-            for (var p = Knowledge.ViewParent(_game, x, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
+            for (GameObject? p = Knowledge.ViewParent(_game, x, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
             {
                 if (p is StarSystem or Fleet)
                 {
@@ -219,7 +219,7 @@ public sealed partial class Messages
     /// </summary>
     void EnemyMissions(int day)
     {
-        foreach (var ((o, side), v) in _game.Views)
+        foreach (((GameObject o, Owner side), View? v) in _game.Views)
         {
             if (side != _side || o is not Mission m || v.Owner != Enemy || m.Kind is >= MissionKind.Move and <= MissionKind.Adrift)
             {
@@ -232,8 +232,8 @@ public sealed partial class Messages
             }
 
             bool a = _side == Owner.Alliance;
-            var t = m.TargetLocation;
-            var msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, T(TextId.EnemyMissionFoiled, Name(m)), [T(TextId.EnemyMissionFoiledForces, Name(m), t is StarSystem ? Name(t) : "")], null,
+            GameObject? t = m.TargetLocation;
+            GameMessage msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, T(TextId.EnemyMissionFoiled, Name(m)), [T(TextId.EnemyMissionFoiledForces, Name(m), t is StarSystem ? Name(t) : "")], null,
                 a ? 1073 : 1074, a ? 1148 : 1149);
             msg.Subject = t?.Ref ?? 0;
         }

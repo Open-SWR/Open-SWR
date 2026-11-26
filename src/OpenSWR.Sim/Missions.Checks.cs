@@ -16,7 +16,7 @@ public static partial class Missions
             return;
         }
 
-        var code = !m.ImpliedTeam && m.Team.All(a => a.Removed) ? MissionCompletion.NoTeam : ClassCheck(game, m);
+        MissionCompletion code = !m.ImpliedTeam && m.Team.All(a => a.Removed) ? MissionCompletion.NoTeam : ClassCheck(game, m);
         if (code == 0 && m.Phase == 11)
         {
             code = MissionCompletion.Done;
@@ -48,10 +48,10 @@ public static partial class Missions
             return 0;
         }
 
-        var t = m.TargetKey; // none after a failed target test at creation: no location, so status 6 (Inferred)
-        var r = m.Record;
+        GameObject? t = m.TargetKey; // none after a failed target test at creation: no location, so status 6 (Inferred)
+        MissionRecord r = m.Record;
         // while LastPhase < 5 and the target differs from the origin the owner's views are read
-        var side = m.LastPhase < 5 && m.TargetLocation != m.Origin ? m.Owner : Owner.None;
+        Owner side = m.LastPhase < 5 && m.TargetLocation != m.Origin ? m.Owner : Owner.None;
         Seen so = Knowledge.See(game, o, side), st = t is null ? default : Knowledge.See(game, t, side);
         MissionCompletion code = r.RefusesDestroyedTarget && st.Destroyed ? MissionCompletion.TargetDestroyed
             : !(so.Owner == m.Owner ? r.AllowsOwnObjective : so.Owner == Systems.Opp(m.Owner) ? r.AllowsEnemyObjective : r.AllowsNeutralObjective) ? MissionCompletion.ObjectiveOwnerRefused : 0;
@@ -109,7 +109,7 @@ public static partial class Missions
         }
 
         int k = ResearchLine(type);
-        var manager = (objective as StarSystem)?.Managers.FirstOrDefault(x => x is not null && Research.Line(x.Kind) == k);
+        ManufacturingManager? manager = (objective as StarSystem)?.Managers.FirstOrDefault(x => x is not null && Research.Line(x.Kind) == k);
         if (manager is null || !Economy.Members(manager).Any(f => !f.Suspended))
         {
             return MissionCompletion.NoResearchFacility;
@@ -144,7 +144,7 @@ public static partial class Missions
     /// <summary>Manager-F8 owner notification hook: every mission whose ObjectiveKey or TargetKey is the object runs its phase check.</summary>
     internal static void OwnerChanged(GameState game, GameObject o)
     {
-        foreach (var m in game.Missions.Where(m => !m.Destroyed && (m.Objective == o || m.TargetKey == o)).ToList())
+        foreach (Mission m in game.Missions.Where(m => !m.Destroyed && (m.Objective == o || m.TargetKey == o)).ToList())
         {
             PhaseCheck(game, m);
         }
@@ -165,7 +165,7 @@ public static partial class Missions
 
         if (m.TargetKey is { } target) // none: no travel (Inferred)
         {
-            foreach (var a in m.Members.Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission).ToList())
+            foreach (Agent a in m.Members.Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission).ToList())
             {
                 Fleets.Travel(game, a, m.Origin, m.TargetLocation);
                 Fleets.Move(game, a, target);
@@ -189,7 +189,7 @@ public static partial class Missions
 
         m.TargetLocation = m.TargetKey is null ? null : Location(m.TargetKey);
         bool arrived = true;
-        foreach (var a in m.Members.Where(a => a.EnrouteActive).ToList())
+        foreach (Agent a in m.Members.Where(a => a.EnrouteActive).ToList())
         {
             arrived = Fleets.NewLeg(game, a) && arrived;
         }

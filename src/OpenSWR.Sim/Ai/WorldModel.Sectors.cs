@@ -10,7 +10,7 @@ public sealed partial class WorldModel
         x.ClearForUpdate(); // shortcut: the derived needs are cleared with the sector (the update "clears its derived flags")
         x.ClearSums();
         x.MinUnguardedGenCoreStrength = 100000;
-        foreach (var y in x.Systems)
+        foreach (AiSystem y in x.Systems)
         {
             UpdateSystem(y);
             AddSystem(x, y);

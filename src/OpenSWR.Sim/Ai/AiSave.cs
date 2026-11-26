@@ -47,21 +47,21 @@ static class AiSave
     {
         lock (Layouts)
         {
-            if (Layouts.TryGetValue(t, out var known))
+            if (Layouts.TryGetValue(t, out List<(string Name, FieldInfo Field)>? known))
             {
                 return known;
             }
 
             var chain = new List<Type>();
-            for (var x = t; x is not null && x != typeof(object); x = x.BaseType)
+            for (Type? x = t; x is not null && x != typeof(object); x = x.BaseType)
             {
                 chain.Insert(0, x);
             }
 
             var list = new List<(string, FieldInfo)>();
-            foreach (var x in chain)
+            foreach (Type x in chain)
             {
-                foreach (var f in x.GetTypeInfo().DeclaredFields.Where(f => !f.IsStatic))
+                foreach (FieldInfo f in x.GetTypeInfo().DeclaredFields.Where(f => !f.IsStatic))
                 {
                     if (Skipped(f) || NotSaved(t, f))
                     {
@@ -133,7 +133,7 @@ static class AiSave
         public JsonObject Fields(object o)
         {
             var j = new JsonObject();
-            foreach (var (name, f) in Layout(o.GetType()))
+            foreach ((string name, FieldInfo? f) in Layout(o.GetType()))
             {
                 var v = f.GetValue(o);
                 j[name] = Value(v, f.FieldType);
@@ -148,7 +148,7 @@ static class AiSave
                 return null;
             }
 
-            var u = Nullable.GetUnderlyingType(t) ?? t;
+            Type u = Nullable.GetUnderlyingType(t) ?? t;
             if (u == typeof(object))
             {
                 return new JsonArray(Tag(v), Value(v, v.GetType()));
@@ -200,7 +200,7 @@ static class AiSave
 
             if (v is ITuple tuple && u.IsValueType)
             {
-                var args = u.GetGenericArguments();
+                Type[] args = u.GetGenericArguments();
                 var a = new JsonArray();
                 for (int i = 0; i < tuple.Length; i++)
                 {
@@ -211,7 +211,7 @@ static class AiSave
             }
             if (DictionaryOf(u) is { } d)
             {
-                var args = d.GetGenericArguments();
+                Type[] args = d.GetGenericArguments();
                 var a = new JsonArray();
                 foreach (DictionaryEntry e in (IDictionary)v)
                 {
@@ -253,8 +253,8 @@ static class AiSave
             _entities = new object[table.Count];
             for (int i = 0; i < table.Count; i++)
             {
-                var e = table[i]!;
-                var a = e["a"]!.AsArray();
+                JsonNode e = table[i]!;
+                JsonArray a = e["a"]!.AsArray();
                 uint U(int k) => a[k]!.GetValue<uint>();
                 int I(int k) => a[k]!.GetValue<int>();
                 T E<T>(int k) where T : struct, Enum => Enum.Parse<T>(a[k]!.GetValue<string>());
@@ -291,9 +291,9 @@ static class AiSave
         /// </summary>
         public void Fill(object o, JsonObject j)
         {
-            foreach (var (name, f) in Layout(o.GetType()))
+            foreach ((string name, FieldInfo? f) in Layout(o.GetType()))
             {
-                if (!j.TryGetPropertyValue(name, out var n))
+                if (!j.TryGetPropertyValue(name, out JsonNode? n))
                 {
                     continue;
                 }
@@ -328,24 +328,24 @@ static class AiSave
 
         void Refill(object collection, JsonNode n, Type t)
         {
-            var a = n.AsArray();
+            JsonArray a = n.AsArray();
             if (DictionaryOf(collection.GetType()) is { } d)
             {
-                var args = d.GetGenericArguments();
+                Type[] args = d.GetGenericArguments();
                 var dict = (IDictionary)collection;
                 dict.Clear();
-                foreach (var e in a)
+                foreach (JsonNode? e in a)
                 {
                     dict.Add(Read(e![0], args[0])!, Read(e[1], args[1]));
                 }
 
                 return;
             }
-            var type = collection.GetType();
-            var el = ElementOf(type)!;
+            Type type = collection.GetType();
+            Type el = ElementOf(type)!;
             type.GetMethod("Clear")!.Invoke(collection, null);
-            var add = type.GetMethod("Add", [el])!;
-            foreach (var e in a)
+            MethodInfo add = type.GetMethod("Add", [el])!;
+            foreach (JsonNode? e in a)
             {
                 add.Invoke(collection, [Read(e, el)]);
             }
@@ -358,7 +358,7 @@ static class AiSave
                 return null;
             }
 
-            var u = Nullable.GetUnderlyingType(t) ?? t;
+            Type u = Nullable.GetUnderlyingType(t) ?? t;
             if (u == typeof(object))
             {
                 string tag = (string)n[0]!;
@@ -396,7 +396,7 @@ static class AiSave
 
             if (u.IsArray)
             {
-                var a = n.AsArray();
+                JsonArray a = n.AsArray();
                 var arr = Array.CreateInstance(u.GetElementType()!, a.Count);
                 for (int i = 0; i < a.Count; i++)
                 {
@@ -407,7 +407,7 @@ static class AiSave
             }
             if (u.IsValueType && typeof(ITuple).IsAssignableFrom(u))
             {
-                var args = u.GetGenericArguments();
+                Type[] args = u.GetGenericArguments();
                 return Activator.CreateInstance(u, [.. args.Select((x, i) => Read(n[i], x))]);
             }
             if (DictionaryOf(u) is not null || u.IsGenericType && ElementOf(u) is not null)

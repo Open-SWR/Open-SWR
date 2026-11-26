@@ -69,7 +69,7 @@ public sealed partial class WorldModel
         (MinEnemyTroopsToTake, DiplomacyTargets, EnemySupported, UprisingNoFleet, LowSupportHubs, UnblockadedKeySystems) = (0, 0, 0, 0, 0, 0);
         AssaultBase = DefenseBase = OwnCoruscant = OwnLowSupport = Headquarters = false;
         int smallest = 0;
-        foreach (var x in Sectors)
+        foreach (AiSector x in Sectors)
         {
             OwnSystems += x.OwnSystems;
             EnemySystems += x.EnemySystems;

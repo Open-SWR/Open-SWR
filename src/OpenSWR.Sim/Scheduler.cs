@@ -1,3 +1,5 @@
+using OpenSWR.Sim.Ai;
+
 namespace OpenSWR.Sim;
 
 /// <summary>An event in one of the clock's queues.</summary>
@@ -34,7 +36,9 @@ sealed class EventQueue(Func<GameEvent, int>? key)
         { _events.Add(e); return; }
         int k = key(e), lo = 0, hi = _events.Count;
         while (lo < hi)
-        { int mid = (lo + hi) / 2; if (key(_events[mid]) <= k)
+        {
+            int mid = (lo + hi) / 2;
+            if (key(_events[mid]) <= k)
             {
                 lo = mid + 1;
             }
@@ -46,7 +50,7 @@ sealed class EventQueue(Func<GameEvent, int>? key)
         _events.Insert(lo, e);
     }
 
-    public GameEvent Pop() { var e = _events[0]; _events.RemoveAt(0); return e; }
+    public GameEvent Pop() { GameEvent e = _events[0]; _events.RemoveAt(0); return e; }
     /// <summary>The events in queue order (save games).</summary>
     public IReadOnlyList<GameEvent> Events => _events;
 }
@@ -139,13 +143,13 @@ public sealed class Clock
             Advance(game); // no tick / day increment after game over
         }
 
-        var controllers = game.Controllers.Values;
-        foreach (var c in controllers)
+        SortedDictionary<Owner, Controller>.ValueCollection controllers = game.Controllers.Values;
+        foreach (Controller c in controllers)
         {
             c.MakeToken();
         }
 
-        foreach (var c in controllers)
+        foreach (Controller c in controllers)
         {
             c.SubmitOutbox(game);
         }
@@ -153,7 +157,7 @@ public sealed class Clock
         while (DispatchOne(game))
         { }
         Ai.Controller.Deliver(game);
-        foreach (var c in controllers)
+        foreach (Controller c in controllers)
         {
             c.Think(game);
         }
@@ -165,7 +169,7 @@ public sealed class Clock
 
         if (DayDue)
         {
-            foreach (var c in controllers)
+            foreach (Controller c in controllers)
             {
                 c.DayDue();
             }
@@ -218,18 +222,18 @@ public sealed class Clock
                 return false;
             }
 
-            var (command, done) = _commands[0];
+            (Command? command, Action<OrderResult>? done) = _commands[0];
             _commands.RemoveAt(0);
             CommandTrace?.Add(command);
             if (!game.GameOver) // refused after game over
             {
-                var result = Orders.Execute(game, command);
+                OrderResult result = Orders.Execute(game, command);
                 Executed?.Invoke(command, result);
                 done?.Invoke(result);
             }
             return true;
         }
-        var e = queue.Pop();
+        GameEvent e = queue.Pop();
         if (e.Run(game))
         {
             queue.Insert(e);

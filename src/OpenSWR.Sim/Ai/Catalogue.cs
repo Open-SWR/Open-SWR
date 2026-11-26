@@ -197,7 +197,7 @@ public sealed class Product(SdRecord record)
     /// <summary>The value the pick ranks by for a criterion (0 when the class has none).</summary>
     public int Value(Criterion criterion)
     {
-        foreach (var (c, value) in Criteria)
+        foreach ((Criterion c, Func<Product, int>? value) in Criteria)
         {
             if (c == criterion)
             {
@@ -219,7 +219,7 @@ public sealed class Catalogue
 
     public Catalogue(GameDefinitions definitions)
     {
-        foreach (var r in definitions.SdFiles.SelectMany(f => f.Records))
+        foreach (SdRecord r in definitions.SdFiles.SelectMany(f => f.Records))
         {
             if (Build(r, definitions.SpecialForces) is { } p)
             {
@@ -316,7 +316,7 @@ public sealed class Catalogue
                         }
                         static int V((int Turbolaser, int Ion, int Laser) a) => 100 * a.Turbolaser + 100 * a.Ion + 100 * a.Laser / 6;
                         static int W((int Turbolaser, int Ion, int Laser) a) => 10 * a.Laser + 10 * a.Turbolaser / 2;
-                        var (mv, mw) = (Best(V), Best(W));
+                        ((int Turbolaser, int Ion, int Laser) mv, (int Turbolaser, int Ion, int Laser) mw) = (Best(V), Best(W));
                         if (V(mv) > 0)
                         {
                             p.Firepower = I(SdField.WeaponRechargeRate) * V(mv) / (mv.Turbolaser + mv.Ion + mv.Laser);
@@ -391,7 +391,7 @@ public sealed class Catalogue
                     break;
                 }
             default: // special forces
-                var skills = forces.FirstOrDefault(x => x.Common.Ref == r.Common.Ref)?.Skills ?? default;
+                Skills skills = forces.FirstOrDefault(x => x.Common.Ref == r.Common.Ref)?.Skills ?? default;
                 (p.Firepower, p.AntiFighterFirepower, p.Combat, p.Leadership) = ((int)skills.Diplomacy.Base, (int)skills.Espionage.Base, (int)skills.Combat.Base, (int)skills.Leadership.Base);
                 p.SpecialForceKind = (int)((r.Common.Index - 1) % 4) + 1;
                 p.Criteria = [(Criterion.MaintenanceCost, Maintenance), (Criterion.RefinedMaterialCost, Refined), (Criterion.Diplomacy, x => x.Firepower),

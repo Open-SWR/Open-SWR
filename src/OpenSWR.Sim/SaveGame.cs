@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -424,10 +425,10 @@ public static class SaveGame
     /// </summary>
     public static void Save(GameState game, Stream stream, bool compact = true)
     {
-        var omit = compact ? Compactable(game) : [];
+        HashSet<GameObject> omit = compact ? Compactable(game) : [];
         while (true)
         {
-            var (d, table) = ToDto(game, omit);
+            (SaveDto? d, List<GameObject>? table) = ToDto(game, omit);
             // a candidate some saved field still names (a mission list, a command, a view, another object...) stays in the save
             var named = table.Where(omit.Contains).ToList();
             if (named.Count == 0)
@@ -452,7 +453,7 @@ public static class SaveGame
         var logged = game.Log.SelectMany(m => new[] { m.Subject, m.Mission, m.Encyclopedia }).ToHashSet();
         bool Seen(GameObject x, Owner side)
         {
-            var parent = Knowledge.ViewParent(game, x, side);
+            GameObject? parent = Knowledge.ViewParent(game, x, side);
             if (parent is not null && parent != game.Staging || Knowledge.HasContentViews(game, x, side))
             {
                 return false;
@@ -480,7 +481,7 @@ public static class SaveGame
         var index = new Dictionary<uint, GameObject>();
         uint R(GameObject o)
         {
-            if (!index.TryGetValue(o.Ref, out var known))
+            if (!index.TryGetValue(o.Ref, out GameObject? known))
             { index[o.Ref] = o; table.Add(o); }
             else if (known != o)
             {
@@ -492,7 +493,7 @@ public static class SaveGame
         uint? N(GameObject? o) => o is null ? null : R(o);
         List<uint> L(IEnumerable<GameObject> list) => [.. list.Select(R)];
 
-        var c = game.Clock;
+        Clock c = game.Clock;
         var d = new SaveDto
         {
             Format = Format,
@@ -535,7 +536,7 @@ public static class SaveGame
         d.Facilities = L(Kept(game.Facilities));
         d.Missions = L(Kept(game.Missions));
         d.Abodes = L(game.Abodes.Values);
-        foreach (var (owner, s) in game.Sides)
+        foreach ((Owner owner, SideState? s) in game.Sides)
         {
             d.Sides.Add(new()
             {
@@ -557,7 +558,7 @@ public static class SaveGame
             });
         }
 
-        foreach (var ((o, side), v) in game.Views.Where(e => !omit.Contains(e.Key.Item1)))
+        foreach (((GameObject? o, Owner side), View? v) in game.Views.Where(e => !omit.Contains(e.Key.Item1)))
         {
             d.Views.Add(new()
             {
@@ -597,7 +598,7 @@ public static class SaveGame
         var staged = game.Staging.Contents.Select(o => o.Ref).ToHashSet();
         // a deleted object's slot left in the game is dead the same way
         var omitted = omit.Select(o => o.Ref).ToHashSet(); // their slots go with them (Compactable)
-        foreach (var slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target) && t.Subject is not GameObject { Deleted: true })
+        foreach (TimerSlot? slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target) && t.Subject is not GameObject { Deleted: true })
             && !omitted.Contains(t.Target)))
         {
             d.Timers.Add(new()
@@ -618,14 +619,14 @@ public static class SaveGame
             });
         }
 
-        foreach (var e in c.TimedEvents)
+        foreach (GameEvent e in c.TimedEvents)
         {
             if (e is not TimerEvent t)
             {
                 throw new InvalidOperationException($"Timed event {e} cannot be saved.");
             }
 
-            var (serial, @base, variance) = t.Copy;
+            (uint serial, int @base, int variance) = t.Copy;
             d.Events.Add(new() { Type = t.Slot.Type, Target = t.Slot.Target, FireDay = t.FireDay, Serial = serial, Base = @base, Variance = variance });
         }
         CommandDto C(Command x) => new()
@@ -642,7 +643,7 @@ public static class SaveGame
             Sequence = x.Sequence,
             Text = x.Text,
         };
-        foreach (var x in c.PendingCommands)
+        foreach (Command x in c.PendingCommands)
         {
             d.Commands.Add(C(x));
         }
@@ -904,7 +905,7 @@ public static class SaveGame
         long start = stream.Position;
         bool gzip = stream.ReadByte() == 31 && stream.ReadByte() == 139;
         stream.Position = start;
-        using var unzipped = gzip ? new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress, true) : null;
+        using GZipStream? unzipped = gzip ? new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress, true) : null;
         JsonNode? root;
         try
         { root = JsonNode.Parse(unzipped ?? stream); }
@@ -929,7 +930,7 @@ public static class SaveGame
                 throw new InvalidDataException($"Save game version {version} is not supported (expected {Version}).");
             }
 
-            var d = root.Deserialize<SaveDto>(Options)!;
+            SaveDto d = root.Deserialize<SaveDto>(Options)!;
             // the save names the mods it was played with; the definitions must come from the same mods, in order
             static string List(IEnumerable<(string Id, string Version)> mods) => mods.Any() ? string.Join(", ", mods.Select(m => $"{m.Id} {m.Version}")) : "none";
             var saved = (d.Mods ?? []).Select(m => (m.Id, m.Version)).ToList();
@@ -948,7 +949,7 @@ public static class SaveGame
 
     static GameState FromDto(SaveDto d, GameDefinitions defs, Func<Owner, Func<int, int>>? rand)
     {
-        var st = d.Settings;
+        SettingsDto st = d.Settings;
         var game = new GameState(new GameSettings(st.PlayerSide, st.GalaxySize, st.Difficulty, st.VictoryFlag, st.Seed, st.HeadToHead, st.Opponent), defs);
         foreach (uint i in d.Sectors)
         {
@@ -961,7 +962,7 @@ public static class SaveGame
         var map = new Dictionary<uint, GameObject>();
         GameObject O(uint r) => map[r];
         T? N<T>(uint? r) where T : GameObject => r is { } x ? (T)map[x] : null;
-        foreach (var o in d.Objects.Where(o => o.Kind != "manager"))
+        foreach (ObjectDto? o in d.Objects.Where(o => o.Kind != "manager"))
         {
             map[SdRef.Make(Family.Of(o.Type), o.Id)] = o.Kind switch
             {
@@ -984,15 +985,15 @@ public static class SaveGame
             };
         }
 
-        foreach (var o in d.Objects.Where(o => o.Kind == "manager"))
+        foreach (ObjectDto? o in d.Objects.Where(o => o.Kind == "manager"))
         {
             map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager((StarSystem)O(o.Manager!.System), o.Manager.Kind, o.Id), o);
         }
 
         // pass 2: fields and references
-        foreach (var o in d.Objects)
+        foreach (ObjectDto o in d.Objects)
         {
-            var x = O(SdRef.Make(Family.Of(o.Type), o.Id));
+            GameObject x = O(SdRef.Make(Family.Of(o.Type), o.Id));
             x.Owner = o.Owner;
             (x.Usable, x.Created, x.Completed, x.Destroyed, x.Enroute, x.EnrouteActive, x.Existing, x.Damaged, x.HyperdriveActive, x.Autorouting, x.Locked, x.ReadyForDelete, x.Constructed) =
                 (o.Usable, o.Created, o.Completed, o.Destroyed, o.Enroute, o.EnrouteActive, o.Existing, o.Damaged, o.HyperdriveActive, o.Autorouting, o.Locked, o.ReadyForDelete, o.Constructed);
@@ -1173,7 +1174,7 @@ public static class SaveGame
             game.Abodes[O(r).Type] = O(r);
         }
         // a save holds ReadyForDelete only on deleted objects (their delete handling ran in the same tick); they are in no container
-        foreach (var x in map.Values)
+        foreach (GameObject x in map.Values)
         {
             x.Deleted = x.ReadyForDelete && x.Container is null;
         }
@@ -1195,9 +1196,9 @@ public static class SaveGame
             game.WaveCounts[(Owner)e[0]] = e[1];
         }
 
-        foreach (var sd in d.Sides)
+        foreach (SideDto sd in d.Sides)
         {
-            var s = game.Sides[sd.Side];
+            SideState s = game.Sides[sd.Side];
             s.MaintenanceCapacity = sd.MaintenanceCapacity;
             s.MaintenanceAllocated = sd.MaintenanceAllocated;
             s.Demand = sd.Demand;
@@ -1213,7 +1214,7 @@ public static class SaveGame
             s.CostScale = sd.CostScale;
             s.RecruitmentDone = sd.RecruitmentDone;
         }
-        foreach (var v in d.Views)
+        foreach (ViewDto v in d.Views)
         {
             game.Views[(O(v.Object), v.Side)] = new View
             {
@@ -1245,12 +1246,12 @@ public static class SaveGame
             };
         }
 
-        foreach (var t in d.Timers)
+        foreach (TimerDto t in d.Timers)
         {
             object? subject = t.Subject is { } r ? O(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide] : null;
             TimerCatalogue.Slot(game, t.Type, t.Target, subject).Restore(t.Serial, t.Base, t.Variance, t.Active);
         }
-        foreach (var e in d.Events)
+        foreach (EventDto e in d.Events)
         {
             game.Clock.RestoreTimed(new TimerEvent(game.Timers[(e.Type, e.Target)], e.Serial, e.Base, e.Variance) { FireDay = e.FireDay });
         }
@@ -1266,12 +1267,12 @@ public static class SaveGame
             Sequence = c.Sequence,
             Text = c.Text,
         };
-        foreach (var c in d.Commands)
+        foreach (CommandDto c in d.Commands)
         {
             game.Clock.Submit(C(c));
         }
 
-        foreach (var k in d.Controllers ?? [])
+        foreach (ControllerDto k in d.Controllers ?? [])
         {
             Ai.Controller controller = k.Kind switch
             {
@@ -1281,7 +1282,7 @@ public static class SaveGame
                 _ => throw new InvalidDataException($"Controller of side {k.Side} has the unknown kind {k.Kind}."),
             };
             controller.NextSequence = k.NextSequence;
-            foreach (var c in k.Outbox)
+            foreach (CommandDto c in k.Outbox)
             {
                 controller.Append(C(c));
             }
@@ -1321,7 +1322,7 @@ public static class SaveGame
         // older save without it keeps the rebuild path: game start on the first tick (not the original's behaviour)
         if (d.Controllers?.Any(k => k.Computer is not null) == true)
         {
-            foreach (var k in d.Controllers)
+            foreach (ControllerDto k in d.Controllers)
             {
                 if (k.Computer is { } ai && game.Controllers[k.Side] is Ai.ComputerController computer)
                 {

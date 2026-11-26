@@ -163,7 +163,7 @@ public sealed partial class Advisor
             _savedTopics = s.Topics,
         };
         Array.Copy(s.Due, a._due, Math.Min(s.Due.Length, a._due.Length));
-        foreach (var (k, v) in s.Records)
+        foreach ((int k, int v) in s.Records)
         {
             a.Records[k] = v;
         }
@@ -174,9 +174,9 @@ public sealed partial class Advisor
             (a._urgent, a._roundRobin) = (u, rr);
         }
 
-        foreach (var (k, p) in s.Planners ?? [])
+        foreach ((int k, PlannerState? p) in s.Planners ?? [])
         {
-            if (a.Planners.TryGetValue(k, out var t))
+            if (a.Planners.TryGetValue(k, out DelegatedPlanner? t))
             {
                 (t.Done, t.Priority, t.Machine, t.Count, t.Target, t.Producer, t.Product) =
                     (p.Done, p.Priority, p.Machine, p.Count, LoadedKey(game, p.Target), LoadedKey(game, p.Producer), p.Product);

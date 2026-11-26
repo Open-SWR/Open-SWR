@@ -191,7 +191,7 @@ public sealed class GameLog : IDisposable
     {
         var log = new GameLog(game, writer);
         UiRandom.Shared.EnsureSeeded();
-        var settings = game.Settings;
+        GameSettings settings = game.Settings;
         log.Write(new LogLine
         {
             Header = new LogHeader

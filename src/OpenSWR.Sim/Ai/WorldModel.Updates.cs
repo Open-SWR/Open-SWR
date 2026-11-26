@@ -18,7 +18,7 @@ public sealed partial class WorldModel
             switch (f)
             {
                 case >= Families.CoreSystem and < Families.Abode:
-                    if (x is StarSystem s && Systems.TryGetValue(s, out var sr))
+                    if (x is StarSystem s && Systems.TryGetValue(s, out AiSystem? sr))
                     {
                         DirtySystem(sr);
                     }
@@ -30,7 +30,7 @@ public sealed partial class WorldModel
                         return;
                     }
 
-                    if (Agents.TryGetValue(a.Ref, out var ar))
+                    if (Agents.TryGetValue(a.Ref, out AiAgent? ar))
                     {
                         DirtyAgent(ar);
                     }
@@ -41,7 +41,7 @@ public sealed partial class WorldModel
 
                     return;
                 case >= Families.CapitalShip and < Families.Fighter:
-                    if (Ships.TryGetValue(x.Ref, out var ship))
+                    if (Ships.TryGetValue(x.Ref, out AiShip? ship))
                     {
                         ship.Dirty = true;
                     }
@@ -53,7 +53,7 @@ public sealed partial class WorldModel
                     Dirty = true;
                     return;
                 case >= Families.Mission and < Families.Sector: // a mission view with a UserID gives its op (unless finished)
-                    if (x is Mission { Kind: >= MissionKind.Diplomacy, Mandatory: false, UserId: > 0 } mission && Ops.TryGetValue((int)mission.UserId, out var op)
+                    if (x is Mission { Kind: >= MissionKind.Diplomacy, Mandatory: false, UserId: > 0 } mission && Ops.TryGetValue((int)mission.UserId, out MissionOp? op)
                         && !op.Finished.Contains(mission) && !See(mission).Destroyed)
                     {
                         (op.Mission, op.Running) = (mission, true);
@@ -80,7 +80,7 @@ public sealed partial class WorldModel
         }
 
         Changed(game, o);
-        if (Ships.TryGetValue(o.Ref, out var r))
+        if (Ships.TryGetValue(o.Ref, out AiShip? r))
         {
             r.Named = true;
         }
@@ -114,7 +114,7 @@ public sealed partial class WorldModel
     public void Update(GameState game)
     {
         _game = game;
-        foreach (var r in Agents.Values.Where(r => r.Dirty).ToList())
+        foreach (AiAgent r in Agents.Values.Where(r => r.Dirty).ToList())
         {
             UpdateAgent(r);
             AgentsChanged = Dirty = true;
@@ -122,7 +122,7 @@ public sealed partial class WorldModel
         // shortcut: every ship and fleet record is refreshed on every update (the original refreshes the dirty ones; all record
         // inputs are view fields whose changes are messaged, so the values agree), upgrade if an AI replay diverges on a ship /
         // fleet record value or Update shows in a profile; fleet records are created with a ship record
-        foreach (var r in Ships.Values)
+        foreach (AiShip r in Ships.Values)
         {
             UpdateShip(r);
             if (ViewParent(r.Ship) is Fleet fleet && !FleetsById.ContainsKey(fleet.Ref))
@@ -130,7 +130,7 @@ public sealed partial class WorldModel
                 FleetsById[fleet.Ref] = new AiFleet(fleet) { Key = (int)fleet.Ref, Owner = (int)See(fleet).Owner, Free = true };
             }
         }
-        foreach (var f in FleetsById.Values)
+        foreach (AiFleet f in FleetsById.Values)
         {
             UpdateFleet(f);
         }
@@ -140,7 +140,7 @@ public sealed partial class WorldModel
             FleetsChanged = Dirty = true;
         }
 
-        foreach (var r in Sectors.Where(r => r.Dirty))
+        foreach (AiSector r in Sectors.Where(r => r.Dirty))
         {
             UpdateSector(r);
             SectorsChanged = Dirty = true;

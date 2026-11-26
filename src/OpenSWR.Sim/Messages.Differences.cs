@@ -8,14 +8,14 @@ public sealed partial class Messages
     {
         int day = _game.Day;
         EnemyMissions(day);
-        foreach (var s in _game.Systems)
+        foreach (StarSystem s in _game.Systems)
         {
-            if (!_systems.TryGetValue(s, out var was))
+            if (!_systems.TryGetValue(s, out Seen was))
             {
                 continue;
             }
 
-            var now = Knowledge.See(_game, s, _side);
+            Seen now = Knowledge.See(_game, s, _side);
             // type MessageType.PlanetDestroyed: the system view turned Destroyed (Death Star; category Event, kind 6, scene EventScene.PlanetDestroyed): TextId.DeathStarDestroyedSystem owned, TextId.DeathStarDestroyedNeutral neutral
             if (now.Destroyed && !was.Destroyed)
             {
@@ -43,7 +43,7 @@ public sealed partial class Messages
             // sound 1108 / 1109; code AdvisorCode.GoodNews (good news) when (view owner = message side) != the new Uprising value, else AdvisorCode.BadNews
             if (now.Uprising != was.Uprising && now.Owner is Owner.Alliance or Owner.Empire && !now.Destroyed)
             {
-                var code = (now.Owner == _side) != now.Uprising ? AdvisorCode.GoodNews : AdvisorCode.BadNews;
+                AdvisorCode code = (now.Owner == _side) != now.Uprising ? AdvisorCode.GoodNews : AdvisorCode.BadNews;
                 if (now.Uprising)
                 {
                     Tag(Add(day, MessageType.Uprising, MessageCategory.Support, 3, T(TextId.UprisingBegins, Name(s)), [T(TextId.UprisingBegunControlledSystem, MessageArg.Of(now.Owner), Name(s))], s, 1010, 1108), code);
@@ -68,7 +68,7 @@ public sealed partial class Messages
                 }
             }
         }
-        foreach (var o in _game.Created.Where(Repairable))
+        foreach (GameObject o in _game.Created.Where(Repairable))
         {
             if (_damaged.GetValueOrDefault(o) && !ViewDamaged(o))
             {
@@ -77,7 +77,7 @@ public sealed partial class Messages
         }
         // victory facts newly set: Coruscant held by the Alliance gives type MessageType.CoruscantCaptured (Support, scene EventScene.CoruscantCaptured) only when the side's view of
         // Coruscant shows the Alliance; HQ gone gives type MessageType.HeadquartersDestroyed (full-screen event, scene EventScene.HeadquartersDestroyed)
-        var (victoryNow, victoryBefore) = (_game.VictoryState, _victory);
+        (VictoryStatus victoryNow, VictoryStatus victoryBefore) = (_game.VictoryState, _victory);
         if (victoryNow.CoruscantAlliance && !victoryBefore.CoruscantAlliance && _game.Known.Coruscant is { } cor
             && Knowledge.See(_game, cor, _side).Owner == Owner.Alliance)
         {
@@ -89,13 +89,13 @@ public sealed partial class Messages
             Event(day, MessageType.HeadquartersDestroyed, MessageCategory.Event, EventScene.HeadquartersDestroyed, T(TextId.AllianceHeadquartersDestroyed), T(TextId.EmpireDestroyedAllianceHeadquarters));
         }
 
-        var side = _game.Sides[_side];
+        SideState side = _game.Sides[_side];
         // MessageType.ResearchComplete: research order raised to one message per newly buildable item (kind 4, encyclopedia key = the item)
         for (int k = 0; k < 3 && k < _research.Length; k++)
         {
             if (side.ResearchOrder[k] > _research[k])
             {
-                foreach (var r in Research.Candidates(_game, _side, Research.FacilityFamily(k)).Where(r => r.Get(SdField.ResearchOrder) > _research[k] && r.Get(SdField.ResearchOrder) <= side.ResearchOrder[k]))
+                foreach (SdRecord r in Research.Candidates(_game, _side, Research.FacilityFamily(k)).Where(r => r.Get(SdField.ResearchOrder) > _research[k] && r.Get(SdField.ResearchOrder) <= side.ResearchOrder[k]))
                 {
                     Tag(Add(day, MessageType.ResearchComplete, MessageCategory.Manufacturing, 4, T(TextId.ResearchComplete, _name(r.Common)), [T(TextId.RDReportsNow, _name(r.Common))], null, 1017, 1113), AdvisorCode.ResearchComplete).Encyclopedia = r.Common.Ref;
                 }
@@ -115,14 +115,14 @@ public sealed partial class Messages
             Add(day, MessageType.RecruitmentDone, MessageCategory.Mission, 8, T(TextId.RecruitmentDone), [T(TextId.NoMoreRecruitCandidates)]);
         }
         // characters: type MessageType.CapturedOrEscaped captured / escaped (TextId.WasCapturedByTitle own captured by a side, TextId.WasCapturedAtTitle enemy captured by us; TextId.Escaped escaped), MessageType.InjuredOrHealed injured / healed / killed
-        foreach (var c in _game.Characters.Where(c => c.Placed))
+        foreach (Character c in _game.Characters.Where(c => c.Placed))
         {
-            if (!_characters.TryGetValue(c, out var was))
+            if (!_characters.TryGetValue(c, out (Owner Owner, bool Captured, int Injury) was))
             {
                 continue;
             }
 
-            var at = Where(c);
+            GameObject? at = Where(c);
             if (c.Destroyed && was.Owner == _side)
             {
                 if (c.DestroyedReason != DestroyedReason.Assassination)
@@ -172,14 +172,14 @@ public sealed partial class Messages
         // (construction yard Families.ConstructionYard TextId.ConstructionYardIdle / TextId.ConstructionYardsCompletedAssigned, training Families.TrainingFacility TextId.TrainingFacilityIdle / TextId.TrainingFacilitiesNoLonger, shipyard Families.Shipyard TextId.ShipyardIdle / TextId.ShipyardsAvailableNewConstruction) must be among the
         // system's Usable contents (walk mode 1, key order); the first one gives the picture. Advisor
         // code AdvisorCode.Deployed, sound 1101.
-        foreach (var (m, was) in _queues)
+        foreach ((ManufacturingManager m, (int Count, Owner SystemOwner, int Real) was) in _queues)
         {
             if (was.Count == 0 && (was.SystemOwner == m.System.Owner || was.Real == 0) || m.Owner != _side || m.Destroyed || Knowledge.QueueCount(_game, m, _side) != 0)
             {
                 continue;
             }
 
-            var (family, title, body) = m.Kind switch
+            (uint family, int title, int body) = m.Kind switch
             {
                 ManufacturingKind.Construction => (42u, TextId.ConstructionYardIdle, TextId.ConstructionYardsCompletedAssigned),
                 ManufacturingKind.Training => (41u, TextId.TrainingFacilityIdle, TextId.TrainingFacilitiesNoLonger),
@@ -265,8 +265,8 @@ public sealed partial class Messages
         }
 
         bool squadron = Family.Of(o.Type) >= Families.Fighter;
-        var p = Knowledge.ViewParent(_game, o, _side);
-        var category = MessageCategory.Fleet;
+        GameObject? p = Knowledge.ViewParent(_game, o, _side);
+        MessageCategory category = MessageCategory.Fleet;
         if (squadron && p is not null)
         {
             if (Family.Of(p.Type) is >= Families.CapitalShip and < Families.Fighter)

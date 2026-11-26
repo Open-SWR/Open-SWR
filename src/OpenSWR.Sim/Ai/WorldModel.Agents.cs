@@ -19,7 +19,7 @@ public sealed partial class WorldModel
         }
 
         OwnCaptured = false;
-        foreach (var r in Agents.Values)
+        foreach (AiAgent r in Agents.Values)
         {
             if (!r.Own)
             {
@@ -70,7 +70,7 @@ public sealed partial class WorldModel
     void CreateAgent(Agent a)
     {
         var r = new AiAgent(a) { Key = (int)a.Ref, Side = (int)Side };
-        var v = See(a);
+        Seen v = See(a);
         r.Unassigned = true;
         if (a is Character c)
         {
@@ -137,9 +137,9 @@ public sealed partial class WorldModel
             r.Can.SpecialForceKind = (int)(((_game.Definitions.Resolve(a.Type)?.Common.Index ?? 0) - 1) % 4) + 1;
         }
         // capability probe: the team-only type list of a CreateMission command for this unit alone (never submitted)
-        foreach (var type in MissionEligibility.TypesForTeam(_game, Side, [a], []))
+        foreach (MissionRecord type in MissionEligibility.TypesForTeam(_game, Side, [a], []))
         {
-            foreach (var (t, set) in Capabilities)
+            foreach ((uint t, Action<AgentCapabilities>? set) in Capabilities)
             {
                 if (type.Common.Ref == t)
                 {
@@ -161,7 +161,7 @@ public sealed partial class WorldModel
 
     void UpdateAgent(AiAgent r)
     {
-        var a = r.Agent;
+        Agent a = r.Agent;
         r.ClearUnkept();
         r.ClearSkills();
         if (!HasView(a))
@@ -169,7 +169,7 @@ public sealed partial class WorldModel
             return;
         }
 
-        var v = See(a);
+        Seen v = See(a);
         if (v.Destroyed)
         {
             return;
@@ -215,7 +215,7 @@ public sealed partial class WorldModel
                 r.Injured = true;
             }
             // a research capability whose line is not exhausted
-            var caps = r.Can;
+            AgentCapabilities caps = r.Can;
             if (caps.ShipDesign && !ShipLineDone || caps.TroopTraining && !TroopLineDone
                 || caps.FacilityDesign && !FacilityLineDone)
             {

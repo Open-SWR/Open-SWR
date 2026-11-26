@@ -243,14 +243,14 @@ public static class Orders
             case CommandType.Move or CommandType.MoveVariant:
                 return Move(game, c);
         }
-        var (events, result) = BuildEvents(game, c);
+        (List<Action<GameState>> events, OrderResult result) = BuildEvents(game, c);
         if (!result.Success)
         {
             return result;
         }
 
         c.Serial = game.Clock.NextSerial();
-        foreach (var e in events)
+        foreach (Action<GameState> e in events)
         {
             game.Clock.PostFifo(new ActionEvent(0, e));
         }
@@ -267,13 +267,13 @@ public static class Orders
     /// </summary>
     static OrderResult Move(GameState game, Command c)
     {
-        var (subs, result) = Expand(c);
+        (List<Command> subs, OrderResult result) = Expand(c);
         if (!result.Success)
         {
             return result;
         }
 
-        foreach (var sub in subs)
+        foreach (Command sub in subs)
         {
             if (Execute(game, sub) is { Success: false } r)
             {
@@ -287,7 +287,7 @@ public static class Orders
     /// <summary>The move composite's sub-commands, built once: the CreateMoveMission groups, then the MoveObject of the rest.</summary>
     internal static (List<Command> Subs, OrderResult Result) Expand(Command c)
     {
-        var (resolved, result) = Resolve(c);
+        (List<GameObject> resolved, OrderResult result) = Resolve(c);
         if (!result.Success)
         {
             return ([], result);
@@ -328,13 +328,13 @@ public static class Orders
             return BuildEvents(game, c).Result;
         }
 
-        var (subs, result) = Expand(c);
+        (List<Command> subs, OrderResult result) = Expand(c);
         if (!result.Success)
         {
             return result;
         }
 
-        foreach (var sub in subs)
+        foreach (Command sub in subs)
         {
             if (BuildEvents(game, sub).Result is { Success: false } r)
             {
@@ -362,7 +362,7 @@ public static class Orders
     static (List<GameObject> Targets, OrderResult Result) Resolve(Command c)
     {
         var set = new List<GameObject>();
-        foreach (var (o, mode) in c.Targets)
+        foreach ((GameObject o, GroupMode mode) in c.Targets)
         {
             if (o.Deleted)
             {
@@ -405,7 +405,7 @@ public static class Orders
                 return ([], Refusal.Missing);
             }
 
-            foreach (var x in add)
+            foreach (GameObject x in add)
             {
                 if (!set.Contains(x))
                 {
@@ -439,7 +439,7 @@ public static class Orders
     /// </summary>
     static (List<Action<GameState>> Events, OrderResult Result) BuildEvents(GameState game, Command c)
     {
-        var (targets, result) = Resolve(c);
+        (List<GameObject> targets, OrderResult result) = Resolve(c);
         if (!result.Success)
         {
             return ([], result);
@@ -455,7 +455,7 @@ public static class Orders
             return ([], Refusal.NoLocation);
         }
         // 1. pre-check over the event list: the pre-check slot, (missing-only lookup: never fails here), single owner
-        foreach (var t in targets)
+        foreach (GameObject t in targets)
         {
             if (PreSlot(game, c, t) is { Success: false } slot)
             {
@@ -492,7 +492,7 @@ public static class Orders
                 return ([], systemFail);
             }
 
-            var check = c.Type == CommandType.Assault ? Combat.AssaultPreCheck(targets) : Combat.BombardCheck(game, c, targets);
+            OrderResult check = c.Type == CommandType.Assault ? Combat.AssaultPreCheck(targets) : Combat.BombardCheck(game, c, targets);
             if (!check.Success)
             {
                 return ([], check);
@@ -523,14 +523,14 @@ public static class Orders
             }
 
             var sandbox = new Fleets.Sandbox { Second = targets[0].Owner };
-            foreach (var t in targets)
+            foreach (GameObject t in targets)
             {
                 if (t.Container is { } from)
                 {
                     sandbox.Commit(from, t.Type, -1);
                 }
 
-                if (Fleets.Place(game, c.ArgRef, t.Type, c.Side, c.Type, out var error, sandbox, t) is not { } destination)
+                if (Fleets.Place(game, c.ArgRef, t.Type, c.Side, c.Type, out OrderResult error, sandbox, t) is not { } destination)
                 {
                     return ([], error);
                 }
@@ -549,7 +549,7 @@ public static class Orders
         // MissionOrder recall: after the base check, phase 4 gives (MissionNotStarted), phase not 8 gives (MissionNotAtTarget)
         if (c.Type == CommandType.MissionOrder)
         {
-            foreach (var t in targets)
+            foreach (GameObject t in targets)
             {
                 if (t is not Mission rm)
                 {
@@ -572,14 +572,14 @@ public static class Orders
         var events = new List<Action<GameState>>();
         for (int i = 0; i < targets.Count; i++)
         {
-            var t = targets[i];
-            var destination = destinations.Count > 0 ? destinations[i] : null;
+            GameObject t = targets[i];
+            GameObject? destination = destinations.Count > 0 ? destinations[i] : null;
             events.Add(c.Type switch
             {
                 CommandType.Scrap => g => Objects.Destroy(g, t, DestroyedReason.Scrapped),                       // scrap
                 CommandType.MoveObject or CommandType.CreateFleet => g => Fleets.Move(g, t, destination!),
                 CommandType.Rename => g => g.ViewMessage(ViewMessageType.Name, t),                             // the views' Name message
-                CommandType.CancelProduction => g => { foreach (var u in ((ManufacturingManager)t).Orders.ToList()) { Objects.Destroy(g, u, DestroyedReason.ProductionCancelled); } }
+                CommandType.CancelProduction => g => { foreach (GameObject u in ((ManufacturingManager)t).Orders.ToList()) { Objects.Destroy(g, u, DestroyedReason.ProductionCancelled); } }
                 ,
                 // Command kind = type - ClearCommand, applied at the character's post (<see cref="SetCommandKind"/>)
                 >= CommandType.ClearCommand and <= CommandType.MakeGeneral => g => { if (t is Character ch) { SetCommandKind(ch, c.Type - CommandType.ClearCommand); } }
@@ -782,7 +782,7 @@ public static class Orders
         uint product = c.Fields[0];
         int count = (int)c.Fields[1];
         var managers = new List<ManufacturingManager>();
-        foreach (var t in targets)
+        foreach (GameObject t in targets)
         {
             var m = (ManufacturingManager)t;
             if (m.Kind != KindFor(c.Type))
@@ -807,7 +807,7 @@ public static class Orders
             return ([], Fail);
         }
 
-        if (game.Sides.TryGetValue(managers[0].Owner, out var owner)
+        if (game.Sides.TryGetValue(managers[0].Owner, out SideState? owner)
             && game.MaintenanceCost(product) * count > owner.MaintenanceCapacity - owner.MaintenanceAllocated)
         {
             return ([], Refusal.NoMaintenance);
@@ -818,11 +818,11 @@ public static class Orders
         var events = new List<Action<GameState>>();
         var counts = new List<int>();
         var sandbox = new Fleets.Sandbox { Second = targets[0].Owner }; // first side = the command's side
-        foreach (var m in managers)
+        foreach (ManufacturingManager m in managers)
         {
             int members = Economy.Members(m).Count, n = members * q + Math.Min(members, r);
             r -= Math.Min(members, r);
-            foreach (var unit in m.Orders)
+            foreach (GameObject unit in m.Orders)
             {
                 if (unit.Container is { } at)
                 {
@@ -839,7 +839,7 @@ public static class Orders
                     return ([], Refusal.NotPlaceable);
                 }
 
-                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out var error, sandbox) is not { } parent)
+                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out OrderResult error, sandbox) is not { } parent)
                 {
                     return ([], error);
                 }
@@ -851,7 +851,7 @@ public static class Orders
         }
         for (int i = 0; i < managers.Count; i++)
         {
-            var side = game.Sides[managers[i].Owner];
+            SideState side = game.Sides[managers[i].Owner];
             if (game.MaintenanceCost(product) * counts[i] > side.MaintenanceCapacity - side.MaintenanceAllocated)
             {
                 return ([], Refusal.NoMaintenance);
@@ -873,7 +873,7 @@ public static class Orders
     static (List<Action<GameState>>, OrderResult) TargetEvents(GameState game, Command c, List<GameObject> targets)
     {
         var managers = targets.Cast<ManufacturingManager>().ToList();
-        var side = managers[0].Owner;
+        Owner side = managers[0].Owner;
         if (c.ArgRef is not { Deleted: false } d)
         {
             return ([], Refusal.NoDestination); // missing-only: a deleted key
@@ -886,13 +886,13 @@ public static class Orders
 
         var sandbox = new Fleets.Sandbox { Second = side }; // first side = the command's side
         var events = new List<Action<GameState>>();
-        foreach (var m in managers)
+        foreach (ManufacturingManager m in managers)
         {
             var nodes = new List<(GameObject Unit, GameObject Container)>();
             if (m.Orders.Count == 0)
             {
                 bool system = d is StarSystem;
-                var refused = d.Destroyed ? Refusal.NoDestination
+                OrderResult refused = d.Destroyed ? Refusal.NoDestination
                     : m.Kind == ManufacturingKind.Construction
                     ? d.Owner != c.Side ? Refusal.DestinationOtherOwner
                     : d.Owner != side ? Refusal.DestinationRefused
@@ -909,7 +909,7 @@ public static class Orders
             }
             else
             {
-                foreach (var unit in m.Orders)
+                foreach (GameObject unit in m.Orders)
                 {
                     if (unit.Container is { } at)
                     {
@@ -917,9 +917,9 @@ public static class Orders
                     }
                 }
 
-                foreach (var unit in m.Orders)
+                foreach (GameObject unit in m.Orders)
                 {
-                    if (Fleets.Place(game, d, unit.Type, c.Side, CommandType.SetProductionTarget, out var error, sandbox, unit) is not { } container)
+                    if (Fleets.Place(game, d, unit.Type, c.Side, CommandType.SetProductionTarget, out OrderResult error, sandbox, unit) is not { } container)
                     {
                         return ([], error);
                     }
@@ -941,7 +941,7 @@ public static class Orders
     static void Target(GameState game, ManufacturingManager m, GameObject destination, List<(GameObject Unit, GameObject Container)> nodes)
     {
         m.TargetKey = destination;
-        foreach (var (unit, container) in nodes)
+        foreach ((GameObject unit, GameObject? container) in nodes)
         {
             Objects.SetParent(game, unit, container);
         }
@@ -954,12 +954,12 @@ public static class Orders
     /// </summary>
     static void Production(GameState game, ManufacturingManager m, uint product, List<GameObject> parents)
     {
-        foreach (var unit in m.Orders.ToList())
+        foreach (GameObject unit in m.Orders.ToList())
         {
             Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
         }
 
-        foreach (var parent in parents)
+        foreach (GameObject parent in parents)
         {
             Objects.Create(game, product, m.Owner, parent, completed: false).BuilderKey = m;
         }
@@ -1039,7 +1039,7 @@ public static class Orders
                 return 0; // fighters too
             }
 
-            var r = game.Definitions.Resolve(o.Type)!;
+            SdRecord r = game.Definitions.Resolve(o.Type)!;
             int primary = r.Get(SdField.Hyperdrive), backup = r.Get(SdField.HyperdriveIfDamaged);
             int v = primary - (fighter ? 0 : primary * o.Critical(4));
             if (v == 0)
@@ -1057,7 +1057,7 @@ public static class Orders
         if (f is >= Families.Fleet and < Families.Troop)
         {
             int? v = null;
-            foreach (var ship in o.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive))
+            foreach (GameObject ship in o.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive))
             {
                 int s = Speed(game, ship);
                 if (v is null || (v != 0 && (s > v || s == 0)))
@@ -1079,10 +1079,10 @@ public static class Orders
     {
         if (kind != 0)
         {
-            var post = ch.Container is { } ship && Family.IsCapitalShip(ship.Type) && ship.Container is Fleet f
+            IEnumerable<GameObject> post = ch.Container is { } ship && Family.IsCapitalShip(ship.Type) && ship.Container is Fleet f
                 ? f.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents)
                 : ch.Container?.Contents ?? [];
-            foreach (var other in post.OfType<Character>().Where(o => o != ch && o.Owner == ch.Owner && o.CommandKind == kind).ToList())
+            foreach (Character other in post.OfType<Character>().Where(o => o != ch && o.Owner == ch.Owner && o.CommandKind == kind).ToList())
             {
                 other.CommandKind = 0;
             }
@@ -1126,7 +1126,7 @@ public static class Orders
             return ([], Fail); // (64, 147) set, but returns 0, which gives (1, 1)
         }
 
-        var side = targets.Count > 0 ? targets[0].Owner : c.Side;
+        Owner side = targets.Count > 0 ? targets[0].Owner : c.Side;
         if (side is not (Owner.Alliance or Owner.Empire))
         {
             return ([], Refusal.NotOwner);
@@ -1140,7 +1140,7 @@ public static class Orders
         // placed together into one container at the TargetKey (side = the first member's owner, mode 3), giving the kept error, a
         // TargetKey that is no container gives (1, 1). Event fields (step 9): Header.ArgRef := the ArgRef if the chosen container is the
         // TargetKey, else the container; the event's container field is set to the container; the mission takes ObjectiveKey := Header.ArgRef, TargetKey := that field.
-        var (key, keyError) = MissionEligibility.TargetKey(game, type, side, c.ArgRef);
+        (GameObject? key, OrderResult? keyError) = MissionEligibility.TargetKey(game, type, side, c.ArgRef);
         if (keyError is { } ke)
         {
             return ([], ke);
@@ -1155,7 +1155,7 @@ public static class Orders
             }
 
             var sandbox = new Fleets.Sandbox { Second = side };
-            if (Fleets.PlaceGroup(game, key, [.. targets, .. c.Decoys], side, c.Type, out var error, sandbox) is not { } container)
+            if (Fleets.PlaceGroup(game, key, [.. targets, .. c.Decoys], side, c.Type, out OrderResult error, sandbox) is not { } container)
             {
                 return ([], error);
             }

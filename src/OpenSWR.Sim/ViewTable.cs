@@ -18,7 +18,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
         get => _views[key];
         set
         {
-            if (_views.TryGetValue(key, out var old))
+            if (_views.TryGetValue(key, out View? old))
             {
                 Detach(old);
             }
@@ -30,7 +30,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 
     public bool Remove((GameObject, Owner) key)
     {
-        if (!_views.Remove(key, out var old))
+        if (!_views.Remove(key, out View? old))
         {
             return false;
         }
@@ -40,7 +40,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
     }
 
     /// <summary>The objects whose side view is parented to the container, in no fixed order; readers sort or test each one.</summary>
-    public IReadOnlyList<GameObject> ParentedTo(GameObject parent, Owner side) => _byParent.TryGetValue((parent, side), out var list) ? list : [];
+    public IReadOnlyList<GameObject> ParentedTo(GameObject parent, Owner side) => _byParent.TryGetValue((parent, side), out List<GameObject>? list) ? list : [];
 
     public int Count => _views.Count;
     public IEnumerable<(GameObject, Owner)> Keys => _views.Keys;
@@ -91,7 +91,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 
     void Add(GameObject parent, (GameObject Object, Owner Side) key)
     {
-        if (!_byParent.TryGetValue((parent, key.Side), out var list))
+        if (!_byParent.TryGetValue((parent, key.Side), out List<GameObject>? list))
         {
             _byParent[(parent, key.Side)] = list = [];
         }
@@ -101,7 +101,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 
     void Take(GameObject parent, (GameObject Object, Owner Side) key)
     {
-        var list = _byParent[(parent, key.Side)];
+        List<GameObject> list = _byParent[(parent, key.Side)];
         list.Remove(key.Object);
         if (list.Count == 0)
         {
@@ -118,11 +118,11 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
     {
         var errors = new List<string>();
         var scan = new Dictionary<(GameObject, Owner), List<GameObject>>();
-        foreach (var ((o, side), v) in _views)
+        foreach (((GameObject o, Owner side), View? v) in _views)
         {
             if (v.Parent is { } p)
             {
-                if (!scan.TryGetValue((p, side), out var list))
+                if (!scan.TryGetValue((p, side), out List<GameObject>? list))
                 {
                     scan[(p, side)] = list = [];
                 }
@@ -135,9 +135,9 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
             }
         }
 
-        foreach (var ((p, side), list) in scan)
+        foreach (((GameObject p, Owner side), List<GameObject>? list) in scan)
         {
-            var indexed = ParentedTo(p, side);
+            IReadOnlyList<GameObject> indexed = ParentedTo(p, side);
             if (indexed.Count != list.Count || !list.ToHashSet().SetEquals(indexed))
             {
                 errors.Add($"{side} views parented to {p.Ref}: index {indexed.Count}, scan {list.Count}");
@@ -148,7 +148,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
                 errors.Add($"{side} views parented to {p.Ref}: repeated key");
             }
         }
-        foreach (var ((p, side), list) in _byParent)
+        foreach (((GameObject p, Owner side), List<GameObject>? list) in _byParent)
         {
             if (!scan.ContainsKey((p, side)))
             {

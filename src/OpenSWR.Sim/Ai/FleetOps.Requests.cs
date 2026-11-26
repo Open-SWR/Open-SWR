@@ -31,7 +31,7 @@ public static partial class FleetOps
             (side == Owner.Alliance ? MissionKind.Abduction : MissionKind.Assassination, OpSubtype.Abduction, abduction == 0 && enemyOrFleet, abduction > 1 || !enemyOrFleet && abduction > 0),
         };
         (MissionKind Kind, OpSubtype Subtype)? retire = null;
-        foreach (var (kind, subtype, create, ret) in rules)
+        foreach ((MissionKind kind, OpSubtype subtype, bool create, bool ret) in rules)
         {
             if (create)
             { if (op.RequestKind == OpCodes.NoRequest) { (op.RequestKind, op.RequestSubtype) = ((int)kind, (int)subtype); op.MissionRequested = true; } }
@@ -41,7 +41,7 @@ public static partial class FleetOps
             }
         }
 
-        foreach (var mo in op.MissionOps)
+        foreach (MissionOp mo in op.MissionOps)
         {
             op.HasMissionOps = true;
             if (!(mo.TeamComplete && mo.DecoysDone))
@@ -77,7 +77,7 @@ public static partial class FleetOps
 
         op.CharacterOpAttached = true;
         op.HasCharacterOps = true;
-        foreach (var c in op.CharacterOps)
+        foreach (CharacterOp c in op.CharacterOps)
         {
             if (c.Waiting)
             {
@@ -107,8 +107,8 @@ public static partial class FleetOps
     /// <summary>Task slot for the character op: the type to create, and the op to retire.</summary>
     static void CharacterRequests(FleetOp op)
     {
-        var type = op.TaskKind;
-        var sector = op.Theater;
+        FleetTaskType type = op.TaskKind;
+        AiSector? sector = op.Theater;
         int admirals = op.CharacterOpCount(CharacterOpType.FleetAdmiral), generals = op.CharacterOpCount(CharacterOpType.FleetGeneral),
             commanders = op.CharacterOpCount(CharacterOpType.FleetCommander);
         bool generalTask = type is FleetTaskType.Site or FleetTaskType.Assault;
@@ -134,7 +134,7 @@ public static partial class FleetOps
     /// </summary>
     static void Flagship(WorldModel m, FleetOp op)
     {
-        var cur = op.Flagship;
+        AiShip? cur = op.Flagship;
         bool mine = cur is not null && op.Ships.Contains(cur) && cur.OpKey == op.Key;
         if (!op.CharacterOpAttached)
         {
@@ -168,7 +168,7 @@ public static partial class FleetOps
                     }
                 }
                 cur.FlagshipMark = true;
-                foreach (var s in op.Ships)
+                foreach (AiShip s in op.Ships)
                 {
                     s.FlagshipWanted = false;
                 }
@@ -178,7 +178,7 @@ public static partial class FleetOps
             cur.FlagshipMark = false;
         }
         AiShip? best = null;
-        foreach (var f in op.Fleets)
+        foreach (AiFleet f in op.Fleets)
         {
             if (Top(m.ShipList(f, s => s.Own && !NotFlagship(s), s => s.ShieldRecharge, RankOrder.Ascending)) is { } x && x.ShieldRecharge > (best?.ShieldRecharge ?? 0))
             {
@@ -192,7 +192,7 @@ public static partial class FleetOps
             best.FlagshipMark = true;
         }
 
-        foreach (var s in op.Ships)
+        foreach (AiShip s in op.Ships)
         {
             s.FlagshipWanted = false;
         }

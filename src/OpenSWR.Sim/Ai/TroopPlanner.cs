@@ -66,8 +66,8 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
         {
             (Phase, State) = ((int)PlannerPhase.TroopMove, (int)TroopMoveStep.Defence);
@@ -80,7 +80,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
 
         if (CurrentPhase == PlannerPhase.TroopMove)
         {
-            var move = Move(m, side, (TroopMoveStep)State);
+            Command? move = Move(m, side, (TroopMoveStep)State);
             // a move, or a state from the Garrison step on (with or without a move), ends the run without priority
             if (move is not null || State >= (int)TroopMoveStep.Garrison)
             {
@@ -122,7 +122,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                     int b = Budget(m);
                     if (m.Dominant && b <= 0)
                     {
-                        foreach (var (k, floor) in new[] { (ModelConstant.KeyGarrison, 9), (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0) })
+                        foreach ((ModelConstant k, int floor) in new[] { (ModelConstant.KeyGarrison, 9), (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0) })
                         {
                             if (m.Constant(k) > floor)
                             {
@@ -146,7 +146,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
             case TroopProductionState.OverBudget: // over budget: a troop of the excess system
                 {
                     EndProduction();
-                    var s = SectorThenSystem(() => [m.SectorList(x => x.GarrisonSurplus, x => x.TroopSurplus, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonSurplus && r.Own, r => r.TroopSurplus, RankOrder.Descending)]);
+                    AiSystem? s = SectorThenSystem(() => [m.SectorList(x => x.GarrisonSurplus, x => x.TroopSurplus, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonSurplus && r.Own, r => r.TroopSurplus, RankOrder.Descending)]);
                     return s is not null && Troops(m, s.System, 0).FirstOrDefault() is { } t ? Scrap(side, [t]) : null;
                 }
             case TroopProductionState.SetTarget:
@@ -182,7 +182,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
             return null;
         }
 
-        var (dest, sector, sectorDir, system, systemExcl, fallbackSector, fallbackSystem) = step switch
+        (AiSystem? dest, Func<AiSector, bool>? sector, RankOrder sectorDir, Func<AiSystem, bool>? system, Func<AiSystem, bool>? systemExcl, Func<AiSector, bool>? fallbackSector, Func<AiSystem, bool>? fallbackSystem) = step switch
         {
             TroopMoveStep.Defence => (SectorThenSystem(() => [m.SectorDefaultList(x => x.DefenseBase, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own && r.DefenseBase && !r.Blockade, r => r.Troops, RankOrder.Descending)]),
                 (Func<AiSector, bool>)(x => x.GarrisonSurplus && x.DefenseTroopSurplus), RankOrder.Ascending,
@@ -214,7 +214,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
             return null;
         }
 
-        var source = SectorThenSystem(() => [m.SectorDistanceList(dest.System, sector, sectorDir)], x => [m.SystemList(x, r => system(r) && !systemExcl(r), r => r.TroopSurplus, RankOrder.Descending)]);
+        AiSystem? source = SectorThenSystem(() => [m.SectorDistanceList(dest.System, sector, sectorDir)], x => [m.SystemList(x, r => system(r) && !systemExcl(r), r => r.TroopSurplus, RankOrder.Descending)]);
         if (source is null && fallbackSector is not null)
         {
             source = SectorThenSystem(() => [m.SectorDistanceList(dest.System, fallbackSector, sectorDir)], x => [m.SystemList(x, r => fallbackSystem!(r) && !systemExcl(r), r => r.TroopSurplus, RankOrder.Descending)]);
@@ -249,7 +249,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         _target = null;
         _failed.Clear();
         (_want, _filter, _criterion, _dir) = (0, 0, 0, default);
-        foreach (var selector in Orders[_rotation - 1])
+        foreach (TroopTarget selector in Orders[_rotation - 1])
         {
             if (_target is null)
             {
@@ -260,7 +260,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         _rotation = _rotation % 4 + 1;
         if (_failed.Count == 4 && m.Outgunned && Budget(m) > 0)
         {
-            foreach (var (k, limit) in new[] { (ModelConstant.KeyGarrison, 12), (ModelConstant.RoleGarrison, 6), (ModelConstant.Garrison, 4) })
+            foreach ((ModelConstant k, int limit) in new[] { (ModelConstant.KeyGarrison, 12), (ModelConstant.RoleGarrison, 6), (ModelConstant.Garrison, 4) })
             {
                 if (m.Constant(k) < limit)
                 {

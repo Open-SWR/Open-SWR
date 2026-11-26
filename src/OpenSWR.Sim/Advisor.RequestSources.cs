@@ -78,7 +78,7 @@ public sealed partial class Advisor
 
                 return;
         }
-        if (Codes.TryGetValue(code, out var e) && e.Slot.For(Imp) is var id and > 0)
+        if (Codes.TryGetValue(code, out (SideSlot Slot, int Cv, int Iv) e) && e.Slot.For(Imp) is var id and > 0)
         {
             Request(id, Imp ? e.Iv : e.Cv);
         }
@@ -115,7 +115,7 @@ public sealed partial class Advisor
             return;
         }
         (_pair, _repeated) = (result, false);
-        var arg = command?.ArgRef;
+        GameObject? arg = command?.ArgRef;
         uint argFamily = arg is null ? 0 : Family.Of(arg.Type);
         bool fleet = argFamily is >= Families.Fleet and < Families.Troop, system = argFamily is >= Families.CoreSystem and < Families.Abode;
         // refusal families: the first match decides; the family ranges of the refusal categories are the family ranges of their objects
@@ -173,7 +173,7 @@ public sealed partial class Advisor
             bool room = result == Refusal.NoFighterRoom || result == Refusal.NoTroopRoom;
             if (room && argFamily is >= Families.CapitalShip and < Families.Fighter)
             {
-                var ship = game?.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == arg!.Type);
+                CapitalShipRecord? ship = game?.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == arg!.Type);
                 uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity : ship.TroopCapacity;
                 Request(capacity != 0 ? AdvisorSlot.ShipHasCapacity : AdvisorSlot.ShipHasNoCapacity, Validity.Brief);
             }

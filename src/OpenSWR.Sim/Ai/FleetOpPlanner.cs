@@ -16,7 +16,7 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         switch ((FleetOpPlannerState)State)
         {
             case FleetOpPlannerState.Start:
@@ -40,7 +40,7 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
                 }
             case FleetOpPlannerState.Next:
                 {
-                    var op = m.FleetOps.Values.FirstOrDefault(o => _next != 0 && o.Key == _next) ?? m.FleetOps.Values.FirstOrDefault();
+                    FleetOp? op = m.FleetOps.Values.FirstOrDefault(o => _next != 0 && o.Key == _next) ?? m.FleetOps.Values.FirstOrDefault();
                     if (op is null)
                     { (State, Done, _next) = ((int)FleetOpPlannerState.Start, true, 0); return null; }
                     _current = op.Key;
@@ -50,14 +50,14 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
                 }
             case FleetOpPlannerState.Assign:
                 {
-                    if (!m.FleetOps.TryGetValue(_current, out var op) || !Assign(m, op))
+                    if (!m.FleetOps.TryGetValue(_current, out FleetOp? op) || !Assign(m, op))
                     { (State, Done) = ((int)FleetOpPlannerState.Start, true); return null; }
                     State = (int)FleetOpPlannerState.Produce;
                     return null;
                 }
             default: // Produce: the operation's produce
                 {
-                    var (c, finished) = m.FleetOps.TryGetValue(_current, out var op) ? FleetOps.Produce(game, m, op, controller.Side) : (null, true);
+                    (Command? c, bool finished) = m.FleetOps.TryGetValue(_current, out FleetOp? op) ? FleetOps.Produce(game, m, op, controller.Side) : (null, true);
                     if (finished)
                     {
                         (State, Done) = ((int)FleetOpPlannerState.Start, true);
@@ -128,7 +128,7 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
     {
         if (op.Theater is not { } s)
         { FleetOps.Reset(m, op); return false; }
-        var kind = s.TheaterKind;
+        FleetTaskType kind = s.TheaterKind;
         if (op.Task is { } task && task.Type != kind)
         {
             op.Task = null;

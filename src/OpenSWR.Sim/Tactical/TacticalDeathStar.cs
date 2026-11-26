@@ -276,7 +276,7 @@ public sealed partial class TacticalBattle
             Ui.Drain();
             Ui.DeathStarPanel = false;
         }
-        var sc = Scene!;
+        BattleEngine.Unit sc = Scene!;
         Post(Stamp, TacticalMessage.SceneWithdraw, () =>
         {
             if (!BattleEngine.Alive(sc))
@@ -321,7 +321,7 @@ public sealed partial class TacticalBattle
     /// Set state s: state becomes s, pending cleared; 5 run, 6 success, 7 failure, 8 abort; others nothing more.
     void SetRunState(TacticalGroup g, TacticalRun r, TacticalRunState s)
     {
-        var old = r.State;
+        TacticalRunState old = r.State;
         (r.State, r.Pending) = (s, false);
         switch (s)
         {
@@ -337,7 +337,7 @@ public sealed partial class TacticalBattle
             case TacticalRunState.Abort:
                 if (old is not (TacticalRunState.Flying or TacticalRunState.NotStarted))
                 {
-                    foreach (var m in g.Members.ToList())
+                    foreach (TacticalUnit m in g.Members.ToList())
                     {
                         Restore(m);
                     }
@@ -391,8 +391,8 @@ public sealed partial class TacticalBattle
     /// </summary>
     void RunFrame(TacticalGroup g, double dt)
     {
-        var n = g.Nav!;
-        var f = Forward(0);
+        Navigator n = g.Nav!;
+        V3 f = Forward(0);
         n.Heading = new V3(-f.Z, 0, f.X);
         if (g.Object is not TacticalRun { State: TacticalRunState.Flying } r)
         {
@@ -414,7 +414,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     void RunStart(TacticalGroup g, TacticalRun r)
     {
-        foreach (var m in g.Members)
+        foreach (TacticalUnit m in g.Members)
         {
             (m.SavedHull, m.SavedShield) = (m.U.Hull, m.U.Shield);
             m.U.State = TacticalUnitState.DeathStarRun;
@@ -453,7 +453,7 @@ public sealed partial class TacticalBattle
         var q = g.Members.OrderBy(m => m.Key).ToList();
         while (q.Count > 0)
         {
-            var u = q[0];
+            TacticalUnit u = q[0];
             q.RemoveAt(0);
             bool keep = false;
             int a = (int)Math.Truncate(Maneuverability(u));
@@ -486,7 +486,7 @@ public sealed partial class TacticalBattle
                     }
 
                     (r.Pending, r.State, r.Timer) = (false, TacticalRunState.SuccessPending, RunTimerMs);
-                    foreach (var m in g.Members)
+                    foreach (TacticalUnit m in g.Members)
                     {
                         (m.U.Hull, m.U.Shield) = (m.SavedHull, m.SavedShield);
                     }
@@ -517,7 +517,7 @@ public sealed partial class TacticalBattle
     /// "Takes d": hull &lt;= 0 means hull set to 0; else shield set to 0 and hull set to max(hull - d, 0). No crit, no destroy, no draw.
     static void Take(TacticalUnit t, double d)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         if (u.Hull <= 0)
         { u.Hull = 0; return; }
         u.Shield = 0;
@@ -562,7 +562,7 @@ public sealed partial class TacticalBattle
             (sc.Charge, sc.Hull) = (0, 0); // the decal is deleted at once (no explosion)
             if (FindHangar(sc) is { } h)
             {
-                foreach (var f in h.Launchable.Concat(h.Landed).ToList())
+                foreach (TacticalUnit f in h.Launchable.Concat(h.Landed).ToList())
                 {
                     Destroy(f);
                 }
@@ -595,7 +595,7 @@ public sealed partial class TacticalBattle
         }
 
         (Paused, Movie) = (true, RunFailureMovie);
-        foreach (var m in g.Members.ToList())
+        foreach (TacticalUnit m in g.Members.ToList())
         {
             Take(m, 100000.0);
             Destroy(m); // world remove: out of the group

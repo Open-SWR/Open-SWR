@@ -54,7 +54,7 @@ public static partial class Missions
             return 0;
         }
 
-        var e = m.Encounters;
+        EncounterCodes e = m.Encounters;
         return m.Phase switch { 2 => e.Phase2, 3 => e.Phase3, 7 => e.Phase7, 9 => e.Phase9, _ => 0 };
     }
 
@@ -90,12 +90,14 @@ public static partial class Missions
         bool done = m.CompletionStatus != MissionCompletion.None || !m.Record.HasEncounters || code == 0;
         if (!done)
         {
-            var opp = Systems.Opp(m.Owner);
+            Owner opp = Systems.Opp(m.Owner);
             bool fleet = r.X.Contents.Any(o => o is Fleet && o.Owner == opp && o.Usable);
             bool cannon = r.X.Contents.Any(o => Family.Of(o.Type) == Families.IonCannon && o.Owner == m.Owner && o.Usable);
             bool hostile = r.X.Owner == opp, direct = m.Objective is StarSystem || m.Objective?.Container is StarSystem;
             void Agents()
-            { r.AgentPass = true; if (m.TargetLocation != m.Origin)
+            {
+                r.AgentPass = true;
+                if (m.TargetLocation != m.Origin)
                 {
                     r.TravelPass = true;
                 }
@@ -106,7 +108,9 @@ public static partial class Missions
                 }
             }
             void Garrison()
-            { r.TravelPass = true; if (hostile)
+            {
+                r.TravelPass = true;
+                if (hostile)
                 {
                     r.SystemUnits = r.WalkTroops = true;
                 }
@@ -122,7 +126,8 @@ public static partial class Missions
                 case (4, true):
                     r.AgentPass = r.TravelPass = true;
                     if (direct)
-                    { if (hostile)
+                    {
+                        if (hostile)
                         {
                             r.SystemUnits = r.WalkTroops = true;
                         }
@@ -138,14 +143,14 @@ public static partial class Missions
                     break;
             }
         }
-        foreach (var (u, _) in Walk(r, true, true, true, skip: false).ToList())
+        foreach ((GameObject? u, Fleet _) in Walk(r, true, true, true, skip: false).ToList())
         {
             u.DetectorIsDecoyed = false;
         }
 
         r.Units = Walk(r, true, true, true, skip: true).Count();
         (r.Agents, r.Decoys) = (AgentWalk(m).Count, DecoyList(m).Count);
-        foreach (var d in DecoyList(m))
+        foreach (Agent d in DecoyList(m))
         {
             d.IsDecoying = false;
         }
@@ -168,7 +173,7 @@ public static partial class Missions
         {
             if (r.WalkFighters && fighters)
             {
-                foreach (var u in r.X.Contents.Where(Fighter).ToList())
+                foreach (GameObject? u in r.X.Contents.Where(Fighter).ToList())
                 {
                     if (Keep(u))
                     {
@@ -179,7 +184,7 @@ public static partial class Missions
 
             if (r.WalkTroops && troops)
             {
-                foreach (var u in r.X.Contents.Where(Troop).ToList())
+                foreach (GameObject? u in r.X.Contents.Where(Troop).ToList())
                 {
                     if (Keep(u))
                     {
@@ -193,9 +198,9 @@ public static partial class Missions
             yield break;
         }
 
-        foreach (var fleet in r.X.Contents.OfType<Fleet>().Where(f => f.Usable).ToList())
+        foreach (Fleet? fleet in r.X.Contents.OfType<Fleet>().Where(f => f.Usable).ToList())
         {
-            foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).ToList())
+            foreach (GameObject? ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).ToList())
             {
                 if (r.WalkShips && ships && Keep(ship))
                 {
@@ -204,7 +209,7 @@ public static partial class Missions
 
                 if (r.WalkFighters && fighters)
                 {
-                    foreach (var u in ship.Contents.Where(Fighter).ToList())
+                    foreach (GameObject? u in ship.Contents.Where(Fighter).ToList())
                     {
                         if (Keep(u))
                         {
@@ -215,7 +220,7 @@ public static partial class Missions
 
                 if (r.WalkTroops && troops)
                 {
-                    foreach (var u in ship.Contents.Where(Troop).ToList())
+                    foreach (GameObject? u in ship.Contents.Where(Troop).ToList())
                     {
                         if (Keep(u))
                         {
@@ -259,7 +264,7 @@ public static partial class Missions
         }
         // decoy stage start, before its foiled test: Force duels; a visited member with a remove / resign request afterwards lowers
         // the decoy (Decoy member) or agent count, whether or not the duel ran
-        foreach (var a in FoiledWalk(m).OfType<Character>().ToList())
+        foreach (Character? a in FoiledWalk(m).OfType<Character>().ToList())
         {
             if (a.EncounterKey is not { Container: not null } b)
             {
@@ -268,7 +273,8 @@ public static partial class Missions
 
             Jedi.Duel(game, a, b);
             if (a.Removed)
-            { if (m.Decoys.Contains(a))
+            {
+                if (m.Decoys.Contains(a))
                 {
                     r.Decoys--;
                 }
@@ -295,11 +301,11 @@ public static partial class Missions
         {
             int? average = null;
             int forces = 0;
-            foreach (var (u, fleet) in Walk(r, true, true, true, skip: true))
+            foreach ((GameObject? u, Fleet? fleet) in Walk(r, true, true, true, skip: true))
             {
                 if (average is null)
                 {
-                    var agents = AgentWalk(m);
+                    List<Agent> agents = AgentWalk(m);
                     average = agents.Count == 0 ? 0 : agents.Sum(a => Enhanced(game, a, SkillIndex.Espionage)) / agents.Count;
                     forces = ForcesWalk(m).Count; // a5: count of the forces walk
                 }
@@ -323,12 +329,12 @@ public static partial class Missions
             SetCompletion(game, m, m.Phase > 4 ? MissionCompletion.Foiled : MissionCompletion.FoiledEnRoute);
         }
 
-        foreach (var a in FoiledWalk(m))
+        foreach (Agent a in FoiledWalk(m))
         {
             FoiledMember(game, m, r, a);
         }
 
-        foreach (var a in ForcesWalk(m))
+        foreach (Agent a in ForcesWalk(m))
         {
             FoiledMember(game, m, r, a); // foiled-member step for each Team special force
         }
@@ -342,7 +348,7 @@ public static partial class Missions
     /// </summary>
     static void DecoyWalk(GameState game, Mission m, Resolver r, IEnumerable<(GameObject Unit, Fleet? Fleet)> walk)
     {
-        foreach (var (u, fleet) in walk)
+        foreach ((GameObject? u, Fleet? fleet) in walk)
         {
             if (r.Decoys == 0)
             {
@@ -384,7 +390,7 @@ public static partial class Missions
             return;
         }
 
-        var (unit, fleet) = visiting ?? Walk(r, true, true, true, skip: true).ElementAtOrDefault(game.Random.Roll(r.Units - 1, DrawSite.UnitPick));
+        (GameObject? unit, Fleet? fleet) = visiting ?? Walk(r, true, true, true, skip: true).ElementAtOrDefault(game.Random.Roll(r.Units - 1, DrawSite.UnitPick));
         int v = unit is null ? 0 : DefenderSkill(game, r, unit, fleet, SkillIndex.Combat);
         if (game.Random.Chance(Table(game, "RLEVADTB", Enhanced(game, a, SkillIndex.Combat) - v) ?? 0, DrawSite.EncounterCheck))
         {
@@ -401,7 +407,8 @@ public static partial class Missions
         }
 
         if (a.Removed)
-        { if (decoy)
+        {
+            if (decoy)
             {
                 r.Decoys--;
             }

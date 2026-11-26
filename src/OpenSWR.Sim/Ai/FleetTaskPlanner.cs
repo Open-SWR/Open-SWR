@@ -14,12 +14,12 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         switch ((FleetTaskPlannerState)State)
         {
             case FleetTaskPlannerState.Pick:
                 {
-                    var task = m.Tasks.FirstOrDefault(t => _next != 0 && t.Key == _next) ?? m.Tasks.FirstOrDefault();
+                    GarrisonTask? task = m.Tasks.FirstOrDefault(t => _next != 0 && t.Key == _next) ?? m.Tasks.FirstOrDefault();
                     if (task is null)
                     { (State, Done, _next) = ((int)FleetTaskPlannerState.Start, true, 0); return null; }
                     _current = task.Key;
@@ -29,8 +29,8 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
                 }
             case FleetTaskPlannerState.Produce:
                 {
-                    var task = m.Tasks.FirstOrDefault(t => t.Key == _current);
-                    var (c, finished) = task is null ? (null, true) : task.Produce(m, controller.Side);
+                    GarrisonTask? task = m.Tasks.FirstOrDefault(t => t.Key == _current);
+                    (Command? c, bool finished) = task is null ? (null, true) : task.Produce(m, controller.Side);
                     if (finished)
                     {
                         (State, Done) = ((int)FleetTaskPlannerState.Start, true);

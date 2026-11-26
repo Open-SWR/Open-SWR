@@ -15,22 +15,22 @@ public sealed partial class WorldModel
         _game = game;
         Catalogue = new Catalogue(game.Definitions);
         Summary(game, (ShipLevel, TroopLevel, FacilityLevel));
-        foreach (var r in Systems.Values)
+        foreach (AiSystem r in Systems.Values)
         {
             r.Dirty = true;
         }
 
-        foreach (var r in Sectors)
+        foreach (AiSector r in Sectors)
         {
             r.Dirty = true;
         }
 
-        foreach (var r in Ships.Values)
+        foreach (AiShip r in Ships.Values)
         {
             r.Dirty = true;
         }
 
-        foreach (var r in Agents.Values.ToList())
+        foreach (AiAgent r in Agents.Values.ToList())
         {
             DirtyAgent(r);
         }
@@ -58,7 +58,7 @@ public sealed partial class WorldModel
     public void Observe(GameState game)
     {
         _game = game;
-        var side = game.Sides[Side];
+        SideState side = game.Sides[Side];
         if (side.MaintenanceCapacity != MaintenanceCapacity)
         { MaintenanceCapacity = side.MaintenanceCapacity; Dirty = true; }
         if (side.Demand != MaintenanceDemand)
@@ -118,14 +118,14 @@ public sealed partial class WorldModel
     {
         void Diff<T>(Dictionary<GameObject, T> seen, GameObject o, T now, Action<T> changed)
         {
-            if (seen.TryGetValue(o, out var was) && !EqualityComparer<T>.Default.Equals(was, now) && !record)
+            if (seen.TryGetValue(o, out T? was) && !EqualityComparer<T>.Default.Equals(was, now) && !record)
             {
                 changed(was);
             }
 
             seen[o] = now;
         }
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             if (!Live(s))
             {
@@ -141,7 +141,7 @@ public sealed partial class WorldModel
 
                 Changed(game, s);
             });
-            foreach (var mm in s.Managers)
+            foreach (ManufacturingManager mm in s.Managers)
             {
                 if (mm is not null)
                 {
@@ -149,7 +149,7 @@ public sealed partial class WorldModel
                 }
             }
         }
-        foreach (var o in game.Created)
+        foreach (GameObject o in game.Created)
         {
             if (Live(o))
             {
@@ -157,7 +157,7 @@ public sealed partial class WorldModel
             }
         }
 
-        foreach (var o in game.Characters)
+        foreach (Character o in game.Characters)
         {
             if (Live(o))
             {
@@ -167,7 +167,7 @@ public sealed partial class WorldModel
 
         void Unit(GameObject o)
         {
-            var bits = o is Fleet fb ? (fb.Battle, fb.Bombard, fb.Assault) : default;
+            (bool Battle, bool Bombard, bool Assault) bits = o is Fleet fb ? (fb.Battle, fb.Bombard, fb.Assault) : default;
             var c = o as Character;
             var agent = o as Agent; // agent's mission ref / OnMission: changed.
             // Injury / Captured: every change dirties the agent record
@@ -206,7 +206,7 @@ public sealed partial class WorldModel
     {
         _game = game;
         uint f = Family.Of(o.Type);
-        if (o is StarSystem s && Systems.TryGetValue(s, out var r))
+        if (o is StarSystem s && Systems.TryGetValue(s, out AiSystem? r))
         {
             DirtySystem(r);
         }
@@ -214,7 +214,7 @@ public sealed partial class WorldModel
         {
             TheatersDue = true;
         }
-        else if (f is >= Families.MajorCharacter and < Families.Mission && Agents.TryGetValue(o.Ref, out var agent))
+        else if (f is >= Families.MajorCharacter and < Families.Mission && Agents.TryGetValue(o.Ref, out AiAgent? agent))
         {
             // agent location := the parent key of the message (Inferred: the new parent), record dirty
             agent.Location = parent;

@@ -158,7 +158,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     public void Update(double now)
     {
         _playing.RemoveAll(p => !sink.Playing(p.Handle));
-        foreach (var r in _pending.OrderBy(r => r.Serial).ToList())
+        foreach (Request r in _pending.OrderBy(r => r.Serial).ToList())
         {
             int c = Class(r.N);
             if (now - r.Time > Timeout(c))
@@ -180,7 +180,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
         }
 
         int n = Variants(r.N);
-        var (module, wave) = Resource(r.N, n > 1 ? pick(n) : 0, local);
+        (string module, int wave) = Resource(r.N, n > 1 ? pick(n) : 0, local);
         if (sink.Start(module, wave) is not { } h)
         {
             return null;
@@ -196,7 +196,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Stops a request by its serial, playing or pending.</summary>
     public void Stop(int serial)
     {
-        foreach (var p in _playing.Where(p => p.Serial == serial).ToList())
+        foreach ((int Serial, int Class, object Handle) p in _playing.Where(p => p.Serial == serial).ToList())
         {
             sink.Stop(p.Handle);
             _playing.Remove(p);
@@ -228,7 +228,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Teardown, and before the outcome movies: everything stops.</summary>
     public void StopAll()
     {
-        foreach (var p in _playing)
+        foreach ((int Serial, int Class, object Handle) p in _playing)
         {
             sink.Stop(p.Handle);
         }

@@ -229,8 +229,8 @@ public static class Story
             return;
         }
 
-        var target = Knowledge.Location(game, objective, member.Owner);
-        var m = Missions.Create(game, type, member.Owner, objective, [member], [], 0, mandatory: true, Missions.Location(member), targetKey: target);
+        GameObject? target = Knowledge.Location(game, objective, member.Owner);
+        Mission m = Missions.Create(game, type, member.Owner, objective, [member], [], 0, mandatory: true, Missions.Location(member), targetKey: target);
         if (target is null)
         {
             (m.TargetKey, m.TargetLocation) = (null, null); // failed target test: created anyway
@@ -251,7 +251,7 @@ public static class Story
     /// <summary>Story check: items 1 to 10 in order, each independent; no draws.</summary>
     internal static void Check(GameState game)
     {
-        var palace = game.Abode(JabbasPalace);
+        GameObject palace = game.Abode(JabbasPalace);
         Character? luke = Get(game, Refs.Luke), leia = Get(game, Refs.Leia), han = Get(game, Refs.Han),
             chewie = Get(game, Refs.Chewbacca), vader = Get(game, Refs.Vader), pal = Get(game, Refs.Palpatine);
         // Item 1
@@ -359,7 +359,7 @@ public static class Story
             return;
         }
 
-        var palace = game.Abode(JabbasPalace);
+        GameObject palace = game.Abode(JabbasPalace);
         var hunter = (Agent)Objects.Create(game, BountyHunter, palace.Owner, palace, completed: true);
         Knowledge.Reveal(game, han, Owner.Empire); // Reveal Han to the Empire
         Create(game, han, BountyType, hunter);
@@ -436,7 +436,7 @@ public static class Story
 
         if (m.TargetKey is { } target)
         {
-            foreach (var c in target.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable).ToList())
+            foreach (Character c in target.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable).ToList())
             {
                 if (c.Captured)
                 {
@@ -452,7 +452,7 @@ public static class Story
     internal static void PalaceFailed(GameState game, Mission m)
     {
         m.TaskStatus = MissionTaskStatus.Failed;
-        foreach (var c in m.Members.OfType<Character>().ToList())
+        foreach (Character c in m.Members.OfType<Character>().ToList())
         {
             Prisoners.Capture(game, c, null);
             Prisoners.SetCanEscape(game, c, false);
@@ -505,7 +505,7 @@ public static class Story
         }
         // PickupInProgress UI pulse: set and clear; manager 250's views posting for both sides (Inferred, as 248)
         game.StoryPost(StoryPostKind.PickupInProgress, null, 0, 1, live: SideSet.Both);
-        foreach (var c in palace.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == m.Owner).ToList())
+        foreach (Character c in palace.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == m.Owner).ToList())
         {
             if (c.OnMission || !c.Captured)
             {
@@ -538,7 +538,7 @@ public static class Story
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int f = luke.Force;
         int f2 = f + Pct(f, m.TaskStatus == MissionTaskStatus.Succeeded ? g.DagobahForcePercent : (game.Day - m.StartDay) / g.DagobahDaysPerPercent);
         Jedi.SetForceRank(game, luke, luke.ForceRank + f2 - f);
@@ -577,7 +577,7 @@ public static class Story
     /// </summary>
     static void Move(GameState game, Owner owner, GameObject objective, List<Agent> team, EncounterCodes? encounters)
     {
-        var origin = Missions.Location(team[0]);
+        GameObject? origin = Missions.Location(team[0]);
         if (origin is null || team.Any(a => Missions.Location(a) != origin))
         {
             return;
@@ -619,7 +619,7 @@ public static class Story
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         Knowledge.UpdateAt(game, luke, 6, Owner.Alliance, Owner.Empire); // step 1
         bool won = luke.Force >= g.FinalBattleWinForce;
         if (won)
@@ -635,7 +635,7 @@ public static class Story
             Prisoners.SetCanEscape(game, luke, false);
             Missions.ApplyWound(game, luke, game.Random.Roll(g.FinalBattleWoundRoll, DrawSite.FinalBattle) + g.FinalBattleWoundAdd);
         }
-        var w = won ? luke : vader;
+        Character w = won ? luke : vader;
         if (w.Container is { } p && w.Owner != p.Owner && Missions.Fallback(game, w, flag: false) is { } d)
         {
             Move(game, won ? Owner.Alliance : Owner.Empire, d, [luke, vader, pal], EncounterCodes.None);

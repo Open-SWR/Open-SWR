@@ -31,7 +31,7 @@ public sealed partial class WorldModel
     public void RaiseConstant(ModelConstant k)
     {
         Constant(k)++;
-        foreach (var r in Systems.Values)
+        foreach (AiSystem r in Systems.Values)
         {
             DirtySystem(r);
         }

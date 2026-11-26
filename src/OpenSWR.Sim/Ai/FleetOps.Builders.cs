@@ -99,7 +99,7 @@ public static partial class FleetOps
     /// <summary>A ship matches a need when it fits any negative counter.</summary>
     static bool Matches(FleetOp op, AiShip s)
     {
-        var b = s;
+        AiShip b = s;
         return op.Firepower < 0 && b.Armed || op.AntiFighterFirepower < 0 && (b.HasFighters || b.AntiFighter)
             || op.AntiFighters < 0 && b.AntiFighter || op.TroopCapacity < 0 && (b.TroopCarrier || b.ArmedTroopCarrier)
             || op.FighterCapacity < 0 && s.FighterCapacity > 0 || op.Bombardment < 0 && s.Bombardment > 0
@@ -163,7 +163,7 @@ public static partial class FleetOps
             return null;
         }
 
-        var x = t.Sector.Definition;
+        SectorRecord x = t.Sector.Definition;
         var stack = new ListStack();
         stack.Push(new RankedList(m.FleetRecords().Where(f => f.Own && f.Free && f.UndamagedShip && !f.Enroute).Select(f => ((object)f,
             f.Location is { } l ? (l.Definition.X - x.X) * (l.Definition.X - x.X) + (l.Definition.Y - x.Y) * (l.Definition.Y - x.Y) : 0)), RankOrder.Descending, m.Rand));
@@ -172,7 +172,7 @@ public static partial class FleetOps
             // Ship by ship: stop once no counter is negative; a taken ship joins at once
             var taken = new List<AiShip>();
             bool stop = false;
-            foreach (var s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
+            foreach (AiShip s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
             {
                 if (!Short(op))
                 { stop = true; break; }
@@ -204,7 +204,7 @@ public static partial class FleetOps
         {
             var taken = new List<AiShip>();
             bool stop = false;
-            foreach (var s in m.ShipsOf(f).Where(s => !Unavailable(s) && !s.Free).ToList())
+            foreach (AiShip s in m.ShipsOf(f).Where(s => !Unavailable(s) && !s.Free).ToList())
             {
                 if (!Short(op))
                 { stop = true; break; }
@@ -239,10 +239,10 @@ public static partial class FleetOps
     /// </summary>
     static Command? Surplus(WorldModel m, FleetOp op, Owner side)
     {
-        foreach (var s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
+        foreach (AiShip s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
         {
-            var b = s;
-            var f = s.Fleet is { } fl ? m.FleetsById.GetValueOrDefault(fl.Ref) : null;
+            AiShip b = s;
+            AiFleet? f = s.Fleet is { } fl ? m.FleetsById.GetValueOrDefault(fl.Ref) : null;
             bool held = f is not null && (m.Record(f.Location)?.Enemy == true || f.Claimed);
             if ((b.OwnCharacter || b.NotCompleted || b.Enroute) || held)
             {

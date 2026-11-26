@@ -15,14 +15,14 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         switch ((MissionOpPlannerState)State)
         {
             case MissionOpPlannerState.Start:
                 State = (int)MissionOpPlannerState.Counts;
                 return null;
             case MissionOpPlannerState.Counts:
-                if (m.MissionRetireKey != OpCodes.NoOp && m.Ops.TryGetValue(m.MissionRetireKey, out var old))
+                if (m.MissionRetireKey != OpCodes.NoOp && m.Ops.TryGetValue(m.MissionRetireKey, out MissionOp? old))
                 {
                     MissionOps.Retire(m, old);
                 }
@@ -38,7 +38,7 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                 return null;
             case MissionOpPlannerState.FleetOpRequest: // From the next fleet-op key (or the first), the first fleet op with a request; no wrap.
                 {
-                    var fo = m.FleetOps.Values.FirstOrDefault(o => (_nextFleetOp == 0 || o.Key >= _nextFleetOp) && (o.RequestKind != OpCodes.NoRequest || o.RetireKey != OpCodes.NoOp));
+                    FleetOp? fo = m.FleetOps.Values.FirstOrDefault(o => (_nextFleetOp == 0 || o.Key >= _nextFleetOp) && (o.RequestKind != OpCodes.NoRequest || o.RetireKey != OpCodes.NoOp));
                     if (fo is null)
                     { (_fleetOp, _nextFleetOp, State) = (0, 0, (int)MissionOpPlannerState.NextOp); return null; }
                     _fleetOp = fo.Key;
@@ -47,9 +47,9 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                     return null;
                 }
             case MissionOpPlannerState.FleetAttach:
-                if (m.FleetOps.TryGetValue(_fleetOp, out var req))
+                if (m.FleetOps.TryGetValue(_fleetOp, out FleetOp? req))
                 {
-                    if (req.RetireKey != OpCodes.NoOp && m.Ops.TryGetValue(req.RetireKey, out var gone))
+                    if (req.RetireKey != OpCodes.NoOp && m.Ops.TryGetValue(req.RetireKey, out MissionOp? gone))
                     {
                         MissionOps.Retire(m, gone);
                     }
@@ -66,7 +66,7 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                 return null;
             case MissionOpPlannerState.NextOp:
                 {
-                    var op = m.Ops.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && o.Selectable);
+                    MissionOp? op = m.Ops.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && o.Selectable);
                     if (op is null)
                     { (State, Done, _next) = ((int)MissionOpPlannerState.Start, true, 0); return null; }
                     _current = op.Key;
@@ -76,9 +76,9 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                 }
             default: // Produce
                 {
-                    if (!m.Ops.TryGetValue(_current, out var op))
+                    if (!m.Ops.TryGetValue(_current, out MissionOp? op))
                     { (State, Done) = ((int)MissionOpPlannerState.Start, true); return null; }
-                    var (c, finished) = MissionOps.Produce(game, m, op);
+                    (Command? c, bool finished) = MissionOps.Produce(game, m, op);
                     if (c is not null && !finished)
                     { Priority++; Done = true; }
                     else if (finished)

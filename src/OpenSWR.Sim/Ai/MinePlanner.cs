@@ -43,8 +43,8 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
         {
             _facilityCheck = MineState.None;
@@ -107,10 +107,10 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
             case MineState.SiteScrap: // the site's Usable producers without their role
                 {
                     State = (int)MineState.SetTarget;
-                    var at = refinery ? _refinery! : _mine!;
-                    var r = m.Systems[at];
+                    StarSystem at = refinery ? _refinery! : _mine!;
+                    AiSystem r = m.Systems[at];
                     var take = new List<GameObject>();
-                    foreach (var k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+                    foreach (ManufacturingKind k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
                     {
                         if (!HasRoleFor(r, k))
                         {
@@ -166,7 +166,7 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
     Command? ScrapAll(WorldModel m, Owner side, Enum next)
     {
         Go(next);
-        var take = Usable(m, _scrap!, Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard);
+        List<GameObject> take = Usable(m, _scrap!, Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard);
         return take.Count > 0 ? Urgent(Scrap(side, take)) : null;
     }
 }

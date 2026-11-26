@@ -42,7 +42,7 @@ public static partial class MissionOps
                 return (null, false);
             case ObjectMissionOpState.Moves:
                 {
-                    var move = ObjectMoves(m, op);
+                    Command? move = ObjectMoves(m, op);
                     if (op.AtStaging)
                     { op.State = (int)ObjectMissionOpState.Mission; return (move, false); }
                     return End(op, move);
@@ -52,7 +52,7 @@ public static partial class MissionOps
             default: // Release
                 if (!(op.Recall || op.Review || op.Running))
                 {
-                    foreach (var a in op.Team.Concat(op.Decoys))
+                    foreach (AiAgent a in op.Team.Concat(op.Decoys))
                     {
                         Release(m, op, a);
                     }
@@ -78,7 +78,7 @@ public static partial class MissionOps
             return false;
         }
 
-        var (target, objective) = op.Class.MissionType switch
+        (AiSystem? target, GameObject? objective) = op.Class.MissionType switch
         {
             Refs.SabotageMission => SabotageTarget(m, task, s),
             Refs.EspionageMission => (Pick(m.SystemDaysList(s, r => r.Claimed && r.Enemy, RankOrder.Ascending)) ?? (task.Type is FleetTaskType.Reserve or FleetTaskType.Site or FleetTaskType.Defence or FleetTaskType.Assault ? Pick(m.SystemRandomList(s, r => r.Claimed, RankOrder.Ascending)) : null)) is { } e
@@ -105,7 +105,7 @@ public static partial class MissionOps
     /// </summary>
     static (AiSystem?, GameObject?) CharacterTarget(WorldModel m, FleetTask task, AiSector s)
     {
-        var type = task.Type;
+        FleetTaskType type = task.Type;
         if (type == FleetTaskType.Site && m.Record(task.Site) is { } site && (site.EnemyCharacter || site.EnemyCharacterAboard))
         {
             return (site, Characters(m, site, true, a => a.Enemy));
@@ -120,7 +120,7 @@ public static partial class MissionOps
         }
         stages.Add((() => Pick(m.SystemList(s, r => r.EnemyCharacter, r => r.EnemyUnits, RankOrder.Descending)), true, a => a.Enemy));
         stages.Add((() => Pick(m.SystemList(s, r => r.EnemyCharacterAboard, r => r.EnemyUnits, RankOrder.Descending)), false, a => a.Enemy));
-        foreach (var (system, here, kind) in stages)
+        foreach ((Func<AiSystem?> system, bool here, Func<AiAgent, bool>? kind) in stages)
         {
             if (system() is { } r)
             {
@@ -139,7 +139,7 @@ public static partial class MissionOps
     /// </summary>
     static GameObject? Characters(WorldModel m, AiSystem r, bool here, Func<AiAgent, bool> kind)
     {
-        bool Fits(GameObject x) => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Agents.TryGetValue(x.Ref, out var a) && a.Character
+        bool Fits(GameObject x) => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Agents.TryGetValue(x.Ref, out AiAgent? a) && a.Character
             && a.Enemy && kind(a) && !a.Enroute;
         var list = new List<GameObject>();
         if (here)
@@ -149,11 +149,11 @@ public static partial class MissionOps
 
         if (r.EnemyCharacterAboard)
         {
-            foreach (var fv in m.Contents(r.System).Where(x => x is Fleet && m.Usable(x)))
+            foreach (GameObject fv in m.Contents(r.System).Where(x => x is Fleet && m.Usable(x)))
             {
                 if (m.FleetsById.GetValueOrDefault(fv.Ref) is { } f && !f.Own && (f.EnemyMajor || f.EnemyMinor))
                 {
-                    foreach (var ship in m.Contents(fv))
+                    foreach (GameObject ship in m.Contents(fv))
                     {
                         list.AddRange(m.Contents(ship).Where(Fits));
                     }
@@ -200,7 +200,7 @@ public static partial class MissionOps
                 break;
             }
 
-            var (kind, pass) = stages[k];
+            (SabotageKind kind, Func<AiSystem, bool>? pass) = stages[k];
             if (Pick(m.SystemList(s, pass, r => r.EnemyUnits, RankOrder.Descending)) is { } r)
             {
                 return (r, SabotageObject(m, r, kind));
@@ -273,7 +273,7 @@ public static partial class MissionOps
             }
             op.Staging = null;
         }
-        foreach (var a in op.Team)
+        foreach (AiAgent a in op.Team)
         {
             if (m.Record(m.Where(a.Agent)) is { } r && r.Sector == s && OwnCalm(r))
             {

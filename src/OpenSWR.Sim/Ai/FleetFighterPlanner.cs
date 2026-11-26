@@ -49,8 +49,8 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
         {
             (Phase, State) = ((int)PlannerPhase.FleetFighter, (int)FleetFighterState.Site);
@@ -78,7 +78,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 {
                     (_fleet, _system, _want) = (null, null, 1);
                     FleetOp? found = null;
-                    foreach (var op in m.FleetOps.Values.Where(o => _nextOp == 0 || o.Key >= _nextOp))
+                    foreach (FleetOp op in m.FleetOps.Values.Where(o => _nextOp == 0 || o.Key >= _nextOp))
                     {
                         if (FleetOps.FighterNeed(m, op) is { } b)
                         { (found, _system, _want) = (op, b, op.FighterNeed); break; }
@@ -100,7 +100,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                     { State = (int)FleetFighterState.OverBudget; return null; }
                     if (b == 0)
                     { EndUnit(); return null; }
-                    var criterion = m.Rand(10) > 5 ? Criterion.Torpedoes : Criterion.AntiFighterFirepower;
+                    Criterion criterion = m.Rand(10) > 5 ? Criterion.Torpedoes : Criterion.AntiFighterFirepower;
                     // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
                     // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
                     if (m.PickProduct(Families.Shipyard, ProductFilter.Fighter, criterion, RankOrder.Ascending) is not ({ } product, var cost))

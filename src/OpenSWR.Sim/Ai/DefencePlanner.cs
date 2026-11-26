@@ -54,8 +54,8 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
         {
             (Phase, State) = ((int)PlannerPhase.DefenceSurplus, (int)SurplusState.Find); // a new planner starts in the surplus phase
@@ -84,7 +84,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
             // Excess: GenCores, then KDY cannons and LNR batteries above their targets; the scrap ends the run without
             // priority (run 1: planner 6 decides on the next tick)
             (Phase, State) = ((int)PlannerPhase.DefenceShortfall, (int)DefenceState.Recheck);
-            var take = ExcessDefences(m, m.Systems[_site!]);
+            List<GameObject> take = ExcessDefences(m, m.Systems[_site!]);
             if (take.Count == 0)
             {
                 return null;
@@ -108,7 +108,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 return null;
             case DefenceState.Shortfall: // shortfall site
                 {
-                    var site = Shortfall(m);
+                    AiSystem? site = Shortfall(m);
                     if (site is not null && site.DefenceBalance < 0)
                     { (_site, State) = (site.System, (int)DefenceState.SiteScrap); return null; }
                     if (site is null && UnitBudget(m) > 0 && m.Constant(ModelConstant.GenCores) < 2)
@@ -122,7 +122,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
             case DefenceState.SiteScrap: // site scrap; Inferred: priority +1 like the F scraps
                 {
                     State = (int)DefenceState.Count;
-                    var take = SiteScrap(m, _site!);
+                    List<GameObject> take = SiteScrap(m, _site!);
                     return take.Count > 0 ? Urgent(Scrap(side, take)) : null;
                 }
             case DefenceState.Count: // count := 0
@@ -131,14 +131,14 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                     int b = UnitBudget(m);
                     if (b < 0)
                     { State = (int)DefenceState.OverBudget; return null; }
-                    var rec = m.Systems[_site!];
+                    AiSystem rec = m.Systems[_site!];
                     State = (int)DefenceState.Site;
                     if (b == 0 || rec.FreeEnergy <= 0)
                     {
                         return null;
                     }
 
-                    var (mask, criterion) = _site!.Id == Refs.CoruscantIndex && rec.DeathStarShieldWanted ? (ProductFilter.DeathStarShield, Criterion.Shields)
+                    (ProductFilter mask, Criterion criterion) = _site!.Id == Refs.CoruscantIndex && rec.DeathStarShieldWanted ? (ProductFilter.DeathStarShield, Criterion.Shields)
                         : rec.GenCoreShort ? (ProductFilter.GenCore, Criterion.Shields) : (ProductFilter.Battery, Criterion.DefenceAttack);
                     if (m.PickProduct(Families.ConstructionYard, mask, criterion, RankOrder.Ascending) is ({ } product, var cost) && cost <= b)
                     {
@@ -149,9 +149,9 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 }
             case DefenceState.OverBudget: // over budget
                 {
-                    var s = Surplus(m) ?? OverBudgetSite(m, x => x.DefendedNonKey && x.ShipyardSlot && x.TrainingSlot && x.ConstructionSlot)
+                    AiSystem? s = Surplus(m) ?? OverBudgetSite(m, x => x.DefendedNonKey && x.ShipyardSlot && x.TrainingSlot && x.ConstructionSlot)
                         ?? OverBudgetSite(m, x => x.DefendedNonKey);
-                    var x = s is null ? null : Usable(m, s.System, Families.IonCannon).Concat(Usable(m, s.System, Families.Gun)).Concat(Usable(m, s.System, Families.PlanetaryShield)).FirstOrDefault();
+                    GameObject? x = s is null ? null : Usable(m, s.System, Families.IonCannon).Concat(Usable(m, s.System, Families.Gun)).Concat(Usable(m, s.System, Families.PlanetaryShield)).FirstOrDefault();
                     if (x is null)
                     { State = (int)DefenceState.Site; return null; }
                     Exit(); // Inferred: the run ends with the scrap
@@ -161,7 +161,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 {
                     bool refinery = m.Refineries < m.Mines;
                     _fProduct = refinery ? Refs.Refinery : Refs.Mine;
-                    var site = OwnSite(m, Builder, refinery);
+                    AiSystem? site = OwnSite(m, Builder, refinery);
                     _site = site?.System;
                     if (site is null)
                     {
@@ -186,7 +186,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                         return null;
                     }
 
-                    var take = Usable(m, _site, Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard);
+                    List<GameObject> take = Usable(m, _site, Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard);
                     return take.Count > 0 ? Urgent(Scrap(side, take)) : null;
                 }
             case DefenceState.SetTarget:
@@ -216,7 +216,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     /// </summary>
     static List<GameObject> SiteScrap(WorldModel m, StarSystem s)
     {
-        var r = m.Systems[s];
+        AiSystem r = m.Systems[s];
         var take = new List<GameObject>();
         if (!r.ShipyardRole)
         {
@@ -238,7 +238,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
             return take;
         }
 
-        var one = m.Mines < m.Refineries || r.Mines == 0 ? Usable(m, s, Families.Refinery).FirstOrDefault()
+        GameObject? one = m.Mines < m.Refineries || r.Mines == 0 ? Usable(m, s, Families.Refinery).FirstOrDefault()
             : m.Refineries <= m.Mines || r.Refineries == 0 ? Usable(m, s, Families.Mine).FirstOrDefault()
             : Usable(m, s, Families.Shipyard).Concat(Usable(m, s, Families.TrainingFacility)).Concat(Usable(m, s, Families.ConstructionYard)).FirstOrDefault();
         return one is null ? take : [one];
@@ -257,14 +257,14 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     List<GameObject> ExcessDefences(WorldModel m, AiSystem r)
     {
         int gencores = r.GenCores - r.GenCoreTarget, batteries = r.Batteries - r.BatteryTarget;
-        var s = r.System;
+        StarSystem s = r.System;
         return [.. Usable(m, s, Families.PlanetaryShield).Take(Math.Max(0, gencores)), .. Usable(m, s, Families.IonCannon).Concat(Usable(m, s, Families.Gun)).Take(Math.Max(0, batteries))];
     }
 
     /// <summary>Shortfall site, first match of: Coruscant (own, not blockaded, shield wanted or GenCores below the role-system GenCore target); the sectors with a role-system defence shortfall ranked by a count (dir Ascending, pushed first) and by distance (dir Descending), its own system with a defence shortfall (dir Descending); Coruscant with a count below 0; sectors with a defence shortfall by distance, systems with one.</summary>
     AiSystem? Shortfall(WorldModel m)
     {
-        var cor = m.Systems.Values.FirstOrDefault(r => r.System.Id == Refs.CoruscantIndex);
+        AiSystem? cor = m.Systems.Values.FirstOrDefault(r => r.System.Id == Refs.CoruscantIndex);
         bool corOk = cor is not null && Own(cor) && !cor.Blockade;
         if (corOk && (cor!.DeathStarShieldWanted || cor.GenCores < m.Constant(ModelConstant.RoleGenCores)))
         {

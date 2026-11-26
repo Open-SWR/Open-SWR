@@ -111,14 +111,14 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         switch ((CharacterPlannerState)State)
         {
             case CharacterPlannerState.Start:
                 State = (int)CharacterPlannerState.Counts;
                 return null;
             case CharacterPlannerState.Counts:
-                if (m.CharacterRetireKey != OpCodes.NoOp && m.CharacterOps.TryGetValue(m.CharacterRetireKey, out var old))
+                if (m.CharacterRetireKey != OpCodes.NoOp && m.CharacterOps.TryGetValue(m.CharacterRetireKey, out CharacterOp? old))
                 {
                     Retire(m, old);
                 }
@@ -134,7 +134,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 return null;
             case CharacterPlannerState.FleetRequest: // the first fleet op from the cursor with a request (no wrap)
                 {
-                    var fo = m.FleetOps.Values.FirstOrDefault(o => (_fleetNext == 0 || o.Key >= _fleetNext) && (o.CharacterRequest != CharacterOpType.None || o.RetireRequest is not null));
+                    FleetOp? fo = m.FleetOps.Values.FirstOrDefault(o => (_fleetNext == 0 || o.Key >= _fleetNext) && (o.CharacterRequest != CharacterOpType.None || o.RetireRequest is not null));
                     if (fo is null)
                     { (State, _fleetNext) = ((int)CharacterPlannerState.NextOp, 0); return null; }
                     _fleet = fo.Key;
@@ -143,7 +143,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                     return null;
                 }
             case CharacterPlannerState.FleetAttach: // retire, create and attach it
-                if (m.FleetOps.TryGetValue(_fleet, out var owner))
+                if (m.FleetOps.TryGetValue(_fleet, out FleetOp? owner))
                 {
                     if (owner.RetireRequest is { } gone)
                     {
@@ -164,7 +164,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 return null;
             case CharacterPlannerState.NextOp:
                 {
-                    var op = m.CharacterOps.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && Selectable(m, o));
+                    CharacterOp? op = m.CharacterOps.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && Selectable(m, o));
                     if (op is null)
                     { (State, Done, _next) = ((int)CharacterPlannerState.Start, true, 0); return null; }
                     _current = op.Key;
@@ -174,9 +174,9 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 }
             default: // Produce
                 {
-                    if (!m.CharacterOps.TryGetValue(_current, out var op))
+                    if (!m.CharacterOps.TryGetValue(_current, out CharacterOp? op))
                     { (State, Done) = ((int)CharacterPlannerState.Start, true); return null; }
-                    var (c, finished) = Produce(m, op, controller.Side);
+                    (Command? c, bool finished) = Produce(m, op, controller.Side);
                     if (c is not null && !finished)
                     { Priority++; Done = true; }
                     else if (finished)
@@ -197,7 +197,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
 
     /// <summary>The op's character record: the op holds a key, looked up in the agent container on every read.</summary>
     static AiAgent? Record(WorldModel m, CharacterOp op) =>
-        op.Character is { } a && m.Agents.TryGetValue(a.Agent.Ref, out var r) ? r : null;
+        op.Character is { } a && m.Agents.TryGetValue(a.Agent.Ref, out AiAgent? r) ? r : null;
 
     static void Create(WorldModel m, CharacterOpType type)
     {
@@ -389,7 +389,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
             systems.Push(m.SystemList(s, r => systemReq(r) && !r.CharacterClaim, r => r.ProducerMaintenance, RankOrder.Ascending));
             return systems.Pick() as AiSystem;
         }
-        var found = Search(x => x.KeySystem && x.Hub, r => r.KeySystem && r.Hub)
+        AiSystem? found = Search(x => x.KeySystem && x.Hub, r => r.KeySystem && r.Hub)
             ?? Search(x => x.Hub, r => r.Hub);
         op.Target = found?.System;
         if (found is not null)
@@ -556,7 +556,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
             }
             return true;
         }
-        var reference = op.Gather ?? op.Owner?.Theater?.Systems.FirstOrDefault()?.System;
+        StarSystem? reference = op.Gather ?? op.Owner?.Theater?.Systems.FirstOrDefault()?.System;
         Func<AiAgent, bool> pass = op.Type == CharacterOpType.FleetGeneral ? a => OwnAgent(a) && op.CanBe(a) && !MissionOps.Moving(a) && !a.VictoryCharacter
             : a => OwnAgent(a) && op.CanBe(a) && !NotFree(a);
         var stack = new ListStack();

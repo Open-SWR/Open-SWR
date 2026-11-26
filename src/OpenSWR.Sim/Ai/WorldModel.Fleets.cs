@@ -7,7 +7,7 @@ public sealed partial class WorldModel
     /// <summary>A new ship record: the catalogue class, free; dirty.</summary>
     AiShip NewShip(GameObject o)
     {
-        var c = P(o.Type);
+        Product c = P(o.Type);
         return new(o)
         {
             Key = (int)o.Ref,
@@ -41,7 +41,7 @@ public sealed partial class WorldModel
             return;
         }
 
-        var v = See(r.Ship);
+        Seen v = See(r.Ship);
         if (v.Destroyed)
         {
             return;
@@ -64,7 +64,7 @@ public sealed partial class WorldModel
 
         r.Fleet = ViewParent(r.Ship) as Fleet;
         // Damaged with the view's speed != 0 / = 0
-        var (damaged, speed) = Knowledge.Damage(_game, r.Ship, Side);
+        (bool damaged, int speed) = Knowledge.Damage(_game, r.Ship, Side);
         if (damaged && speed != 0)
         {
             r.DamagedMoving = true;
@@ -74,7 +74,7 @@ public sealed partial class WorldModel
             r.DamagedStopped = true;
         }
 
-        var q = P(r.Ship.Type);
+        Product q = P(r.Ship.Type);
         int w = q.WeaponRechargeRate, w2 = q.ShieldRechargeRate;
         r.Hull = q.Hull;
         r.Bombardment = r.DamagedMoving ? 0 : q.Bombardment;
@@ -95,9 +95,9 @@ public sealed partial class WorldModel
             }
         }
         r.Units = 1;
-        foreach (var x in Contents(r.Ship))
+        foreach (GameObject x in Contents(r.Ship))
         {
-            var s = See(x);
+            Seen s = See(x);
             bool usable = s.Completed && !s.EnrouteActive; // EnrouteActive, not Enroute
             if (s.EnrouteActive)
             {
@@ -107,7 +107,7 @@ public sealed partial class WorldModel
             uint f = Family.Of(x.Type);
             if (f is >= Families.Fighter and < Families.Headquarters)
             {
-                var p = P(x.Type);
+                Product p = P(x.Type);
                 r.HasFighters = true;
                 r.Fighters++;
                 r.FighterMaintenance += p.MaintenanceCost;
@@ -155,7 +155,7 @@ public sealed partial class WorldModel
                 r.Units++;
                 r.TroopAttack += P(x.Type).Firepower;
             }
-            else if (f is >= Families.MajorCharacter and < Families.SpecialForce && Agents.TryGetValue(x.Ref, out var a))
+            else if (f is >= Families.MajorCharacter and < Families.SpecialForce && Agents.TryGetValue(x.Ref, out AiAgent? a))
             {
                 bool own = a.Own, captured = a.Captured;
                 if (own && captured)
@@ -223,9 +223,9 @@ public sealed partial class WorldModel
         }
 
         r.Location = Where(r.Fleet);
-        foreach (var s in ShipsOf(r))
+        foreach (AiShip s in ShipsOf(r))
         {
-            var b = s;
+            AiShip b = s;
             bool completed = !b.NotCompleted;
             bool ready = !(b.NotCompleted || b.Enroute);
             bool undamaged = !(b.DamagedStopped || b.DamagedMoving);
@@ -412,7 +412,7 @@ public sealed partial class WorldModel
         (OtherFleets, OtherFirepower, OtherFighterCapacity, OtherAntiFighterFirepower, StrongestFirepower, StrongestAntiFighterFirepower, StrongestFighterCapacity) = (0, 0, 0, 0, 0, 0, 0);
         OwnDeathStar = OwnInterdictor = false;
         AiFleet? strongest = null;
-        foreach (var f in FleetsById.Values)
+        foreach (AiFleet f in FleetsById.Values)
         {
             if (f.Own)
             {

@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
@@ -53,7 +55,7 @@ public abstract class Controller
     /// <summary>Stage 3: every outbox entry to the clock's pending list, lowest sequence first (the token last).</summary>
     internal void SubmitOutbox(GameState game)
     {
-        foreach (var c in _outbox.Values)
+        foreach (Command c in _outbox.Values)
         {
             game.Clock.Submit(c);
         }
@@ -91,7 +93,7 @@ public abstract class Controller
     /// </summary>
     public static void StartGame(GameState game)
     {
-        foreach (var c in game.Controllers.Values)
+        foreach (Controller c in game.Controllers.Values)
         {
             if (!c.Started)
             { c.Start(game); c.Started = true; }
@@ -106,7 +108,7 @@ public abstract class Controller
     /// </summary>
     public static void AfterLoad(GameState game)
     {
-        foreach (var c in game.Controllers.Values.OrderBy(c => c.Side))
+        foreach (Controller? c in game.Controllers.Values.OrderBy(c => c.Side))
         {
             if (c is ComputerController computer)
             {
@@ -138,14 +140,14 @@ public abstract class Controller
             return;
         }
 
-        foreach (var c in game.Controllers.Values)
+        foreach (Controller c in game.Controllers.Values)
         {
             c.Observe(game);
         }
 
-        foreach (var (side, type, o, a, b) in game.Messages)
+        foreach ((Owner side, ViewMessageType type, GameObject? o, GameObject? a, GameObject? b) in game.Messages)
         {
-            if (game.Controllers.TryGetValue(side, out var c))
+            if (game.Controllers.TryGetValue(side, out Controller? c))
             {
                 c.Receive(game, type, o, a, b);
             }
@@ -461,7 +463,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
             State = ComputerThinkState.Idle;
         }
         Model.Update(game);
-        foreach (var p in Planners)
+        foreach (Planner p in Planners)
         {
             p.Think(this); // the disable flag is never set
         }
@@ -489,10 +491,10 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 { StepTrace?.Add((game.Clock.Tick, PlannerType.None, 0, 0, true, Model.Dirty)); return; }
                 continue;
             }
-            var p = _current;
+            Planner p = _current;
             p.Priority = 0;
             int phase = p.Phase;
-            var c = p.Step(game, this);
+            Command? c = p.Step(game, this);
             if (c is not null)
             {
                 if (c.Side != Side)
@@ -506,7 +508,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 var decoys = c.Decoys.OrderBy(d => d.Ref).ToList();
                 c.Decoys.Clear();
                 c.Decoys.AddRange(decoys);
-                var result = Orders.Validate(game, c);
+                OrderResult result = Orders.Validate(game, c);
                 IssueTrace?.Add((p.Type, c, result));
                 if (result.Success)
                 {
@@ -621,7 +623,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
     {
         var w = new AiSave.Writer(r);
         var planners = new System.Text.Json.Nodes.JsonArray();
-        foreach (var p in Planners)
+        foreach (Planner p in Planners)
         {
             planners.Add(new System.Text.Json.Nodes.JsonObject { ["type"] = p.Type.ToString(), ["f"] = w.Fields(p) });
         }
@@ -646,9 +648,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
         var reader = new AiSave.Reader(game, Model, o, j["table"]!.AsArray());
         reader.Fill(Model, j["model"]!.AsObject());
         Planners.Clear();
-        foreach (var e in j["planners"]!.AsArray())
+        foreach (JsonNode? e in j["planners"]!.AsArray())
         {
-            var p = PlannerFactory(Enum.Parse<PlannerType>((string)e!["type"]!));
+            Planner p = PlannerFactory(Enum.Parse<PlannerType>((string)e!["type"]!));
             reader.Fill(p, e["f"]!.AsObject());
             Planners.Add(p);
         }
@@ -663,7 +665,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
     internal void LoadEffects(GameState game)
     {
         Model.AfterLoad(game);
-        foreach (var p in Planners)
+        foreach (Planner p in Planners)
         {
             p.AfterLoad();
         }

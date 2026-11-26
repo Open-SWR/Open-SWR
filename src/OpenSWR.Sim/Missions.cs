@@ -26,7 +26,7 @@ public static partial class Missions
         GameObject? targetKey = null)
     {
         game.Clock.NextSerial();
-        var record = game.Definitions.Missions.First(r => r.Common.Ref == type);
+        MissionRecord record = game.Definitions.Missions.First(r => r.Common.Ref == type);
         var m = new Mission(record, game.NextId()) { FactSink = game, UserId = userId, Mandatory = mandatory, ImpliedTeam = impliedTeam };
         game.Missions.Add(m);
         Objects.Create(game, m, side, game.MissionManager, created: true, completed: true);
@@ -37,13 +37,13 @@ public static partial class Missions
         m.TargetLocation = Knowledge.Location(game, target, side) ?? Location(m.TargetKey); // the owner's view; callers refuse an unknown one
         SetPhase(game, m, 1);
         // A movement class without a leader reports a failed join but rolls nothing back: every member joins Team.
-        var leader = m.Kind is >= MissionKind.Move and <= MissionKind.Adrift ? BestLeader(game, team) : null;
-        foreach (var a in team.OrderBy(a => a.Ref))
+        Agent? leader = m.Kind is >= MissionKind.Move and <= MissionKind.Adrift ? BestLeader(game, team) : null;
+        foreach (Agent a in team.OrderBy(a => a.Ref))
         {
             Join(game, m, a, decoy: leader is not null && a != leader);
         }
 
-        foreach (var a in decoys.OrderBy(a => a.Ref))
+        foreach (Agent a in decoys.OrderBy(a => a.Ref))
         {
             Join(game, m, a, decoy: true);
         }
@@ -71,7 +71,7 @@ public static partial class Missions
     /// </summary>
     internal static void CreateAutorouting(GameState game, bool adrift, Owner owner, GameObject d, IReadOnlyList<Agent> group, bool impliedTeam)
     {
-        var origin = group[0].System;
+        StarSystem? origin = group[0].System;
         if (origin is null || group.Any(a => a.System != origin))
         {
             return;
@@ -125,7 +125,7 @@ public static partial class Missions
     /// </summary>
     static void SetMission(GameState game, Agent a, Mission? m)
     {
-        var old = a.Mission;
+        Mission? old = a.Mission;
         if (old == m)
         {
             return;
@@ -224,7 +224,7 @@ public static partial class Missions
     {
         Agent? best = null;
         int bestRank = 0, bestLead = 0;
-        foreach (var a in agents.OrderBy(a => a.Ref))
+        foreach (Agent a in agents.OrderBy(a => a.Ref))
         {
             if (a.Destroyed || a.Removed || a is Character { Captured: true })
             {

@@ -100,7 +100,7 @@ public sealed partial class Messages
             return 0;
         }
 
-        var o = c.Targets[0].Target;
+        GameObject o = c.Targets[0].Target;
         if (c.Type is CommandType.Move or CommandType.CreateMission && Family.Of(o.Type) is >= Families.MajorCharacter and < Families.MinorCharacter)
         {
             return o.Type switch { Mothma => 241, Refs.Leia => 221, Refs.Luke => 201, Refs.Han => 231, Refs.Palpatine => 261, Refs.Vader => 251, _ => 0 };

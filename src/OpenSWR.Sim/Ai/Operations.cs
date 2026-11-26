@@ -82,7 +82,7 @@ public static partial class MissionOps
         }
 
         op.Priority = value;
-        foreach (var a in op.Team.Concat(op.Decoys).Where(a => a.MissionOpKey == op.Key))
+        foreach (AiAgent a in op.Team.Concat(op.Decoys).Where(a => a.MissionOpKey == op.Key))
         {
             a.Priority = value;
         }
@@ -204,7 +204,7 @@ public static partial class MissionOps
                 return (null, false);
             case MissionOpState.Moves:
                 {
-                    var move = Moves(m, op);
+                    Command? move = Moves(m, op);
                     if (op.AtStaging && op.TargetFound)
                     { op.State = (int)MissionOpState.Mission; return (move, false); }
                     return End(op, move);
@@ -223,7 +223,7 @@ public static partial class MissionOps
     /// <summary>Releases all members, clears the diplomacy slot (diplomacy drops its claim), and removes the op (Inferred).</summary>
     static void CleanUp(WorldModel m, MissionOp op)
     {
-        foreach (var a in op.Team.Concat(op.Decoys))
+        foreach (AiAgent a in op.Team.Concat(op.Decoys))
         {
             Release(m, op, a);
         }
@@ -243,9 +243,9 @@ public static partial class MissionOps
     static void Recheck(WorldModel m, MissionOp op)
     {
         op.KeptMember = false;
-        foreach (var list in new[] { op.Team, op.Decoys })
+        foreach (List<AiAgent> list in new[] { op.Team, op.Decoys })
         {
-            foreach (var a in list.ToList())
+            foreach (AiAgent a in list.ToList())
             {
                 if (!m.Agents.ContainsKey(a.Agent.Ref) || !UsableMember(a) || a.MissionOpKey != op.Key || !Candidate(m, a) || !Accept(m, op, a))
                 {
@@ -268,14 +268,14 @@ public static partial class MissionOps
             return true;
         }
 
-        var list = TeamLists(m, op)[0];
+        RankedList list = TeamLists(m, op)[0];
         return list.Count == 0 || Diplomacy(a) >= list.Entries.Max(e => e.Value);
     }
 
     /// <summary>The class's team lists; recon and espionage add the staging distance list when staging is a system.</summary>
     static List<RankedList> TeamLists(WorldModel m, MissionOp op)
     {
-        var c = op.Class;
+        OpClass c = op.Class;
         if (c.Object)
         {
             Func<AiAgent, bool> espionage = a => OwnForce(a) && a.Can.Espionage && !Busy(a), recon = a => OwnAgent(a) && a.Can.Recon && !Busy(a),
@@ -320,7 +320,7 @@ public static partial class MissionOps
         if (op.Team.Count >= op.Class.TeamSize)
         { op.TeamComplete = true; return; }
         var stack = new ListStack();
-        foreach (var l in TeamLists(m, op))
+        foreach (RankedList l in TeamLists(m, op))
         {
             stack.Push(l);
         }
@@ -373,7 +373,7 @@ public static partial class MissionOps
         {
             var stack = new ListStack();
             Func<AiAgent, bool> decoy = a => OwnForce(a) && capability(a) && !Busy(a);
-            foreach (var l in WithStaging(m, op, m.AgentList(decoy, Espionage, 51, 10000, RankOrder.Ascending), decoy))
+            foreach (RankedList l in WithStaging(m, op, m.AgentList(decoy, Espionage, 51, 10000, RankOrder.Ascending), decoy))
             {
                 stack.Push(l);
             }

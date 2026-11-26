@@ -38,7 +38,7 @@ public sealed partial class Messages
     static bool Jedi(Character? c) => c is not null && c.DagobahCompleted;
 
     /// <summary>RoleMissionKey of side s's view: the real mission while live, else the frozen view's.</summary>
-    Mission? Role(Character c, Owner side) => Knowledge.IsLive(c, side) ? c.Mission : _game.Views.TryGetValue((c, side), out var v) ? v.RoleMission : null;
+    Mission? Role(Character c, Owner side) => Knowledge.IsLive(c, side) ? c.Mission : _game.Views.TryGetValue((c, side), out View? v) ? v.RoleMission : null;
 
     /// <summary>Character advisor code: majors [48, 56) by key (others 0), anything outside the range or none AdvisorCode.MinorCharacterMessage.</summary>
     static AdvisorCode CharacterCode(GameObject? o) => o is null || Family.Of(o.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter) ? AdvisorCode.MinorCharacterMessage : o.Type switch
@@ -61,7 +61,7 @@ public sealed partial class Messages
     GameMessage Say(int day, MessageType type, int kind, MessageCategory category, MessageText title, IEnumerable<MessageText> body, GameObject? subject,
         int picture, int sound, AdvisorCode code, int voice, int overlay = 0)
     {
-        var m = Tag(Add(day, type, category, kind, title, body, subject, picture, sound), code);
+        GameMessage m = Tag(Add(day, type, category, kind, title, body, subject, picture, sound), code);
         m.Overlay = overlay;
         if (voice != 0 && _voice is not null)
         {
@@ -76,10 +76,10 @@ public sealed partial class Messages
 
     void StoryAndForce()
     {
-        var trace = _game.StoryTrace!;
+        List<StoryEvent> trace = _game.StoryTrace!;
         var posts = trace.Skip(_story).Where(e => e.Live[_side]).ToList();
         var groups = new HashSet<int>();
-        foreach (var e in posts)
+        foreach (StoryEvent e in posts)
         {
             switch (e.Kind)
             {
@@ -145,7 +145,7 @@ public sealed partial class Messages
         { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanCapturedTitle), [T(TextId.HanCapturedTakenTo)], null, 1053, 1142, AdvisorCode.HanCaptured, StoryVoice.HanCaptured); return; }
         if (_side == Owner.Alliance)
         { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanAttackedTitle), [T(TextId.HanAttackedBody)], han, 1052, 1141, AdvisorCode.HanMessage, StoryVoice.HanAttacked); return; }
-        for (var p = Knowledge.ViewParent(_game, han, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
+        for (GameObject? p = Knowledge.ViewParent(_game, han, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
         {
             if (p is StarSystem s)
             {
@@ -168,7 +168,7 @@ public sealed partial class Messages
             return;
         }
 
-        var (dc, xc) = ((Character)d!, (Character)x!);
+        (Character dc, Character? xc) = ((Character)d!, (Character)x!);
         if (xc.Type == Refs.Leia)
         {
             Say(day, MessageType.ForceDiscovered, 3, MessageCategory.Mission, T(TextId.LeiaUsesForce), [T(TextId.MyHeritageAsMember)], xc, SidePicture, SideSound, AdvisorCode.LeiaMessage, StoryVoice.LeiaDiscovery, Pic(xc));
@@ -209,7 +209,7 @@ public sealed partial class Messages
         bool kill = false, heritage = false, finalBattle = false;
         Character? a = null, en = null;
         GameObject? subject = null;
-        foreach (var e in group)
+        foreach (StoryEvent e in group)
         {
             switch (e.Kind)
             {
@@ -291,8 +291,8 @@ public sealed partial class Messages
         bool vaderCaptured = Captured(vader);
         if (Captured(luke))
         {
-            var pal = _game.Known.Palpatine;
-            var m = Role(luke, Owner.Empire);
+            Character? pal = _game.Known.Palpatine;
+            Mission? m = Role(luke, Owner.Empire);
             // shortcut: a frozen side-2 mission view keeps no TargetKey, so only a live one can match (the Empire's own mission is live);
             // upgrade with a View TargetKey snapshot if an Alliance mission can ever be the role mission of both Luke and Vader
             bool emperor = m is not null && m == Role(vader, Owner.Empire) && pal is not null && Exists(pal) && Exists(m) && Knowledge.IsLive(m, Owner.Empire)
@@ -356,7 +356,7 @@ public sealed partial class Messages
         }
 
         bool vader = e.Type == Refs.Vader;
-        var (picture, sound, voice) = a.Type == Refs.Leia ? vader ? (1055, 1130, StoryVoice.LeiaVsVader) : (1056, 1131, StoryVoice.LeiaVsPalpatine)
+        (int picture, int sound, int voice) = a.Type == Refs.Leia ? vader ? (1055, 1130, StoryVoice.LeiaVsVader) : (1056, 1131, StoryVoice.LeiaVsPalpatine)
             : !Jedi(a) ? vader ? (1059, 1134, StoryVoice.LukeVsVader) : (1061, 1136, StoryVoice.LukeVsPalpatine)
             : vader ? (1060, 1135, StoryVoice.TrainedLukeVsVader) : (1062, 1137, StoryVoice.TrainedLukeVsPalpatine);
         Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.Confronts, Name(a), Name(e)), body, subject, picture, sound, CharacterCode(subject), voice);
@@ -369,7 +369,7 @@ public sealed partial class Messages
     /// </summary>
     void Detection(int day, Character? a, Character? e, GameObject? subject)
     {
-        var (own, other) = _side == Owner.Alliance ? (a, e) : (e, a);
+        (Character? own, Character? other) = _side == Owner.Alliance ? (a, e) : (e, a);
         if (own is null || other is null || !Exists(own) || !Exists(other))
         {
             return;

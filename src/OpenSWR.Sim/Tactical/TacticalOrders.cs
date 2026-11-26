@@ -114,8 +114,8 @@ public sealed partial class TacticalBattle
     /// Create from a list: the first unit creates, every further unit joins (leaves its old task force, then UI add + task-force join message).
     public TacticalGroup CreateTaskForce(IReadOnlyList<TacticalUnit> units)
     {
-        var g = CreateTaskForce(units[0]);
-        foreach (var u in units.Skip(1))
+        TacticalGroup g = CreateTaskForce(units[0]);
+        foreach (TacticalUnit u in units.Skip(1))
         {
             JoinTaskForce(g, u);
         }
@@ -345,7 +345,7 @@ public sealed partial class TacticalBattle
     {
         var run = _queue.ToList();
         _queue.Clear();
-        foreach (var m in run)
+        foreach (Message m in run)
         {
             m.Run();
         }

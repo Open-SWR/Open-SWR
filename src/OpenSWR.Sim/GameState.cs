@@ -646,7 +646,7 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
             return;
         }
 
-        foreach (var side in Controllers.Keys)
+        foreach (Owner side in Controllers.Keys)
         {
             if (Knowledge.IsLive(o, side))
             {
@@ -669,9 +669,10 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
             return;
         }
 
-        Views.TryGetValue((o, side), out var v); // none = a fresh view: owner 3, no parent, no flags set
+        Views.TryGetValue((o, side), out View? v); // none = a fresh view: owner 3, no parent, no flags set
         void Post(bool differs, ViewMessageType type, GameObject? a = null, GameObject? b = null)
-        { if (differs)
+        {
+            if (differs)
             {
                 Messages.Add((side, type, o, a, b));
             }
@@ -679,7 +680,7 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
         // copy order: parent, owner, flags, Damaged, class fields
         // a fresh view sits in the side's staging view: its first real parent posts old = Refs.Staging;
         // roots without a real container (systems) keep none (Inferred, as Knowledge.InStaging)
-        var oldParent = v?.Parent ?? (o.Container is null ? null : Staging);
+        GameObject? oldParent = v?.Parent ?? (o.Container is null ? null : Staging);
         Post(o.Container != oldParent, ViewMessageType.Parent, o.Container, oldParent);
         Post(o.Owner != (v?.Owner ?? Owner.Neutral), ViewMessageType.Owner);
         Post(o.Usable != (v?.Usable ?? false), ViewMessageType.Usable);
@@ -731,7 +732,7 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     /// </summary>
     public GameObject Abode(uint sdRef)
     {
-        if (!Abodes.TryGetValue(sdRef, out var abode))
+        if (!Abodes.TryGetValue(sdRef, out GameObject? abode))
         {
             Abodes[sdRef] = abode = new GameObject(sdRef, sdRef switch { Prisoners.AllianceJail => Owner.Alliance, Story.Dagobah or Story.Hermitage => Owner.Neutral, _ => Owner.Empire }, SdRef.IndexOf(sdRef));
         }

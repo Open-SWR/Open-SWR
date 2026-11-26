@@ -41,7 +41,7 @@ public static class MissionEligibility
             return Refusal.NoLocation;
         }
 
-        var at = Missions.Location(all[0]);
+        GameObject? at = Missions.Location(all[0]);
         if (at is null || all.Any(a => Missions.Location(a) != at))
         {
             return Refusal.NotTogether;
@@ -49,9 +49,9 @@ public static class MissionEligibility
 
         if (perAgent)
         {
-            foreach (var a in all)
+            foreach (Agent? a in all)
             {
-                var check = a.Owner is not (Owner.Alliance or Owner.Empire) || a.Owner != side ? Refusal.NotOwner
+                OrderResult? check = a.Owner is not (Owner.Alliance or Owner.Empire) || a.Owner != side ? Refusal.NotOwner
                     : !a.Completed && commandType != CommandType.CreateMoveMission ? Refusal.NotCompleted
                     : a.Destroyed ? Refusal.Missing : a.Enroute ? Refusal.Enroute : (OrderResult?)null;
                 if (check is not null)
@@ -121,7 +121,7 @@ public static class MissionEligibility
                 return Refusal.MajorsOnly; // majors only
             case MissionKind.JediTraining: // Jedi training
                 var chars = team.OfType<Character>().ToList();
-                var teacher = chars.FirstOrDefault(c => c.Definition.IsJediTrainer != 0 && c.Force >= game.Rules.JediTeacherMinForce);
+                Character? teacher = chars.FirstOrDefault(c => c.Definition.IsJediTrainer != 0 && c.Force >= game.Rules.JediTeacherMinForce);
                 if (teacher is null)
                 {
                     return Refusal.NoTeacher;
@@ -220,12 +220,13 @@ public static class MissionEligibility
             return location;
         }
 
-        var o = Knowledge.See(game, target, side);
-        var key = movement ? target : o.Completed ? o.Location! : Missions.Location(o.BuilderKey!)!; // non-null after TargetCheck
-        var t = Knowledge.See(game, key, side);
+        Seen o = Knowledge.See(game, target, side);
+        GameObject key = movement ? target : o.Completed ? o.Location! : Missions.Location(o.BuilderKey!)!; // non-null after TargetCheck
+        Seen t = Knowledge.See(game, key, side);
         OrderResult? err = Masks(game, r, [.. team, .. decoys]);
         void Step(bool fails, OrderResult refusal)
-        { if (err is null && fails)
+        {
+            if (err is null && fails)
             {
                 err = refusal;
             }
@@ -307,7 +308,7 @@ public static class MissionEligibility
             return (null, error);
         }
 
-        var o = Knowledge.See(game, target, side);
+        Seen o = Knowledge.See(game, target, side);
         return (o.Completed ? o.Location : o.BuilderKey is { } b ? Missions.Location(b) : null, null);
     }
 

@@ -58,7 +58,7 @@ public sealed partial class TacticalBattle
 
     internal Hangar HangarOf(BattleEngine.Unit owner)
     {
-        if (!_hangars.TryGetValue(owner, out var h))
+        if (!_hangars.TryGetValue(owner, out Hangar? h))
         {
             _hangars[owner] = h = new Hangar(owner);
         }
@@ -83,7 +83,7 @@ public sealed partial class TacticalBattle
     {
         _part.Remove(t);
         t.InWorld = false;
-        foreach (var side in Sides)
+        foreach (BattleEngine.Side side in Sides)
         { side.Ships.Remove(t.U); side.Fighters.Remove(t.U); }
         Leave(t);
         t.U.State = TacticalUnitState.None;
@@ -99,14 +99,14 @@ public sealed partial class TacticalBattle
     /// </summary>
     void SetupDocks()
     {
-        foreach (var u in Sides[0].Pending)
+        foreach (BattleEngine.Unit u in Sides[0].Pending)
         {
             if (u.Overflow || BattleEngine.Resolve(u.Carrier, Sides) is not { } c)
             {
                 continue;
             }
 
-            var h = HangarOf(c);
+            Hangar h = HangarOf(c);
             h.Places++;
             h.Launchable.Add(_byUnit[u]);
             if (h.Next == 0)
@@ -117,7 +117,7 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>Launch and docking point: (carrier x, carrier y - half height, carrier z); the scene's is (-W/2, 0, 0).</summary>
-    internal V3 LaunchPoint(Hangar h) => h.Owner.Type == TacticalUnitType.DeathStarScene ? ScenePoint : _byUnit.TryGetValue(h.Owner, out var c) ? c.Position - new V3(0, c.HalfHeight, 0) : V3.Zero;
+    internal V3 LaunchPoint(Hangar h) => h.Owner.Type == TacticalUnitType.DeathStarScene ? ScenePoint : _byUnit.TryGetValue(h.Owner, out TacticalUnit? c) ? c.Position - new V3(0, c.HalfHeight, 0) : V3.Zero;
 
     /// <summary>
     /// Launch scheduler (unit update, every active capital ship): empty launchable list means nothing; next time 0.0 means schedule
@@ -141,7 +141,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        var f = h.Launchable[0];
+        TacticalUnit f = h.Launchable[0];
         Insert(Stamp, TacticalMessage.FighterLaunch, f, () => LaunchMessage(f, h));
         if (h.Owner.Docked != 0)
         {
@@ -198,7 +198,7 @@ public sealed partial class TacticalBattle
     /// Reserve a place for fighter f in the hangar: if the places used are below capacity, add one, mark f as reserved, add f to the in-flight list, post the carrier-assignment message (f, owner); returns true on success.
     bool Reserve(BattleEngine.Unit owner, TacticalUnit f)
     {
-        var h = HangarOf(owner);
+        Hangar h = HangarOf(owner);
         if (h.Places >= owner.Capacity)
         {
             return false;
@@ -217,7 +217,7 @@ public sealed partial class TacticalBattle
     /// True when the places used equal capacity and the launchable list is empty.
     bool FullEmpty(BattleEngine.Unit owner)
     {
-        var h = HangarOf(owner);
+        Hangar h = HangarOf(owner);
         return h.Places == owner.Capacity && h.Launchable.Count == 0;
     }
 
@@ -234,12 +234,12 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        var h = HangarOf(owner);
+        Hangar h = HangarOf(owner);
         h.Landed.Add(f);
         h.InFlight.Remove(f);
         owner.Docked++;
         f.Recovery = TacticalRecovery.Docked;
-        var g = LeaveGroup(f);
+        TacticalGroup? g = LeaveGroup(f);
         _recovered.Add(f);
         WorldRemove(f);
         f.U.State = TacticalUnitState.Recovered;
@@ -252,7 +252,7 @@ public sealed partial class TacticalBattle
     /// The fighter leaves its group (UI and simulation); an emptied group is deleted. Returns the old simulation group.
     TacticalGroup? LeaveGroup(TacticalUnit f)
     {
-        var g = f.Group;
+        TacticalGroup? g = f.Group;
         if (f.UiGroup is { } ui)
         {
             UiLeave(ui, f);
@@ -275,7 +275,7 @@ public sealed partial class TacticalBattle
     {
         if (FindHangar(t.U) is { } h)
         {
-            foreach (var f in h.InFlight.ToList())
+            foreach (TacticalUnit? f in h.InFlight.ToList())
             {
                 h.Places--;
                 h.InFlight.Remove(f);
@@ -297,7 +297,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void Destroy(TacticalUnit t)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         // States 0, 3, 7, 8, 9 and 11 only clear the
         // box flags, which the UI recomputes every frame (TacticalUi.Box): nothing to do
         if (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.Recovered or TacticalUnitState.JumpOrdered or TacticalUnitState.DeathStarRun))
@@ -325,7 +325,7 @@ public sealed partial class TacticalBattle
         WorldRemove(t);
         if (u.Type == TacticalUnitType.CapitalShip && FindHangar(u) is { } own)
         {
-            foreach (var f in own.Launchable.Concat(own.Landed).ToList())
+            foreach (TacticalUnit? f in own.Launchable.Concat(own.Landed).ToList())
             {
                 Destroy(f);
             }
@@ -390,7 +390,7 @@ public sealed partial class TacticalBattle
     /// Every launchable fighter not in state 3 goes into the landed list, state 5 (counts unchanged).
     void TakeAlong(Hangar h)
     {
-        foreach (var f in h.Launchable.Where(f => f.State != TacticalUnitState.Launching).ToList())
+        foreach (TacticalUnit? f in h.Launchable.Where(f => f.State != TacticalUnitState.Launching).ToList())
         {
             h.Launchable.Remove(f);
             h.Landed.Add(f);
@@ -427,7 +427,8 @@ public sealed partial class TacticalBattle
         }
         bool reach = TractorPowerOf(h) != 0 && Distance(h, p) <= h.TractorRange;
         if (h.Held == p)
-        { if (!(p.Active && reach))
+        {
+            if (!(p.Active && reach))
             {
                 Request(() => PostRelease(h, p));
             }
@@ -490,7 +491,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     void ShipTimers(TacticalUnit t)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         u.EngineDown = Math.Max(0, u.EngineDown - 1.0);
         u.TractorDown = Math.Max(0, u.TractorDown - 1.0);
         if (t.CritTotal == 0)
@@ -515,7 +516,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     void Repair(TacticalUnit t)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         if (t.CritTotal == 0 || t.DamageControl == 0)
         {
             return;
@@ -527,7 +528,7 @@ public sealed partial class TacticalBattle
         }
 
         int j = t.CritTotal < 2 ? 1 : _between(1, t.CritTotal);
-        foreach (var (count, kind, k) in new[] { (u.SpeedCh, TacticalMessage.RepairSpeed, CriticalKind.Speed), (u.ShieldCh, TacticalMessage.RepairShield, CriticalKind.Shield), (u.HyperCh, TacticalMessage.RepairHyperdrive, CriticalKind.Hyperdrive), (u.TractorCh, TacticalMessage.RepairTractor, CriticalKind.Tractor), (u.WeaponCh, TacticalMessage.RepairWeapon, CriticalKind.Weapon) })
+        foreach ((int count, TacticalMessage kind, CriticalKind k) in new[] { (u.SpeedCh, TacticalMessage.RepairSpeed, CriticalKind.Speed), (u.ShieldCh, TacticalMessage.RepairShield, CriticalKind.Shield), (u.HyperCh, TacticalMessage.RepairHyperdrive, CriticalKind.Hyperdrive), (u.TractorCh, TacticalMessage.RepairTractor, CriticalKind.Tractor), (u.WeaponCh, TacticalMessage.RepairWeapon, CriticalKind.Weapon) })
         {
             if (j <= count)
             {
@@ -547,7 +548,7 @@ public sealed partial class TacticalBattle
         }
 
         t.CritTotal--;
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         switch (k)
         {
             case CriticalKind.Shield:

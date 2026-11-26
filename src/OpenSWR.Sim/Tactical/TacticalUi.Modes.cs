@@ -93,7 +93,7 @@ public sealed partial class TacticalUi
                     return null;
                 }
 
-                var t = Ui.TaskForceOf(S);
+                TacticalGroup t = Ui.TaskForceOf(S);
                 Ui.Voice(TacticalVoice.ShipMission, TacticalVoice.ShipMissionEmpire);
                 B.Order(t, TacticalMessage.ReplaceTargets, u);
                 B.SetMission(t, TacticalMissionNumber.Escort);
@@ -104,7 +104,7 @@ public sealed partial class TacticalUi
                 return new EnemyMode(Ui, u);
             }
 
-            var g = Ui.TaskForceOf(S);
+            TacticalGroup g = Ui.TaskForceOf(S);
             if (!ctrl)
             {
                 if (g.UiNav.Count == 0)
@@ -139,7 +139,7 @@ public sealed partial class TacticalUi
 
         public override Mode? Nav(TacticalNavPoint n, bool ctrl)
         {
-            var g = Ui.TaskForceOf(S);
+            TacticalGroup g = Ui.TaskForceOf(S);
             if (!ctrl)
             {
                 B.SetMission(g, TacticalMissionNumber.None);
@@ -168,7 +168,7 @@ public sealed partial class TacticalUi
 
         public override Mode? Mission(TacticalMissionNumber m)
         {
-            var g = B.CreateTaskForce(S);
+            TacticalGroup g = B.CreateTaskForce(S);
             Ui.Voice(TacticalVoice.ShipMission, TacticalVoice.ShipMissionEmpire);
             B.SetMission(g, m);
             return null;
@@ -237,7 +237,7 @@ public sealed partial class TacticalUi
             if (k < 0)
             {
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
-                foreach (var s in Selection)
+                foreach (TacticalUnit s in Selection)
                 {
                     B.Order(B.CreateTaskForce(s), TacticalMessage.AddTarget, u);
                 }
@@ -254,7 +254,7 @@ public sealed partial class TacticalUi
             if (k < 0)
             {
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
-                foreach (var s in Selection)
+                foreach (TacticalUnit s in Selection)
                 {
                     B.OrderNav(B.CreateTaskForce(s), TacticalMessage.AddNavPoint, n);
                 }
@@ -277,7 +277,7 @@ public sealed partial class TacticalUi
             int k = Ui.FreeSlot();
             if (k < 0)
             {
-                foreach (var s in Selection)
+                foreach (TacticalUnit s in Selection)
                 {
                     set(B.CreateTaskForce(s));
                 }

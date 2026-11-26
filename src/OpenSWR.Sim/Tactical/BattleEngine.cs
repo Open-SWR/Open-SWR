@@ -1,4 +1,5 @@
 using OpenSWR.Data.Dat;
+using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Sim;
 
@@ -136,13 +137,13 @@ public static partial class BattleEngine
         }
 
         rand.Trace = Trace;
-        var sides = Build(game, s);
-        foreach (var side in sides)
+        Side[] sides = Build(game, s);
+        foreach (Side side in sides)
         {
             Deploy(side);
         }
 
-        foreach (var side in sides)
+        foreach (Side side in sides)
         {
             side.Lowest = side.Strength = Strength(side, sides); // deploy baselines
         }
@@ -167,20 +168,20 @@ public static partial class BattleEngine
     /// </summary>
     public static BattleResult Predict(GameState game, StarSystem sandbox, int seed)
     {
-        var (trace, state, crit, damage, step) = (Trace, StateTrace, CritTrace, DamageTrace, stepNo);
+        (List<(string Site, int N, int Result)>? trace, List<string>? state, List<(long Step, GameObject Unit, int K)>? crit, List<Application>? damage, long step) = (Trace, StateTrace, CritTrace, DamageTrace, stepNo);
         (Trace, StateTrace, CritTrace, DamageTrace) = (null, null, null, null);
         try
         {
             var rand = new GameRandom(seed);
             List<Unit> pending = [], battle = [], b64 = [];
-            var sides = new[] { new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 }, new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } };
+            Side[] sides = new[] { new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 }, new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } };
             Setup(game, sandbox, sides);
-            foreach (var side in sides)
+            foreach (Side? side in sides)
             {
                 Deploy(side);
             }
 
-            foreach (var side in sides)
+            foreach (Side? side in sides)
             {
                 side.Lowest = side.Strength = Strength(side, sides);
             }
@@ -211,12 +212,12 @@ public static partial class BattleEngine
         List<Unit> pending = [], battle = [], b64 = [];
         Side MakeSide(int index)
         {
-            var owner = index == 0 ? Owner.Alliance : Owner.Empire;
-            double f = game.Controllers.TryGetValue(owner, out var c) ? c.BattleFloat(game, s) : 0;
+            Owner owner = index == 0 ? Owner.Alliance : Owner.Empire;
+            double f = game.Controllers.TryGetValue(owner, out Controller? c) ? c.BattleFloat(game, s) : 0;
             game.DebugLog?.Float(owner, f);
             return new Side(index, f, RetreatAllowedOverride?.Invoke(s, owner) ?? RetreatDestination(game, s, owner)) { Pending = pending, Battle = battle, Undocked = b64 };
         }
-        var sides = new[] { MakeSide(0), MakeSide(1) };
+        Side[] sides = new[] { MakeSide(0), MakeSide(1) };
         Setup(game, s, sides);
         return sides;
     }

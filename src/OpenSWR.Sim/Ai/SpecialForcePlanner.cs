@@ -53,7 +53,7 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     {
         if (Status != PlannerStatus.Active)
         { Done = true; return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         int Budget() => m.UnitBudget(4, 70, m.SpecialForceMaintenance);
         if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.SpecialForce))
         { Phase = (int)PlannerPhase.SpecialForce; return null; }

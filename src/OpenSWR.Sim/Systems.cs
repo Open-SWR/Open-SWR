@@ -95,10 +95,10 @@ public static class Systems
     public static SystemControl Control(GameState game, StarSystem s)
     {
         int g = game.Rules.SupportControlShare;
-        var support = !s.Populated ? Owner.Neutral : s.Support >= g ? Owner.Alliance : 100 - s.Support >= g ? Owner.Empire : Owner.Neutral;
+        Owner support = !s.Populated ? Owner.Neutral : s.Support >= g ? Owner.Alliance : 100 - s.Support >= g ? Owner.Empire : Owner.Neutral;
         bool Troops(Owner side) => s.Contents.Any(o => Family.IsTroop(o.Type) && o.Usable && o.Owner == side);
         bool a = Troops(Owner.Alliance), e = Troops(Owner.Empire);
-        var military = a && e ? s.Control.Military : a ? Owner.Alliance : e ? Owner.Empire : Owner.None;
+        Owner military = a && e ? s.Control.Military : a ? Owner.Alliance : e ? Owner.Empire : Owner.None;
         return new(military != Owner.None ? military : support, support, military);
     }
 
@@ -108,7 +108,7 @@ public static class Systems
     /// </summary>
     internal static void StoreControl(GameState game, StarSystem s, SystemControl control)
     {
-        var old = s.Control;
+        SystemControl old = s.Control;
         if (old == control)
         {
             return;
@@ -131,7 +131,7 @@ public static class Systems
     /// <summary>req0: ceildiv(G GarrisonSupportThreshold - share, -G GarrisonSupportPerTroop) while the share is below G GarrisonSupportThreshold, else 0.</summary>
     internal static int BaseRequirement(GameState game, int share)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         return share < g.GarrisonSupportThreshold ? CeilDiv(g.GarrisonSupportThreshold - share, -g.GarrisonSupportPerTroop) : 0;
     }
 
@@ -215,7 +215,7 @@ public static class Systems
             return;
         }
 
-        var timer = TimerCatalogue.Slot(game, TimerType.Suppress, s.Ref, s);
+        TimerSlot timer = TimerCatalogue.Slot(game, TimerType.Suppress, s.Ref, s);
         if (value)
         {
             timer.Start(game, game.Rules.SuppressDays, game.Rules.SuppressVariance);
@@ -254,8 +254,8 @@ public static class Systems
         Economy.UpdateGarrison(game, s);
         RecomputeSuppressing(game, s);
         Objects.Notify(game, g => OnUprisingChanged(g, s));
-        var p = game.Rules;
-        var (support, incident) = (TimerCatalogue.Slot(game, TimerType.UprisingSupport, s.Ref, s), TimerCatalogue.Slot(game, TimerType.UprisingIncident, s.Ref, s));
+        RuleSettings p = game.Rules;
+        (TimerSlot? support, TimerSlot? incident) = (TimerCatalogue.Slot(game, TimerType.UprisingSupport, s.Ref, s), TimerCatalogue.Slot(game, TimerType.UprisingIncident, s.Ref, s));
         if (s.Uprising)
         { support.Start(game, p.UprisingSupportDays, 0); incident.Start(game, p.UprisingIncidentDays, p.UprisingIncidentVariance); }
         else
@@ -284,7 +284,7 @@ public static class Systems
     internal static void Suspend(GameState game, StarSystem s)
     {
         SuspendFacilities(game, s);
-        foreach (var kind in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+        foreach (ManufacturingKind kind in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
         {
             Economy.Balance(game, s.Managers[(int)kind]);
         }
@@ -293,7 +293,7 @@ public static class Systems
     /// <summary>Every Existing facility (key order) is Suspended when Uprising or Blockade is set. Setter with hooks, acting only on change.</summary>
     internal static void SuspendFacilities(GameState game, StarSystem s)
     {
-        foreach (var f in s.Contents.OfType<Facility>().Where(f => f.Existing).ToList())
+        foreach (Facility? f in s.Contents.OfType<Facility>().Where(f => f.Existing).ToList())
         {
             Economy.SetSuspended(game, f, s.Uprising || s.Blockade);
         }
@@ -327,7 +327,7 @@ public static class Systems
     {
         if (s.Owner != Owner.Neutral)
         {
-            var g = game.Rules;
+            RuleSettings g = game.Rules;
             int v = Missions.Table(game, "INFORMTB", game.Random.Roll(g.InformantRoll, DrawSite.Informant) + g.InformantAdd) ?? 0;
             Knowledge.Update(game, s, v, Opp(s.Owner));
         }
@@ -349,8 +349,8 @@ public static class Systems
         if (game.ResourceTrace is null)
         { run(); return; }
         int e = s.Energy, r = s.RawMaterials;
-        var saved = game.StrikeDestroys;
-        var destroyed = game.StrikeDestroys = []; // the destroy hook's capture (Objects.Destroy)
+        List<(GameObject Unit, SideSet Live, bool Completed)>? saved = game.StrikeDestroys;
+        List<(GameObject Unit, SideSet Live, bool Completed)> destroyed = game.StrikeDestroys = []; // the destroy hook's capture (Objects.Destroy)
         try
         { run(); }
         finally { game.StrikeDestroys = saved; }
@@ -366,14 +366,14 @@ public static class Systems
     /// </summary>
     public static void Incident(GameState game, StarSystem s)
     {
-        var o = s.Owner;
+        Owner o = s.Owner;
         if (!Sided(o))
         {
             return;
         }
 
         Informant(game, s);
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int r1 = game.Random.Roll(g.UprisingRollRoll, DrawSite.UprisingRoll) + g.UprisingRollAdd;
         int r2 = game.Random.Roll(g.UprisingRollRoll, DrawSite.UprisingRoll) + g.UprisingRollAdd;
         int f = s.DeathStarNearby && o == Owner.Empire ? g.DeathStarSupportDivisor : 1;
@@ -434,7 +434,7 @@ public static class Systems
 
                 break;
             case 5:
-                foreach (var c in characters.Where(c => c.Captured))
+                foreach (Character? c in characters.Where(c => c.Captured))
                 {
                     Prisoners.Escape(game, c);
                 }
@@ -470,7 +470,7 @@ public static class Systems
         }
 
         s.ProductionModifier = modifier;
-        foreach (var f in s.Contents.OfType<Facility>().Where(f => f.Usable && Family.Of(f.Type) is >= Families.Mine and < Families.MajorCharacter && f.Modifier != modifier).ToList())
+        foreach (Facility? f in s.Contents.OfType<Facility>().Where(f => f.Usable && Family.Of(f.Type) is >= Families.Mine and < Families.MajorCharacter && f.Modifier != modifier).ToList())
         {
             f.Modifier = modifier;
             Economy.RecomputeCycle(game, f);
@@ -487,7 +487,7 @@ public static class Systems
     /// </summary>
     static void ChangeOwner(GameState game, StarSystem s, Owner owner)
     {
-        var old = s.Owner;
+        Owner old = s.Owner;
         if (old == owner)
         {
             return;
@@ -509,19 +509,19 @@ public static class Systems
             Repair.RefreshSystem(game, s); // same hook, after the game-ready flag (position Inferred)
         }
 
-        foreach (var o in s.Contents.Where(o => o.Existing).ToList())
+        foreach (GameObject? o in s.Contents.Where(o => o.Existing).ToList())
         {
             Capture(game, o, owner);
         }
         // Managers are direct contents in the original, families 160-165 after every other content. Their owner hook cancels
         // the whole queue (DestroyedReason ProductionCancelled, no refund) wherever the units sit, then clears Reserved (SetReserved). TargetKey is kept.
         // The base part posts the manager's own owner notification first (its handler only resets TargetKeys).
-        foreach (var m in s.Managers.Where(m => m is { Existing: true }).OrderBy(m => m.Ref)) // key order (families 160, 162, 164)
+        foreach (ManufacturingManager? m in s.Managers.Where(m => m is { Existing: true }).OrderBy(m => m.Ref)) // key order (families 160, 162, 164)
         {
             Knowledge.ManagerOwnerChanged(game, m, old); // view steps 1-2
             Objects.NotifyOwner(game, m, old);
             Objects.Notify(game, g => Knowledge.OwnerFollowUp(g, m, old), Objects.OwnerFollowUpPriority); // owner follow-up notification after the cancel's notifications (step 5)
-            foreach (var unit in m.Orders.ToList())
+            foreach (GameObject? unit in m.Orders.ToList())
             {
                 Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
             }
@@ -543,7 +543,7 @@ public static class Systems
         s.SmugglingPercent = 0;
         Economy.UpdateSmuggling(game, s);
         SetRequirement(game, s, Requirement(game, s));
-        var incident = TimerCatalogue.Slot(game, TimerType.Informant, s.Ref, s);
+        TimerSlot incident = TimerCatalogue.Slot(game, TimerType.Informant, s.Ref, s);
         if (Sided(owner))
         {
             incident.Start(game, game.Rules.InformantDays, game.Rules.InformantVariance);
@@ -666,12 +666,12 @@ public static class Systems
         }
 
         Owner o2 = o == Owner.Neutral ? Opp(n) : o, n2 = n == Owner.Neutral ? Opp(o) : n;
-        var p = game.Rules;
-        var col = n2 == Owner.Alliance ? Owner.Alliance : Owner.Empire;
+        RuleSettings p = game.Rules;
+        Owner col = n2 == Owner.Alliance ? Owner.Alliance : Owner.Empire;
         int Both(Func<SideSettings, int> pick) => (o == Owner.Alliance || n == Owner.Alliance ? pick(p.For(Owner.Alliance)) : 0)
             + (o == Owner.Empire || n == Owner.Empire ? pick(p.For(Owner.Empire)) : 0);
         bool oldMilitary = old.Military != Owner.None, newMilitary = now.Military != Owner.None;
-        var (limit, delta) = (oldMilitary, newMilitary) switch
+        (int limit, int delta) = (oldMilitary, newMilitary) switch
         {
             (false, false) => (p.For(col).OwnerChangeLimit, Both(s => s.OwnerChangeDelta)),
             (false, true) => (p.For(col).MilitaryGainedLimit, p.For(col).MilitaryGainedDelta),
@@ -732,7 +732,7 @@ public static class Systems
         }
 
         int d = n2 == Owner.Alliance ? delta : -delta;
-        foreach (var x in game.Systems.Where(x => x.Sector == sector && x.Usable && Family.Of(x.Type) >= lo && Family.Of(x.Type) < hi).OrderBy(x => x.Key).ToList())
+        foreach (StarSystem? x in game.Systems.Where(x => x.Sector == sector && x.Usable && Family.Of(x.Type) >= lo && Family.Of(x.Type) < hi).OrderBy(x => x.Key).ToList())
         {
             if (x.Populated && !x.NeverBeenControlled && x.SupportFor(o2) < limit)
             {
@@ -763,7 +763,7 @@ public static class Systems
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         bool Own(uint lo, uint hi) => s.Contents.Any(x => Family.Of(x.Type) >= lo && Family.Of(x.Type) < hi && x.Owner == s.Owner && x.Usable);
         bool mine = Own(Families.Mine, Families.Refinery), facility = Own(Families.Headquarters, Families.MajorCharacter);
         int r = s.RawMaterials, e = s.Energy;
@@ -815,7 +815,7 @@ public static class Systems
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int lr = 0, le = 0;
         for (int i = 0; i < Math.Max(r, e); i++)
         {
@@ -830,7 +830,8 @@ public static class Systems
             }
         }
         if (lr == 0 && le == 0)
-        { if (r != 0)
+        {
+            if (r != 0)
             {
                 lr = 1;
             }
@@ -844,9 +845,9 @@ public static class Systems
         {
             SetEnergy(game, s, e);
             SetRawMaterials(game, s, Math.Min(r - lr, e));
-            foreach (var (lo, hi) in new[] { (Families.Shipyard, Families.MajorCharacter), (Families.IonCannon, Families.Shipyard) })
+            foreach ((uint lo, uint hi) in new[] { (Families.Shipyard, Families.MajorCharacter), (Families.IonCannon, Families.Shipyard) })
             {
-                foreach (var f in s.Contents.Where(f => Family.Of(f.Type) >= lo && Family.Of(f.Type) < hi && f.Existing && !f.Enroute).ToList())
+                foreach (GameObject? f in s.Contents.Where(f => Family.Of(f.Type) >= lo && Family.Of(f.Type) < hi && f.Existing && !f.Enroute).ToList())
                 {
                     if (game.Random.Chance(g.DisasterChance, DrawSite.Disaster))
                     {
@@ -885,7 +886,7 @@ public static class Systems
         UpdateUsedRaw(s);
         if (s.RawMaterials < mines.Count(x => x.Owner == s.Owner))
         {
-            foreach (var m in mines.Take(Math.Max(0, mines.Count - s.RawMaterials)))
+            foreach (GameObject? m in mines.Take(Math.Max(0, mines.Count - s.RawMaterials)))
             {
                 Overflow(game, m);
             }
@@ -942,7 +943,7 @@ public static class Systems
         for (; k > 0 && facilities.Count > 0; k--)
         {
             int i = game.Random.Roll(facilities.Count - 1, DrawSite.EnergyOverflow);
-            var f = facilities[i];
+            GameObject f = facilities[i];
             facilities.RemoveAt(i);
             Overflow(game, f);
         }

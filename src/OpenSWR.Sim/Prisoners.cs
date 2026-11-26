@@ -65,7 +65,7 @@ public static class Prisoners
         c.Captured = captured;
         SetCanEscape(game, c, captured);
         c.EscapeRequest = false;
-        var natural = NaturalSide(game, c);
+        Owner natural = NaturalSide(game, c);
         Objects.SetOwner(game, c, !captured ? natural : natural == Owner.Alliance ? Owner.Empire : Owner.Alliance);
         RecomputeCanHeal(game, c);
         TimerCatalogue.RecomputeForceActive(game, c);
@@ -90,7 +90,7 @@ public static class Prisoners
         }
 
         c.CanEscape = value;
-        var slot = TimerCatalogue.Slot(game, TimerType.Escape, c.Ref, c);
+        TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Escape, c.Ref, c);
         if (value)
         {
             slot.Start(game, game.Rules.EscapeDays, game.Rules.EscapeVariance);
@@ -137,7 +137,7 @@ public static class Prisoners
         }
 
         c.Healing = healing;
-        var slot = TimerCatalogue.Slot(game, TimerType.Heal, c.Ref, c);
+        TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Heal, c.Ref, c);
         if (healing)
         {
             slot.Start(game, (c.FastHeal ? game.Rules.FastHealDays : game.Rules.HealDays), 0);
@@ -197,7 +197,7 @@ public static class Prisoners
         }
 
         c.FastHeal = fast;
-        if (game.Timers.TryGetValue((TimerType.Heal, c.Ref), out var slot))
+        if (game.Timers.TryGetValue((TimerType.Heal, c.Ref), out TimerSlot? slot))
         {
             slot.SetBase(game, (fast ? game.Rules.FastHealDays : game.Rules.HealDays));
         }
@@ -369,7 +369,7 @@ public static class Prisoners
                 Capture(game, a, null);
             }
         }
-        var destination = Missions.Fallback(game, a, flag: false);
+        GameObject? destination = Missions.Fallback(game, a, flag: false);
         if (destination is null)
         {
             if (a is not Character { Captured: true })
@@ -410,12 +410,12 @@ public static class Prisoners
     internal static void Regroup(GameState game, StarSystem x)
     {
         var containers = new List<GameObject> { x };
-        foreach (var f in x.Contents.OfType<Fleet>())
+        foreach (Fleet f in x.Contents.OfType<Fleet>())
         {
             containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
         }
 
-        foreach (var a in containers.SelectMany(c => c.Contents.OfType<Agent>())
+        foreach (Agent? a in containers.SelectMany(c => c.Contents.OfType<Agent>())
             .Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission && a.Existing && a.Adrift).OrderBy(a => a.Ref).ToList())
         {
             Objects.SetParent(game, a, x);
@@ -424,7 +424,7 @@ public static class Prisoners
         if (!x.BattlePending)
         {
             while (Group(game, x))
-        { }
+            { }
         }
     }
 
@@ -443,14 +443,14 @@ public static class Prisoners
         var group = new List<Agent>();
         (Owner Owner, bool Adrift, GameObject? D) key = default;
         var containers = new List<GameObject> { x };
-        foreach (var f in x.Contents.OfType<Fleet>())
+        foreach (Fleet f in x.Contents.OfType<Fleet>())
         {
             containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
         }
 
-        foreach (var container in containers)
+        foreach (GameObject container in containers)
         {
-            foreach (var a in container.Contents.OfType<Agent>().Where(a => a.Existing && (a.Autorouting || a.Adrift)).ToList())
+            foreach (Agent? a in container.Contents.OfType<Agent>().Where(a => a.Existing && (a.Autorouting || a.Adrift)).ToList())
             {
                 if (a is Character { Captor: not null } && Family.Of(a.Type) < Families.SpecialForce)
                 {
@@ -459,7 +459,7 @@ public static class Prisoners
 
                 if (a.Container is { } p && !a.Destroyed && (p.Destroyed || p.Owner != a.Owner))
                 {
-                    var triple = (a.Owner, a.Adrift, Missions.Fallback(game, a, flag: false));
+                    (Owner Owner, bool Adrift, GameObject?) triple = (a.Owner, a.Adrift, Missions.Fallback(game, a, flag: false));
                     if (group.Count == 0)
                     {
                         key = triple;
@@ -483,13 +483,14 @@ public static class Prisoners
 
         if (key.D is not { } d)
         {
-            foreach (var a in group)
+            foreach (Agent a in group)
             {
                 NoDestination(game, a);
             }
         }
         else if (group.All(a => a is Character { Captured: true }))
-        { foreach (var a in group)
+        {
+            foreach (Agent a in group)
             {
                 if (a is Character { Captured: true, Destroyed: false } c)
                 {
@@ -522,7 +523,7 @@ public static class Prisoners
 
         OwnerCheck(game, c);
         // manager 248's usable missions [96, 104), in ascending SdRef
-        foreach (var m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && m.Objective == c).OrderBy(m => m.Key).ToList())
+        foreach (Mission? m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && m.Objective == c).OrderBy(m => m.Key).ToList())
         {
             Missions.PhaseCheck(game, m);
         }
@@ -544,24 +545,24 @@ public static class Prisoners
     /// </summary>
     static void Hold(GameState game, Character c)
     {
-        var k = c.Captor;
+        GameObject? k = c.Captor;
         Objects.ClearAutorouting(game, c);
         c.Captor = null;
-        var m = c.Mission;
+        Mission? m = c.Mission;
         if (m is not null && (c.Captured ? m.Captured.Contains(c) : m.Team.Contains(c) || m.Decoys.Contains(c)))
         {
             return;
         }
 
-        var captor = k is { Destroyed: false, System: not null } ? k : null;
-        var cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter and < Families.Mission && captor is not Character { Captured: true } ? x : null;
-        var d = captor is null ? null : Family.Of(captor.Type) switch
+        GameObject? captor = k is { Destroyed: false, System: not null } ? k : null;
+        Mission? cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter and < Families.Mission && captor is not Character { Captured: true } ? x : null;
+        GameObject? d = captor is null ? null : Family.Of(captor.Type) switch
         {
             >= Families.MajorCharacter and < Families.Mission or >= Families.Fighter and < Families.Headquarters or >= Families.Troop and < Families.CapitalShip => captor.Container,
             >= Families.CapitalShip and < Families.Fighter => captor,
             _ => null,
         };
-        var copy = (captor as Agent)?.ParentAtMission; // step 3
+        GameObject? copy = (captor as Agent)?.ParentAtMission; // step 3
         bool move = d is not null && d != c.Container;
         if (move && cm is null)
         {

@@ -57,7 +57,7 @@ public static class ScreenViews
                 o is Agent { OnMission: true } a ? a.Mission : null);
         }
 
-        game.Views.TryGetValue((o, side), out var v);
+        game.Views.TryGetValue((o, side), out View? v);
         return new(o, v?.Owner ?? Owner.Neutral, v is { Created: true, Destroyed: false }, v?.Usable ?? false, v?.Enroute ?? false, v?.Destroyed ?? false,
             v?.Completed ?? false, v?.Damaged ?? false, v?.RoleMission);
     }
@@ -69,7 +69,7 @@ public static class ScreenViews
     public static List<ViewObject> Contents(GameState game, GameObject container, Owner side)
     {
         var list = container.Contents.Where(o => Sees(o, side)).Select(o => View(game, o, side)).ToList();
-        foreach (var o in game.Views.ParentedTo(container, side))
+        foreach (GameObject o in game.Views.ParentedTo(container, side))
         {
             if (!Sees(o, side))
             {
@@ -97,10 +97,10 @@ public static class ScreenViews
 
     public static SectorSystem SectorEntry(GameState game, StarSystem s, Owner side)
     {
-        var v = Knowledge.See(game, s, side);
-        var (x, y) = PicturePosition(s);
-        var contents = Existing(game, s, side);
-        var owner = v.Owner;
+        Seen v = Knowledge.See(game, s, side);
+        (int x, int y) = PicturePosition(s);
+        List<ViewObject> contents = Existing(game, s, side);
+        Owner owner = v.Owner;
         int support = side == Owner.Alliance ? v.Support : 100 - v.Support;
         return new(s, (int)s.Definition.Picture, x, y, owner, v.Destroyed, v.Explored, v.Populated, v.Uprising,
             contents.Any(c => c.In(Families.Headquarters, Families.IonCannon)), s.Energy, s.UsedEnergy, s.RawMaterials, s.UsedRaw, support,
@@ -139,7 +139,7 @@ public static class ScreenViews
     /// <summary>Missions mode: the enemy side if it has missions there, else the player side (Inferred priority).</summary>
     static SectorIcon MissionIcon(GameState game, StarSystem s, Owner side)
     {
-        var missions = Missions(game, s, side);
+        List<Mission> missions = Missions(game, s, side);
         int p = missions.Count(m => m.Owner == side), q = missions.Count(m => m.Owner == Enemy(side));
         return q > 0 ? new(GroupMode.Missions, q, Enemy(side)) : new(GroupMode.Missions, p, p > 0 ? side : Owner.None);
     }
@@ -174,7 +174,7 @@ public static class ScreenViews
             return ships;
         }
 
-        var (lo, hi) = tab switch { 103 => (Families.Fighter, Families.Headquarters), 104 => (Families.Troop, Families.CapitalShip), _ => (Families.MajorCharacter, Families.Mission) };
+        (uint lo, uint hi) = tab switch { 103 => (Families.Fighter, Families.Headquarters), 104 => (Families.Troop, Families.CapitalShip), _ => (Families.MajorCharacter, Families.Mission) };
         return [.. ships.SelectMany(x => Of(Existing(game, x.Object, side), lo, hi)).DistinctBy(x => x.Object)];
     }
 
@@ -191,7 +191,7 @@ public static class ScreenViews
             return Ships(game, o, side).Aggregate(Presence.None, (m, s) => m.Or(PresenceMask(game, s.Object, side)));
         }
 
-        var aboard = Existing(game, o, side);
+        List<ViewObject> aboard = Existing(game, o, side);
         return new(Fighters: aboard.Any(c => c.In(Families.Fighter, Families.Headquarters)), Troops: aboard.Any(c => c.In(Families.Troop, Families.CapitalShip)),
             Characters: aboard.Any(c => c.In(Families.MajorCharacter, Families.Mission)), Immobile: Sees(o, side) && Orders.Speed(game, o) == 0);
     }
@@ -230,7 +230,7 @@ public static class ScreenViews
     /// </summary>
     public static List<ViewObject> Planet(GameState game, StarSystem s, int tab, Owner side)
     {
-        var owner = Knowledge.See(game, s, side).Owner;
+        Owner owner = Knowledge.See(game, s, side).Owner;
         var all = Existing(game, s, side).Where(c => c.Owner == owner).ToList();
         return tab switch
         {
@@ -245,7 +245,7 @@ public static class ScreenViews
     /// <summary>Manufacturing window facility tabs: the view owner's facilities of [lo, hi).</summary>
     public static List<ViewObject> Facilities(GameState game, StarSystem s, uint lo, uint hi, Owner side)
     {
-        var owner = Knowledge.See(game, s, side).Owner;
+        Owner owner = Knowledge.See(game, s, side).Owner;
         return [.. Of(Existing(game, s, side), lo, hi).Where(c => c.Owner == owner)];
     }
 
@@ -325,7 +325,8 @@ public static class ScreenViews
         {
             // Special forces (family 60, index 3 and 5) and troops (family 16, index 2 and 8) have no own Enroute overlay. They take the generic GOKRES overlay (the last branch).
             if (f is >= Families.MajorCharacter and < Families.SpecialForce)
-            { if (!small)
+            {
+                if (!small)
                 {
                     layers.Add(new(false, 11501));
                 }
@@ -358,7 +359,8 @@ public static class ScreenViews
         if (v.Damaged)
         {
             if (f is >= Families.MajorCharacter and < Families.Mission)
-            { if (!small)
+            {
+                if (!small)
                 {
                     layers.Add(new(false, 11502));
                 }
@@ -401,7 +403,7 @@ public static class ScreenViews
             return commands;
         }
 
-        var m = ctrl ? CommandType.MoveVariant : CommandType.Move;
+        CommandType m = ctrl ? CommandType.MoveVariant : CommandType.Move;
         switch (sourceKind)
         {
             case WindowKind.Sector:
@@ -440,14 +442,14 @@ public static class ScreenViews
     public static List<(CommandType Id, List<(GameObject Object, GroupMode Mode)> Selection, GameObject Target)> Drop(GameState game, Owner side, WindowKind sourceKind,
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, GameObject? dest, GameObject? move, bool ctrl)
     {
-        var commands = Drop(sourceKind, selection, dest, move, ctrl);
+        List<(CommandType Id, List<(GameObject Object, GroupMode Mode)> Selection, GameObject Target)> commands = Drop(sourceKind, selection, dest, move, ctrl);
         if (move is not Fleet fleet || fleet.Owner != side)
         {
             return commands;
         }
 
         var result = new List<(CommandType, List<(GameObject, GroupMode)>, GameObject)>();
-        foreach (var (id, entries, target) in commands)
+        foreach ((CommandType id, List<(GameObject Object, GroupMode Mode)>? entries, GameObject? target) in commands)
         {
             if (id is not (CommandType.Move or CommandType.MoveVariant))
             { result.Add((id, entries, target)); continue; }
@@ -456,7 +458,7 @@ public static class ScreenViews
                 .Where(u => u != fleet && u.Container != fleet).Distinct().OrderBy(u => u.Ref).ToList();
             // shortcut: validated on the current state, so a troop or fighter cannot board a carrier dropped in the same move; upgrade if players ask
             var kept = new List<(GameObject, GroupMode)>();
-            foreach (var u in units)
+            foreach (GameObject? u in units)
             {
                 List<(GameObject, GroupMode)> trial = [.. kept, (u, GroupMode.Object)];
                 if (Orders.Validate(game, ObjectCommands.Build(id, side, trial, fleet)).Success)
@@ -490,20 +492,20 @@ public static class ScreenViews
     /// </summary>
     public static (StarSystem System, WindowKind Kind, GameObject Container)? GoTo(GameState game, GameObject o, Owner side)
     {
-        GameObject? Parent(GameObject x) => Sees(x, side) ? x.Container : game.Views.TryGetValue((x, side), out var v) ? v.Parent : null;
+        GameObject? Parent(GameObject x) => Sees(x, side) ? x.Container : game.Views.TryGetValue((x, side), out View? v) ? v.Parent : null;
         if (o is StarSystem s)
         {
             return (s, WindowKind.None, s);
         }
 
-        var parent = o is ManufacturingManager mm ? mm.System : Parent(o);
+        GameObject? parent = o is ManufacturingManager mm ? mm.System : Parent(o);
         if (parent is null || parent == game.Staging || Family.Of(parent.Type) is >= Families.Abode and < Families.ConstructionManager)
         {
             return null;
         }
 
         uint f = Family.Of(o.Type);
-        var system = parent as StarSystem ?? Knowledge.See(game, o, side).Location as StarSystem;
+        StarSystem? system = parent as StarSystem ?? Knowledge.See(game, o, side).Location as StarSystem;
         if (system is null)
         {
             return null;
@@ -571,12 +573,12 @@ public static class ScreenViews
             return [];
         }
 
-        var to = c.ArgRef is null ? null : OpenSWR.Sim.Missions.Location(c.ArgRef);
-        foreach (var sub in Orders.Expand(c).Subs)
+        GameObject? to = c.ArgRef is null ? null : OpenSWR.Sim.Missions.Location(c.ArgRef);
+        foreach (Command sub in Orders.Expand(c).Subs)
         {
-            foreach (var (o, _) in sub.Targets)
+            foreach ((GameObject? o, GroupMode _) in sub.Targets)
             {
-                var from = OpenSWR.Sim.Missions.Location(o);
+                GameObject? from = OpenSWR.Sim.Missions.Location(o);
                 list[o.Ref] = (o, from is StarSystem a && to is StarSystem b ? Orders.TravelDays(game, a, b, Orders.Speed(game, o))
                     : sub.Type == CommandType.CreateMoveMission && from is not null && to is not null && from != to ? 1 : 0);
             }
@@ -618,7 +620,7 @@ public static class ScreenViews
         void Units(IEnumerable<GameObject> contents, Func<GameObject, bool>[] classes, int indent)
         {
             var usable = contents.Where(x => x.Usable).ToList();
-            foreach (var c in classes)
+            foreach (Func<GameObject, bool> c in classes)
             {
                 rows.AddRange(usable.Where(c).Select(x => new BattleStartRow(x, 0, 4, false, indent, indent == 0 ? 70 : 90)));
             }
@@ -629,12 +631,12 @@ public static class ScreenViews
             Units(system.Contents, [x => Family.IsFacility(x.Type), x => Family.IsTroop(x.Type), x => Family.IsSpecialForce(x.Type)], 0);
             return rows;
         }
-        var k = tab == 1 ? Owner.Alliance : Owner.Empire;
+        Owner k = tab == 1 ? Owner.Alliance : Owner.Empire;
         rows.Add(new(null, 6434 + tab, 11, true, -1, 0));
-        foreach (var f in system.Contents.OfType<Fleet>().Where(f => f.Owner == k && f.Usable))
+        foreach (Fleet? f in system.Contents.OfType<Fleet>().Where(f => f.Owner == k && f.Usable))
         {
             rows.Add(new(f, 0, 5, true, -1, 0));
-            foreach (var ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
+            foreach (GameObject? ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
             {
                 rows.Add(new(ship, 0, 5, false, 0, 70));
                 Units(ship.Contents, [Fighter, x => Family.IsTroop(x.Type), x => Family.IsSpecialForce(x.Type)], 20);
@@ -662,13 +664,13 @@ public static class ScreenViews
     {
         var cells = new List<(T?, int)>();
         bool none = destroyed.Count == 0 && (captured is null || captured.Count == 0);
-        var columns = captured is null
+        (IReadOnlyList<T>, int)[] columns = captured is null
             ? new[] { (operational, none ? 34086 : 6464), (destroyed, 6465) }
             : [(operational, none ? 34086 : 6464), (captured, 34086), (destroyed, 6465)];
         int rows = Math.Max(1, Math.Max(operational.Count, destroyed.Count));
         for (int r = 0; r < rows; r++)
         {
-            foreach (var (list, empty) in columns)
+            foreach ((IReadOnlyList<T>? list, int empty) in columns)
             {
                 cells.Add(r < list.Count ? (list[r], 0) : (null, r == 0 && list.Count == 0 ? empty : 0));
             }

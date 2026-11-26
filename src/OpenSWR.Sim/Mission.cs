@@ -73,7 +73,7 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
     {
         (ReportLeader, ReportMember) = (Leader, Team.FirstOrDefault());
         ReportPlace = Members.Where(x => !x.Destroyed && x is not Character { Captured: true }).OrderBy(x => x.Key)
-            .Select(x => { var p = x.Container; while (p is not null and not (StarSystem or Fleet)) { p = p.Container; } return p; })
+            .Select(x => { GameObject? p = x.Container; while (p is not null and not (StarSystem or Fleet)) { p = p.Container; } return p; })
             .FirstOrDefault(p => p is not null);
     }
     /// <summary>Phase 0..11, plus the ReadyForNextPhase and Mandatory flags.</summary>

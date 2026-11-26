@@ -104,11 +104,11 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     public static StatusPage Build(GameState game, Owner side, GameObject o, Func<GameObject, string> name, Func<SdCommon, string> definition)
     {
         var rows = new List<StatusRow>();
-        var v = ScreenViews.View(game, o, side);
+        ViewObject v = ScreenViews.View(game, o, side);
         bool live = ScreenViews.Sees(o, side);
         uint f = v.Family;
-        var record = o is StarSystem or Mission or ManufacturingManager ? null : game.Definitions.Resolve(o.Type);
-        GameObject? parent = live ? o.Container : game.Views.TryGetValue((o, side), out var view) ? view.Parent : null;
+        SdRecord? record = o is StarSystem or Mission or ManufacturingManager ? null : game.Definitions.Resolve(o.Type);
+        GameObject? parent = live ? o.Container : game.Views.TryGetValue((o, side), out View? view) ? view.Parent : null;
         string Name(GameObject? x) => x is null ? "" : name(x);
         string Num(long n) => n.ToString();
         void Row(int label, string value = "", int text = 0, bool colon = false) => rows.Add(new(label, value, text, colon));
@@ -178,7 +178,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Fighters, Num(ship.FighterCapacity));
                     Row(Text.Troops, Num(ship.TroopCapacity));
                     Row(Text.AboardHeader);
-                    var aboard = Inside(o);
+                    List<ViewObject> aboard = Inside(o);
                     Row(Text.Fighters, Num(aboard.Count(x => x.In(Families.Fighter, Families.Headquarters))));
                     Row(Text.Troops, Num(aboard.Count(x => x.In(Families.Troop, Families.CapitalShip))));
                     Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
@@ -194,7 +194,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Detection, Num(ship.Detection));
                     Row(Text.WeaponRecharge, Pair(Rate(ship.WeaponRechargeRate, CriticalKind.Weapon), ship.WeaponRechargeRate));
                     Row(Text.Bombardment, Num(ship.Bombardment));
-                    foreach (var (header, arc) in new[] { (Text.ArcFore, ship.Fore), (Text.ArcAft, ship.Aft), (Text.ArcStarboard, ship.Starboard), (Text.ArcPort, ship.Port) })
+                    foreach ((int header, Weapons arc) in new[] { (Text.ArcFore, ship.Fore), (Text.ArcAft, ship.Aft), (Text.ArcStarboard, ship.Starboard), (Text.ArcPort, ship.Port) })
                     {
                         Row(header);
                         Row(Text.Turbolaser, Num(arc.Turbolaser));
@@ -205,7 +205,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                 }
             case >= Families.MajorCharacter and < Families.SpecialForce when o is Character c: // title 34595
                 {
-                    var commanding = live && c.CommandKind != 0 ? c.Container is Fleet or StarSystem ? c.Container : c.Container?.Container as Fleet : null;
+                    GameObject? commanding = live && c.CommandKind != 0 ? c.Container is Fleet or StarSystem ? c.Container : c.Container?.Container as Fleet : null;
                     if (commanding is null)
                     {
                         Row(Text.Commanding, text: Text.None);
@@ -216,7 +216,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     }
 
                     Row(Text.Attached, Name(parent));
-                    var see = Knowledge.See(game, c, side);
+                    Seen see = Knowledge.See(game, c, side);
                     int status = v.Enroute ? Text.Enroute : see.Captured ? Text.Captured : live && c.Injury != 0 ? Text.Injured
                         : v.Mission is { Record.Unlisted: false } ? Text.OnMission : Text.Awaiting;
                     Row(Text.Status, text: status);
@@ -225,7 +225,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.ForceRank, text: force < 10 ? Text.None : force < 20 ? Text.ForceRankBand1 : force < 80 ? Text.ForceRankBand2
                         : force < 100 ? Text.ForceRankBand3 : force < 120 ? Text.ForceRankBand4 : Text.ForceRankBand5);
                     int Skill(int i, Skill s) => live ? c.Skills[i] : (int)s.Base;
-                    var k = c.Definition.Skills;
+                    Skills k = c.Definition.Skills;
                     Row(Text.Diplomacy, Num(Skill(SkillIndex.Diplomacy, k.Diplomacy)));
                     Row(Text.Espionage, Num(Skill(SkillIndex.Espionage, k.Espionage)));
                     Row(Text.Combat, Num(Skill(SkillIndex.Combat, k.Combat)));
@@ -286,7 +286,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                 }
             case >= Families.Shipyard and < Families.MajorCharacter: // manufacturing facility, Mine, Refinery, title 34560
                 {
-                    var fac = game.Definitions.Facilities.FirstOrDefault(r => r.Common.Ref == o.Type);
+                    FacilityRecord? fac = game.Definitions.Facilities.FirstOrDefault(r => r.Common.Ref == o.Type);
                     Row(Text.Location, Name(parent));
                     EtaRow(o, v);
                     StatusA();
@@ -297,7 +297,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                 }
             case >= Families.CoreSystem and < Families.Abode when o is StarSystem s: // title 34432
                 {
-                    var see = Knowledge.See(game, s, side);
+                    Seen see = Knowledge.See(game, s, side);
                     Row(Text.Status, text: see.Owner switch { Owner.Alliance => Text.OwnedByAlliance, Owner.Empire => Text.OwnedByEmpire, _ => Text.NeutralSystem });
                     CommanderRow(Text.General, s, CommandKind.General, false);
                     CommanderRow(Text.Commander, s, CommandKind.Commander, false);
@@ -306,7 +306,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Energy, Pair(s.UsedEnergy, s.Energy));
                     Row(Text.RawMaterials, Pair(s.UsedRaw, s.RawMaterials));
                     Row(Text.FacilitiesHeader);
-                    var inside = Inside(s);
+                    List<ViewObject> inside = Inside(s);
                     int Count(uint lo, uint hi) => inside.Count(x => x.In(lo, hi));
                     Row(Text.Mines, Num(Count(Families.Mine, Families.Refinery)));
                     Row(Text.Refineries, Num(Count(Families.Refinery, Families.RefineryEnd)));
@@ -369,8 +369,8 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                 }
             case >= Families.ConstructionManager and < Families.ManagerEnd when o is ManufacturingManager mm: // title by kind
                 {
-                    var sys = mm.System;
-                    var owner = Knowledge.See(game, sys, side).Owner;
+                    StarSystem sys = mm.System;
+                    Owner owner = Knowledge.See(game, sys, side).Owner;
                     uint yard = mm.Kind switch { ManufacturingKind.Construction => Families.ConstructionYard, ManufacturingKind.Ship => Families.Shipyard, _ => Families.TrainingFacility };
                     int n = Inside(sys).Count(x => x.Family == yard && x.Owner == owner);
                     Row(Text.Location, name(sys));
@@ -414,9 +414,9 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     {
         var all = game.Created.Cast<GameObject>().Concat(game.Characters).Where(o => o.Owner == side && o.Existing).ToList();
         var items = new List<StatusItem>();
-        foreach (var (lo, hi) in Categories)
+        foreach ((uint lo, uint hi) in Categories)
         {
-            foreach (var g in all.Where(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi).GroupBy(o => o.Type))
+            foreach (IGrouping<uint, GameObject> g in all.Where(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi).GroupBy(o => o.Type))
             {
                 if (game.Definitions.Resolve(g.Key) is not { } r)
                 {
@@ -437,7 +437,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     /// </summary>
     public static StatusPage Objectives(GameState game, Owner side)
     {
-        var w = game.VictoryState;
+        VictoryStatus w = game.VictoryState;
         bool std = game.Settings.VictoryFlag == StandardVictory;
         bool coruscant = w.CoruscantAlliance || w.CoruscantDestroyed;
         // row order is the sort key (1 to 6); Standard = the objective exists only in the standard victory

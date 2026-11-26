@@ -70,7 +70,7 @@ public static partial class FleetOps
     static AiSystem? FirstPassing(WorldModel m, Func<AiSystem, bool> check, params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists)
+        foreach (RankedList l in lists)
         {
             stack.Push(l);
         }
@@ -178,7 +178,7 @@ public static partial class FleetOps
             FleetTaskType.Reserve => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending), m.SystemList(t, r => req(r) && !excl(r), r => r.Troops, RankOrder.Ascending)],
             _ => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending), m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending)],
         };
-        var s = FirstPassing(m, x => BombardType(m, f, x) != 0, lists);
+        AiSystem? s = FirstPassing(m, x => BombardType(m, f, x) != 0, lists);
         if (s is null)
         {
             return false;
@@ -196,7 +196,7 @@ public static partial class FleetOps
             return false;
         }
 
-        var s = FirstPassing(m, x => MoveCheck(f, x), m.SystemList(t, r => r.Neutral && !r.Populated && !r.EnemyFleet && !r.AttackMark, r => r.FreeEnergy, RankOrder.Ascending));
+        AiSystem? s = FirstPassing(m, x => MoveCheck(f, x), m.SystemList(t, r => r.Neutral && !r.Populated && !r.EnemyFleet && !r.AttackMark, r => r.FreeEnergy, RankOrder.Ascending));
         if (s is null)
         {
             return false;
@@ -221,7 +221,7 @@ public static partial class FleetOps
         if (op.Fleets.Count >= 2)
         {
             // Every own fleet record of the op, neither Enroute nor claimed, the task fleet included
-            var at = f.Location;
+            StarSystem? at = f.Location;
             var stack = new ListStack();
             stack.Push(new RankedList(m.FleetRecords().Where(o => o.OpKey == op.Key && o.Own && !o.Claimed && !o.Enroute).Select(o => ((object)o, at is not null && o.Location is { } l
                 ? (l.Definition.X - at.Definition.X) * (l.Definition.X - at.Definition.X) + (l.Definition.Y - at.Definition.Y) * (l.Definition.Y - at.Definition.Y) : 0)), RankOrder.Descending, m.Rand));
@@ -234,7 +234,7 @@ public static partial class FleetOps
             }
             // None found: falls through to the slot's system step
         }
-        var dest = Fallback(m, op, task, f);
+        AiSystem? dest = Fallback(m, op, task, f);
         if (dest is null)
         {
             return null;
@@ -260,9 +260,9 @@ public static partial class FleetOps
             return null;
         }
 
-        var type = task.Type;
+        FleetTaskType type = task.Type;
         AiSystem? s = null;
-        var kind = type;
+        FleetTaskType kind = type;
         if (kind is FleetTaskType.Strike or FleetTaskType.Scout or FleetTaskType.Defence or FleetTaskType.Assault && op.Fleets.Count == 1 && !(f.EnrouteShip || f.AboardEnroute)
             && (kind is not (FleetTaskType.Defence or FleetTaskType.Assault) || op.Base is null) && (kind is not (FleetTaskType.Scout or FleetTaskType.Assault) || m.BestArmedFirepower <= f.Firepower && m.BestAntiFighterFirepower <= f.AntiFighterFirepower))
         {
@@ -315,7 +315,7 @@ public static partial class FleetOps
         int i = Math.Max(0, op.Fleets.FindIndex(f => f.Fleet.Ref == task.Strike));
         for (; i < op.Fleets.Count; i++)
         {
-            var c = Strike(m, op.Fleets[i], side);
+            Command? c = Strike(m, op.Fleets[i], side);
             if (c is null)
             {
                 continue;
@@ -347,7 +347,8 @@ public static partial class FleetOps
         bool deathStar = f.DeathStar && s.VictoryCharacters >= 1;
         CommandType type = 0;
         if (f.AttackClaim)
-        { if (AttackCheck(m, f, s))
+        {
+            if (AttackCheck(m, f, s))
             {
                 return null;
             }
@@ -362,7 +363,7 @@ public static partial class FleetOps
         }
         else if (MoveCheck(f, s))
         {
-            var regiment = m.ShipsOf(f).OrderBy(x => x.Ship.Ref).Where(x => x.UsableTroops > 0)
+            GameObject? regiment = m.ShipsOf(f).OrderBy(x => x.Ship.Ref).Where(x => x.UsableTroops > 0)
                 .Select(x => m.Contents(x.Ship).FirstOrDefault(t => Family.IsTroop(t.Type) && m.Usable(t))).FirstOrDefault(t => t is not null);
             if (regiment is not null)
             {

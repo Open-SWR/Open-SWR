@@ -17,7 +17,7 @@ public static class DeathStar
     internal static void RecomputeNearby(GameState game)
     {
         var sectors = game.Created.Where(o => IsDeathStar(o.Type) && o.Usable && o.System is not null).Select(o => o.System!.Sector).ToHashSet();
-        foreach (var s in game.Systems.Where(s => s.Usable))
+        foreach (StarSystem s in game.Systems.Where(s => s.Usable))
         {
             s.DeathStarNearby = sectors.Contains(s.Sector);
         }
@@ -74,7 +74,7 @@ public static class DeathStar
         }
 
         Objects.Destroy(game, s, s.Owner == attacker ? DestroyedReason.OwnBombardment : DestroyedReason.Bombardment);
-        foreach (var c in s.Contents.OfType<Character>().Where(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList())
+        foreach (Character c in s.Contents.OfType<Character>().Where(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList())
         {
             if (!c.Existing || c.EnrouteActive || c.Container != s)
             {
@@ -101,10 +101,10 @@ public static class DeathStar
     /// </summary>
     internal static void Waves(GameState game, Owner a)
     {
-        var g = game.Rules;
-        foreach (var (lo, hi, limit, delta) in new[] { (Families.CoreSystem, Families.RimSystem, g.DestroyedPlanetCoreLimit, g.DestroyedPlanetCoreDelta), (Families.RimSystem, Families.RimSystemEnd, g.DestroyedPlanetRimLimit, g.DestroyedPlanetRimDelta) })
+        RuleSettings g = game.Rules;
+        foreach ((uint lo, uint hi, int limit, int delta) in new[] { (Families.CoreSystem, Families.RimSystem, g.DestroyedPlanetCoreLimit, g.DestroyedPlanetCoreDelta), (Families.RimSystem, Families.RimSystemEnd, g.DestroyedPlanetRimLimit, g.DestroyedPlanetRimDelta) })
         {
-            foreach (var sector in game.Sectors)
+            foreach (Sector sector in game.Sectors)
             {
                 Systems.Wave(game, sector, a, a, limit, delta, lo, hi);
             }

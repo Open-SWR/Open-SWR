@@ -27,17 +27,17 @@ public sealed partial class WorldModel
             Constant((ModelConstant)i) = k[i];
         }
         // 2. system records
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             Systems[s] = new AiSystem(s, this) { Key = (int)s.Ref, Side = (int)Side };
         }
         // 3. sector records: slot i = the i-th system of the sector's contents (key order)
-        foreach (var sector in game.Sectors.OrderBy(x => x.Ref))
+        foreach (Sector sector in game.Sectors.OrderBy(x => x.Ref))
         {
             var r = new AiSector(sector) { Key = (int)sector.Ref };
-            foreach (var s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(10))
+            foreach (StarSystem s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(10))
             {
-                var sr = Systems[s];
+                AiSystem sr = Systems[s];
                 sr.Sector = r;
                 r.Systems.Add(sr);
             }
@@ -45,7 +45,7 @@ public sealed partial class WorldModel
             SystemSlots += 10;
         }
         // 4. ship records (fleet records: round 7)
-        foreach (var o in game.Created.Where(o => Family.IsCapitalShip(o.Type)))
+        foreach (GameObject o in game.Created.Where(o => Family.IsCapitalShip(o.Type)))
         {
             if (HasView(o) && !See(o).Destroyed)
             {
@@ -54,7 +54,7 @@ public sealed partial class WorldModel
         }
         // 5. agent records
         // every view of the side (fresh, Destroyed and enemy ones included); Inferred: unplaced characters have none
-        foreach (var a in game.Characters.Where(c => c.Placed).Cast<Agent>().Concat(game.Created.OfType<Agent>()))
+        foreach (Agent a in game.Characters.Where(c => c.Placed).Cast<Agent>().Concat(game.Created.OfType<Agent>()))
         {
             CreateAgent(a);
         }
@@ -78,9 +78,9 @@ public sealed partial class WorldModel
     /// <summary>The system's direct contents in the side's view tree that are not Destroyed in the view (mode-3 walks), key order.</summary>
     internal List<GameObject> Contents(GameObject s)
     {
-        var frozen = _game.Views.ParentedTo(s, Side);
+        IReadOnlyList<GameObject> frozen = _game.Views.ParentedTo(s, Side);
         var contents = new List<GameObject>(s.Contents.Count + frozen.Count);
-        foreach (var x in s.Contents)
+        foreach (GameObject x in s.Contents)
         {
             if (Live(x) && !x.Destroyed)
             {
@@ -88,7 +88,7 @@ public sealed partial class WorldModel
             }
         }
 
-        foreach (var x in frozen)
+        foreach (GameObject x in frozen)
         {
             if (!Live(x) && Frozen(x) is not { Destroyed: true })
             {

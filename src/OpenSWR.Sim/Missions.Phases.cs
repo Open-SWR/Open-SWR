@@ -97,10 +97,10 @@ public static partial class Missions
     /// </summary>
     internal static void UprisingTotals(GameState game, StarSystem s)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int incite = 0, subdue = 0;
         bool any = false;
-        foreach (var m in game.Missions.Where(m => m.Usable && m.Kind is MissionKind.InciteUprising or MissionKind.SubdueUprising && m.TargetLocation == s && m.Phase == 8))
+        foreach (Mission? m in game.Missions.Where(m => m.Usable && m.Kind is MissionKind.InciteUprising or MissionKind.SubdueUprising && m.TargetLocation == s && m.Phase == 8))
         {
             var members = m.Members.Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission).ToList();
             int lead = members.Count == 0 ? 0 : members.Sum(a => Enhanced(game, a, SkillIndex.Leadership)) / members.Count;
@@ -117,7 +117,7 @@ public static partial class Missions
     /// <summary>Uprising notification part (a): phase check of every Usable mission [80, 96) whose TargetLocationKey is the system, key order.</summary>
     internal static void UprisingChanged(GameState game, StarSystem s)
     {
-        foreach (var m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining && m.TargetLocation == s).OrderBy(m => m.Key).ToList())
+        foreach (Mission? m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining && m.TargetLocation == s).OrderBy(m => m.Key).ToList())
         {
             PhaseCheck(game, m);
         }
@@ -132,7 +132,7 @@ public static partial class Missions
         bool han = game.Characters.Any(c => c.Ref == Refs.Han && c.Mission == m && !c.Captured)
             && !m.Members.Any(a => Family.IsSpecialForce(a.Type));
         int v = (han ? game.Rules.HanHyperdriveModifier : game.Rules.HyperdriveModifier);
-        foreach (var c in m.Members.OfType<Character>())
+        foreach (Character c in m.Members.OfType<Character>())
         {
             c.MissionHyperdriveModifier = v;
         }
@@ -154,7 +154,7 @@ public static partial class Missions
         int rule = m.Record.CleanUpRule;
         bool Leaving(Agent a) => (m.CompletionStatus != MissionCompletion.None || a.Removed) && !a.RemoveRequest;
         bool X(Agent a) => a.HyperdriveActive || rule == 2 || rule == 1 && a.System?.Owner != a.Owner;
-        foreach (var a in m.Members.ToList())
+        foreach (Agent? a in m.Members.ToList())
         {
             if (a.Mission == m && Leaving(a) && !X(a))
             {
@@ -167,14 +167,15 @@ public static partial class Missions
             // the group is a key-ordered set: its members leave in ascending SdRef, Team / Decoy / Captured mixed
             var group = pending.Where(p => p.D == first.D).Select(p => p.Agent).OrderBy(a => a.Ref).ToList();
             bool k = group.Any(a => m.Team.Contains(a) || m.Decoys.Contains(a));
-            var origin = Location(group[0]) is { } common && group.All(a => Location(a) == common) ? common : null; // origin only when the group shares one location (a system, or an abode such as Dagobah)
-            foreach (var a in group)
+            GameObject? origin = Location(group[0]) is { } common && group.All(a => Location(a) == common) ? common : null; // origin only when the group shares one location (a system, or an abode such as Dagobah)
+            foreach (Agent? a in group)
             {
                 Leave(game, m, a, moving: k);
             }
 
             if (!k)
-            { foreach (var a in group)
+            {
+                foreach (Agent? a in group)
                 {
                     if (a is Character { Captured: true, Destroyed: false } c)
                     {
@@ -184,7 +185,7 @@ public static partial class Missions
             }
             else if (first.D is not { } d)
             {
-                foreach (var a in group)
+                foreach (Agent? a in group)
                 {
                     Prisoners.NoDestination(game, a);
                 }
@@ -237,7 +238,7 @@ public static partial class Missions
             return game.Abode(Story.JabbasPalace); // Bounty member gives Jabba's Palace, found
         }
 
-        var from = a.System ?? a.LocationAtMission ?? game.System(a.Owner == Owner.Alliance ? Refs.Yavin : Refs.Coruscant);
+        StarSystem from = a.System ?? a.LocationAtMission ?? game.System(a.Owner == Owner.Alliance ? Refs.Yavin : Refs.Coruscant);
         return Fleets.Search(game, a, from, a.LocationAtMission is not null ? a.ParentAtMission : null, flag, stay: true);
     }
 
@@ -255,7 +256,8 @@ public static partial class Missions
 
         var v = new EncounterCodes(0, 1, 1, 4);
         if (m.LastPhase > 6)
-        { if (m.CompletionStatus == MissionCompletion.TargetDestroyed)
+        {
+            if (m.CompletionStatus == MissionCompletion.TargetDestroyed)
             {
                 v = v with { Phase2 = 3, Phase3 = 0 };
             }
@@ -284,7 +286,7 @@ public static partial class Missions
                 PhaseCheck(game, m);
                 break;
             case 6 when travels:
-                foreach (var a in m.Members.ToList())
+                foreach (Agent? a in m.Members.ToList())
                 {
                     Objects.SetEnrouteActive(game, a, false);
                 }

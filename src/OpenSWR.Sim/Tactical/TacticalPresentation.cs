@@ -76,7 +76,7 @@ public sealed partial class TacticalBattle
         { Voice(TacticalVoice.UnitLost, TacticalVoice.UnitLostEmpire); return; }
         if (target.Fighter)
         { Voice(TacticalVoice.FighterLost + FighterSlot(g), TacticalVoice.FighterLostEmpire + FighterSlot(g)); return; }
-        foreach (var _ in target.U.Carried.OfType<Character>())
+        foreach (Character _ in target.U.Carried.OfType<Character>())
         {
             Voice(TacticalVoice.CharacterAboardLost, TacticalVoice.CharacterAboardLostEmpire);
         }
@@ -130,8 +130,8 @@ public sealed partial class TacticalBattle
         }
 
         g.UiTargetList.Remove(p);
-        var enemy = Sides[1 - Local];
-        var first = enemy.Ships.FirstOrDefault() ?? enemy.Fighters.FirstOrDefault();
+        BattleEngine.Side enemy = Sides[1 - Local];
+        BattleEngine.Unit? first = enemy.Ships.FirstOrDefault() ?? enemy.Fighters.FirstOrDefault();
         if (g.UiTargetList.Count > 0 || Computer[Local] || g.Object is not null || first is null || !_byUnit[first].Active || _state[1 - Local] != TacticalSideState.Fighting)
         {
             return;
@@ -265,9 +265,9 @@ public sealed partial class TacticalBattle
     {
         _intro = 0;
         Ui.InCommand = false;
-        foreach (var g in _groups.Where(g => g.Side == Local))
+        foreach (TacticalGroup g in _groups.Where(g => g.Side == Local))
         {
-            foreach (var u in g.Members.Where(u => u.State != TacticalUnitState.Docked))
+            foreach (TacticalUnit u in g.Members.Where(u => u.State != TacticalUnitState.Docked))
             {
                 Sounds.Add(u.Fighter ? TacticalEffectSound.FighterJumpIn : TacticalEffectSound.CapitalJumpIn);
             }
@@ -310,7 +310,7 @@ public sealed partial class TacticalBattle
             return V3.Zero;
         }
 
-        var (d, T) = Lane(u) switch { 0 => (400.0, 1.5), 1 => (575.0, 1.25), 2 => (650.0, 1.425), _ => (325.0, 1.225) };
+        (double d, double T) = Lane(u) switch { 0 => (400.0, 1.5), 1 => (575.0, 1.25), 2 => (650.0, 1.425), _ => (325.0, 1.225) };
         double t = _intro / 1000;
         return t >= T ? V3.Zero : Forward(u.Side) * (d * (t / T) * (t / T) - d);
     }

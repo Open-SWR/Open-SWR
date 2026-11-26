@@ -8,7 +8,7 @@ public static partial class MissionOps
     static AiSystem? Pick(params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists)
+        foreach (RankedList l in lists)
         {
             stack.Push(l);
         }
@@ -19,7 +19,7 @@ public static partial class MissionOps
     static AiSector? PickSector(params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists)
+        foreach (RankedList l in lists)
         {
             stack.Push(l);
         }
@@ -37,7 +37,7 @@ public static partial class MissionOps
             return;
         }
 
-        var target = op.Class.Family switch
+        AiSystem? target = op.Class.Family switch
         {
             MissionKind.Recruitment => Recruitment(m, op),
             MissionKind.Research => (OpSubtype)op.Class.Subtype switch
@@ -94,7 +94,7 @@ public static partial class MissionOps
     /// <summary>Diplomacy: keep while its flag is set and the system has no mark; five steps; the target gets the diplomacy claim.</summary>
     static AiSystem? Diplomacy(WorldModel m, MissionOp op)
     {
-        var found = Keep(m, op, r => r.DiplomacyTarget && !r.EnemyFleet);
+        AiSystem? found = Keep(m, op, r => r.DiplomacyTarget && !r.EnemyFleet);
         static bool none(AiSystem r) => r.DiplomacyMark;
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Own, x => x.Support, RankOrder.Descending)) is { } s1 && s1.Support < 70)
         {
@@ -153,14 +153,14 @@ public static partial class MissionOps
         bool few = m.SectorsWithoutKey < 1;
         bool excl(AiSector x) => x.ReconMark || !few && x.AllExplored || x.Theater;
         RankOrder dir = few ? RankOrder.Ascending : RankOrder.Descending;
-        var sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => x.HasNotOwn && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => x.HasNotOwn && !excl(x), dir));
+        AiSector? sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => x.HasNotOwn && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => x.HasNotOwn && !excl(x), dir));
         op.Marked = sector; // None included.
         if (sector is null)
         {
             return null;
         }
 
-        var found = few ? Pick(m.SystemDaysList(sector, r => r.NotOwn, RankOrder.Ascending))
+        AiSystem? found = few ? Pick(m.SystemDaysList(sector, r => r.NotOwn, RankOrder.Ascending))
             : Pick(m.SystemRandomList(sector, r => r.NotOwn && !r.Explored, op.Staging is null ? RankOrder.Ascending : RankOrder.Descending));
         if (found is not null)
         {
@@ -185,14 +185,14 @@ public static partial class MissionOps
 
         static bool req(AiSector x) => x.HasClaimed && x.Enemy;
         static bool excl(AiSector x) => x.EspionageMark || x.Theater;
-        var sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => req(x) && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => req(x) && !excl(x), RankOrder.Ascending));
+        AiSector? sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => req(x) && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => req(x) && !excl(x), RankOrder.Ascending));
         op.Marked = sector; // None included.
         if (sector is null)
         {
             return null;
         }
 
-        var found = Pick(m.SystemDaysList(sector, r => r.Claimed && r.Enemy, RankOrder.Ascending));
+        AiSystem? found = Pick(m.SystemDaysList(sector, r => r.Claimed && r.Enemy, RankOrder.Ascending));
         if (found is not null)
         {
             sector.EspionageMark = true; // mark only with a target
@@ -237,7 +237,7 @@ public static partial class MissionOps
         {
             // Objective cleared first; kept only while the record's location, resolved through the side's view parents, is the target
             op.Objective = null;
-            if (m.Agents.TryGetValue(o.Ref, out var ar) && ar.Location is { } l && m.Where(l) == op.Target
+            if (m.Agents.TryGetValue(o.Ref, out AiAgent? ar) && ar.Location is { } l && m.Where(l) == op.Target
                 && ar.Major && ar.Enemy && !(ar.Captured || ar.Enroute)
                 && m.Record(op.Target) is { } keep)
             {
@@ -313,7 +313,7 @@ public static partial class MissionOps
                 continue;
             }
 
-            var ship = m.FleetRecords().Where(x => !x.Own && x.DeathStar && x.Location == r.System)
+            AiShip? ship = m.FleetRecords().Where(x => !x.Own && x.DeathStar && x.Location == r.System)
                 .SelectMany(m.ShipsOf).FirstOrDefault(s => s.DeathStar);
             if (ship is null)
             {
@@ -372,7 +372,7 @@ public static partial class MissionOps
         }
         if (op.Staging is not null)
         { op.StagingFound = true; return true; } // Step 3: no record test.
-        var s = op.Team.Select(a => a.Location is { } l ? m.Record(m.Where(l)) : null).FirstOrDefault(r => r is not null && OwnFree(r)); // The agent's location gives its system.
+        AiSystem? s = op.Team.Select(a => a.Location is { } l ? m.Record(m.Where(l)) : null).FirstOrDefault(r => r is not null && OwnFree(r)); // The agent's location gives its system.
         if (s is null)
         {
             return false;
@@ -391,7 +391,7 @@ public static partial class MissionOps
     {
         AiSystem? best = null;
         long bestDistance = long.MaxValue;
-        foreach (var s in m.Sectors.Where(x => x != from))
+        foreach (AiSector s in m.Sectors.Where(x => x != from))
         {
             long dx = s.Sector.Definition.X - from.Sector.Definition.X, dy = s.Sector.Definition.Y - from.Sector.Definition.Y;
             long d = dx * dx + dy * dy;
@@ -416,7 +416,7 @@ public static partial class MissionOps
     {
         var go = new List<GameObject>();
         op.AtStaging = false;
-        foreach (var a in op.Team.Where(MovableMember))
+        foreach (AiAgent a in op.Team.Where(MovableMember))
         {
             if (a.Location == op.Staging)
             {
@@ -428,7 +428,7 @@ public static partial class MissionOps
             }
         }
 
-        foreach (var a in op.Decoys.Where(MovableMember))
+        foreach (AiAgent a in op.Decoys.Where(MovableMember))
         {
             if (a.Location != op.Staging)
             {
@@ -458,7 +458,7 @@ public static partial class MissionOps
             return null;
         }
 
-        foreach (var a in team.Concat(decoys))
+        foreach (AiAgent a in team.Concat(decoys))
         {
             a.MissionSent = true;
         }

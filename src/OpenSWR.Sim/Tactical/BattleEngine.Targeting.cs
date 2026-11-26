@@ -29,7 +29,7 @@ public static partial class BattleEngine
                 sides[u.Side].Groups.Remove(g);
             }
         }
-        foreach (var side in sides)
+        foreach (Side side in sides)
         { side.Ships.Remove(u); side.Fighters.Remove(u); } // an activated unit sits in side index 1's list
     }
 
@@ -60,7 +60,7 @@ public static partial class BattleEngine
     internal static double GroupRate(Group g, Unit t, Side[] sides)
     {
         double acc = 0;
-        foreach (var u in g.Members)
+        foreach (Unit u in g.Members)
         {
             if (u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)
             {
@@ -105,7 +105,7 @@ public static partial class BattleEngine
         var l = c.Where(u => u.Type == TacticalUnitType.Fighter).Concat(c.Where(u => u.Type != TacticalUnitType.Fighter)).ToList();
         c = [.. c.Where(u => u.Type != TacticalUnitType.Fighter), .. l];
         List<Group> s1 = [], s2 = [];
-        foreach (var g in groups.ToList())
+        foreach (Group g in groups.ToList())
         {
             if (!s.Skip(g))
             {
@@ -139,7 +139,7 @@ public static partial class BattleEngine
             return true;
         }
 
-        foreach (var o in sideGroups.Where(o => o != g && o.Target == t))
+        foreach (Group o in sideGroups.Where(o => o != g && o.Target == t))
         {
             v = ttk(t, o, ref acc);
         }
@@ -152,7 +152,7 @@ public static partial class BattleEngine
     {
         static List<Unit> Sort(IEnumerable<Unit> units) => [.. units.OrderBy(u => -Threat(u)).ThenBy(u => u.Key)];
         var listed = enemy.Ships.Concat(enemy.Fighters.Where(u => u.State == TacticalUnitState.Active)).ToList();
-        var c = Sort(listed.Where(Wanted).Concat(side.Pending.Where(u => u.Side == enemy.Index && u.State is TacticalUnitState.Docked or TacticalUnitState.Launching)));
+        List<Unit> c = Sort(listed.Where(Wanted).Concat(side.Pending.Where(u => u.Side == enemy.Index && u.State is TacticalUnitState.Docked or TacticalUnitState.Launching)));
         c.AddRange(Sort(listed.Where(u => !Wanted(u) && u.State == TacticalUnitState.Active)));
         return c;
     }
@@ -175,7 +175,7 @@ public static partial class BattleEngine
     {
         var pool = groups.ToList();
         static bool InRange(double x) => x >= 0 && x <= Horizon;
-        foreach (var t in targets.Where(s.Wanted))
+        foreach (Unit t in targets.Where(s.Wanted))
         {
             if (pool.Count == 0)
             {
@@ -205,7 +205,7 @@ public static partial class BattleEngine
         }
         if ((targets.FirstOrDefault(s.Wanted) ?? targets.FirstOrDefault()) is { } first)
         {
-            foreach (var g in pool)
+            foreach (Group g in pool)
             {
                 s.Assign(g, first);
             }

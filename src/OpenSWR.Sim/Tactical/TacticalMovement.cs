@@ -75,17 +75,17 @@ internal sealed class Navigator
     public int Count, MaxCount, Stuck;
 
     /// <summary>Slot offset of a member (none: 0).</summary>
-    public V3 Slot(TacticalUnit u) => Slots.TryGetValue(u, out var o) ? o : V3.Zero;
+    public V3 Slot(TacticalUnit u) => Slots.TryGetValue(u, out V3 o) ? o : V3.Zero;
 
     /// <summary>Rotation of every slot and override offset about y.</summary>
     public void Rotate(double theta)
     {
-        foreach (var k in Slots.Keys.ToList())
+        foreach (TacticalUnit? k in Slots.Keys.ToList())
         {
             Slots[k] = Slots[k].RotateY(theta);
         }
 
-        foreach (var k in Overrides.Keys.ToList())
+        foreach (TacticalUnit? k in Overrides.Keys.ToList())
         {
             Overrides[k] = Overrides[k].RotateY(theta);
         }
@@ -124,7 +124,7 @@ public sealed partial class TacticalBattle
     /// <summary>Unit sizes before the model box: capital ship half height 3.0, size 3.6 (19.0 for the Star Destroyer type); fighter 0.3 / 1.2.</summary>
     void Kinematics(GameState game, TacticalUnit t)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         t.Key = u.Key + 1000000 * u.Side; // Inferred
         bool ssd = u.Type == TacticalUnitType.CapitalShip && u.TypeIndex == StarDestroyerTypeIndex;
         (t.HalfHeight, t.Size) = u.Type == TacticalUnitType.Fighter ? (0.3, 1.2) : (3.0, ssd ? 19.0 : 3.6);
@@ -169,14 +169,14 @@ public sealed partial class TacticalBattle
 
     double Speed(TacticalUnit t, double bonus)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         if (u.EngineDown != 0)
         {
             return 0;
         }
 
         double drag = 0;
-        foreach (var h in t.Holders)
+        foreach (TacticalUnit h in t.Holders)
         {
             drag += TractorPowerOf(h); // no state test on the holders
         }
@@ -220,12 +220,12 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void Frame(double dt)
     {
-        foreach (var u in _units)
+        foreach (TacticalUnit u in _units)
         {
             u.Previous = u.Position;
         }
 
-        foreach (var g in GroupsInOrder())
+        foreach (TacticalGroup g in GroupsInOrder())
         {
             if (g.Nav is null)
             {
@@ -242,7 +242,7 @@ public sealed partial class TacticalBattle
             }
         }
         double lim = Size * Bound;
-        foreach (var t in _units)
+        foreach (TacticalUnit t in _units)
         {
             if (t.State == TacticalUnitState.Active)
             {
@@ -255,7 +255,7 @@ public sealed partial class TacticalBattle
                     ShipFrame(t, dt);
                 }
 
-                var p = t.Position;
+                V3 p = t.Position;
                 t.Position = new V3(Math.Clamp(p.X, -lim, lim), Math.Clamp(p.Y, -lim, lim), Math.Clamp(p.Z, -lim, lim));
             }
             else if (t.State == TacticalUnitState.Accelerating)
@@ -281,8 +281,8 @@ public sealed partial class TacticalBattle
     {
         var tree = _units.Where(x => x.Fighter == fighters && x != t && InTree(x)).OrderBy(x => x.Position.X).ThenBy(x => x.Key).ToList();
         int Compare(TacticalUnit x) => x.Position.X != t.Position.X ? x.Position.X.CompareTo(t.Position.X) : x.Key.CompareTo(t.Key);
-        var lower = tree.Where(x => Compare(x) < 0).Reverse().TakeWhile(x => !beyond(x));
-        var higher = tree.Where(x => Compare(x) > 0).TakeWhile(x => !beyond(x));
+        IEnumerable<TacticalUnit> lower = tree.Where(x => Compare(x) < 0).Reverse().TakeWhile(x => !beyond(x));
+        IEnumerable<TacticalUnit> higher = tree.Where(x => Compare(x) > 0).TakeWhile(x => !beyond(x));
         return lower.Concat(higher);
     }
 
@@ -341,7 +341,7 @@ public sealed partial class TacticalBattle
             }
         }
         var level = new List<TacticalUnit>();
-        foreach (var n in near)
+        foreach (TacticalUnit n in near)
         {
             double dy = n.Position.Y - y;
             if (dy > 0)
@@ -353,7 +353,7 @@ public sealed partial class TacticalBattle
                 level.Add(n);
             }
         }
-        foreach (var n in level)
+        foreach (TacticalUnit n in level)
         {
             bool higher = n.Key > t.Key;
             if (higher ? !v.B : v.A && !v.B)
@@ -382,7 +382,7 @@ public sealed partial class TacticalBattle
     {
         var members = g.G.Members.Select(m => _byUnit[m]).Where(g.Members.Contains).ToList();
         g.Nav = new Navigator(g.Fighters ? TacticalFormation.Fighter : TacticalFormation.Line, members.FirstOrDefault()?.Key ?? 0);
-        foreach (var u in members)
+        foreach (TacticalUnit? u in members)
         {
             AddToNav(g.Nav, u);
         }
@@ -434,7 +434,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal static V3 SlotOffset(Navigator nav, int n, TacticalUnit u)
     {
-        var h = nav.Heading;
+        V3 h = nav.Heading;
         double sigma = n % 2 == 1 ? 1 : -1;
         if (nav.Kind == TacticalFormation.Sphere)
         {
@@ -471,14 +471,14 @@ public sealed partial class TacticalBattle
 
         kind = kind == TacticalFormation.Sphere ? TacticalFormation.Sphere : kind == TacticalFormation.Fighter && g.Members.FirstOrDefault() is { Fighter: true } ? TacticalFormation.Fighter : TacticalFormation.Line;
         // The new navigator is founded on the simulation leader, then the other members are added
-        var founder = g.SimLeader is { } l && g.Members.Contains(l) ? l : g.Members.FirstOrDefault();
+        TacticalUnit? founder = g.SimLeader is { } l && g.Members.Contains(l) ? l : g.Members.FirstOrDefault();
         g.Nav = new Navigator(kind, founder?.Key ?? 0);
         if (founder is not null)
         {
             AddToNav(g.Nav, founder);
         }
 
-        foreach (var u in g.Members)
+        foreach (TacticalUnit u in g.Members)
         {
             if (u != founder)
             {
@@ -558,12 +558,12 @@ public sealed partial class TacticalBattle
     /// </summary>
     void NavTurn(TacticalGroup g)
     {
-        var n = g.Nav!;
+        Navigator n = g.Nav!;
         double speed = float.MaxValue;
         var rate = new V3(99, 99, 99);
         int count = 0;
         double clock = Stamp;
-        foreach (var u in g.Members)
+        foreach (TacticalUnit u in g.Members)
         {
             double s = Speed(u);
             if (s <= 0)
@@ -650,10 +650,10 @@ public sealed partial class TacticalBattle
     static bool PointMove(Navigator n, V3 p, double dt, double r)
     {
         double s = 0.95 * n.GroupSpeed;
-        var d = p - n.Point;
+        V3 d = p - n.Point;
         if (!d.IsZero && d.Length > r)
         {
-            var u = d.Normalised();
+            V3 u = d.Normalised();
             n.Velocity = new V3(u.X * s, u.Y * s * 0.4, u.Z * s);
             n.Point += n.Velocity * (dt * 0.001);
             n.LastMove = u;
@@ -698,7 +698,7 @@ public sealed partial class TacticalBattle
     {
         V3 Desired()
         {
-            var d = n.LastMove with { Y = 0 };
+            V3 d = n.LastMove with { Y = 0 };
             if (d.IsZero)
             {
                 d = n.Heading;
@@ -731,10 +731,10 @@ public sealed partial class TacticalBattle
     static bool FighterMove(Navigator n, V3 p, double dt, double r)
     {
         double s = n.GroupSpeed;
-        var d = p - n.Point;
+        V3 d = p - n.Point;
         if (!d.IsZero && d.Length > r)
         {
-            var u = d.Normalised();
+            V3 u = d.Normalised();
             n.Point += u * (s * dt * 0.001);
             n.Velocity = u * s;
             n.LastMove = d;
@@ -753,7 +753,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void UpdateBand(TacticalGroup g)
     {
-        var r = g.Range;
+        RangeBand r = g.Range;
         if (r.Mode == TacticalTactic.Surround)
         { (r.Lo, r.Hi) = (0, 2.5); return; }
         (r.Lo, r.Hi, r.Value, r.Distance) = (0, 0, 0, 5.0);
@@ -762,10 +762,10 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        var pieces = Pieces(g, target, out double rt, out double rm);
+        List<(double Lo, double Hi, double V)> pieces = Pieces(g, target, out double rt, out double rm);
         double a = 0;
         (double Lo, double Hi, double V)? best = null;
-        foreach (var p in pieces)
+        foreach ((double Lo, double Hi, double V) p in pieces)
         {
             if (p.Hi >= a && p.Hi > rt)
             {
@@ -809,7 +809,7 @@ public sealed partial class TacticalBattle
         var list = new List<(double Hi, double V)>();
         rt = BattleEngine.MaxRange(target.U);
         rm = 0;
-        foreach (var m in g.Members)
+        foreach (TacticalUnit m in g.Members)
         {
             Intervals(m, target, 1, list);
             rm = Math.Max(rm, BattleEngine.MaxRange(m.U));
@@ -841,7 +841,8 @@ public sealed partial class TacticalBattle
 
         double w = BattleEngine.WeaponRate(u.U);
         void Add(double count, double range, double factor)
-        { if (count > 0)
+        {
+            if (count > 0)
             {
                 list.Add((range, sign * count * w * Base * factor));
             }
@@ -887,12 +888,12 @@ public sealed partial class TacticalBattle
     /// </summary>
     void TaskForceFrame(TacticalGroup g, double dt)
     {
-        var n = g.Nav!;
+        Navigator n = g.Nav!;
         if (g.Mission == TacticalMissionNumber.Withdraw)
         { WithdrawFrame(g, dt); return; }
         if (g.NavPoints.Count > 0)
         {
-            var np = g.NavPoints[0];
+            TacticalNavPoint np = g.NavPoints[0];
             n.Desired = (np.Position - n.Point).Normalised();
             if (!Move(n, np.Position, dt, 1))
             {
@@ -911,8 +912,8 @@ public sealed partial class TacticalBattle
             TargetLost(g, target); // one-time notification; movement goes on
         }
 
-        var fwd = Forward(g.Side);
-        var v = target.Position - n.Point;
+        V3 fwd = Forward(g.Side);
+        V3 v = target.Position - n.Point;
         if (v.IsZero)
         { n.Desired = fwd; v = fwd * -5; }
         else
@@ -921,7 +922,7 @@ public sealed partial class TacticalBattle
         }
 
         double l = v.Length;
-        var r = g.Range;
+        RangeBand r = g.Range;
         if (r.Lo <= l + 2 && l + 2 <= r.Hi)
         { n.Velocity = V3.Zero; return; }
         if (g.AppliedMode == TacticalTactic.StandOff)
@@ -951,14 +952,14 @@ public sealed partial class TacticalBattle
     /// </summary>
     void FighterGroupFrame(TacticalGroup g, double dt)
     {
-        var n = g.Nav!;
+        Navigator n = g.Nav!;
         if (g.Mission == TacticalMissionNumber.Withdraw)
         { WithdrawFrame(g, dt); return; }
         if (g.Mission == TacticalMissionNumber.AttackDeathStar)
         { RunFrame(g, dt); return; }
         if (g.NavPoints.Count > 0)
         {
-            var np = g.NavPoints[0];
+            TacticalNavPoint np = g.NavPoints[0];
             n.Desired = (np.Position - n.Point).Normalised();
             if (FighterMove(n, np.Position, dt, 1))
             {
@@ -987,7 +988,7 @@ public sealed partial class TacticalBattle
             TargetLost(g, target); // the movement below runs for this one frame
         }
 
-        var v = target.Position - n.Point;
+        V3 v = target.Position - n.Point;
         if (v.IsZero)
         {
             v = Forward(g.Side);
@@ -1031,8 +1032,8 @@ public sealed partial class TacticalBattle
     /// </summary>
     void WithdrawFrame(TacticalGroup g, double dt)
     {
-        var n = g.Nav!;
-        var fwd = Forward(g.Side);
+        Navigator n = g.Nav!;
+        V3 fwd = Forward(g.Side);
         n.Heading = n.Desired = -fwd;
         double edge = Size * n.Heading.Z * 0.5;
         if (Move(n, new V3(n.Point.X, n.Point.Y, edge), dt, 1))
@@ -1045,7 +1046,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        foreach (var u in (g.Fighters ? g.Members : g.Members.Take(1)).ToList())
+        foreach (TacticalUnit? u in (g.Fighters ? g.Members : g.Members.Take(1)).ToList())
         {
             if (!u.Active || u.State is TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace || !CanJump(u) || (u.Position.Z - edge) * fwd.Z > 8.0)
             {
@@ -1122,15 +1123,15 @@ public sealed partial class TacticalBattle
                 return LaunchPoint(h) - t.Position;
             }
 
-            var f = n.Point - n.Slot(t) - t.Position;
+            V3 f = n.Point - n.Slot(t) - t.Position;
             return f.LengthSquared <= 4.0 ? n.Velocity : f;
         }
-        if (n.Overrides.TryGetValue(t, out var o))
+        if (n.Overrides.TryGetValue(t, out V3 o))
         {
             return o;
         }
 
-        var v = n.Point - n.Slot(t) - t.Position;
+        V3 v = n.Point - n.Slot(t) - t.Position;
         return v.LengthSquared <= 1.0 ? V3.Zero : v;
     }
 
@@ -1141,7 +1142,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     V3 ShipFacing(TacticalUnit t, V3 v)
     {
-        var g = t.Group;
+        TacticalGroup? g = t.Group;
         V3 d;
         if (g?.Mission == TacticalMissionNumber.Withdraw)
         {
@@ -1181,7 +1182,7 @@ public sealed partial class TacticalBattle
         double e = t.Group?.Nav is { } gn ? Math.Min(s, gn.GroupSpeed) : s;
         t.Floor = double.MinValue;
         t.Ceiling = double.MaxValue;
-        var v = t.Desired = DesiredVector(t);
+        V3 v = t.Desired = DesiredVector(t);
         bool blocked = false;
         var near = new List<TacticalUnit>();
         var vert = new Vertical();
@@ -1246,7 +1247,7 @@ public sealed partial class TacticalBattle
         }
         // 4. forward factor from the previous frame's desired facing; the position noted
         double c = Math.Max(0, t.Facing.X * t.DesiredFacing.X + t.Facing.Z * t.DesiredFacing.Z);
-        var noted = t.Position;
+        V3 noted = t.Position;
         bool moved = false;
         // 5. snap onto the slot
         var xz = new V3(v.X, 0, v.Z);
@@ -1288,14 +1289,14 @@ public sealed partial class TacticalBattle
     {
         t.Floor = double.MinValue;
         t.Ceiling = double.MaxValue;
-        var v = t.Desired = DesiredVector(t);
+        V3 v = t.Desired = DesiredVector(t);
         if (v.IsZero && t.Group?.Mission == TacticalMissionNumber.Withdraw)
         {
             return;
         }
 
-        var fallback = t.Group?.Nav is { } gn && !gn.Heading.IsZero ? gn.Heading : Forward(t.Side);
-        var d = !v.IsZero ? v : t.Group is { } g && Current(g) is { } target ? target.Position - t.Position : fallback;
+        V3 fallback = t.Group?.Nav is { } gn && !gn.Heading.IsZero ? gn.Heading : Forward(t.Side);
+        V3 d = !v.IsZero ? v : t.Group is { } g && Current(g) is { } target ? target.Position - t.Position : fallback;
         if (d.IsZero)
         {
             d = fallback;
@@ -1308,11 +1309,11 @@ public sealed partial class TacticalBattle
             double f = t.TurnRate * dt / (angle * 1000);
             if (f < 1)
             {
-                var h = t.Facing;
+                V3 h = t.Facing;
                 double hl = Math.Sqrt(h.X * h.X + h.Z * h.Z), dl = Math.Sqrt(d.X * d.X + d.Z * d.Z);
                 double yaw = hl == 0 || dl == 0 ? 0 : Math.Acos(Math.Clamp((h.X * d.X + h.Z * d.Z) / (hl * dl), -1, 1));
                 double sign = d.X * -h.Z + d.Z * h.X < 0 ? -1 : 1;
-                var r = h.RotateY(sign * f * yaw);
+                V3 r = h.RotateY(sign * f * yaw);
                 t.Facing = (r with { Y = r.Y + (d.Y - r.Y) * f }).Normalised();
             }
             else
@@ -1321,7 +1322,7 @@ public sealed partial class TacticalBattle
             }
         }
         double c = Math.Max(0.25, t.Facing.Dot(d));
-        var vert = Classify(t, Neighbours(t, speed * c * dt * 0.001));
+        Vertical vert = Classify(t, Neighbours(t, speed * c * dt * 0.001));
         (t.Floor, t.Ceiling) = (vert.Floor, vert.Ceiling);
         double rate = 0.4 * speed * dt * 0.001, y = t.Position.Y;
         if (vert.CV && vert.FV)

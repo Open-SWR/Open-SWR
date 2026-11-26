@@ -53,7 +53,7 @@ public static class Fleets
             return;
         }
 
-        foreach (var x in fleet.Contents.Where(x => x.Existing && x.Completed).ToList())
+        foreach (GameObject? x in fleet.Contents.Where(x => x.Existing && x.Completed).ToList())
         {
             Objects.SetParent(game, x, target);
         }
@@ -202,7 +202,8 @@ public static class Fleets
         else if (Family.IsSpecialForce(o.Type))
         {
             if (cascade)
-            { if (!o.EnrouteActive && !o.Destroyed)
+            {
+                if (!o.EnrouteActive && !o.Destroyed)
                 {
                     DestroyedWithParent(game, o);
                 }
@@ -262,7 +263,8 @@ public static class Fleets
         }
         GameObject? seed = null;
         if (!completed)
-        { if (o.System is { } here && o.BuilderKey?.System is { } builder && here != builder)
+        {
+            if (o.System is { } here && o.BuilderKey?.System is { } builder && here != builder)
             {
                 seed = builder;
             }
@@ -300,7 +302,7 @@ public static class Fleets
     /// </summary>
     internal static GameObject? Search(GameState game, GameObject o, StarSystem from, GameObject? seed, bool flag, bool stay)
     {
-        var type = Family.Of(o.Type) is >= Families.MajorCharacter and < Families.Mission ? CommandType.CreateMoveMission : CommandType.MoveObject;
+        CommandType type = Family.Of(o.Type) is >= Families.MajorCharacter and < Families.Mission ? CommandType.CreateMoveMission : CommandType.MoveObject;
         GameObject? Test(GameObject candidate, bool f)
         {
             var sandbox = new Sandbox();
@@ -313,7 +315,7 @@ public static class Fleets
         }
         if (stay && o.Container is { } p)
         {
-            foreach (var c in Chain(p))
+            foreach (GameObject c in Chain(p))
             {
                 if (Test(c, flag) is { } r)
                 {
@@ -324,7 +326,7 @@ public static class Fleets
 
         if (seed is not null && seed != o.Container)
         {
-            foreach (var c in Chain(seed))
+            foreach (GameObject c in Chain(seed))
             {
                 if (Test(c, false) is { } r)
                 {
@@ -333,14 +335,14 @@ public static class Fleets
             }
         }
 
-        var list = Distances(game, from);
-        var own = o.Owner;
+        IReadOnlyList<StarSystem> list = Distances(game, from);
+        Owner own = o.Owner;
         IEnumerable<GameObject> candidates = list.Where(x => x.Owner == own && !x.Blockade).Cast<GameObject>()
             .Concat(list.SelectMany(x => x.Contents.OfType<Fleet>().Where(f => f.Owner == own && f.Existing)))
             .Concat(list.Where(x => x.Owner == own && x.Blockade))
             .Concat(list.Where(x => x.Owner == Owner.Neutral))
             .Concat(own == Owner.Neutral ? [] : list.Where(x => x.Owner == Systems.Opp(own)));
-        foreach (var c in candidates)
+        foreach (GameObject c in candidates)
         {
             if (Test(c, false) is { } r)
             {
@@ -379,13 +381,13 @@ public static class Fleets
     /// </summary>
     internal static IReadOnlyList<StarSystem> Distances(GameState game, StarSystem a)
     {
-        if (game.DistanceLists.TryGetValue(a, out var list))
+        if (game.DistanceLists.TryGetValue(a, out IReadOnlyList<StarSystem>? list))
         {
             return list;
         }
 
         var entries = new (StarSystem? S, int D)[200];
-        foreach (var b in game.Systems)
+        foreach (StarSystem b in game.Systems)
         {
             entries[b.Id - 100] = (b, Orders.Distance(a, b));
         }
@@ -602,7 +604,7 @@ public static class Fleets
         void Pass(bool reserve, Func<Fleet, bool> keeps)
         {
             var sides = new HashSet<Owner>();
-            foreach (var f in s.Contents.OfType<Fleet>().Where(f => reserve ? f.Reserve : f.NewFleet).ToList())
+            foreach (Fleet? f in s.Contents.OfType<Fleet>().Where(f => reserve ? f.Reserve : f.NewFleet).ToList())
             {
                 if (keeps(f))
                 {
@@ -618,11 +620,11 @@ public static class Fleets
                 }
             }
 
-            foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+            foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
             {
                 if (!sides.Contains(side))
                 {
-                    var created = Objects.Create(game, new Fleet(FleetType, Owner.Neutral, game.NextId()), side, s, created: false, completed: false);
+                    Fleet created = Objects.Create(game, new Fleet(FleetType, Owner.Neutral, game.NextId()), side, s, created: false, completed: false);
                     if (reserve)
                     {
                         created.Reserve = true;
@@ -703,9 +705,9 @@ public static class Fleets
     /// </summary>
     public static GameObject? Place(GameState game, GameObject destination, uint type, Owner side, CommandType commandType, out OrderResult error, Sandbox? sandbox = null, GameObject? unit = null)
     {
-        var place = Solve(destination, side, commandType, c =>
+        GameObject? place = Solve(destination, side, commandType, c =>
         {
-            var e = Accept(game, c, type, side, commandType, sandbox, unit);
+            OrderResult e = Accept(game, c, type, side, commandType, sandbox, unit);
             return (e, e.Success ? Remaining(game, c, type, sandbox) : 0);
         }, out error);
         if (place is not null)
@@ -732,10 +734,10 @@ public static class Fleets
         }
 
         GameObject best = destination;
-        var (bestError, bestLeft) = evaluate(destination);
+        (OrderResult bestError, int bestLeft) = evaluate(destination);
         void Try(GameObject c)
         {
-            var (e, left) = evaluate(c);
+            (OrderResult e, int left) = evaluate(c);
             if (Better(e, left, bestError, bestLeft))
             {
                 (best, bestError, bestLeft) = (c, e, left);
@@ -753,7 +755,7 @@ public static class Fleets
             // the capital-ship stage only while the best so far is invalid; once it runs every ship is compared
             if (!bestError.Success)
             {
-                foreach (var ship in fleets.Where(f => f.Usable).SelectMany(Ships).ToList())
+                foreach (GameObject? ship in fleets.Where(f => f.Usable).SelectMany(Ships).ToList())
                 {
                     Try(ship);
                 }
@@ -761,7 +763,7 @@ public static class Fleets
         }
         else if (destination is Fleet fleet)
         {
-            foreach (var ship in Ships(fleet))
+            foreach (GameObject ship in Ships(fleet))
             {
                 Try(ship);
             }
@@ -811,7 +813,7 @@ public static class Fleets
         }
 
         sandbox ??= new Sandbox();
-        var r = game.Definitions.Resolve(container.Type)!;
+        SdRecord r = game.Definitions.Resolve(container.Type)!;
         return Family.Of(type) is >= Families.Fighter and < Families.Headquarters ? r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
             : Family.IsTroop(type) ? r.Get(SdField.TroopCapacity) - sandbox.Count(container, Families.Troop, Families.CapitalShip) : int.MaxValue;
     }
@@ -843,7 +845,7 @@ public static class Fleets
     public static GameObject? PlaceGroup(GameState game, GameObject destination, IReadOnlyList<GameObject> units, Owner side, CommandType commandType, out OrderResult error, Sandbox sandbox)
     {
         error = OrderResult.Ok;
-        foreach (var u in units)
+        foreach (GameObject u in units)
         {
             error = Category(u.Type) < 0 ? Refusal.NotPlaceable : u.Destroyed ? Refusal.Missing : !u.Created ? Refusal.NotCreated : OrderResult.Ok;
             if (!error.Success)
@@ -856,7 +858,7 @@ public static class Fleets
             error = Refusal.WrongClass;
             return null;
         }
-        foreach (var u in units)
+        foreach (GameObject u in units)
         {
             if (u.Container is { } from)
             {
@@ -869,10 +871,10 @@ public static class Fleets
         {
             var results = groups.Select(g =>
             {
-                var trial = sandbox.Copy();
+                Sandbox trial = sandbox.Copy();
                 var members = g.Where(u => u.Existing).ToList();
-                var first = members.FirstOrDefault() ?? g.First();
-                foreach (var u in members.Skip(1))
+                GameObject first = members.FirstOrDefault() ?? g.First();
+                foreach (GameObject? u in members.Skip(1))
                 {
                     trial.Commit(c, u.Type, 1); // summed demand: the others first, then the fit of one
                 }
@@ -881,10 +883,10 @@ public static class Fleets
             }).Where(e => !e.Success).ToList();
             return (results.FirstOrDefault(e => !IsCapacityError(e), results.FirstOrDefault(OrderResult.Ok)), int.MaxValue);
         }
-        var place = Solve(destination, side, commandType, Fit, out error);
+        GameObject? place = Solve(destination, side, commandType, Fit, out error);
         if (place is not null)
         {
-            foreach (var u in units)
+            foreach (GameObject u in units)
             {
                 sandbox.Commit(place, u.Type, 1);
             }
@@ -1018,7 +1020,7 @@ public static class Fleets
             return wrongKind;
         }
 
-        var r = game.Definitions.Resolve(container.Type)!;
+        SdRecord r = game.Definitions.Resolve(container.Type)!;
         if (t is >= Families.Fighter and < Families.Headquarters)
         {
             return r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters) >= 1 ? ok : Refusal.NoFighterRoom;

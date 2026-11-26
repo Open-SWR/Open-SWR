@@ -22,7 +22,7 @@ public static partial class BattleEngine
             }
 
             var u = new Unit(o, o.Owner == Owner.Alliance ? 0 : 1) { Carrier = carrier };
-            var side = sides[u.Side];
+            Side side = sides[u.Side];
             u.Key = ++side.Keys;
             u.TypeIndex = TypeIndex(game.Definitions, o.Type);
             uint f = Family.Of(o.Type);
@@ -120,16 +120,16 @@ public static partial class BattleEngine
             sides[1].DeathStars.Add(ds);
             return sc;
         }
-        foreach (var fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
+        foreach (Fleet fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
         {
             var ships = fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).ToList();
             var units = new Dictionary<GameObject, Unit?>();
-            foreach (var x in ships.Where(x => Family.Of(x.Type) < Families.DeathStar))
+            foreach (GameObject x in ships.Where(x => Family.Of(x.Type) < Families.DeathStar))
             {
                 units[x] = Add(x);
             }
 
-            foreach (var x in ships.Where(x => Family.Of(x.Type) >= Families.DeathStar))
+            foreach (GameObject x in ships.Where(x => Family.Of(x.Type) >= Families.DeathStar))
             {
                 units[x] = Scene(x, false); // Usable implies Completed (Inferred)
             }
@@ -143,14 +143,14 @@ public static partial class BattleEngine
             // Per ship: its fighters, then its
             // characters, troop regiments and special forces, Usable as the fighters (Inferred);
             // each record takes its side's next key and names the carrying ship's unit
-            foreach (var ship in ships)
+            foreach (GameObject ship in ships)
             {
-                foreach (var f in ship.Contents.Where(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable))
+                foreach (GameObject f in ship.Contents.Where(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable))
                 {
                     Add(f, units[ship]);
                 }
 
-                foreach (var p in ship.Contents.OfType<Character>().Where(y => y.Usable)
+                foreach (GameObject p in ship.Contents.OfType<Character>().Where(y => y.Usable)
                     .Concat(ship.Contents.Where(y => Family.IsTroop(y.Type) && y.Usable))
                     .Concat(ship.Contents.Where(y => Family.IsSpecialForce(y.Type) && y.Usable)))
                 {
@@ -164,12 +164,12 @@ public static partial class BattleEngine
                 }
             }
         }
-        foreach (var f in s.Contents.Where(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable).ToList())
+        foreach (GameObject f in s.Contents.Where(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable).ToList())
         {
             Add(f);
         }
 
-        foreach (var side in sides)
+        foreach (Side side in sides)
         {
             Officers(game, s, side, shipUnits);
         }
@@ -184,10 +184,10 @@ public static partial class BattleEngine
     /// </summary>
     static void Officers(GameState game, StarSystem s, Side side, Dictionary<GameObject, Unit> shipUnits)
     {
-        var owner = side.Index == 0 ? Owner.Alliance : Owner.Empire;
+        Owner owner = side.Index == 0 ? Owner.Alliance : Owner.Empire;
         Character? Pick(int kind, int skill, Character? pick)
         {
-            foreach (var fleet in s.Contents.OfType<Fleet>().Where(f => f.Owner == owner && f.Usable))
+            foreach (Fleet fleet in s.Contents.OfType<Fleet>().Where(f => f.Owner == owner && f.Usable))
             {
                 if (fleet.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents.OfType<Character>())
                         .FirstOrDefault(c => c.Existing && c.Owner == fleet.Owner && c.CommandKind == kind) is { } c
@@ -200,8 +200,8 @@ public static partial class BattleEngine
             return pick;
         }
         bool Record(Character? c) => c?.Container is { } ship && shipUnits.ContainsKey(ship);
-        var commander = Pick(CommandKind.Commander, SkillIndex.Combat, s.Contents.OfType<Character>().FirstOrDefault(c => c.Owner == s.Owner && c.CommandKind == CommandKind.Commander));
-        var admiral = Pick(CommandKind.Admiral, SkillIndex.Leadership, null);
+        Character? commander = Pick(CommandKind.Commander, SkillIndex.Combat, s.Contents.OfType<Character>().FirstOrDefault(c => c.Owner == s.Owner && c.CommandKind == CommandKind.Commander));
+        Character? admiral = Pick(CommandKind.Admiral, SkillIndex.Leadership, null);
         if (Record(commander))
         {
             (side.Commander, side.CommanderShip) = (Math.Clamp(F(commander!.Skills[SkillIndex.Combat] / 20.0) + 1, 1, 9), shipUnits[commander.Container!]);

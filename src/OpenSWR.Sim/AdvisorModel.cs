@@ -182,12 +182,12 @@ public sealed class AdvisorModel(Owner side)
         if (Catalogue is null)
         {
             Catalogue = new Catalogue(game.Definitions);
-            foreach (var s in game.Systems.OrderBy(s => s.Ref))
+            foreach (StarSystem s in game.Systems.OrderBy(s => s.Ref))
             {
                 Systems[s] = new AdvisorSystem(s) { Key = (int)s.Ref };
             }
 
-            foreach (var sector in game.Sectors.OrderBy(x => x.Ref))
+            foreach (Sector sector in game.Sectors.OrderBy(x => x.Ref))
             {
                 var r = new AdvisorSector(sector) { Key = (int)sector.Ref };
                 if (sector.IsCore)
@@ -195,7 +195,7 @@ public sealed class AdvisorModel(Owner side)
                     r.Core = true;
                 }
 
-                foreach (var s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(AiSector.SystemsPerSector))
+                foreach (StarSystem s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(AiSector.SystemsPerSector))
                 {
                     Systems[s].Sector = r;
                     r.Systems.Add(Systems[s]);
@@ -205,14 +205,14 @@ public sealed class AdvisorModel(Owner side)
         }
         // cap / dem
         (MaintenanceCapacity, MaintenanceDemand) = (game.Sides[Side].MaintenanceCapacity, game.Sides[Side].Demand);
-        foreach (var r in Sectors)
+        foreach (AdvisorSector r in Sectors)
         {
             UpdateSector(game, r);
         }
 
         Array.Clear(_totals);
         (OwnSupport, NeutralSupport, EnemySupport) = (0, 0, 0);
-        foreach (var r in Sectors)
+        foreach (AdvisorSector r in Sectors)
         {
             for (int i = 0; i < SummedValues; i++)
             {
@@ -233,10 +233,10 @@ public sealed class AdvisorModel(Owner side)
 
     void UpdateSystem(GameState game, AdvisorSystem r)
     {
-        var s = r.System;
-        var v = Knowledge.See(game, s, Side);
+        StarSystem s = r.System;
+        Seen v = Knowledge.See(game, s, Side);
         r.Clear();
-        for (var k = AdvisorValue.Support; k <= AdvisorValue.TotalMaintenance; k++)
+        for (AdvisorValue k = AdvisorValue.Support; k <= AdvisorValue.TotalMaintenance; k++)
         {
             r[k] = 0;
         }
@@ -298,9 +298,9 @@ public sealed class AdvisorModel(Owner side)
             r[AdvisorValue.Support] = SupportShareTotal;
         }
         // 4. troops (mode 3)
-        var contents = ScreenViews.Existing(game, s, Side);
+        List<ViewObject> contents = ScreenViews.Existing(game, s, Side);
         bool troopUsable = false;
-        foreach (var t in contents.Where(x => x.In(Families.Troop, Families.CapitalShip)))
+        foreach (ViewObject t in contents.Where(x => x.In(Families.Troop, Families.CapitalShip)))
         {
             r[AdvisorValue.Troops]++;
             r[AdvisorValue.TroopMaintenance] += Cost(t.Object);
@@ -339,7 +339,7 @@ public sealed class AdvisorModel(Owner side)
         Producers(game, r, contents, Families.Shipyard, AdvisorValue.Shipyards, ManufacturingKind.Ship, true);
         Producers(game, r, contents, Families.TrainingFacility, AdvisorValue.TrainingFacilities, ManufacturingKind.Training, true);
         Producers(game, r, contents, Families.ConstructionYard, AdvisorValue.ConstructionYards, ManufacturingKind.Construction, false);
-        foreach (var x in contents)
+        foreach (ViewObject x in contents)
         {
             switch (x.Family)
             {
@@ -460,12 +460,12 @@ public sealed class AdvisorModel(Owner side)
     void UpdateSector(GameState game, AdvisorSector r)
     {
         r.Clear();
-        for (var i = AdvisorSectorValue.Explored; i <= AdvisorSectorValue.UprisingShortfall; i++)
+        for (AdvisorSectorValue i = AdvisorSectorValue.Explored; i <= AdvisorSectorValue.UprisingShortfall; i++)
         {
             r[i] = 0;
         }
 
-        foreach (var s in r.Systems)
+        foreach (AdvisorSystem s in r.Systems)
         {
             UpdateSystem(game, s);
             if (s.Explored)
@@ -624,7 +624,7 @@ public sealed class AdvisorModel(Owner side)
             return null;
         }
 
-        var p = at.Sector.Definition;
+        SectorRecord p = at.Sector.Definition;
         return new(Sectors.Where(pass).Select(x => ((object)x, Squared(x.Sector.Definition.X - p.X, x.Sector.Definition.Y - p.Y))), dir, Rand);
     }
 
@@ -640,7 +640,7 @@ public sealed class AdvisorModel(Owner side)
             return null;
         }
 
-        var p = at.Definition;
+        SystemRecord p = at.Definition;
         return new(r.Systems.Where(pass).Select(x => ((object)x, Squared(x.System.Definition.X - p.X, x.System.Definition.Y - p.Y))), dir, Rand);
     }
 
@@ -648,7 +648,7 @@ public sealed class AdvisorModel(Owner side)
     public static object? Pick(params RankedList?[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists)
+        foreach (RankedList? l in lists)
         {
             if (l is not null)
             {

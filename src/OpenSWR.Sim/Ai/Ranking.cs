@@ -15,7 +15,7 @@ public sealed class RankedList
 
     public RankedList(IEnumerable<(object Key, int Value)> candidates, RankOrder order, Func<int, int> rand)
     {
-        foreach (var x in candidates)
+        foreach ((object Key, int Value) x in candidates)
         {
             int i = 0;
             while (i < _entries.Count && !Before(x.Value, _entries[i].Value))
@@ -58,14 +58,14 @@ public sealed class ListStack
             return null;
         }
 
-        var first = _lists[0];
+        RankedList first = _lists[0];
         object? best = null;
         int bestSum = 0;
-        foreach (var (key, _) in first.Entries.ToList())
+        foreach ((object key, int _) in first.Entries.ToList())
         {
             int sum = 0;
             bool missing = false;
-            foreach (var l in _lists)
+            foreach (RankedList l in _lists)
             {
                 if (l.Rank(key) is { } r)
                 {

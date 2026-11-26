@@ -61,14 +61,14 @@ public static class Research
     public static int[]? AccrualSums(GameState game, Owner owner)
     {
         var sums = new int[3];
-        foreach (var s in game.Systems.Where(s => s.Owner == owner))
+        foreach (StarSystem s in game.Systems.Where(s => s.Owner == owner))
         {
             if (s.Managers.Any(m => m is null))
             {
                 return null;
             }
 
-            foreach (var m in s.Managers)
+            foreach (ManufacturingManager m in s.Managers)
             {
                 sums[Line(m.Kind)] += Economy.Members(m).Count(f => !f.Suspended);
             }
@@ -116,7 +116,7 @@ public static class Research
     /// </summary>
     static void Advance(GameState game, SideState side, int k)
     {
-        var next = Next(game, side, k);
+        SdRecord? next = Next(game, side, k);
         if (next is not null && (Family.Of(next.Common.Ref) is not (>= Families.Troop and < Families.Mission) || game.Definitions.Resolve(next.Common.Ref) is null))
         {
             return;

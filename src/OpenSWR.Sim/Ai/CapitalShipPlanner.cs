@@ -62,8 +62,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     {
         if (Status != PlannerStatus.Active)
         { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)TemplateStep.Start, true); return null; }
-        var m = controller.Model;
-        var side = controller.Side;
+        WorldModel m = controller.Model;
+        Owner side = controller.Side;
         if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.CapitalMove or PlannerPhase.CapitalProduction))
         { (Phase, State) = ((int)PlannerPhase.CapitalMove, (int)CapitalMoveState.Start); return null; }
         if (CurrentPhase == PlannerPhase.Facility)
@@ -163,7 +163,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             case CapitalMoveState.Damaged: // damaged ships
                 {
                     State = (int)CapitalMoveState.FleetMove;
-                    var c = DamagedShips(m, side);
+                    Command? c = DamagedShips(m, side);
                     if (c is not null)
                     { Priority++; Done = true; }
                     return c;
@@ -171,7 +171,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             case CapitalMoveState.FleetMove: // fleet move
                 {
                     State = (int)CapitalMoveState.TroopDelivery;
-                    var c = FleetMove(m, side);
+                    Command? c = FleetMove(m, side);
                     if (c is not null)
                     { Priority++; Done = true; }
                     return c;
@@ -217,7 +217,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         fleets.Push(m.FleetList(f => OwnFree(f) && !f.Enroute, f => f.UsableTroops, RankOrder.Ascending));
         while (fleets.Pick() is AiFleet f)
         {
-            var troops = m.TroopsAboard(f, s => OwnFreeShip(s) && !s.Enroute);
+            List<GameObject> troops = m.TroopsAboard(f, s => OwnFreeShip(s) && !s.Enroute);
             if (troops.Count > 0)
             {
                 return new Command(CommandType.Move, side) { Targets = [.. troops.Select(x => (x, GroupMode.Object))], ArgRef = dest };
@@ -263,7 +263,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             return null;
         }
 
-        var dest = SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.ShipyardRole, RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.ShipyardRole && !r.Blockade, RankOrder.Descending)])
+        AiSystem? dest = SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.ShipyardRole, RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.ShipyardRole && !r.Blockade, RankOrder.Descending)])
             ?? SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.Own, RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.Own && !r.Blockade, RankOrder.Descending)]);
         return dest is null ? null : new Command(CommandType.Move, side) { Targets = [.. ships.Select(s => (s, GroupMode.Object))], ArgRef = dest.System };
     }
@@ -308,7 +308,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 continue;
             }
 
-            var cor = m.Systems.Values.FirstOrDefault(x => x.System.Id == Refs.CoruscantIndex);
+            AiSystem? cor = m.Systems.Values.FirstOrDefault(x => x.System.Id == Refs.CoruscantIndex);
             AiSystem? dest = null;
             if (f.DeathStar && cor is not null && cor.Own && f.Location != cor.System)
             {
@@ -347,9 +347,9 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     {
         bool Open(ShipClass failure) => !_failed.Contains(failure);
         int k1 = 0, k80 = 0, k4 = 0, k8 = 0, k10 = 0, k800 = 0;
-        foreach (var op in m.FleetOps.Values)
+        foreach (FleetOp op in m.FleetOps.Values)
         {
-            var b = op;
+            FleetOp b = op;
             if (b.ShortFirepower && Open(ShipClass.Armed))
             {
                 k1++;
@@ -384,7 +384,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             byStrengthPerMaintenance = (ProductFilter.ArmedShip, Criterion.StrengthPerMaintenance, ShipClass.Armed),
             byAntiFighterFirepower = (ProductFilter.AntiFighterShip, Criterion.AntiFighterFirepower, ShipClass.AntiFighter),
             byFighterCapacity = (ProductFilter.FighterCarrierShip, Criterion.FighterCapacity, ShipClass.FighterCarrier);
-        var c = k4 >= 1 ? byTroopCapacity
+        (ProductFilter, Criterion, ShipClass)? c = k4 >= 1 ? byTroopCapacity
             : k1 >= 1 && k1 >= k80 && k1 >= k4 && k1 >= k10 && k1 >= k8 && k1 >= k800 ? byStrengthPerMaintenance
             : k80 >= 1 && k80 >= k4 && k80 >= k10 && k80 >= k8 && k80 >= k800 ? byAntiFighterFirepower
             : k10 >= 1 && k10 >= k8 && k10 >= k800 ? (ProductFilter.BombarderShip, Criterion.Bombardment, ShipClass.Bombarder)

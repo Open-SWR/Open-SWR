@@ -41,7 +41,7 @@ public static class TimerCatalogue
     /// <summary>Gets or creates the slot of timer <paramref name="type"/> on target <paramref name="target"/>.</summary>
     public static TimerSlot Slot(GameState game, TimerType type, uint target, object? subject)
     {
-        if (!game.Timers.TryGetValue((type, target), out var slot))
+        if (!game.Timers.TryGetValue((type, target), out TimerSlot? slot))
         {
             game.Timers[(type, target)] = slot = new TimerSlot(type, target, subject, Act);
         }
@@ -90,7 +90,7 @@ public static class TimerCatalogue
         }
 
         c.ForceActive = active;
-        var slot = Slot(game, TimerType.ForceDiscovery, c.Ref, c);
+        TimerSlot slot = Slot(game, TimerType.ForceDiscovery, c.Ref, c);
         if (active)
         {
             slot.Start(game, game.Rules.ForceDiscoveryDays, game.Rules.ForceDiscoveryVariance);

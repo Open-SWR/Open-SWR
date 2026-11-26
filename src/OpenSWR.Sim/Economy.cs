@@ -101,8 +101,8 @@ public static class Economy
     // State recompute.
     static void RecomputeState(GameState game, Facility f)
     {
-        var s = f.State;
-        var next = f.Owner == Owner.Neutral ? FacilityState.Idle
+        FacilityState s = f.State;
+        FacilityState next = f.Owner == Owner.Neutral ? FacilityState.Idle
             : s == FacilityState.Waiting && f.PointPresent ? FacilityState.Processing
             : s == FacilityState.Processing && f.PointProcessed ? FacilityState.Done
             : s == FacilityState.Done && !f.PointPresent ? FacilityState.Waiting
@@ -118,7 +118,7 @@ public static class Economy
     /// </summary>
     public static void SetState(GameState game, Facility f, FacilityState next)
     {
-        var old = f.State;
+        FacilityState old = f.State;
         if (old == next)
         {
             return;
@@ -147,7 +147,7 @@ public static class Economy
     /// <summary>Processing set: start the facility cycle timer with Base = cycle length, ETC = Day + cycle length; cleared: stop it, ETC = 0.</summary>
     static void ProcessingChanged(GameState game, Facility f, bool on)
     {
-        var timer = TimerCatalogue.Slot(game, TimerType.FacilityCycle, f.Ref, f);
+        TimerSlot timer = TimerCatalogue.Slot(game, TimerType.FacilityCycle, f.Ref, f);
         if (on)
         {
             timer.Start(game, f.CycleLength, 0);
@@ -282,7 +282,7 @@ public static class Economy
             return; // target must resolve
         }
 
-        var side = game.Sides[f.Owner];
+        SideState side = game.Sides[f.Owner];
         uint family = Family.Of(f.Type);
         if (state == FacilityState.Waiting)
         {
@@ -329,7 +329,7 @@ public static class Economy
             }
 
             SetPointPresent(game, f, false);
-            var to = smuggled ? game.Sides[Systems.Opp(f.Owner)] : side;
+            SideState to = smuggled ? game.Sides[Systems.Opp(f.Owner)] : side;
             if (family == Families.Mine)
             {
                 SetRaw(game, to, to.RawStock + 1);
@@ -377,11 +377,11 @@ public static class Economy
 
         public override bool Run(GameState game)
         {
-            var waiting = raw ? side.RefineryWaitList : side.ManufacturingWaitList;
+            List<WaitEntry> waiting = raw ? side.RefineryWaitList : side.ManufacturingWaitList;
             int Stock() => raw ? side.RawStock : side.RefinedStock;
             if (waiting.Count > 0 && Stock() > 0)
             {
-                var (f, counter) = waiting[0];
+                (Facility f, int counter) = waiting[0];
                 waiting.RemoveAt(0);
                 if (!f.Destroyed && f.State == FacilityState.Waiting && f.WaitCounter == counter)
                 {
@@ -424,7 +424,7 @@ public static class Economy
                 system.SupportFor(system.Owner) >= game.Rules.LowSupportThreshold ? 0 : game.Rules.LowSupportDelta);
         }
 
-        var timer = TimerCatalogue.Slot(game, TimerType.GarrisonSupport, system.Ref, system);
+        TimerSlot timer = TimerCatalogue.Slot(game, TimerType.GarrisonSupport, system.Ref, system);
         if (garrisoned)
         {
             timer.Start(game, game.Rules.GarrisonSupportDays, 0);
@@ -445,13 +445,13 @@ public static class Economy
     /// </summary>
     public static int SmugglingPercent(GameState game, StarSystem system)
     {
-        var o = system.Owner;
+        Owner o = system.Owner;
         if (o is not (Owner.Alliance or Owner.Empire))
         {
             return 0;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int s = system.SupportFor(o);
         IEnumerable<GameObject> Own(GameObject container) => container.Contents.Where(x => x.Usable && x.Owner == o);
         var inFleets = Own(system).Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop).SelectMany(Own).ToList();
@@ -555,9 +555,9 @@ public static class Economy
         int count = (int)c.Fields.ElementAtOrDefault(1);
         bool valid = Orders.Validate(game, c).Success;
         int build = 0, delivery = 0;
-        var record = game.Definitions.Resolve(product);
+        SdRecord? record = game.Definitions.Resolve(product);
         int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
-        foreach (var m in c.Targets.Select(t => t.Target).OfType<ManufacturingManager>())
+        foreach (ManufacturingManager m in c.Targets.Select(t => t.Target).OfType<ManufacturingManager>())
         {
             if (EstimateDays(game, m, product, count, false) is { } d)
             {
@@ -579,7 +579,7 @@ public static class Economy
     /// <summary>Delivered point: Completed &lt; Required gives Completed += 1, else Overflow += 1; then balancing.</summary>
     static void DeliverPoint(GameState game, Facility f)
     {
-        var m = ((StarSystem)f.Container!).Managers[(int)KindOf(f)];
+        ManufacturingManager m = ((StarSystem)f.Container!).Managers[(int)KindOf(f)];
         if (m.CompletedPoints < Required(game, m))
         {
             SetCompleted(game, m, m.CompletedPoints + 1);
@@ -610,7 +610,7 @@ public static class Economy
             return;
         }
 
-        var unit = m.Orders[0];
+        GameObject unit = m.Orders[0];
         unit.Constructed = true;
         if (unit.System is { } at && at != m.System)
         {
@@ -655,9 +655,9 @@ public static class Economy
     /// </summary>
     internal static void ResetTargets(GameState game, GameObject o)
     {
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
-            foreach (var m in s.Managers)
+            foreach (ManufacturingManager m in s.Managers)
             {
                 if (m is { Orders.Count: 0 } && m.TargetKey == o)
                 {
@@ -674,11 +674,11 @@ public static class Economy
     /// </summary>
     public static void Balance(GameState game, ManufacturingManager m)
     {
-        var members = Members(m);
+        List<Facility> members = Members(m);
         if (members.Count == 0)
         {
             // No members: every queued unit gets DestroyedReason ProductionCancelled; the setter never fails here.
-            foreach (var unit in m.Orders.ToList())
+            foreach (GameObject unit in m.Orders.ToList())
             {
                 Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
             }
@@ -692,7 +692,7 @@ public static class Economy
         {
             for (int i = Math.Min(need - active, usable.Count(f => f.State == FacilityState.Idle)); i > 0; i--)
             {
-                var pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate); // first of equal minima
+                Facility? pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate); // first of equal minima
                 if (pick is null)
                 {
                     break;
@@ -707,7 +707,7 @@ public static class Economy
         else
         {
             int x = active - need;
-            foreach (var state in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
+            foreach (FacilityState state in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
             {
                 while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick) // first of equal maxima
                 {
@@ -739,14 +739,14 @@ public static class Economy
         }
 
         int demand = 0;
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             demand = checked(demand + Demand(game, s, owner));
         }
 
-        var (mineCapacity, mines) = Reallocate(game, owner, Families.Mine, demand);
-        var (refineryCapacity, refineries) = Reallocate(game, owner, Families.Refinery, demand);
-        var side = game.Sides[owner];
+        (int mineCapacity, int mines) = Reallocate(game, owner, Families.Mine, demand);
+        (int refineryCapacity, int refineries) = Reallocate(game, owner, Families.Refinery, demand);
+        SideState side = game.Sides[owner];
         side.Demand = demand;
         side.MaintenanceCapacity = Math.Min(mineCapacity, refineryCapacity);
         side.MaintenanceAllocated = Math.Min(Math.Max(mines, refineries), side.MaintenanceCapacity);
@@ -761,7 +761,7 @@ public static class Economy
     {
         var facilities = new List<Facility>();
         int c = 0, t = 0;
-        foreach (var f in game.Facilities)
+        foreach (Facility f in game.Facilities)
         {
             if (f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
             {
@@ -778,7 +778,7 @@ public static class Economy
         for (bool again = d > 0; again && d > 0;)
         {
             again = false;
-            foreach (var f in facilities)
+            foreach (Facility f in facilities)
             {
                 if (d == 0)
                 {
@@ -812,7 +812,7 @@ public static class Economy
         }
 
         side.Exceeded = exceeded;
-        var timer = TimerCatalogue.Slot(game, TimerType.Maintenance, side.Ref, side);
+        TimerSlot timer = TimerCatalogue.Slot(game, TimerType.Maintenance, side.Ref, side);
         if (exceeded)
         {
             timer.Start(game, game.Rules.MaintenanceEnforcementDays, 0);
@@ -832,7 +832,7 @@ public static class Economy
     /// </summary>
     internal static void Autoscrap(GameState game, SideState side)
     {
-        var owner = game.Sides.First(s => s.Value == side).Key;
+        Owner owner = game.Sides.First(s => s.Value == side).Key;
         var candidates = Placed(game).Where(o => o.Existing && o.Completed && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission
             && game.MaintenanceCost(o.Type) != 0).OrderBy(o => o.Key).ToList();
         if (candidates.Count == 0)
@@ -840,7 +840,7 @@ public static class Economy
             return;
         }
 
-        var pick = candidates[game.Random.Roll(candidates.Count - 1, DrawSite.Autoscrap)];
+        GameObject pick = candidates[game.Random.Roll(candidates.Count - 1, DrawSite.Autoscrap)];
         pick.AutoscrapRequested = true;
         Objects.Destroy(game, pick, DestroyedReason.MaintenanceScrap);
     }
@@ -849,7 +849,7 @@ public static class Economy
     static List<GameObject> Placed(GameState game)
     {
         var placed = new List<GameObject>();
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             AddDescendants(s, placed);
         }
@@ -861,7 +861,7 @@ public static class Economy
     static int Demand(GameState game, GameObject container, Owner owner)
     {
         int sum = 0;
-        foreach (var o in container.Contents)
+        foreach (GameObject o in container.Contents)
         {
             if (o.Existing && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission)
             {
@@ -876,7 +876,7 @@ public static class Economy
     /// <summary>Pre-order walk: each content, then its own contents.</summary>
     static void AddDescendants(GameObject o, List<GameObject> into)
     {
-        foreach (var c in o.Contents)
+        foreach (GameObject c in o.Contents)
         {
             into.Add(c);
             AddDescendants(c, into);

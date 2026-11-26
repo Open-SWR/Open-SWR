@@ -71,9 +71,9 @@ public sealed class GarrisonTask(int key)
             ReleaseFleet();
         }
 
-        foreach (var s in Ships.ToList())
+        foreach (AiShip s in Ships.ToList())
         {
-            var own = FleetOf(m, s);
+            AiFleet? own = FleetOf(m, s);
             if (s.Own && Fleet is not null && own == Fleet)
             {
                 continue;
@@ -88,7 +88,7 @@ public sealed class GarrisonTask(int key)
     /// <summary>Release (state 8): drop all ships, release the fleet, clear the target's mark.</summary>
     public void Release(WorldModel m)
     {
-        foreach (var s in Ships.ToList())
+        foreach (AiShip s in Ships.ToList())
         {
             Drop(s);
         }
@@ -105,7 +105,7 @@ public sealed class GarrisonTask(int key)
     {
         if (Refresh)
         { RefreshMembers(m); Refresh = false; }
-        var (c, finished) = Step(m, side);
+        (Command? c, bool finished) = Step(m, side);
         if (c is not null)
         {
             Refresh = true;
@@ -152,7 +152,7 @@ public sealed class GarrisonTask(int key)
                     { State = (int)GarrisonTaskState.UnloadTroops; return (null, false); }
                     if (Balance > 0)
                     { State = (int)GarrisonTaskState.UnloadTroops; return (Surplus(m, side), false); }
-                    var taken = Reinforce(m);
+                    List<AiShip> taken = Reinforce(m);
                     if (taken.Count == 0)
                     { State = (int)GarrisonTaskState.UnloadTroops; return (null, false); }
                     var targets = taken.Select(s => (s.Ship, GroupMode.Object)).ToList();
@@ -166,7 +166,7 @@ public sealed class GarrisonTask(int key)
                         return (null, false);
                     }
 
-                    var troops = m.TroopsAboard(f, s => s.Own && !s.Free && !s.Enroute);
+                    List<GameObject> troops = m.TroopsAboard(f, s => s.Own && !s.Free && !s.Enroute);
                     return (troops.Count == 0 ? null : new Command(CommandType.Move, side) { Targets = [.. troops.Select(t => (t, GroupMode.Object))], ArgRef = f.Location }, false);
                 }
             case GarrisonTaskState.UnloadCharacters: // one list, own and prisoners, in ship then contents order; an own one arms it
@@ -180,9 +180,9 @@ public sealed class GarrisonTask(int key)
 
                     var go = new List<GameObject>();
                     bool armed = false;
-                    foreach (var s in Ships.Where(s => !s.Enroute && (s.OwnCharacter || s.EnemyCaptured)))
+                    foreach (AiShip s in Ships.Where(s => !s.Enroute && (s.OwnCharacter || s.EnemyCaptured)))
                     {
-                        foreach (var x in m.Contents(s.Ship).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Agents.ContainsKey(x.Ref)))
+                        foreach (GameObject x in m.Contents(s.Ship).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Agents.ContainsKey(x.Ref)))
                         {
                             go.Add(x);
                             if (m.Agents[x.Ref].Own)
@@ -245,9 +245,9 @@ public sealed class GarrisonTask(int key)
     /// </summary>
     Command? Surplus(WorldModel m, Owner side)
     {
-        foreach (var s in Ships.OrderBy(s => s.Ship.Ref).ToList())
+        foreach (AiShip s in Ships.OrderBy(s => s.Ship.Ref).ToList())
         {
-            var f = FleetOf(m, s);
+            AiFleet? f = FleetOf(m, s);
             bool held = f is not null && (m.Record(f.Location)?.Enemy == true || f.Claimed);
             if ((s.NotCompleted || s.Enroute) || held || s.Firepower > Balance)
             {
@@ -269,7 +269,7 @@ public sealed class GarrisonTask(int key)
     {
         var taken = new List<AiShip>();
         static bool Own(AiFleet f) => f.Own && f.UndamagedShip;
-        foreach (var list in new[] { Target is null ? null : m.FleetDistanceList(Target, f => Own(f) && f.Free && !f.Garrison && !f.Enroute, RankOrder.Descending),
+        foreach (RankedList? list in new[] { Target is null ? null : m.FleetDistanceList(Target, f => Own(f) && f.Free && !f.Garrison && !f.Enroute, RankOrder.Descending),
             m.FleetMinList(0, f => Own(f) && !f.Claimed && !f.Garrison && !f.Free && !f.Enroute, RankOrder.Ascending) })
         {
             if (list is null)
@@ -281,7 +281,7 @@ public sealed class GarrisonTask(int key)
             stack.Push(list);
             while (taken.Count == 0 && stack.Pick() is AiFleet f)
             {
-                foreach (var s in m.ShipsOf(f).ToList())
+                foreach (AiShip s in m.ShipsOf(f).ToList())
                 {
                     if (Balance < 0 && s.Free && s.Armed
                         && !(s.DamagedStopped || s.NotCompleted || s.DamagedMoving || s.Enroute))

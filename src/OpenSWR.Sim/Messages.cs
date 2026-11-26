@@ -76,7 +76,7 @@ public sealed partial class Messages
     void Snapshot()
     {
         _systems = _game.Systems.ToDictionary(s => s, s => Knowledge.See(_game, s, _side));
-        var side = _game.Sides[_side];
+        SideState side = _game.Sides[_side];
         _research = [.. side.ResearchOrder];
         _exhausted = [.. side.ResearchExhausted];
         _recruitment = side.RecruitmentDone;
@@ -91,7 +91,7 @@ public sealed partial class Messages
     }
 
     /// <summary>Damaged of the side's view (as <see cref="Knowledge.Damage"/>, without its speed).</summary>
-    bool ViewDamaged(GameObject o) => Knowledge.IsLive(o, _side) ? o.Damaged : _game.Views.TryGetValue((o, _side), out var v) && v.Damaged;
+    bool ViewDamaged(GameObject o) => Knowledge.IsLive(o, _side) ? o.Damaged : _game.Views.TryGetValue((o, _side), out View? v) && v.Damaged;
 
     static bool Repairable(GameObject o) => !o.Destroyed && Family.Of(o.Type) is >= Families.CapitalShip and < Families.Headquarters;
 
@@ -106,7 +106,7 @@ public sealed partial class Messages
     /// <summary>Tab exit: every message of the tab's category stops being new (All tab, category None: every message).</summary>
     public static void ClearNew(GameState game, MessageCategory category)
     {
-        foreach (var m in game.Log.Where(m => category == MessageCategory.None || m.Category == category))
+        foreach (GameMessage m in game.Log.Where(m => category == MessageCategory.None || m.Category == category))
         {
             m.New = false;
         }
@@ -119,7 +119,7 @@ public sealed partial class Messages
     public static void Migrate(GameState game)
     {
         int next = game.Log.Count == 0 ? 1 : game.Log.Max(m => m.Id) + 1;
-        foreach (var m in game.Log.Where(m => m.Id == 0))
+        foreach (GameMessage m in game.Log.Where(m => m.Id == 0))
         {
             m.Id = next++;
             if (m.Kind == 0)
@@ -127,12 +127,12 @@ public sealed partial class Messages
                 m.Kind = 3;
             }
         }
-        foreach (var m in game.Log.Where(m => m.Category == MessageCategory.Advice && m.Type == 0))
+        foreach (GameMessage m in game.Log.Where(m => m.Category == MessageCategory.Advice && m.Type == 0))
         {
             (m.Type, m.Kind) = (MessageType.Tip, 8); // advice saved by earlier versions
         }
 
-        foreach (var m in game.Log.Where(m => m.Type == MessageType.Strike))
+        foreach (GameMessage m in game.Log.Where(m => m.Type == MessageType.Strike))
         {
             m.Kind = 3; // the attacker side is not saved, so a loaded strike evaluates to kind 3
         }
@@ -215,7 +215,7 @@ public sealed partial class Messages
         StoryAndForce();
         Snapshot();
         int next = _game.Log.Count == 0 ? 1 : _game.Log.Max(m => m.Id) + 1;
-        foreach (var m in _added)
+        foreach (GameMessage m in _added)
         {
             m.Id = next++;
         }

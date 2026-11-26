@@ -59,7 +59,7 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
 {
     protected override Command? Run(GameState game, AdvisorModel m)
     {
-        var side = m.Side;
+        Owner side = m.Side;
         switch (Machine)
         {
             case 1:
@@ -120,7 +120,7 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
 {
     protected override Command? Run(GameState game, AdvisorModel m)
     {
-        var side = m.Side;
+        Owner side = m.Side;
         switch (Machine)
         {
             case 2:
@@ -141,7 +141,7 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                 return null;
             case 1:
                 {
-                    var to = System(Target);
+                    StarSystem? to = System(Target);
                     Producer = AdvisorModel.Pick(m.SectorsNear(game, to, x => x.IdleTraining && x.NoReservedTraining, RankOrder.Descending));
                     Producer = AdvisorModel.Pick(m.SystemsNear(game, Producer, to, r => r.IdleTraining && r.Own && !r.ReservedTraining, RankOrder.Descending));
                     if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Training) is not { } manager)
@@ -162,10 +162,10 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                     }
                     // Uprising: MaintenanceCost, cheapest; else DefenseStrength, strongest; no record gives criterion 0
                     // a loaded game's target is the system itself: its record is the one the model keeps for it
-                    var record = Target as AdvisorSystem ?? (Target is StarSystem ts ? m.Systems.GetValueOrDefault(ts) : null);
-                    var (criterion, dir) = record is { } t ? t.Uprising ? (Ai.Criterion.MaintenanceCost, RankOrder.Descending) : (Ai.Criterion.TroopDefense, RankOrder.Ascending) : (Ai.Criterion.None, default);
+                    AdvisorSystem? record = Target as AdvisorSystem ?? (Target is StarSystem ts ? m.Systems.GetValueOrDefault(ts) : null);
+                    (Criterion criterion, RankOrder dir) = record is { } t ? t.Uprising ? (Ai.Criterion.MaintenanceCost, RankOrder.Descending) : (Ai.Criterion.TroopDefense, RankOrder.Ascending) : (Ai.Criterion.None, default);
                     Count = 1;
-                    var (product, cost) = Ai.WorldModel.PickProduct(game, side, m.Catalogue!, m.Rand, Families.TrainingFacility, Ai.ProductFilter.DefenseTroop, criterion, dir);
+                    (Product? product, int cost) = Ai.WorldModel.PickProduct(game, side, m.Catalogue!, m.Rand, Families.TrainingFacility, Ai.ProductFilter.DefenseTroop, criterion, dir);
                     Product = product?.Type ?? 0;
                     if (product is not null && cost != 0 && cost > b)
                     {

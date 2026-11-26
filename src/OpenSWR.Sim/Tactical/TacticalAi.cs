@@ -187,7 +187,7 @@ public sealed partial class TacticalBattle
     {
         TacticalUnit? best = null;
         double d = double.MaxValue;
-        foreach (var u in _units.Where(u => u.Side == side && u.Active && u.Fighter == fighters))
+        foreach (TacticalUnit u in _units.Where(u => u.Side == side && u.Active && u.Fighter == fighters))
         {
             if ((u.Position - at).LengthSquared < d)
             {
@@ -205,13 +205,13 @@ public sealed partial class TacticalBattle
     /// </summary>
     void AttackStep(TacticalGroup g)
     {
-        var o = g.Object!;
+        TacticalMission o = g.Object!;
         if (o.Done || Skip(g))
         {
             return;
         }
 
-        var type = o.Number == TacticalMissionNumber.AttackFighters ? TacticalUnitType.Fighter : TacticalUnitType.CapitalShip;
+        TacticalUnitType type = o.Number == TacticalMissionNumber.AttackFighters ? TacticalUnitType.Fighter : TacticalUnitType.CapitalShip;
         if (_candidates[g.Side].FirstOrDefault(u => u.Type == type && Wanted(u)) is not { } t)
         {
             return;
@@ -232,8 +232,8 @@ public sealed partial class TacticalBattle
         for (int s = 0; s < 2; s++)
         {
             _centroid[s] = _fresh[s];
-            var sum = V3.Zero;
-            foreach (var u in _units.Where(u => u.Side == s && u.State == TacticalUnitState.Active))
+            V3 sum = V3.Zero;
+            foreach (TacticalUnit u in _units.Where(u => u.Side == s && u.State == TacticalUnitState.Active))
             {
                 sum += u.Position;
             }
@@ -258,11 +258,11 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void Hook(TacticalGroup g, V3 c)
     {
-        var o = g.Object!;
+        TacticalMission o = g.Object!;
         TacticalMissionNumber m = o.Number;
         o.Scratch = 0;
-        var n = g.NavPoint;
-        var d = c - n;
+        V3 n = g.NavPoint;
+        V3 d = c - n;
         V3 dir = m switch { TacticalMissionNumber.LeftHook => (-d.Z, d.Y, d.X), TacticalMissionNumber.RightHook => (d.Z, d.Y, -d.X), TacticalMissionNumber.Hammer => (d.X, d.Z, -d.Y), _ => (d.X, d.Z, d.Y) };
         // Inferred: with no target, use the enemy side's forward
         if (dir.IsZero)
@@ -273,7 +273,7 @@ public sealed partial class TacticalBattle
         dir = dir.Normalised();
         TacticalUnit? t = null;
         double best = 0;
-        foreach (var u in TargetList(g))
+        foreach (TacticalUnit u in TargetList(g))
         {
             if (u.Position.Dot(dir) > best)
             {
@@ -284,7 +284,7 @@ public sealed partial class TacticalBattle
         if (t is null)
         {
             best = double.NegativeInfinity;
-            foreach (var u in TreeOrder(false).Concat(TreeOrder(true)).Where(u => u.Side != g.Side && u.Active && u.State != TacticalUnitState.JumpOrdered))
+            foreach (TacticalUnit u in TreeOrder(false).Concat(TreeOrder(true)).Where(u => u.Side != g.Side && u.Active && u.State != TacticalUnitState.JumpOrdered))
             {
                 if (u.Position.Dot(dir) > best)
                 {
@@ -297,11 +297,11 @@ public sealed partial class TacticalBattle
             SetMission(g, TacticalMissionNumber.None);
             return;
         }
-        var v = t.Position - n;
+        V3 v = t.Position - n;
         double th = m is TacticalMissionNumber.LeftHook or TacticalMissionNumber.Anvil ? Math.PI / 8 : -Math.PI / 8;
-        var r = m is TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook ? v.RotateY(th) : new V3(v.X, v.Y * Math.Cos(th) + v.Z * Math.Sin(th), v.Z * Math.Cos(th) - v.Y * Math.Sin(th));
-        var q = n + r * 0.75;
-        var p = _navPoints.MinBy(x => (x.Position - q).LengthSquared)!;
+        V3 r = m is TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook ? v.RotateY(th) : new V3(v.X, v.Y * Math.Cos(th) + v.Z * Math.Sin(th), v.Z * Math.Cos(th) - v.Y * Math.Sin(th));
+        V3 q = n + r * 0.75;
+        TacticalNavPoint p = _navPoints.MinBy(x => (x.Position - q).LengthSquared)!;
         OrderNav(g, TacticalMessage.ReplaceNavPoints, p);
         o.Started = o.Hooked = true;
     }
@@ -321,9 +321,9 @@ public sealed partial class TacticalBattle
     /// </summary>
     void Recover(TacticalGroup g)
     {
-        var o = g.Object!;
-        var scene = Sides[1].Scene;
-        foreach (var f in g.Members.ToList())
+        TacticalMission o = g.Object!;
+        BattleEngine.Unit? scene = Sides[1].Scene;
+        foreach (TacticalUnit f in g.Members.ToList())
         {
             if (!f.Active)
             {
@@ -338,7 +338,7 @@ public sealed partial class TacticalBattle
 
             if (f.Recovery == TacticalRecovery.None)
             {
-                foreach (var s in Sides[f.Side].Ships.Where(IsActive).ToList())
+                foreach (BattleEngine.Unit s in Sides[f.Side].Ships.Where(IsActive).ToList())
                 {
                     if (Reserve(s, f))
                     { r = true; break; }
@@ -369,14 +369,14 @@ public sealed partial class TacticalBattle
                 }
                 else
                 {
-                    foreach (var x in g.Members.Where(x => x.Recovery == TacticalRecovery.None))
+                    foreach (TacticalUnit x in g.Members.Where(x => x.Recovery == TacticalRecovery.None))
                     {
                         Post(Stamp, TacticalMessage.Scuttle, () => Scuttle(x));
                     }
                 }
             }
         }
-        foreach (var f in g.Members.Where(f => f.Recovery == TacticalRecovery.CarrierAssigned).ToList())
+        foreach (TacticalUnit f in g.Members.Where(f => f.Recovery == TacticalRecovery.CarrierAssigned).ToList())
         {
             if (BattleEngine.Resolve(f.U.Carrier, Sides) is not { } h || (f.Position - LaunchPoint(HangarOf(h))).Length >= 2.0)
             {
@@ -402,10 +402,10 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void BuildCandidates(int i)
     {
-        var other = Sides[1 - i];
+        BattleEngine.Side other = Sides[1 - i];
         List<BattleEngine.Unit> Sort(IEnumerable<BattleEngine.Unit> units) => [.. units.OrderBy(u => -Threat(u)).ThenBy(u => u.Key)];
         var listed = other.Ships.Concat(other.Fighters.Where(u => u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)).ToList();
-        var c = Sort(listed.Where(Wanted).Concat(Sides[0].Pending.Where(u => u.Side == other.Index && u.State is TacticalUnitState.Docked or TacticalUnitState.Launching)));
+        List<BattleEngine.Unit> c = Sort(listed.Where(Wanted).Concat(Sides[0].Pending.Where(u => u.Side == other.Index && u.State is TacticalUnitState.Docked or TacticalUnitState.Launching)));
         c.AddRange(Sort(listed.Where(u => !Wanted(u) && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)));
         _candidates[i] = c;
     }
@@ -449,8 +449,8 @@ public sealed partial class TacticalBattle
         }
 
         double ttk = value / net;
-        var tg = _byGroup[g];
-        var gap = _byUnit[t].Position - tg.NavPoint;
+        TacticalGroup tg = _byGroup[g];
+        V3 gap = _byUnit[t].Position - tg.NavPoint;
         if (!gap.IsZero)
         {
             double s = tg.Nav?.GroupSpeed ?? 0;
@@ -480,7 +480,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     void Rebuild(int i)
     {
-        foreach (var g in _groups.Where(g => g.Side == i && !g.Fighters && Sides[i].Groups.Contains(g.G)).ToList())
+        foreach (TacticalGroup g in _groups.Where(g => g.Side == i && !g.Fighters && Sides[i].Groups.Contains(g.G)).ToList())
         {
             if (i == Local)
             {
@@ -489,7 +489,7 @@ public sealed partial class TacticalBattle
 
             Post(Stamp, TacticalMessage.GroupDelete, () => DeleteGroup(g));
         }
-        var (heavy, laser, unarmed) = _setupLists[i];
+        (List<BattleEngine.Unit> heavy, List<BattleEngine.Unit> laser, List<BattleEngine.Unit>? unarmed) = _setupLists[i];
         int n1 = Build(heavy, 0, 3), n2 = Build(laser, n1, n1 + 3);
         Build(unarmed, n1 + n2, 7);
 
@@ -505,7 +505,7 @@ public sealed partial class TacticalBattle
             TacticalGroup? current = null;
             for (int j = 0; j < n; j++)
             {
-                var t = _byUnit[list[j]];
+                TacticalUnit t = _byUnit[list[j]];
                 if (BattleEngine.GroupStart(j, stride, made, count))
                 {
                     current = CreateTaskForce(t);
@@ -536,7 +536,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        foreach (var u in g.Members.ToList())
+        foreach (TacticalUnit u in g.Members.ToList())
         {
             Leave(u);
         }

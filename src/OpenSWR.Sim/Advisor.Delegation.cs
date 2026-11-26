@@ -30,11 +30,11 @@ public sealed partial class Advisor
     {
         // model totals i = 2 / 3. shortcut: counted straight from the views (the model's sector sums of own / enemy systems),
         // so the full model update still runs only with a record enabled
-        var enemy = Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Owner enemy = Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         (StandingOwn, StandingEnemy) = (0, 0);
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
-            var owner = Knowledge.See(game, s, Side).Owner;
+            Owner owner = Knowledge.See(game, s, Side).Owner;
             if (owner == Side)
             {
                 StandingOwn++;
@@ -56,7 +56,7 @@ public sealed partial class Advisor
             if (Records[k] == RecordEnabled)
             {
                 Records[k] = RecordHasWork;
-                if (Planners.TryGetValue(k, out var t))
+                if (Planners.TryGetValue(k, out DelegatedPlanner? t))
                 {
                     t.Done = false;
                 }
@@ -80,9 +80,9 @@ public sealed partial class Advisor
                 return;
             }
 
-            var p = Planners[key];
+            DelegatedPlanner p = Planners[key];
             p.Priority = 0; // priority is zeroed before every ask and is 1 only between a SetProductionTarget and the next ask
-            var c = p.Step(game, Model, Records[key]);
+            Command? c = p.Step(game, Model, Records[key]);
             if (c is not null)
             {
                 if (Orders.Validate(game, c).Success)
@@ -123,7 +123,7 @@ public sealed partial class Advisor
         int bestPriority = 0;
         for (int k = 0; k < n; k++)
         {
-            if (RecordKeys[(_urgent + k) % n] is var key && Records[key] == RecordHasWork && Planners.TryGetValue(key, out var p) && (uint)p.Priority > (uint)bestPriority)
+            if (RecordKeys[(_urgent + k) % n] is var key && Records[key] == RecordHasWork && Planners.TryGetValue(key, out DelegatedPlanner? p) && (uint)p.Priority > (uint)bestPriority)
             {
                 (best, bestPriority) = (key, p.Priority);
             }
@@ -162,7 +162,7 @@ public sealed partial class Advisor
     /// </summary>
     public static AdvisorMood MoodByte(int own, int enemy, int d = 0)
     {
-        var mood = d >= 2 ? AdvisorMood.Ahead : d == 1 ? AdvisorMood.SlightlyAhead : d == -1 ? AdvisorMood.SlightlyBehind : d <= -2 ? AdvisorMood.Behind : AdvisorMood.Neutral;
+        AdvisorMood mood = d >= 2 ? AdvisorMood.Ahead : d == 1 ? AdvisorMood.SlightlyAhead : d == -1 ? AdvisorMood.SlightlyBehind : d <= -2 ? AdvisorMood.Behind : AdvisorMood.Neutral;
         if (mood != AdvisorMood.Neutral)
         {
             return mood;

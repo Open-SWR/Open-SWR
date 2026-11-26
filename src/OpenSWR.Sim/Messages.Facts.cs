@@ -6,15 +6,15 @@ public sealed partial class Messages
 {
     void Facts()
     {
-        var facts = _game.FactTrace!;
+        List<Fact> facts = _game.FactTrace!;
         var objects = _game.Created.Concat(_game.Characters).Concat(_game.Systems).Concat(_game.Missions).GroupBy(o => o.Ref).ToDictionary(g => g.Key, g => g.First());
         var deployed = new List<(int Day, GameObject Unit)>();
         var arrived = new List<(int Day, GameObject Unit)>();
         var lost = new List<(int Day, GameObject Unit)>();
         for (; _fact < facts.Count; _fact++)
         {
-            var f = facts[_fact];
-            if (!objects.TryGetValue(f.Object, out var o))
+            Fact f = facts[_fact];
+            if (!objects.TryGetValue(f.Object, out GameObject? o))
             {
                 continue;
             }
@@ -72,11 +72,11 @@ public sealed partial class Messages
     /// </summary>
     void Deployed(List<(int Day, GameObject Unit)> units)
     {
-        foreach (var g in units.GroupBy(u => (u.Day, u.Unit.BuilderKey as GameObject ?? Where(u.Unit))))
+        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, u.Unit.BuilderKey as GameObject ?? Where(u.Unit))))
         {
             var list = g.Select(u => u.Unit).ToList();
-            var first = list[0];
-            var at = Where(first);
+            GameObject first = list[0];
+            GameObject? at = Where(first);
             uint f = Family.Of(first.Type);
             int pic = Pic(first); // picture = the first deployed unit of the bundle (the handler covers only the first deployed notification)
             if (list.Count > 1)
@@ -116,12 +116,12 @@ public sealed partial class Messages
     /// </summary>
     void Arrived(List<(int Day, GameObject Unit)> units)
     {
-        foreach (var g in units.GroupBy(u => (u.Day, Where(u.Unit))))
+        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, Where(u.Unit))))
         {
-            var at = g.Key.Item2;
+            GameObject? at = g.Key.Item2;
             bool valid = at is StarSystem { BattlePending: false }; // type MessageType.Arrived: no S, or a pending battle there, gives none
             int e = _side == Owner.Alliance ? 0 : 1;
-            foreach (var fleet in g.Select(u => u.Unit).OfType<Fleet>().Where(_ => valid))
+            foreach (Fleet fleet in g.Select(u => u.Unit).OfType<Fleet>().Where(_ => valid))
             {
                 Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Fleet, 3, T(TextId.FleetArrives, Name(fleet), Name(at)), [T(TextId.Arrived, Name(fleet), Name(at))], fleet, 1018 + e, 1114), AdvisorCode.ShipsArrived);
             }
@@ -134,7 +134,7 @@ public sealed partial class Messages
 
             if (valid && _side == Owner.Alliance) // case 4 for side 2 falls into the default branch: invalid
             {
-                foreach (var hq in g.Select(u => u.Unit).Where(u => Family.Of(u.Type) is >= Families.Headquarters and < Families.IonCannon))
+                foreach (GameObject hq in g.Select(u => u.Unit).Where(u => Family.Of(u.Type) is >= Families.Headquarters and < Families.IonCannon))
                 {
                     Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Defense, 3, T(TextId.HeadquartersArrives, Name(hq), Name(at)), [T(TextId.AllianceHeadquartersArrived, Name(hq), Name(at))], hq, 1022, 1117), AdvisorCode.UnitsArrived);
                 }
@@ -185,10 +185,10 @@ public sealed partial class Messages
     /// </summary>
     void Lost(List<(int Day, GameObject Unit)> units)
     {
-        foreach (var g in units.GroupBy(u => (u.Day, Where(u.Unit) ?? u.Unit.Container, u.Unit.DestroyedReason)))
+        foreach (IGrouping<(int Day, GameObject?, DestroyedReason DestroyedReason), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, Where(u.Unit) ?? u.Unit.Container, u.Unit.DestroyedReason)))
         {
             var list = g.Select(u => u.Unit).ToList();
-            var at = g.Key.Item2;
+            GameObject? at = g.Key.Item2;
             switch (g.Key.DestroyedReason)
             {
                 case DestroyedReason.MaintenanceScrap:
@@ -196,7 +196,7 @@ public sealed partial class Messages
                     break;
                 case DestroyedReason.Sabotage when list.Any(u => DeathStar.IsDeathStar(u.Type)):
                     // type MessageType.DeathStarSabotaged (the sabotage destruction of a Death Star, category Mission, kind 6, scene EventScene.DeathStarSabotaged; both sides, Inferred)
-                    foreach (var u in list.Where(u => DeathStar.IsDeathStar(u.Type)))
+                    foreach (GameObject u in list.Where(u => DeathStar.IsDeathStar(u.Type)))
                     {
                         Event(g.Key.Day, MessageType.DeathStarSabotaged, MessageCategory.Mission, EventScene.DeathStarSabotaged, T(TextId.DeathStarSabotaged), T(TextId.RebelAllianceSabotagedDeath, Name(at)));
                     }
@@ -206,7 +206,7 @@ public sealed partial class Messages
                     Add(g.Key.Day, MessageType.Sabotage, MessageCategory.Conflict, 3, T(TextId.SaboteursStrike, "", "", Name(at)), [T(TextId.FollowingUnitsWereDestroyed, "", "", Name(at)), .. list.Select(u => T(TextId.FollowingUnitsWereDestroyedLine, Name(u)))], at, 1013, 1110);
                     break;
                 case DestroyedReason.Assassination:
-                    foreach (var u in list)
+                    foreach (GameObject u in list)
                     {
                         Add(g.Key.Day, MessageType.Assassination, MessageCategory.Mission, 8, T(TextId.KilledImperialAssassinsTitle, Name(u)), [T(TextId.KilledImperialAssassins, Name(u), "", Name(at))], at, 1070, 1140);
                     }
@@ -217,7 +217,7 @@ public sealed partial class Messages
                         _side == Owner.Alliance ? 1031 : 1030, _side == Owner.Alliance ? 1120 : 1119), AdvisorCode.BlockadeLosses);
                     break;
                 case DestroyedReason.Overflow when list.All(u => Family.IsFacility(u.Type)):
-                    foreach (var u in list)
+                    foreach (GameObject u in list)
                     {
                         Tag(Add(g.Key.Day, MessageType.FacilityLost, MessageCategory.Manufacturing, 3, T(TextId.FacilityLost), [T(TextId.NewCouldNotDeployed, Name(u), Name(at))], at), AdvisorCode.Deployed);
                     }
@@ -233,7 +233,7 @@ public sealed partial class Messages
     /// </summary>
     void Event(int day, MessageType type, MessageCategory category, uint scene, MessageText title, MessageText body)
     {
-        var m = Add(day, type, category, 6, title, [body]);
+        GameMessage m = Add(day, type, category, 6, title, [body]);
         (m.Subject, m.New, m.Read) = (scene, false, false);
     }
 }

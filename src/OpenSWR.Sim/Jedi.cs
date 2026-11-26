@@ -90,7 +90,7 @@ public static class Jedi
             return;
         }
 
-        var level = c.Definition.JediLevel;
+        Skill level = c.Definition.JediLevel;
         SetForceRank(game, c, (int)level.Base + game.Random.Roll((int)level.Variance, DrawSite.ForceRank));
     }
 
@@ -156,7 +156,7 @@ public static class Jedi
     /// </summary>
     internal static void Abort(GameState game, StarSystem s, MissionCompletion status)
     {
-        foreach (var m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
+        foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
         {
             if (m.CompletionStatus == MissionCompletion.None)
             {
@@ -202,7 +202,7 @@ public static class Jedi
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int E(Character c) => Missions.Enhanced(game, c, SkillIndex.Combat);
         int before = a.Injury;
         if (game.Random.Chance(Missions.Table(game, "RLEVADTB", E(a) - E(b)) ?? 0, DrawSite.EncounterCheck))
@@ -244,7 +244,7 @@ public static class Jedi
     /// <summary>Duel wound: q = max(DuelWoundMinChance, d), chance(q); success gives w = roll(q) + roll(DuelWoundRoll) + DuelWoundAdd, and the character takes a wound of w.</summary>
     static int Wound(GameState game, Character c, int d)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int q = Math.Max(g.DuelWoundMinChance, d);
         if (!game.Random.Chance(q, DrawSite.DuelWound))
         {
@@ -264,9 +264,9 @@ public static class Jedi
     /// </summary>
     static void Growth(GameState game, Character a, Character b)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         Character? Who(uint r) => a.Ref == r ? a : b.Ref == r ? b : null;
-        var (luke, leia, vader, pal) = (Who(Refs.Luke), Who(Refs.Leia), Who(Refs.Vader), Who(Refs.Palpatine));
+        (Character? luke, Character? leia, Character? vader, Character? pal) = (Who(Refs.Luke), Who(Refs.Leia), Who(Refs.Vader), Who(Refs.Palpatine));
         void Gain(Character c, Character other, int min, int pct)
         {
             int d = other.Force - c.Force;
@@ -334,7 +334,7 @@ public static class Jedi
             return;
         }
 
-        foreach (var c in parent.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == t.Owner).ToList())
+        foreach (Character c in parent.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == t.Owner).ToList())
         {
             if (c.Captured || c.OnMission || c == t || !c.JediPotential || c.KnownJedi)
             {

@@ -12,13 +12,13 @@ public static partial class FleetOps
             case FleetTaskState.ClaimMarks: // Clears the marks on the theater's ten systems, then sets one mark per member fleet's claimed system; plain writes, no dirty marking.
                 if (op.Theater is { } th)
                 {
-                    foreach (var r in th.Systems)
+                    foreach (AiSystem r in th.Systems)
                     {
                         r.ClearClaimMarks();
                     }
                 }
 
-                foreach (var f in op.Fleets)
+                foreach (AiFleet f in op.Fleets)
                 {
                     if (m.Record(f.Target) is { } r && f.Claimed)
                     {
@@ -105,7 +105,7 @@ public static partial class FleetOps
                 return (task.Fleet is { Target: { } dest } tf ? new Command(CommandType.Move, side) { Targets = [(tf.Fleet, GroupMode.Object)], ArgRef = dest } : null, false);
             case FleetTaskState.Strike: // Done: back to state 0 and produce is done, with the returned command
                 {
-                    var (c, done) = Strike(m, op, task, side);
+                    (Command? c, bool done) = Strike(m, op, task, side);
                     if (done)
                     {
                         task.State = (int)FleetTaskState.Idle;
@@ -151,7 +151,7 @@ public static partial class FleetOps
                 m.DirtySystem(b);
                 op.Base = null;
             }
-            var site = Pick(m.SystemList(t, r => r.KeySystem && r.Own && !r.Blockade && !r.Base, r => r.TroopSurplus, RankOrder.Ascending))
+            AiSystem? site = Pick(m.SystemList(t, r => r.KeySystem && r.Own && !r.Blockade && !r.Base, r => r.TroopSurplus, RankOrder.Ascending))
                 ?? Pick(m.SystemList(t, r => r.Own && !r.Blockade && !r.Base, r => r.TroopSurplus, RankOrder.Ascending))
                 ?? MissionOps.Nearest(m, t, r => r.Own && !r.Blockade && !r.Base);
             op.Base = site?.System;
@@ -168,7 +168,7 @@ public static partial class FleetOps
             kept.ClearBaseMarks();
             return true;
         }
-        var found = Pick(m.SystemList(t, r => r.KeySystem && r.Own && !r.Blockade && !r.Base, r => r.FighterBalance, RankOrder.Ascending))
+        AiSystem? found = Pick(m.SystemList(t, r => r.KeySystem && r.Own && !r.Blockade && !r.Base, r => r.FighterBalance, RankOrder.Ascending))
             ?? Pick(m.SystemList(t, r => r.Own && !r.Blockade && !r.Base, r => r.FighterBalance, RankOrder.Ascending))
             ?? MissionOps.Nearest(m, t, r => r.Own && !r.Blockade && !r.Base);
         m.Record(op.Base)?.MarkBase(false);
@@ -250,7 +250,7 @@ public static partial class FleetOps
                 continue;
             }
 
-            var troops = m.TroopsAboard(f, s => s.Own && !s.Free && !s.Enroute);
+            List<GameObject> troops = m.TroopsAboard(f, s => s.Own && !s.Free && !s.Enroute);
             if (troops.Count > 0)
             {
                 return new Command(CommandType.Move, side) { Targets = [.. troops.Select(x => (x, GroupMode.Object))], ArgRef = f.Location };
@@ -284,8 +284,8 @@ public static partial class FleetOps
 
             int n = Math.Min(f.TroopRoom, br.TroopSurplus);
             Product P(GameObject t) => m.Catalogue[t.Type] ?? Product.None;
-            var usable = m.Contents(b).Where(x => Family.IsTroop(x.Type) && m.Usable(x) && m.See(x).Owner == m.Side);
-            var ordered = task.Type == FleetTaskType.Defence ? usable.OrderByDescending(t => P(t).AntiFighterFirepower).ThenByDescending(t => P(t).Firepower) : usable.OrderByDescending(t => P(t).Firepower);
+            IEnumerable<GameObject> usable = m.Contents(b).Where(x => Family.IsTroop(x.Type) && m.Usable(x) && m.See(x).Owner == m.Side);
+            IOrderedEnumerable<GameObject> ordered = task.Type == FleetTaskType.Defence ? usable.OrderByDescending(t => P(t).AntiFighterFirepower).ThenByDescending(t => P(t).Firepower) : usable.OrderByDescending(t => P(t).Firepower);
             var troops = ordered.Take(Math.Max(0, n)).ToList();
             return troops.Count == 0 ? null : new Command(CommandType.Move, side) { Targets = [.. troops.Select(x => (x, GroupMode.Object))], ArgRef = f.Fleet };
         }
@@ -337,11 +337,11 @@ public static partial class FleetOps
 
         var go = new List<GameObject>();
         bool trigger = false;
-        foreach (var s in m.ShipsOf(f).Where(s => !s.Enroute && (s.OwnCharacter || s.EnemyCaptured)))
+        foreach (AiShip s in m.ShipsOf(f).Where(s => !s.Enroute && (s.OwnCharacter || s.EnemyCaptured)))
         {
-            foreach (var x in m.Contents(s.Ship).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Usable(x)))
+            foreach (GameObject x in m.Contents(s.Ship).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Usable(x)))
             {
-                if (!m.Agents.TryGetValue(x.Ref, out var a))
+                if (!m.Agents.TryGetValue(x.Ref, out AiAgent? a))
                 {
                     continue;
                 }

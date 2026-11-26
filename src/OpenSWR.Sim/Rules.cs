@@ -23,11 +23,11 @@ public sealed class Params(GameDefinitions defs, int column)
     public int Column => column;
 
     /// <summary>G id: Values[col], 0 when the id is missing or col is outside 0-7.</summary>
-    internal int General(GeneralParam id) => column is >= 0 and <= 7 && _general.TryGetValue((uint)id, out var p) ? p.Values[column] : 0;
+    internal int General(GeneralParam id) => column is >= 0 and <= 7 && _general.TryGetValue((uint)id, out ParamTableEntry? p) ? p.Values[column] : 0;
 
     /// <summary>S id[side]: Values[2*col + side - 1], 0 when missing.</summary>
     internal int Side(SideParam id, Owner side) =>
-        side is Owner.Alliance or Owner.Empire && _side.TryGetValue((uint)id, out var p) ? p.Values[2 * column + (int)side - 1] : 0;
+        side is Owner.Alliance or Owner.Empire && _side.TryGetValue((uint)id, out ParamTableEntry? p) ? p.Values[2 * column + (int)side - 1] : 0;
 }
 
 /// <summary>GNPRTB values of one settings column, read once from a Params.</summary>

@@ -15,10 +15,10 @@ public sealed partial class WorldModel
         }
 
         r.Dirty = false;
-        var s = r.System;
+        StarSystem s = r.System;
         r.ClearForUpdate();
         r.ClearCounters();
-        var v = See(s);
+        Seen v = See(s);
         // 1-2
         r.Owner = (int)v.Owner;
         if (v.Destroyed)
@@ -67,7 +67,7 @@ public sealed partial class WorldModel
             }
         }
         // 6
-        var contents = Contents(s);
+        List<GameObject> contents = Contents(s);
         bool hq = contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon && See(x).Owner == v.Owner);
         if (s.Id == Refs.CoruscantIndex)
         { r.KeySystem = true; r.Coruscant = true; }
@@ -86,7 +86,7 @@ public sealed partial class WorldModel
 
         bool role = r.HasRole, special = (r.HasRole || r.KeySystem);
         // 8. troops (against the catalogue summary: the best buildable troop DefenseStrength)
-        foreach (var t in contents.Where(x => Family.IsTroop(x.Type)))
+        foreach (GameObject t in contents.Where(x => Family.IsTroop(x.Type)))
         {
             r.Troops++;
             r.TroopMaintenance += P(t.Type).MaintenanceCost;
@@ -142,14 +142,14 @@ public sealed partial class WorldModel
             }
         }
         // 9. fleets (families 8 to 15) with a fleet record
-        foreach (var x in contents.Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop))
+        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop))
         {
-            if (!FleetsById.TryGetValue(x.Ref, out var f))
+            if (!FleetsById.TryGetValue(x.Ref, out AiFleet? f))
             {
                 continue;
             }
 
-            var fb = f;
+            AiFleet fb = f;
             if (!fb.Own && fb.ReadyShip)
             {
                 r.EnemyFirepower += f.FirepowerAllFighters;
@@ -189,9 +189,9 @@ public sealed partial class WorldModel
             }
         }
         // 10. characters, through their agent records
-        foreach (var x in contents.Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission))
+        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission))
         {
-            if (!Agents.TryGetValue(x.Ref, out var a) || !a.Character)
+            if (!Agents.TryGetValue(x.Ref, out AiAgent? a) || !a.Character)
             {
                 continue;
             }
@@ -257,7 +257,7 @@ public sealed partial class WorldModel
         r.Refineries = contents.Count(x => Family.Of(x.Type) == Families.Refinery && See(x).Owner == v.Owner);
         // 13. production facilities: shipyards (manager kind 0), training (2), construction yards (1)
         var shipyards = contents.Where(x => Family.Of(x.Type) == Families.Shipyard).ToList();
-        foreach (var x in shipyards)
+        foreach (GameObject x in shipyards)
         {
             r.Shipyards++;
             r.ProducerMaintenance += P(x.Type).MaintenanceCost;
@@ -272,7 +272,7 @@ public sealed partial class WorldModel
             }
         }
         var training = contents.Where(x => Family.Of(x.Type) == Families.TrainingFacility).ToList();
-        foreach (var x in training)
+        foreach (GameObject x in training)
         {
             r.TrainingFacilities++;
             r.ProducerMaintenance += P(x.Type).MaintenanceCost;
@@ -287,7 +287,7 @@ public sealed partial class WorldModel
             }
         }
         var yards = contents.Where(x => Family.Of(x.Type) == Families.ConstructionYard).ToList();
-        foreach (var x in yards)
+        foreach (GameObject x in yards)
         {
             r.ConstructionYards++;
             r.ProducerMaintenance += P(x.Type).MaintenanceCost;
@@ -303,7 +303,7 @@ public sealed partial class WorldModel
         }
         // 14. defences
         bool shieldUsable = false;
-        foreach (var x in contents)
+        foreach (GameObject x in contents)
         {
             switch (Family.Of(x.Type))
             {
@@ -375,7 +375,7 @@ public sealed partial class WorldModel
     /// <summary>System update step 15, populated systems.</summary>
     void Populated(AiSystem r, Seen v, bool own, bool enemy, int e, bool hq, bool role, bool special, List<GameObject> contents, bool shieldUsable)
     {
-        var s = r.System;
+        StarSystem s = r.System;
         bool coruscant = s.Id == Refs.CoruscantIndex, enemyFleet = r.EnemyFleet;
         // 15.1
         if (v.Uprising)
@@ -391,7 +391,7 @@ public sealed partial class WorldModel
             r.LowSupport = true;
         }
         // 15.2 fighters
-        foreach (var x in contents.Where(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters))
+        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters))
         {
             r.Fighters++;
             r.FighterMaintenance += P(x.Type).MaintenanceCost;

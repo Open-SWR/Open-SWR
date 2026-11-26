@@ -10,7 +10,7 @@ public sealed partial class TacticalUi
     /// </summary>
     public int[] SystemLevels(TacticalUnit t)
     {
-        var u = t.U;
+        BattleEngine.Unit u = t.U;
         static int V(double value, double b) => b != 0 ? (int)Math.Truncate(100 * (value / b)) : 0;
         int[] v =
         [

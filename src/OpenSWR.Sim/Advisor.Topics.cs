@@ -46,7 +46,7 @@ public sealed partial class Advisor
         TopicsBuilt = true;
         _topics = [.. TopicSource().OrderBy(t => t.Key)];
         var posted = new List<GameMessage>();
-        foreach (var t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key).ToList())
+        foreach (AdviceTopic t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key).ToList())
         {
             posted.Add(PostTopic(game, t));
         }
@@ -113,7 +113,7 @@ public sealed partial class Advisor
         }
 
         Use(tip);
-        var posted = BuildTopics(game);
+        List<GameMessage> posted = BuildTopics(game);
         int kind = KindOf(tip);
         if (_topics.FirstOrDefault(t => t.Kind == kind) is { N: > 0 } topic)
         {
@@ -136,7 +136,7 @@ public sealed partial class Advisor
             return [];
         }
 
-        var posted = BuildTopics(game);
+        List<GameMessage> posted = BuildTopics(game);
         bool Available(AdviceTopic t) => t.Kind is < AdviceKind.Manufacturing or > AdviceKind.GoTo || Enum.GetValues<AdvisorTip>().Any(x => KindOf(x) == t.Kind && Used(x));
         if (_topics.FirstOrDefault(Available) is { N: > 0 } topic)
         {

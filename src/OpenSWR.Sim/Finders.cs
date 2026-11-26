@@ -24,7 +24,7 @@ public static class Finders
     public static List<FinderRow> Systems(GameState game, Owner side, int filter, Func<GameObject, string> name) =>
         Sorted(game.Systems.OrderBy(s => s.Key).Where(s =>
         {
-            var v = Knowledge.See(game, s, side);
+            Seen v = Knowledge.See(game, s, side);
             return filter switch
             {
                 2 => v.Owner == Owner.Alliance,
@@ -37,7 +37,7 @@ public static class Finders
 
     /// <summary>The view parent of an object for side s (real container while own / live).</summary>
     public static GameObject? ViewParent(GameState game, GameObject o, Owner side) =>
-        ScreenViews.Sees(o, side) ? o.Container : game.Views.TryGetValue((o, side), out var v) ? v.Parent : null;
+        ScreenViews.Sees(o, side) ? o.Container : game.Views.TryGetValue((o, side), out View? v) ? v.Parent : null;
 
     /// <summary>
     /// Fleet Finder: every view of the side in [8, 16) (fleets) or [20, 28) (<paramref name="ships"/>) that is
@@ -79,15 +79,15 @@ public static class Finders
             return new FinderRow(key, name(key), [.. types.Select(t => units.Count(u => u.Object.Type == t))],
                 [.. types.Select(t => units.Where(u => u.Object.Type == t).All(u => u.Usable))]);
         }
-        foreach (var system in game.Systems.OrderBy(x => x.Key))
+        foreach (StarSystem system in game.Systems.OrderBy(x => x.Key))
         {
-            var contents = ScreenViews.Existing(game, system, side);
+            List<ViewObject> contents = ScreenViews.Existing(game, system, side);
             if (Row(system, contents) is { } here)
             {
                 rows.Add(here);
             }
 
-            foreach (var fleet in contents.Where(c => c.In(Families.Fleet, Families.Troop) && c.Owner == s))
+            foreach (ViewObject fleet in contents.Where(c => c.In(Families.Fleet, Families.Troop) && c.Owner == s))
             {
                 var aboard = ScreenViews.Ships(game, fleet.Object, side).SelectMany(x => ScreenViews.Existing(game, x.Object, side)).ToList();
                 if (Row(fleet.Object, aboard) is { } row)
@@ -112,12 +112,12 @@ public static class Finders
     /// </summary>
     public static List<FinderRow> Characters(GameState game, Owner side, Owner filter, Func<GameObject, string> name, Func<int, string> text) =>
         Sorted(game.Characters.Where(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.SpecialForce).OrderBy(c => c.Key)
-            .Where(c => DefinitionSide(c) == filter && (ScreenViews.Sees(c, side) ? c.Created : game.Views.TryGetValue((c, side), out var v) && v.Created))
+            .Where(c => DefinitionSide(c) == filter && (ScreenViews.Sees(c, side) ? c.Created : game.Views.TryGetValue((c, side), out View? v) && v.Created))
             .Select(c => new FinderRow(c, CharacterText(game, side, c, name, text))));
 
     public static string CharacterText(GameState game, Owner side, Character c, Func<GameObject, string> name, Func<int, string> text)
     {
-        var v = ScreenViews.View(game, c, side);
+        ViewObject v = ScreenViews.View(game, c, side);
         string location;
         if (v.Destroyed)
         {

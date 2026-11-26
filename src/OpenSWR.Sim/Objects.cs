@@ -117,7 +117,7 @@ public static class Objects
         }
 
         RecomputeExisting(game, o);
-        foreach (var x in o.Contents.Where(x => x.Existing).ToList())
+        foreach (GameObject? x in o.Contents.Where(x => x.Existing).ToList())
         {
             Fleets.ParentDestroyed(game, x, cascade: true);
         }
@@ -135,18 +135,18 @@ public static class Objects
         {
             // managers are direct contents in the original (created Completed): destroyed with the system's reason after the other
             // contents (key order); their Existing hook cancels the queue (ProductionCancelled, no refund)
-            foreach (var mm in s.Managers.Where(x => x is { Existing: true, Destroyed: false }).ToList())
+            foreach (ManufacturingManager? mm in s.Managers.Where(x => x is { Existing: true, Destroyed: false }).ToList())
             {
                 Destroy(game, mm, reason);
             }
 
-            Notify(game, g => { foreach (var side in new[] { Owner.Alliance, Owner.Empire }) { Knowledge.Update(g, s, 11, side); } }, 2049); // knowledge update notification
+            Notify(game, g => { foreach (Owner side in new[] { Owner.Alliance, Owner.Empire }) { Knowledge.Update(g, s, 11, side); } }, 2049); // knowledge update notification
         }
         // capital ships with reason 1 to 16: ship-loss injury check of the existing, not EnrouteActive characters aboard,
         // key order, after the content handling
         if (Family.IsCapitalShip(o.Type) && reason is not (DestroyedReason.None or DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap or DestroyedReason.ProductionCancelled))
         {
-            foreach (var x in o.Contents.ToList())
+            foreach (GameObject? x in o.Contents.ToList())
             {
                 if (x is Character ch && ch.Existing && !ch.EnrouteActive)
                 {
@@ -240,7 +240,7 @@ public static class Objects
             return;
         }
 
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             if (Knowledge.ViewDestroyed(game, o, side) != true || Knowledge.HasContentViews(game, o, side))
             {
@@ -253,7 +253,7 @@ public static class Objects
             return;
         }
 
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             if (Knowledge.ViewCreated(game, o, side) && !o.AckedViews[side])
             {
@@ -300,7 +300,7 @@ public static class Objects
         o.LiveSides = SideSet.None;
         o.Deleted = true;
         var named = game.Clock.TimedEvents.OfType<TimerEvent>().Select(e => e.Slot).ToHashSet();
-        foreach (var key in game.Timers.Where(e => e.Key.Target == o.Ref && !named.Contains(e.Value)).Select(e => e.Key).ToList())
+        foreach ((TimerType Type, uint Target) key in game.Timers.Where(e => e.Key.Target == o.Ref && !named.Contains(e.Value)).Select(e => e.Key).ToList())
         {
             game.Timers.Remove(key);
         }
@@ -363,7 +363,7 @@ public static class Objects
         // manager Existing hook, when it stops existing: cancel the queue (ProductionCancelled); owner 3 (getter); clear Reserved
         if (o is ManufacturingManager mm && !o.Existing)
         {
-            foreach (var unit in mm.Orders.ToList())
+            foreach (GameObject? unit in mm.Orders.ToList())
             {
                 Destroy(game, unit, DestroyedReason.ProductionCancelled);
             }
@@ -372,7 +372,7 @@ public static class Objects
             Knowledge.ManagerOwnerChanged(game, mm, mm.System.Owner); // owner becomes 3: both views frozen
         }
         RecomputeUsable(game, o);
-        var (parent, location) = (o.Container, o.System);
+        (GameObject? parent, StarSystem? location) = (o.Container, o.System);
         bool value = o.Existing;
         Notify(game, g => { g.Record(FactKind.ExistingChanged, o.Ref, value ? 0 : 1, value ? 1 : 0); OnExistingChanged(g, o, parent, location, value); });
     }
@@ -394,7 +394,7 @@ public static class Objects
         o.Usable = usable;
         game.ViewMessage(ViewMessageType.Usable, o);
         Knowledge.RecomputeLive(game, o); // Usable notifier
-        var (parent, location) = (o.Container, o.System);
+        (GameObject? parent, StarSystem? location) = (o.Container, o.System);
         Notify(game, g => { g.Record(FactKind.UsableChanged, o.Ref, usable ? 0 : 1, usable ? 1 : 0); OnUsableChanged(g, o, parent, location, usable); });
         if (o is Facility facility)
         {
@@ -474,7 +474,7 @@ public static class Objects
             Prisoners.RecomputeHealing(game, ch); // Inferred: after the base part
         }
 
-        foreach (var c in o.Contents.ToList())
+        foreach (GameObject? c in o.Contents.ToList())
         {
             RecomputeEnroute(game, c);
         }
@@ -511,7 +511,7 @@ public static class Objects
             return;
         }
 
-        foreach (var ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive).ToList())
+        foreach (GameObject? ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive).ToList())
         {
             if (Orders.Speed(game, ship) == 0)
             {
@@ -538,7 +538,7 @@ public static class Objects
     /// <summary>Posts owner notification (old owner) for an object whose owner was already written (system owner change).</summary>
     internal static void NotifyOwner(GameState game, GameObject o, Owner old)
     {
-        var now = o.Owner;
+        Owner now = o.Owner;
         Notify(game, g => { g.Record(FactKind.OwnerChanged, o.Ref, (int)old, (int)now); OnOwnerChanged(g, o, old); });
     }
 
@@ -548,7 +548,7 @@ public static class Objects
     /// </summary>
     public static void SetOwner(GameState game, GameObject o, Owner owner)
     {
-        var old = o.Owner;
+        Owner old = o.Owner;
         if (old == owner)
         {
             return;
@@ -581,7 +581,7 @@ public static class Objects
     /// </summary>
     public static void SetParent(GameState game, GameObject o, GameObject parent)
     {
-        var old = o.Container;
+        GameObject? old = o.Container;
         if (old == parent)
         {
             return;
@@ -744,7 +744,7 @@ public static class Objects
         if (IsUnitFamily(o))
         {
             Economy.RecomputeSide(game, o.Owner);
-            if (o.Destroyed && game.Sides.TryGetValue(o.Owner, out var side)
+            if (o.Destroyed && game.Sides.TryGetValue(o.Owner, out SideState? side)
                 && o.DestroyedReason is DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap or DestroyedReason.ProductionCancelled && o.Completed)
             {
                 Economy.SetRefined(game, side, side.RefinedStock + game.RefinedMaterialCost(o.Type) / 2);
@@ -803,14 +803,15 @@ public static class Objects
             return;
         }
 
-        var m = o.BuilderKey;
+        ManufacturingManager? m = o.BuilderKey;
         if (m is not null)
         {
             Economy.UpdateQueue(game, m, o);
         }
 
         if (Family.Of(o.Type) >= Families.MajorCharacter)
-        { if (m is not null && o is Agent a)
+        {
+            if (m is not null && o is Agent a)
             {
                 Missions.CreateMove(game, a, m);
             }
@@ -836,7 +837,7 @@ public static class Objects
         static bool Capital(GameObject? x) => x is not null && Family.Of(x.Type) is >= Families.CapitalShip and < Families.Fighter;
         if (Capital(o))
         {
-            foreach (var c in o.Contents.OfType<Character>())
+            foreach (Character c in o.Contents.OfType<Character>())
             {
                 if (Family.Of(c.Type) is >= Families.MajorCharacter and < Families.SpecialForce && c.Existing && c.CommandKind != 0)
                 {

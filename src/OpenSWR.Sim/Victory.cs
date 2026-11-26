@@ -1,4 +1,5 @@
 using OpenSWR.Data.Dat;
+using OpenSWR.Sim.Ai;
 namespace OpenSWR.Sim;
 
 /// <summary>The game's victory state: the objective facts of the last recompute, the winner and game over.</summary>
@@ -48,7 +49,7 @@ public static class Victory
         bool corA = cor.Owner == Owner.Alliance, corD = cor.Destroyed;
         bool empire = hqGone && (mode == 1 || luke.Captured && mothma.Captured);
         bool alliance = (corA || corD) && (mode == 1 || vader.Captured && pal.Captured);
-        var old = game.VictoryState;
+        VictoryStatus old = game.VictoryState;
         // both: the previous winner stays when it was the Empire alone, else the Alliance
         bool empireWins = empire && alliance ? old.EmpireWins && !old.AllianceWins : empire;
         bool allianceWins = empire && alliance ? !empireWins : alliance;
@@ -69,7 +70,7 @@ public static class Victory
         // The human side's view copy feeds the advisor's status check (copy path Inferred).
         if (word != old)
         {
-            foreach (var h in game.Controllers.Values.OfType<Ai.HumanController>())
+            foreach (HumanController h in game.Controllers.Values.OfType<Ai.HumanController>())
             {
                 h.Advisor?.StatusMask(word);
             }

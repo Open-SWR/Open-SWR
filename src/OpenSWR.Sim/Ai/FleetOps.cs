@@ -120,7 +120,7 @@ public static partial class FleetOps
     /// </summary>
     static void RefreshMembers(WorldModel m, FleetOp op)
     {
-        foreach (var s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
+        foreach (AiShip s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
         {
             if (m.Ships.GetValueOrDefault(s.Ship.Ref) != s || s.OpKey != op.Key || !s.Own)
             { Leave(op, s); continue; }
@@ -131,7 +131,7 @@ public static partial class FleetOps
                 op.Fleets.Add(f);
             }
         }
-        foreach (var f in op.Fleets.ToList())
+        foreach (AiFleet f in op.Fleets.ToList())
         {
             if (m.FleetsById.GetValueOrDefault(f.Fleet.Ref) != f || f.OpKey != op.Key || !f.Own || !m.ShipsOf(f).Any())
             {
@@ -154,17 +154,17 @@ public static partial class FleetOps
         }
 
         op.Entry = entry;
-        foreach (var s in op.Ships.Where(s => s.OpKey == op.Key))
+        foreach (AiShip s in op.Ships.Where(s => s.OpKey == op.Key))
         {
             s.OpEntry = entry;
         }
 
-        foreach (var f in op.Fleets.Where(f => f.OpKey == op.Key))
+        foreach (AiFleet f in op.Fleets.Where(f => f.OpKey == op.Key))
         {
             f.OpEntry = entry;
         }
 
-        foreach (var mo in op.MissionOps)
+        foreach (MissionOp mo in op.MissionOps)
         {
             MissionOps.SetPriority(m, mo, entry);
         }
@@ -182,22 +182,22 @@ public static partial class FleetOps
         if (op.Theater is { } t && t.FleetOpKey == op.Key)
         { t.FleetOpKey = 0; m.DirtySector(t); }
         op.Theater = null;
-        foreach (var s in op.Ships.ToList())
+        foreach (AiShip s in op.Ships.ToList())
         {
             Leave(op, s);
         }
 
-        foreach (var f in op.Fleets.ToList())
+        foreach (AiFleet f in op.Fleets.ToList())
         {
             Leave(m, op, f);
         }
 
-        foreach (var mo in op.MissionOps.OrderBy(x => x.Key).ToList())
+        foreach (MissionOp mo in op.MissionOps.OrderBy(x => x.Key).ToList())
         {
             MissionOps.Retire(m, mo);
         }
 
-        foreach (var c in op.CharacterOps.ToList())
+        foreach (CharacterOp c in op.CharacterOps.ToList())
         {
             CharacterOpPlanner.Retire(m, c);
         }
@@ -218,7 +218,7 @@ public static partial class FleetOps
 
         if (op.Refresh)
         { RefreshMembers(m, op); op.Refresh = false; }
-        var (c, finished) = Step(game, m, op, side);
+        (Command? c, bool finished) = Step(game, m, op, side);
         if (c is not null)
         {
             op.Refresh = true;
@@ -238,7 +238,7 @@ public static partial class FleetOps
                 {
                     op.ClearStatus();
                     op.State = (int)FleetOpState.Needs;
-                    var f = op.Fleets.FirstOrDefault(f => (f.DamagedMoving || f.DamagedStopped)
+                    AiFleet? f = op.Fleets.FirstOrDefault(f => (f.DamagedMoving || f.DamagedStopped)
                         && !f.Claimed && !f.EnrouteShip && !f.Enroute);
                     if (f is null || f.Location is null)
                     {
@@ -247,7 +247,7 @@ public static partial class FleetOps
 
                     var split = m.ShipsOf(f).Where(s => op.Ships.Contains(s) && (s.DamagedStopped || s.DamagedMoving)
                         && !s.Enroute).ToList();
-                    foreach (var s in split)
+                    foreach (AiShip s in split)
                     {
                         Leave(op, s);
                     }
@@ -287,8 +287,8 @@ public static partial class FleetOps
                 return (null, false);
             case FleetOpState.Task:
                 {
-                    var task = op.Task!;
-                    var (c, done) = Machine(game, m, op, task, side);
+                    FleetTask task = op.Task!;
+                    (Command? c, bool done) = Machine(game, m, op, task, side);
                     if (done)
                     {
                         op.State = (int)FleetOpState.Finish;
@@ -339,7 +339,7 @@ public static partial class FleetOps
     static void Needs(WorldModel m, FleetOp op)
     {
         op.ClearCounters();
-        foreach (var f in op.Fleets)
+        foreach (AiFleet f in op.Fleets)
         {
             op.Firepower += f.FirepowerAllFighters;
             op.AntiFighterFirepower += f.AntiFighterFirepowerAllFighters;
@@ -406,7 +406,7 @@ public static partial class FleetOps
             op.HasInterdictors = true;
         }
 
-        var task = op.Task!;
+        FleetTask task = op.Task!;
         Targets(m, op, task);
         op.Firepower -= task.Firepower;
         op.AntiFighterFirepower -= task.AntiFighterFirepower;
@@ -437,13 +437,13 @@ public static partial class FleetOps
             return;
         }
 
-        var type = task.Type;
+        FleetTaskType type = task.Type;
         if (type == FleetTaskType.Site)
         {
             SitePick(m, task, s);
         }
 
-        var site = type == FleetTaskType.Site ? m.Record(task.Site) : null;
+        AiSystem? site = type == FleetTaskType.Site ? m.Record(task.Site) : null;
         switch (type)
         {
             case FleetTaskType.Strike:
@@ -539,7 +539,7 @@ public static partial class FleetOps
             return 0;
         }
 
-        var s = op.Theater;
+        AiSector? s = op.Theater;
         return task.Type switch
         {
             FleetTaskType.Site => m.Record(task.Site) is { } site ? b.UnrestTroops - b.Troops + site.TroopsToTake : 0,

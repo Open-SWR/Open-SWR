@@ -19,40 +19,40 @@ public sealed partial class Messages
     /// </summary>
     void Strikes()
     {
-        var strikes = _game.StrikeTrace!;
+        List<StrikeReport> strikes = _game.StrikeTrace!;
         for (; _strike < strikes.Count; _strike++)
         {
-            var r = strikes[_strike];
-            var s = r.System;
+            StrikeReport r = strikes[_strike];
+            StarSystem s = r.System;
             if (!r.EndLive[_side])
             {
                 continue;
             }
 
-            var view = Knowledge.See(_game, s, _side);
+            Seen view = Knowledge.See(_game, s, _side);
             if (!r.Assault && view.Destroyed)
             {
                 continue;
             }
 
-            var defender = r.StartLive[_side] ? r.Defender : Owner.None;
-            var attacker = r.Fleets.Any(f => f.Live[_side]) ? r.Attacker : Owner.None;
+            Owner defender = r.StartLive[_side] ? r.Defender : Owner.None;
+            Owner attacker = r.Fleets.Any(f => f.Live[_side]) ? r.Attacker : Owner.None;
             List<GameObject>[] l = [[], [], [], [], [], []];
             static bool Prisoner(GameObject o) => o is Character { Captured: true };
-            foreach (var o in r.Contents)
+            foreach (GameObject o in r.Contents)
             {
                 l[r.Assault && Prisoner(o) ? o.Owner == defender ? 4 : 5 : 0].Add(o);
             }
 
-            foreach (var f in r.Fleets.Where(f => f.Live[_side]))
+            foreach (StrikeFleet f in r.Fleets.Where(f => f.Live[_side]))
             {
                 l[1].AddRange(f.Ships);
-                foreach (var o in f.Aboard)
+                foreach (GameObject o in f.Aboard)
                 {
                     l[Prisoner(o) ? 4 : 1].Add(o);
                 }
             }
-            foreach (var (o, live, completed) in r.Destroyed.Where(d => d.Live[_side]))
+            foreach ((GameObject o, SideSet live, bool completed) in r.Destroyed.Where(d => d.Live[_side]))
             {
                 l[!completed || o is StarSystem ? 2 : 3].Add(o);
             }
@@ -76,7 +76,7 @@ public sealed partial class Messages
                 picture = l[2].Count > 0 ? 11163 : l[3].Count > 0 ? 11164 : 11162;
             }
             bool mine = attacker == _side;
-            var m = Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
+            GameMessage m = Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
             (m.Assault, m.Defender, m.Attacker, m.Strike) = (r.Assault, defender, attacker, l);
             if (!mine)
             {
@@ -93,10 +93,10 @@ public sealed partial class Messages
     /// </summary>
     void Informants()
     {
-        var trace = _game.InformantTrace!;
+        List<InformantReport> trace = _game.InformantTrace!;
         for (; _informant < trace.Count; _informant++)
         {
-            var r = trace[_informant];
+            InformantReport r = trace[_informant];
             if ((_side == Owner.Alliance ? r.AllianceView : r.EmpireView) is not { } owner || owner == _side)
             {
                 continue;
@@ -119,10 +119,10 @@ public sealed partial class Messages
     /// </summary>
     void Resources()
     {
-        var trace = _game.ResourceTrace!;
+        List<ResourceReport> trace = _game.ResourceTrace!;
         for (; _resource < trace.Count; _resource++)
         {
-            var r = trace[_resource];
+            ResourceReport r = trace[_resource];
             if (!r.Live[_side] || r.Owner != _side)
             {
                 continue;

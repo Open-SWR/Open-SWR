@@ -64,8 +64,8 @@ public static class ObjectCommands
             return [];
         }
 
-        var ids = For(selection[0].Object, selection[0].Mode).ToList();
-        foreach (var (o, mode) in selection.Skip(1))
+        List<CommandType> ids = For(selection[0].Object, selection[0].Mode).ToList();
+        foreach ((GameObject o, GroupMode mode) in selection.Skip(1))
         {
             ids.RemoveAll(id => !For(o, mode).Contains(id));
         }
@@ -127,7 +127,7 @@ public static class ObjectCommands
             return false;
         }
 
-        var result = Orders.Validate(game, Build(id, side, selection));
+        OrderResult result = Orders.Validate(game, Build(id, side, selection));
         if (result.Success)
         {
             return true;
@@ -170,13 +170,13 @@ public static class ObjectCommands
             return false;
         }
 
-        var o = selection[0].Object;
+        GameObject o = selection[0].Object;
         if (o.Container is not StarSystem s)
         {
             return false; // own objects: the live view parent is the real one
         }
 
-        var v = Knowledge.See(game, s, side);
+        Seen v = Knowledge.See(game, s, side);
         return v.Blockade && v.Owner == o.Owner;
     }
 }

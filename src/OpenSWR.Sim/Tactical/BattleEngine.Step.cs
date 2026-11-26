@@ -19,13 +19,13 @@ public static partial class BattleEngine
 
     static bool Step(Side[] sides, GameRandom rand)
     {
-        foreach (var side in sides)
+        foreach (Side side in sides)
         {
             side.Strength = Strength(side, sides);
         }
 
         bool done2 = Update(sides[1], sides, rand), done1 = Update(sides[0], sides, rand);
-        foreach (var side in sides)
+        foreach (Side side in sides)
         {
             side.Strength = Strength(side, sides);
             if (side.Strength >= side.Lowest)
@@ -71,7 +71,7 @@ public static partial class BattleEngine
             }
             else
             {
-                foreach (var u in loser.Lists.ToList())
+                foreach (Unit u in loser.Lists.ToList())
                 {
                     Kill(u, sides, rand);
                 }
@@ -86,8 +86,8 @@ public static partial class BattleEngine
     /// </summary>
     static bool Update(Side side, Side[] sides, GameRandom rand)
     {
-        var enemy = sides[1 - side.Index];
-        var scene = sides[1].Scene;
+        Side enemy = sides[1 - side.Index];
+        Unit? scene = sides[1].Scene;
         if (side.Index == 1 && Alive(scene))
         {
             Superlaser(scene!, side, enemy, sides, rand);
@@ -100,7 +100,7 @@ public static partial class BattleEngine
 
         if (side.Index == 1)
         {
-            foreach (var u in side.Pending)
+            foreach (Unit u in side.Pending)
             {
                 u.State = TacticalUnitState.Active;
                 if (!u.Overflow && Resolve(u.Carrier, sides) is { Docked: > 0 } c)
@@ -113,7 +113,7 @@ public static partial class BattleEngine
             side.Pending.Clear();
         }
         Target(side, enemy, sides);
-        foreach (var g in side.Groups.ToList())
+        foreach (Group g in side.Groups.ToList())
         {
             if (g.Target is not { } t)
             {
@@ -128,7 +128,7 @@ public static partial class BattleEngine
         }
         if (Withdraw(side, sides))
         {
-            foreach (var u in side.Fighters.ToList())
+            foreach (Unit u in side.Fighters.ToList())
             {
                 if (CanJump(u, side))
                 {
@@ -145,7 +145,7 @@ public static partial class BattleEngine
                 scene!.Withdrawn = true; // Between the fighter loop and the non-fighter loop
             }
 
-            foreach (var u in side.Ships.ToList())
+            foreach (Unit u in side.Ships.ToList())
             {
                 if (CanJump(u, side))
                 {
@@ -160,7 +160,7 @@ public static partial class BattleEngine
             side.State = TacticalSideState.Withdrawn;
         }
         bool active = false;
-        foreach (var u in side.Lists)
+        foreach (Unit u in side.Lists)
         {
             active = active || u.State == TacticalUnitState.Active;
             Recharge(u);
@@ -203,15 +203,15 @@ public static partial class BattleEngine
     static void Attack(Group g, Unit scene, Side[] sides, GameRandom rand)
     {
         var copy = g.Members.OrderBy(u => u.Key).ToList();
-        var side = sides[0];
+        Side side = sides[0];
         int visits = 0;
-        var cur = copy.FirstOrDefault();
+        Unit? cur = copy.FirstOrDefault();
         while (cur is not null)
         {
-            var next = copy[(copy.IndexOf(cur) + 1) % copy.Count];
+            Unit next = copy[(copy.IndexOf(cur) + 1) % copy.Count];
             if (++visits > 100)
             {
-                foreach (var u in copy)
+                foreach (Unit u in copy)
                 {
                     Kill(u, sides, rand);
                 }
@@ -246,7 +246,7 @@ public static partial class BattleEngine
                 {
                     (scene.Hull, scene.Charge) = (0, 0);
                     // the scene hangar's lists are empty whenever the attack runs (Inferred for the second)
-                    foreach (var u in sides.SelectMany(x => x.Units).Where(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Recovered && u.Carrier is { Type: TacticalUnitType.DeathStarScene } && !u.Overflow).ToList())
+                    foreach (Unit u in sides.SelectMany(x => x.Units).Where(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Recovered && u.Carrier is { Type: TacticalUnitType.DeathStarScene } && !u.Overflow).ToList())
                     {
                         Kill(u, sides, rand);
                     }

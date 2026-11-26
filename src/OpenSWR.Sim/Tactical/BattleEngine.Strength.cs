@@ -14,9 +14,9 @@ public static partial class BattleEngine
     /// </summary>
     internal static double Strength(Side side, Side[] sides)
     {
-        var other = sides[1 - side.Index];
+        Side other = sides[1 - side.Index];
         double sum = 0;
-        foreach (var u in side.Ships)
+        foreach (Unit u in side.Ships)
         {
             if (other.Groups.Any(g => g.Target == u && GroupRate(g, u, sides) >= ShieldRate(u)))
             {
@@ -25,14 +25,14 @@ public static partial class BattleEngine
 
             sum += Rate(u, true, 1, false);
         }
-        foreach (var u in side.Fighters)
+        foreach (Unit u in side.Fighters)
         {
             sum += Rate(u, true, 1, false);
         }
 
         if (side.Index == 1)
         {
-            foreach (var u in side.Pending)
+            foreach (Unit u in side.Pending)
             {
                 sum += Rate(u, true, 1, false);
             }
@@ -67,7 +67,7 @@ public static partial class BattleEngine
             return true;
         }
 
-        var other = sides[1 - side.Index];
+        Side other = sides[1 - side.Index];
         double own = side.Strength = Strength(side, sides);
         if (own == 0)
         {
@@ -122,7 +122,7 @@ public static partial class BattleEngine
             return false;
         }
 
-        var scene = sides[1].Scene;
+        Unit? scene = sides[1].Scene;
         bool docked = u.Carrier is { } c && (c.Type == TacticalUnitType.DeathStarScene ? Alive(scene) && Dock(u, scene!) : c.State == TacticalUnitState.Active && Dock(u, c));
         docked = docked || side.Ships.Any(x => x.State == TacticalUnitState.Active && Dock(u, x));
         docked = docked || side.Index == 1 && Alive(scene) && Dock(u, scene!);
@@ -143,8 +143,8 @@ public static partial class BattleEngine
     /// </summary>
     static void Finish(Side[] sides)
     {
-        var battle = sides[0].Battle;
-        foreach (var f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovered or TacticalUnitState.Withdrawn).ToList())
+        List<Unit> battle = sides[0].Battle;
+        foreach (Unit f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovered or TacticalUnitState.Withdrawn).ToList())
         {
             if (battle.Any(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Withdrawn && Dock(f, x)))
             {

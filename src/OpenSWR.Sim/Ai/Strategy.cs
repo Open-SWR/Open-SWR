@@ -99,7 +99,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     {
         if (Status != PlannerStatus.Active)
         { (Phase, State, Done) = (0, 0, true); return null; }
-        var m = controller.Model;
+        WorldModel m = controller.Model;
         if (Phase is not ((int)StrategyPhase.Strategy or (int)StrategyPhase.Headquarters))
         { (Phase, State) = ((int)StrategyPhase.Strategy, (int)StrategyPlannerState.Start); return null; }
         if (Phase == (int)StrategyPhase.Headquarters)
@@ -180,7 +180,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         // list lives in planner 13; the new object shares planner 13's own theater list, so it survives the mode change.
         (_theatersShort, _step, _add, _drop) = (false, 0, false, false);
         m.TheatersDue = true;
-        foreach (var op in m.FleetOps.Values)
+        foreach (FleetOp op in m.FleetOps.Values)
         {
             op.TheaterSet = false;
         }
@@ -218,7 +218,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                 }
                 else if (m.Tasks.Count > m.UnblockadedKeySystems)
                 {
-                    var first = m.Tasks[0];
+                    GarrisonTask first = m.Tasks[0];
                     first.Release(m);
                     if (first.Target is null)
                     {
@@ -253,7 +253,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         }
 
         var list = new List<(AiSector Sector, FleetTaskType Kind, TheaterArgument Arg, int Key)>();
-        var anchor = n > 0 ? _theaters[0].Sector : null;
+        AiSector? anchor = n > 0 ? _theaters[0].Sector : null;
 
         bool Stage(FleetTaskType kind, TheaterArgument arg, bool one, Func<AiSector, bool> pass, Func<RankedList> main, bool distance)
         {
@@ -324,7 +324,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                         continue;
                     }
                     // the construction planners 1, 2 and 3, the ship planners 10, 7 and 11, the training planners 6 and 5
-                    var (kind, sectorField, systemField) = slot is (int)TurnSlot.Construction or (int)TurnSlot.Mine or (int)TurnSlot.Defence
+                    (TheaterArgument kind, Func<AiSector, int> sectorField, Func<AiSystem, int>? systemField) = slot is (int)TurnSlot.Construction or (int)TurnSlot.Mine or (int)TurnSlot.Defence
                         ? (TheaterArgument.Construction, (Func<AiSector, int>)(x => x.OtherConstructionYards), (Func<AiSystem, int>)(r => r.ConstructionYards))
                         : slot is (int)TurnSlot.FleetFighter or (int)TurnSlot.Fighter or (int)TurnSlot.CapitalShip
                         ? (TheaterArgument.Shipyards, x => x.OtherShipyards, r => r.Shipyards) : (TheaterArgument.Training, x => x.OtherTrainingFacilities, r => r.TrainingFacilities);
@@ -396,14 +396,14 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             return;
         }
 
-        foreach (var (s, _, _, _) in _theaters)
+        foreach ((AiSector s, FleetTaskType _, TheaterArgument _, int _) in _theaters)
         {
             s.TheaterMark = s.NoUnvisited = false;
             (s.TheaterKind, s.TheaterArgument, s.Entry) = (AiSector.NoTheaterKind, TheaterArgument.None, 0);
             m.DirtySector(s);
         }
         _theaters.Clear();
-        foreach (var t in list)
+        foreach ((AiSector Sector, FleetTaskType Kind, TheaterArgument Arg, int Key) t in list)
         {
             t.Sector.TheaterMark = true;
             t.Sector.NoUnvisited = false;
@@ -424,7 +424,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     {
         var ops = new List<FleetOp>();
         bool every = true;
-        foreach (var (sector, _, _, _) in _theaters)
+        foreach ((AiSector sector, FleetTaskType _, TheaterArgument _, int _) in _theaters)
         {
             if (m.FleetOps.GetValueOrDefault(sector.FleetOpKey) is not { } op)
             { every = false; continue; }
@@ -443,7 +443,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         bool open = false;
         int count = 0;
         FleetOp? last = null;
-        foreach (var op in ops)
+        foreach (FleetOp op in ops)
         {
             if (!op.StrongEnough)
             {
@@ -494,7 +494,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             (MissionKind.Espionage, OpSubtype.Espionage, N(SystemOpIndex.Espionage) < m.EnemySectors - fleets, m.EnemySectors - fleets < N(SystemOpIndex.Espionage)),
         };
         bool created = false, retired = false;
-        foreach (var (family, subtype, create, retire) in rules)
+        foreach ((MissionKind family, OpSubtype subtype, bool create, bool retire) in rules)
         {
             if (!created && create)
             { (m.MissionRequestKind, m.MissionRequestSubtype, created) = ((int)family, (int)subtype, true); }
@@ -504,7 +504,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                 // the lowest-score live op of that family / subtype (first in key order on ties; start 2000000)
                 MissionOp? low = null;
                 int best = 2000000;
-                foreach (var op in m.Ops.Values)
+                foreach (MissionOp op in m.Ops.Values)
                 {
                     if (op.Class.Family == family && op.Class.Subtype == (int)subtype && !op.Retired && MissionOps.Score(op) < best)
                     {
@@ -526,7 +526,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         m.CharacterRequestType = m.Type1CharacterOps < m.LowSupportHubs ? CharacterOpType.GeneralAtSystem
             : side == Owner.Empire && m.MinorCharactersToCome == 0 && m.OwnCoruscant && m.Type6CharacterOps == 0 ? CharacterOpType.PalpatineToCoruscant : CharacterOpType.None;
         // retire: the first op of the kind without a valid target (Inferred)
-        var retire = m.Type1CharacterOps > m.LowSupportHubs ? CharacterOpType.GeneralAtSystem
+        CharacterOpType retire = m.Type1CharacterOps > m.LowSupportHubs ? CharacterOpType.GeneralAtSystem
             : side == Owner.Empire && (m.MinorCharactersToCome > 0 || !m.OwnCoruscant) && m.Type6CharacterOps == 1 ? CharacterOpType.PalpatineToCoruscant : CharacterOpType.None;
         m.CharacterRetireKey = retire == CharacterOpType.None ? OpCodes.NoOp : m.CharacterOps.Values.FirstOrDefault(o => o.Type == retire && !o.TargetValid)?.Key ?? OpCodes.NoOp;
     }
@@ -603,7 +603,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             case HeadquartersState.Scrap:
                 {
                     State = (int)HeadquartersState.Relocate;
-                    var c = HeadquartersScrap(m, side);
+                    Command? c = HeadquartersScrap(m, side);
                     if (c is not null)
                     { Priority++; Done = true; }
                     return c;

@@ -22,8 +22,8 @@ public sealed partial class TacticalUi
             return TacticalBox.Selected;
         }
 
-        var g = _mode.Shown;
-        var primary = g?.UiTargets.FirstOrDefault(t => t.Active);
+        TacticalGroup? g = _mode.Shown;
+        TacticalUnit? primary = g?.UiTargets.FirstOrDefault(t => t.Active);
         if (u == primary)
         {
             return TacticalBox.Primary;
@@ -50,7 +50,7 @@ public sealed partial class TacticalUi
             return TacticalNavStyle.Hidden;
         }
 
-        var list = _mode.Shown?.UiNav;
+        IReadOnlyList<TacticalNavPoint>? list = _mode.Shown?.UiNav;
         if (list is { Count: > 0 } && list[0] == n)
         {
             return TacticalNavStyle.First;
@@ -96,14 +96,14 @@ public sealed partial class TacticalUi
     /// </summary>
     Mode FromSelection(IReadOnlyList<TacticalUnit> selection, IReadOnlyList<TacticalNavPoint> navs, IReadOnlyList<TacticalUnit> targets, int slot)
     {
-        var g = _b.CreateTaskForce(selection);
+        TacticalGroup g = _b.CreateTaskForce(selection);
         Bind(slot, g);
-        foreach (var t in targets)
+        foreach (TacticalUnit t in targets)
         {
             _b.Order(g, TacticalMessage.AddTarget, t);
         }
 
-        foreach (var n in navs)
+        foreach (TacticalNavPoint n in navs)
         {
             _b.OrderNav(g, TacticalMessage.AddNavPoint, n);
         }

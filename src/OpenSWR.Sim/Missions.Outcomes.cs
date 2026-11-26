@@ -39,9 +39,10 @@ public static partial class Missions
         var m1 = Of(m.Team, Families.MajorCharacter, Families.MinorCharacter, true).Concat(Of(m.Decoys, Families.MajorCharacter, Families.MinorCharacter, true)).ToList();
         var m2 = Of(m.Team, Families.MinorCharacter, Families.SpecialForce, true).Concat(Of(m.Decoys, Families.MinorCharacter, Families.SpecialForce, true)).ToList();
         bool Keep(Character c) => c.Usable && c.Force >= game.Rules.ForceEncounterMinForce && !c.Captured && c.Owner != m.Owner;
-        var (o1, o2) = (new List<Agent>(), new List<Agent>());
+        (List<Agent>? o1, List<Agent>? o2) = (new List<Agent>(), new List<Agent>());
         void Add(GameObject at)
-        { foreach (var c in at.Contents.OfType<Character>().Where(Keep))
+        {
+            foreach (Character? c in at.Contents.OfType<Character>().Where(Keep))
             {
                 (Family.Of(c.Type) < Families.MinorCharacter ? o1 : o2).Add(c);
             }
@@ -53,9 +54,9 @@ public static partial class Missions
 
         if (r.FleetUnits)
         {
-            foreach (var fleet in r.X.Contents.OfType<Fleet>().Where(f => f.Usable))
+            foreach (Fleet? fleet in r.X.Contents.OfType<Fleet>().Where(f => f.Usable))
             {
-                foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
+                foreach (GameObject? ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
                 {
                     Add(ship);
                 }
@@ -92,7 +93,7 @@ public static partial class Missions
         Agent? Pick(List<Agent> list, bool named)
         {
             var unmarked = list.Where(x => !marked.Contains(x)).ToList();
-            var pick = named ? unmarked.FirstOrDefault(x => x.Ref == Refs.Luke) ?? unmarked.FirstOrDefault(x => x.Ref == Refs.Vader) : null;
+            Agent? pick = named ? unmarked.FirstOrDefault(x => x.Ref == Refs.Luke) ?? unmarked.FirstOrDefault(x => x.Ref == Refs.Vader) : null;
             if (pick is null && unmarked.Count > 0)
             {
                 pick = unmarked[game.Random.Roll(unmarked.Count - 1, DrawSite.ForcePick)];
@@ -115,7 +116,7 @@ public static partial class Missions
     internal static Agent? Betrayal(GameState game, Mission m)
     {
         Agent? traitor = null;
-        foreach (var a in m.Members.ToList())
+        foreach (Agent? a in m.Members.ToList())
         {
             if (Loyalty(game, a))
             {
@@ -129,7 +130,7 @@ public static partial class Missions
         }
         // a success writes TraitorDiscoveredKey := none, then := the traitor (not kept): UI StoryPostKind.Traitor from the member's live views; the
         // none post is invalid for MessageType.Traitor and is not recorded
-        foreach (var c in FoiledWalk(m).OfType<Character>().Where(c => c != traitor).ToList())
+        foreach (Character? c in FoiledWalk(m).OfType<Character>().Where(c => c != traitor).ToList())
         {
             if (game.Random.Chance(c.Force, DrawSite.Traitor))
             {
@@ -163,8 +164,8 @@ public static partial class Missions
     /// </summary>
     public static void InjuryCheck(GameState game, Character c, bool shipLoss = false)
     {
-        var g = game.Rules;
-        var (min, add, roll) = shipLoss ? (g.ShipLossInjuryMinChance, g.ShipLossInjuryAdd, g.ShipLossInjuryRoll)
+        RuleSettings g = game.Rules;
+        (int min, int add, int roll) = shipLoss ? (g.ShipLossInjuryMinChance, g.ShipLossInjuryAdd, g.ShipLossInjuryRoll)
             : (g.MissionInjuryMinChance, g.MissionInjuryAdd, g.MissionInjuryRoll);
         string site = shipLoss ? DrawSite.ShipLossInjury : DrawSite.Injury;
         int q = Math.Max(min, 100 - Enhanced(game, c, SkillIndex.Combat));
@@ -208,7 +209,7 @@ public static partial class Missions
         m.LevelsGained = 0; // research pre-step
         bool stop = false;
         var collected = new List<(Agent Agent, int P)>();
-        foreach (var c in m.Team.OfType<Character>().ToList())
+        foreach (Character? c in m.Team.OfType<Character>().ToList())
         {
             if (Probability(game, m, c) is { } p)
             {
@@ -227,11 +228,11 @@ public static partial class Missions
                 }
             }
 
-            var (a, p) = collected[k];
+            (Agent? a, int p) = collected[k];
             collected.RemoveAt(k);
             stop = Attempt(game, m, a, p);
         }
-        foreach (var a in m.Team.Where(a => Family.IsSpecialForce(a.Type)).ToList())
+        foreach (Agent? a in m.Team.Where(a => Family.IsSpecialForce(a.Type)).ToList())
         {
             if (stop)
             {
@@ -277,7 +278,7 @@ public static partial class Missions
     {
         if (m.Owner is Owner.Alliance or Owner.Empire)
         {
-            var side = game.Sides[m.Owner];
+            SideState side = game.Sides[m.Owner];
             int k = ResearchLine(m.Type), before = side.ResearchOrder[k];
             Research.SetPoints(game, side, k, side.ResearchPoints[k] + m.Accumulator);
             m.LevelsGained = side.ResearchOrder[k] - before;
@@ -292,7 +293,7 @@ public static partial class Missions
     internal static int Stormtroopers(StarSystem s) => s.Contents.Count(x => x.Type == Refs.Stormtroopers && x.Owner == Owner.Empire && x.Usable);
 
     internal static int? Table(GameState game, string name, int key) =>
-        game.Definitions.Tables.TryGetValue(name, out var t) && TableLookup.Threshold(t, key) is { } e ? e.Value : null;
+        game.Definitions.Tables.TryGetValue(name, out List<TableEntry>? t) && TableLookup.Threshold(t, key) is { } e ? e.Value : null;
 
     /// <summary>
     /// Enhanced skill (character getters): Diplomacy / Espionage + pct(*, Force); Combat max(0, * + pct(*, Force) -
@@ -325,7 +326,7 @@ public static partial class Missions
         var target = m.Objective as Character;
         int E(int skill) => Enhanced(game, a, skill);
         int? T(string table, int key) => Table(game, table, key) ?? 0;
-        var opp = Systems.Opp(m.Owner);
+        Owner opp = Systems.Opp(m.Owner);
         return m.Kind switch
         {
             MissionKind.Diplomacy when sys is not null => T("DIPLMSTB", E(SkillIndex.Diplomacy) - Share(sys, opp) + Stormtroopers(sys)),
@@ -354,9 +355,10 @@ public static partial class Missions
     /// </summary>
     static bool Attempt(GameState game, Mission m, Agent a, int p)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         void Grow(int skill, int param)
-        { if (a is Character)
+        {
+            if (a is Character)
             {
                 a.Skills[skill] += (param);
             }
@@ -499,7 +501,7 @@ public static partial class Missions
     /// </summary>
     static void Wound(GameState game, Character target)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         int w = game.Random.Chance(g.AssassinationWoundChance, DrawSite.Wound)
             ? game.Random.Roll(g.AssassinationWoundChance, DrawSite.Wound) + game.Random.Roll(g.AssassinationWoundRoll, DrawSite.Wound) + g.AssassinationWoundAdd : 0;
         if (w <= 0)
@@ -521,7 +523,7 @@ public static partial class Missions
     /// </summary>
     static void Succeeded(GameState game, Mission m)
     {
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         if (m.Kind == MissionKind.Diplomacy && m.Objective is StarSystem system)
         {
             int d = system.Owner == m.Owner ? g.DiplomacyOwnSupportAdd + game.Random.Roll(g.DiplomacyOwnSupportRoll, DrawSite.SupportDelta)
@@ -554,7 +556,7 @@ public static partial class Missions
             return;
         }
 
-        var g = game.Rules;
+        RuleSettings g = game.Rules;
         (int b, int v, uint hi) = target.Contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon && x.Usable) ? (g.HqRevealAdd, g.HqRevealRoll, Families.Abode)
             : target.Type == Refs.Coruscant && target.Owner == Owner.Empire ? (g.CoruscantRevealAdd, g.CoruscantRevealRoll, Families.Abode)
             : (g.EspionageRevealAdd, g.EspionageRevealRoll, Families.RimSystem);
@@ -583,7 +585,7 @@ public static partial class Missions
             return null;
         }
 
-        var c = unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)];
+        Character c = unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)];
         Objects.SetParent(game, c, location);
         Objects.SetCreated(game, c);
         NewGame.StatRoll(game, c);

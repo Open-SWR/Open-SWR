@@ -103,7 +103,7 @@ public static partial class BattleEngine
     /// <summary>Capital-ship groups: the non-fighter list split into the turbolaser / ion, laser and unarmed lists, groups appended to the side's group list.</summary>
     internal static void CapitalGroups(Side side)
     {
-        var (heavy, laser, unarmed) = SortCapital(side);
+        (List<Unit> heavy, List<Unit> laser, List<Unit>? unarmed) = SortCapital(side);
         int n1 = Groups(heavy, 0, 3), n2 = Groups(laser, n1, n1 + 3);
         Groups(unarmed, n1 + n2, 7);
 
@@ -132,7 +132,7 @@ public static partial class BattleEngine
     {
         var g = new Group(formation);
         g.Members.AddRange(members);
-        foreach (var u in g.Members)
+        foreach (Unit u in g.Members)
         {
             u.Group = g;
         }

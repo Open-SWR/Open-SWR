@@ -49,7 +49,7 @@ public static partial class MissionOps
     public static void MissionEnded(WorldModel m, GameObject mission)
     {
         // openswr bookkeeping: the finished sets drop the mission (its view is destroyed now, which the finished-set reader also tests)
-        foreach (var o in m.Ops.Values)
+        foreach (MissionOp o in m.Ops.Values)
         {
             o.Finished.Remove(mission);
         }
@@ -61,9 +61,9 @@ public static partial class MissionOps
 
         op.Recall = op.Review = op.Running = false;
         bool fail = op.GaveUp;
-        foreach (var (list, all) in new[] { (op.Team, fail), (op.Decoys, false) })
+        foreach ((List<AiAgent> list, bool all) in new[] { (op.Team, fail), (op.Decoys, false) })
         {
-            foreach (var a in list.ToList())
+            foreach (AiAgent a in list.ToList())
             {
                 a.MissionSent = false;
                 m.DirtyAgent(a);
@@ -93,7 +93,7 @@ public static partial class MissionOps
             return;
         }
 
-        var status = mission.TaskStatus;
+        MissionTaskStatus status = mission.TaskStatus;
         if (op.Class.Object)
         {
             // Espionage and recon with status 3: the target's day is set to today and the failure count resets; abduction, assassination and sabotage use their own handler

@@ -126,13 +126,13 @@ public sealed class TacticalCamera
     /// </summary>
     public void FollowGroup(int index, TacticalUi ui)
     {
-        var g = index < 8 ? ui.TaskForces[index] : ui.Fighters[index - 8];
+        TacticalGroup? g = index < 8 ? ui.TaskForces[index] : ui.Fighters[index - 8];
         if (g is null)
         {
             return;
         }
 
-        var k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index && ui.Info is { } info ? info : g.UiLeader; // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can differ from it.
+        TacticalUnit? k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index && ui.Info is { } info ? info : g.UiLeader; // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can differ from it.
         if (k1 is null)
         {
             return;
@@ -171,26 +171,26 @@ public sealed class TacticalCamera
     {
         if (Follow is { } f)
         {
-            var u = f.Subject;
-            var fwd = u.Facing.IsZero ? new V3(0, 0, 1) : u.Facing.Normalised();
-            var ax = new V3(-fwd.Z, 0, fwd.X).Normalised();
+            TacticalUnit u = f.Subject;
+            V3 fwd = u.Facing.IsZero ? new V3(0, 0, 1) : u.Facing.Normalised();
+            V3 ax = new V3(-fwd.Z, 0, fwd.X).Normalised();
             var ay = new V3(0, 1, 0);
-            var az = -fwd;
+            V3 az = -fwd;
             V3 ToWorld(V3 l) => u.Position + ax * l.X + ay * l.Y + az * l.Z;
             double s = Math.Max(u.Box.X, u.Box.Y);
             if (f.LookAt is { } t)
             {
-                var d = t.Position - u.Position;
+                V3 d = t.Position - u.Position;
                 double x = d.Dot(ax), y = d.Dot(ay), l = Math.Sqrt(x * x + y * y);
-                var local = l == 0 ? new V3(0, 0, 2 * s) : new V3(x * s / l, y * s / l, 2 * s);
+                V3 local = l == 0 ? new V3(0, 0, 2 * s) : new V3(x * s / l, y * s / l, 2 * s);
                 return (ToWorld(local), t.Position, f.Field);
             }
-            var eye = ToWorld(new V3(-s, s, 2 * s));
+            V3 eye = ToWorld(new V3(-s, s, 2 * s));
             return (eye, eye + fwd, f.Field);
         }
         double yaw = Yaw * Math.PI / 180, pitch = Pitch * Math.PI / 180;
         var axis = new V3(Math.Sin(yaw) * Math.Cos(pitch), -Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
-        var at = Subject?.Position ?? V3.Zero;
+        V3 at = Subject?.Position ?? V3.Zero;
         return (at - axis * Distance, at, Field);
     }
 }

@@ -18,7 +18,7 @@ public sealed partial class WorldModel
     /// </summary>
     public RankedList SectorDistanceList(GameObject reference, Func<AiSector, bool> pass, RankOrder dir)
     {
-        var at = LocationOf(reference)?.Sector;
+        Sector? at = LocationOf(reference)?.Sector;
         return new(Sectors.Where(pass).Select(x => ((object)x, at is null ? 0 : Squared(
             x.Sector.Definition.X - at.Definition.X, x.Sector.Definition.Y - at.Definition.Y))), dir, Rand);
     }
@@ -26,7 +26,7 @@ public sealed partial class WorldModel
     /// <summary>The sector's systems by squared distance to the system containing <paramref name="reference"/>.</summary>
     public RankedList SystemDistanceList(AiSector sector, GameObject reference, Func<AiSystem, bool> pass, RankOrder dir)
     {
-        var at = LocationOf(reference);
+        StarSystem? at = LocationOf(reference);
         return new(sector.Systems.Where(pass).Select(x => ((object)x, at is null ? 0 : Squared(
             x.System.Definition.X - at.Definition.X, x.System.Definition.Y - at.Definition.Y))), dir, Rand);
     }
@@ -44,7 +44,7 @@ public sealed partial class WorldModel
     /// <summary>Fleet list: fleet records that pass, by squared distance of their location to the reference's system.</summary>
     public RankedList FleetDistanceList(GameObject reference, Func<AiFleet, bool> pass, RankOrder dir)
     {
-        var at = LocationOf(reference);
+        StarSystem? at = LocationOf(reference);
         return new(FleetRecords().Where(pass).Select(f => ((object)f,
             at is not null && LocationOf(f.Fleet) is { } l ? Squared(l.Definition.X - at.Definition.X, l.Definition.Y - at.Definition.Y) : 0)), dir, Rand);
     }
