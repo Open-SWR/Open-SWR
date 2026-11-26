@@ -38,19 +38,28 @@ public static class ShipTypes
         var text = new StringBuilder();
         text.AppendLine("capital ships by type (mean per game: built during the game / alive at the end; maintenance each, main role, gravity well and interdiction strength)");
         foreach (var played in new[] { Owner.Alliance, Owner.Empire })
+        {
             foreach (bool openswr in new[] { true, false })
             {
                 var games = results.Where(r => r.OpenSWR == played && r.ShipTypes is not null).ToList();
-                if (games.Count == 0) continue;
+                if (games.Count == 0)
+                {
+                    continue;
+                }
+
                 var side = openswr ? played : played == Owner.Alliance ? Owner.Empire : Owner.Alliance;
                 var rows = games.SelectMany(r => r.ShipTypes!).Where(x => x.Side == side).GroupBy(x => x.Type)
                     .Select(g => (Type: g.Key, Built: g.Sum(x => x.Built) / (double)games.Count, Alive: g.Sum(x => x.Alive) / (double)games.Count, g.First().Maintenance, g.First().Role, g.First().GravityWell, g.First().Interdiction))
                     .OrderByDescending(x => x.Alive * x.Maintenance).ToList();
                 text.AppendLine($"  {(openswr ? "openswr" : "original")} as {side} ({games.Count} games)");
                 foreach (var x in rows)
+                {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                         $"    {Family.Of(x.Type)}:{SdRef.IndexOf(x.Type),-4} m{x.Maintenance,-3} {x.Role,-18} well {x.GravityWell,-4} interdiction {x.Interdiction,-4} built {x.Built,6:F2}  alive {x.Alive,6:F2}  alive maintenance {x.Alive * x.Maintenance,7:F0}"));
+                }
             }
+        }
+
         return text.ToString();
     }
 }

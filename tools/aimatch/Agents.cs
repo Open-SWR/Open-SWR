@@ -50,18 +50,43 @@ public sealed class AgentRecorder
         foreach (var r in _all.Where(r => !r.Ended))
         {
             var m = r.Mission;
-            if (m.TaskStatus == MissionTaskStatus.Succeeded) r.Succeeded = true;
-            if (r.Members.Any(x => !x.Existing || x is Character { Captured: true })) r.Lost = true;
-            if (m.CompletionStatus == MissionCompletion.None && !m.Deleted) continue;
+            if (m.TaskStatus == MissionTaskStatus.Succeeded)
+            {
+                r.Succeeded = true;
+            }
+
+            if (r.Members.Any(x => !x.Existing || x is Character { Captured: true }))
+            {
+                r.Lost = true;
+            }
+
+            if (m.CompletionStatus == MissionCompletion.None && !m.Deleted)
+            {
+                continue;
+            }
+
             r.Ended = true;
-            if (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled && m.Objective is { } o) _foiled.Add((r.Side, o.Ref));
+            if (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled && m.Objective is { } o)
+            {
+                _foiled.Add((r.Side, o.Ref));
+            }
         }
         foreach (var f in game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner is Owner.Alliance or Owner.Empire))
         {
-            if (f.Existing) _alive.Add(f);
-            else if (_alive.Remove(f)) _lost[(f.Owner, f.Type)] = _lost.GetValueOrDefault((f.Owner, f.Type)) + 1;
+            if (f.Existing)
+            {
+                _alive.Add(f);
+            }
+            else if (_alive.Remove(f))
+            {
+                _lost[(f.Owner, f.Type)] = _lost.GetValueOrDefault((f.Owner, f.Type)) + 1;
+            }
         }
-        if (game.Day % length != 0 || game.Day == 0) return;
+        if (game.Day % length != 0 || game.Day == 0)
+        {
+            return;
+        }
+
         foreach (var side in Sides)
         {
             var onMission = game.Missions.Where(m => m.Owner == side && !m.Deleted && m.CompletionStatus == MissionCompletion.None).SelectMany(m => m.Team.Concat(m.Decoys)).ToHashSet();
@@ -74,9 +99,14 @@ public sealed class AgentRecorder
             }
             var created = Created[(game.Day, side)] = [];
             foreach (var g in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day).GroupBy(r => (r.Kind, r.ForceAgent)))
+            {
                 created[g.Key] = (g.Count(), g.Sum(r => r.Decoys));
+            }
         }
-        foreach (var k in _lost.Keys.ToList()) _lost[k] = 0;
+        foreach (var k in _lost.Keys.ToList())
+        {
+            _lost[k] = 0;
+        }
     }
 
     /// <summary>The 7a tables over the games: per side played and figure, per slice the mean per game.</summary>
@@ -88,10 +118,15 @@ public sealed class AgentRecorder
         var days = runs.SelectMany(x => x.Recorder.Forces.Keys.Select(k => k.Day)).Distinct().Order().ToList();
         text.AppendLine($"special forces by type (mean per game: count / on a mission / idle / lost in the slice), {runs.Count} games");
         foreach (var who in new[] { "openswr", "original" })
+        {
             foreach (var played in Sides)
             {
                 var mine = runs.Where(x => x.Result.OpenSWR == played).ToList();
-                if (mine.Count == 0) continue;
+                if (mine.Count == 0)
+                {
+                    continue;
+                }
+
                 var side = who == "openswr" ? played : Other(played);
                 text.AppendLine($"  {who} as {side} ({mine.Count} games)");
                 var types = mine.SelectMany(x => x.Recorder.Forces.Where(e => e.Key.Side == side).SelectMany(e => e.Value.Keys)).Distinct().Order().ToList();
@@ -106,6 +141,8 @@ public sealed class AgentRecorder
                     text.AppendLine(line.ToString());
                 }
             }
+        }
+
         text.AppendLine("missions created per kind and agent kind (per game, all slices; decoys per mission)");
         foreach (var who in new[] { "openswr", "original" })
         {
@@ -113,8 +150,10 @@ public sealed class AgentRecorder
             var all = runs.SelectMany(x => x.Recorder.Created.Where(e => Who(x.Result, e.Key.Side) == who).SelectMany(e => e.Value)).GroupBy(e => e.Key)
                 .Select(g => (g.Key.Kind, g.Key.Force, Missions: g.Sum(e => e.Value.Missions), Decoys: g.Sum(e => e.Value.Decoys))).OrderBy(x => x.Kind).ThenBy(x => x.Force).ToList();
             foreach (var x in all)
+            {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"    {Match.MissionName(x.Kind),-16} {(x.Force ? "special force" : "character"),-14} {(double)x.Missions / games,8:F1} per game, decoys {(double)x.Decoys / Math.Max(1, x.Missions),5:F2}"));
+            }
             // espionage per slice
             var line = new StringBuilder("    espionage per slice (SF + char):");
             foreach (int day in days)
@@ -134,8 +173,10 @@ public sealed class AgentRecorder
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-9} {name,-20} {(double)l.Count / games,8:F1} per game  success {100.0 * l.Count(r => r.Succeeded) / Math.Max(1, l.Count),5:F1} %  lost {100.0 * l.Count(r => r.Lost) / Math.Max(1, l.Count),5:F1} %"));
                 foreach (var g in l.GroupBy(r => r.Kind).OrderByDescending(g => g.Count()).Take(name == "first tries" ? 0 : 4))
+                {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                         $"      {Match.MissionName(g.Key),-16} {(double)g.Count() / games,6:F1}  success {100.0 * g.Count(r => r.Succeeded) / g.Count(),5:F1} %  lost {100.0 * g.Count(r => r.Lost) / g.Count(),5:F1} %"));
+                }
             }
         }
         return text.ToString();

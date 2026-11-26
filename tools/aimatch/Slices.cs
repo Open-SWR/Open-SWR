@@ -112,9 +112,15 @@ public sealed class SliceRecorder(int length = 100)
         var pivots = runs.SelectMany(x => x.Recorder.PivotEvents).ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"openswr pivots (controller): started {pivots.Count(p => p.Started)} ({(double)pivots.Count(p => p.Started) / games:F2} per game), ended {pivots.Count(p => !p.Started)}"));
         foreach (var g in pivots.Where(p => !p.Started).GroupBy(p => p.Reason).OrderByDescending(g => g.Count()))
+        {
             text.AppendLine($"  ended: {g.Key,-14} {g.Count(),6}");
+        }
+
         foreach (var g in pivots.Where(p => p.Started).GroupBy(p => p.Kind))
+        {
             text.AppendLine($"  started: {Match.MissionName(g.Key),-14} {g.Count(),6}");
+        }
+
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"openswr character-led missions with fewer decoys than their target (Decoys): {(double)runs.Sum(x => x.Recorder.FewerDecoys) / games:F2} per game"));
         var retries = runs.SelectMany(x => x.Recorder.RetryRecords).ToList();
         text.AppendLine($"openswr retries at foiled targets (controller): {retries.Count} ({(double)retries.Count / games:F2} per game)");
@@ -179,7 +185,10 @@ public sealed class SliceRecorder(int length = 100)
         string Pct(int n, int of) => of == 0 ? "-" : string.Create(CultureInfo.InvariantCulture, $"{100.0 * n / of:F1} %");
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Swarm groups, \"not enough troops loaded\" decisions: {(double)shortOf.Count / games:F1} per game"));
         foreach (var (k, name) in new[] { ('a', "(a) fleet room below the target's need (never launches there)"), ('b', "(b) room enough, no spare troops at the base"), ('c', "(c) other (troops on the way, room enough)") })
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {name,-62} {(double)shortOf.Count(x => x.Short == k) / games,8:F1} per game {Pct(shortOf.Count(x => x.Short == k), shortOf.Count),8}"));
+        }
+
         var shortA = shortOf.Where(x => x.Short == 'a').ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  (a) split: siege groups {(double)shortA.Count(x => x.Siege) / games:F1} per game, other groups {(double)shortA.Count(x => !x.Siege) / games:F1} per game"));
         var stuck = runs.SelectMany(x => x.Recorder.TroopRoom).SelectMany(g => g.Where(x => x.Short == 'a').GroupBy(x => (x.Fleet, x.Target))).ToList();
@@ -189,7 +198,10 @@ public sealed class SliceRecorder(int length = 100)
         var l = runs.SelectMany(x => x.Recorder.OwnLandings).Where(x => x.Won is not null).ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"own troop landings: {(double)l.Count / games:F2} per game, landed {(l.Count == 0 ? 0 : l.Average(x => x.Landed)):F2} against need {(l.Count == 0 ? 0 : l.Average(x => x.Need)):F2}; won {Pct(l.Count(x => x.Won == true), l.Count)}"));
         foreach (var (name, set) in new[] { ("landed >= need", l.Where(x => x.Landed >= x.Need).ToList()), ("landed < need", l.Where(x => x.Landed < x.Need).ToList()) })
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {name,-15} {(double)set.Count / games,6:F2} per game  won {set.Count(x => x.Won == true),5} / lost {set.Count(x => x.Won == false),5}  ({Pct(set.Count(x => x.Won == true), set.Count)} won)"));
+        }
+
         return text.ToString();
     }
 
@@ -204,16 +216,22 @@ public sealed class SliceRecorder(int length = 100)
         var buckets = new[] { "0-30", "31-100", "101-300", ">300", "never taken" };
         var counts = buckets.ToDictionary(b => b, _ => 0);
         foreach (var r in results)
+        {
             foreach (var c in r.Changes.Where(c => c.Cause == ChangeCause.Uprising && c.From == r.OpenSWR))
             {
                 var taken = r.Changes.LastOrDefault(x => x.System == c.System && x.To == r.OpenSWR && x.Day <= c.Day);
                 string b = taken is null ? "never taken" : (c.Day - taken.Day) switch { <= 30 => "0-30", <= 100 => "31-100", <= 300 => "101-300", _ => ">300" };
                 counts[b]++;
             }
+        }
+
         int total = counts.Values.Sum();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"openswr systems lost to uprising, by days since taken (per game; {(double)total / games:F2} in all)"));
         foreach (var b in buckets)
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {b,-12} {(double)counts[b] / games,7:F2} {(total == 0 ? 0 : 100.0 * counts[b] / total),6:F1} %"));
+        }
+
         return text.ToString();
     }
 
@@ -259,7 +277,10 @@ public sealed class SliceRecorder(int length = 100)
                     string reason = m is null ? "no manager" : reasons.TryGetValue(m, out var r) ? (r == "busy" ? "busy at decision" : r) : "no decision";
                     if (reason == "refused: estimate" && game.Controllers[side] is OpenSWRController { Recorder.RefusedEstimates: { } refused }
                         && refused.LastOrDefault(x => x.Manager == m && x.Day == game.Day) is { } today)
+                    {
                         RefusedDays.Add(today);
+                    }
+
                     var rk = (Family.Of(f.Type), reason);
                     IdleReasons[rk] = IdleReasons.GetValueOrDefault(rk) + 1;
                 }
@@ -268,13 +289,24 @@ public sealed class SliceRecorder(int length = 100)
         foreach (var o in game.Created.Where(o => o.Destroyed && o.DestroyedReason == DestroyedReason.Battle && Family.IsCapitalShip(o.Type) && !_seenLost.Contains(o)))
         {
             _seenLost.Add(o);
-            if (o.Owner is Owner.Alliance or Owner.Empire) _lost[o.Owner] = _lost.GetValueOrDefault(o.Owner) + game.MaintenanceCost(o.Type);
+            if (o.Owner is Owner.Alliance or Owner.Empire)
+            {
+                _lost[o.Owner] = _lost.GetValueOrDefault(o.Owner) + game.MaintenanceCost(o.Type);
+            }
         }
         foreach (var b in (game.BattleTrace ?? []).Where(b => b.Day == game.Day))
+        {
             if (_wings.TryGetValue(b.System, out var w) && w.Fighters && b.Sides.Contains(w.Owner) && b.Won is Owner.Alliance or Owner.Empire)
+            {
                 _wingBattles[(w.Owner, b.Won == w.Owner)] = _wingBattles.GetValueOrDefault((w.Owner, b.Won == w.Owner)) + 1;
+            }
+        }
+
         _wings = game.Systems.ToDictionary(s => s, s => (s.Owner, s.Contents.Any(x => x.Owner == s.Owner && x.Usable && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters)));
-        if (game.Day % Length == 0 && game.Day > 0) Close(game, changes);
+        if (game.Day % Length == 0 && game.Day > 0)
+        {
+            Close(game, changes);
+        }
     }
 
     // weakness audit: per-slice event counts by (side, column), and the game-long state they need
@@ -285,7 +317,11 @@ public sealed class SliceRecorder(int length = 100)
     readonly Dictionary<Owner, int> _hqFound = [], _lostBattle = [];
     readonly Dictionary<Character, bool> _exposed = []; // major characters moving or on a mission to a target without own capital ships, last day end
     int _auditCreated, _auditBattles, _auditStrikes, _auditChanges;
-    void Add(Owner side, string column, int n = 1) { if (side is Owner.Alliance or Owner.Empire) _audit[(side, column)] = _audit.GetValueOrDefault((side, column)) + n; }
+    void Add(Owner side, string column, int n = 1) { if (side is Owner.Alliance or Owner.Empire)
+        {
+            _audit[(side, column)] = _audit.GetValueOrDefault((side, column)) + n;
+        }
+    }
 
     static bool OwnCapitalAt(StarSystem s, Owner side) =>
         s.Contents.OfType<Fleet>().Any(f => f.Owner == side && f.Existing && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing));
@@ -310,37 +346,59 @@ public sealed class SliceRecorder(int length = 100)
         // maintenance shortfall: the autoscrap pick (Economy.Autoscrap) is destroyed as a maintenance scrap; the
         // column counts capital ships and fighters newly flagged
         foreach (var o in game.Created.Where(o => o.AutoscrapRequested && Family.Of(o.Type) is >= Families.CapitalShip and < Families.Headquarters && _autoscrap.Add(o)))
+        {
             Add(o.Owner, "ships_lost_maintenance");
+        }
+
         _garrison.Clear();
-        foreach (var o in game.Created.Where(o => Family.IsTroop(o.Type) && o.Existing)) _garrison[o] = o.Container as StarSystem;
+        foreach (var o in game.Created.Where(o => Family.IsTroop(o.Type) && o.Existing))
+        {
+            _garrison[o] = o.Container as StarSystem;
+        }
         // owner changes without an assault, lost by the side (uprising, diplomacy, abandonment, other)
         for (; _auditChanges < changes.Count; _auditChanges++)
         {
             var c = changes[_auditChanges];
-            if (c.Cause is ChangeCause.Troops or ChangeCause.Destruction || c.From is not (Owner.Alliance or Owner.Empire)) continue;
+            if (c.Cause is ChangeCause.Troops or ChangeCause.Destruction || c.From is not (Owner.Alliance or Owner.Empire))
+            {
+                continue;
+            }
+
             Add(c.From, "flipped_by_support");
-            if (_sabotaged.Any(x => x.Victim == c.From && x.System == c.System && c.Day - x.Day <= 60)) Add(c.From, "flipped_after_sabotage");
+            if (_sabotaged.Any(x => x.Victim == c.From && x.System == c.System && c.Day - x.Day <= 60))
+            {
+                Add(c.From, "flipped_after_sabotage");
+            }
         }
         // bombardments of the side's systems: its troops lost; none of its shields, guns or fighters there before the strike
         for (; _auditStrikes < Bombard.Strikes.Count; _auditStrikes++)
         {
             var st = Bombard.Strikes[_auditStrikes];
             Add(st.Defender, "bombard_troops_lost", st.Troops);
-            if (st.Undefended) Add(st.Defender, "bombard_undefended");
+            if (st.Undefended)
+            {
+                Add(st.Defender, "bombard_undefended");
+            }
         }
         // battles: a lost one opens the rebuild window; a withdrawal against more enemy fighters than capital ships
         var battles = game.BattleTrace ?? [];
         for (; _auditBattles < battles.Count; _auditBattles++)
         {
             var b = battles[_auditBattles];
-            if (b.Won is not (Owner.Alliance or Owner.Empire)) continue;
+            if (b.Won is not (Owner.Alliance or Owner.Empire))
+            {
+                continue;
+            }
+
             foreach (var side in Sides.Where(x => b.Sides.Contains(x) && x != b.Won))
             {
                 _lostBattle[side] = b.Day;
                 var units = b.Units ?? [];
                 if (units.Any(u => u.Owner == side && Family.IsCapitalShip(u.Type) && !u.Destroyed)
                     && units.Count(u => u.Owner == b.Won && Family.Of(u.Type) is >= Families.Fighter and < Families.Headquarters) > units.Count(u => u.Owner == b.Won && Family.IsCapitalShip(u.Type)))
+                {
                     Add(side, "retreats_vs_fighters");
+                }
             }
         }
         // capital ships ordered (created) within 100 days after a lost battle: their maintenance
@@ -348,12 +406,18 @@ public sealed class SliceRecorder(int length = 100)
         {
             var o = game.Created[_auditCreated];
             if (Family.IsCapitalShip(o.Type) && _lostBattle.TryGetValue(o.Owner, out int lost) && game.Day - lost <= 100)
+            {
                 Add(o.Owner, "rebuilt_100d", game.MaintenanceCost(o.Type));
+            }
         }
         // major characters captured or killed while exposed at the last day end
         foreach (var c in game.Characters.Where(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter))
         {
-            if (_exposed.GetValueOrDefault(c) && (c.Captured || !c.Existing)) Add(c.Owner, "leaders_taken_moving");
+            if (_exposed.GetValueOrDefault(c) && (c.Captured || !c.Existing))
+            {
+                Add(c.Owner, "leaders_taken_moving");
+            }
+
             bool exposed = false;
             if (c.Existing && !c.Captured)
             {
@@ -371,13 +435,27 @@ public sealed class SliceRecorder(int length = 100)
             // fleets with capital ships in a system more than ReachDays (speed 100) from every own system; in transit not counted
             var own = game.Systems.Where(s => s.Owner == side && !s.Destroyed).ToList();
             foreach (var f in game.Fleets.Where(f => f.Owner == side && f.Existing && f.Container is StarSystem && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)))
-                if (own.All(s => Orders.TravelDays(game, s, (StarSystem)f.Container!, 100) > OpenSWRController.ReachDays)) Add(side, "chase_days");
+            {
+                if (own.All(s => Orders.TravelDays(game, s, (StarSystem)f.Container!, 100) > OpenSWRController.ReachDays))
+                {
+                    Add(side, "chase_days");
+                }
+            }
             // the enemy HQ in the side's views: the Alliance HQ object for the Empire; Coruscant (always on the map) for the Alliance
-            if (_hqFound.ContainsKey(side)) continue;
-            if (side == Owner.Alliance) _hqFound[side] = game.Day;
+            if (_hqFound.ContainsKey(side))
+            {
+                continue;
+            }
+
+            if (side == Owner.Alliance)
+            {
+                _hqFound[side] = game.Day;
+            }
             else if (game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon && !o.Destroyed).MinBy(o => o.Key) is { System: { } hqAt } hq
                      && Knowledge.Location(game, hq, Owner.Empire) == hqAt)
+            {
                 _hqFound[side] = game.Day;
+            }
         }
     }
 
@@ -426,8 +504,15 @@ public sealed class SliceRecorder(int length = 100)
             }
             foreach (var c in changes.Where(c => c.Day > from && c.Day <= game.Day))
             {
-                if (c.To == side) x[$"gained_{c.Cause.ToString().ToLowerInvariant()}"]++;
-                if (c.From == side) x[$"lost_{c.Cause.ToString().ToLowerInvariant()}"]++;
+                if (c.To == side)
+                {
+                    x[$"gained_{c.Cause.ToString().ToLowerInvariant()}"]++;
+                }
+
+                if (c.From == side)
+                {
+                    x[$"lost_{c.Cause.ToString().ToLowerInvariant()}"]++;
+                }
             }
             var battles = (game.BattleTrace ?? []).Where(b => b.Day > from && b.Day <= game.Day && b.Sides.Contains(side)).ToList();
             x["battles"] = battles.Count;
@@ -444,7 +529,10 @@ public sealed class SliceRecorder(int length = 100)
             x["fresh_view_pct"] = reach == 0 ? 0 : 100.0 * fresh / reach;
             foreach (var name in new[] { "flipped_by_support", "flipped_after_sabotage", "garrison_sabotaged", "bombard_troops_lost", "bombard_undefended",
                          "leaders_taken_moving", "ships_lost_maintenance", "rebuilt_100d", "retreats_vs_fighters", "chase_days" })
+            {
                 x[name] = _audit.GetValueOrDefault((side, name));
+            }
+
             var rim = game.Systems.Where(s => s.Owner == side && !s.Destroyed && !s.IsCore).ToList();
             x["rim_owned"] = rim.Count;
             x["rim_unpopulated_owned"] = rim.Count(s => !s.Populated);
@@ -459,7 +547,10 @@ public sealed class SliceRecorder(int length = 100)
         }
         Slices.Add(new(game.Day, figures[Owner.Alliance], figures[Owner.Empire]));
         foreach (var side in Sides.Where(x => game.Controllers.GetValueOrDefault(x) is OpenSWRController))
+        {
             YardsPerSystem[game.Day] = figures[side]["systems"] == 0 ? 0 : figures[side]["construction_yards"] / figures[side]["systems"];
+        }
+
         _use.Clear();
         _lost.Clear();
         _wingBattles.Clear();
@@ -478,13 +569,18 @@ public sealed class SliceRecorder(int length = 100)
             int total = counts.Sum(x => x.Days);
             text.AppendLine($"  {name}: {total} facility-days");
             foreach (var (reason, d) in counts)
+            {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    {reason,-55} {d,9} {100.0 * d / Math.Max(1, total),6:F1} %"));
+            }
         }
         text.AppendLine("  openswr construction yards per owned system (average per game)");
         foreach (int day in new[] { 100, 300, 500 })
         {
             var v = runs.Where(x => x.Recorder.YardsPerSystem.ContainsKey(day)).Select(x => x.Recorder.YardsPerSystem[day]).ToList();
-            if (v.Count > 0) text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    day {day,4}: {v.Average():F3}"));
+            if (v.Count > 0)
+            {
+                text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"    day {day,4}: {v.Average():F3}"));
+            }
         }
         return text.ToString();
     }
@@ -508,12 +604,18 @@ public sealed class SliceRecorder(int length = 100)
         }
         var diff = attempts.Select(x => x.AiFree - x.RealFree).Order().ToList();
         if (diff.Count > 0)
+        {
             text.AppendLine($"  AI free − real free: min {diff[0]}, median {diff[diff.Count / 2]}, max {diff[^1]}; zero in {diff.Count(x => x == 0)} of {diff.Count}");
+        }
+
         text.AppendLine($"  same system as TargetKey {attempts.Count(x => x.SameSystem)} of {attempts.Count}; TargetKey owned by the side {attempts.Count(x => x.TargetOwner == x.Manager.Owner)}; queue non-empty {attempts.Count(x => x.QueueNonEmpty)}");
         text.AppendLine("  top 10 (product, code) by attempts:");
         foreach (var g in attempts.GroupBy(x => (x.Product, Code: Code(x))).OrderByDescending(g => g.Count()).Take(10))
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"    {Family.Of(g.Key.Product)}:{SdRef.IndexOf(g.Key.Product)} {g.Key.Code,-44} {g.Count(),8}  count n {g.Min(x => x.Count)}–{g.Max(x => x.Count)}, AI free {g.Min(x => x.AiFree)}–{g.Max(x => x.AiFree)}"));
+        }
+
         return text.ToString();
     }
 
@@ -526,10 +628,15 @@ public sealed class SliceRecorder(int length = 100)
         text.AppendLine("fresh views (share of known enemy systems in reach with a view updated within FreshDays; mean per game)");
         text.AppendLine($"  {"",-28}" + string.Concat(days.Select(d => $" {d,7}")));
         foreach (var played in Sides)
+        {
             foreach (var (who, side) in new[] { ("openswr", played), ("original", played == Owner.Alliance ? Owner.Empire : Owner.Alliance) })
             {
                 var games = results.Where(r => r.OpenSWR == played).ToList();
-                if (games.Count == 0) continue;
+                if (games.Count == 0)
+                {
+                    continue;
+                }
+
                 var line = new StringBuilder($"  {who + " (openswr " + played + ")",-28}");
                 foreach (int day in days)
                 {
@@ -538,6 +645,8 @@ public sealed class SliceRecorder(int length = 100)
                 }
                 text.AppendLine(line.ToString());
             }
+        }
+
         var ages = runs.SelectMany(x => x.Recorder.IntelAges).ToList();
         text.AppendLine("openswr view age at its decisions (days)");
         foreach (var g in ages.GroupBy(a => a.Decision).OrderBy(g => g.Key))
@@ -555,9 +664,13 @@ public sealed class SliceRecorder(int length = 100)
     public static IEnumerable<string> Csv(GameResult r)
     {
         foreach (var s in r.Slices ?? [])
+        {
             foreach (var side in Sides)
+            {
                 yield return string.Join(",", new[] { $"{r.Game}", $"{r.Seed}", $"{r.OpenSWR}", $"{s.Day}", $"{side}" }
                     .Concat(s.Of(side).Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture))));
+            }
+        }
     }
 
     /// <summary>
@@ -568,12 +681,20 @@ public sealed class SliceRecorder(int length = 100)
     {
         var text = new StringBuilder();
         var days = results.SelectMany(r => r.Slices ?? []).Select(s => s.Day).Distinct().Order().ToList();
-        if (days.Count == 0) return "";
+        if (days.Count == 0)
+        {
+            return "";
+        }
+
         text.AppendLine("time slices: openswr minus original (average per game), by the side the OpenSWR AI played");
         foreach (var played in Sides)
         {
             var games = results.Where(r => r.OpenSWR == played && r.Slices is not null).ToList();
-            if (games.Count == 0) continue;
+            if (games.Count == 0)
+            {
+                continue;
+            }
+
             text.AppendLine($"  openswr as {played} ({games.Count} games)");
             text.AppendLine($"  {"figure",-28}" + string.Concat(days.Select(d => $" {d,7}")));
             for (int i = 0; i < SliceFigures.Names.Length; i++)

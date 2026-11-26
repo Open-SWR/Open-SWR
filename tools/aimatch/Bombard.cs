@@ -59,7 +59,11 @@ public sealed class BombardRecorder
             details.Clear();
         }
         var trace = game.StrikeTrace;
-        if (trace is null) return;
+        if (trace is null)
+        {
+            return;
+        }
+
         for (; _done < trace.Count; _done++)
         {
             var r = trace[_done];
@@ -77,21 +81,39 @@ public sealed class BombardRecorder
                     + lost.Count(x => Family.IsTroop(x.Type) && x.Owner == r.Attacker) + r.Contents.Count(x => Family.IsTroop(x.Type) && x.Owner == r.Attacker);
                 Assaults.Add(new(r.Day, r.System.Ref, r.Attacker, r.Defender, troops, attackers, troopsAfter + troops, won));
                 foreach (var b in Strikes.Where(b => b.System == r.System.Ref && b.Attacker == r.Attacker && b.LandingDays is null && r.Day - b.Day <= Window))
+                {
                     (b.LandingDays, b.LandingWon) = (r.Day - b.Day, won);
+                }
+
                 continue;
             }
             var st = new Strike
             {
-                Day = r.Day, System = r.System.Ref, Attacker = r.Attacker, Defender = r.Defender,
-                Type = _lastOrder.GetValueOrDefault((r.Attacker, r.System.Ref)), Troops = troops, TroopsAfter = troopsAfter, TroopsBefore = troopsAfter + troops,
+                Day = r.Day,
+                System = r.System.Ref,
+                Attacker = r.Attacker,
+                Defender = r.Defender,
+                Type = _lastOrder.GetValueOrDefault((r.Attacker, r.System.Ref)),
+                Troops = troops,
+                TroopsAfter = troopsAfter,
+                TroopsBefore = troopsAfter + troops,
                 Undefended = !r.Contents.Concat(lost).Any(x => x.Owner == r.Defender && Family.Of(x.Type) is (>= Families.IonCannon and < Families.Shipyard) or (>= Families.Fighter and < Families.Headquarters)),
             };
             foreach (var x in lost.Where(x => x.Owner == r.Defender && !Family.IsTroop(x.Type)))
             {
                 uint f = Family.Of(x.Type);
-                if (f is >= Families.IonCannon and < Families.Shipyard) st.Defence++;
-                else if (f is >= Families.Shipyard and < Families.MajorCharacter) st.Facilities[f] = st.Facilities.GetValueOrDefault(f) + 1;
-                else st.Other++;
+                if (f is >= Families.IonCannon and < Families.Shipyard)
+                {
+                    st.Defence++;
+                }
+                else if (f is >= Families.Shipyard and < Families.MajorCharacter)
+                {
+                    st.Facilities[f] = st.Facilities.GetValueOrDefault(f) + 1;
+                }
+                else
+                {
+                    st.Other++;
+                }
             }
             st.AttackerLost = lost.Count(x => x.Owner == r.Attacker);
             Strikes.Add(st);
@@ -103,12 +125,21 @@ public sealed class BombardRecorder
 
     static string Family2(uint f) => f switch
     {
-        40 => "shipyard", 41 => "training", 42 => "construction yard", 44 => "mine", 45 => "refinery", _ => $"family {f}",
+        40 => "shipyard",
+        41 => "training",
+        42 => "construction yard",
+        44 => "mine",
+        45 => "refinery",
+        _ => $"family {f}",
     };
 
     static string Kind(int type) => type switch
     {
-        544 => "544 military", 545 => "545 production", 546 => "546 all + resources", 547 => "547 all + Death Star", _ => "no order seen",
+        544 => "544 military",
+        545 => "545 production",
+        546 => "546 all + resources",
+        547 => "547 all + Death Star",
+        _ => "no order seen",
     };
 
     /// <summary>Assaults on sided systems by attacker (openswr / original) and the defender's openswr side: attacker troops, defender troops before, captures, and captures by defender troops.</summary>
@@ -168,7 +199,11 @@ public sealed class BombardRecorder
             var l = all.Where(x => Mine(x.Result, x.s.Attacker)).Select(x => (x.Result, x.s)).ToList();
             var orders = runs.SelectMany(x => x.Recorder.Orders.Where(o => Mine(x.Result, o.Key.Side))).GroupBy(o => o.Key.Type).ToDictionary(g => g.Key, g => g.Sum(o => o.Value));
             text.AppendLine($"  {who} bombards: orders {F((double)orders.Values.Sum() / games)} ({(orders.Count == 0 ? "none" : string.Join(", ", orders.OrderBy(o => o.Key).Select(o => $"{Kind(o.Key)} {F((double)o.Value / games)}")))}), executed {F((double)l.Count / games)}");
-            if (l.Count == 0) continue;
+            if (l.Count == 0)
+            {
+                continue;
+            }
+
             var enemy = l.Where(x => x.s.Defender is Owner.Alliance or Owner.Empire).ToList();
             text.AppendLine($"    target owner: enemy {F((double)enemy.Count / games)}, neutral {F((double)(l.Count - enemy.Count) / games)}");
             text.AppendLine("    by target kind: " + string.Join(", ", l.GroupBy(x => x.s.Type).OrderBy(g => g.Key).Select(g => $"{Kind(g.Key)} {F((double)g.Count() / games)}")));
@@ -198,14 +233,21 @@ public sealed class BombardRecorder
         // openswr systems lost to troop assault: bombarded by the original in the window before
         int losses = 0, bombarded = 0, removed = 0;
         foreach (var (r, rec) in runs)
+        {
             foreach (var c in r.Changes.Where(c => c.From == r.OpenSWR && c.Cause == ChangeCause.Troops))
             {
                 losses++;
                 var before = rec.Strikes.Where(s => s.System == c.System && s.Attacker != r.OpenSWR && s.Defender == r.OpenSWR && s.Day >= c.Day - Window && s.Day <= c.Day).ToList();
-                if (before.Count == 0) continue;
+                if (before.Count == 0)
+                {
+                    continue;
+                }
+
                 bombarded++;
                 removed += before.Sum(s => s.Troops);
             }
+        }
+
         text.AppendLine($"  openswr systems lost to troop assault: {F((double)losses / games)} per game; bombarded by the original in the {Window} days before {P(bombarded, losses)}; troops removed by it {(bombarded == 0 ? "-" : F((double)removed / bombarded))} per bombarded loss");
         // openswr garrison size at an enemy bombardment
         var against = runs.SelectMany(x => x.Recorder.Strikes.Where(s => s.Defender == x.Result.OpenSWR && s.Attacker != x.Result.OpenSWR)).ToList();

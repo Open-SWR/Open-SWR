@@ -16,7 +16,11 @@ public sealed class MatchRecorder : IAiRecorder
     /// <summary>A recorder for one game; <paramref name="slices"/> switches on the logs the slice measurement reads.</summary>
     public MatchRecorder(bool slices)
     {
-        if (!slices) return;
+        if (!slices)
+        {
+            return;
+        }
+
         (IdleReasons, RefusedEstimates, MissionEstimates, IntelAges, NoLaunchLog) = ([], [], [], [], []);
         (TroopRoomLog, TroopMoveLog, AssaultLossesSeen, PivotEvents, RetryRecords) = ([], [], [], [], []);
         SiegeAtTarget = [];
@@ -31,7 +35,11 @@ public sealed class MatchRecorder : IAiRecorder
         long now = Stopwatch.GetTimestamp();
         if (_part is not null)
         {
-            if (!PartMs.TryGetValue(_part, out var times)) PartMs[_part] = times = [];
+            if (!PartMs.TryGetValue(_part, out var times))
+            {
+                PartMs[_part] = times = [];
+            }
+
             times.Add(Stopwatch.GetElapsedTime(_partStart, now).TotalMilliseconds);
         }
         (_part, _partStart) = (name, now);

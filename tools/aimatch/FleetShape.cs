@@ -21,7 +21,11 @@ public sealed class FleetShapeRecorder
 
     public void Day(GameState game)
     {
-        if (!Days.Contains(game.Day)) return;
+        if (!Days.Contains(game.Day))
+        {
+            return;
+        }
+
         foreach (var side in new[] { Owner.Alliance, Owner.Empire })
         {
             var ai = game.Controllers.GetValueOrDefault(side) as OpenSWRController;
@@ -56,14 +60,21 @@ public sealed class FleetShapeRecorder
         var text = new StringBuilder();
         text.AppendLine("fleet shape (mean per game): fleets with capital ships, line-ship strength of the largest / second / median fleet, share in the largest 2, troops aboard; doing: defence / staging / attack / moving / idle at base");
         foreach (var who in new[] { "openswr", "original" })
+        {
             foreach (int day in Days)
             {
                 var s = runs.SelectMany(x => x.Recorder.Shapes.Where(y => y.Day == day && (y.Side == x.Result.OpenSWR) == (who == "openswr"))).ToList();
-                if (s.Count == 0) continue;
+                if (s.Count == 0)
+                {
+                    continue;
+                }
+
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-9} d{day,-5} fleets {s.Average(x => x.Fleets),5:F1}  largest {s.Average(x => x.Largest),7:F0} second {s.Average(x => x.Second),7:F0} median {s.Average(x => x.Median),6:F0}  top2 {100 * s.Average(x => x.Top2Share),5:F1} %  troops aboard {s.Average(x => x.TroopsAboard),5:F1}  doing ")
                     + string.Join(" / ", Doings.Select(d => string.Create(CultureInfo.InvariantCulture, $"{s.Average(x => x.Doing[d]):F1}"))));
             }
+        }
+
         return text.ToString();
     }
 }

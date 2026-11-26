@@ -25,8 +25,16 @@ public sealed class MaintenanceProbe
 
     public MaintenanceProbe(GameState game)
     {
-        foreach (var o in game.Systems.SelectMany(Descendants)) _units.Add(o);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire }) _capacity[side] = game.Sides[side].MaintenanceCapacity;
+        foreach (var o in game.Systems.SelectMany(Descendants))
+        {
+            _units.Add(o);
+        }
+
+        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        {
+            _capacity[side] = game.Sides[side].MaintenanceCapacity;
+        }
+
         (_uprising, _blockade) = (Flagged(game, s => s.Uprising), Flagged(game, s => s.Blockade));
     }
 
@@ -35,13 +43,23 @@ public sealed class MaintenanceProbe
     {
         var lost = new Dictionary<Owner, ChangeCause>();
         for (; _changes < changes.Count; _changes++)
-            if (changes[_changes].From is Owner.Alliance or Owner.Empire) lost.TryAdd(changes[_changes].From, changes[_changes].Cause);
+        {
+            if (changes[_changes].From is Owner.Alliance or Owner.Empire)
+            {
+                lost.TryAdd(changes[_changes].From, changes[_changes].Cause);
+            }
+        }
+
         var uprising = Flagged(game, s => s.Uprising);
         var blockade = Flagged(game, s => s.Blockade);
         foreach (var side in new[] { Owner.Alliance, Owner.Empire })
         {
             var state = game.Sides[side];
-            if (state.Demand > state.MaintenanceCapacity) DaysOver[side]++;
+            if (state.Demand > state.MaintenanceCapacity)
+            {
+                DaysOver[side]++;
+            }
+
             int drop = _capacity[side] - state.MaintenanceCapacity;
             if (drop > 0)
             {
@@ -54,9 +72,18 @@ public sealed class MaintenanceProbe
             _capacity[side] = state.MaintenanceCapacity;
         }
         (_uprising, _blockade) = (uprising, blockade);
-        foreach (var o in game.Created) _units.Add(o);
+        foreach (var o in game.Created)
+        {
+            _units.Add(o);
+        }
+
         foreach (var o in _units.Where(o => o.Destroyed && o.DestroyedReason == DestroyedReason.MaintenanceScrap && _counted.Add(o)))
-            if (Match.Category(o.Type) is { } category) Scrapped[(o.Owner, category)] = Scrapped.GetValueOrDefault((o.Owner, category)) + 1;
+        {
+            if (Match.Category(o.Type) is { } category)
+            {
+                Scrapped[(o.Owner, category)] = Scrapped.GetValueOrDefault((o.Owner, category)) + 1;
+            }
+        }
     }
 
     static HashSet<StarSystem> Flagged(GameState game, Func<StarSystem, bool> flag) => [.. game.Systems.Where(flag)];
@@ -71,7 +98,11 @@ public sealed class MaintenanceProbe
         foreach (bool openswr in new[] { true, false })
         {
             var probes = results.Where(r => r.Maintenance is not null).Select(r => (Side: openswr ? r.OpenSWR : Other(r.OpenSWR), Probe: r.Maintenance!)).ToList();
-            if (probes.Count == 0) continue;
+            if (probes.Count == 0)
+            {
+                continue;
+            }
+
             double Avg(Func<(Owner Side, MaintenanceProbe Probe), double> f) => probes.Average(f);
             string who = openswr ? "openswr" : "original";
             var scraps = Enum.GetValues<ProductCategory>().Select(c => (c, n: Avg(p => p.Probe.Scrapped.GetValueOrDefault((p.Side, c))))).Where(x => x.n > 0);
@@ -79,8 +110,10 @@ public sealed class MaintenanceProbe
                 $"  {who,-8} days over {Avg(p => p.Probe.DaysOver[p.Side]):F1}; scrapped {string.Join(", ", scraps.Select(x => string.Create(CultureInfo.InvariantCulture, $"{x.c} {x.n:F2}")))}"));
             var causes = probes.SelectMany(p => p.Probe.Drops.Where(d => d.Key.Side == p.Side).Select(d => d.Key.Cause)).Distinct().Order();
             foreach (var cause in causes)
+            {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-8} drops by {cause}: {Avg(p => p.Probe.Drops.GetValueOrDefault((p.Side, cause)).Drops):F1} drops, {Avg(p => p.Probe.Drops.GetValueOrDefault((p.Side, cause)).Lost):F0} capacity"));
+            }
         }
         return text.ToString();
     }

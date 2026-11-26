@@ -27,7 +27,8 @@ public static class Retakes
                 {
                     lost++;
                     var back = r.Changes.FirstOrDefault(c => c.System == loss.System && c.To == side && c.Day > loss.Day);
-                    if (back is null) { never++; continue; }
+                    if (back is null)
+                    { never++; continue; }
                     counts[Array.FindIndex(Bands, b => back.Day - loss.Day <= b.Days)]++;
                 }
             }

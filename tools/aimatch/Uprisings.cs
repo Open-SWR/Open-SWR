@@ -47,15 +47,30 @@ public sealed class UprisingRecorder
     public void Day(GameState game, IReadOnlyList<OwnerChange> changes)
     {
         var ai = game.Controllers.Values.OfType<OpenSWRController>().FirstOrDefault();
-        if (ai is null) return;
+        if (ai is null)
+        {
+            return;
+        }
+
         _side = ai.Side;
         var enemy = _side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         // missions of either side, first seen and outcome
-        foreach (var m in game.Missions.Where(m => !_missions.ContainsKey(m))) _missions[m] = new(m, game.Day);
+        foreach (var m in game.Missions.Where(m => !_missions.ContainsKey(m)))
+        {
+            _missions[m] = new(m, game.Day);
+        }
+
         foreach (var x in _missions.Values.Where(x => x.Result == "running"))
         {
-            if (x.Mission.TaskStatus == MissionTaskStatus.Succeeded) x.Succeeded = true;
-            if (x.Mission.CompletionStatus != MissionCompletion.None || x.Mission.Deleted) x.Result = x.Succeeded ? "succeeded" : x.Mission.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled ? "foiled" : "failed";
+            if (x.Mission.TaskStatus == MissionTaskStatus.Succeeded)
+            {
+                x.Succeeded = true;
+            }
+
+            if (x.Mission.CompletionStatus != MissionCompletion.None || x.Mission.Deleted)
+            {
+                x.Result = x.Succeeded ? "succeeded" : x.Mission.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled ? "foiled" : "failed";
+            }
         }
         var today = changes.Where(c => c.Day == game.Day).ToList();
         var battles = (game.BattleTrace ?? []).Where(b => b.Day == game.Day).Select(b => b.System).ToHashSet();
@@ -64,16 +79,29 @@ public sealed class UprisingRecorder
             int share = s.SupportFor(_side);
             // taken: own today, not own at the last day (the first day's systems count as held since the start)
             if (s.Owner == _side && _seen && !_owned.Contains(s.Ref))
+            {
                 _tracks[s.Ref] = new() { Taken = game.Day, ShareAtCapture = share, Lowest = share, LastShare = share };
+            }
+
             if (s.Owner != _side)
             {
                 // a loss to uprising today: the record ends
                 if (today.FirstOrDefault(c => c.System == s.Ref && c.From == _side && c.Cause == ChangeCause.Uprising) is { } lost && _tracks.Remove(s.Ref, out var t))
+                {
                     Losses.Add(Close(game, ai, s, lost.Day, t, enemy));
-                else _tracks.Remove(s.Ref);
+                }
+                else
+                {
+                    _tracks.Remove(s.Ref);
+                }
+
                 continue;
             }
-            if (!_tracks.TryGetValue(s.Ref, out var tr)) _tracks[s.Ref] = tr = new() { ShareAtCapture = share, Lowest = share, LastShare = share }; // held since the start
+            if (!_tracks.TryGetValue(s.Ref, out var tr))
+            {
+                _tracks[s.Ref] = tr = new() { ShareAtCapture = share, Lowest = share, LastShare = share }; // held since the start
+            }
+
             tr.Lowest = Math.Min(tr.Lowest, share);
             tr.MaxTroops = Math.Max(tr.MaxTroops, Troops(s, _side));
             if (share != tr.LastShare)
@@ -83,8 +111,15 @@ public sealed class UprisingRecorder
                 tr.Support.Add((game.Day, share - tr.LastShare, incite ? "incite" : battles.Contains(s) ? "battle" : "other"));
                 tr.LastShare = share;
             }
-            if (s.Uprising && tr.ShareAtStart < 0) (tr.ShareAtStart, tr.TroopsAtStart, tr.Requirement) = (share, Troops(s, _side), s.GarrisonRequirement);
-            if (!s.Uprising) tr.ShareAtStart = -1;
+            if (s.Uprising && tr.ShareAtStart < 0)
+            {
+                (tr.ShareAtStart, tr.TroopsAtStart, tr.Requirement) = (share, Troops(s, _side), s.GarrisonRequirement);
+            }
+
+            if (!s.Uprising)
+            {
+                tr.ShareAtStart = -1;
+            }
         }
         _owned = [.. game.Systems.Where(s => s.Owner == _side).Select(s => s.Ref)];
         _seen = true;
@@ -113,7 +148,8 @@ public sealed class UprisingRecorder
         int games = Math.Max(1, runs.Count);
         var l = runs.SelectMany(x => x.Recorder.Losses).ToList();
         string F(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
-        double M(Func<Loss, double> f, IEnumerable<Loss>? set = null) { var s = (set ?? l).ToList(); return s.Count == 0 ? 0 : s.Average(f); }
+        double M(Func<Loss, double> f, IEnumerable<Loss>? set = null)
+        { var s = (set ?? l).ToList(); return s.Count == 0 ? 0 : s.Average(f); }
         string Dist(Func<Loss, int> f, int[] edges)
         {
             var parts = new List<string>();

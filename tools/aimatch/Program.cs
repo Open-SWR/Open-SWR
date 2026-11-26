@@ -34,27 +34,58 @@ try
         int Next() => int.Parse(args[++i]);
         switch (args[i])
         {
-            case "--games": games = Next(); break;
-            case "--days": days = Next(); daysGiven = true; break;
-            case "--replay": replayFile = args[++i]; break;
-            case "--live-ai": liveAi = true; break;
-            case "--galaxy": galaxy = Next(); break;
-            case "--difficulty": difficulty = Next(); break;
-            case "--seed": seed = Next(); break;
-            case "--csv": csv = args[++i]; break;
-            case "--slices": slicesCsv = args[++i]; break;
-            case "--parallel": parallel = Next(); break;
-            case "--salt": salt = Next(); break;
-            case "--side": onlySide = Enum.Parse<Owner>(args[++i], ignoreCase: true); break;
-            case "--hunt-gate": huntGate = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+            case "--games":
+                games = Next();
+                break;
+            case "--days":
+                days = Next();
+                daysGiven = true;
+                break;
+            case "--replay":
+                replayFile = args[++i];
+                break;
+            case "--live-ai":
+                liveAi = true;
+                break;
+            case "--galaxy":
+                galaxy = Next();
+                break;
+            case "--difficulty":
+                difficulty = Next();
+                break;
+            case "--seed":
+                seed = Next();
+                break;
+            case "--csv":
+                csv = args[++i];
+                break;
+            case "--slices":
+                slicesCsv = args[++i];
+                break;
+            case "--parallel":
+                parallel = Next();
+                break;
+            case "--salt":
+                salt = Next();
+                break;
+            case "--side":
+                onlySide = Enum.Parse<Owner>(args[++i], ignoreCase: true);
+                break;
+            case "--hunt-gate":
+                huntGate = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture);
+                break;
             case "--features":
                 string list = args[++i];
                 features = OpenSWR.Sim.Ai.OpenSWRController.ParseFeatures(list) ?? throw new FormatException($"unknown features '{list}'");
                 break;
-            default: throw new FormatException($"unknown argument '{args[i]}'");
+            default:
+                throw new FormatException($"unknown argument '{args[i]}'");
         }
     }
-    if (games < 1 || days < 1 || galaxy is < 1 or > 3 || difficulty is < 0 or > 2 || parallel < 1) throw new FormatException("argument out of range");
+    if (games < 1 || days < 1 || galaxy is < 1 or > 3 || difficulty is < 0 or > 2 || parallel < 1)
+    {
+        throw new FormatException("argument out of range");
+    }
 }
 catch (Exception e) when (e is FormatException or IndexOutOfRangeException)
 {
@@ -103,12 +134,21 @@ if (replayFile is not null)
 }
 var jobs = new List<(int Game, int Seed, Owner Side)>();
 // a replay is one game; the side reported as openswr is the logged computer side
-if (replay is not null) jobs.Add((1, replay.Header.Seed, replay.Header.PlayerSide == Owner.Alliance ? Owner.Empire : Owner.Alliance));
+if (replay is not null)
+{
+    jobs.Add((1, replay.Header.Seed, replay.Header.PlayerSide == Owner.Alliance ? Owner.Empire : Owner.Alliance));
+}
+
 for (int g = 0; g < games && replay is null; g++)
 {
     int s = seed is { } first ? first + g : Match.DefaultSeeds[g % Match.DefaultSeeds.Length];
     foreach (var side in new[] { Owner.Alliance, Owner.Empire })
-        if (onlySide is null || side == onlySide) jobs.Add((jobs.Count + 1, s, side));
+    {
+        if (onlySide is null || side == onlySide)
+        {
+            jobs.Add((jobs.Count + 1, s, side));
+        }
+    }
 }
 // one game: its text and CSV lines are buffered, then written in game order
 (GameResult Result, SliceRecorder? Recorder, string Text, List<string> Csv) Run((int Game, int Seed, Owner Side) job)
@@ -120,26 +160,59 @@ for (int g = 0; g < games && replay is null; g++)
     var r = Match.Play(definitions, job.Game, job.Seed, job.Side, galaxy, difficulty, days, features: features, huntGate: huntGate, salt: salt, slices: recorder, replay: replay, liveAi: liveAi, row: c =>
     {
         text.AppendLine(Match.Row(c));
-        if (output is not null) lines.AddRange(Match.Csv(c));
+        if (output is not null)
+        {
+            lines.AddRange(Match.Csv(c));
+        }
     });
     text.AppendLine($"  result: {r.Result} (day {r.Day}, openswr share {r.OpenSWRShare:P1}, {r.Wall.TotalSeconds:F1} s)");
     text.AppendLine(Match.TickLine(r));
-    if (recorder is not null) text.AppendLine($"  empire score: {recorder.Objectives.EmpireScore}, empire conditions {recorder.Objectives.EmpireMet} of 3 ({recorder.Objectives.EmpireScoreParts})");
+    if (recorder is not null)
+    {
+        text.AppendLine($"  empire score: {recorder.Objectives.EmpireScore}, empire conditions {recorder.Objectives.EmpireMet} of 3 ({recorder.Objectives.EmpireScoreParts})");
+    }
+
     text.AppendLine("  openswr missions: " + (r.Missions.Count == 0 ? "none"
         : string.Join(", ", r.Missions.Select(m => $"{Match.MissionName(m.Key)} {m.Value.Started} ({m.Value.Succeeded} ok / {m.Value.Failed} failed / {m.Value.Ended} foiled or ended early)"))));
-    if (replay is not null) text.AppendLine("  " + replay.Report().Replace(Environment.NewLine, Environment.NewLine + "  "));
+    if (replay is not null)
+    {
+        text.AppendLine("  " + replay.Report().Replace(Environment.NewLine, Environment.NewLine + "  "));
+    }
+
     return (r, recorder, text.ToString(), lines);
 }
 void Emit((GameResult Result, SliceRecorder? Recorder, string Text, List<string> Csv) done)
 {
     Console.Write(done.Text);
-    if (output is not null) foreach (var line in done.Csv) output.WriteLine(line);
+    if (output is not null)
+    {
+        foreach (var line in done.Csv)
+        {
+            output.WriteLine(line);
+        }
+    }
+
     results.Add(done.Result);
-    if (slicesOutput is not null) foreach (var line in SliceRecorder.Csv(done.Result)) slicesOutput.WriteLine(line);
-    if (done.Recorder is not null) recorders.Add((done.Result, done.Recorder));
+    if (slicesOutput is not null)
+    {
+        foreach (var line in SliceRecorder.Csv(done.Result))
+        {
+            slicesOutput.WriteLine(line);
+        }
+    }
+
+    if (done.Recorder is not null)
+    {
+        recorders.Add((done.Result, done.Recorder));
+    }
 }
 if (parallel == 1)
-    foreach (var job in jobs) Emit(Run(job));
+{
+    foreach (var job in jobs)
+    {
+        Emit(Run(job));
+    }
+}
 else
 {
     // up to `parallel` games at once; each finished game is written as soon as every earlier one is
@@ -147,12 +220,20 @@ else
     var tasks = jobs.Select(job => Task.Run(async () =>
     {
         await gate.WaitAsync();
-        try { return Run(job); }
+        try
+        { return Run(job); }
         finally { gate.Release(); }
     })).ToList();
-    foreach (var task in tasks) Emit(task.Result);
+    foreach (var task in tasks)
+    {
+        Emit(task.Result);
+    }
 }
-if (UiRandom.Shared.State != -1) Console.Error.WriteLine("warning: the process-wide UiRandom was drawn; parallel games may then differ from a serial run");
+if (UiRandom.Shared.State != -1)
+{
+    Console.Error.WriteLine("warning: the process-wide UiRandom was drawn; parallel games may then differ from a serial run");
+}
+
 Console.WriteLine();
 Console.Write(Match.Summary(results));
 Console.Write(Match.TickTable(results));
@@ -203,7 +284,11 @@ return 0;
 static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
 {
     var f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
-    if (f is null) return $"{Family.Of(type)}:{SdRef.IndexOf(type)}";
+    if (f is null)
+    {
+        return $"{Family.Of(type)}:{SdRef.IndexOf(type)}";
+    }
+
     var kinds = d.Missions.Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask)).Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
         .Select(k => Match.MissionName(k)[..3]);
     return $"{Family.Of(type)}:{SdRef.IndexOf(type)} {string.Join("+", kinds)} e{f.Skills.Espionage.Base}c{f.Skills.Combat.Base}m{f.MaintenanceCost}";

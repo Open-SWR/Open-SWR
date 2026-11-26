@@ -128,12 +128,23 @@ public static class Match
         var commands = new Dictionary<Owner, int> { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
         state.Clock.Executed += (c, r) =>
         {
-            if (r.Success && c.Type is not (CommandType.TickToken or CommandType.GameSpeed) && commands.ContainsKey(c.Side)) commands[c.Side]++;
-            if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy && c.ArgRef is StarSystem at) slices?.Bombard.Order(c.Side, (int)c.Type, at);
+            if (r.Success && c.Type is not (CommandType.TickToken or CommandType.GameSpeed) && commands.ContainsKey(c.Side))
+            {
+                commands[c.Side]++;
+            }
+
+            if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy && c.ArgRef is StarSystem at)
+            {
+                slices?.Bombard.Order(c.Side, (int)c.Type, at);
+            }
         };
         state.BattleResults ??= _ => null; // the engine runs every battle (a replay feeds the logged commanded battles)
         state.BattleTrace = []; // battle reports (won side per battle)
-        if (slices is not null) (state.StrikeTrace, state.AssaultTrace) = ([], []); // strike records and assault duels (no draw): bombardment and assault measurement
+        if (slices is not null)
+        {
+            (state.StrikeTrace, state.AssaultTrace) = ([], []); // strike records and assault duels (no draw): bombardment and assault measurement
+        }
+
         state.FactTrace = []; // mission TaskStatus changes; read and cleared every tick
         var owners = new Dictionary<uint, (Owner Owner, uint Kind)>();
         var missions = new SortedDictionary<uint, MissionCount>();
@@ -144,14 +155,26 @@ public static class Match
             foreach (var m in state.Missions.Where(m => !owners.ContainsKey(m.Ref)))
             {
                 owners[m.Ref] = (m.Owner, (uint)m.Kind);
-                if (m.Owner == openswr) Count((uint)m.Kind, new(1, 0, 0));
+                if (m.Owner == openswr)
+                {
+                    Count((uint)m.Kind, new(1, 0, 0));
+                }
             }
             // foiled (3 / 4), or ended early without a success (a rescue that succeeded ends with 6 after TaskStatus 3: not counted)
             foreach (var m in state.Missions.Where(m => m.Owner == openswr && (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled || m.CompletionStatus is not (MissionCompletion.None or MissionCompletion.Done) && m.TaskStatus != MissionTaskStatus.Succeeded)
                          && ended.Add(m.Ref)))
+            {
                 Count((uint)m.Kind, new(0, 0, 0, 1));
+            }
+
             foreach (var f in state.FactTrace!.Where(f => f.Kind == FactKind.TaskStatus && (MissionTaskStatus)f.New is MissionTaskStatus.Failed or MissionTaskStatus.Succeeded))
-                if (owners.TryGetValue(f.Object, out var o) && o.Owner == openswr) Count(o.Kind, (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded ? new(0, 1, 0) : new(0, 0, 1));
+            {
+                if (owners.TryGetValue(f.Object, out var o) && o.Owner == openswr)
+                {
+                    Count(o.Kind, (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded ? new(0, 1, 0) : new(0, 0, 1));
+                }
+            }
+
             state.FactTrace!.Clear();
         }
         // owner changes: each tick compared with the state before it (owner, Uprising, the owner's Usable troops there)
@@ -185,8 +208,14 @@ public static class Match
             foreach (var s in state.Systems)
             {
                 bool foreign = s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Existing && f.Owner is Owner.Alliance or Owner.Empire && f.Owner != s.Owner);
-                if (!foreign) orbitSince.Remove(s);
-                else orbitSince.TryAdd(s, state.Day);
+                if (!foreign)
+                {
+                    orbitSince.Remove(s);
+                }
+                else
+                {
+                    orbitSince.TryAdd(s, state.Day);
+                }
             }
             foreach (var s in state.Systems)
             {
@@ -211,7 +240,11 @@ public static class Match
             for (; created < state.Created.Count; created++)
             {
                 var o = state.Created[created];
-                if (o.Owner is not (Owner.Alliance or Owner.Empire) || Category(o.Type) is not { } category) continue;
+                if (o.Owner is not (Owner.Alliance or Owner.Empire) || Category(o.Type) is not { } category)
+                {
+                    continue;
+                }
+
                 var key = (o.Owner, (state.Day - 1) / 100, category);
                 var (n, m) = production.GetValueOrDefault(key);
                 production[key] = (n + 1, m + state.MaintenanceCost(o.Type));
@@ -241,15 +274,36 @@ public static class Match
                 Owners();
                 slices?.Objectives.Tick(state); // an observer: no draw, no write
                 int limit = 3 * Math.Max(TicksPerDay, state.Clock.TicksPerDay); // a logged game runs at the player's speed
-                if (state.Clock.Tick - start > limit) throw new InvalidOperationException($"seed {seed}: day {day} did not finish in {limit} ticks");
+                if (state.Clock.Tick - start > limit)
+                {
+                    throw new InvalidOperationException($"seed {seed}: day {day} did not finish in {limit} ticks");
+                }
             }
-            if (state.Day != day) slices?.Day(state, changes); // version 9: time slices (an observer: no draw, no write)
-            if (state.Day != day) maintenance.Day(state, changes);
-            if (state.Day % every == 0 && state.Day != day) Check();
+            if (state.Day != day)
+            {
+                slices?.Day(state, changes); // version 9: time slices (an observer: no draw, no write)
+            }
+
+            if (state.Day != day)
+            {
+                maintenance.Day(state, changes);
+            }
+
+            if (state.Day % every == 0 && state.Day != day)
+            {
+                Check();
+            }
         }
         // a victory ends the game inside a day, after that day's slices: score the final state
-        if (state.GameOver) slices?.Objectives.Score(state, changes);
-        if (checkpoints.Count == 0 || checkpoints[^1].Day != state.Day) Check();
+        if (state.GameOver)
+        {
+            slices?.Objectives.Score(state, changes);
+        }
+
+        if (checkpoints.Count == 0 || checkpoints[^1].Day != state.Day)
+        {
+            Check();
+        }
 
         var last = checkpoints[^1];
         var other = openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance;
@@ -259,8 +313,16 @@ public static class Match
             : state.GameOver && state.Winner == other ? ("original victory", -1)
             : mine > theirs ? ("openswr ahead", 1) : mine < theirs ? ("original ahead", -1) : ("draw", 0);
         var measured = (state.Controllers[openswr] as OpenSWRController)?.Recorder as MatchRecorder;
-        if (slices is not null && measured is { RefusedEstimates: { } refused }) slices.RefusedAttempts.AddRange(refused);
-        if (slices is not null && measured is { IntelAges: { } ages }) slices.IntelAges.AddRange(ages);
+        if (slices is not null && measured is { RefusedEstimates: { } refused })
+        {
+            slices.RefusedAttempts.AddRange(refused);
+        }
+
+        if (slices is not null && measured is { IntelAges: { } ages })
+        {
+            slices.IntelAges.AddRange(ages);
+        }
+
         if (slices is not null && measured is { TroopRoomLog: { } room } roomer)
         {
             slices.TroopRoom.Add([.. room]);
@@ -271,8 +333,16 @@ public static class Match
             slices.NoLaunch.AddRange(why);
             slices.AttackLaunches += launcher.AttackLaunches;
         }
-        if (slices is not null && measured is { AssaultLossesSeen: { } seen }) slices.AssaultLossesSeen.AddRange(seen);
-        if (slices is not null && measured is { } hunter) slices.Objectives.Hunted(hunter); // Hunt measurement
+        if (slices is not null && measured is { AssaultLossesSeen: { } seen })
+        {
+            slices.AssaultLossesSeen.AddRange(seen);
+        }
+
+        if (slices is not null && measured is { } hunter)
+        {
+            slices.Objectives.Hunted(hunter); // Hunt measurement
+        }
+
         if (slices is not null && measured is { PivotEvents: { } pivots, RetryRecords: { } retries })
         {
             slices.PivotEvents.AddRange(pivots);
@@ -292,7 +362,11 @@ public static class Match
     /// <summary>One game's clock step times: 99th percentile and slowest step with its day.</summary>
     public static string TickLine(GameResult r)
     {
-        if (r.Ticks is not { Count: > 0 } ticks) return "  tick ms: none";
+        if (r.Ticks is not { Count: > 0 } ticks)
+        {
+            return "  tick ms: none";
+        }
+
         var sorted = ticks.Select(t => t.Ms).Order().ToList();
         var worst = ticks.MaxBy(t => t.Ms);
         return string.Create(CultureInfo.InvariantCulture, $"  tick ms: p99 {Percentile(sorted, 0.99):F1}, max {worst.Ms:F1} (day {worst.Day})");
@@ -302,7 +376,11 @@ public static class Match
     public static string TickTable(IReadOnlyList<GameResult> results)
     {
         var all = results.SelectMany(r => r.Ticks ?? []).Select(t => t.Ms).Order().ToList();
-        if (all.Count == 0) return "clock step ms: none\n";
+        if (all.Count == 0)
+        {
+            return "clock step ms: none\n";
+        }
+
         int Over(double ms) => all.Count(x => x > ms);
         return string.Create(CultureInfo.InvariantCulture,
             $"clock step ms over {all.Count} steps: mean {all.Average():F2}, p50 {Percentile(all, 0.5):F2}, p99 {Percentile(all, 0.99):F1}, p99.9 {Percentile(all, 0.999):F1}, max {all[^1]:F1}; over 50 ms {Over(50)}, over 100 ms {Over(100)}, over 250 ms {Over(250)}\n") + PartTable(results);
@@ -312,7 +390,11 @@ public static class Match
     static string PartTable(IReadOnlyList<GameResult> results)
     {
         var games = results.Where(r => r.Parts is { Count: > 0 }).Select(r => r.Parts!).ToList();
-        if (games.Count == 0) return "";
+        if (games.Count == 0)
+        {
+            return "";
+        }
+
         var text = new System.Text.StringBuilder();
         void Line(string name, IEnumerable<double> times)
         {
@@ -321,7 +403,11 @@ public static class Match
         }
         text.Append($"openswr decision ms over {games.Sum(g => g.Values.Min(t => t.Count))} decisions\n");
         Line("whole", games.SelectMany(g => Enumerable.Range(0, g.Values.Min(t => t.Count)).Select(i => g.Values.Sum(t => t[i]))));
-        foreach (var name in games.SelectMany(g => g.Keys).Distinct()) Line(name, games.SelectMany(g => g.GetValueOrDefault(name) ?? []));
+        foreach (var name in games.SelectMany(g => g.Keys).Distinct())
+        {
+            Line(name, games.SelectMany(g => g.GetValueOrDefault(name) ?? []));
+        }
+
         return text.ToString();
     }
 
@@ -354,24 +440,33 @@ public static class Match
         var rows = results.SelectMany(r => r.AssaultLosses.Select(a => (Who: a.Loser == r.OpenSWR ? "openswr" : "original", a))).ToList();
         foreach (var g in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
                      .OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Item2).ThenBy(g => g.Key.Border).ThenBy(g => g.Key.Orbit))
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {g.Key.Who,-8} {g.Key.Item2,-7} {(g.Key.Border ? "border" : "interior"),-9} {(g.Key.Orbit ? "yes" : "no"),-6} {g.Count(),6} {g.Average(x => x.a.TroopsBefore),14:F1} {g.Average(x => x.a.Landed),7:F1}"));
+        }
+
         foreach (var who in new[] { "openswr", "original" })
         {
             var mine = rows.Where(x => x.Who == who).ToList();
             text.AppendLine($"  {who} lost by value: <20 {mine.Count(x => x.a.Value < 20)}, 20-60 {mine.Count(x => x.a.Value is >= 20 and <= 60)}, >60 {mine.Count(x => x.a.Value > 60)}");
         }
         foreach (var who in new[] { "openswr", "original" })
+        {
             if (rows.Where(x => x.Who == who).ToList() is { Count: > 0 } lost)
+            {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who} lost: owner fighters before {lost.Average(x => x.a.FightersBefore):F1} (none {100.0 * lost.Count(x => x.a.FightersBefore == 0) / lost.Count:F0} %), guns before {lost.Average(x => x.a.GunsBefore):F1} (none {100.0 * lost.Count(x => x.a.GunsBefore == 0) / lost.Count:F0} %), battle in the 3 days before {100.0 * lost.Count(x => x.a.BattleBefore) / lost.Count:F0} %"));
+            }
+        }
         // version 7: openswr losses by whether the system was a covered defence target the day before
         foreach (bool d in new[] { true, false })
         {
             var g = rows.Where(x => x.Who == "openswr" && x.a.Defended == d).ToList();
             if (g.Count > 0)
+            {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  openswr {(d ? "defended" : "not defended")}: {g.Count} (>60 {g.Count(x => x.a.Value > 60)}), troops before {g.Average(x => x.a.TroopsBefore):F1}, landed {g.Average(x => x.a.Landed):F1}"));
+            }
         }
         return text.ToString();
     }
@@ -455,9 +550,12 @@ public static class Match
         text.AppendLine("fighters and carrier room (averages per game)");
         text.AppendLine($"  {"day",5} | {"openswr fighters",16} {"capacity",9} {"free room",10} | {"original fighters",17} {"capacity",9} {"free room",10}");
         foreach (var (day, mine, theirs) in Hundreds(results))
+        {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {day,5} | {mine.Average(x => x.Fighters),16:F1} {mine.Average(x => x.FighterCapacity),9:F1} {mine.Average(x => x.FighterRoom),10:F1} | "
                 + $"{theirs.Average(x => x.Fighters),17:F1} {theirs.Average(x => x.FighterCapacity),9:F1} {theirs.Average(x => x.FighterRoom),10:F1}"));
+        }
+
         return text.ToString();
     }
 
@@ -473,7 +571,11 @@ public static class Match
             foreach (var (day, mine, theirs) in Hundreds([.. results.Where(r => r.OpenSWR == side)]))
             {
                 var l = (who == "openswr" ? mine : theirs).Where(x => x.Roles is not null).Select(x => x.Roles!).ToList();
-                if (l.Count == 0) continue;
+                if (l.Count == 0)
+                {
+                    continue;
+                }
+
                 double A(Func<RoleMix, int> f) => l.Average(f);
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {day,5} {A(x => x.Line),6:F0} {A(x => x.Screen),6:F0} {A(x => x.Carrier),6:F0} {A(x => x.Transport),6:F0} {A(x => x.Interdictor),6:F0} {A(x => x.Bombard),6:F0} | "
@@ -492,8 +594,13 @@ public static class Match
         var cats = Enum.GetValues<ProductCategory>();
         string Short(ProductCategory c) => c switch
         {
-            ProductCategory.CapitalShips => "capital", ProductCategory.Fighters => "fighters", ProductCategory.Troops => "troops",
-            ProductCategory.SpecialForces => "special", ProductCategory.ProductionFacilities => "prodfac", ProductCategory.Mines => "mines", ProductCategory.Refineries => "refineries",
+            ProductCategory.CapitalShips => "capital",
+            ProductCategory.Fighters => "fighters",
+            ProductCategory.Troops => "troops",
+            ProductCategory.SpecialForces => "special",
+            ProductCategory.ProductionFacilities => "prodfac",
+            ProductCategory.Mines => "mines",
+            ProductCategory.Refineries => "refineries",
             _ => "deffac",
         };
         foreach (var who in new[] { "openswr", "original" })
@@ -533,14 +640,33 @@ public static class Match
     /// </summary>
     public static ChangeCause Cause(StarSystem s, bool uprisingBefore, int ownerTroopsBefore)
     {
-        if (s.Destroyed) return ChangeCause.Destruction;
+        if (s.Destroyed)
+        {
+            return ChangeCause.Destruction;
+        }
+
         var military = s.Control.Military;
-        if (military != Owner.None && military == s.Owner) return ChangeCause.Troops;
+        if (military != Owner.None && military == s.Owner)
+        {
+            return ChangeCause.Troops;
+        }
+
         if (military == Owner.None)
         {
-            if (uprisingBefore) return ChangeCause.Uprising; // an uprising that took the garrison counts as the uprising
-            if (ownerTroopsBefore > 0) return ChangeCause.Abandonment;
-            if (s.Control.Support == s.Owner) return ChangeCause.Diplomacy;
+            if (uprisingBefore)
+            {
+                return ChangeCause.Uprising; // an uprising that took the garrison counts as the uprising
+            }
+
+            if (ownerTroopsBefore > 0)
+            {
+                return ChangeCause.Abandonment;
+            }
+
+            if (s.Control.Support == s.Owner)
+            {
+                return ChangeCause.Diplomacy;
+            }
         }
         return ChangeCause.Other;
     }
@@ -604,9 +730,31 @@ public static class Match
         var staging = ai?.StagingSystems.ToHashSet() ?? [];
         int d = 0, st = 0, g = 0, fl = 0, en = 0;
         foreach (var t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
-            if (t.Enroute) en++;
-            else if (t.Container is StarSystem s) { if (staging.Contains(s)) st++; else if (defended.Contains(s)) d++; else g++; }
-            else fl++;
+        {
+            if (t.Enroute)
+            {
+                en++;
+            }
+            else if (t.Container is StarSystem s)
+            { if (staging.Contains(s))
+                {
+                    st++;
+                }
+                else if (defended.Contains(s))
+                {
+                    d++;
+                }
+                else
+                {
+                    g++;
+                }
+            }
+            else
+            {
+                fl++;
+            }
+        }
+
         var own = game.Systems.Where(s => s.Owner == side && !s.Destroyed).ToList();
         var eco = game.Facilities.Where(f => f.Owner == side && f.Usable && f.IsMineOrRefinery).ToList();
         var mines = eco.Where(f => Family.Of(f.Type) == Families.Mine).ToList();
@@ -647,11 +795,13 @@ public static class Match
     public static IEnumerable<string> Csv(Checkpoint c)
     {
         foreach (var (side, s) in new[] { (Owner.Alliance, c.Alliance), (Owner.Empire, c.Empire) })
+        {
             yield return string.Join(",", c.Game, c.Seed, c.OpenSWR, c.Day, side, s.Systems, s.Fleets, s.CapitalShips, s.Troops, s.BattlesWon, s.BattlesLost, s.Commands,
                 s.Shipyards, s.ProductionFacilities, s.Capacity, s.Allocated,
                 s.Split?.Defended, s.Split?.Staging, s.Split?.Garrisons, s.Split?.Fleets, s.Split?.Enroute,
                 s.Economy?.Mines, s.Economy?.Refineries, s.Economy?.MineCapacity, s.Economy?.MineAllocated, s.Economy?.RefineryCapacity, s.Economy?.RefineryAllocated,
                 s.Economy?.FreeRaw, s.Economy?.FreeEnergy, s.Fighters, s.FighterRoom, s.FighterCapacity);
+        }
     }
 
     /// <summary>Mission kind names (family of the MISSNSD type).</summary>
@@ -659,10 +809,27 @@ public static class Match
 
     public static string MissionName(uint kind) => kind switch
     {
-        81 => "diplomacy", 82 => "espionage", 83 => "research", 84 => "reconnaissance", 85 => "recruitment", 86 => "incite",
-        87 => "subdue", 88 => "jedi training", 97 => "rescue", 98 => "abduction", 99 => "assassination", 105 => "sabotage",
-        65 => "move*", 66 => "return*", 67 => "autorouting*", 68 => "adrift*", 100 => "palace*", 101 => "bounty*", 113 => "dagobah*",
-        114 => "vacation*", 115 => "pickup*", // *: not ordered by rule 5 (movement, story)
+        81 => "diplomacy",
+        82 => "espionage",
+        83 => "research",
+        84 => "reconnaissance",
+        85 => "recruitment",
+        86 => "incite",
+        87 => "subdue",
+        88 => "jedi training",
+        97 => "rescue",
+        98 => "abduction",
+        99 => "assassination",
+        105 => "sabotage",
+        65 => "move*",
+        66 => "return*",
+        67 => "autorouting*",
+        68 => "adrift*",
+        100 => "palace*",
+        101 => "bounty*",
+        113 => "dagobah*",
+        114 => "vacation*",
+        115 => "pickup*", // *: not ordered by rule 5 (movement, story)
         _ => $"kind {kind}",
     };
 
@@ -688,7 +855,11 @@ public static class Match
         text.AppendLine($"{"played as",-10} {"games",5} {"wins",5} {"losses",6} {"draws",5} {"avg share",9} {"avg wall",9}");
         void Line(string name, IReadOnlyList<GameResult> list)
         {
-            if (list.Count == 0) return;
+            if (list.Count == 0)
+            {
+                return;
+            }
+
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"{name,-10} {list.Count,5} {list.Count(r => r.Won),5} {list.Count(r => r.Lost),6} {list.Count(r => r.Score == 0),5} {list.Average(r => r.OpenSWRShare),9:P1} {list.Average(r => r.Wall.TotalSeconds),8:F1}s"));
         }
@@ -697,7 +868,13 @@ public static class Match
         Line("all", results);
         var all = new SortedDictionary<uint, MissionCount>();
         foreach (var r in results)
-            foreach (var (kind, c) in r.Missions) all[kind] = all.GetValueOrDefault(kind, new(0, 0, 0)) + c;
+        {
+            foreach (var (kind, c) in r.Missions)
+            {
+                all[kind] = all.GetValueOrDefault(kind, new(0, 0, 0)) + c;
+            }
+        }
+
         text.AppendLine();
         text.AppendLine("openswr missions (all games; ok / failed = attempts by TaskStatus)");
         text.Append(MissionTable(all));
