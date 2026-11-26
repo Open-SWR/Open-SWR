@@ -1,0 +1,7 @@
+<Project>
+  <!-- Coding conventions are enforced at build time: the IDE rules in .editorconfig and XML docs on public members. -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>
