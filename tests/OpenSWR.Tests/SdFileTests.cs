@@ -74,16 +74,16 @@ public class SdFileTests
         foreach (CapitalShipRecord s in ships)
         {
             Func<string, int> Stat = EncyStats(s.Common);
-            Assert.Equal(Stat(@"Cost (\d+)"), (int)s.RefinedMaterialCost);
-            Assert.Equal(Stat(@"Maintenance (\d+)"), (int)s.MaintenanceCost);
-            Assert.Equal(Stat(@"Fighters (\d+)"), (int)s.FighterCapacity);
-            Assert.Equal(Stat(@"Troops (\d+)"), (int)s.TroopCapacity);
-            Assert.Equal(Stat(@"Shield/Recharge (\d+)"), (int)s.ShieldStrength);
-            Assert.Equal(Stat(@"Shield/Recharge \d+/(\d+)"), (int)s.ShieldRechargeRate);
-            Assert.Equal(Stat(@"Hull (\d+)"), (int)s.Hull);
-            Assert.Equal(Stat(@"Maneuverability (\d+)"), (int)s.Maneuverability);
-            Assert.Equal(Stat(@"Hyperdrive/Backup (\d+)"), (int)s.Hyperdrive);
-            Assert.Equal(Stat(@"Bombardment (\d+)"), (int)s.Bombardment);
+            Assert.Equal(Stat("""Cost (\d+)"""), (int)s.RefinedMaterialCost);
+            Assert.Equal(Stat("""Maintenance (\d+)"""), (int)s.MaintenanceCost);
+            Assert.Equal(Stat("""Fighters (\d+)"""), (int)s.FighterCapacity);
+            Assert.Equal(Stat("""Troops (\d+)"""), (int)s.TroopCapacity);
+            Assert.Equal(Stat("""Shield/Recharge (\d+)"""), (int)s.ShieldStrength);
+            Assert.Equal(Stat("""Shield/Recharge \d+/(\d+)"""), (int)s.ShieldRechargeRate);
+            Assert.Equal(Stat("""Hull (\d+)"""), (int)s.Hull);
+            Assert.Equal(Stat("""Maneuverability (\d+)"""), (int)s.Maneuverability);
+            Assert.Equal(Stat("""Hyperdrive/Backup (\d+)"""), (int)s.Hyperdrive);
+            Assert.Equal(Stat("""Bombardment (\d+)"""), (int)s.Bombardment);
 
             uint Sum(Func<Weapons, uint> w) => w(s.Fore) + w(s.Aft) + w(s.Port) + w(s.Starboard);
             Assert.Equal(new Weapons(Sum(w => w.Turbolaser), Sum(w => w.IonCannon), Sum(w => w.LaserCannon)),
@@ -106,12 +106,12 @@ public class SdFileTests
         foreach (FighterRecord f in fighters)
         {
             Func<string, int> Stat = EncyStats(f.Common);
-            Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)f.RefinedMaterialCost);
-            Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)f.MaintenanceCost);
-            Assert.Equal(Stat(@"\(Laser Cannon\):\s+(\d+)"), (int)f.AttackStrength.LaserCannon);
-            Assert.Equal(Stat(@"\(Ion Cannon\):\s+(\d+)"), (int)f.AttackStrength.IonCannon);
-            Assert.Equal(Stat(@"Shield Energy:\s+(\d+)"), (int)f.ShieldStrength);
-            Assert.Equal(Stat(@"Hyperdrive:\s+(Yes)") == 1, f.Hyperdrive > 0);
+            Assert.Equal(Stat("""Refined Material Cost:\s+(\d+)"""), (int)f.RefinedMaterialCost);
+            Assert.Equal(Stat("""Maintenance Cost:\s+(\d+)"""), (int)f.MaintenanceCost);
+            Assert.Equal(Stat("""\(Laser Cannon\):\s+(\d+)"""), (int)f.AttackStrength.LaserCannon);
+            Assert.Equal(Stat("""\(Ion Cannon\):\s+(\d+)"""), (int)f.AttackStrength.IonCannon);
+            Assert.Equal(Stat("""Shield Energy:\s+(\d+)"""), (int)f.ShieldStrength);
+            Assert.Equal(Stat("""Hyperdrive:\s+(Yes)""") == 1, f.Hyperdrive > 0);
             Assert.Equal(f.AttackStrength.Turbolaser + f.AttackStrength.IonCannon + f.AttackStrength.LaserCannon,
                 f.TotalAttackStrength);
         }
@@ -126,11 +126,11 @@ public class SdFileTests
         foreach (TroopRecord t in troops)
         {
             Func<string, int> Stat = EncyStats(t.Common);
-            Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)t.RefinedMaterialCost);
-            Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)t.MaintenanceCost);
-            Assert.Equal(Stat(@"Attack Strength:\s+(\d+)"), (int)t.AttackStrength);
-            Assert.Equal(Stat(@"Defense Strength:\s+(\d+)"), (int)t.DefenseStrength);
-            Assert.Equal(Stat(@"Bombardment Defense:\s+(\d+)"), (int)t.BombardmentDefense);
+            Assert.Equal(Stat("""Refined Material Cost:\s+(\d+)"""), (int)t.RefinedMaterialCost);
+            Assert.Equal(Stat("""Maintenance Cost:\s+(\d+)"""), (int)t.MaintenanceCost);
+            Assert.Equal(Stat("""Attack Strength:\s+(\d+)"""), (int)t.AttackStrength);
+            Assert.Equal(Stat("""Defense Strength:\s+(\d+)"""), (int)t.DefenseStrength);
+            Assert.Equal(Stat("""Bombardment Defense:\s+(\d+)"""), (int)t.BombardmentDefense);
         }
     }
 
@@ -155,15 +155,15 @@ public class SdFileTests
         foreach ((SdCommon c, uint cost, uint maintenance, uint bombardmentDefense) in withEncy)
         {
             Func<string, int> Stat = EncyStats(c);
-            Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)cost);
-            Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)maintenance);
-            Assert.Equal(Stat(@"Bombardment Defense:\s+(\d+)"), (int)bombardmentDefense);
+            Assert.Equal(Stat("""Refined Material Cost:\s+(\d+)"""), (int)cost);
+            Assert.Equal(Stat("""Maintenance Cost:\s+(\d+)"""), (int)maintenance);
+            Assert.Equal(Stat("""Bombardment Defense:\s+(\d+)"""), (int)bombardmentDefense);
         }
         foreach (DefenseFacilityRecord d in defenses)
         {
             Func<string, int> Stat = EncyStats(d.Common);
-            Assert.Equal(Stat(@"Attack Strength:\s+(\d+)"), (int)d.AttackStrength);
-            Assert.Equal(Stat(@"Shield Strength:\s+(\d+)"), (int)d.ShieldStrength);
+            Assert.Equal(Stat("""Attack Strength:\s+(\d+)"""), (int)d.AttackStrength);
+            Assert.Equal(Stat("""Shield Strength:\s+(\d+)"""), (int)d.ShieldStrength);
         }
     }
 
@@ -178,8 +178,8 @@ public class SdFileTests
         foreach (SpecialForceRecord? f in forces.Where(f => HasEncy(f.Common)))
         {
             Func<string, int> Stat = EncyStats(f.Common);
-            Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)f.RefinedMaterialCost);
-            Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)f.MaintenanceCost);
+            Assert.Equal(Stat("""Refined Material Cost:\s+(\d+)"""), (int)f.RefinedMaterialCost);
+            Assert.Equal(Stat("""Maintenance Cost:\s+(\d+)"""), (int)f.MaintenanceCost);
         }
 
         // Each special force has one mask bit; mission masks are unions of them (Inferred meaning).
