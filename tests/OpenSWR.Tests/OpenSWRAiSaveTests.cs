@@ -22,7 +22,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         output.WriteLine($"day {game.Day}: commands {ai.Recorded().IssueTrace!.Count(t => t.Result.Success)}, refused {ai.Recorded().IssueTrace!.Count(t => !t.Result.Success)}, " +
             $"staging {ai.Staging?.Ref}, target {ai.Target?.Ref}, refusals remembered {ai.Refusals}");
         Assert.Contains(ai.Recorded().IssueTrace!, t => t.Result.Success);
-        var first = Save(game);
+        byte[] first = Save(game);
         GameState loaded = Load(first);
         Assert.Equal(ComputerOpponent.OpenSWR, loaded.Settings.Opponent);
         OpenSWRController b = Assert.IsType<OpenSWRController>(loaded.Controllers[Owner.Empire]);
@@ -50,7 +50,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
             game.Clock.Step(game);
         }
 
-        var first = Save(game);
+        byte[] first = Save(game);
         GameState loaded = Load(first);
         Assert.IsType<HumanController>(loaded.Controllers[Owner.Alliance]);
         Assert.IsType<OpenSWRController>(loaded.Controllers[Owner.Empire]);
@@ -75,7 +75,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
 
         Assert.True(ai.Save().ContainsKey("foilMarks"), "no foil by day 400");
         output.WriteLine($"day {game.Day}: {ai.Save()["foilMarks"]!.ToJsonString()}");
-        var first = Save(game);
+        byte[] first = Save(game);
         GameState loaded = Load(first);
         Assert.Equal(Text(first), Text(Save(loaded)));
         Assert.Equal(ai.Save().ToJsonString(), ((OpenSWRController)loaded.Controllers[Owner.Alliance]).Save().ToJsonString());
@@ -113,7 +113,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         }
 
         Assert.Contains(game.Log, m => m.Category == MessageCategory.Chat);
-        var first = Save(game);
+        byte[] first = Save(game);
         GameState loaded = Load(first);
         Assert.Equal(Text(first), Text(Save(loaded)));
         ((OpenSWRController)loaded.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
@@ -139,7 +139,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         game.Clock.Step(game);
         string text = System.Text.Encoding.UTF8.GetString(Save(game));
         Assert.Contains("\"kind\":4", text);
-        var bad = System.Text.Encoding.UTF8.GetBytes(text.Replace("\"kind\":4", "\"kind\":9"));
+        byte[] bad = System.Text.Encoding.UTF8.GetBytes(text.Replace("\"kind\":4", "\"kind\":9"));
         Assert.Throws<InvalidDataException>(() => Load(bad));
     }
 }

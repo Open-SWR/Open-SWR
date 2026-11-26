@@ -2,11 +2,14 @@ using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The view table's index of views by parent: adds, re-parents, replaces and removes keep it equal to a full scan.</summary>
+/// <summary>
+/// The view table's index of views by parent: adds, re-parents, replaces and removes keep it equal to a full scan.
+/// </summary>
 public class ViewTableTests
 {
     static GameObject Object(uint id) => new(Refs.Staging, Owner.Neutral, id) { LiveSides = SideSet.None };
 
+    /// <summary>Checks that index follows every change.</summary>
     [Fact]
     public void IndexFollowsEveryChange()
     {
@@ -18,13 +21,16 @@ public class ViewTableTests
         Assert.Equal([x], table.ParentedTo(a, Owner.Alliance));
         Assert.Equal([y], table.ParentedTo(a, Owner.Empire));
 
-        vx.Parent = b; // re-parent
+        // Re-parent.
+        vx.Parent = b;
         Assert.Empty(table.ParentedTo(a, Owner.Alliance));
         Assert.Equal([x], table.ParentedTo(b, Owner.Alliance));
 
-        table[(x, Owner.Alliance)] = new View(); // replaced by a view without a parent: the old one leaves the index
+        // Replaced by a view without a parent: the old one leaves the index.
+        table[(x, Owner.Alliance)] = new View();
         Assert.Empty(table.ParentedTo(b, Owner.Alliance));
-        vx.Parent = a; // the replaced view no longer belongs to the table
+        // The replaced view no longer belongs to the table.
+        vx.Parent = a;
         Assert.Empty(table.ParentedTo(a, Owner.Alliance));
 
         table[(x, Owner.Alliance)].Parent = b;
@@ -34,6 +40,7 @@ public class ViewTableTests
         Assert.Empty(table.CheckIndex());
     }
 
+    /// <summary>Checks that view belongs to one entry.</summary>
     [Fact]
     public void ViewBelongsToOneEntry()
     {

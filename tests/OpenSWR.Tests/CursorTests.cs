@@ -10,19 +10,22 @@ public class CursorTests
 
     static int Opaque(CursorImage c) => Enumerable.Range(0, c.Width * c.Height).Count(i => c.Rgba[i * 4 + 3] == 255);
 
+    /// <summary>Covers arrow group.</summary>
     [GameFact]
     public void ArrowGroup()
     {
-        Assert.Equal([(3, 1)], Cursors.Entries(Exe.Find(Cursors.GroupType, 1001)!.Data.Span).Select(e => ((int)e.Image, e.Bpp)));
+        Assert.Equal([(3, 1)],
+            Cursors.Entries(Exe.Find(Cursors.GroupType, 1001)!.Data.Span).Select(e => ((int)e.Image, e.Bpp)));
         Assert.Equal(308, Exe.Find(Cursors.ImageType, 3)!.Data.Length);
         CursorImage c = Cursors.Load(Exe, 1001)!;
         Assert.Equal((3, 32, 32, 1, 0, 0), ((int)c.Id, c.Width, c.Height, c.Bpp, c.HotX, c.HotY));
-        // black / white opaque pixels only; the hotspot pixel (the arrow tip) is opaque
+        // Black / white opaque pixels only; the hotspot pixel (the arrow tip) is opaque.
         for (int i = 0; i < 32 * 32; i++)
         {
             if (c.Rgba[i * 4 + 3] == 255)
             {
-                Assert.True(c.Rgba[i * 4] is 0 or 255 && c.Rgba[i * 4] == c.Rgba[i * 4 + 1] && c.Rgba[i * 4] == c.Rgba[i * 4 + 2]);
+                Assert.True(c.Rgba[i * 4] is 0
+                    or 255 && c.Rgba[i * 4] == c.Rgba[i * 4 + 1] && c.Rgba[i * 4] == c.Rgba[i * 4 + 2]);
             }
         }
 
@@ -30,18 +33,22 @@ public class CursorTests
         Assert.InRange(Opaque(c), 50, 600);
     }
 
+    /// <summary>Covers crosshair group.</summary>
     [GameFact]
     public void CrosshairGroup()
     {
-        Assert.Equal([(4, 8), (5, 1)], Cursors.Entries(Exe.Find(Cursors.GroupType, 1002)!.Data.Span).Select(e => ((int)e.Image, e.Bpp)));
+        Assert.Equal([(4, 8), (5, 1)],
+            Cursors.Entries(Exe.Find(Cursors.GroupType, 1002)!.Data.Span).Select(e => ((int)e.Image, e.Bpp)));
         Assert.Equal(2220, Exe.Find(Cursors.ImageType, 4)!.Data.Length);
-        CursorImage c = Cursors.Load(Exe, 1002)!; // the 8-bpp image
+        // The 8-bpp image.
+        CursorImage c = Cursors.Load(Exe, 1002)!;
         Assert.Equal((4, 32, 32, 8, 12, 12), ((int)c.Id, c.Width, c.Height, c.Bpp, c.HotX, c.HotY));
         for (int i = 0; i < 32 * 32; i++)
         {
             if (c.Rgba[i * 4 + 3] == 255)
             {
-                Assert.Equal([255, 255, 255], c.Rgba[(i * 4)..(i * 4 + 3)]); // white only
+                // White only.
+                Assert.Equal([255, 255, 255], c.Rgba[(i * 4)..(i * 4 + 3)]);
             }
             else
             {

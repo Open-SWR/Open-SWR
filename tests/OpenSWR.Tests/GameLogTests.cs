@@ -14,7 +14,8 @@ public class GameLogTests
     /// <summary>The OpenSWR AI as Empire against the original AI, logged.</summary>
     static string LoggedGame()
     {
-        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
         var rand = new UiRandom(() => Seed);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = n => rand.Rand(n) };
         game.Controllers[Owner.Empire] = new OpenSWRController(Owner.Empire);
@@ -34,7 +35,7 @@ public class GameLogTests
                 {
                     continue;
                 }
-                // as the strategy screen does with a player's order: dispatched at once, between two clock steps
+                // As the strategy screen does with a player's order: dispatched at once, between two clock steps.
                 ordered = true;
                 game.Clock.Submit(new Command(CommandType.GameSpeed, Owner.Alliance) { ArgInt = 2 * TicksPerDay });
                 while (game.Clock.DispatchOne(game))
@@ -49,7 +50,8 @@ public class GameLogTests
     static GameReplay Replay(string log, bool live)
     {
         var replay = GameReplay.Read(new StringReader(log));
-        GameState game = replay.Create(Definitions, live ? c => c.Kind == LogControllerKind.OpenSWR ? replay.LiveController(c) : null : null);
+        GameState game = replay.Create(Definitions, live ? c => c.Kind == LogControllerKind.OpenSWR
+            ? replay.LiveController(c) : null : null);
         while (game.Clock.Tick < replay.LastTick && !game.GameOver)
         {
             replay.BeforeStep();
@@ -58,11 +60,13 @@ public class GameLogTests
         return replay;
     }
 
+    /// <summary>Checks that logged game replays to the same game.</summary>
     [GameFact]
     public void LoggedGameReplaysToTheSameGame()
     {
         string log = LoggedGame();
-        Assert.Contains("\"battle\":", log); // the game must have had a space battle, or the replay proves less
+        // The game must have had a space battle, or the replay proves less.
+        Assert.Contains("\"battle\":", log);
         Assert.Contains("\"gameVersion\":\"0.1.0", log);
         Assert.Contains("\"betweenSteps\":true", log);
 
@@ -70,25 +74,30 @@ public class GameLogTests
         Assert.True(replay.DifferenceCount == 0, replay.Report());
         Assert.True(replay.DaysCompared >= Days - 2, replay.Report());
 
-        // the OpenSWR AI decides again and makes the logged commands
+        // The OpenSWR AI decides again and makes the logged commands.
         GameReplay live = Replay(log, live: true);
         Assert.True(live.DifferenceCount == 0, live.Report());
     }
 
+    /// <summary>Checks that replay reports a changed command.</summary>
     [GameFact]
     public void ReplayReportsAChangedCommand()
     {
         string[] lines = LoggedGame().Split('\n');
-        int first = Array.FindIndex(lines, l => l.Contains("\"type\":\"ProduceFacility\"") && l.Contains("\"ok\":true"));
-        lines = [.. lines.Where((_, i) => i != first)]; // one successful build order goes missing
+        int first = Array.FindIndex(lines, l => l.Contains("\"type\":\"ProduceFacility\"")
+            && l.Contains("\"ok\":true"));
+        // One successful build order goes missing.
+        lines = [.. lines.Where((_, i) => i != first)];
         GameReplay replay = Replay(string.Join('\n', lines), live: false);
         Assert.True(replay.DifferenceCount > 0);
     }
 
+    /// <summary>Checks that loaded log is refused.</summary>
     [Fact]
     public void LoadedLogIsRefused()
     {
-        string header = "{\"header\":{\"format\":\"openswr-gamelog\",\"formatVersion\":1,\"loaded\":true,\"startDay\":40}}";
+        string header =
+            "{\"header\":{\"format\":\"openswr-gamelog\",\"formatVersion\":1,\"loaded\":true,\"startDay\":40}}";
         var replay = GameReplay.Read(new StringReader(header));
         Assert.Throws<InvalidDataException>(() => replay.Create(null!));
     }

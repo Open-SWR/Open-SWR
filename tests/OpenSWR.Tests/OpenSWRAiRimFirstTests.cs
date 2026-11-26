@@ -40,10 +40,10 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         var rim = game.Systems.Where(x => !x.Sector.IsCore && !x.Populated && x.Owner == Owner.Neutral && x.Energy > 0).ToList();
         output.WriteLine($"known enemy places {known.Count}, rim unpopulated neutral with energy {rim.Count}");
         StarSystem s = rim.Where(x => known.All(e => Orders.TravelDays(game, e, x, 100) > OpenSWRController.ReachDays)).OrderBy(x => x.Key).First();
-        var shipType = game.Definitions.CapitalShips.Where(r => r.Alliance != 0 && r.TroopCapacity >= 1).OrderBy(r => r.MaintenanceCost).ThenBy(r => r.Common.Ref).First().Common.Ref;
+        uint shipType = game.Definitions.CapitalShips.Where(r => r.Alliance != 0 && r.TroopCapacity >= 1).OrderBy(r => r.MaintenanceCost).ThenBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, s, completed: true);
         GameObject ship = Objects.Create(game, shipType, Owner.Alliance, fleet, completed: true);
-        var troopType = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsTroop(o.Type)).Type;
+        uint troopType = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsTroop(o.Type)).Type;
         GameObject troop = Objects.Create(game, troopType, Owner.Alliance, ship, completed: true);
         game.Clock.Flush(game);
         s.Explored = true;

@@ -74,7 +74,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         CapitalShipRecord row = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= SwarmStep.SwarmTroops).OrderBy(r => r.Common.Ref).First();
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
         GameObject ship = Objects.Create(game, row.Common.Ref, Owner.Empire, fleet, completed: true);
-        var troop = game.Definitions.Troops.Where(t => t.Empire != 0).OrderBy(t => t.MaintenanceCost).First().Common.Ref;
+        uint troop = game.Definitions.Troops.Where(t => t.Empire != 0).OrderBy(t => t.MaintenanceCost).First().Common.Ref;
         for (int i = 0; i < SwarmStep.SwarmTroops; i++)
         {
             Objects.Create(game, troop, Owner.Empire, ship, completed: true);
@@ -97,7 +97,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         (GameState game, OpenSWRController? ai) = Game(control: false);
         // the "taken" system: an own system the fleet sits at, with 5 own troops
         StarSystem taken = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
-        var troopType = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
+        uint troopType = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
         foreach (GameObject t in taken.Contents.Where(x => Family.IsTroop(x.Type) && x.Owner == Owner.Empire).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
@@ -108,7 +108,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             Objects.Create(game, troopType, Owner.Empire, taken, completed: true);
         }
 
-        var ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 2).OrderBy(r => r.MaintenanceCost).First().Common.Ref;
+        uint ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 2).OrderBy(r => r.MaintenanceCost).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, taken, completed: true);
         GameObject x0 = Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         Objects.Create(game, troopType, Owner.Empire, x0, completed: true);

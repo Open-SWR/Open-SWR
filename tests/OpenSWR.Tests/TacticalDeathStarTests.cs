@@ -4,15 +4,23 @@ using static OpenSWR.Tests.TacticalTests;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The Death Star in tactical battles (scene, charge, superlaser, the Alliance run, computer rules, withdraw, hangar, results).</summary>
+/// <summary>
+/// The Death Star in tactical battles (scene, charge, superlaser, the Alliance run, computer rules, withdraw, hangar,
+/// results).
+/// </summary>
 public class TacticalDeathStarTests
 {
-    const uint DeathStar = Refs.DeathStarType, XWing = Refs.XWingSquadron, Ship = 335544386; // Ship: family 20, index 66
+    // Ship: family 20, index 66.
+    const uint DeathStar = Refs.DeathStarType, XWing = Refs.XWingSquadron, Ship = 335544386;
 
     static uint Tie => Definitions.Fighters.First(r => r.Empire != 0 && r.Hyperdrive == 0).Common.Ref;
 
-    /// <summary>A bare system with an Alliance fleet and an Empire fleet of the given classes; <paramref name="extra"/> adds to the system before the battle.</summary>
-    internal static (GameState Game, TacticalBattle B, Script Script) Make(Owner local, uint[] alliance, uint[] empire, Action<GameState, StarSystem>? extra = null, Script? script = null)
+    /// <summary>
+    /// A bare system with an Alliance fleet and an Empire fleet of the given classes; <paramref name="extra"/> adds to
+    /// the system before the battle.
+    /// </summary>
+    internal static (GameState Game, TacticalBattle B, Script Script) Make(Owner local, uint[] alliance, uint[] empire,
+        Action<GameState, StarSystem>? extra = null, Script? script = null)
     {
         script ??= new Script([], []);
         var game = new GameState(new GameSettings(Owner.Empire, 1, 0, 0, 12345), Definitions);
@@ -21,13 +29,13 @@ public class TacticalDeathStarTests
         var x = new StarSystem(r0, sectors[r0.SectorIndex]) { Explored = true };
         game.Systems.Add(x);
         Fleet a = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId()));
-        foreach (var t in alliance)
+        foreach (uint t in alliance)
         {
             a.Add(new GameObject(t, Owner.Alliance, game.NextId()));
         }
 
         Fleet e = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
-        foreach (var t in empire)
+        foreach (uint t in empire)
         {
             e.Add(new GameObject(t, Owner.Empire, game.NextId()));
         }
@@ -36,7 +44,8 @@ public class TacticalDeathStarTests
         return (game, new TacticalBattle(game, x, local, script.Draw), script);
     }
 
-    static GameObject DeathStarOf(StarSystem x) => x.Contents.OfType<Fleet>().SelectMany(f => f.Contents).First(o => o.Type == DeathStar);
+    static GameObject DeathStarOf(StarSystem x) =>
+        x.Contents.OfType<Fleet>().SelectMany(f => f.Contents).First(o => o.Type == DeathStar);
 
     internal static Action<GameState, StarSystem> XWings(int n, int ties = 0, bool shield = false) => (g, x) =>
     {
@@ -52,7 +61,8 @@ public class TacticalDeathStarTests
 
         if (shield)
         {
-            x.Add(new GameObject(Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, g.NextId()));
+            x.Add(new GameObject(Definitions.DefenseFacilities.First(r =>
+                Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, g.NextId()));
         }
     };
 
@@ -68,8 +78,8 @@ public class TacticalDeathStarTests
 
     /// <summary>
     /// An unfinished Death Star (the shipyard's) is the scene: not alive, never charging, side index 1 may retreat
-    /// without a unit; an Empire player's panel starts with the button enabled (constructor charge 100), the Death Star command enters its mode
-    /// and the same frame's refresh leaves it (not alive) and removes the panel.
+    /// without a unit; an Empire player's panel starts with the button enabled (constructor charge 100), the Death Star
+    /// command enters its mode and the same frame's refresh leaves it (not alive) and removes the panel.
     /// </summary>
     [GameFact]
     public void UnfinishedSceneNeitherChargesNorFiresButMayRetreat()
@@ -79,7 +89,8 @@ public class TacticalDeathStarTests
         {
             (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [], (g, x) =>
             {
-                ManufacturingManager mm = x.Managers[(int)ManufacturingKind.Ship] = new ManufacturingManager(x, ManufacturingKind.Ship, g.NextId());
+                ManufacturingManager mm = x.Managers[(int)ManufacturingKind.Ship] = new ManufacturingManager(x,
+                    ManufacturingKind.Ship, g.NextId());
                 var building = new GameObject(DeathStar, Owner.Empire, g.NextId());
                 (building.Completed, building.Usable) = (false, false);
                 mm.Orders.Add(building);
@@ -87,35 +98,40 @@ public class TacticalDeathStarTests
             Assert.True(b.HasScene);
             Assert.True(b.SceneUnfinished);
             Assert.False(b.SceneAlive);
-            Assert.True(b.RetreatPossible(1)); // no Empire unit: the unfinished scene alone
+            // No Empire unit: the unfinished scene alone.
+            Assert.True(b.RetreatPossible(1));
             Assert.True(b.Ui.DeathStarPanel);
             Assert.Equal(100, b.Ui.PanelValue);
             b.Scene!.Charge = 50f;
             b.Step();
-            Assert.Equal(50f, b.Scene.Charge); // no charge while unfinished
+            // No charge while unfinished.
+            Assert.Equal(50f, b.Scene.Charge);
             b.Ui.Command(TacticalCommand.Superlaser);
             b.Ui.Frame();
-            Assert.IsType<TacticalUi.IdleMode>(b.Ui.Current); // 50 < 100: the entry test failed
+            // 50 < 100: the entry test failed.
+            Assert.IsType<TacticalUi.IdleMode>(b.Ui.Current);
             b.Scene.Charge = 100f;
             b.Ui.Command(TacticalCommand.Superlaser);
             b.Ui.Frame();
-            Assert.IsType<TacticalUi.IdleMode>(b.Ui.Current); // entered, then left by the refresh
+            // Entered, then left by the refresh.
+            Assert.IsType<TacticalUi.IdleMode>(b.Ui.Current);
             Assert.False(b.Ui.DeathStarPanel);
         }
         finally { BattleEngine.RetreatAllowedOverride = null; }
     }
 
     /// <summary>
-    /// With fighter superiority in the world list the attack is possible and side index 0's strength carries the bonus; a
-    /// Death Star shield facility makes it not attackable (attack not possible, no bonus), but the computer Empire still fires the
-    /// superlaser at turn 0.
+    /// With fighter superiority in the world list the attack is possible and side index 0's strength carries the bonus;
+    /// a Death Star shield facility makes it not attackable (attack not possible, no bonus), but the computer Empire
+    /// still fires the superlaser at turn 0.
     /// </summary>
     [GameFact]
     public void ShieldBlocksTheAttackButNotTheSuperlaser()
     {
         foreach (bool shield in new[] { false, true })
         {
-            (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(2, shield: shield));
+            (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [Ship], [DeathStar],
+                XWings(2, shield: shield));
             Assert.Equal(!shield, b.AttackPossible);
             b.Step();
             Assert.Equal(!shield, b.Sides[0].Strength > 20000000.0);
@@ -128,9 +144,9 @@ public class TacticalDeathStarTests
     // ---- charge and superlaser ----
 
     /// <summary>
-    /// Worked example (computer Empire): turn 0 fires at the first capital-ship candidate A (charge 0, group stamp 3, SuperlaserHit message
-    /// stamp 4), the beam at turn 4, A destroyed at turn 5 without a draw; the charge reaches exactly 100.0 after 300 turns, and the
-    /// targeting turn 300 fires at B.
+    /// Worked example (computer Empire): turn 0 fires at the first capital-ship candidate A (charge 0, group stamp 3,
+    /// SuperlaserHit message stamp 4), the beam at turn 4, A destroyed at turn 5 without a draw; the charge reaches
+    /// exactly 100.0 after 300 turns, and the targeting turn 300 fires at B.
     /// </summary>
     [GameFact]
     public void ComputerSuperlaserKillsAtTurnFiveAndAgainAtTurn300()
@@ -138,29 +154,38 @@ public class TacticalDeathStarTests
         (GameState _, TacticalBattle? b, Script? script) = Make(Owner.Alliance, [Ship, Ship], [DeathStar]);
         Assert.True(b.Computer[1]);
         int draws = script.Log.Count;
-        b.Step(); // turn 0
+        // Turn 0.
+        b.Step();
         IReadOnlyList<TacticalUnit> cands = b.Candidates(1);
         (TacticalUnit? a, TacticalUnit? second) = (cands[0], cands[1]);
         Assert.Equal(0f, b.Scene!.Charge);
         Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserFire, 3));
         Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserHit, 4));
-        Steps(b, 4); // turns 1-4
+        // Turns 1-4.
+        Steps(b, 4);
         Assert.Equal(4, Assert.Single(b.Superlasers).Turn);
         Assert.Equal(TacticalUnitState.Active, a.State);
-        b.Step(); // turn 5
+        // Turn 5.
+        b.Step();
         Assert.Equal(TacticalUnitState.Destroyed, a.State);
-        Assert.Equal(draws, script.Log.Count); // no draw
-        Steps(b, 293); // turns 6-298
-        b.Step(); // turn 299: 299 increments
+        // No draw.
+        Assert.Equal(draws, script.Log.Count);
+        // Turns 6-298.
+        Steps(b, 293);
+        // Turn 299: 299 increments.
+        b.Step();
         Assert.True(b.Scene.Charge < 100f);
-        b.Step(); // turn 300: 100.0 exactly, a targeting turn
+        // Turn 300: 100.0 exactly, a targeting turn.
+        b.Step();
         Assert.Equal(0f, b.Scene.Charge);
         Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserFire, 303));
         Steps(b, 5);
         Assert.Equal(TacticalUnitState.Destroyed, second.State);
     }
 
-    /// <summary>A target no longer active at the dispatch takes nothing (no beam, no destroy); the charge is spent anyway.</summary>
+    /// <summary>
+    /// A target no longer active at the dispatch takes nothing (no beam, no destroy); the charge is spent anyway.
+    /// </summary>
     [GameFact]
     public void InactiveTargetTakesNothing()
     {
@@ -177,8 +202,9 @@ public class TacticalDeathStarTests
     }
 
     /// <summary>
-    /// Player: the Death Star command enters its mode (cursor); a right click on an enemy fighter fires (SuperlaserFired voice) and returns
-    /// to idle with the charge spent; at 100 again, Space fires at the enemy capital ship nearest to the scene point (-W/2, 0, 0).
+    /// Player: the Death Star command enters its mode (cursor); a right click on an enemy fighter fires
+    /// (SuperlaserFired voice) and returns to idle with the charge spent; at 100 again, Space fires at the enemy
+    /// capital ship nearest to the scene point (-W/2, 0, 0).
     /// </summary>
     [GameFact]
     public void PlayerFiresAtAnyEnemyUnit()
@@ -186,7 +212,8 @@ public class TacticalDeathStarTests
         (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(1));
         TacticalUi ui = b.Ui;
         Assert.True(ui.DeathStarPanel);
-        (TacticalUnit? ship, TacticalUnit? wing) = (b.Units.Single(u => u.Side == 0 && !u.Fighter), b.Units.Single(u => u.Side == 0 && u.Fighter));
+        (TacticalUnit? ship, TacticalUnit? wing) = (b.Units.Single(u => u.Side == 0 && !u.Fighter),
+            b.Units.Single(u => u.Side == 0 && u.Fighter));
         ui.Command(TacticalCommand.Superlaser);
         ui.Frame();
         Assert.IsType<TacticalUi.SuperlaserMode>(ui.Current);
@@ -212,9 +239,9 @@ public class TacticalDeathStarTests
     // ---- the Alliance run ----
 
     /// <summary>
-    /// Worked example: one X-wing squadron (hull 96, field 48, agility 6), no commander; draws r1 = 4, r3 = 62, r1 = 9, r2 = 5,
-    /// r3 = 5 gives success with the hull back to 96; run started at the dispatch of turn s = 5, the outcome at turn s + 123: k = 0, the
-    /// squadron back at full strength, the Death Star destroyed, movie MDATA.201, mission 0.
+    /// Worked example: one X-wing squadron (hull 96, field 48, agility 6), no commander; draws r1 = 4, r3 = 62, r1 = 9,
+    /// r2 = 5, r3 = 5 gives success with the hull back to 96; run started at the dispatch of turn s = 5, the outcome at
+    /// turn s + 123: k = 0, the squadron back at full strength, the Death Star destroyed, movie MDATA.201, mission 0.
     /// </summary>
     [GameFact]
     public void RunWorkedExample()
@@ -233,21 +260,27 @@ public class TacticalDeathStarTests
         Assert.False(b.AttackPossible);
         TacticalRun run = Assert.IsType<TacticalRun>(g.Object);
         Assert.True(run.Pending);
-        b.Step(); // turn 0: init
+        // Turn 0: init.
+        b.Step();
         Assert.Equal(TacticalRunState.Flying, run.State);
-        b.RequestRun(g, TacticalRunState.Run); // stamp 4: the dispatch of turn 5
-        Steps(b, 5); // turns 1-5
+        // Stamp 4: the dispatch of turn 5.
+        b.RequestRun(g, TacticalRunState.Run);
+        // Turns 1-5.
+        Steps(b, 5);
         Assert.Equal([(1, 10, 4), (1, 100, 62), (1, 10, 9), (1, 12, 5), (1, 100, 5)], script.Log);
         Assert.Equal(TacticalRunState.SuccessPending, run.State);
         Assert.Equal(TacticalUnitState.DeathStarRun, w.State);
         Assert.True(w.Hidden);
         Assert.Equal(96, w.Hull);
-        Assert.True(b.Sides[0].Strength > 20000000.0); // a run in progress keeps the Alliance's bonus
-        Steps(b, 122); // turns 6-127
+        // A run in progress keeps the Alliance's bonus.
+        Assert.True(b.Sides[0].Strength > 20000000.0);
+        // Turns 6-127.
+        Steps(b, 122);
         Assert.Equal(TacticalRunState.SuccessPending, run.State);
         Assert.True(run.Pending);
         Assert.True(b.SceneAlive);
-        b.Step(); // turn 128 = s + 123
+        // Turn 128 = s + 123.
+        b.Step();
         Assert.Equal(TacticalUnitState.Active, w.State);
         Assert.False(w.Hidden);
         Assert.Equal(96, w.Hull);
@@ -261,11 +294,14 @@ public class TacticalDeathStarTests
         Assert.Equal(5, script.Log.Count);
     }
 
-    /// <summary>State 6 with n = 5: the first 2 members destroyed, 3 restored; the Death Star's docked TIEs destroyed.</summary>
+    /// <summary>
+    /// State 6 with n = 5: the first 2 members destroyed, 3 restored; the Death Star's docked TIEs destroyed.
+    /// </summary>
     [GameFact]
     public void SuccessLosesHalfTheSquadrons()
     {
-        var script = new Script([], [0, 1, 1]); // setup dock rand(0, 8); visit 1: r1 = 1 (no hit), r3 = 1 (success)
+        // Setup dock rand(0, 8); visit 1: r1 = 1 (no hit), r3 = 1 (success).
+        var script = new Script([], [0, 1, 1]);
         (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(5, ties: 2), script);
         TacticalGroup g = b.Ui.Fighters[0]!;
         var members = g.Units.ToList();
@@ -278,14 +314,16 @@ public class TacticalDeathStarTests
         Assert.Equal(TacticalRunState.SuccessPending, ((TacticalRun)g.Object!).State);
         Assert.Equal(3, script.Log.Count);
         b.RunTo(g, TacticalRunState.Success);
-        Assert.Equal([TacticalUnitState.Destroyed, TacticalUnitState.Destroyed, TacticalUnitState.Active, TacticalUnitState.Active, TacticalUnitState.Active], members.Select(m => m.State));
+        Assert.Equal([TacticalUnitState.Destroyed, TacticalUnitState.Destroyed, TacticalUnitState.Active,
+            TacticalUnitState.Active, TacticalUnitState.Active], members.Select(m => m.State));
         Assert.All(ties, t => Assert.Equal(TacticalUnitState.Destroyed, t.State));
         Assert.Equal(0, b.SceneHull);
     }
 
     /// <summary>
-    /// Every squadron emptied (r1 = 10, r2 = t) gives failure (state 10); at Get Immediate Result the run members are still in
-    /// state 10: F[6] = max(1, trunc(hull / 8)) = 1, F[5] none; state 7 destroys every member, deletes the group, movie MDATA.202.
+    /// Every squadron emptied (r1 = 10, r2 = t) gives failure (state 10); at Get Immediate Result the run members are
+    /// still in state 10: F[6] = max(1, trunc(hull / 8)) = 1, F[5] none; state 7 destroys every member, deletes the
+    /// group, movie MDATA.202.
     /// </summary>
     [GameFact]
     public void FailureDestroysEveryMember()
@@ -310,18 +348,20 @@ public class TacticalDeathStarTests
     }
 
     /// <summary>
-    /// World withdraw of side index 0, in state 8: posts the TacticalMessage.RunState (G, 8) before the SetMission message; a pending success is cancelled:
-    /// everyone restored, the Death Star survives, mission 3.
+    /// World withdraw of side index 0, in state 8: posts the TacticalMessage.RunState (G, 8) before the SetMission
+    /// message; a pending success is cancelled: everyone restored, the Death Star survives, mission 3.
     /// </summary>
     [GameFact]
     public void AbortRestoresEveryone()
     {
-        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1), new Script([], [1, 1]));
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1),
+            new Script([], [1, 1]));
         TacticalGroup g = b.Ui.Fighters[0]!;
         TacticalUnit w = g.Units.Single();
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
         b.Step();
-        b.RunQueued(); // the ctor's request 2
+        // The ctor's request 2.
+        b.RunQueued();
         b.RunTo(g, TacticalRunState.Run);
         Assert.Equal(TacticalRunState.SuccessPending, ((TacticalRun)g.Object!).State);
         b.Withdraw(0);
@@ -335,14 +375,17 @@ public class TacticalDeathStarTests
         Assert.False(b.DeathStarRun);
     }
 
-    /// <summary>Flight: the group flies to (-W/2, 0, 0) (r = 0.2) and on arrival sets done and requests the run (state 5).</summary>
+    /// <summary>
+    /// Flight: the group flies to (-W/2, 0, 0) (r = 0.2) and on arrival sets done and requests the run (state 5).
+    /// </summary>
     [GameFact]
     public void FlightArrivalRequestsTheRun()
     {
         (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1));
         TacticalGroup g = b.Ui.Fighters[0]!;
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
-        b.Step(); // init: state 2
+        // Init: state 2.
+        b.Step();
         g.Nav!.Point = b.ScenePoint + new V3(0.5, 0, 0);
         b.Frame(TacticalBattle.FrameMs);
         Assert.False(g.Object!.Done);
@@ -360,15 +403,16 @@ public class TacticalDeathStarTests
 
     /// <summary>
     /// A computer Alliance with fighter superiority orders mission 6 on the group of its first list unit at its first
-    /// targeting turn (side counter := 1); the mission message at turn 4 creates the run and resets the counter. Without fighters (attack not possible,
-    /// the list is empty) it withdraws when it may retreat.
+    /// targeting turn (side counter := 1); the mission message at turn 4 creates the run and resets the counter.
+    /// Without fighters (attack not possible, the list is empty) it withdraws when it may retreat.
     /// </summary>
     [GameFact]
     public void ComputerAllianceOrdersTheRunOrWithdraws()
     {
         (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [], [DeathStar], XWings(2));
         Assert.True(b.Computer[0]);
-        TacticalGroup g = b.Ui.Fighters.FirstOrDefault(x => x is not null) ?? b.Groups.First(x => x.Side == 0 && x.Fighters);
+        TacticalGroup g = b.Ui.Fighters.FirstOrDefault(x => x is not null)
+            ?? b.Groups.First(x => x.Side == 0 && x.Fighters);
         b.Step();
         Assert.Equal(TacticalMissionNumber.AttackDeathStar, g.UiMission);
         Assert.False(b.DeathStarRun);
@@ -388,8 +432,9 @@ public class TacticalDeathStarTests
     // ---- withdraw and the scene hangar ----
 
     /// <summary>
-    /// The Empire's withdraw with a live scene counts down 150 turns; at state 3 the TacticalMessage.SceneWithdraw (four turns later the scene is
-    /// withdrawn and takes its launchable TIEs along, state 5); an Empire player's Death Star panel is removed at state 3.
+    /// The Empire's withdraw with a live scene counts down 150 turns; at state 3 the TacticalMessage.SceneWithdraw
+    /// (four turns later the scene is withdrawn and takes its launchable TIEs along, state 5); an Empire player's Death
+    /// Star panel is removed at state 3.
     /// </summary>
     [GameFact]
     public void SceneWithdrawsAfter150Turns()
@@ -403,7 +448,8 @@ public class TacticalDeathStarTests
             Assert.Equal(TacticalSideState.WithdrawOrdered, b.SideState(1));
             Assert.Equal(local == Owner.Empire, b.Ui.DeathStarPanel);
             b.Step();
-            Assert.True(b.SideState(1) is TacticalSideState.Jumping or TacticalSideState.JumpFinished or TacticalSideState.Withdrawn);
+            Assert.True(b.SideState(1) is TacticalSideState.Jumping or TacticalSideState.JumpFinished
+                or TacticalSideState.Withdrawn);
             Assert.False(b.Ui.DeathStarPanel);
             Assert.Equal(1, b.Queued(TacticalMessage.SceneWithdraw));
             Assert.True(b.SceneAlive);
@@ -417,45 +463,55 @@ public class TacticalDeathStarTests
     }
 
     /// <summary>
-    /// The scene hangar launches only for a local Empire with the scene alive: at the scene point (-W/2, 0, 0); a Recover
-    /// group docks there (the dock message while the scene is alive). Against a local Alliance the TIEs stay docked.
+    /// The scene hangar launches only for a local Empire with the scene alive: at the scene point (-W/2, 0, 0); a
+    /// Recover group docks there (the dock message while the scene is alive). Against a local Alliance the TIEs stay
+    /// docked.
     /// </summary>
     [GameFact]
     public void SceneHangarLaunchesOnlyForAnEmpirePlayer()
     {
-        (GameState _, TacticalBattle? alliance, Script _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
+        (GameState _, TacticalBattle? alliance, Script _) = Make(Owner.Alliance, [Ship], [DeathStar],
+            XWings(0, ties: 2), new Script([], [0]));
         Steps(alliance, 40);
         Assert.All(alliance.Units.Where(u => u.Side == 1), t => Assert.Equal(TacticalUnitState.Docked, t.State));
 
-        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
-        Steps(b, 10); // first launch time 3 + 0 + 5 = 8: inserted at turn 5, launched at turn 9
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2),
+            new Script([], [0]));
+        // First launch time 3 + 0 + 5 = 8: inserted at turn 5, launched at turn 9.
+        Steps(b, 10);
         TacticalUnit tie = b.Units.First(u => u.Side == 1 && u.State == TacticalUnitState.Active);
         Assert.Equal(b.ScenePoint, tie.Position);
         TacticalGroup g = tie.Group!;
         Assert.True(b.SetMission(g, TacticalMissionNumber.Recover));
         b.RunQueued();
-        Steps(b, 12); // reserve (the reserve message), assigned, within 2.0 gives dock message, docked
+        // Reserve (the reserve message), assigned, within 2.0 gives dock message, docked.
+        Steps(b, 12);
         Assert.Equal(TacticalUnitState.Recovered, tie.State);
     }
 
     /// <summary>
-    /// The placement faces every unit, the scene hangar's docked TIEs too, along its fighter group's heading ((0, 0, -1) for
-    /// side index 1); launch writes no facing, so a scene TIE flies off with it.
+    /// The placement faces every unit, the scene hangar's docked TIEs too, along its fighter group's heading ((0, 0,
+    /// -1) for side index 1); launch writes no facing, so a scene TIE flies off with it.
     /// </summary>
     [GameFact]
     public void SceneTiesLaunchWithTheirGroupHeading()
     {
-        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2),
+            new Script([], [0]));
         var ties = b.Units.Where(u => u.Side == 1 && u.State == TacticalUnitState.Docked).ToList();
         Assert.Equal(2, ties.Count);
         Assert.All(ties, t => Assert.Equal((new V3(0, 0, -1), new V3(0, 0, -1)), (t.Facing, t.Group!.Nav!.Heading)));
-        Steps(b, 10); // turns only, no frames: first launch inserted at turn 5, launched at turn 9
+        // Turns only, no frames: first launch inserted at turn 5, launched at turn 9.
+        Steps(b, 10);
         Assert.Equal(new V3(0, 0, -1), ties.Single(t => t.State == TacticalUnitState.Active).Facing);
     }
 
     // ---- results ----
 
-    /// <summary>Get Immediate Result with a live Death Star: the automatic follow-up builds a new scene with charge 100 (its superlaser fires again in step 1).</summary>
+    /// <summary>
+    /// Get Immediate Result with a live Death Star: the automatic follow-up builds a new scene with charge 100 (its
+    /// superlaser fires again in step 1).
+    /// </summary>
     [GameFact]
     public void ImmediateResultRebuildsTheScene()
     {

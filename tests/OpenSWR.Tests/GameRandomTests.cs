@@ -2,9 +2,12 @@ using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;
 
-// Expected values come from an independent implementation of the Lehmer step and the rand / roll formulas.
+/// <summary>
+/// Expected values come from an independent implementation of the Lehmer step and the rand / roll formulas.
+/// </summary>
 public class GameRandomTests
 {
+    /// <summary>Checks that state follows Lehmer sequence from seed.</summary>
     [Fact]
     public void StateFollowsLehmerSequenceFromSeed()
     {
@@ -12,10 +15,12 @@ public class GameRandomTests
         rng.Rand(2);
         rng.Rand(2);
         rng.Rand(2);
-        Assert.Equal(1945238885, rng.State); // 41358, 1710484164, 1945238885
+        // 41358, 1710484164, 1945238885
+        Assert.Equal(1945238885, rng.State);
         Assert.Equal(3, rng.Draws);
     }
 
+    /// <summary>Checks that it rolls match reference.</summary>
     [Fact]
     public void RollsMatchReference()
     {
@@ -24,6 +29,7 @@ public class GameRandomTests
         Assert.Equal([-5, -5, -1], Enumerable.Range(0, 3).Select(_ => rng.Roll(-5)));
     }
 
+    /// <summary>Checks that zero range draws nothing.</summary>
     [Fact]
     public void ZeroRangeDrawsNothing()
     {
@@ -34,6 +40,7 @@ public class GameRandomTests
         Assert.Equal(7, rng.State);
     }
 
+    /// <summary>Checks that rand can return n.</summary>
     [Fact]
     public void RandCanReturnN()
     {
@@ -46,8 +53,10 @@ public class GameRandomTests
 
     static long BigIntegerModInverse(long a, long m) => (long)System.Numerics.BigInteger.ModPow(a, m - 2, m);
 
+    /// <summary>Checks that seed outside range throws.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(int.MaxValue)]
-    public void SeedOutsideRangeThrows(int seed) => Assert.Throws<ArgumentOutOfRangeException>(() => new GameRandom(seed));
+    public void SeedOutsideRangeThrows(int seed) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GameRandom(seed));
 }

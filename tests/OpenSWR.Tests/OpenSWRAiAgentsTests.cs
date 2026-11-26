@@ -103,7 +103,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         game.Clock.Step(game);
         StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
         StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
-        var type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
+        uint type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
         var forces = Enumerable.Range(0, 3).Select(_ => (Agent)Objects.Create(game, type, Owner.Empire, at, completed: true)).ToList();
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50), new OpenSWRController.Detector(30, 50)], []);
         bool Any(List<Agent> t, List<Agent> d) => true;
@@ -191,9 +191,9 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             return SaveGame.Load(stream, Definitions, _ => _ => 0);
         }
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
-        var save = Save(game);
-        var text = System.Text.Encoding.UTF8.GetString(save);
-        foreach (var key in new[] { "decoyShort", "foiledTargets", "plannedAt", "pivots" })
+        byte[] save = Save(game);
+        string text = System.Text.Encoding.UTF8.GetString(save);
+        foreach (string key in new[] { "decoyShort", "foiledTargets", "plannedAt", "pivots" })
         {
             Assert.Contains($"\"{key}\":", text);
         }

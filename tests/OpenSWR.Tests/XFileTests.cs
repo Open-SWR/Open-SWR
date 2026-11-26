@@ -3,10 +3,12 @@ using OpenSWR.Data.Tactical;
 
 namespace OpenSWR.Tests;
 
+/// <summary>Tests for the x file code.</summary>
 public class XFileTests
 {
     static IEnumerable<PeResource> Models() => PeResources.Load(GameDir.File("TACTICAL.DLL")).OfType(new ResId(301));
 
+    /// <summary>Checks that decompress matches dump.</summary>
     [GameFact("OPENSWR_DUMP_DIR")]
     public void DecompressMatchesDump()
     {
@@ -14,11 +16,13 @@ public class XFileTests
         Assert.Equal(87, models.Count);
         foreach (PeResource m in models)
         {
-            var dumped = File.ReadAllBytes(Path.Combine(Environment.GetEnvironmentVariable("OPENSWR_DUMP_DIR")!, "TACTICAL_DLL", "301", $"{m.Name}.x"));
+            byte[] dumped = File.ReadAllBytes(Path.Combine(Environment.GetEnvironmentVariable("OPENSWR_DUMP_DIR")!,
+                "TACTICAL_DLL", "301", $"{m.Name}.x"));
             Assert.Equal(dumped, XFile.Decompress(m.Data.Span));
         }
     }
 
+    /// <summary>Checks that every model is one consistent mesh.</summary>
     [GameFact]
     public void EveryModelIsOneConsistentMesh()
     {

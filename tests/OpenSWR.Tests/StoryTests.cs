@@ -21,8 +21,11 @@ public class StoryTests(ITestOutputHelper output)
         }
     }
 
-    // The Dagobah timer: LukeDagobahRequired is set and a Dagobah mission starts for the idle Luke (slot off). After the
-    // 100-day phase 8, Luke's Force becomes F + pct(F, GeneralParam.DagobahForcePercent), DagobahCompleted is set and LukeDagobahRequired is cleared.
+    /// <summary>
+    /// The Dagobah timer: LukeDagobahRequired is set and a Dagobah mission starts for the idle Luke (slot off). After
+    /// the 100-day phase 8, Luke's Force becomes F + pct(F, GeneralParam.DagobahForcePercent), DagobahCompleted is set
+    /// and LukeDagobahRequired is cleared.
+    /// </summary>
     [GameFact]
     public void DagobahTraining()
     {
@@ -42,16 +45,18 @@ public class StoryTests(ITestOutputHelper output)
         Assert.True(luke.DagobahCompleted);
         Assert.False(Story.Has(game, StoryFlag.LukeDagobahRequired));
 
-        // Dagobah is an abode, outside every system: a Return mission from there takes Luke back to where he set out
+        // Dagobah is an abode, outside every system: a Return mission from there takes Luke back to where he set out.
         Assert.NotNull(home);
         game.Clock.RunUntilDay(game, game.Day + 10);
         Assert.Equal(home, luke.System);
         Assert.False(luke.OnMission);
     }
 
-    // The bounty timer: a hunter in Jabba's Palace starts a Bounty mission. A failed evasion captures Han (TaskStatus 3, no escape).
-    // Bounty members return to the palace. Han held there sets HanCapturedAtPalace (bounty timer off), and Palace missions
-    // start for the idle Luke and Leia.
+    /// <summary>
+    /// The bounty timer: a hunter in Jabba's Palace starts a Bounty mission. A failed evasion captures Han (TaskStatus
+    /// 3, no escape). Bounty members return to the palace. Han held there sets HanCapturedAtPalace (bounty timer off),
+    /// and Palace missions start for the idle Luke and Leia.
+    /// </summary>
     [GameFact]
     public void BountyHuntersTakeHanToThePalace()
     {
@@ -61,7 +66,8 @@ public class StoryTests(ITestOutputHelper output)
         Story.BountyTimer(game);
         Agent hunter = palace.Contents.OfType<Agent>().Single(a => a.Type == Story.BountyHunter);
         Mission m = game.Missions[^1];
-        Assert.Equal((Story.BountyType, (GameObject)han, han.System, Owner.Empire), (m.Type, m.Objective, (StarSystem?)m.TargetKey, hunter.Owner));
+        Assert.Equal((Story.BountyType, (GameObject)han, han.System, Owner.Empire),
+            (m.Type, m.Objective, (StarSystem?)m.TargetKey, hunter.Owner));
         Assert.Equal(100, Missions.Probability(game, m, hunter));
 
         NextChanceFails(game, Missions.Table(game, "RLEVADTB", Missions.Enhanced(game, han, SkillIndex.Combat)) ?? 0);
@@ -73,11 +79,12 @@ public class StoryTests(ITestOutputHelper output)
         // Abode legs take 1 day at any speed.
         Character luke = game.Known.Luke!;
         Fleets.Travel(game, luke, luke.Container, palace);
-        Assert.Equal((true, 1, game.Day + 1, (GameObject)palace), (luke.HyperdriveActive, game.Timers[(TimerType.Travel, luke.Ref)].Base, luke.Eta, luke.Destination));
+        Assert.Equal((true, 1, game.Day + 1, (GameObject)palace),
+            (luke.HyperdriveActive, game.Timers[(TimerType.Travel, luke.Ref)].Base, luke.Eta, luke.Destination));
         Objects.SetHyperdriveActive(game, luke, false);
         Objects.SetEnrouteActive(game, luke, false);
 
-        // the Return mission's arrival, condensed: Han off missions, held in the palace
+        // The Return mission's arrival, condensed: Han off missions, held in the palace.
         if (han.Mission is { } x)
         {
             Missions.Leave(game, x, han);
@@ -89,39 +96,48 @@ public class StoryTests(ITestOutputHelper output)
         Assert.True(Story.Has(game, StoryFlag.HanCapturedAtPalace));
         Assert.False(Story.Has(game, StoryFlag.BountyHuntersActive));
         Assert.False(game.Timers[(TimerType.BountyHunters, Refs.MissionManager)].Active);
-        Missions.Leave(game, m, hunter); // its disband message: the hunter disbands
+        // Its disband message: the hunter disbands.
+        Missions.Leave(game, m, hunter);
         game.Clock.Flush(game);
         Assert.Equal((true, DestroyedReason.Scrapped), (hunter.Destroyed, hunter.DestroyedReason));
         var palaceMissions = game.Missions.Skip(missions).Where(p => p.Type == Story.PalaceType).ToList();
         // The HanCapturedAtPalace hook refreshes the Alliance view of Han first. So the Palace missions
         // target the palace, not Han's capture location, and the flush ends.
         Assert.Same(palace, Knowledge.Location(game, han, Owner.Alliance));
-        Assert.Contains(palaceMissions, p => p.Team.Any(a => a.Ref == Refs.Luke) && p.Objective == han && p.TargetKey == palace);
+        Assert.Contains(palaceMissions, p => p.Team.Any(a => a.Ref == Refs.Luke) && p.Objective == han
+            && p.TargetKey == palace);
         Assert.All(palaceMissions, p => Assert.Same(palace, p.TargetKey));
     }
 
-    // A Palace mission without success captures every character member and blocks escape.
+    /// <summary>
+    /// A Palace mission without success captures every character member and blocks escape.
+    /// </summary>
     [GameFact]
     public void PalaceFailureCapturesTheMembers()
     {
         GameState game = Game();
         Character leia = game.Known.Leia!;
-        Mission m = Missions.Create(game, Story.PalaceType, Owner.Alliance, game.Known.Han!, [leia], [], 0, mandatory: true);
+        Mission m = Missions.Create(game, Story.PalaceType, Owner.Alliance, game.Known.Han!, [leia], [], 0,
+            mandatory: true);
         Story.PalaceFailed(game, m);
         Assert.Equal((MissionTaskStatus.Failed, true, false), (m.TaskStatus, leia.Captured, leia.CanEscape));
     }
 
-    // Luke held with the heritage and Force >= 60, Vader and Palpatine idle: Vader elsewhere gets a Move mission to Luke.
-    // All three together give FinalBattle: Luke's Force >= GeneralParam.FinalBattleWinForce wins (Vader and Palpatine captured without escape),
-    // and FinalBattleReady is cleared.
+    /// <summary>
+    /// Luke held with the heritage and Force &gt;= 60, Vader and Palpatine idle: Vader elsewhere gets a Move mission to
+    /// Luke. All three together give FinalBattle: Luke's Force &gt;= GeneralParam.FinalBattleWinForce wins (Vader and
+    /// Palpatine captured without escape), and FinalBattleReady is cleared.
+    /// </summary>
     [GameFact]
     public void FinalBattle()
     {
         GameState game = Game();
-        (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+        (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!,
+            game.Known.Palpatine!);
         StarSystem coruscant = game.Known.Coruscant!;
         StarSystem yavin = game.Known.Yavin!;
-        yavin.Add(vader); // placed directly (a set-parent across systems would start a travel)
+        // Placed directly (a set-parent across systems would start a travel).
+        yavin.Add(vader);
         coruscant.Add(pal);
         Jedi.SetForceRank(game, luke, game.Rules.FinalBattleWinForce);
         Story.SetLukeKnowsHeritage(game, luke);
@@ -133,7 +149,7 @@ public class StoryTests(ITestOutputHelper output)
         Assert.NotNull(move);
         Assert.Same(coruscant, move.Objective);
 
-        // the approach, condensed: Vader arrives and leaves the Move mission
+        // The approach, condensed: Vader arrives and leaves the Move mission.
         Objects.SetHyperdriveActive(game, vader, false);
         if (vader.Mission is { } vm)
         {
@@ -145,11 +161,14 @@ public class StoryTests(ITestOutputHelper output)
         Story.Check(game);
         Assert.True(Story.Has(game, StoryFlag.FinalBattle));
         Assert.False(Story.Has(game, StoryFlag.FinalBattleReady));
-        Assert.Equal((false, true, true, false, false), (luke.Captured, vader.Captured, pal.Captured, vader.CanEscape, pal.CanEscape));
+        Assert.Equal((false, true, true, false, false),
+            (luke.Captured, vader.Captured, pal.Captured, vader.CanEscape, pal.CanEscape));
     }
 
-    // Deployment check in an abode: Han held at Jabba's Palace (owner 2) and a bounty hunter there stay.
-    // Luke (owner 1) at Dagobah (owner 3) autoroutes. Abodes take characters and special forces only.
+    /// <summary>
+    /// Deployment check in an abode: Han held at Jabba's Palace (owner 2) and a bounty hunter there stay.
+    /// Luke (owner 1) at Dagobah (owner 3) autoroutes. Abodes take characters and special forces only.
+    /// </summary>
     [GameFact]
     public void DeploymentCheckInAbodes()
     {
@@ -158,7 +177,8 @@ public class StoryTests(ITestOutputHelper output)
         GameObject dagobah = game.Abode(Story.Dagobah);
         (Character han, Character? luke) = (game.Known.Han!, game.Known.Luke!);
         dagobah.Add(luke);
-        Fleets.DeploymentCheck(game, luke); // before Han is held (that sends Luke to the palace)
+        // Before Han is held (that sends Luke to the palace).
+        Fleets.DeploymentCheck(game, luke);
         Assert.Equal((dagobah, true), (luke.Container, luke.Autorouting));
         palace.Add(han);
         Prisoners.Capture(game, han, null);
@@ -173,43 +193,55 @@ public class StoryTests(ITestOutputHelper output)
         Assert.Equal((Owner.Empire, palace, false, false), (han.Owner, han.Container, han.Destroyed, han.Autorouting));
         Assert.Equal((palace, false, false), (hunter.Container, hunter.Destroyed, hunter.Autorouting));
 
-        Assert.False(Fleets.CanPlace(game, palace, Refs.AllianceArmy, Owner.Empire, CommandType.DestroyedParentPlacement));
+        Assert.False(Fleets.CanPlace(game, palace, Refs.AllianceArmy, Owner.Empire,
+            CommandType.DestroyedParentPlacement));
         Assert.False(Fleets.CanPlace(game, dagobah, luke.Type, Owner.Alliance, CommandType.CreateMoveMission));
         Assert.True(Fleets.CanPlace(game, dagobah, luke.Type, Owner.Alliance, CommandType.CreateMission));
     }
-    // Experiment: an Alliance system with Luke idle in it becomes Empire-owned through the support path. Luke autoroutes and
-    // leaves on an Autorouting mission with standard encounters. With Vader idle aboard an Empire capital ship in orbit, the
-    // encounters can detect Luke through the Force and the duel can capture him; the counts below show how often each step of
-    // the chain up to the final battle happens over many seeds, against a control run with Vader held at Coruscant.
+    /// <summary>
+    /// Experiment: an Alliance system with Luke idle in it becomes Empire-owned through the support path. Luke
+    /// autoroutes and leaves on an Autorouting mission with standard encounters. With Vader idle aboard an Empire
+    /// capital ship in orbit, the encounters can detect Luke through the Force and the duel can capture him; the counts
+    /// below show how often each step of the chain up to the final battle happens over many seeds, against a control
+    /// run with Vader held at Coruscant.
+    /// </summary>
     [GameFact]
     public void LukeTakenWithVaderInOrbit()
     {
-        var runs = new (string Name, bool Vader, int Force, int Seeds)[] { ("vader, force 80", true, 80, 40), ("no vader, force 80", false, 80, 40), ("vader, force 110", true, 110, 20) };
-        string[] steps = ["autorouting mission", "heritage", "captured", "aboard Vader's ship at a tick", "move with Vader", "final battle", "no escape"];
+        var runs = new (string Name, bool Vader, int Force, int Seeds)[] { ("vader, force 80", true, 80, 40),
+            ("no vader, force 80", false, 80, 40), ("vader, force 110", true, 110, 20) };
+        string[] steps = ["autorouting mission", "heritage", "captured", "aboard Vader's ship at a tick",
+            "move with Vader", "final battle", "no escape"];
         var counts = new Dictionary<string, int[]>();
         foreach ((string Name, bool Vader, int Force, int Seeds) run in runs)
         {
-            var n = new int[steps.Length];
+            int[] n = new int[steps.Length];
             for (int seed = 1; seed <= run.Seeds; seed++)
             {
-                GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919), Definitions);
-                (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+                GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919),
+                    Definitions);
+                (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!,
+                    game.Known.Palpatine!);
                 StarSystem coruscant = game.Known.Coruscant!;
                 if (seed == 1 && run.Vader)
                 {
                     RuleSettings g = game.Rules;
-                    output.WriteLine($"rules: ForceEncounterMinForce {g.ForceEncounterMinForce}, ForceDetectionOffset {g.ForceDetectionOffset}, FinalBattleMinForce {g.FinalBattleMinForce}, FinalBattleWinForce {g.FinalBattleWinForce}, HeritageWoundMaxForce {g.HeritageWoundMaxForce}; Vader Force {vader.Force}; Coruscant {coruscant.Ref}");
+                    output.WriteLine(
+                        $"rules: ForceEncounterMinForce {g.ForceEncounterMinForce}, ForceDetectionOffset {g.ForceDetectionOffset}, FinalBattleMinForce {g.FinalBattleMinForce}, FinalBattleWinForce {g.FinalBattleWinForce}, HeritageWoundMaxForce {g.HeritageWoundMaxForce}; Vader Force {vader.Force}; Coruscant {coruscant.Ref}");
                 }
-                bool Military(GameObject o) => o is Fleet || Family.IsTroop(o.Type) || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
+                bool Military(GameObject o) => o is Fleet || Family.IsTroop(o.Type)
+                    || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
                 var alliance = game.Systems.Where(x => x.Owner == Owner.Alliance && x.Populated).ToList();
                 StarSystem s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
                 StarSystem elsewhere = alliance.First(x => x != s);
                 foreach (GameObject o in s.Contents.Where(Military).ToList())
                 {
-                    elsewhere.Add(o); // the Alliance garrison and fleets leave first
+                    // The Alliance garrison and fleets leave first.
+                    elsewhere.Add(o);
                 }
 
-                Fleet fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+                Fleet fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable
+                    && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
                 GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
                 s.Add(fleet);
                 if (run.Vader)
@@ -218,7 +250,8 @@ public class StoryTests(ITestOutputHelper output)
                 }
                 else
                 {
-                    coruscant.Add(vader); // the control keeps Vader away from the fleet, which may carry him at setup
+                    // The control keeps Vader away from the fleet, which may carry him at setup.
+                    coruscant.Add(vader);
                 }
 
                 coruscant.Add(pal);
@@ -233,10 +266,12 @@ public class StoryTests(ITestOutputHelper output)
                 Assert.Equal(Owner.Empire, s.Owner);
                 if (seed <= 4)
                 {
-                    output.WriteLine($"  {run.Name} seed {seed} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
+                    output.WriteLine(
+                        $"  {run.Name} seed {seed} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
                     foreach (Mission m in game.Missions.Skip(before))
                     {
-                        output.WriteLine($"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
+                        output.WriteLine(
+                            $"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
                     }
 
                     foreach (StoryEvent e in game.StoryTrace)
@@ -244,11 +279,13 @@ public class StoryTests(ITestOutputHelper output)
                         output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
                     }
 
-                    output.WriteLine($"  draws: {string.Join(" ", draws.Where(d => d.Site is DrawSite.ForceDetect or DrawSite.EncounterCheck or DrawSite.UnitPick or DrawSite.HeritageWound).Select(d => $"{d.Site}({d.N})={d.Result}"))}");
+                    output.WriteLine(
+                        $"  draws: {string.Join(" ", draws.Where(d => d.Site is DrawSite.ForceDetect or DrawSite.EncounterCheck or DrawSite.UnitPick or DrawSite.HeritageWound).Select(d => $"{d.Site}({d.N})={d.Result}"))}");
                 }
 
-                var seen = new bool[steps.Length];
-                seen[0] = game.Missions.Skip(before).Any(m => m.Type == Refs.AutoroutingMission && m.Origin == s); // created and ended inside the owner-change flush
+                bool[] seen = new bool[steps.Length];
+                // Created and ended inside the owner-change flush.
+                seen[0] = game.Missions.Skip(before).Any(m => m.Type == Refs.AutoroutingMission && m.Origin == s);
                 var trace = new List<string>();
                 string last = "";
                 int end = game.Day + 60;
@@ -258,7 +295,8 @@ public class StoryTests(ITestOutputHelper output)
                     seen[0] |= luke.Mission?.Type == Refs.AutoroutingMission;
                     seen[1] |= luke.KnowsHeritage;
                     seen[2] |= luke.Captured;
-                    seen[3] |= luke.Captured && luke.Container == vader.Container && luke.Container is { } c && Family.IsCapitalShip(c.Type);
+                    seen[3] |= luke.Captured && luke.Container == vader.Container && luke.Container is { } c
+                        && Family.IsCapitalShip(c.Type);
                     seen[4] |= luke.Mission is { } lm && lm.Members.Contains(vader);
                     seen[5] |= Story.Has(game, StoryFlag.FinalBattle);
                     seen[6] |= luke.Captured && !luke.CanEscape;
@@ -281,13 +319,17 @@ public class StoryTests(ITestOutputHelper output)
                 output.WriteLine($"{run.Name} seed {seed}: {string.Join(" ", seen.Select(b => b ? 1 : 0))}");
             }
             counts[run.Name] = n;
-            output.WriteLine($"{run.Name} ({run.Seeds} seeds): {string.Join(", ", steps.Select((x, i) => $"{x} {n[i]}"))}");
+            output.WriteLine(
+                $"{run.Name} ({run.Seeds} seeds): {string.Join(", ", steps.Select((x, i) => $"{x} {n[i]}"))}");
         }
         (int[] with, int[]? without) = (counts["vader, force 80"], counts["no vader, force 80"]);
-        var strong = counts["vader, force 110"];
-        Assert.Equal(0, without[1]); // only a duel with Vader gives the heritage
+        int[] strong = counts["vader, force 110"];
+        // Only a duel with Vader gives the heritage.
+        Assert.Equal(0, without[1]);
         Assert.True(with[2] > without[2]);
-        Assert.True(with[5] > 0 && with[6] == with[5]); // below the win Force every final battle locks Luke
-        Assert.True(strong[5] > 0 && strong[6] == 0); // at or above it Luke wins and is released
+        // Below the win Force every final battle locks Luke.
+        Assert.True(with[5] > 0 && with[6] == with[5]);
+        // At or above it Luke wins and is released.
+        Assert.True(strong[5] > 0 && strong[6] == 0);
     }
 }

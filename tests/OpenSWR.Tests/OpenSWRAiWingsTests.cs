@@ -53,7 +53,7 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
             Objects.Destroy(game, f, DestroyedReason.Scrapped);
         }
 
-        var ship = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Empire != 0).OrderBy(r => r.Common.Ref).First().Common.Ref;
+        uint ship = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Empire != 0).OrderBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, s, completed: true);
         for (int i = 0; i < 40; i++)
         {

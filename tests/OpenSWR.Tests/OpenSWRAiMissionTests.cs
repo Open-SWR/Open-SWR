@@ -535,7 +535,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             ai.Memory.KindFoiled(MissionKind.Sabotage, game.Day); // a pause in the game's controller, for the save
         }
 
-        var first = Save(game);
+        byte[] first = Save(game);
         Assert.Contains("\"paused\":", System.Text.Encoding.UTF8.GetString(first));
         Assert.Equal(Text(first), Text(Save(Load(first))));
     }

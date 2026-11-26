@@ -2,8 +2,10 @@ using OpenSWR.Data;
 
 namespace OpenSWR.Tests;
 
+/// <summary>Tests for the RLE image code.</summary>
 public class RleImageTests
 {
+    /// <summary>Checks that tactical images decode.</summary>
     [GameFact]
     public void TacticalImagesDecode()
     {
@@ -18,10 +20,11 @@ public class RleImageTests
             catch (InvalidDataException) { failed.Add(e.Name); }
         }
         Assert.Equal(652, entries.Count - 227 - failed.Count);
-        // 2x2 entries that are not RLE images
+        // 2x2 entries that are not RLE images.
         Assert.Equal([4200, 4201, 4202, 4203, 4204], failed.Select(n => (int)n.Id).Order());
     }
 
+    /// <summary>Checks that sprite deltas decode.</summary>
     [GameTheory]
     [InlineData("ALSPRITE.DLL", 1640)]
     [InlineData("EMSPRITE.DLL", 2348)]
@@ -32,18 +35,19 @@ public class RleImageTests
         Assert.All(sprites, s => DeltaSprite.Decode(s.Data.Span));
     }
 
+    /// <summary>Checks that delta chain matches reference.</summary>
     [GameFact]
     public void DeltaChainMatchesReference()
     {
         var pe = PeResources.Load(GameDir.File("ALSPRITE.DLL"));
         var bitmap = IndexedBitmap.FromDib(pe.Find(ResId.Bitmap, 2001)!.Data.Span);
         Assert.Equal((67, 116), (bitmap.Width, bitmap.Height));
-        var frame = bitmap.Pixels;
+        byte[] frame = bitmap.Pixels;
         for (ushort id = 2002; id <= 2007; id++)
         {
             DeltaSprite.Decode(pe.Find(new ResId(302), id)!.Data.Span).ApplyTo(frame);
         }
-        // C-3PO raising an arm; reference from an independent implementation, checked visually
+        // C-3PO raising an arm; reference from an independent implementation, checked visually.
         Assert.Equal("223831342680543915035766949218346307024", Digest.Md5(frame));
     }
 }

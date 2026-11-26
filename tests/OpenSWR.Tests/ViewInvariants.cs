@@ -3,11 +3,10 @@ using OpenSWR.Sim;
 namespace OpenSWR.Tests;
 
 /// <summary>
-/// Invariants the original keeps by construction, checked between ticks (test only):
-/// no non-live view entry is parented to a deleted object and no character / special-force view holds a deleted mission; every
-/// mission's lock counter equals the views holding it plus the missions whose objective it is; no lock decrement hits the floor;
-/// the view table's parent index matches a full scan of the views.
-/// A live view's entry is skipped: it is not original state .
+/// Invariants the original keeps by construction, checked between ticks (test only): no non-live view entry is parented
+/// to a deleted object and no character / special-force view holds a deleted mission; every mission's lock counter
+/// equals the views holding it plus the missions whose objective it is; no lock decrement hits the floor; the view
+/// table's parent index matches a full scan of the views. A live view's entry is skipped: it is not original state .
 /// </summary>
 sealed class ViewInvariants
 {
@@ -16,6 +15,7 @@ sealed class ViewInvariants
     List<GameObject> _known;
     readonly List<GameObject> _floored = [];
 
+    /// <summary>Starts watching the game for lock decrements below zero.</summary>
     public ViewInvariants(GameState game)
     {
         _game = game;
@@ -23,11 +23,14 @@ sealed class ViewInvariants
         game.LockFloor = o => _floored.Add(o);
     }
 
-    /// <summary>The mission side's views holding a RoleMissionKey: live gives the real key, frozen gives the entry.</summary>
+    /// <summary>
+    /// The mission side's views holding a RoleMissionKey: live gives the real key, frozen gives the entry.
+    /// </summary>
     static IEnumerable<(Agent Agent, Owner Side, Mission Mission)> Held(GameState game) =>
         from a in game.Created.OfType<Agent>().Concat(game.Characters).Distinct()
         from side in Sides
-        let m = Knowledge.IsLive(a, side) ? a.Mission : game.Views.TryGetValue((a, side), out View? v) ? v.RoleMission : null
+        let m = Knowledge.IsLive(a, side) ? a.Mission : game.Views.TryGetValue((a, side), out View? v) ? v.RoleMission
+            : null
         where m is not null
         select (a, side, m);
 

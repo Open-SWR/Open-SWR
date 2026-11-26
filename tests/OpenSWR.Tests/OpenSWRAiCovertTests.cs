@@ -85,7 +85,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         Assert.Equal(total, ai.CharacterMissions.RecruitTotal);
         output.WriteLine($"total {total}, recruited {ai.CharacterMissions.Recruited}");
         // the counts in the save
-        var save = Save(game);
+        byte[] save = Save(game);
         Assert.Contains("\"recruitTotal\":", System.Text.Encoding.UTF8.GetString(save));
         var loaded = (OpenSWRController)Load(save).Controllers[Owner.Alliance];
         Assert.Equal((ai.CharacterMissions.RecruitTotal, ai.CharacterMissions.Recruited), (loaded.CharacterMissions.RecruitTotal, loaded.CharacterMissions.Recruited));
@@ -123,7 +123,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
 
         Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 98);
         // the counts in the save
-        var save = Save(game);
+        byte[] save = Save(game);
         Assert.Contains("\"covertSeen\":", System.Text.Encoding.UTF8.GetString(save));
         GameState loaded = Load(save);
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
@@ -162,7 +162,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
-        var forces = Definitions.SpecialForces.Where(f => f.Empire != 0).OrderByDescending(f => f.Skills.Espionage.Base).First().Common.Ref;
+        uint forces = Definitions.SpecialForces.Where(f => f.Empire != 0).OrderByDescending(f => f.Skills.Espionage.Base).First().Common.Ref;
         var sf = Enumerable.Range(0, 2).Select(_ => (Agent)Objects.Create(game, forces, Owner.Empire, at, completed: true)).ToList();
         var chars = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).OrderBy(c => c.Key).ToList();
         StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);

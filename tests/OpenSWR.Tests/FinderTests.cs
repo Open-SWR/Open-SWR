@@ -3,7 +3,10 @@ using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;
 
-/// <summary>Finder rows from the player side's views: alphabetical order, troop / special-force counts, personnel text, type-ahead.</summary>
+/// <summary>
+/// Finder rows from the player side's views: alphabetical order, troop / special-force counts, personnel text,
+/// type-ahead.
+/// </summary>
 public class FinderTests
 {
     static GameDefinitions? _definitions;
@@ -18,7 +21,9 @@ public class FinderTests
 
     static GameState Game() => NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
 
-    // System filters: all, owner 1 / 2 (Alliance / Empire), neutral and explored, unexplored. Rows are sorted by text.
+    /// <summary>
+    /// System filters: all, owner 1 / 2 (Alliance / Empire), neutral and explored, unexplored. Rows are sorted by text.
+    /// </summary>
     [GameFact]
     public void SystemRows()
     {
@@ -31,18 +36,23 @@ public class FinderTests
         Assert.Contains(own, r => r.Key.Owner == Owner.Alliance);
         List<FinderRow> unexplored = Finders.Systems(game, Owner.Alliance, 5, Name);
         Assert.All(unexplored, r => Assert.False(Knowledge.See(game, r.Key, Owner.Alliance).Explored));
-        Assert.Equal(all.Count, own.Count + Finders.Systems(game, Owner.Alliance, 3, Name).Count + Finders.Systems(game, Owner.Alliance, 4, Name).Count
+        Assert.Equal(all.Count, own.Count + Finders.Systems(game, Owner.Alliance, 3, Name).Count
+            + Finders.Systems(game, Owner.Alliance, 4, Name).Count
             + unexplored.Count(r => Knowledge.See(game, r.Key, Owner.Alliance).Owner is Owner.Neutral or Owner.None));
     }
 
-    // Fleet rows are Existing views outside staging. Own fleets are listed, unseen enemy fleets are not.
+    /// <summary>
+    /// Fleet rows are Existing views outside staging. Own fleets are listed, unseen enemy fleets are not.
+    /// </summary>
     [GameFact]
     public void FleetRows()
     {
         GameState game = Game();
         List<FinderRow> own = Finders.Fleets(game, Owner.Alliance, ships: false, 2, Name);
-        Assert.Equal(game.Fleets.Where(f => f.Owner == Owner.Alliance && f.Existing).Cast<GameObject>().ToHashSet(), own.Select(r => r.Key).ToHashSet());
-        IEnumerable<Fleet> unseen = game.Fleets.Where(f => f.Owner == Owner.Empire && !Knowledge.IsLive(f, Owner.Alliance) && !game.Views.ContainsKey((f, Owner.Alliance)));
+        Assert.Equal(game.Fleets.Where(f => f.Owner == Owner.Alliance && f.Existing).Cast<GameObject>().ToHashSet(),
+            own.Select(r => r.Key).ToHashSet());
+        IEnumerable<Fleet> unseen = game.Fleets.Where(f => f.Owner == Owner.Empire
+            && !Knowledge.IsLive(f, Owner.Alliance) && !game.Views.ContainsKey((f, Owner.Alliance)));
         var enemy = Finders.Fleets(game, Owner.Alliance, ships: false, 3, Name).Select(r => r.Key).ToHashSet();
         Assert.DoesNotContain(unseen, f => enemy.Contains(f));
         List<FinderRow> ships = Finders.Fleets(game, Owner.Alliance, ships: true, 2, Name);
@@ -50,18 +60,23 @@ public class FinderTests
         Assert.NotEmpty(ships);
     }
 
-    // Troop rows: one per system with troops, then one per fleet with troops aboard. Five counts in type order.
-    // Usable decides the fill colour of each count box.
+    /// <summary>
+    /// Troop rows: one per system with troops, then one per fleet with troops aboard. Five counts in type order.
+    /// Usable decides the fill colour of each count box.
+    /// </summary>
     [GameFact]
     public void TroopRows()
     {
         GameState game = Game();
-        List<FinderRow> rows = Finders.Locations(game, Owner.Alliance, Owner.Alliance, Families.Troop, Families.CapitalShip, Finders.TroopTypes[0], Name);
+        List<FinderRow> rows = Finders.Locations(game, Owner.Alliance, Owner.Alliance, Families.Troop,
+            Families.CapitalShip, Finders.TroopTypes[0], Name);
         Assert.NotEmpty(rows);
         foreach (FinderRow r in rows)
         {
-            List<GameObject> units = r.Key is StarSystem s ? s.Contents.Where(o => Family.IsTroop(o.Type) && o.Owner == Owner.Alliance && o.Existing).ToList()
-                : r.Key.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents).Where(o => Family.IsTroop(o.Type) && o.Existing).ToList();
+            List<GameObject> units = r.Key is StarSystem s
+                ? s.Contents.Where(o => Family.IsTroop(o.Type) && o.Owner == Owner.Alliance && o.Existing).ToList()
+                : r.Key.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents).Where(o =>
+                Family.IsTroop(o.Type) && o.Existing).ToList();
             Assert.Equal(Finders.TroopTypes[0].Select(t => units.Count(u => u.Type == t)), r.Counts!);
             Assert.Equal(units.Count, r.Counts!.Sum());
         }
@@ -71,7 +86,10 @@ public class FinderTests
         Assert.True(Family.IsTroop(unit!.Type));
     }
 
-    // Personnel rows are listed by definition side, so a captured Alliance character stays under Alliance. Checks the text pieces.
+    /// <summary>
+    /// Personnel rows are listed by definition side, so a captured Alliance character stays under Alliance. Checks the
+    /// text pieces.
+    /// </summary>
     [GameFact]
     public void PersonnelRows()
     {
@@ -89,9 +107,11 @@ public class FinderTests
         Assert.EndsWith(" ( [34816] ) ", Finders.CharacterText(game, Owner.Alliance, leia, Name, Text));
     }
 
-    // Type-ahead picks the row with the longest case-insensitive prefix match, first in list order. The walk stops
-    // when the match gets shorter. Rows whose first character does not match are skipped. If no row matches, the
-    // first row is picked. Empty text picks nothing.
+    /// <summary>
+    /// Type-ahead picks the row with the longest case-insensitive prefix match, first in list order. The walk stops
+    /// when the match gets shorter. Rows whose first character does not match are skipped. If no row matches, the
+    /// first row is picked. Empty text picks nothing.
+    /// </summary>
     [Fact]
     public void TypeAhead()
     {

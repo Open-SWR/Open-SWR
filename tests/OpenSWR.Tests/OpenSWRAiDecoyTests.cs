@@ -30,7 +30,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     static List<Agent> Forces(GameState game, int n, bool completed = true)
     {
         StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
-        var type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
+        uint type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
         return [.. Enumerable.Range(0, n).Select(_ => (Agent)Objects.Create(game, type, Owner.Empire, at, completed: completed))];
     }
 

@@ -3,7 +3,9 @@ using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;
 
-/// <summary>State / Captured polarity and hooks, capture paths, holding (the holding hook), escape check, release paths, jails.</summary>
+/// <summary>
+/// State / Captured polarity and hooks, capture paths, holding (the holding hook), escape check, release paths, jails.
+/// </summary>
 public class PrisonerTests
 {
     static GameDefinitions? _definitions;
@@ -11,10 +13,13 @@ public class PrisonerTests
 
     static GameState Game() => NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
 
-    /// <summary>A placed, Usable major character of the side, off mission, with Combat 100 (injury check q = 1).</summary>
+    /// <summary>
+    /// A placed, Usable major character of the side, off mission, with Combat 100 (injury check q = 1).
+    /// </summary>
     static Character Major(GameState game, Owner side, int skip = 0)
     {
-        Character c = game.Characters.Where(c => c.Owner == side && c.Placed && c.Usable && !c.OnMission && Family.Of(c.Type) < Families.MinorCharacter).Skip(skip).First();
+        Character c = game.Characters.Where(c => c.Owner == side && c.Placed && c.Usable && !c.OnMission
+            && Family.Of(c.Type) < Families.MinorCharacter).Skip(skip).First();
         c.Skills[SkillIndex.Combat] = 100;
         return c;
     }
@@ -30,7 +35,9 @@ public class PrisonerTests
         }
     }
 
-    // Captured = (State = Captured). The state hook runs only on change.
+    /// <summary>
+    /// Captured = (State = Captured). The state hook runs only on change.
+    /// </summary>
     [GameFact]
     public void StatePolarityAndHooks()
     {
@@ -39,7 +46,8 @@ public class PrisonerTests
         Assert.Equal((PrisonerState.Free, false), (c.State, c.Captured));
         Assert.Equal(Owner.Alliance, Prisoners.NaturalSide(game, c));
 
-        Prisoners.Release(game, c); // Free gives Released: a change, still not captured
+        // Free gives Released: a change, still not captured.
+        Prisoners.Release(game, c);
         Assert.Equal((PrisonerState.Released, false, Owner.Alliance), (c.State, c.Captured, c.Owner));
         Assert.True(c.Autorouting);
 
@@ -47,20 +55,25 @@ public class PrisonerTests
         Prisoners.Capture(game, c, null);
         Assert.Equal((PrisonerState.Captured, true, Owner.Empire, true), (c.State, c.Captured, c.Owner, c.CanEscape));
         Assert.Equal(DrawSite.Injury, draws[0].Site);
-        Assert.Equal((DrawSite.Timer, 1001), (draws[^1].Site, draws[^1].N)); // timer start roll(1000)
+        // Timer start roll(1000).
+        Assert.Equal((DrawSite.Timer, 1001), (draws[^1].Site, draws[^1].N));
         TimerSlot slot = game.Timers[(TimerType.Escape, c.Ref)];
         Assert.Equal((true, 100, 1000), (slot.Active, slot.Base, slot.Variance));
 
         Prisoners.Escape(game, c);
-        Assert.Equal((PrisonerState.Escaped, false, Owner.Alliance, false, false), (c.State, c.Captured, c.Owner, c.CanEscape, slot.Active));
+        Assert.Equal((PrisonerState.Escaped, false, Owner.Alliance, false, false),
+            (c.State, c.Captured, c.Owner, c.CanEscape, slot.Active));
         Objects.ClearAutorouting(game, c);
-        Prisoners.Escape(game, c); // Escaped gives Escaped: no hook
+        // Escaped gives Escaped: no hook.
+        Prisoners.Escape(game, c);
         Assert.False(c.Autorouting);
     }
 
-    // A capture by a capital ship: injury check, State Captured, Captor. The holding hook moves the prisoner aboard and clears
-    // Autorouting and the Captor. Freed aboard the enemy ship, it autoroutes: the grouping sends it home with an
-    // Autorouting mission kind (MissionKind.Autorouting).
+    /// <summary>
+    /// A capture by a capital ship: injury check, State Captured, Captor. The holding hook moves the prisoner aboard
+    /// and clears Autorouting and the Captor. Freed aboard the enemy ship, it autoroutes: the grouping sends it home
+    /// with an Autorouting mission kind (MissionKind.Autorouting).
+    /// </summary>
     [GameFact]
     public void HeldAboardTheCapturingShip()
     {
@@ -81,16 +94,21 @@ public class PrisonerTests
         Prisoners.Escape(game, c);
         Assert.True(c.Autorouting);
         game.Clock.Flush(game);
-        Mission m = c.Mission!; // the enemy ship, its fleet and Coruscant refuse the freed agent, so its destination is a system of its side
+        // The enemy ship, its fleet and Coruscant refuse the freed agent, so its destination is a system of its side.
+        Mission m = c.Mission!;
         Assert.Equal((Owner.Alliance, false), (c.Owner, c.Autorouting));
-        Assert.Equal((coruscant, Owner.Alliance, MissionCompletion.None, c), (m.Origin, m.Objective!.Owner, m.CompletionStatus, m.Leader));
-        Assert.Equal((Refs.AutoroutingMission, Owner.Alliance, true, false, EncounterCodes.Standard), (m.Type, m.Owner, m.Mandatory, m.ImpliedTeam, m.Encounters));
+        Assert.Equal((coruscant, Owner.Alliance, MissionCompletion.None, c),
+            (m.Origin, m.Objective!.Owner, m.CompletionStatus, m.Leader));
+        Assert.Equal((Refs.AutoroutingMission, Owner.Alliance, true, false, EncounterCodes.Standard),
+            (m.Type, m.Owner, m.Mandatory, m.ImpliedTeam, m.Encounters));
         Assert.True(game.Clock.Serial > serial);
     }
 
-    // A prisoner aboard a ship destroyed in battle is released and goes adrift. The grouping re-parents it
-    // into the ship's system (enemy-owned) and creates an Adrift mission (MissionKind.Adrift) (Adrift encounter codes). Aboard a scrapped ship
-    // (DestroyedReason Scrapped) it only autoroutes and stays Captured.
+    /// <summary>
+    /// A prisoner aboard a ship destroyed in battle is released and goes adrift. The grouping re-parents it into the
+    /// ship's system (enemy-owned) and creates an Adrift mission (MissionKind.Adrift) (Adrift encounter codes). Aboard
+    /// a scrapped ship (DestroyedReason Scrapped) it only autoroutes and stays Captured.
+    /// </summary>
     [GameFact]
     public void PrisonerAboardDestroyedShipGoesAdrift()
     {
@@ -107,12 +125,16 @@ public class PrisonerTests
         GameObject? fleet = ships[0].Container;
         Objects.Destroy(game, ships[0], DestroyedReason.Battle);
         Assert.Equal((true, PrisonerState.Released, Owner.Alliance), (c.Adrift, c.State, c.Owner));
-        Assert.Equal(fleet, ships[0].Container); // stays in its fleet until its final move (priority 2456)
+        // Stays in its fleet until its final move (priority 2456).
+        Assert.Equal(fleet, ships[0].Container);
         game.Clock.Flush(game);
-        Assert.Same(game.Staging, ships[0].Container); // the final move once the prisoner left
-        Mission m = game.Missions[^1]; // origin = Coruscant: re-parented there; its encounters there are not checked here
+        // The final move once the prisoner left.
+        Assert.Same(game.Staging, ships[0].Container);
+        // Origin = Coruscant: re-parented there; its encounters there are not checked here.
+        Mission m = game.Missions[^1];
         Assert.Equal((false, false), (c.Adrift, c.Autorouting));
-        Assert.Equal((Refs.AdriftMission, Owner.Alliance, EncounterCodes.Adrift, coruscant, true), (m.Type, m.Owner, m.Encounters, m.Origin, m.Mandatory));
+        Assert.Equal((Refs.AdriftMission, Owner.Alliance, EncounterCodes.Adrift, coruscant, true),
+            (m.Type, m.Owner, m.Encounters, m.Origin, m.Mandatory));
 
         Character d = Major(game, Owner.Alliance);
         ships[1].Add(d);
@@ -122,7 +144,9 @@ public class PrisonerTests
         Assert.Equal((false, true, true), (d.Adrift, d.Captured, d.Autorouting));
     }
 
-    // An autorouting agent in its own side's territory just stops: flags cleared, no mission.
+    /// <summary>
+    /// An autorouting agent in its own side's territory just stops: flags cleared, no mission.
+    /// </summary>
     [GameFact]
     public void AutoroutingInOwnTerritoryStops()
     {
@@ -136,13 +160,15 @@ public class PrisonerTests
         Assert.Equal((false, null, missions), (c.Autorouting, c.Mission, game.Missions.Count));
     }
 
-    // A killed member leaves its mission through the remove request, then the phase check (status 5).
+    /// <summary>
+    /// A killed member leaves its mission through the remove request, then the phase check (status 5).
+    /// </summary>
     [GameFact]
     public void KilledMemberLeavesThroughRemoveRequest()
     {
         GameState game = Game();
         Character c = Major(game, Owner.Alliance);
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
         Mission m = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [c], [], 0, mandatory: false);
         c.ResignRequest = true;
         Objects.Destroy(game, c, DestroyedReason.Killed);
@@ -151,8 +177,11 @@ public class PrisonerTests
         Assert.Equal((null, false, MissionCompletion.NoTeam), (c.Mission, m.Team.Contains(c), m.CompletionStatus));
     }
 
-    // Injury hook gives Healing in own territory. A parent change into enemy territory clears CanHeal ( gives Healing).
-    // FastHeal = Force >= the Force general parameter from the Force hook, and a drop to 0 does not change it.
+    /// <summary>
+    /// Injury hook gives Healing in own territory. A parent change into enemy territory clears CanHeal ( gives
+    /// Healing). FastHeal = Force &gt;= the Force general parameter from the Force hook, and a drop to 0 does not
+    /// change it.
+    /// </summary>
     [GameFact]
     public void HealTriggers()
     {
@@ -173,13 +202,18 @@ public class PrisonerTests
         Assert.True(c.FastHeal);
     }
 
-    // A minor killed by the capture's injury check (chance(100), roll(100), roll(29), death chance(25)) is not captured.
+    /// <summary>
+    /// A minor killed by the capture's injury check (chance(100), roll(100), roll(29), death chance(25)) is not
+    /// captured.
+    /// </summary>
     [GameFact]
     public void KilledMinorIsNotCaptured()
     {
         GameState game = Game();
-        Character c = game.Characters.First(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce);
-        c.Skills[SkillIndex.Combat] = 0; // q = 100
+        Character c = game.Characters.First(c => Family.Of(c.Type) is >= Families.MinorCharacter
+            and < Families.SpecialForce);
+        // q = 100.
+        c.Skills[SkillIndex.Combat] = 0;
         while (true)
         {
             var clone = new GameRandom(game.Random.State);
@@ -191,21 +225,27 @@ public class PrisonerTests
             game.Random.Percent();
         }
         Prisoners.Capture(game, c, null);
-        Assert.Equal((true, DestroyedReason.Killed, PrisonerState.Free, false), (c.Destroyed, c.DestroyedReason, c.State, c.Captured));
+        Assert.Equal((true, DestroyedReason.Killed, PrisonerState.Free, false),
+            (c.Destroyed, c.DestroyedReason, c.State, c.Captured));
     }
 
-    // A special force's DestroyedReason is 9.
+    /// <summary>
+    /// A special force's DestroyedReason is 9.
+    /// </summary>
     [GameFact]
     public void CapturedSpecialForceIsDestroyed()
     {
         GameState game = Game();
-        var force = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, game.Known.Yavin!, completed: true);
+        var force = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance,
+            game.Known.Yavin!, completed: true);
         Prisoners.Capture(game, force, null);
         Assert.Equal(DestroyedReason.SpecialForceCaptured, force.DestroyedReason);
     }
 
-    // Abduction success captures the target for the abductor. The holding hook puts it with the abductor (joining the
-    // abduction's Captured list). The abduction then ends with status 6 (its target is Captured).
+    /// <summary>
+    /// Abduction success captures the target for the abductor. The holding hook puts it with the abductor (joining the
+    /// abduction's Captured list). The abduction then ends with status 6 (its target is Captured).
+    /// </summary>
     [GameFact]
     public void AbductionCapturesTheTarget()
     {
@@ -216,18 +256,21 @@ public class PrisonerTests
         target.Skills[SkillIndex.Combat] = 0;
         vader.System!.Add(target);
         game.Clock.Flush(game);
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Abduction).Common.Ref;
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Abduction).Common.Ref;
         Mission m = Missions.Create(game, type, Owner.Empire, target, [vader], [], 0, mandatory: false);
         NextChanceSucceeds(game, Missions.Probability(game, m, vader)!.Value);
 
         Missions.Execute(game, m);
-        Assert.Equal((MissionTaskStatus.Succeeded, PrisonerState.Captured, vader, Owner.Empire), (m.TaskStatus, target.State, target.Captor, target.Owner));
+        Assert.Equal((MissionTaskStatus.Succeeded, PrisonerState.Captured, vader, Owner.Empire),
+            (m.TaskStatus, target.State, target.Captor, target.Owner));
         game.Clock.Flush(game);
         Assert.Equal((vader.Container, null, true), (target.Container, target.Captor, target.Captured));
         Assert.Equal(MissionCompletion.ObjectiveInvalid, m.CompletionStatus);
     }
 
-    // Rescue success: State Rescued, owner back to the natural side.
+    /// <summary>
+    /// Rescue success: State Rescued, owner back to the natural side.
+    /// </summary>
     [GameFact]
     public void RescueFreesTheTarget()
     {
@@ -240,15 +283,18 @@ public class PrisonerTests
         coruscant.Add(rescuer);
         Prisoners.Capture(game, prisoner, null);
         game.Clock.Flush(game);
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Rescue).Common.Ref;
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Rescue).Common.Ref;
         Mission m = Missions.Create(game, type, Owner.Alliance, prisoner, [rescuer], [], 0, mandatory: false);
         NextChanceSucceeds(game, Missions.Probability(game, m, rescuer)!.Value);
 
         Missions.Execute(game, m);
-        Assert.Equal((MissionTaskStatus.Succeeded, PrisonerState.Rescued, false, Owner.Alliance), (m.TaskStatus, prisoner.State, prisoner.Captured, prisoner.Owner));
+        Assert.Equal((MissionTaskStatus.Succeeded, PrisonerState.Rescued, false, Owner.Alliance),
+            (m.TaskStatus, prisoner.State, prisoner.Captured, prisoner.Owner));
     }
 
-    // Key = EnhCombat + EnhEsp - guard average EnhancedCombat - guard troops. ESCAPETB threshold lookup.
+    /// <summary>
+    /// Key = EnhCombat + EnhEsp - guard average EnhancedCombat - guard troops. ESCAPETB threshold lookup.
+    /// </summary>
     [GameFact]
     public void EscapeKeyAndChance()
     {
@@ -258,15 +304,20 @@ public class PrisonerTests
         coruscant.Add(c);
         Prisoners.Capture(game, c, null);
         game.Clock.Flush(game);
-        var guards = coruscant.Contents.OfType<Character>().Where(g => g.Usable && g.Owner == Owner.Empire && !g.Captured && Family.Of(g.Type) < Families.SpecialForce).ToList();
+        var guards = coruscant.Contents.OfType<Character>().Where(g => g.Usable && g.Owner == Owner.Empire
+            && !g.Captured && Family.Of(g.Type) < Families.SpecialForce).ToList();
         int a4 = guards.Count == 0 ? 0 : guards.Sum(g => Missions.Enhanced(game, g, SkillIndex.Combat)) / guards.Count;
         int a5 = coruscant.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Owner.Empire);
         Assert.Equal(coruscant, c.Container);
-        Assert.Equal(Missions.Enhanced(game, c, SkillIndex.Combat) + Missions.Enhanced(game, c, SkillIndex.Espionage) - a4 - a5, Prisoners.EscapeKey(game, c));
-        Assert.Equal([1, 2, 5, 10, 10, 30, 30], new[] { -50, -49, -11, 10, 16, 50, 200 }.Select(k => Prisoners.EscapeChance(game, k)));
+        Assert.Equal(Missions.Enhanced(game, c, SkillIndex.Combat)
+            + Missions.Enhanced(game, c, SkillIndex.Espionage) - a4 - a5, Prisoners.EscapeKey(game, c));
+        Assert.Equal([1, 2, 5, 10, 10, 30, 30],
+            new[] { -50, -49, -11, 10, 16, 50, 200 }.Select(k => Prisoners.EscapeChance(game, k)));
     }
 
-    // A successful check sets EscapeRequest. The gate needs not OnMission and is rerun when OnMission clears.
+    /// <summary>
+    /// A successful check sets EscapeRequest. The gate needs not OnMission and is rerun when OnMission clears.
+    /// </summary>
     [GameFact]
     public void EscapeRequestWaitsForTheGate()
     {
@@ -287,7 +338,10 @@ public class PrisonerTests
         Assert.Equal((false, PrisonerState.Escaped, Owner.Alliance), (c.EscapeRequest, c.State, c.Owner));
     }
 
-    // Owner check: a prisoner under a parent of another side is released (State Released). A lost holding ship sets Adrift and releases.
+    /// <summary>
+    /// Owner check: a prisoner under a parent of another side is released (State Released). A lost holding ship sets
+    /// Adrift and releases.
+    /// </summary>
     [GameFact]
     public void ReleasedByOwnerCheckAndParentLoss()
     {
@@ -307,32 +361,40 @@ public class PrisonerTests
         Assert.Equal((true, PrisonerState.Released, false), (c.Adrift, c.State, c.Captured));
     }
 
-    // No destination: a free member is captured, a prisoner is released. If nothing is found, the member is captured again
-    // and sent to the jail of its (captor-side) owner. Autorouting is cleared.
+    /// <summary>
+    /// No destination: a free member is captured, a prisoner is released. If nothing is found, the member is captured
+    /// again and sent to the jail of its (captor-side) owner. Autorouting is cleared.
+    /// </summary>
     [GameFact]
     public void NoDestinationGoesToJail()
     {
         GameState game = Game();
-        game.Ready = false; // the mission fallback finds nothing before the game-ready flag
+        // The mission fallback finds nothing before the game-ready flag.
+        game.Ready = false;
         Character luke = Major(game, Owner.Alliance);
         GameObject jail = Prisoners.NoDestination(game, luke);
         Assert.Equal(Prisoners.EmpireJail, jail.Ref);
         Assert.Equal((PrisonerState.Captured, Owner.Empire, false), (luke.State, luke.Owner, luke.Autorouting));
         // Autorouting mission for the member alone, owner = its current owner, ImpliedTeam = its Captured flag.
         Mission m = luke.Mission!;
-        Assert.Equal((Refs.AutoroutingMission, Owner.Empire, jail, true, true, true), (m.Type, m.Owner, m.Objective, m.ImpliedTeam, m.Mandatory, m.Captured.Contains(luke)));
-        Assert.Equal(MissionCompletion.None, m.CompletionStatus); // ImpliedTeam: no status 5 without a Team member
+        Assert.Equal((Refs.AutoroutingMission, Owner.Empire, jail, true, true, true),
+            (m.Type, m.Owner, m.Objective, m.ImpliedTeam, m.Mandatory, m.Captured.Contains(luke)));
+        // ImpliedTeam: no status 5 without a Team member.
+        Assert.Equal(MissionCompletion.None, m.CompletionStatus);
 
         Character other = Major(game, Owner.Alliance);
         Prisoners.Capture(game, other, null);
-        Assert.Equal(Prisoners.EmpireJail, Prisoners.NoDestination(game, other).Ref); // released, then captured again
+        // Released, then captured again.
+        Assert.Equal(Prisoners.EmpireJail, Prisoners.NoDestination(game, other).Ref);
         Assert.Equal(PrisonerState.Captured, other.State);
         Character vader = game.Known.Vader!;
         vader.Skills[SkillIndex.Combat] = 100;
         Assert.Equal(Prisoners.AllianceJail, Prisoners.NoDestination(game, vader).Ref);
     }
 
-    // Freed in own territory with an injury: Healing gives timer (Base general parameter = 1). The action heals 1.
+    /// <summary>
+    /// Freed in own territory with an injury: Healing gives timer (Base general parameter = 1). The action heals 1.
+    /// </summary>
     [GameFact]
     public void HealingAfterRelease()
     {
@@ -343,13 +405,16 @@ public class PrisonerTests
         c.Injury = 5;
         Prisoners.Release(game, c);
         Assert.True(c.Healing);
-        Assert.Equal((true, 1), (game.Timers[(TimerType.Heal, c.Ref)].Active, game.Timers[(TimerType.Heal, c.Ref)].Base));
+        Assert.Equal((true, 1),
+            (game.Timers[(TimerType.Heal, c.Ref)].Active, game.Timers[(TimerType.Heal, c.Ref)].Base));
         Prisoners.Heal(game, c);
         Assert.Equal(4, c.Injury);
     }
 
-    // Capital ships and fleets refuse every category of another owner, and Destroyed or Enroute containers, under every
-    // command type. (Base acceptance.)
+    /// <summary>
+    /// Capital ships and fleets refuse every category of another owner, and Destroyed or Enroute containers, under
+    /// every command type. (Base acceptance.).
+    /// </summary>
     [GameFact]
     public void ShipAcceptanceChecksOwnerAndState()
     {
@@ -364,7 +429,9 @@ public class PrisonerTests
         Assert.False(Fleets.CanPlace(game, ship, vader.Type, Owner.Empire, CommandType.CreateMoveMission));
     }
 
-    // No grouping while BattlePending. Its clear posts the grouping message, which groups the system's agents.
+    /// <summary>
+    /// No grouping while BattlePending. Its clear posts the grouping message, which groups the system's agents.
+    /// </summary>
     [GameFact]
     public void BattlePendingClearRegroups()
     {
@@ -382,17 +449,22 @@ public class PrisonerTests
         Assert.Equal((false, Refs.AutoroutingMission), (c.Autorouting, c.Mission?.Type));
     }
 
-    // The resign flag is set from the mission record's ResignOnInjury at the join. An injury makes a standard-type member resign. A movement-type
-    // member (ResignOnInjury clear) does not. Leaving clears the flag.
+    /// <summary>
+    /// The resign flag is set from the mission record's ResignOnInjury at the join. An injury makes a standard-type
+    /// member resign. A movement-type member (ResignOnInjury clear) does not. Leaving clears the flag.
+    /// </summary>
     [GameFact]
     public void InjuryResignsByMissionType()
     {
         GameState game = Game();
         Character a = Major(game, Owner.Alliance);
         Character b = Major(game, Owner.Alliance, skip: 1);
-        var espionage = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
-        Mission m1 = Missions.Create(game, espionage, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
-        Mission m2 = Missions.Create(game, Refs.MoveMission, Owner.Alliance, game.Known.Yavin!, [b], [], 0, mandatory: false);
+        uint espionage = Definitions.Missions.First(r =>
+            Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
+        Mission m1 = Missions.Create(game, espionage, Owner.Alliance, game.Known.Coruscant!, [a], [], 0,
+            mandatory: false);
+        Mission m2 = Missions.Create(game, Refs.MoveMission, Owner.Alliance, game.Known.Yavin!, [b], [], 0,
+            mandatory: false);
         Assert.Equal((m1.Record.ResignOnInjury, m2.Record.ResignOnInjury), (a.ResignOnInjury, b.ResignOnInjury));
         Prisoners.SetInjury(game, a, 5);
         Prisoners.SetInjury(game, b, 5);
@@ -401,31 +473,41 @@ public class PrisonerTests
         Assert.False(a.ResignOnInjury);
     }
 
-    // Special force from the Destroyed cascade: destroyed with the parent (its reason, no Completed test).
-    // From the deployment check, Autorouting. Never Adrift.
+    /// <summary>
+    /// Special force from the Destroyed cascade: destroyed with the parent (its reason, no Completed test).
+    /// From the deployment check, Autorouting. Never Adrift.
+    /// </summary>
     [GameFact]
     public void SpecialForceParentDestroyed()
     {
         GameState game = Game();
-        GameObject ship = game.Created.First(x => Family.IsCapitalShip(x.Type) && x.Owner == Owner.Alliance && x.Usable);
-        var force = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, ship, completed: false);
+        GameObject ship = game.Created.First(x => Family.IsCapitalShip(x.Type) && x.Owner == Owner.Alliance
+            && x.Usable);
+        var force = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, ship,
+            completed: false);
         Objects.Destroy(game, ship, DestroyedReason.Battle);
-        Assert.Equal((false, false, true, DestroyedReason.Battle), (force.Autorouting, force.Adrift, force.Destroyed, force.DestroyedReason));
-        var other = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, game.Known.Yavin!, completed: true);
+        Assert.Equal((false, false, true, DestroyedReason.Battle),
+            (force.Autorouting, force.Adrift, force.Destroyed, force.DestroyedReason));
+        var other = (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance,
+            game.Known.Yavin!, completed: true);
         ship.Add(other);
         Fleets.DeploymentCheck(game, other);
         Assert.Equal((true, false, false), (other.Autorouting, other.Adrift, other.Destroyed));
     }
 
-    // A destroyed ship's Completed, not EnrouteActive, fighters and troops inherit its reason (loss records Battle; scrap Scrapped
-    // refunds them). Characters aboard draw the ship-loss injury check (the ship-loss general parameters) after the content handling, only for
-    // reasons Other to OwnBombardment. The destroyed contents move out by their own final move, then the ship.
+    /// <summary>
+    /// A destroyed ship's Completed, not EnrouteActive, fighters and troops inherit its reason (loss records Battle;
+    /// scrap Scrapped refunds them). Characters aboard draw the ship-loss injury check (the ship-loss general
+    /// parameters) after the content handling, only for reasons Other to OwnBombardment. The destroyed contents move
+    /// out by their own final move, then the ship.
+    /// </summary>
     [GameFact]
     public void ContentsDestroyedWithTheShip()
     {
         GameState game = Game();
         StarSystem coruscant = game.Known.Coruscant!;
-        var ships = coruscant.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Usable).SelectMany(f => f.Contents)
+        var ships = coruscant.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Usable).SelectMany(f =>
+            f.Contents)
             .Where(x => Family.IsCapitalShip(x.Type) && x.Contents.Any(y => y.Completed)).ToList();
         GameObject ship = ships[0];
         var units = ship.Contents.Where(x => x is not Agent && x.Completed && !x.EnrouteActive).ToList();
@@ -436,13 +518,18 @@ public class PrisonerTests
         List<(string Site, int N, int Result)> draws = Trace(game);
         Objects.Destroy(game, ship, DestroyedReason.Battle);
         Assert.All(units, u => Assert.Equal((true, DestroyedReason.Battle), (u.Destroyed, u.DestroyedReason)));
-        Assert.Equal((DrawSite.ShipLossInjury, 100), (draws[0].Site, draws[0].N)); // chance(q = max(the ship-loss general parameter, 100 - 100) = 1)
+        // chance(q = max(the ship-loss general parameter, 100 - 100) = 1).
+        Assert.Equal((DrawSite.ShipLossInjury, 100), (draws[0].Site, draws[0].N));
         Assert.False(c.Destroyed);
         game.Clock.Flush(game);
-        Assert.Equal(loss + new[] { ship }.Concat(units).Where(x => Family.Of(x.Type) is >= Families.Troop and < Families.Headquarters)
-            .Sum(x => Definitions.Resolve(x.Type)!.Get(SdField.CombatValue)), coruscant.BattleLoss[(int)Owner.Empire - 1]);
+        Assert.Equal(loss
+            + new[] { ship }.Concat(units).Where(x => Family.Of(x.Type) is >= Families.Troop
+            and < Families.Headquarters)
+            .Sum(x => Definitions.Resolve(x.Type)!.Get(SdField.CombatValue)),
+            coruscant.BattleLoss[(int)Owner.Empire - 1]);
         Assert.All(units, u => Assert.Same(game.Staging, u.Container));
-        Assert.Same(game.Staging, ship.Container); // the adrift character was regrouped out of it first
+        // The adrift character was regrouped out of it first.
+        Assert.Same(game.Staging, ship.Container);
         Assert.NotSame(ship, c.Container);
 
         GameObject scrapped = ships[1];
@@ -460,18 +547,24 @@ public class PrisonerTests
         Assert.Equal(before + expected, side.RefinedStock);
     }
 
-    // Special-force evasion success: resign request only with the resign flag and a mission.
-    // No injury check, no draw.
+    /// <summary>
+    /// Special-force evasion success: resign request only with the resign flag and a mission.
+    /// No injury check, no draw.
+    /// </summary>
     [GameFact]
     public void SpecialForceEvasionResignIsGated()
     {
         GameState game = Game();
         StarSystem yavin = game.Known.Yavin!;
-        Agent Force() => (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, yavin, completed: true);
+        Agent Force() =>
+            (Agent)Objects.Create(game, Definitions.SpecialForces[0].Common.Ref, Owner.Alliance, yavin,
+            completed: true);
         (Agent a, Agent b, Agent? c) = (Force(), Force(), Force());
-        MissionRecord espionage = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage);
+        MissionRecord espionage = Definitions.Missions.First(r =>
+            Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage);
         Assert.True(espionage.ResignOnInjury);
-        Missions.Create(game, espionage.Common.Ref, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
+        Missions.Create(game, espionage.Common.Ref, Owner.Alliance, game.Known.Coruscant!, [a], [], 0,
+            mandatory: false);
         Missions.Create(game, Refs.MoveMission, Owner.Alliance, yavin, [b], [], 0, mandatory: false);
         List<(string Site, int N, int Result)> draws = Trace(game);
         foreach (Agent x in new[] { a, b, c })
@@ -483,9 +576,11 @@ public class PrisonerTests
         Assert.Empty(draws);
     }
 
-    // Final move: a destroyed objective stays while a mission's ObjectiveKey locks it. A destroyed mission stays while
-    // a member's lock holds it. Both then move to the staging container. Destroyed fleets clear Battle / Bombard /
-    // Assault, not Blockade. Their ships are destroyed with them and leave first.
+    /// <summary>
+    /// Final move: a destroyed objective stays while a mission's ObjectiveKey locks it. A destroyed mission stays while
+    /// a member's lock holds it. Both then move to the staging container. Destroyed fleets clear Battle / Bombard /
+    /// Assault, not Blockade. Their ships are destroyed with them and leave first.
+    /// </summary>
     [GameFact]
     public void FinalMoveWaitsForLocksAndContents()
     {
@@ -493,21 +588,26 @@ public class PrisonerTests
         Character a = Major(game, Owner.Alliance);
         Character t = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Contents.Count == 0);
         GameObject? at = t.Container;
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
-        Mission m1 = Missions.Create(game, type, Owner.Alliance, t, [], [], 0, mandatory: false, origin: game.Known.Yavin!);
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
+        Mission m1 = Missions.Create(game, type, Owner.Alliance, t, [], [], 0, mandatory: false,
+            origin: game.Known.Yavin!);
         Mission m2 = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
-        Assert.Equal((1, 0), (t.LockCount, m2.LockCount)); // ObjectiveKey at once, RoleMissionKey at the role-lock dispatch
+        // ObjectiveKey at once, RoleMissionKey at the role-lock dispatch.
+        Assert.Equal((1, 0), (t.LockCount, m2.LockCount));
         game.Clock.Flush(game);
         Assert.Equal(1, m2.LockCount);
 
         Objects.Destroy(game, t, DestroyedReason.Assassination);
         game.Clock.Flush(game);
-        Assert.Same(at, t.Container); // locked by m1's ObjectiveKey
-        Objects.Destroy(game, m1, DestroyedReason.Scrapped); // ObjectiveKey := none releases t
+        // Locked by m1's ObjectiveKey.
+        Assert.Same(at, t.Container);
+        // ObjectiveKey := none releases t.
+        Objects.Destroy(game, m1, DestroyedReason.Scrapped);
         Assert.Equal((null, false), (m1.Objective, t.Locked));
         Objects.Destroy(game, m2, DestroyedReason.Scrapped);
         game.Clock.Flush(game);
-        Assert.Equal((game.Staging, game.Staging, game.MissionManager), (t.Container, m1.Container, m2.Container)); // a's lock holds m2
+        // A's lock holds m2.
+        Assert.Equal((game.Staging, game.Staging, game.MissionManager), (t.Container, m1.Container, m2.Container));
         Missions.Leave(game, m2, a);
         Assert.True(m2.Locked);
         game.Clock.Flush(game);
@@ -518,22 +618,26 @@ public class PrisonerTests
         (fleet.Battle, fleet.Blockade, fleet.Bombard, fleet.Assault) = (true, true, true, true);
         Objects.Destroy(game, fleet, DestroyedReason.Battle);
         Assert.Equal((false, true, false, false), (fleet.Battle, fleet.Blockade, fleet.Bombard, fleet.Assault));
-        Assert.All(fleet.Contents.Where(x => Family.IsCapitalShip(x.Type)), x => Assert.Equal((true, DestroyedReason.Battle), (x.Destroyed, x.DestroyedReason)));
+        Assert.All(fleet.Contents.Where(x => Family.IsCapitalShip(x.Type)), x =>
+            Assert.Equal((true, DestroyedReason.Battle), (x.Destroyed, x.DestroyedReason)));
         Assert.Same(system, fleet.Container);
         game.Clock.Flush(game);
         Assert.Same(game.Staging, fleet.Container);
     }
 
-    // Every view copy of RoleMissionKey posts the role lock message. A full refresh of the frozen Empire view locks the mission too, so the
-    // destroyed mission stays after the member's leave. The character's own final move drops that view into staging (its
-    // view parent is live for the Empire), so it runs the late pass: the real key is already none, and the processing
-    // view's second copy clears it (the lock message gives lock 0). Then the mission makes its final move.
+    /// <summary>
+    /// Every view copy of RoleMissionKey posts the role lock message. A full refresh of the frozen Empire view locks
+    /// the mission too, so the destroyed mission stays after the member's leave. The character's own final move drops
+    /// that view into staging (its view parent is live for the Empire), so it runs the late pass: the real key is
+    /// already none, and the processing view's second copy clears it (the lock message gives lock 0). Then the mission
+    /// makes its final move.
+    /// </summary>
     [GameFact]
     public void FrozenViewHoldsTheMissionLock()
     {
         GameState game = Game();
         Character a = Major(game, Owner.Alliance);
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
         Mission m = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
         game.Clock.Flush(game);
         Knowledge.Refresh(game, a, Owner.Empire);
@@ -548,13 +652,16 @@ public class PrisonerTests
         Assert.Equal((game.Staging, 0, game.Staging), (a.Container, m.LockCount, m.Container));
     }
 
-    // Moved into a travelling carrier: Enroute (not Usable) with the carrier's ETA and DepDest. A destroyed traveller leaves
-    // hyperspace (timer inactive) and its message does nothing.
+    /// <summary>
+    /// Moved into a travelling carrier: Enroute (not Usable) with the carrier's ETA and DepDest. A destroyed traveller
+    /// leaves hyperspace (timer inactive) and its message does nothing.
+    /// </summary>
     [GameFact]
     public void ParentChangeAndDestroyRecomputeTravel()
     {
         GameState game = Game();
-        GameObject ship = game.Created.First(x => Family.IsCapitalShip(x.Type) && x.Owner == Owner.Alliance && x.Usable);
+        GameObject ship = game.Created.First(x => Family.IsCapitalShip(x.Type) && x.Owner == Owner.Alliance
+            && x.Usable);
         Character c = Major(game, Owner.Alliance);
         Objects.SetEnrouteActive(game, ship, true);
         (ship.Eta, ship.Destination) = (9, game.Known.Coruscant!);
@@ -573,8 +680,10 @@ public class PrisonerTests
         Assert.NotSame(at, d.Container);
     }
 
-    // Every member draws its loyalty. The betrayer is the traitor. Every other Team character then draws chance(Force),
-    // also for Force 0.
+    /// <summary>
+    /// Every member draws its loyalty. The betrayer is the traitor. Every other Team character then draws
+    /// chance(Force), also for Force 0.
+    /// </summary>
     [GameFact]
     public void BetrayalIdentifiesTheTraitor()
     {
@@ -582,7 +691,7 @@ public class PrisonerTests
         Character a = Major(game, Owner.Alliance);
         Character b = Major(game, Owner.Alliance, skip: 1);
         (a.Skills[SkillIndex.Loyalty], b.Skills[SkillIndex.Loyalty]) = (0, 100);
-        var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
+        uint type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
         Mission m = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [a, b], [], 0, mandatory: false);
         List<(string Site, int N, int Result)> draws = Trace(game);
         Assert.Same(a, Missions.Betrayal(game, m));

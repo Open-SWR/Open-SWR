@@ -25,7 +25,7 @@ public class OpenSWRAiHoldTests
         game.Clock.Step(game);
         // the system "just taken": an own populated system with the given own share and own troops there
         StarSystem taken = game.Systems.Where(s => s.Owner == Owner.Empire && s.Populated).OrderBy(s => s.Key).First();
-        var troop = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
+        uint troop = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
         foreach (GameObject t in taken.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);

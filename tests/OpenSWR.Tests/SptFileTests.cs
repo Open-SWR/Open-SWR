@@ -3,8 +3,10 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Tests;
 
+/// <summary>Tests for the SPT file code.</summary>
 public class SptFileTests
 {
+    /// <summary>Checks that it actions parse and reference sprite data.</summary>
     [GameTheory]
     [InlineData("C3POACT.SPT", "ALSPRITE.DLL", 87)]
     [InlineData("IMP22ACT.SPT", "EMSPRITE.DLL", 85)]
@@ -19,7 +21,7 @@ public class SptFileTests
         Assert.All(steps, s => Assert.InRange(s.Flags, 0u, 2u));
         Assert.All(steps, s => Assert.Contains(s.Param1, new uint[] { 0, 2, 3 }));
 
-        // Steps without the briefing-DLL flag reference the side's sprite DLL
+        // Steps without the briefing-DLL flag reference the side's sprite DLL.
         var rcdata = PeResources.Load(GameDir.File(spriteDll)).OfType(ResId.RcData).Select(r => r.Name.Id).ToHashSet();
         Assert.All(steps.Where(s => !s.Briefing), s => Assert.Contains(s.RcId, rcdata));
     }

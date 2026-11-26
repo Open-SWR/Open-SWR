@@ -48,7 +48,7 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
 
     static Fleet FleetWithRoom(GameState game, StarSystem at, int room)
     {
-        var ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity == room).OrderBy(r => r.Common.Ref).First().Common.Ref;
+        uint ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity == room).OrderBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
         Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);

@@ -186,7 +186,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays) && ai.Board.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
         Assert.NotEmpty(inReach);
         ai.Attacks.MarkLost(inReach[^1], game.Day, 50);
-        var first = Save(game);
+        byte[] first = Save(game);
         Assert.Contains($"[{inReach[^1].Ref},{game.Day},50]", System.Text.Encoding.UTF8.GetString(first));
         Assert.Equal(Text(first), Text(Save(Load(first))));
     }
@@ -296,7 +296,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Assert.True(economyOnlyDays > 0);
         Assert.True(economy > 0);
         output.WriteLine($"economy-only at the end {ai.Productions.EconomyOnly}; construction managers idle at {idleDays} of {yardDays} manager-decisions");
-        var first = Save(game);
+        byte[] first = Save(game);
         Assert.Equal(ai.Productions.EconomyOnly, System.Text.Encoding.UTF8.GetString(first).Contains("\"economyOnly\":true"));
         Assert.Equal(Text(first), Text(Save(Load(first))));
     }
@@ -311,7 +311,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     public void FightersAndCarriers()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
-        var periods = new int[6];
+        int[] periods = new int[6];
         int withRoom = 0, atYards = 0;
         var free = new List<string>();
         while (game.Day < 600 && !game.GameOver)

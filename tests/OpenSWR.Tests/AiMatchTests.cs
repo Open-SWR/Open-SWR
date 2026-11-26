@@ -6,12 +6,12 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>tools/aimatch: one short game per side and the shape of its rows, CSV and summary.</summary>
+/// <summary>Tools/aimatch: one short game per side and the shape of its rows, CSV and summary.</summary>
 public class AiMatchTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Version 9 time slices: an observer. A fixed-seed game played with the slice recorder gives the same checkpoints, owner
-    /// changes, missions and result as without it (no draw, no state change), and records one slice per 100 days.
+    /// Version 9 time slices: an observer. A fixed-seed game played with the slice recorder gives the same checkpoints,
+    /// owner changes, missions and result as without it (no draw, no state change), and records one slice per 100 days.
     /// </summary>
     [GameFact]
     public void SlicesChangeNothing()
@@ -20,9 +20,11 @@ public class AiMatchTests(ITestOutputHelper output)
         GameResult plain = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50);
         var recorder = new SliceRecorder();
         GameResult sliced = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50, slices: recorder);
-        Assert.Equal(plain.Checkpoints.Select(c => (c.Day, c.Alliance with { Roles = null }, c.Empire with { Roles = null })),
+        Assert.Equal(plain.Checkpoints.Select(c =>
+            (c.Day, c.Alliance with { Roles = null }, c.Empire with { Roles = null })),
             sliced.Checkpoints.Select(c => (c.Day, c.Alliance with { Roles = null }, c.Empire with { Roles = null })));
-        Assert.Equal(plain.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)), sliced.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)));
+        Assert.Equal(plain.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)),
+            sliced.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)));
         Assert.Equal(plain.Changes, sliced.Changes);
         Assert.Equal(plain.Missions, sliced.Missions);
         Assert.Equal((plain.Result, plain.Day, plain.OpenSWRShare), (sliced.Result, sliced.Day, sliced.OpenSWRShare));
@@ -36,6 +38,7 @@ public class AiMatchTests(ITestOutputHelper output)
         Assert.Equal(sliced.Checkpoints.First(c => c.Day == 300).Empire.Systems, recorder.Slices[^1].Empire["systems"]);
     }
 
+    /// <summary>Covers one short game per side.</summary>
     [GameFact]
     public void OneShortGamePerSide()
     {
@@ -44,7 +47,8 @@ public class AiMatchTests(ITestOutputHelper output)
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             var rows = new List<Checkpoint>();
-            GameResult r = Match.Play(definitions, results.Count + 1, 874334749, side, 1, 0, 30, every: 10, row: rows.Add);
+            GameResult r = Match.Play(definitions, results.Count + 1, 874334749, side, 1, 0, 30, every: 10,
+                row: rows.Add);
             results.Add(r);
             foreach (Checkpoint c in rows)
             {
@@ -52,11 +56,13 @@ public class AiMatchTests(ITestOutputHelper output)
             }
 
             Assert.Equal(rows, r.Checkpoints);
-            Assert.Equal([10, 20, 30], rows.Select(c => c.Day)); // every 10 days; day 30 is also the end
+            // Every 10 days; day 30 is also the end.
+            Assert.Equal([10, 20, 30], rows.Select(c => c.Day));
             Assert.All(rows, c => Assert.Equal(side, c.OpenSWR));
             Assert.True(rows[^1].Alliance.Systems > 0 && rows[^1].Empire.Systems > 0);
             Assert.True(rows[^1].Alliance.Commands > 0 && rows[^1].Empire.Commands > 0);
-            Assert.Contains(r.Result, new[] { "openswr victory", "original victory", "openswr ahead", "original ahead", "draw" });
+            Assert.Contains(r.Result,
+                new[] { "openswr victory", "original victory", "openswr ahead", "original ahead", "draw" });
             Assert.InRange(r.OpenSWRShare, 0, 1);
             var csv = rows.SelectMany(Match.Csv).ToList();
             Assert.Equal(2 * rows.Count, csv.Count);
@@ -64,18 +70,20 @@ public class AiMatchTests(ITestOutputHelper output)
         }
         string summary = Match.Summary(results);
         output.WriteLine(summary);
-        var lines = summary.TrimEnd().Split('\n');
-        Assert.StartsWith("all", lines[4]); // title, header, Alliance, Empire, all; then the mission table
+        string[] lines = summary.TrimEnd().Split('\n');
+        // Title, header, Alliance, Empire, all; then the mission table.
+        Assert.StartsWith("all", lines[4]);
         Assert.Equal("2", lines[4].Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]);
         Assert.Contains(lines, l => l.StartsWith("openswr missions"));
         Assert.All(results, r => Assert.Equal(Match.PlayerSide, r.PlayerSide));
-        // the openswr side sends rule-5 missions from day 1 (not only the game's own movement / story missions, marked *)
+        // The openswr side sends rule-5 missions from day 1 (not only the game's own movement / story missions, marked
+        // *).
         Assert.All(results, r => Assert.Contains(r.Missions.Keys, k => !Match.MissionName(k).EndsWith('*')));
     }
 
     /// <summary>
-    /// Version 5 measurement: every system owner change of a 150-day game is recorded with a cause, the gains and losses add up to
-    /// the systems' owner counts, and the cause table lists every cause overall and per period.
+    /// Version 5 measurement: every system owner change of a 150-day game is recorded with a cause, the gains and
+    /// losses add up to the systems' owner counts, and the cause table lists every cause overall and per period.
     /// </summary>
     [GameFact]
     public void OwnerChangeCauses()
@@ -90,25 +98,31 @@ public class AiMatchTests(ITestOutputHelper output)
         Assert.NotEmpty(r.Changes);
         Assert.All(r.Changes, c => Assert.NotEqual(c.From, c.To));
         Assert.Contains(r.Changes, c => c.Cause != ChangeCause.Other);
-        // the end counts follow from the start counts and the recorded changes
+        // The end counts follow from the start counts and the recorded changes.
         GameState start = Sim.NewGame.Create(new GameSettings(Match.PlayerSide, 2, 0, 0, 532947196), definitions);
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            int expected = start.Systems.Count(s => s.Owner == side && !s.Destroyed) + r.Changes.Count(c => c.To == side) - r.Changes.Count(c => c.From == side);
-            Assert.Equal(expected, side == Owner.Alliance ? r.Checkpoints[^1].Alliance.Systems : r.Checkpoints[^1].Empire.Systems);
+            int expected = start.Systems.Count(s => s.Owner == side && !s.Destroyed)
+                + r.Changes.Count(c => c.To == side) - r.Changes.Count(c => c.From == side);
+            Assert.Equal(expected, side == Owner.Alliance ? r.Checkpoints[^1].Alliance.Systems
+                : r.Checkpoints[^1].Empire.Systems);
         }
-        // version 6: an assault loss per troop loss, with the loser's value and troops; the production mix has every category
-        Assert.Equal(r.Changes.Count(c => c.Cause == ChangeCause.Troops && c.From is Owner.Alliance or Owner.Empire), r.AssaultLosses.Count);
+        // Version 6: an assault loss per troop loss, with the loser's value and troops; the production mix has every
+        // category.
+        Assert.Equal(r.Changes.Count(c => c.Cause == ChangeCause.Troops && c.From is Owner.Alliance or Owner.Empire),
+            r.AssaultLosses.Count);
         Assert.All(r.AssaultLosses, a => Assert.True(a.Value >= 0 && a.TroopsBefore >= 0 && a.Landed >= 1));
         Assert.Contains(r.Production.Keys, key => key.Category == ProductCategory.Troops);
         string mix = Match.ProductionTable([r]), assaults = Match.AssaultTable([r]);
         output.WriteLine(assaults);
         output.WriteLine(mix);
         Assert.Contains("lost by value", assaults);
-        Assert.All(new[] { "capital", "fighters", "troops", "special", "prodfac", "mines", "refineries", "deffac" }, c => Assert.Contains(c, mix));
-        // the value of an own system: Coruscant for the Empire counts 100 and more
+        Assert.All(new[] { "capital", "fighters", "troops", "special", "prodfac", "mines", "refineries", "deffac" },
+            c => Assert.Contains(c, mix));
+        // The value of an own system: Coruscant for the Empire counts 100 and more.
         StarSystem coruscant = start.Known.Coruscant!;
-        Assert.True(OpenSWRController.SystemValue(start, Owner.Empire, coruscant, OpenSWRController.HomeSector(start, Owner.Empire), x => (x.Owner, x.Populated)) >= 110);
+        Assert.True(OpenSWRController.SystemValue(start, Owner.Empire, coruscant,
+            OpenSWRController.HomeSector(start, Owner.Empire), x => (x.Owner, x.Populated)) >= 110);
         string table = Match.CauseTable([r], 100);
         output.WriteLine(table);
         Assert.All(Enum.GetNames<ChangeCause>(), name => Assert.Contains(name, table));

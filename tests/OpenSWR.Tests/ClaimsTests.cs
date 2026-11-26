@@ -7,6 +7,7 @@ namespace OpenSWR.Tests;
 /// <summary>The claims of one computer opponent decision: claim, release and the claiming step.</summary>
 public class ClaimsTests
 {
+    /// <summary>Checks that claim is true only for the first claim.</summary>
     [Fact]
     public void ClaimIsTrueOnlyForTheFirstClaim()
     {
@@ -18,6 +19,7 @@ public class ClaimsTests
         Assert.True(claims.Contains(fleet));
     }
 
+    /// <summary>Checks that claimed by gives the first claimers step.</summary>
     [Fact]
     public void ClaimedByGivesTheFirstClaimersStep()
     {
@@ -31,6 +33,7 @@ public class ClaimsTests
         Assert.Equal("defence", claims.ClaimedBy(fleet));
     }
 
+    /// <summary>Checks that release removes whoever claimed and skips unclaimed.</summary>
     [Fact]
     public void ReleaseRemovesWhoeverClaimedAndSkipsUnclaimed()
     {

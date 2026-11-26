@@ -2,18 +2,20 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Tests;
 
+/// <summary>Tests for the TB file code.</summary>
 public class TbFileTests
 {
     static byte[] Dat(string name) => File.ReadAllBytes(GameDir.File(Path.Combine("GData", name)));
 
+    /// <summary>Checks that all TB files parse to end.</summary>
     [GameFact]
     public void AllTbFilesParseToEnd()
     {
-        var files = Directory.GetFiles(GameDir.File("GData"), "*TB.DAT");
+        string[] files = Directory.GetFiles(GameDir.File("GData"), "*TB.DAT");
         Assert.Equal(33, files.Length);
-        foreach (var path in files)
+        foreach (string path in files)
         {
-            var bytes = File.ReadAllBytes(path);
+            byte[] bytes = File.ReadAllBytes(path);
             int count = TbFile.EntryType(bytes) switch
             {
                 "IntTableEntry" or "SeedTableEntry" => TbFile.ReadTable(bytes).Count,
@@ -25,6 +27,7 @@ public class TbFileTests
         }
     }
 
+    /// <summary>Checks that seed references resolve to SD records.</summary>
     [GameFact]
     public void SeedReferencesResolveToSdRecords()
     {
@@ -33,9 +36,9 @@ public class TbFileTests
             .Select(r => (r.Common.Family, r.Common.Index)).ToHashSet();
 
         var refs = new List<SdRef>();
-        foreach (var path in Directory.GetFiles(GameDir.File("GData"), "*TB.DAT"))
+        foreach (string path in Directory.GetFiles(GameDir.File("GData"), "*TB.DAT"))
         {
-            var bytes = File.ReadAllBytes(path);
+            byte[] bytes = File.ReadAllBytes(path);
             switch (TbFile.EntryType(bytes))
             {
                 case "SeedFamilyTableEntry":
@@ -49,11 +52,12 @@ public class TbFileTests
         Assert.NotEmpty(refs);
         Assert.All(refs.Where(r => r.Value != 0), r => Assert.Contains((r.Family, r.Index), entities));
 
-        // CMUNAFTB first entry: one Corellian Corvette (capital ship family 20, Index 69)
+        // CMUNAFTB first entry: one Corellian Corvette (capital ship family 20, Index 69).
         SdRef corvette = TbFile.ReadSeedFamilies(Dat("CMUNAFTB.DAT"))[0].Items.Single().Ref;
         Assert.Equal((Families.CapitalShip, 69u), (corvette.Family, corvette.Index));
     }
 
+    /// <summary>Checks that probability tables are sorted by key.</summary>
     [GameFact]
     public void ProbabilityTablesAreSortedByKey()
     {

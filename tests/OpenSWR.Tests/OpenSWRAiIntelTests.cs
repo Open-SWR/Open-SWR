@@ -115,7 +115,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         Assert.True(Knowledge.IsLive(own, Owner.Alliance));
         Assert.Equal(game.Day, Knowledge.UpdatedDay(game, own, Owner.Alliance));
         int day = game.Day;
-        var save = Save(game);
+        byte[] save = Save(game);
         Assert.Contains("\"updated\":", System.Text.Encoding.UTF8.GetString(save));
         GameState loaded = Load(save);
         Assert.Equal(day, loaded.Views[(loaded.Systems.First(x => x.Ref == s.Ref), Owner.Alliance)].Updated);

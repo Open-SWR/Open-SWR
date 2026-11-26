@@ -3,11 +3,15 @@ using OpenSWR.Data;
 
 namespace OpenSWR.Tests;
 
+/// <summary>Tests for the PE resources code.</summary>
 public class PeResourcesTests
 {
-    const string DumpEnvVar = "OPENSWR_DUMP_DIR"; // output of rebellion-assets/dumpres.py
+    // Output of rebellion-assets/dumpres.py.
+    const string DumpEnvVar = "OPENSWR_DUMP_DIR";
 
-    /// <summary>StringTable.All keeps the first text of an id: the install's string modules repeat no id, so first = last.</summary>
+    /// <summary>
+    /// StringTable.All keeps the first text of an id: the install's string modules repeat no id, so first = last.
+    /// </summary>
     [GameFact]
     public void StringModulesRepeatNoId()
     {
@@ -20,6 +24,7 @@ public class PeResourcesTests
         }
     }
 
+    /// <summary>Checks that it reads common dll.</summary>
     [GameFact]
     public void ReadsCommonDll()
     {
@@ -28,14 +33,16 @@ public class PeResourcesTests
         Assert.Equal(321, pe.OfType(ResId.Bitmap).Count());
         Assert.Equal(5, pe.OfType(ResId.Wave).Count());
 
-        var bmp = Dib.ToBmp(pe.OfType(ResId.Bitmap).First().Data.Span);
+        byte[] bmp = Dib.ToBmp(pe.OfType(ResId.Bitmap).First().Data.Span);
         Assert.Equal("BM"u8.ToArray(), bmp[..2]);
         Assert.Equal(bmp.Length, BitConverter.ToInt32(bmp, 2));
         Assert.Equal("RIFF"u8.ToArray(), pe.OfType(ResId.Wave).First().Data.Span[..4].ToArray());
     }
 
-    // Every resource dumpres.py writes byte-for-byte (bitmaps, waves, strings, raw .bin) must match ours.
-    // Types 301/303 are skipped: dumpres converts them (MSZIP .x, palettized textures); separate decoders.
+    /// <summary>
+    /// Every resource dumpres.py writes byte-for-byte (bitmaps, waves, strings, raw .bin) must match ours.
+    /// Types 301/303 are skipped: dumpres converts them (MSZIP .x, palettized textures); separate decoders.
+    /// </summary>
     [GameFact(DumpEnvVar)]
     public void MatchesDumpresOutput()
     {
@@ -43,12 +50,13 @@ public class PeResourcesTests
         var failures = new List<string>();
         int compared = 0;
 
-        foreach (var moduleDir in Directory.GetDirectories(dumpDir))
+        foreach (string moduleDir in Directory.GetDirectories(dumpDir))
         {
             string module = Path.GetFileName(moduleDir);
             if (module.StartsWith('_') || !module.Contains('_'))
             {
-                continue; // dumps are NAME_EXT; skips e.g. traces/
+                // Dumps are NAME_EXT; skips e.g. traces/
+                continue;
             }
 
             var pe = PeResources.Load(GameDir.File(module.Replace('_', '.')));
@@ -65,8 +73,10 @@ public class PeResourcesTests
 
                 if (group.Key == ResId.String)
                 {
-                    IEnumerable<string> lines = group.SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => $"{s.Id}\t{s.Text}");
-                    string expected = string.Join("\n", lines).Replace("\n", "\r\n"); // Python text mode on Windows
+                    IEnumerable<string> lines = group.SelectMany(b =>
+                        StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => $"{s.Id}\t{s.Text}");
+                    // Python text mode on Windows.
+                    string expected = string.Join("\n", lines).Replace("\n", "\r\n");
                     if (File.ReadAllText(Path.Combine(typeDir, "strings.tsv"), Encoding.UTF8) != expected)
                     {
                         failures.Add($"{module}/{typeName}/strings.tsv");
@@ -102,7 +112,7 @@ public class PeResourcesTests
         Assert.True(compared > 1000, $"only {compared} resources compared");
     }
 
-    // pefile's names for standard resource types, as used for dumpres.py folder names.
+    // Pefile's names for standard resource types, as used for dumpres.py folder names.
     static string TypeName(ResId type) => type.Name ?? type.Id switch
     {
         1 => "RT_CURSOR",

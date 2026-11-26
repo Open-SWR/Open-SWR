@@ -123,7 +123,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController ai, Fleet _, StarSystem _) = Setup();
         ai.Bombards.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims());
-        var j = ai.Save().ToJsonString();
+        string j = ai.Save().ToJsonString();
         Assert.Contains("\"bombarded\"", j);
         var copy = new OpenSWRController(Owner.Alliance);
         copy.Load(game, 0, ai.Save());

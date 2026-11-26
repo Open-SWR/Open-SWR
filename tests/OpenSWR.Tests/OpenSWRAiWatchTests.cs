@@ -156,9 +156,9 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         int Sd(uint type, int offset) => (int)game.Definitions.Resolve(type)!.U32At(offset);
         int Lasers(uint t) => new[] { 76, 112, 88, 100 }.Sum(a => Sd(t, a + 8));
         int Heavy(uint t) => new[] { 76, 112, 88, 100 }.Sum(a => Sd(t, a) + Sd(t, a + 4));
-        var noLaser = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && Lasers(r.Common.Ref) == 0 && Heavy(r.Common.Ref) > 0)
+        uint noLaser = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && Lasers(r.Common.Ref) == 0 && Heavy(r.Common.Ref) > 0)
             .OrderByDescending(r => r.Hull).First().Common.Ref;
-        var fighterType = game.Definitions.Fighters.Where(r => r.Empire != 0).OrderByDescending(r => r.TotalAttackStrength).First().Common.Ref;
+        uint fighterType = game.Definitions.Fighters.Where(r => r.Empire != 0).OrderByDescending(r => r.TotalAttackStrength).First().Common.Ref;
         var k0 = new OpenSWRController.Known(game, Owner.Empire);
         int vShip = k0.Value(noLaser), vFighter = k0.Value(fighterType);
         var systems = game.Systems.Where(x => x.Owner == Owner.Empire && !x.Contents.OfType<Fleet>().Any(f => f.Usable)).OrderBy(x => x.Key).ToList();
@@ -179,7 +179,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Contains(enemyFleet, k.Fleets(s, Owner.Alliance));
-        var before = Save(game);
+        byte[] before = Save(game);
         int draws = game.Random.State;
         OpenSWRController.SpacePrediction p = ai.Predictor.PredictSpace(game, k, s, [], k.Fleets(s, Owner.Alliance));
         Assert.Equal(draws, game.Random.State);
@@ -193,8 +193,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         Assert.True(p.EnemyLost > n * vFighter && p.EnemyLost > p.OwnLost, "the predictor does not see the fighters' edge");
         // BattleFloat: one own cheap ship against a known strong enemy fleet
         StarSystem s2 = game.Systems.Where(x => x.Owner == Owner.Empire && x != s).OrderBy(x => x.Key).First();
-        var weakType = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Empire != 0).OrderBy(r => r.Hull).First().Common.Ref;
-        var strongType = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Alliance != 0).OrderByDescending(r => r.Hull).First().Common.Ref;
+        uint weakType = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Empire != 0).OrderBy(r => r.Hull).First().Common.Ref;
+        uint strongType = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Alliance != 0).OrderByDescending(r => r.Hull).First().Common.Ref;
         var mine = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, s2, completed: true);
         Objects.Create(game, weakType, Owner.Empire, mine, completed: true);
         var theirs = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, s2, completed: true);

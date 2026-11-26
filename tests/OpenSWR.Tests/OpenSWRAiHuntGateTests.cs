@@ -114,7 +114,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
             game.Clock.Step(game);
         }
 
-        var j = ai.Save().ToJsonString();
+        string j = ai.Save().ToJsonString();
         output.WriteLine(j.Length > 400 ? j[..400] : j);
         Assert.Contains("\"huntWait\"", j);
         var copy = new OpenSWRController(Owner.Empire);
