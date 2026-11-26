@@ -10,8 +10,8 @@ public partial class MainScreen
 {
     /// <summary>
     /// Right button up: inside the speed rect: the speed menu; over an open panel (openswr's object windows): the row
-    /// object's menu (object mode): the selection's command list, greyed by validation (<see cref="ObjectCommands"/>), plus
-    /// Encyclopedia and Status. A right click on the galaxy map itself does nothing.
+    /// object's menu (object mode): the selection's command list, greyed by validation (<see cref="ObjectCommands"/>),
+    /// plus Encyclopedia and Status. A right click on the galaxy map itself does nothing.
     /// </summary>
     void RightClick(Vector2 at)
     {
@@ -29,7 +29,10 @@ public partial class MainScreen
         }
     }
 
-    /// <summary>Advisor displays (rects Inferred from the argument order): the main hotspot on the first, the secondary on the second.</summary>
+    /// <summary>
+    /// Advisor displays (rects Inferred from the argument order): the main hotspot on the first, the secondary on the
+    /// second.
+    /// </summary>
     Rect2 AdvisorRect(int i) => (_side == 0, i) switch
     {
         (true, 0) => new(541, 337, 67, 116),
@@ -38,7 +41,7 @@ public partial class MainScreen
         _ => new(302, 401, 101, 79),
     };
 
-    // alert rows: menu id to message category
+    // Alert rows: menu id to message category.
     static readonly Dictionary<int, MessageCategory> AlertRows = new()
     {
         [AdvisorAlertMenu.SupportAlerts] = MessageCategory.Support,
@@ -53,8 +56,9 @@ public partial class MainScreen
     };
 
     /// <summary>
-    /// Window menu (main hotspot: the window commands) / alert menu (secondary hotspot: the messages command and the alert toggles, checked = alert on);
-    /// rows enabled / checked by the advisor. Opening either menu is the advisor's menu click.
+    /// Window menu (main hotspot: the window commands) / alert menu (secondary hotspot: the messages command and the
+    /// alert toggles, checked = alert on); rows enabled / checked by the advisor. Opening either menu is the advisor's
+    /// menu click.
     /// </summary>
     void OpenAdvisorMenu(Vector2 at, bool window)
     {
@@ -62,16 +66,23 @@ public partial class MainScreen
         {
             return;
         }
-
-        _advisor?.MenuOpen(); // opening either menu is the advisor's menu click
+        // Opening either menu is the advisor's menu click.
+        _advisor?.MenuOpen();
         IEnumerable<(int, bool, bool)> rows = window
-            ? new[] { AdvisorMenu.BuildShips, AdvisorMenu.TrainTroops, AdvisorMenu.BuildFacilities, AdvisorMenu.GalaxyOverview, AdvisorMenu.Objectives, AdvisorMenu.ManageGarrisons, AdvisorMenu.ManageProduction, AdvisorMenu.Translate, AdvisorMenu.Tips }
-                .Select(id => _advisor?.Row(id) is { } r ? (id, r.Enabled, r.Checked) : (id, id is AdvisorMenu.GalaxyOverview or AdvisorMenu.Objectives, false))
-            : [(AdvisorAlertMenu.Messages, true, false), .. AlertRows.Select(r => (r.Key, true, !AlertSilent(r.Value)))];
+            ? new[] { AdvisorMenu.BuildShips, AdvisorMenu.TrainTroops, AdvisorMenu.BuildFacilities,
+                AdvisorMenu.GalaxyOverview, AdvisorMenu.Objectives, AdvisorMenu.ManageGarrisons,
+                AdvisorMenu.ManageProduction, AdvisorMenu.Translate, AdvisorMenu.Tips }
+                .Select(id => _advisor?.Row(id) is { } r ? (id, r.Enabled, r.Checked)
+                    : (id, id is AdvisorMenu.GalaxyOverview or AdvisorMenu.Objectives, false))
+            : [(AdvisorAlertMenu.Messages, true, false),
+                .. AlertRows.Select(r => (r.Key, true, !AlertSilent(r.Value)))];
         OpenMenu(new GameMenu(OpenSWR.Data.UiRcData.BuildMenu(rows, Assets.Menu), at, SideOne, AdvisorCommand));
     }
 
-    /// <summary>Advisor menu commands: Galaxy Overview / Objectives = the status window's side / objectives pages, messages, alert toggles.</summary>
+    /// <summary>
+    /// Advisor menu commands: Galaxy Overview / Objectives = the status window's side / objectives pages, messages,
+    /// alert toggles.
+    /// </summary>
     void AdvisorCommand(int id)
     {
         GameState game = _game!;
@@ -86,7 +97,9 @@ public partial class MainScreen
             case AdvisorAlertMenu.Messages:
                 OpenMessages(MessageTab.All);
                 break;
-            case AdvisorMenu.BuildShips or AdvisorMenu.TrainTroops or AdvisorMenu.BuildFacilities when _advisor is not null: // build helper: targeting state without a command
+            // Build helper: targeting state without a command.
+            case AdvisorMenu.BuildShips or AdvisorMenu.TrainTroops or AdvisorMenu.BuildFacilities when _advisor
+                is not null:
                 _advisor.HelperStart(id);
                 _pending = (id, []);
                 Input.SetDefaultCursorShape(Input.CursorShape.Cross);
@@ -94,8 +107,10 @@ public partial class MainScreen
                 _message = $"{RowLabel(id)}: click the target (Esc / right click: cancel)";
                 UpdateStatus();
                 break;
-            case AdvisorMenu.ManageGarrisons or AdvisorMenu.ManageProduction or AdvisorMenu.Translate or AdvisorMenu.Tips:
-                _advisor?.Toggle(id); // the record runs in the delegation cycle
+            case AdvisorMenu.ManageGarrisons or AdvisorMenu.ManageProduction or AdvisorMenu.Translate
+                or AdvisorMenu.Tips:
+                // The record runs in the delegation cycle.
+                _advisor?.Toggle(id);
                 break;
             case var a when AlertRows.TryGetValue(a, out MessageCategory category):
                 ToggleAlert(category);
@@ -125,12 +140,13 @@ public partial class MainScreen
     static string RowLabel(int id) => Assets.Menu(id) is { } m ? UiFrame.Label(m.Label) : $"{id}";
 
     /// <summary>
-    /// Menu command (UI dispatcher): Encyclopedia / Status (the status window); move, destination and mission commands without a target:
-    /// targeting state; the rename commands: name entry; the production commands: the production window;
-    /// the mission command with a target: the mission window; everything else (with its system): confirmation
+    /// Menu command (UI dispatcher): Encyclopedia / Status (the status window); move, destination and mission commands
+    /// without a target: targeting state; the rename commands: name entry; the production commands: the production
+    /// window; the mission command with a target: the mission window; everything else (with its system): confirmation
     /// when required, then validate and submit.
     /// </summary>
-    internal void Dispatch(int id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? target = null, bool confirm = true)
+    internal void Dispatch(int id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? target = null,
+        bool confirm = true)
     {
         GameObject first = selection[0].Object;
         switch (id)
@@ -141,9 +157,11 @@ public partial class MainScreen
             case (int)ObjectCommands.Status:
                 OpenStatus(first);
                 break;
-            case (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget or (int)CommandType.CreateMission when target is null:
+            case (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget
+                or (int)CommandType.CreateMission when target is null:
                 _pending = (id, selection);
-                Input.SetDefaultCursorShape(Input.CursorShape.Cross); // REBEXE group cursor 1002 (GameCursors)
+                // REBEXE group cursor 1002 (GameCursors).
+                Input.SetDefaultCursorShape(Input.CursorShape.Cross);
                 DisplayServer.CursorSetShape(DisplayServer.CursorShape.Cross);
                 _message = $"{RowLabel(id)}: click the target (Shift: normal click; Esc / right click: cancel)";
                 break;
@@ -158,8 +176,8 @@ public partial class MainScreen
                 break;
             default:
                 Command command = ObjectCommands.Build((CommandType)id, _map.Side, selection, target);
-                // validated first: a refused command gets no dialog, Execute below gives its refusal and drops it;
-                // the dialog holds the command built now; Yes validates again and submits it
+                // Validated first: a refused command gets no dialog, Execute below gives its refusal and drops it;
+                // the dialog holds the command built now; Yes validates again and submits it.
                 if (confirm && ObjectCommands.NeedsConfirm(_game!, _map.Side, command, selection))
                 {
                     ConfirmWindow.Show(this, id, selection, ConfirmText(command, selection), () => Submit(command));
@@ -178,29 +196,41 @@ public partial class MainScreen
     /// Confirmation body: scrap / retire + one line (line
     /// feed + name) per target of the command (key order, Inferred); stop construction + one line per manager (line
     /// feed, queue count, two spaces, the ProductKey definition's name, empty without one); abort; moves (the blockade
-    /// text or the plain move text), then per moved object a line feed, its name, ":  " and its days (<see cref="ScreenViews.Transit"/>).
+    /// text or the plain move text), then per moved object a line feed, its name, ":  " and its days
+    /// (<see cref="ScreenViews.Transit"/>).
     /// </summary>
     string ConfirmText(Command c, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
-        // scrap walks the resolved target set (group modes expanded), the others the raw target list; key order (Inferred)
-        List<GameObject> targets = c.Type == CommandType.Scrap ? Orders.Targets(c) : c.Targets.Select(t => t.Target).OrderBy(o => o.Ref).ToList();
+        // Scrap walks the resolved target set (group modes expanded), the others the raw target list; key order
+        // (Inferred).
+        List<GameObject> targets = c.Type == CommandType.Scrap ? Orders.Targets(c)
+            : c.Targets.Select(t => t.Target).OrderBy(o => o.Ref).ToList();
         string Product(ManufacturingManager m) =>
-            m.Orders.FirstOrDefault() is { } head && _game!.Definitions.Resolve(head.Type) is { } d ? _map.DisplayName(d.Common) : "";
+            m.Orders.FirstOrDefault() is { } head && _game!.Definitions.Resolve(head.Type) is { } d
+                ? _map.DisplayName(d.Common) : "";
         return c.Type switch
         {
-            CommandType.Scrap or CommandType.CharacterOrder => Assets.Message(c.Type == CommandType.Scrap ? MessageTemplates.ConfirmScrap : MessageTemplates.ConfirmRetire) + string.Concat(targets.Select(o => MessageTexts.ConfirmTargetLine(ObjectName(o)))),
-            CommandType.CancelProduction => MessageTexts.ConfirmStopConstruction() + string.Concat(targets.OfType<ManufacturingManager>().Select(m =>
-                MessageTexts.ConfirmManagerLine((System.Func<uint, string>)(kind => kind == MessageArgKinds.QueueCount ? m.Orders.Count.ToString() : kind == MessageArgKinds.ProductName ? Product(m) : "")))),
-            CommandType.Move or CommandType.MoveVariant => Assets.Message(ConfirmWindow.Blockaded(_game!, _map.Side, selection) ? MessageTemplates.BlockadeMoveWarning : MessageTemplates.TransitDays)
+            CommandType.Scrap or CommandType.CharacterOrder => Assets.Message(c.Type == CommandType.Scrap
+                ? MessageTemplates.ConfirmScrap : MessageTemplates.ConfirmRetire)
+                + string.Concat(targets.Select(o => MessageTexts.ConfirmTargetLine(ObjectName(o)))),
+            CommandType.CancelProduction => MessageTexts.ConfirmStopConstruction()
+                + string.Concat(targets.OfType<ManufacturingManager>().Select(m =>
+                MessageTexts.ConfirmManagerLine((System.Func<uint, string>)(kind => kind == MessageArgKinds.QueueCount
+                    ? m.Orders.Count.ToString() : kind == MessageArgKinds.ProductName ? Product(m) : "")))),
+            CommandType.Move or CommandType.MoveVariant => Assets.Message(ConfirmWindow.Blockaded(_game!, _map.Side,
+                selection) ? MessageTemplates.BlockadeMoveWarning : MessageTemplates.TransitDays)
                 + string.Concat(ScreenViews.Transit(_game!, c).Select(t => $"\n{ObjectName(t.Object)}:  {t.Days}")),
             _ => MessageTexts.ConfirmAbortMission(),
         };
     }
 
-    /// <summary>Validate, then submit and dispatch at once; a fleet's bombardment / assault opens the result window.</summary>
+    /// <summary>
+    /// Validate, then submit and dispatch at once; a fleet's bombardment / assault opens the result window.
+    /// </summary>
     void Execute(int id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? target, string? text = null)
     {
-        if (id is (int)CommandType.Assault or (>= (int)CommandType.Bombard and <= (int)CommandType.BombardDestroy) && selection is [(Fleet fleet, GroupMode.Object)] && target is null)
+        if (id is (int)CommandType.Assault or (>= (int)CommandType.Bombard and <= (int)CommandType.BombardDestroy)
+            && selection is [(Fleet fleet, GroupMode.Object)] && target is null)
         {
             Strike(fleet, id);
             return;
@@ -225,7 +255,8 @@ public partial class MainScreen
 
         while (game.Clock.DispatchOne(game))
         { }
-        _message = result is { Success: true } ? $"{RowLabel((int)command.Type)}: done" : $"{RowLabel((int)command.Type)}: refused ({result?.Category}, {result?.Code})";
+        _message = result is { Success: true } ? $"{RowLabel((int)command.Type)}: done"
+            : $"{RowLabel((int)command.Type)}: refused ({result?.Category}, {result?.Code})";
         _map.Selected = null;
         _map.Refresh();
         Windows.Refresh();
@@ -233,26 +264,33 @@ public partial class MainScreen
         return result;
     }
 
-    /// <summary>Targeting state input: left button up picks the target (panel row, else system); Shift passes the click on; Esc / right click cancel.</summary>
+    /// <summary>
+    /// Targeting state input: left button up picks the target (panel row, else system); Shift passes the click on; Esc
+    /// / right click cancel.
+    /// </summary>
     bool TargetingInput(InputEvent e)
     {
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } b when b.ShiftPressed:
-                return false; // a normal click; the state stays
+                // A normal click; the state stays.
+                return false;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }:
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } up:
                 (int id, List<(GameObject Object, GroupMode Mode)>? selection) = _pending!.Value;
                 EndTargeting();
-                // the window under the pointer: its T_move (the move commands) or T_dest; else the map's system
+                // The window under the pointer: its T_move (the move commands) or T_dest; else the map's system.
                 GameWindow? window = Windows.WindowAt(up.Position);
                 Vector2 local = window is null ? Vector2.Zero : up.Position - window.GetGlobalRect().Position;
-                GameObject? target = window is not null ? (id is (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
+                GameObject? target = window is not null
+                    ? (id is (int)CommandType.Move or (int)CommandType.MoveVariant
+                    or (int)CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
                     : _map.HoveredSystem;
+                // The build helper's pick (no command).
                 if (id is >= AdvisorMenu.BuildShips and <= AdvisorMenu.BuildFacilities)
                 {
-                    HelperTarget(target); // the build helper's pick (no command)
+                    HelperTarget(target);
                 }
                 else if (target is not null)
                 {
@@ -266,9 +304,10 @@ public partial class MainScreen
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false }:
             case InputEventKey { Pressed: true, Keycode: Key.Escape }:
+                // Cancelled: the helper resets.
                 if (_pending!.Value.Id is >= AdvisorMenu.BuildShips and <= AdvisorMenu.BuildFacilities)
                 {
-                    _advisor?.HelperPick(_game!, null); // cancelled: the helper resets
+                    _advisor?.HelperPick(_game!, null);
                 }
 
                 EndTargeting();
@@ -312,12 +351,15 @@ public partial class MainScreen
     }
 
     /// <summary>
-    /// Env OPENSWR_DEMO_MENU = fleet | bombard | target | system | window | alert (advisor menus) | confirm | confirm2: the object menu of the first own fleet (bombard: its bombardment
-    /// submenu open; target: Move chosen: targeting state; confirm: Scrap chosen: the confirmation dialog; confirm2: then a Ctrl-drop move's dialog over it) or of its system (the fleets group), at the system's screen position.
+    /// Env OPENSWR_DEMO_MENU = fleet | bombard | target | system | window | alert (advisor menus) | confirm | confirm2:
+    /// the object menu of the first own fleet (bombard: its bombardment submenu open; target: Move chosen: targeting
+    /// state; confirm: Scrap chosen: the confirmation dialog; confirm2: then a Ctrl-drop move's dialog over it) or of
+    /// its system (the fleets group), at the system's screen position.
     /// </summary>
     void DemoMenu(string mode)
     {
-        if (mode is "window" or "alert") // the advisor window / alert menu at its display
+        // The advisor window / alert menu at its display.
+        if (mode is "window" or "alert")
         {
             Only(null);
             Rect2 r = AdvisorRect(mode == "window" ? 0 : 1);
@@ -331,16 +373,19 @@ public partial class MainScreen
         }
 
         Vector2 at = _map.ScreenPosition(s) + new Vector2(6, 4);
+        // A system's fleets group (no map menu in the game; demo of the group mode only).
         if (mode == "system")
-        { OpenObjectMenu([(s, GroupMode.Fleets)], at); return; } // a system's fleets group (no map menu in the game; demo of the group mode only)
+        { OpenObjectMenu([(s, GroupMode.Fleets)], at); return; }
         if (mode == "target")
         { Dispatch((int)CommandType.Move, [(fleet, GroupMode.Object)]); return; }
         if (mode == "confirm")
         { Dispatch((int)CommandType.Scrap, [(fleet, GroupMode.Object)]); return; }
-        if (mode == "confirm2") // two stacked dialogs: the scrap one under a Ctrl-drop move's transit confirmation
+        // Two stacked dialogs: the scrap one under a Ctrl-drop move's transit confirmation.
+        if (mode == "confirm2")
         {
             Dispatch((int)CommandType.Scrap, [(fleet, GroupMode.Object)]);
-            Dispatch((int)CommandType.MoveVariant, [(fleet, GroupMode.Object)], _game!.Systems.Where(s => s != fleet.System).MinBy(s => Orders.Distance(fleet.System!, s)));
+            Dispatch((int)CommandType.MoveVariant, [(fleet, GroupMode.Object)],
+                _game!.Systems.Where(s => s != fleet.System).MinBy(s => Orders.Distance(fleet.System!, s)));
             return;
         }
         OpenObjectMenu([(fleet, GroupMode.Object)], at);

@@ -6,14 +6,16 @@ using TextFormat = OpenSWR.Data.TextFormat;
 using OpenSWR.Sim;
 
 /// <summary>
-/// Tactical battle screen ("take command"). The frame is TACTICAL 1000 with the 3-D view at (17, 30), 439 x 437. The HUD is
-/// <see cref="TacticalHud"/> and <see cref="TacticalPanel"/>. Units are drawn as their models. Fighters are decals. Positions are
-/// interpolated between the sim's 50 ms frames. The UI controller of the sim (<see cref="TacticalUi"/>) handles modes, order tables,
-/// pages, boxes and cameras. Mouse picks go to it: left uses 5 points, right uses 13 (Inferred: a ray against each shown unit's model
-/// box, a fighter's decal or a nav marker, nearest hit wins). Buttons and keys go to it too. Esc and P do nothing. Selection boxes and
-/// nav markers are drawn here, with the orbit and follow cameras. Presentation and sound are in TacticalScreen.Presentation.cs. The
-/// jump-in intro has no turns, the local side observes, and Pause is disabled. While the Death Star targets, the cursor is the cross. The
-/// run's outcome movie plays with the battle paused, after every sound has stopped.
+/// Tactical battle screen ("take command"). The frame is TACTICAL 1000 with the 3-D view at (17, 30), 439 x 437. The
+/// HUD is
+/// <see cref="TacticalHud"/> and <see cref="TacticalPanel"/>. Units are drawn as their models. Fighters are decals.
+/// Positions are interpolated between the sim's 50 ms frames. The UI controller of the sim (<see cref="TacticalUi"/>)
+/// handles modes, order tables, pages, boxes and cameras. Mouse picks go to it: left uses 5 points, right uses 13
+/// (Inferred: a ray against each shown unit's model box, a fighter's decal or a nav marker, nearest hit wins). Buttons
+/// and keys go to it too. Esc and P do nothing. Selection boxes and nav markers are drawn here, with the orbit and
+/// follow cameras. Presentation and sound are in TacticalScreen.Presentation.cs. The jump-in intro has no turns, the
+/// local side observes, and Pause is disabled. While the Death Star targets, the cursor is the cross. The run's outcome
+/// movie plays with the battle paused, after every sound has stopped.
 /// <see cref="Finished"/> runs when the battle is done.
 /// </summary>
 public partial class TacticalScreen : Control
@@ -23,17 +25,27 @@ public partial class TacticalScreen : Control
     internal readonly TacticalBattle Battle;
     internal TacticalUi Ui => Battle.Ui;
     internal readonly OpenSWR.Data.Dat.GameDefinitions Definitions;
-    readonly SubViewport _viewport = new() { Size = new Vector2I(878, 874), OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, TransparentBg = true };
+    readonly SubViewport _viewport = new()
+    {
+        Size = new Vector2I(878, 874),
+        OwnWorld3D = true,
+        Msaa3D = Viewport.Msaa.Msaa4X,
+        TransparentBg = true
+    };
     readonly Camera3D _camera = new() { KeepAspect = Camera3D.KeepAspectEnum.Width };
     readonly Dictionary<TacticalUnit, Node3D> _nodes = [];
     readonly Dictionary<TacticalNavPoint, MeshInstance3D> _navNodes = [];
     readonly ImmediateMesh _boxes = new();
 
-    // the eight corners of a unit cube as signs per axis, and its twelve edges as corner pairs
+    // The eight corners of a unit cube as signs per axis, and its twelve edges as corner pairs.
     static readonly (int X, int Y, int Z)[] CubeCorners =
         [(-1, -1, -1), (1, -1, -1), (-1, 1, -1), (1, 1, -1), (-1, -1, 1), (1, -1, 1), (-1, 1, 1), (1, 1, 1)];
-    static readonly (int, int)[] CubeEdges = [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)];
-    /// <summary>Nav marker size (a tetrahedron per point). The original's shared mesh was not read, so this size is an openswr design.</summary>
+    static readonly (int, int)[] CubeEdges = [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4),
+        (1, 5), (2, 6), (3, 7)];
+    /// <summary>
+    /// Nav marker size (a tetrahedron per point). The original's shared mesh was not read, so this size is an openswr
+    /// design.
+    /// </summary>
     const float NavSize = 0.8f;
     Node3D _world = null!;
     int _shotsSeen, _superSeen;
@@ -42,31 +54,40 @@ public partial class TacticalScreen : Control
     TacticalPanel _panel = null!;
     (TacticalCameraOperation Op, double Next)? _held;
 
+    /// <summary>Runs when the battle screen is done.</summary>
     public Action? Finished { get; set; }
     /// <summary>Game Options page asks for the options screen (host state 11).</summary>
     public Action? OptionsRequested { get; set; }
 
+    /// <summary>Creates the tactical screen.</summary>
     public TacticalScreen(TacticalBattle battle, OpenSWR.Data.Dat.GameDefinitions definitions)
     {
         (Battle, Definitions) = (battle, definitions);
-        (_starfield, _planet, _pyro, _high, _holocube) = (FrontSettings.Display(DisplayOption.Starfield), FrontSettings.Display(DisplayOption.Planet),
-            FrontSettings.Display(DisplayOption.Pyrotechnics), FrontSettings.Display(DisplayOption.HighDetailModels), FrontSettings.Display(DisplayOption.Holocube));
+        (_starfield, _planet, _pyro, _high, _holocube) = (FrontSettings.Display(DisplayOption.Starfield),
+            FrontSettings.Display(DisplayOption.Planet),
+            FrontSettings.Display(DisplayOption.Pyrotechnics), FrontSettings.Display(DisplayOption.HighDetailModels),
+                FrontSettings.Display(DisplayOption.Holocube));
         _sounds = new TacticalSounds(Battle.Local, new Sink(this), n => _present.Rand(n));
-        Battle.StartIntro(); // world state 2: the jump-in intro
+        // World state 2: the jump-in intro.
+        Battle.StartIntro();
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Stop;
         foreach (TacticalUnit u in Battle.Units)
         {
             Node3D node = u.Fighter ? Fighter(u) : TacticalModels.Ship(Definitions, u.Object.Type);
             _nodes[u] = node;
+            // The sim reads the box before the first frame.
             if (!u.Fighter && Box(node) is { } box)
             {
-                Battle.SetBox(u, box.X, box.Y, box.Z); // the sim reads the box before the first frame
+                Battle.SetBox(u, box.X, box.Y, box.Z);
             }
         }
     }
 
-    /// <summary>The model box the sim reads: the _MEDIUM mesh (child "1") of the .x LODs, else the extent over the node's meshes (glTF, placeholder; Inferred).</summary>
+    /// <summary>
+    /// The model box the sim reads: the _MEDIUM mesh (child "1") of the .x LODs, else the extent over the node's meshes
+    /// (glTF, placeholder; Inferred).
+    /// </summary>
     static Vector3? Box(Node3D node)
     {
         if (node.GetChildCount() == 3 && node.GetChild(1) is MeshInstance3D { Mesh: { } medium })
@@ -74,7 +95,8 @@ public partial class TacticalScreen : Control
             return medium.GetAabb().Size;
         }
 
-        var meshes = node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Where(m => m.Mesh is not null).ToList();
+        var meshes = node.FindChildren("*", "MeshInstance3D", true,
+            false).OfType<MeshInstance3D>().Where(m => m.Mesh is not null).ToList();
         if (node is MeshInstance3D { Mesh: not null } self)
         {
             meshes.Add(self);
@@ -83,6 +105,7 @@ public partial class TacticalScreen : Control
         return meshes.Count == 0 ? null : meshes.Select(m => m.Mesh.GetAabb()).Aggregate((a, b) => a.Merge(b)).Size;
     }
 
+    /// <summary>Builds the controls of the tactical screen when it enters the scene tree.</summary>
     public override void _Ready()
     {
         AddChild(_viewport);
@@ -103,11 +126,26 @@ public partial class TacticalScreen : Control
             m.Position = G(p.Position);
             _navNodes[p] = m;
         }
-        world.AddChild(new MeshInstance3D { Mesh = _boxes, MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true } });
+        world.AddChild(new MeshInstance3D
+        {
+            Mesh = _boxes,
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                VertexColorUseAsAlbedo = true
+            }
+        });
         AddChild(Backdrop());
-        var view = new TextureRect { Texture = _viewport.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore };
+        var view = new TextureRect
+        {
+            Texture = _viewport.GetTexture(),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
         AddChild(view);
-        (view.Position, view.Size) = (View.Position, View.Size); // drawn at the window's resolution (the viewport has twice the logical size)
+        // Drawn at the window's resolution (the viewport has twice the logical size).
+        (view.Position, view.Size) = (View.Position, View.Size);
         AddChild(_overlay);
         _overlay.Draw += DrawOverlay;
         AddChild(_hud = new TacticalHud(this));
@@ -116,6 +154,7 @@ public partial class TacticalScreen : Control
         Place();
     }
 
+    /// <summary>Draws the tactical screen.</summary>
     public override void _Draw()
     {
         Texture2D frame = Assets.Bitmap(TacticalBitmaps.Frame, Dll);
@@ -123,9 +162,15 @@ public partial class TacticalScreen : Control
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 640, 480));
     }
 
-    static StandardMaterial3D Flat(Color c) => new() { AlbedoColor = c, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+    static StandardMaterial3D Flat(Color c) => new()
+    {
+        AlbedoColor = c,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
+    };
 
-    /// <summary>A tetrahedron of edge about <see cref="NavSize"/>, one per nav point. The size is an openswr design.</summary>
+    /// <summary>
+    /// A tetrahedron of edge about <see cref="NavSize"/>, one per nav point. The size is an openswr design.
+    /// </summary>
     static ArrayMesh Tetrahedron()
     {
         float s = NavSize / 2;
@@ -147,9 +192,10 @@ public partial class TacticalScreen : Control
     }
 
     /// <summary>
-    /// A fighter squadron: camera-facing decals of 0.3 x 0.3 world units. The near image is the 128 x 128 image (base), the mid image is
-    /// the 32 x 32 image (base + 5), and the far image is a dot. The far image (4200 + base mod 10) cannot be decoded, so the dot is a quad
-    /// in palette colour 249, which is their run value (Inferred). A class without an image gets the dot only.
+    /// A fighter squadron: camera-facing decals of 0.3 x 0.3 world units. The near image is the 128 x 128 image (base),
+    /// the mid image is the 32 x 32 image (base + 5), and the far image is a dot. The far image (4200 + base mod 10)
+    /// cannot be decoded, so the dot is a quad in palette colour 249, which is their run value (Inferred). A class
+    /// without an image gets the dot only.
     /// </summary>
     Node3D Fighter(TacticalUnit u)
     {
@@ -158,7 +204,14 @@ public partial class TacticalScreen : Control
         foreach (int k in new[] { 0, 5 })
         {
             Texture2D? tex = image is { } i ? TacticalModels.Image(i + k) : null;
-            var sprite = new Sprite3D { Name = k == 0 ? "near" : "mid", Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, Visible = false };
+            var sprite = new Sprite3D
+            {
+                Name = k == 0 ? "near" : "mid",
+                Texture = tex,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                Shaded = false,
+                Visible = false
+            };
             if (tex is not null)
             {
                 sprite.PixelSize = 0.3f / tex.GetWidth();
@@ -166,12 +219,24 @@ public partial class TacticalScreen : Control
 
             node.AddChild(sprite);
         }
-        var dot = new StandardMaterial3D { AlbedoColor = TacticalModels.PaletteColour(249), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled };
-        node.AddChild(new MeshInstance3D { Name = "dot", Mesh = new QuadMesh { Size = new Vector2(0.3f, 0.3f), Material = dot } });
+        var dot = new StandardMaterial3D
+        {
+            AlbedoColor = TacticalModels.PaletteColour(249),
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled
+        };
+        node.AddChild(new MeshInstance3D
+        {
+            Name = "dot",
+            Mesh = new QuadMesh { Size = new Vector2(0.3f, 0.3f), Material = dot }
+        });
         return node;
     }
 
-    /// <summary>Fighter level: s = tan(f * 0.5) * depth; high detail: s &lt; 5: 128 x 128, &lt; 10: 32 x 32, else dot; off: s &lt; 10: 32 x 32, else dot.</summary>
+    /// <summary>
+    /// Fighter level: s = tan(f * 0.5) * depth; high detail: s &lt; 5: 128 x 128, &lt; 10: 32 x 32, else dot; off: s
+    /// &lt; 10: 32 x 32, else dot.
+    /// </summary>
     static void FighterLod(Node3D node, float depth, float f, bool high)
     {
         double size = Math.Tan(f * 0.5) * depth;
@@ -184,27 +249,38 @@ public partial class TacticalScreen : Control
 
     static Vector3 G(V3 p) => TacticalModels.ToGodot(p.X, p.Y, p.Z);
 
-    /// <summary>Unit frame axes in the world: +x = normalise(-f.z, 0, f.x), +y up, +z = -f. The model's nose points to -z.</summary>
+    /// <summary>
+    /// Unit frame axes in the world: +x = normalise(-f.z, 0, f.x), +y up, +z = -f. The model's nose points to -z.
+    /// </summary>
     static (V3 X, V3 Y, V3 Z) Frame(TacticalUnit u)
     {
         V3 f = u.Facing.IsZero ? new V3(0, 0, 1) : u.Facing.Normalised();
         return (new V3(-f.Z, 0, f.X).Normalised(), new V3(0, 1, 0), -f);
     }
 
-    /// <summary>Nodes from the units (hidden while docked, landed, jumped, withdrawn or dead: a dead capital ship stays until its death effect hides it), LODs, nav markers and boxes.</summary>
+    /// <summary>
+    /// Nodes from the units (hidden while docked, landed, jumped, withdrawn or dead: a dead capital ship stays until
+    /// its death effect hides it), LODs, nav markers and boxes.
+    /// </summary>
     void Place()
     {
         (V3 _, V3 _, double field) = Ui.Camera.Pose();
-        bool high = _high; // "Use High Detail Models", read at battle start
+        // "Use High Detail Models", read at battle start.
+        bool high = _high;
         foreach ((TacticalUnit u, Node3D? node) in _nodes)
         {
-            node.Visible = (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Recovered or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed) || DeadShown(u)) && !u.Hidden; // a run member is hidden (state 10)
+            // A run member is hidden (state 10).
+            node.Visible =
+                (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Recovered
+                or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed)
+                || DeadShown(u)) && !u.Hidden;
             Vector3 p = Shown(u);
             node.Position = p;
             Vector3 h = G(u.Facing);
+            // The nose is model -z in D3D, which is +Z here.
             if (h.LengthSquared() > 0)
             {
-                node.LookAt(p - h, Math.Abs(h.Normalized().Y) > 0.999f ? Vector3.Right : Vector3.Up); // the nose is model -z in D3D, which is +Z here
+                node.LookAt(p - h, Math.Abs(h.Normalized().Y) > 0.999f ? Vector3.Right : Vector3.Up);
             }
 
             float depth = Math.Abs((p - _camera.GlobalPosition).Dot(-_camera.GlobalBasis.Z));
@@ -217,9 +293,10 @@ public partial class TacticalScreen : Control
                 TacticalModels.Lod(node, depth, (float)field, high);
             }
         }
+        // Removed at once: no explosion, no jump.
         if (_dsFrame is not null)
         {
-            _dsFrame.Visible = Battle.SceneHull > 0 && !Battle.SceneWithdrawn; // removed at once: no explosion, no jump
+            _dsFrame.Visible = Battle.SceneHull > 0 && !Battle.SceneWithdrawn;
         }
 
         foreach ((TacticalNavPoint p, MeshInstance3D? node) in _navNodes)
@@ -272,7 +349,8 @@ public partial class TacticalScreen : Control
             (V3 ax, V3 ay, V3 az) = Frame(u);
             Vector3 c = node.Position;
             V3 b = u.Box * 0.5;
-            Vector3 Corner(int i) => c + G(ax * (CubeCorners[i].X * b.X) + ay * (CubeCorners[i].Y * b.Y) + az * (CubeCorners[i].Z * b.Z));
+            Vector3 Corner(int i) => c
+                + G(ax * (CubeCorners[i].X * b.X) + ay * (CubeCorners[i].Y * b.Y) + az * (CubeCorners[i].Z * b.Z));
             foreach ((int i, int j) in CubeEdges)
             {
                 _boxes.SurfaceSetColor(colour);
@@ -287,10 +365,15 @@ public partial class TacticalScreen : Control
         }
     }
 
-    /// <summary>The drawn position: interpolated from the last frame step's start to the current position by the time since.</summary>
+    /// <summary>
+    /// The drawn position: interpolated from the last frame step's start to the current position by the time since.
+    /// </summary>
     Vector3 Drawn(TacticalUnit u) => G(u.Previous).Lerp(G(u.Position), (float)Battle.FrameFraction);
 
-    /// <summary>The camera pose of the Sim's orbit / follow camera; f = the D3D RM field: horizontal field of view 2*atan f (Inferred); clips 1.0 / 2.5*D.</summary>
+    /// <summary>
+    /// The camera pose of the Sim's orbit / follow camera; f = the D3D RM field: horizontal field of view 2*atan f
+    /// (Inferred); clips 1.0 / 2.5*D.
+    /// </summary>
     void UpdateCamera()
     {
         (V3 eye, V3 at, double field) = Ui.Camera.Pose();
@@ -302,26 +385,33 @@ public partial class TacticalScreen : Control
 
         Vector3 dir = (a - e).Normalized();
         _camera.LookAtFromPosition(e, a, Math.Abs(dir.Y) > 0.999f ? Vector3.Forward : Vector3.Up);
-        float near = Ui.Camera.Follow is null ? 1.0f : 0.05f; // follow camera clips: Inferred
-        // a frustum of width 2*f at distance 1: Godot's perspective FOV stops at 1 deg (f ~ 0.0087), the zoom floor is f = 0.005
+        // Follow camera clips: Inferred.
+        float near = Ui.Camera.Follow is null ? 1.0f : 0.05f;
+        // A frustum of width 2*f at distance 1: Godot's perspective FOV stops at 1 deg (f ~ 0.0087), the zoom floor is
+        // f = 0.005.
         _camera.SetFrustum((float)(2 * field * near), Vector2.Zero, near, (float)(2.5 * Ui.Camera.Distance));
     }
 
-    internal string Label(OpenSWR.Sim.GameObject o) => Definitions.Resolve(o.Type) is { } r && Assets.Stra(r.Common.StringId) is { Length: > 0 } n ? n : $"{o.Type}";
+    internal string Label(OpenSWR.Sim.GameObject o) => Definitions.Resolve(o.Type) is { } r
+        && Assets.Stra(r.Common.StringId) is { Length: > 0 } n ? n : $"{o.Type}";
 
     internal static string Text(int id) => Assets.Text("TEXTTACT.DLL", id);
 
 
+    /// <summary>Advances the tactical screen each frame.</summary>
     public override void _Process(double delta)
     {
         PlayMovie();
-        Ui.Frame(); // the UI queues are drained before the turn logic, so orders take the current stamp base
+        // The UI queues are drained before the turn logic, so orders take the current stamp base.
+        Ui.Frame();
         Battle.Advance(delta * 1000);
-        MouseDefaultCursorShape = Ui.TargetCursor ? CursorShape.Cross : CursorShape.Arrow; // cross and arrow cursors (RT_CURSOR not decoded: Godot shapes)
+        // Cross and arrow cursors (RT_CURSOR not decoded: Godot shapes).
+        MouseDefaultCursorShape = Ui.TargetCursor ? CursorShape.Cross : CursorShape.Arrow;
         if (_held is { } h && Time.GetTicksMsec() >= h.Next)
         {
             Operate(h.Op);
-            _held = (h.Op, h.Next + 100); // camera buttons repeat every 100 ms while held
+            // Camera buttons repeat every 100 ms while held.
+            _held = (h.Op, h.Next + 100);
         }
         UpdateCamera();
         Present(delta);
@@ -338,7 +428,9 @@ public partial class TacticalScreen : Control
     /// <summary>A camera operation: 9 takes the current mode's subject.</summary>
     internal void Operate(TacticalCameraOperation op) => Ui.Camera.Operate(op, Ui.Current.Subject);
 
-    /// <summary>A repeating camera button or key pressed (the operation at once, then every 100 ms) / released.</summary>
+    /// <summary>
+    /// A repeating camera button or key pressed (the operation at once, then every 100 ms) / released.
+    /// </summary>
     internal void Hold(TacticalCameraOperation op)
     {
         Operate(op);
@@ -357,8 +449,9 @@ public partial class TacticalScreen : Control
     }
 
     /// <summary>
-    /// The run's outcome movie (MDATA.201 success, MDATA.202 failure) over the whole screen with the world paused. Any key or a
-    /// left click skips it (openswr; the original does not). A missing file ends at once. Afterwards the battle resumes (Inferred: the pause counter).
+    /// The run's outcome movie (MDATA.201 success, MDATA.202 failure) over the whole screen with the world paused. Any
+    /// key or a left click skips it (openswr; the original does not). A missing file ends at once. Afterwards the
+    /// battle resumes (Inferred: the pause counter).
     /// </summary>
     void PlayMovie()
     {
@@ -366,8 +459,8 @@ public partial class TacticalScreen : Control
         {
             return;
         }
-
-        _sounds.StopAll(); // every sound stops before a movie
+        // Every sound stops before a movie.
+        _sounds.StopAll();
         _movie = new MoviePlayer
         {
             File = $"MDATA.{id}",
@@ -394,34 +487,42 @@ public partial class TacticalScreen : Control
         Finished?.Invoke();
     }
 
-    readonly Control _overlay = new() { Position = View.Position, Size = View.Size, MouseFilter = MouseFilterEnum.Ignore };
+    readonly Control _overlay = new()
+    {
+        Position = View.Position,
+        Size = View.Size,
+        MouseFilter = MouseFilterEnum.Ignore
+    };
 
     /// <summary>
     /// Text overlays in the 3-D view, each in a
-    /// view-wide rect at (0, 0): " Battle Paused" (56816) while paused, font 6, red (local Alliance) / green (local Empire), top left;
-    /// " Observe Battle " (56818) while observing (Inferred: H +0 = 0), font 6, cyan, DT_RIGHT; both can show on the same line. The
-    /// rect is one font line high (format 0 / 2 draw at the top of the original's 30-high rect).
+    /// view-wide rect at (0, 0): " Battle Paused" (56816) while paused, font 6, red (local Alliance) / green (local
+    /// Empire), top left; " Observe Battle " (56818) while observing (Inferred: H +0 = 0), font 6, cyan, DT_RIGHT; both
+    /// can show on the same line. The rect is one font line high (format 0 / 2 draw at the top of the original's
+    /// 30-high rect).
     /// </summary>
     void DrawOverlay()
     {
         var line = new Rect2(0, 0, View.Size.X, Assets.LineHeight(6));
         if (Battle.Paused)
         {
-            Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6, Battle.Local == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0), TextFormat.TopLeft);
+            Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6, Battle.Local == 0 ? new Color(1, 0, 0)
+            : new Color(0, 1, 0), TextFormat.TopLeft);
         }
 
         if (!Ui.InCommand && !Battle.Done)
         {
-            Assets.DrawText(_overlay, line, Text(TacticalTexts.ObservingBattle), 6, new Color(0, 1, 1), new TextFormat { Right = true });
+            Assets.DrawText(_overlay, line, Text(TacticalTexts.ObservingBattle), 6, new Color(0, 1, 1),
+            new TextFormat { Right = true });
         }
     }
 
     // ---- input ----
 
     /// <summary>
-    /// The first shown object hit at logical point <paramref name="p"/> (D3D RM viewport pick; Inferred: the nearest hit
-    /// of a ray against each shown capital ship's model box in its frame, each shown fighter's decal (a sphere of 0.15) and each
-    /// shown nav marker (a sphere of half the marker size)).
+    /// The first shown object hit at logical point <paramref name="p"/> (D3D RM viewport pick; Inferred: the nearest
+    /// hit of a ray against each shown capital ship's model box in its frame, each shown fighter's decal (a sphere of
+    /// 0.15) and each shown nav marker (a sphere of half the marker size)).
     /// </summary>
     object? PickAt(Vector2 p)
     {
@@ -492,7 +593,8 @@ public partial class TacticalScreen : Control
     object? Pick(Vector2 p, bool right)
     {
         (int, int)[] points = right
-            ? [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1), (-2, -2), (0, -2), (2, -2), (2, 0), (2, 2), (0, 2), (-2, 2), (-2, 0)]
+            ? [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1), (-2, -2), (0, -2), (2, -2), (2, 0), (2, 2), (0, 2), (-2, 2),
+                (-2, 0)]
             : [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)];
         foreach ((int dx, int dy) in points)
         {
@@ -505,6 +607,7 @@ public partial class TacticalScreen : Control
         return null;
     }
 
+    /// <summary>Handles mouse input on the tactical screen.</summary>
     public override void _GuiInput(InputEvent e)
     {
         if (e is not InputEventMouseButton { Pressed: true } m || !View.HasPoint(m.Position))
@@ -524,7 +627,9 @@ public partial class TacticalScreen : Control
         AcceptEvent();
     }
 
-    /// <summary>Keys (main window): key down presses the button, key up releases it; Esc, P and letters do nothing.</summary>
+    /// <summary>
+    /// Keys (main window): key down presses the button, key up releases it; Esc, P and letters do nothing.
+    /// </summary>
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey k)
@@ -591,16 +696,19 @@ public partial class TacticalScreen : Control
     }
 
     /// <summary>
-    /// Env OPENSWR_DEMO_TACTICAL, comma-separated steps: view (the opening camera) | abort (Get Immediate Result) | closing (a task
-    /// force of the own ships sent at the nearest enemy, 25 s) | fire (the same until an own shot shows) | select (own-ship mode of
-    /// the first ship) | tf (a numbered task force of every own ship, slot 1, targets the nearest enemy and a second one) | multi |
-    /// enemy | fighter (fighter group Red) | nav (all four nav sets shown, the shown group's nav points set) | follow (F1) | close / close&lt;N&gt;
-    /// (orbit around the first own ship, zoomed in 12 / N steps) | missions | maneuvers | options | withdraw |
-    /// highlight | pause | observe | zoom&lt;N&gt; (the mode's subject, N zoom steps) | launch (until an enemy fighter launches) | tractor (closing until a tractor hold) | retreat (the
-    /// own withdraw until the first jump) | superlaser (Empire player: the Superlaser mode and a right click on the first enemy ship, else
-    /// the computer's; until the beam) | dsrun (Alliance player: fighter group Red on Attack Death Star until the run starts) |
-    /// run (10 s) | run&lt;N&gt; (N s) | intro&lt;N&gt; (N wall ms into the jump-in intro; without an intro step the demo skips the intro) | spark / hull / explode[&lt;N&gt;] (an effect on the first
-    /// enemy ship, close up, N zoom steps) | turn&lt;N&gt; / tilt&lt;N&gt; (N orbit steps left / down). Both sides as in play.
+    /// Env OPENSWR_DEMO_TACTICAL, comma-separated steps: view (the opening camera) | abort (Get Immediate Result) |
+    /// closing (a task force of the own ships sent at the nearest enemy, 25 s) | fire (the same until an own shot
+    /// shows) | select (own-ship mode of the first ship) | tf (a numbered task force of every own ship, slot 1, targets
+    /// the nearest enemy and a second one) | multi | enemy | fighter (fighter group Red) | nav (all four nav sets
+    /// shown, the shown group's nav points set) | follow (F1) | close / close&lt;N&gt; (orbit around the first own
+    /// ship, zoomed in 12 / N steps) | missions | maneuvers | options | withdraw | highlight | pause | observe |
+    /// zoom&lt;N&gt; (the mode's subject, N zoom steps) | launch (until an enemy fighter launches) | tractor (closing
+    /// until a tractor hold) | retreat (the own withdraw until the first jump) | superlaser (Empire player: the
+    /// Superlaser mode and a right click on the first enemy ship, else the computer's; until the beam) | dsrun
+    /// (Alliance player: fighter group Red on Attack Death Star until the run starts) | run (10 s) | run&lt;N&gt; (N s)
+    /// | intro&lt;N&gt; (N wall ms into the jump-in intro; without an intro step the demo skips the intro) | spark /
+    /// hull / explode[&lt;N&gt;] (an effect on the first enemy ship, close up, N zoom steps) | turn&lt;N&gt; /
+    /// tilt&lt;N&gt; (N orbit steps left / down). Both sides as in play.
     /// </summary>
     public void Demo(string modes)
     {
@@ -616,7 +724,8 @@ public partial class TacticalScreen : Control
         }
 
         Ui.Frame();
-        (_soundsSeen, _voicesSeen) = (Battle.Sounds.Count, Ui.Voices.Count); // the demo's backlog stays silent
+        // The demo's backlog stays silent.
+        (_soundsSeen, _voicesSeen) = (Battle.Sounds.Count, Ui.Voices.Count);
         if (IsInsideTree())
         {
             UpdateCamera();
@@ -633,10 +742,12 @@ public partial class TacticalScreen : Control
             for (int i = 0; i < seconds && !Battle.Ending && !Battle.Done && !(stop?.Invoke() ?? false); i++)
             {
                 Ui.Frame();
-                (_shotsSeen, _effectsSeen) = (Battle.Shots.Count, Battle.Effects.Count); // only the last second's bolts and effects are drawn
+                // Only the last second's bolts and effects are drawn.
+                (_shotsSeen, _effectsSeen) = (Battle.Shots.Count, Battle.Effects.Count);
                 Battle.Advance(1000);
             }
-            Battle.Advance(TacticalBattle.FrameMs * 0.5); // halfway into a frame: interpolated
+            // Halfway into a frame: interpolated.
+            Battle.Advance(TacticalBattle.FrameMs * 0.5);
         }
         void Click(TacticalUnit? u, bool right, bool ctrl = false)
         {
@@ -701,10 +812,10 @@ public partial class TacticalScreen : Control
                 {
                     Run(240, () => Battle.Shots.Any(s => s.From.Side == Battle.Local));
                 }
-
+                // That turn's beams drawn.
                 if (mode == "fire")
                 {
-                    _shotsSeen = Math.Max(0, Battle.Shots.FindLastIndex(s => s.From.Side == Battle.Local)); // that turn's beams drawn
+                    _shotsSeen = Math.Max(0, Battle.Shots.FindLastIndex(s => s.From.Side == Battle.Local));
                 }
 
                 break;
@@ -747,6 +858,7 @@ public partial class TacticalScreen : Control
             case "options":
                 Ui.ShowPage(TacticalPage.Options);
                 break;
+            // The Game Options button (front end only).
             case "gameoptions":
                 if (!Battle.Paused)
                 {
@@ -754,7 +866,7 @@ public partial class TacticalScreen : Control
                 }
 
                 OptionsRequested?.Invoke();
-                break; // the Game Options button (front end only)
+                break;
             case "withdraw":
                 Ui.ShowPage(TacticalPage.Options);
                 Ui.WithdrawPressed();
@@ -771,7 +883,8 @@ public partial class TacticalScreen : Control
                 Ui.Command(TacticalCommand.ComputerControl);
                 Ui.Frame();
                 break;
-            case ['z', 'o', 'o', 'm', .. var zn] when int.TryParse(zn, out int steps): // the current mode's subject, zoomed in N steps
+            // The current mode's subject, zoomed in N steps.
+            case ['z', 'o', 'o', 'm', .. var zn] when int.TryParse(zn, out int steps):
                 Operate(TacticalCameraOperation.ResetSubject);
                 for (int i = 0; i < steps; i++)
                 {
@@ -779,27 +892,38 @@ public partial class TacticalScreen : Control
                 }
 
                 break;
-            case "launch": // until an enemy fighter launches from its carrier
-                Run(60, () => Battle.Units.Any(u => u.Fighter && u.Side != Battle.Local && u.Active && u.Carrier is not null));
+            // Until an enemy fighter launches from its carrier.
+            case "launch":
+                Run(60, () => Battle.Units.Any(u => u.Fighter && u.Side != Battle.Local && u.Active
+                    && u.Carrier is not null));
                 GD.Print($"demo launch: turn {Battle.Turn}, launched {Battle.Units.Count(u => u.Fighter && u.Active && u.Carrier is not null)}");
                 break;
-            case "tractor": // own ships at the nearest enemy until some unit is held
+            // Own ships at the nearest enemy until some unit is held.
+            case "tractor":
                 DemoStep("closing");
                 Run(240, () => Battle.Units.Any(u => u.Holding is not null));
-                GD.Print($"demo tractor: turn {Battle.Turn}, " + string.Join(", ", Battle.Units.Where(u => u.Holding is not null).Select(u => $"{Label(u.Object)} holds {Label(u.Holding!.Object)}, speed {Battle.Speed(u.Holding!):0.00}")));
+                GD.Print($"demo tractor: turn {Battle.Turn}, "
+                    + string.Join(", ",
+                    Battle.Units.Where(u => u.Holding is not null)
+                    .Select(u => $"{Label(u.Object)} holds {Label(u.Holding!.Object)}, speed {Battle.Speed(u.Holding!):0.00}")));
                 break;
-            case "retreat": // the local side's world withdraw, then until its first jump
+            // The local side's world withdraw, then until its first jump.
+            case "retreat":
                 Ui.Command(TacticalCommand.Withdraw);
                 Ui.Frame();
-                Run(60, () => Battle.Units.Any(u => u.Side == Battle.Local && u.State is TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn));
-                GD.Print($"demo retreat: turn {Battle.Turn}, side state {Battle.SideState(Battle.Local)}, states " + string.Join(" ", Battle.Units.Where(u => u.Side == Battle.Local).Select(u => (int)u.State)));
+                Run(60, () => Battle.Units.Any(u => u.Side == Battle.Local
+                    && u.State is TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating
+                    or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn));
+                GD.Print($"demo retreat: turn {Battle.Turn}, side state {Battle.SideState(Battle.Local)}, states "
+                    + string.Join(" ", Battle.Units.Where(u => u.Side == Battle.Local).Select(u => (int)u.State)));
                 break;
             case "superlaser":
                 if (Battle.Local == 1)
                 {
                     Ui.Command(TacticalCommand.Superlaser);
                     Ui.Frame();
-                    Click(enemies.FirstOrDefault() ?? Battle.Units.FirstOrDefault(u => u.Side != Battle.Local && u.Active), true);
+                    Click(enemies.FirstOrDefault() ?? Battle.Units.FirstOrDefault(u => u.Side != Battle.Local
+                        && u.Active), true);
                 }
                 Run(10, () => Battle.Superlasers.Count > 0);
                 _superSeen = Math.Max(0, Battle.Superlasers.Count - 1);
@@ -817,12 +941,21 @@ public partial class TacticalScreen : Control
             case "run":
                 Run(10);
                 break;
-            case var fx when fx.TrimEnd("0123456789".ToCharArray()) is "spark" or "hull" or "explode": // presentation only: an effect request on the first enemy ship, viewed from close by. A number is the zoom steps (default 14)
+            // Presentation only: an effect request on the first enemy ship, viewed from close by. A number is the zoom
+            // steps (default 14).
+            case var fx when fx.TrimEnd("0123456789".ToCharArray()) is "spark" or "hull" or "explode":
                 if (enemies.FirstOrDefault() is { } victim)
                 {
                     var kind = fx.TrimEnd("0123456789".ToCharArray());
                     Click(victim, false);
-                    Battle.Effects.Add(new TacticalEffect(victim, kind == "spark" ? TacticalWeapon.Ion : TacticalWeapon.Turbolaser, kind switch { "spark" => TacticalEffectKind.Spark, "hull" => TacticalEffectKind.HullExplosion, _ => TacticalEffectKind.Death }));
+                    Battle.Effects.Add(new TacticalEffect(victim, kind == "spark" ? TacticalWeapon.Ion
+                        : TacticalWeapon.Turbolaser,
+                        kind switch
+                        {
+                            "spark" => TacticalEffectKind.Spark,
+                            "hull" => TacticalEffectKind.HullExplosion,
+                            _ => TacticalEffectKind.Death
+                        }));
                     Operate(TacticalCameraOperation.ResetSubject);
                     for (int i = 0, n = int.TryParse(fx[kind.Length..], out int k) ? k : 14; i < n; i++)
                     {
@@ -830,21 +963,24 @@ public partial class TacticalScreen : Control
                     }
                 }
                 break;
-            case ['t', 'u', 'r', 'n', .. var tn] when int.TryParse(tn, out int turns): // orbit N steps to the left (background check)
+            // Orbit N steps to the left (background check).
+            case ['t', 'u', 'r', 'n', .. var tn] when int.TryParse(tn, out int turns):
                 for (int i = 0; i < turns; i++)
                 {
                     Operate(TacticalCameraOperation.RotateLeft);
                 }
 
                 break;
-            case ['t', 'i', 'l', 't', .. var tl] when int.TryParse(tl, out int tilts): // orbit N steps down
+            // Orbit N steps down.
+            case ['t', 'i', 'l', 't', .. var tl] when int.TryParse(tl, out int tilts):
                 for (int i = 0; i < tilts; i++)
                 {
                     Operate(TacticalCameraOperation.TiltDown);
                 }
 
                 break;
-            case ['i', 'n', 't', 'r', 'o', .. var ims] when int.TryParse(ims, out int wall): // N ms of the jump-in intro
+            // N ms of the jump-in intro.
+            case ['i', 'n', 't', 'r', 'o', .. var ims] when int.TryParse(ims, out int wall):
                 for (int t = 0; t < wall && Battle.InIntro; t += 50)
                 {
                     Battle.Advance(50);
@@ -858,11 +994,16 @@ public partial class TacticalScreen : Control
     }
 }
 
-/// <summary>A HUD button (TACTICAL bitmaps, TEXTTACT tooltip) with an optional caption and the camera repeat (press / release).</summary>
+/// <summary>
+/// A HUD button (TACTICAL bitmaps, TEXTTACT tooltip) with an optional caption and the camera repeat (press / release).
+/// </summary>
 public partial class HudButton : FrontButton
 {
+    /// <summary>Text drawn on the button.</summary>
     public string Caption { get; set; } = "";
+    /// <summary>Runs when the button is pressed.</summary>
     public Action? Pressed { get; set; }
+    /// <summary>Runs when the button is released.</summary>
     public Action? Released { get; set; }
 
     protected override void OnPress() => Pressed?.Invoke();
@@ -873,12 +1014,15 @@ public partial class HudButton : FrontButton
         base.OnRelease(inside);
     }
 
+    /// <summary>Draws the hud button.</summary>
     public override void _Draw()
     {
         base._Draw();
+        // Button label: drawn without clipping.
         if (Caption != "")
         {
-            Assets.DrawText(this, new Rect2(Vector2.Zero, Size), Caption, 3, Disabled ? new Color(0.5f, 0.5f, 0.5f) : Colors.White, new TextFormat { Center = true, VCenter = true, SingleLine = true, NoClip = true }); // button label: drawn without clipping
+            Assets.DrawText(this, new Rect2(Vector2.Zero, Size), Caption, 3, Disabled ? new Color(0.5f, 0.5f, 0.5f)
+            : Colors.White, new TextFormat { Center = true, VCenter = true, SingleLine = true, NoClip = true });
         }
     }
 }

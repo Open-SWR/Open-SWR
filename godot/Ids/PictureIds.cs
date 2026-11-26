@@ -1,4 +1,6 @@
-/// <summary>Offsets added to a record's picture number (its string id's place in its block) to get resource ids.</summary>
+/// <summary>
+/// Offsets added to a record's picture number (its string id's place in its block) to get resource ids.
+/// </summary>
 public static class PictureIds
 {
     // ---- Encyclopedia (ENCYTEXT.DLL RCDATA text, ENCYBMAP.DLL picture file names) ----

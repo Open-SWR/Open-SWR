@@ -6,22 +6,24 @@ using OpenSWR.Data.Media;
 
 /// <summary>
 /// Plays one MDATA Smacker movie full screen (640 x 324 movies centred vertically, Inferred), audio on the "Music" bus
-/// (movie volume = music volume). Any key or a left click ends it (openswr: the original ignores Esc and clicks, and the tactical
-/// outcome movies do not end at all); cursor hidden.
+/// (movie volume = music volume). Any key or a left click ends it (openswr: the original ignores Esc and clicks, and
+/// the tactical outcome movies do not end at all); cursor hidden.
 /// </summary>
 public partial class MoviePlayer : Control
 {
+    /// <summary>File name of the movie to play.</summary>
     public string File { get; set; } = "";
+    /// <summary>Runs when the movie ends or is skipped.</summary>
     public Action? Finished { get; set; }
     /// <summary>
-    /// Kind-6 event caption: text at (4, 404) 580 x 70, font 4, white; empty = none. REBDLOG.DLL 11061 (47 x 31) is drawn right of
-    /// the text as the continue button (Inferred); a click on it ends the movie like a key.
+    /// Kind-6 event caption: text at (4, 404) 580 x 70, font 4, white; empty = none. REBDLOG.DLL 11061 (47 x 31) is
+    /// drawn right of the text as the continue button (Inferred); a click on it ends the movie like a key.
     /// </summary>
     public string Caption { get; set; } = "";
     /// <summary>
-    /// Event movies over the running strategy screen. Every mouse event and key stays here. The original ends them on any key
-    /// except Esc and ignores clicks; here Esc and a left click end them too. Alt combinations (WM_SYSKEYDOWN) neither end the
-    /// movie nor act. Any other key-down ends it and is consumed.
+    /// Event movies over the running strategy screen. Every mouse event and key stays here. The original ends them on
+    /// any key except Esc and ignores clicks; here Esc and a left click end them too. Alt combinations (WM_SYSKEYDOWN)
+    /// neither end the movie nor act. Any other key-down ends it and is consumed.
     /// </summary>
     public bool Swallow { get; set; }
 
@@ -35,16 +37,19 @@ public partial class MoviePlayer : Control
     AudioStreamGeneratorPlayback? _playback;
     bool _done;
 
+    /// <summary>Builds the controls of the movie player when it enters the scene tree.</summary>
     public override void _Ready()
     {
         Size = new Vector2(640, 480);
-        MouseFilter = MouseFilterEnum.Stop; // nothing under the movie takes clicks (the strategy screen is hidden)
+        // Nothing under the movie takes clicks (the strategy screen is hidden).
+        MouseFilter = MouseFilterEnum.Stop;
         Input.MouseMode = Input.MouseModeEnum.Hidden;
         try
         {
             _video = new SmackerVideo(System.IO.File.ReadAllBytes(Path.Combine(Assets.GameDir, "MDATA", File)));
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
+        catch (Exception ex)
+            when (ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
         {
             GD.PushWarning($"movie {File}: {ex.Message}");
             CallDeferred(MethodName.End);
@@ -62,7 +67,11 @@ public partial class MoviePlayer : Control
         {
             _format = _video.AudioTracks[0];
             _track = _format.Track;
-            var player = new AudioStreamPlayer { Bus = "Music", Stream = new AudioStreamGenerator { MixRate = _format.SampleRate, BufferLength = 2 } };
+            var player = new AudioStreamPlayer
+            {
+                Bus = "Music",
+                Stream = new AudioStreamGenerator { MixRate = _format.SampleRate, BufferLength = 2 }
+            };
             AddChild(player);
             player.Play();
             _playback = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
@@ -73,8 +82,10 @@ public partial class MoviePlayer : Control
         }
     }
 
+    /// <summary>Releases what the movie player holds when it leaves the scene tree.</summary>
     public override void _ExitTree() => Input.MouseMode = Input.MouseModeEnum.Visible;
 
+    /// <summary>Advances the movie player each frame.</summary>
     public override void _Process(double delta)
     {
         if (_done)
@@ -93,18 +104,23 @@ public partial class MoviePlayer : Control
     }
 
     static readonly Rect2 CaptionRect = new(4, 404, 580, 70);
-    static Rect2 ButtonRect => new(new Vector2(589, 404 + (70 - Assets.BitmapSize(DialogBitmaps.CaptionContinue, "REBDLOG.DLL").Y) / 2), Assets.BitmapSize(DialogBitmaps.CaptionContinue, "REBDLOG.DLL"));
+    static Rect2 ButtonRect => new(new Vector2(589, 404
+        + (70 - Assets.BitmapSize(DialogBitmaps.CaptionContinue, "REBDLOG.DLL").Y) / 2),
+        Assets.BitmapSize(DialogBitmaps.CaptionContinue, "REBDLOG.DLL"));
 
+    /// <summary>Handles key and mouse input for the movie player.</summary>
     public override void _Input(InputEvent e)
     {
-        if (Caption != "" && e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } click && ButtonRect.HasPoint(click.Position))
+        if (Caption != "" && e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } click
+            && ButtonRect.HasPoint(click.Position))
         {
             GetViewport().SetInputAsHandled();
             End();
             return;
         }
         bool leftClick = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
-        if (leftClick || e is InputEventKey { Pressed: true, Echo: false } key && !(Swallow && (key.AltPressed || key.Keycode == Key.Alt)))
+        if (leftClick || e is InputEventKey { Pressed: true, Echo: false } key
+            && !(Swallow && (key.AltPressed || key.Keycode == Key.Alt)))
         {
             GetViewport().SetInputAsHandled();
             End();
@@ -125,7 +141,8 @@ public partial class MoviePlayer : Control
                 return false;
             }
         }
-        catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentException) // a damaged movie ends instead of crashing
+        // A damaged movie ends instead of crashing.
+        catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentException)
         {
             GD.PushWarning($"movie {File}: {ex.Message}");
             return false;
@@ -166,6 +183,7 @@ public partial class MoviePlayer : Control
         _playback.PushBuffer(frames);
     }
 
+    /// <summary>Draws the movie player.</summary>
     public override void _Draw()
     {
         DrawRect(new Rect2(0, 0, 640, 480), Colors.Black);
@@ -174,7 +192,7 @@ public partial class MoviePlayer : Control
         {
             return;
         }
-        // logical rect: movies are 640 wide; shorter ones letterboxed
+        // Logical rect: movies are 640 wide; shorter ones letterboxed.
         DrawTextureRect(_texture, new Rect2(0, (480 - _video.Height) / 2, _video.Width, _video.Height), false);
         DrawLog.Bitmap(this, _texture, new Rect2(0, (480 - _video.Height) / 2, _video.Width, _video.Height));
         if (Caption == "")

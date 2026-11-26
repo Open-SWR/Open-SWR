@@ -8,29 +8,43 @@ using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>
 /// Strategy main screen. Side frame bitmap (STRATEGY.DLL 900 / 901) drawn over the galaxy map;
-/// pure blue (0,0,255) in the frame is a colour key and shows the map through. Runs a new game: days advance on demand or
-/// automatically (until game over), the player's fleets take move orders (the move command, the replays' path). Battles: the battle
-/// request window (answer = the human side's decision float) holds the clock, then the post-battle report; the selected fleet
-/// bombards (B) or assaults (V) its system and the result window opens.
+/// pure blue (0,0,255) in the frame is a colour key and shows the map through. Runs a new game: days advance on demand
+/// or automatically (until game over), the player's fleets take move orders (the move command, the replays' path).
+/// Battles: the battle request window (answer = the human side's decision float) holds the clock, then the post-battle
+/// report; the selected fleet bombards (B) or assaults (V) its system and the result window opens.
 /// </summary>
 public partial class MainScreen : Node2D
 {
     static readonly Vector2 LogicalSize = new(640, 480);
-    const string Help = "Space: next day   A: run / pause (speed: right click the speed box, Alt+= / Alt+-)   Click a system: sector window   Double click an icon: system window   Right click in a window: object menu   Drag: move (Ctrl: confirmed)   "
-        + "F1-F7: frame buttons (finders, messages, encyclopedia)   R: research   Alt+W: close windows   Ctrl+Tab: next window   N: new game   G: galaxy size   S: side   Shift+F5 / Shift+F9: quick save / load   Alt+1-9: map filters   Tab: sectors";
+    const string Help =
+        "Space: next day   A: run / pause (speed: right click the speed box, Alt+= / Alt+-)   Click a system: sector "
+        + "window   Double click an icon: system window   Right click in a window: object menu   Drag: move (Ctrl: "
+        + "confirmed)   "
+        + "F1-F7: frame buttons (finders, messages, encyclopedia)   R: research   Alt+W: close windows   Ctrl+Tab: "
+            + "next window   N: new game   G: galaxy size   S: side   Shift+F5 / Shift+F9: quick save / load   "
+            + "Alt+1-9: map filters   Tab: sectors";
     const string QuickSave = "user://saves/quick.json";
 
-    // Frame bitmaps per side (STRATEGY.DLL 900 Alliance, 901 Empire; verified). Galaxy bitmap origin and map rect per side.
+    // Frame bitmaps per side (STRATEGY.DLL 900 Alliance, 901 Empire; verified). Galaxy bitmap origin and map rect per
+    // side.
     static readonly (string Side, ushort Bitmap, Vector2 Origin, Rect2 MapRect)[] Frames =
-        [("Alliance", StrategyBitmaps.FrameAlliance, new(21, 25), new(55, 40, 485, 350)), ("Empire", StrategyBitmaps.FrameEmpire, new(84, 27), new(120, 40, 480, 355))];
+        [("Alliance", StrategyBitmaps.FrameAlliance, new(21, 25), new(55, 40, 485, 350)),
+            ("Empire", StrategyBitmaps.FrameEmpire, new(84, 27), new(120, 40, 480, 355))];
 
-    /// <summary>Original game folder. Empty = OPENSWR_GAME_DIR, then the folder remembered in user://settings.cfg, else ask.</summary>
+    /// <summary>
+    /// Original game folder. Empty = OPENSWR_GAME_DIR, then the folder remembered in user://settings.cfg, else ask.
+    /// </summary>
     [Export] public string GameDir { get; set; } = "";
 
-    /// <summary>For headless renders (or env OPENSWR_DEMO_DAYS): after the start, order the first own fleet to the nearest other own system, run this many days, show the destination's details.</summary>
+    /// <summary>
+    /// For headless renders (or env OPENSWR_DEMO_DAYS): after the start, order the first own fleet to the nearest other
+    /// own system, run this many days, show the destination's details.
+    /// </summary>
     [Export] public int DemoDays { get; set; }
 
-    /// <summary>Set before entering the tree: start a new game with these settings (the main menu's), else the debug default.</summary>
+    /// <summary>
+    /// Set before entering the tree: start a new game with these settings (the main menu's), else the debug default.
+    /// </summary>
     public GameSettings? Settings { get; set; }
     /// <summary>Set before entering the tree: load this save instead of starting a game.</summary>
     public string? LoadPath { get; set; }
@@ -38,6 +52,7 @@ public partial class MainScreen : Node2D
     public System.Action? OptionsRequested { get; set; }
     /// <summary>The game has ended: play this end movie, then the main menu (set by the front end).</summary>
     public System.Action<string>? GameEnded { get; set; }
+    /// <summary>The game being played, or null before one starts.</summary>
     public GameState? Game => _game;
 
     readonly Dictionary<ushort, (Texture2D Texture, Rect2I Viewport)> _frames = [];
@@ -53,20 +68,26 @@ public partial class MainScreen : Node2D
     Messages? _log;
     GameState? _game;
     bool _auto;
-    string? _fault; // an exception from the clock: the run stops and saving is refused (the step was left half done)
+    // An exception from the clock: the run stops and saving is refused (the step was left half done).
+    string? _fault;
     double _autoTimer;
     BattleWindow? _window;
-    readonly Queue<GameMessage> _events = new(); // kind-6 messages waiting for their movie
+    // kind-6 messages waiting for their movie.
+    readonly Queue<GameMessage> _events = new();
     MoviePlayer? _movie;
     int _targetDay, _reportsSeen;
     List<GameObject> _battleUnits = [];
     string _message = "";
     GameMenu? _menu;
-    (int Id, List<(GameObject Object, GroupMode Mode)> Selection)? _pending; // targeting state: the command waiting for its target
+    // Targeting state: the command waiting for its target.
+    (int Id, List<(GameObject Object, GroupMode Mode)> Selection)? _pending;
 
+    /// <summary>Builds the controls of the main screen when it enters the scene tree.</summary>
     public override void _Ready()
     {
-        if (DemoDays == 0 && int.TryParse(System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DAYS"), out int days))
+        if (DemoDays == 0
+            && int.TryParse(System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DAYS"),
+            out int days))
         {
             DemoDays = days;
         }
@@ -111,8 +132,10 @@ public partial class MainScreen : Node2D
             { _definitions = GameFiles.Definitions(dir); }
             catch (OpenSWR.Data.Mods.ModLoadException e)
             {
-                _info.Text = "Mods not loaded: " + System.Environment.NewLine + e.Message; // no game with a refused mod set
-                return; // _gameDir stays empty: no input reaches a game without definitions
+                // No game with a refused mod set.
+                _info.Text = "Mods not loaded: " + System.Environment.NewLine + e.Message;
+                // _gameDir stays empty: no input reaches a game without definitions.
+                return;
             }
             _gameDir = dir;
             _map.Load(dir, _definitions);
@@ -123,7 +146,9 @@ public partial class MainScreen : Node2D
             }
             else
             {
-                ShowSide(Settings?.PlayerSide == SimOwner.Empire || System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_SIDE") == "E" ? 1 : 0, start: false); // env: Empire for headless renders
+                // Env: Empire for headless renders.
+                ShowSide(Settings?.PlayerSide == SimOwner.Empire
+                    || System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_SIDE") == "E" ? 1 : 0, start: false);
                 StartGame(Settings);
             }
             if (DemoDays > 0)
@@ -133,9 +158,11 @@ public partial class MainScreen : Node2D
         }, status => _info.Text = status);
     }
 
+    /// <summary>Advances the main screen each frame.</summary>
     public override void _Process(double delta)
     {
-        if (_auto && _game is not null && _window is null) // event movies do not stop it
+        // Event movies do not stop it.
+        if (_auto && _game is not null && _window is null)
         {
             _autoTimer += delta;
             if (_autoTimer >= DayInterval)
@@ -144,10 +171,13 @@ public partial class MainScreen : Node2D
                 NextDay();
             }
         }
-        AdvisorFrame(delta); // after the frame's clock work and messages
+        // After the frame's clock work and messages.
+        AdvisorFrame(delta);
     }
 
-    /// <summary>Runs the clock to the next day (events, timers and the submitted commands), then refreshes the screen.</summary>
+    /// <summary>
+    /// Runs the clock to the next day (events, timers and the submitted commands), then refreshes the screen.
+    /// </summary>
     void NextDay()
     {
         if (_game is null || _game.GameOver || _window is not null || _tactical is not null || _fault is not null)
@@ -161,11 +191,12 @@ public partial class MainScreen : Node2D
 
     /// <summary>
     /// Steps the clock towards the target day. A battle report or a battle request (host waiting) opens its window
-    /// and stops here; closing the window resumes the run. The clock stays stopped from the battle start until its report is closed
-    /// (host states 5-11): the report of a battle comes before the next battle's request, and nothing steps the clock
-    /// while a battle window is open. Before a battle window the messages so far are built and an event movie handed out first; while
-    /// one plays or waits no battle window opens, so the movie comes first; the run resumes after the last movie. Every
-    /// hosted battle opens its report. openswr deviation: also when the original would build none and wait for ever).
+    /// and stops here; closing the window resumes the run. The clock stays stopped from the battle start until its
+    /// report is closed (host states 5-11): the report of a battle comes before the next battle's request, and nothing
+    /// steps the clock while a battle window is open. Before a battle window the messages so far are built and an event
+    /// movie handed out first; while one plays or waits no battle window opens, so the movie comes first; the run
+    /// resumes after the last movie. Every hosted battle opens its report. openswr deviation: also when the original
+    /// would build none and wait for ever).
     /// </summary>
     void Run()
     {
@@ -182,7 +213,9 @@ public partial class MainScreen : Node2D
                 OpenReport(game.BattleTrace[_reportsSeen++]);
                 return;
             }
-            if (game.HostedBattle is { } battle && game.Controllers.GetValueOrDefault(_map.Side) is OpenSWR.Sim.Ai.HumanController { BattleAnswer: null })
+            if (game.HostedBattle is { } battle
+                && game.Controllers.GetValueOrDefault(_map.Side)
+                is OpenSWR.Sim.Ai.HumanController { BattleAnswer: null })
             {
                 if (!EventFirst())
                 {
@@ -200,9 +233,10 @@ public partial class MainScreen : Node2D
 
                 return;
             }
+            // A pending battle is hosted first.
             if (game.Day >= _targetDay && game.HostedBattle is null || game.GameOver)
             {
-                break; // a pending battle is hosted first
+                break;
             }
 
             try
@@ -212,7 +246,8 @@ public partial class MainScreen : Node2D
                 _fault = ex.Message;
                 _auto = false;
                 GD.PushError(ex.ToString());
-                Assets.Confirm(GetNode("Hud"), "The game hit an error and stopped: " + ex.Message + "\nSaving is disabled; load a saved game.", () => { });
+                Assets.Confirm(GetNode("Hud"), "The game hit an error and stopped: " + ex.Message
+                    + "\nSaving is disabled; load a saved game.", () => { });
                 UpdateStatus();
                 return;
             }
@@ -221,8 +256,8 @@ public partial class MainScreen : Node2D
         {
             _auto = false;
         }
-
-        List<GameMessage> added = Deliver(); // the day's messages; the newest two titles also in the status line until the next day
+        // The day's messages; the newest two titles also in the status line until the next day.
+        List<GameMessage> added = Deliver();
         _message = string.Join("; ", added.TakeLast(2).Select(MessageFormat.Title));
         _map.Refresh();
         _research.Refresh();
@@ -233,9 +268,10 @@ public partial class MainScreen : Node2D
 
     /// <summary>
     /// Kind-6 events: one at a time, a full-screen movie of the scene (message subject) with the body as
-    /// caption; it ends at the movie end, on any key except Esc or on the caption button. The clock, auto-advance, the advisor and the
-    /// message building run on; the movie layer takes every mouse event and key (<see cref="MoviePlayer.Swallow"/>). Battle and strike
-    /// windows wait for the last queued movie (<see cref="MovieBusy"/>); an end post during the movie waits for it (<see cref="EndGame"/>).
+    /// caption; it ends at the movie end, on any key except Esc or on the caption button. The clock, auto-advance, the
+    /// advisor and the message building run on; the movie layer takes every mouse event and key
+    /// (<see cref="MoviePlayer.Swallow"/>). Battle and strike windows wait for the last queued movie
+    /// (<see cref="MovieBusy"/>); an end post during the movie waits for it (<see cref="EndGame"/>).
     /// </summary>
     void PlayEvent()
     {
@@ -260,26 +296,29 @@ public partial class MainScreen : Node2D
                 _movie = null;
                 if (_endPending)
                 {
-                    _events.Clear(); // later event movies are dropped
+                    // Later event movies are dropped.
+                    _events.Clear();
                     EndGame();
                     return;
                 }
-                PickMusic(); // main-screen message after an event movie: the music is picked again
+                // Main-screen message after an event movie: the music is picked again.
+                PickMusic();
                 PlayEvent();
                 if (MovieBusy)
                 {
                     return;
                 }
-
+                // Strikes held back by the movie.
                 foreach (GameMessage? strike in _waitingStrikes.ToList())
                 {
-                    OpenStrike(strike); // strikes held back by the movie
+                    OpenStrike(strike);
                 }
 
                 _waitingStrikes.Clear();
+                // A battle window held back by the movie.
                 if (_window is null && _tactical is null && _game is { GameOver: false })
                 {
-                    Run(); // a battle window held back by the movie
+                    Run();
                 }
             }).CallDeferred(),
         };
@@ -300,13 +339,15 @@ public partial class MainScreen : Node2D
 
     /// <summary>An event movie plays or waits in the queue.</summary>
     bool MovieBusy => _movie is not null || _events.Count > 0;
-    readonly List<GameMessage> _waitingStrikes = []; // strike messages held back by an event movie
+    // Strike messages held back by an event movie.
+    readonly List<GameMessage> _waitingStrikes = [];
 
     void Open(BattleWindow window)
     {
+        // The report closes the wait window.
         if (window is BattleReportWindow)
         {
-            CloseWait(); // the report closes the wait window
+            CloseWait();
         }
 
         _window = window;
@@ -319,8 +360,8 @@ public partial class MainScreen : Node2D
                 Run();
                 return;
             }
-            // the battle wait window from the decision until the report window opens (simulate, retreat and take
-            // command alike, after any event movie) or Alt+W; not saved
+            // The battle wait window from the decision until the report window opens (simulate, retreat and take
+            // command alike, after any event movie) or Alt+W; not saved.
             ShowWait();
             Run();
         };
@@ -342,7 +383,9 @@ public partial class MainScreen : Node2D
         _wait = null;
     }
 
-    /// <summary>Battle request: the units present are kept for the report; the answer goes to the human controller.</summary>
+    /// <summary>
+    /// Battle request: the units present are kept for the report; the answer goes to the human controller.
+    /// </summary>
     void OpenBattleRequest(StarSystem s)
     {
         GameState game = _game!;
@@ -353,7 +396,8 @@ public partial class MainScreen : Node2D
 
         _battleUnits = BattleUnits(s);
         _auto = false;
-        Open(new BattleStartWindow(game, s, _map.Side, _map.DisplayName, BattleEngine.RetreatEnabled(game, s, _map.Side), f => human.BattleAnswer = f,
+        Open(new BattleStartWindow(game, s, _map.Side, _map.DisplayName,
+            BattleEngine.RetreatEnabled(game, s, _map.Side), f => human.BattleAnswer = f,
             () => (human.BattleAnswer, human.TakeCommand) = (0.0, true)));
         _message = "battle at " + _map.DisplayName(s.Definition.Common);
         UpdateStatus();
@@ -399,12 +443,18 @@ public partial class MainScreen : Node2D
         Fleet? fleet = report.System.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == _map.Side && f.Usable);
         List<GameObject> units = _battleUnits.Count > 0 ? _battleUnits : BattleUnits(report.System);
         _battleUnits = [];
-        Open(new BattleReportWindow(game, report, _map.Side, _map.DisplayName, units, s => GoTo(s, planet: true), fleet, f => GoTo(f)));
+        Open(new BattleReportWindow(game, report, _map.Side, _map.DisplayName, units, s => GoTo(s, planet: true),
+            fleet, f => GoTo(f)));
     }
 
-    /// <summary>The battle's units (ships, fighters, troops) plus the characters and special forces aboard, for the report pages.</summary>
+    /// <summary>
+    /// The battle's units (ships, fighters, troops) plus the characters and special forces aboard, for the report
+    /// pages.
+    /// </summary>
     static List<GameObject> BattleUnits(StarSystem s) =>
-        [.. Combat.Units(s), .. All(s).Where(o => (o is Character || Family.IsSpecialForce(o.Type)) && o.Usable && o.Owner is SimOwner.Alliance or SimOwner.Empire)];
+        [.. Combat.Units(s),
+            .. All(s).Where(o => (o is Character || Family.IsSpecialForce(o.Type)) && o.Usable
+            && o.Owner is SimOwner.Alliance or SimOwner.Empire)];
 
     /// <summary>
     /// Bombardment / assault by the selected fleet on its system, dispatched at once like a move. The result window
@@ -418,7 +468,11 @@ public partial class MainScreen : Node2D
             return;
         }
 
-        OrderResult? result = Submit(new Command((CommandType)type, _map.Side) { Targets = [(fleet, GroupMode.Object)], ArgRef = s });
+        OrderResult? result = Submit(new Command((CommandType)type, _map.Side)
+        {
+            Targets = [(fleet, GroupMode.Object)],
+            ArgRef = s
+        });
         if (result is not { Success: true })
         {
             _message = $"order refused ({result?.Category}, {result?.Code})";
@@ -426,7 +480,8 @@ public partial class MainScreen : Node2D
             return;
         }
         Deliver();
-        PlayEvent(); // a planet destroyed by the strike: its movie first, the strike window after it
+        // A planet destroyed by the strike: its movie first, the strike window after it.
+        PlayEvent();
     }
 
     /// <summary>
@@ -445,13 +500,15 @@ public partial class MainScreen : Node2D
 
         foreach (GameMessage? strike in added.Where(m => m.Kind == MessageKinds.Strike))
         {
+            // After the last queued event movie.
             if (MovieBusy)
             {
-                _waitingStrikes.Add(strike); // after the last queued event movie
+                _waitingStrikes.Add(strike);
             }
+            // Each kind-7 add opens its own window.
             else
             {
-                OpenStrike(strike); // each kind-7 add opens its own window
+                OpenStrike(strike);
             }
         }
 
@@ -486,11 +543,14 @@ public partial class MainScreen : Node2D
         StrikeResultWindow window = null!;
         window = new StrikeResultWindow(_game, _map.DisplayName, _map.Side, m, (s, fleets) =>
         {
-            Windows.OpenSector(s.Sector); // sector window
-            if (fleets) // the fleet sub-window (fleets mode)
+            // Sector window.
+            Windows.OpenSector(s.Sector);
+            // The fleet sub-window (fleets mode).
+            if (fleets)
             {
                 SectorWindow sector = Windows.OpenSector(s.Sector);
-                OpenSystemWindow(s, GroupMode.Fleets, sector.GetGlobalRect().Position + new Vector2(ScreenViews.PicturePosition(s).X + 37, ScreenViews.PicturePosition(s).Y));
+                OpenSystemWindow(s, GroupMode.Fleets, sector.GetGlobalRect().Position
+                    + new Vector2(ScreenViews.PicturePosition(s).X + 37, ScreenViews.PicturePosition(s).Y));
             }
         })
         { Reopen = reopen };
@@ -518,14 +578,16 @@ public partial class MainScreen : Node2D
         }
 
         string state = _game.GameOver ? $"GAME OVER: {_game.Winner} wins" : _auto ? "auto" : "paused";
-        string selected = _map.Selected is { } f ? $"   selected: fleet {f.Id} at {f.System?.Definition.Common.Index} (click a destination)" : "";
+        string selected = _map.Selected is { } f
+            ? $"   selected: fleet {f.Id} at {f.System?.Definition.Common.Index} (click a destination)" : "";
         _status.Text = $"{Frames[_side].Side}   day {_game.Day}   {state}{selected}   {_message}";
         UpdateTopBar();
     }
 
     /// <summary>Own fleets with capital ships in the system (key order), the selectable ones.</summary>
     List<Fleet> OwnFleets(StarSystem s) =>
-        [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == _map.Side && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)))];
+        [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == _map.Side && f.Usable
+            && f.Contents.Any(x => Family.IsCapitalShip(x.Type)))];
 
     /// <summary>Click on a system: its sector window.</summary>
     void Click(StarSystem target)
@@ -540,12 +602,17 @@ public partial class MainScreen : Node2D
     }
 
     /// <summary>
-    /// Move order: move command (targets [(fleet, object mode)], ArgRef = the destination system), submitted to the clock's pending
-    /// list like a player order; it runs when the queues are empty, i.e. at once here.
+    /// Move order: move command (targets [(fleet, object mode)], ArgRef = the destination system), submitted to the
+    /// clock's pending list like a player order; it runs when the queues are empty, i.e. at once here.
     /// </summary>
     void Move(Fleet fleet, StarSystem target)
     {
-        OrderResult? result = Submit(new Command(CommandType.Move, _map.Side) { Targets = [(fleet, GroupMode.Object)], ArgRef = target }); // the command, then its order events (the travel starts there)
+        // The command, then its order events (the travel starts there).
+        OrderResult? result = Submit(new Command(CommandType.Move, _map.Side)
+        {
+            Targets = [(fleet, GroupMode.Object)],
+            ArgRef = target
+        });
         _message = result is { Success: true } ? $"fleet {fleet.Id} en route, ETA day {fleet.Eta}"
             : $"order refused ({result?.Category}, {result?.Code})";
         UpdateStatus();
@@ -556,9 +623,9 @@ public partial class MainScreen : Node2D
     {
         GameState game = _game!;
         DemoDelegate(start: true);
-        // OPENSWR_DEMO_GAMEOVER=1: the victory word set to an Empire win (as Victory.Recompute would, whatever the victory mode), an
-        // options request is refused, then the advisor's action 84-87 ends the game through its post command (the end movie
-        // and the main menu need the front end)
+        // OPENSWR_DEMO_GAMEOVER=1: the victory word set to an Empire win (as Victory.Recompute would, whatever the
+        // victory mode), an options request is refused, then the advisor's action 84-87 ends the game through its post
+        // command (the end movie and the main menu need the front end).
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_GAMEOVER") == "1")
         {
             game.VictoryState = game.VictoryState with { EmpireWins = true, GameOver = true };
@@ -573,32 +640,38 @@ public partial class MainScreen : Node2D
             DemoBattle(battle);
             return;
         }
-        // OPENSWR_DEMO_TACTICAL=<mode>: the demo battle's request answered with take command, then the tactical screen's demo mode
+        // OPENSWR_DEMO_TACTICAL=<mode>: the demo battle's request answered with take command, then the tactical
+        // screen's demo mode.
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_TACTICAL") is { Length: > 0 } tactical)
         {
             DemoBattle("tactical");
-            GetTree().CreateTimer(0).Timeout += () => _tactical?.Demo(tactical); // the tactical screen opens after the wait window's frame
+            // The tactical screen opens after the wait window's frame.
+            GetTree().CreateTimer(0).Timeout += () => _tactical?.Demo(tactical);
             return;
         }
         Fleet? fleet = game.Systems.SelectMany(OwnFleets).FirstOrDefault();
         if (fleet?.System is { } from)
         {
             StarSystem? to = game.Systems.Where(s => s.Owner == _map.Side && s != from)
-                .MinBy(s => (s.Definition.X - from.Definition.X) * (s.Definition.X - from.Definition.X) + (s.Definition.Y - from.Definition.Y) * (s.Definition.Y - from.Definition.Y));
+                .MinBy(s => (s.Definition.X - from.Definition.X) * (s.Definition.X - from.Definition.X)
+                    + (s.Definition.Y - from.Definition.Y) * (s.Definition.Y - from.Definition.Y));
             if (to is not null)
             {
                 Move(fleet, to);
             }
-            // production: the first own shipyard (else any manager) with members orders one unit of its first product (production window, Done);
-            // not with OPENSWR_DEMO_ADVISOR=build, whose helper refuses a busy shipyard
-            ManufacturingManager? manager = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_ADVISOR") == "build" ? null : DemoProduction("order");
-            // env OPENSWR_DEMO_TARGET=1: move that queue to the fleet's destination (destination order over a non-empty queue)
-            if (manager is not null && to is not null && System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_TARGET") == "1")
+            // Production: the first own shipyard (else any manager) with members orders one unit of its first product
+            // (production window, Done); not with OPENSWR_DEMO_ADVISOR=build, whose helper refuses a busy shipyard.
+            ManufacturingManager? manager = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_ADVISOR") == "build" ? null
+                : DemoProduction("order");
+            // Env OPENSWR_DEMO_TARGET=1: move that queue to the fleet's destination (destination order over a non-empty
+            // queue).
+            if (manager is not null && to is not null
+                && System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_TARGET") == "1")
             {
                 Dispatch((int)CommandType.SetProductionTarget, [(manager, GroupMode.Object)], to, confirm: false);
             }
-            // env OPENSWR_DEMO_MISSION=1: the own system with the most free characters sends them on a diplomacy mission to the nearest
-            // neutral populated system it knows (mission window, Begin)
+            // Env OPENSWR_DEMO_MISSION=1: the own system with the most free characters sends them on a diplomacy
+            // mission to the nearest neutral populated system it knows (mission window, Begin).
             if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_MISSION") == "1")
             {
                 DemoMission("send");
@@ -613,8 +686,9 @@ public partial class MainScreen : Node2D
             {
                 _info.Text = _map.DescribeSystem(to);
             }
-            // OPENSWR_DEMO_FLEETS=1: the demo fleet's fleet window (go to its first capital ship)
-            if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_FLEETS") == "1" && fleet.Contents.FirstOrDefault(x => Family.IsCapitalShip(x.Type)) is { } ship)
+            // OPENSWR_DEMO_FLEETS=1: the demo fleet's fleet window (go to its first capital ship).
+            if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_FLEETS") == "1"
+                && fleet.Contents.FirstOrDefault(x => Family.IsCapitalShip(x.Type)) is { } ship)
             {
                 Only(null);
                 GoTo(ship);
@@ -631,29 +705,34 @@ public partial class MainScreen : Node2D
     }
 
     /// <summary>
-    /// Env OPENSWR_DEMO_BATTLE = start | startlist | wait | report | units | display | bombard | assault | strikeunits / assaultunits [+1 / +3] | tactical (take command): the first own fleet with capital ships moves to a system with an
-    /// enemy fleet; days run until the battle request opens (start; startlist = its Alliance forces tab); "simulate" is pressed (report, units = the Alliance unit tab (units+N: filter N), display = the 4th
-    /// tab); bombard / assault: the fleet goes to an unguarded enemy system instead and strikes it on arrival.
+    /// Env OPENSWR_DEMO_BATTLE = start | startlist | wait | report | units | display | bombard | assault | strikeunits
+    /// / assaultunits [+1 / +3] | tactical (take command): the first own fleet with capital ships moves to a system
+    /// with an enemy fleet; days run until the battle request opens (start; startlist = its Alliance forces tab);
+    /// "simulate" is pressed (report, units = the Alliance unit tab (units+N: filter N), display = the 4th tab);
+    /// bombard / assault: the fleet goes to an unguarded enemy system instead and strikes it on arrival.
     /// </summary>
     void DemoBattle(string mode)
     {
         GameState game = _game!;
         SimOwner enemy = _map.Side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
         bool Armed(Fleet f) => f.Usable && !f.Enroute && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable);
-        bool Troops(Fleet f) => !mode.StartsWith("assault") || f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type)));
+        bool Troops(Fleet f) => !mode.StartsWith("assault")
+            || f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type)));
         Fleet? fleet = game.Systems.SelectMany(OwnFleets).FirstOrDefault(f => Armed(f) && Troops(f));
         bool strike = mode.Split('+')[0] is "bombard" or "assault" or "strikeunits" or "assaultunits";
         bool Guarded(StarSystem x) => x.Contents.OfType<Fleet>().Any(f => f.Owner == enemy && Armed(f));
-        StarSystem? target = strike ? game.Systems.FirstOrDefault(x => x.Owner == enemy && !Guarded(x)) : game.Systems.FirstOrDefault(Guarded);
+        StarSystem? target = strike ? game.Systems.FirstOrDefault(x => x.Owner == enemy && !Guarded(x))
+            : game.Systems.FirstOrDefault(Guarded);
         if (fleet is null || target is null)
         {
             return;
         }
 
         Move(fleet, target);
+        // The arriving fleet may be a new object.
         for (int i = 0; i < 100 && _window is null && !(strike && OwnFleets(target).Count > 0); i++)
         {
-            NextDay(); // the arriving fleet may be a new object
+            NextDay();
         }
 
         if (strike)
@@ -662,7 +741,7 @@ public partial class MainScreen : Node2D
             {
                 Strike(arrived, mode.StartsWith("assault") ? (int)CommandType.Assault : (int)CommandType.Bombard);
             }
-            // strikeunits / assaultunits: the system tab (+1: the attacker tab, +3: the display page)
+            // strikeunits / assaultunits: the system tab (+1: the attacker tab, +3: the display page).
             if (mode.Split('+')[0] is "strikeunits" or "assaultunits")
             {
                 for (int i = 0, n = mode.EndsWith("+1") ? 1 : mode.EndsWith("+3") ? 3 : 2; i < n; i++)
@@ -670,64 +749,71 @@ public partial class MainScreen : Node2D
                     NewestStrike?.HandleKey(Key.Right);
                 }
             }
-
-            if (mode.EndsWith("+msg") || mode.EndsWith("+reopen")) // the strike window again from the message window's Conflict tab
+            // The strike window again from the message window's Conflict tab.
+            if (mode.EndsWith("+msg") || mode.EndsWith("+reopen"))
             {
                 NewestStrike?.HandleKey(Key.Escape);
                 OpenMessages(MessageTab.Conflict);
                 (Windows.Find(WindowKind.Messages) as MessageWindow)?.DemoDisplay();
+                // Back to the list on the remembered tab.
                 if (mode.EndsWith("+reopen"))
                 {
-                    NewestStrike?.HandleKey(Key.Escape); // back to the list on the remembered tab
+                    NewestStrike?.HandleKey(Key.Escape);
                 }
             }
             return;
         }
+        // The Alliance forces list.
         if (mode == "startlist" && _window is BattleStartWindow list)
         {
-            list.Demo(1); // the Alliance forces list
+            list.Demo(1);
         }
 
         if (mode is "start" or "startlist" || _window is not BattleStartWindow request)
         {
             return;
         }
-
+        // The wait window's art over the start window (it stays).
         if (mode == "wait")
-        { ShowWait(); return; } // the wait window's art over the start window (it stays)
+        { ShowWait(); return; }
         if (mode == "tactical")
         {
-            if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DEATHSTAR") == "1" && game.HostedBattle is { } at)
+            if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DEATHSTAR") == "1"
+                && game.HostedBattle is { } at)
             {
                 DemoDeathStar(at);
             }
-
-            request.TakeCommand(); // the tactical screen opens on the deferred close
+            // The tactical screen opens on the deferred close.
+            request.TakeCommand();
             return;
         }
         request.Press(retreat: false);
-        GetTree().CreateTimer(0).Timeout += () => // the report is open then
+        // The report is open then.
+        GetTree().CreateTimer(0).Timeout += () =>
         {
             for (int i = mode.Split('+')[0] switch { "units" => 1, "display" => 3, _ => 0 }; i > 0; i--)
             {
                 _window?.HandleKey(Key.Right);
             }
-
-            if (mode.StartsWith("units+") && int.TryParse(mode[6..], out int filter) && _window is BattleReportWindow report)
+            // units+N: filter N (3 = personnel).
+            if (mode.StartsWith("units+") && int.TryParse(mode[6..], out int filter)
+                && _window is BattleReportWindow report)
             {
-                report.DemoFilter(filter); // units+N: filter N (3 = personnel)
+                report.DemoFilter(filter);
             }
         };
     }
 
     /// <summary>
-    /// Env OPENSWR_DEMO_DEATHSTAR=1 (demo only, not original): a Death Star joins the Empire's fleet of the demo battle and four X-wing
-    /// squadrons the first Alliance capital ship at the hosted battle's system, so the tactical demo shows the superlaser and the run.
+    /// Env OPENSWR_DEMO_DEATHSTAR=1 (demo only, not original): a Death Star joins the Empire's fleet of the demo battle
+    /// and four X-wing squadrons the first Alliance capital ship at the hosted battle's system, so the tactical demo
+    /// shows the superlaser and the run.
     /// </summary>
     void DemoDeathStar(StarSystem at)
     {
         GameState game = _game!;
-        Fleet? Of(SimOwner o) => at.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == o && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+        Fleet? Of(SimOwner o) => at.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == o && f.Usable
+            && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
         Of(SimOwner.Empire)?.Add(new OpenSWR.Sim.GameObject(Refs.DeathStarType, SimOwner.Empire, game.NextId()));
         if (Of(SimOwner.Alliance)?.Contents.FirstOrDefault(x => Family.IsCapitalShip(x.Type)) is { } ship)
         {
@@ -738,7 +824,9 @@ public partial class MainScreen : Node2D
         }
     }
 
-    /// <summary>Env OPENSWR_DEMO_RESEARCH=1 / OPENSWR_DEMO_LOG=1: open the research panel / event log after the demo days.</summary>
+    /// <summary>
+    /// Env OPENSWR_DEMO_RESEARCH=1 / OPENSWR_DEMO_LOG=1: open the research panel / event log after the demo days.
+    /// </summary>
     void DemoPanels()
     {
         DemoDelegate(start: false);
@@ -761,12 +849,13 @@ public partial class MainScreen : Node2D
         {
             DemoFilter(filter);
         }
-        // OPENSWR_DEMO_SPEED=menu: the speed menu at the speed box
+        // OPENSWR_DEMO_SPEED=menu: the speed menu at the speed box.
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_SPEED") == "menu")
         {
             OpenSpeedMenu(SpeedRect.GetCenter());
         }
-        // OPENSWR_DEMO_MESSAGES=<tab id 121-130>[+display]: the message window on that tab (display: the newest message shown)
+        // OPENSWR_DEMO_MESSAGES=<tab id 121-130>[+display]: the message window on that tab
+        // (display: the newest message shown).
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_MESSAGES") is { Length: > 0 } messages
             && int.TryParse(messages.Split('+')[0], out int tab))
         {
@@ -796,36 +885,50 @@ public partial class MainScreen : Node2D
         {
             DemoAdvisor(advisor);
         }
-        // OPENSWR_DEMO_MOVIE=<scene 111 / 114 / 115 / 116>: that kind-6 event's movie with its caption
-        if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_MOVIE") is { Length: > 0 } movie && uint.TryParse(movie, out uint scene))
+        // OPENSWR_DEMO_MOVIE=<scene 111 / 114 / 115 / 116>: that kind-6 event's movie with its caption.
+        if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_MOVIE") is { Length: > 0 } movie
+            && uint.TryParse(movie, out uint scene))
         {
             StarSystem cor = _game!.Known.Coruscant!;
             MessageText body = scene switch
             {
-                EventScene.PlanetDestroyed => new(TextId.DeathStarDestroyedSystem, [MessageArg.Of(SimOwner.Empire), "", _map.DisplayName(cor.Definition.Common)]),
-                EventScene.DeathStarSabotaged => new(TextId.RebelAllianceSabotagedDeath, [_map.DisplayName(cor.Definition.Common)]),
+                EventScene.PlanetDestroyed => new(TextId.DeathStarDestroyedSystem,
+                    [MessageArg.Of(SimOwner.Empire), "", _map.DisplayName(cor.Definition.Common)]),
+                EventScene.DeathStarSabotaged => new(TextId.RebelAllianceSabotagedDeath,
+                    [_map.DisplayName(cor.Definition.Common)]),
                 EventScene.HeadquartersDestroyed => new(TextId.EmpireDestroyedAllianceHeadquarters, []),
                 _ => new(TextId.AllianceSeizedImperialCapital, []),
             };
             _events.Enqueue(new GameMessage { Kind = MessageKinds.Event, Subject = scene, Body = [body] });
             PlayEvent();
         }
-        // OPENSWR_DEMO_ENCY = index | entry: the encyclopedia index, or the entry of the first own capital ship
+        // OPENSWR_DEMO_ENCY = index | entry: the encyclopedia index, or the entry of the first own capital ship.
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_ENCY") is { Length: > 0 } ency && _game is { } g)
         {
-            OpenEncyclopedia(ency == "entry" && DemoRef is null ? g.Created.First(o => o.Owner == Side && Family.IsCapitalShip(o.Type)) : null, ency == "entry" ? DemoRef ?? 0 : 0); // OPENSWR_DEMO_REF: that definition
+            // OPENSWR_DEMO_REF: that definition.
+            OpenEncyclopedia(ency == "entry" && DemoRef is null
+                ? g.Created.First(o => o.Owner == Side && Family.IsCapitalShip(o.Type)) : null, ency == "entry"
+                ? DemoRef ?? 0 : 0);
         }
-        // OPENSWR_DEMO_FINDER = system | fleet | ships | troop | personnel | specforces [+empire filter "2"]: that finder open; OPENSWR_DEMO_TYPE=<text> typed into its name box
+        // OPENSWR_DEMO_FINDER = system | fleet | ships | troop | personnel | specforces [+empire filter "2"]: that
+        // finder open; OPENSWR_DEMO_TYPE=<text> typed into its name box.
         if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_FINDER") is { Length: > 0 } finder)
         {
-            WindowKind id = finder switch { "fleet" or "ships" => WindowKind.FleetFinder, "troop" => WindowKind.TroopFinder, "personnel" or "specforces" => WindowKind.PersonnelFinder, _ => WindowKind.SystemFinder };
+            WindowKind id = finder switch
+            {
+                "fleet" or "ships" => WindowKind.FleetFinder,
+                "troop" => WindowKind.TroopFinder,
+                "personnel" or "specforces" => WindowKind.PersonnelFinder,
+                _ => WindowKind.SystemFinder
+            };
             OpenFinder(id);
             if (Windows.Find(id) is FinderWindow w)
             {
                 w.Demo(finder);
+                // Typed into the name box.
                 if (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_TYPE") is { Length: > 0 } typed)
                 {
-                    w.DemoType(typed); // typed into the name box
+                    w.DemoType(typed);
                 }
             }
         }
@@ -844,7 +947,8 @@ public partial class MainScreen : Node2D
 
     /// <summary>
     /// Zoom animation from <paramref name="from"/> to <paramref name="to"/> (logical rects), then
-    /// <paramref name="then"/>; a running one ends first. Env OPENSWR_DEMO_ZOOM=&lt;step 1-4&gt; holds the outline on that step (renders).
+    /// <paramref name="then"/>; a running one ends first. Env OPENSWR_DEMO_ZOOM=&lt;step 1-4&gt; holds the outline on
+    /// that step (renders).
     /// </summary>
     internal void Zoom(Rect2 from, Rect2 to, System.Action then)
     {
@@ -861,27 +965,35 @@ public partial class MainScreen : Node2D
         GetNode("Hud").AddChild(z);
     }
 
+    /// <summary>Handles key and mouse input for the main screen.</summary>
     public override void _UnhandledInput(InputEvent e)
     {
+        // The strategy screen ignores input while the outline runs.
         if (_zoom is not null)
         {
-            return; // the strategy screen ignores input while the outline runs
+            return;
         }
-
+        // The movie takes its own keys; Esc does nothing; the tactical screen takes its own (it has no Esc exit).
         if (_gameDir == "" || _movie is not null || _tactical is not null)
         {
-            return; // the movie takes its own keys; Esc does nothing; the tactical screen takes its own (it has no Esc exit)
+            return;
         }
 
-        if (_window is null && NewestStrike is not null && Windows.Focused is null && e is InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Enter or Key.KpEnter or Key.Left or Key.Right } strikeKey)
+        if (_window is null && NewestStrike is not null && Windows.Focused is null
+            && e is InputEventKey
+            {
+                Pressed: true,
+                Keycode: Key.Escape or Key.Enter or Key.KpEnter or Key.Left or Key.Right
+            } strikeKey)
         {
-            // the newest modeless strike window takes its keys. shortcut: it counts as focused while no object window
-            // is, and the newest counts as the last focused (keys go to the last focused window); give the strike windows a
-            // place in the window manager's focus if that ever matters
+            // The newest modeless strike window takes its keys. shortcut: it counts as focused while no object window
+            // is, and the newest counts as the last focused (keys go to the last focused window); give the strike
+            // windows a place in the window manager's focus if that ever matters.
             NewestStrike.HandleKey(strikeKey.Keycode);
             return;
         }
-        if (_window is not null) // the strategy screen waits behind a battle window
+        // The strategy screen waits behind a battle window.
+        if (_window is not null)
         {
             if (e is InputEventKey { Pressed: true } windowKey)
             {
@@ -907,7 +1019,7 @@ public partial class MainScreen : Node2D
         if (e is InputEventKey { Pressed: true } mod && (mod.CtrlPressed || mod.AltPressed))
         {
             // Ctrl / Alt keys: only the accelerator table's entries act, matched exactly (AltGr matches no Alt
-            // entry; Ctrl+S matches and does nothing); no other Ctrl / Alt key reaches the screen's keys below
+            // entry; Ctrl+S matches and does nothing); no other Ctrl / Alt key reaches the screen's keys below.
             if (Accelerator(mod) is null)
             {
                 return;
@@ -915,9 +1027,10 @@ public partial class MainScreen : Node2D
 
             if (mod.AltPressed && mod.Keycode is >= Key.Key1 and <= Key.Key9)
             {
+                // Alt+1 ... Alt+9.
                 if (_game is not null)
                 {
-                    SetFilter(FilterPicker.AltModes[mod.Keycode - Key.Key1]); // Alt+1 ... Alt+9
+                    SetFilter(FilterPicker.AltModes[mod.Keycode - Key.Key1]);
                 }
 
                 return;
@@ -946,11 +1059,19 @@ public partial class MainScreen : Node2D
         }
         switch (e)
         {
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } when (_clip.GetGlobalRect().HasPoint(GetViewport().GetMousePosition()) ? _map.SectorSystemAt() : null) is { } clicked:
-                Click(clicked); // anywhere in a sector's box opens its sector window (openswr: single systems are not click targets)
+            case InputEventMouseButton
+            {
+                Pressed: true,
+                ButtonIndex: MouseButton.Left
+            } when (_clip.GetGlobalRect().HasPoint(GetViewport().GetMousePosition())
+                ? _map.SectorSystemAt() : null) is { } clicked:
+                // Anywhere in a sector's box opens its sector window (openswr: single systems are not click targets).
+                Click(clicked);
                 break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } adv when _game is not null && (AdvisorRect(0).HasPoint(adv.Position) || AdvisorRect(1).HasPoint(adv.Position)):
-                OpenMessages(MessageTab.All); // advisor hotspot click
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } adv when _game is not null
+                && (AdvisorRect(0).HasPoint(adv.Position) || AdvisorRect(1).HasPoint(adv.Position)):
+                // Advisor hotspot click.
+                OpenMessages(MessageTab.All);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.R } when _game is not null:
                 OpenResearch();
@@ -962,19 +1083,28 @@ public partial class MainScreen : Node2D
                 NextDay();
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.A }:
-                SetSpeed(_auto ? 0 : _speed); // pause / run at the chosen speed
+                // Pause / run at the chosen speed.
+                SetSpeed(_auto ? 0 : _speed);
                 break;
-            case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } up when _game is { GameOver: false }:
-                RightClick(up.Position); // right button up: object menu
+            case InputEventMouseButton
+            {
+                Pressed: false,
+                ButtonIndex: MouseButton.Right
+            } up when _game is { GameOver: false }:
+                // Right button up: object menu.
+                RightClick(up.Position);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.S }:
-                Assets.Confirm(GetNode("Hud"), "Start a new game as the other side?", () => ShowSide((_side + 1) % Frames.Length)); // a new game: never on a stray key
+                // A new game: never on a stray key.
+                Assets.Confirm(GetNode("Hud"), "Start a new game as the other side?",
+                    () => ShowSide((_side + 1) % Frames.Length));
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.N }:
                 Assets.Confirm(GetNode("Hud"), "Start a new game?", () => StartGame());
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.G }:
-                Assets.Confirm(GetNode("Hud"), "Change the galaxy size and start a new game?", () => { _galaxySize = _galaxySize % 3 + 1; StartGame(); });
+                Assets.Confirm(GetNode("Hud"), "Change the galaxy size and start a new game?",
+                    () => { _galaxySize = _galaxySize % 3 + 1; StartGame(); });
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Tab }:
                 _map.ShowSectors = !_map.ShowSectors;
@@ -988,24 +1118,34 @@ public partial class MainScreen : Node2D
         }
     }
 
-    /// <summary>Reason of the last failed <see cref="SaveTo"/> (the options screen shows it; the status line is hidden behind it).</summary>
+    /// <summary>
+    /// Reason of the last failed <see cref="SaveTo"/> (the options screen shows it; the status line is hidden behind
+    /// it).
+    /// </summary>
     public static string? LastSaveError { get; private set; }
 
+    /// <summary>Saves the game to a file; true on success.</summary>
     public bool SaveTo(string file)
     {
         LastSaveError = null;
         string path = ProjectSettings.GlobalizePath(file), tmp = path + ".tmp";
         if (_fault is not null)
-        { _message = LastSaveError = "the game stopped on an error"; UpdateStatus(); return false; }
+        {
+            _message = LastSaveError = "the game stopped on an error";
+            UpdateStatus();
+            return false;
+        }
         try
         {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             _game!.Windows.Clear();
-            _game.Windows.AddRange(Windows.Snapshot()); // the window descriptors
-            // the old save stays until the new one is complete (a refused save or a crash mid-write keeps it)
-            // gzip: the JSON compresses ~13 x ; SaveGame.Load reads both forms
+            // The window descriptors.
+            _game.Windows.AddRange(Windows.Snapshot());
+            // The old save stays until the new one is complete (a refused save or a crash mid-write keeps it)
+            // gzip: the JSON compresses ~13 x ; SaveGame.Load reads both forms.
             using (System.IO.FileStream file_ = System.IO.File.Create(tmp))
-            using (var stream = new System.IO.Compression.GZipStream(file_, System.IO.Compression.CompressionLevel.Optimal))
+            using (var stream = new System.IO.Compression.GZipStream(file_,
+                System.IO.Compression.CompressionLevel.Optimal))
             {
                 SaveGame.Save(_game!, stream);
             }
@@ -1015,18 +1155,22 @@ public partial class MainScreen : Node2D
             UpdateStatus();
             return true;
         }
-        catch (System.Exception ex) when (ex is not System.OutOfMemoryException) // any failure keeps the old save and removes the temp file
+        // Any failure keeps the old save and removes the temp file.
+        catch (System.Exception ex) when (ex is not System.OutOfMemoryException)
         {
             _message = "save failed: " + ex.Message;
             LastSaveError = ex.Message;
             try
             { System.IO.File.Delete(tmp); }
-            catch (System.Exception d) when (d is System.IO.IOException or System.UnauthorizedAccessException) { }
+            catch (System.Exception d)
+                when (d is System.IO.IOException or System.UnauthorizedAccessException)
+            { }
         }
         UpdateStatus();
         return false;
     }
 
+    /// <summary>Loads a game from a file; true on success.</summary>
     public bool LoadFrom(string file)
     {
         string path = ProjectSettings.GlobalizePath(file);
@@ -1036,18 +1180,22 @@ public partial class MainScreen : Node2D
             using System.IO.FileStream stream = System.IO.File.OpenRead(path);
             game = SaveGame.Load(stream, _definitions!);
         }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.IO.InvalidDataException)
+        catch (System.Exception ex)
+            when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.IO.InvalidDataException)
         {
-            _message = ex is System.IO.FileNotFoundException or System.IO.DirectoryNotFoundException ? $"no save at {file}" : "load failed: " + ex.Message;
+            _message = ex is System.IO.FileNotFoundException or System.IO.DirectoryNotFoundException
+                ? $"no save at {file}" : "load failed: " + ex.Message;
+            // No status line without a game.
             if (_game is null)
             {
-                _info.Text = _message; // no status line without a game
+                _info.Text = _message;
             }
 
             UpdateStatus();
             return false;
         }
-        int shown = _filter; // the mode shown before the load (a fresh screen: 128)
+        // The mode shown before the load (a fresh screen: 128).
+        int shown = _filter;
         Only(null);
         Windows.Clear();
         ShowSide(game.Settings.PlayerSide == SimOwner.Alliance ? 0 : 1, start: false);
@@ -1056,7 +1204,8 @@ public partial class MainScreen : Node2D
         _game = game;
         _fault = null;
         AttachAdvisor(game, newGame: false);
-        PickMusic(); // screen entry
+        // Screen entry.
+        PickMusic();
         _galaxySize = game.Settings.GalaxySize;
         _auto = false;
         _speed = game.Sides[game.Settings.PlayerSide].Speed switch
@@ -1065,22 +1214,25 @@ public partial class MainScreen : Node2D
             SpeedLevel.FastTicks => SpeedLevel.Fast,
             SpeedLevel.FastestTicks => SpeedLevel.Fastest,
             _ => SpeedLevel.Normal,
-        }; // the saved ticks per day
-        _log = new Messages(game, game.Settings.PlayerSide, _map.DisplayName, VoicePick); // the saved messages come with the game
+            // The saved ticks per day.
+        };
+        // The saved messages come with the game.
+        _log = new Messages(game, game.Settings.PlayerSide, _map.DisplayName, VoicePick);
         LightMessageButtons();
         _map.Side = game.Settings.PlayerSide;
         _map.Selected = null;
         _map.Game = game;
-        // the saved filter mode alone: the one-system modes come back with an empty list and no title;
+        // The saved filter mode alone: the one-system modes come back with an empty list and no title;
         // 601 once when it differs from the mode shown before the load and is not 128. ShowSide has reset the map to
-        // 128 already, so an equal mode is re-applied silently (Inferred: the original screen keeps what it shows)
+        // 128 already, so an equal mode is re-applied silently (Inferred: the original screen keeps what it shows).
         if (game.FilterMode != MapFilter.Off)
         {
             SetFilter(game.FilterMode, sound: MapFilter.LoadSound(shown, game.FilterMode));
         }
-
-        HideLegend(); // openswr: the legend starts collapsed into its button
-        Windows.Reopen(game.Windows, ReopenWindow); // the saved windows, silently
+        // openswr: the legend starts collapsed into its button.
+        HideLegend();
+        // The saved windows, silently.
+        Windows.Reopen(game.Windows, ReopenWindow);
         _message = $"loaded day {game.Day} from {file}";
         UpdateStatus();
         return true;
@@ -1091,11 +1243,14 @@ public partial class MainScreen : Node2D
         _side = side;
         (Texture2D? texture, Rect2I viewport) = Frame(Frames[side].Bitmap);
         _frame.Texture = texture;
-        _frame.Scale = LogicalSize / texture.GetSize(); // upscaled frames still cover 640 x 480
+        // Upscaled frames still cover 640 x 480.
+        _frame.Scale = LogicalSize / texture.GetSize();
         _clip.Position = viewport.Position;
         _clip.Size = viewport.Size;
-        _map.Position = Frames[side].Origin - _clip.Position; // galaxy bitmap 1:1 at the side's origin under the frame
-        SetFilter(MapFilter.Off); // a load re-applies the saved mode afterwards (LoadFrom)
+        // Galaxy bitmap 1:1 at the side's origin under the frame.
+        _map.Position = Frames[side].Origin - _clip.Position;
+        // A load re-applies the saved mode afterwards (LoadFrom).
+        SetFilter(MapFilter.Off);
         BuildFrame();
         if (start)
         {
@@ -1120,12 +1275,13 @@ public partial class MainScreen : Node2D
                 _ => new OpenSWR.Sim.Ai.ComputerController(computer),
             };
         }
+        // Battle window.
         foreach (HumanController c in game.Controllers.Values.OfType<OpenSWR.Sim.Ai.HumanController>())
         {
-            c.AskBattles = true; // battle window
+            c.AskBattles = true;
         }
-
-        game.BattleTrace = []; // read by the battle report windows (not cleared)
+        // Read by the battle report windows (not cleared).
+        game.BattleTrace = [];
         _reportsSeen = 0;
         CloseWindow();
         _events.Clear();
@@ -1133,9 +1289,11 @@ public partial class MainScreen : Node2D
         _movie = null;
         _waitingStrikes.Clear();
         CloseWait();
-        _tactical?.QueueFree(); // a load from the options opened in a tactical battle (Load stays enabled there)
+        // A load from the options opened in a tactical battle (Load stays enabled there).
+        _tactical?.QueueFree();
         _tactical = null;
-        EndTargeting(); // a targeting state or a strike window of the old game must not act on the new one
+        // A targeting state or a strike window of the old game must not act on the new one.
+        EndTargeting();
         _battleUnits = [];
         foreach (StrikeResultWindow? w in _strikeWindows.ToList())
         {
@@ -1143,20 +1301,25 @@ public partial class MainScreen : Node2D
         }
 
         _strikeWindows.Clear();
+        // Ship names (planner 14).
         foreach (ComputerController c in game.Controllers.Values.OfType<OpenSWR.Sim.Ai.ComputerController>())
         {
-            c.Strings = _map.Text; // ship names (planner 14)
+            c.Strings = _map.Text;
         }
 
         foreach (OpenSWRController c in game.Controllers.Values.OfType<OpenSWR.Sim.Ai.OpenSWRController>())
         {
-            (c.Names, c.Taunts) = (_map.DisplayName, FrontSettings.ComputerChat ? LoadTaunts() : null); // system names and its chat lines (new game and load; chat off: none)
+            // System names and its chat lines (new game and load; chat off: none).
+            (c.Names, c.Taunts) = (_map.DisplayName, FrontSettings.ComputerChat ? LoadTaunts() : null);
         }
     }
 
     const string TauntFile = "res://Data/openswr-taunts.json";
 
-    /// <summary>The OpenSWR AI's chat lines (<see cref="TauntFile"/>, read on every attach so edits apply to the next game); missing or malformed: a warning and no chat lines.</summary>
+    /// <summary>
+    /// The OpenSWR AI's chat lines (<see cref="TauntFile"/>, read on every attach so edits apply to the next game);
+    /// missing or malformed: a warning and no chat lines.
+    /// </summary>
     static OpenSWR.Sim.Ai.OpenSWRTaunts? LoadTaunts()
     {
         if (!FileAccess.FileExists(TauntFile))
@@ -1190,14 +1353,17 @@ public partial class MainScreen : Node2D
     // Random seed in [1, 2147483646]. The original derives it from the C runtime rand(), seeded by time.
     void StartGame(GameSettings? settings = null)
     {
-        // env OPENSWR_DEMO_SEED: a fixed seed for headless renders; env OPENSWR_DEMO_OPPONENT=openswr: the OpenSWR AI as the opponent
+        // Env OPENSWR_DEMO_SEED: a fixed seed for headless renders; env OPENSWR_DEMO_OPPONENT=openswr: the OpenSWR AI
+        // as the opponent.
         if (!int.TryParse(System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_SEED"), out int fixedSeed))
         {
             fixedSeed = 0;
         }
 
-        ComputerOpponent opponent = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPPONENT") == "openswr" ? ComputerOpponent.OpenSWR : FrontSettings.Opponent;
-        settings ??= new GameSettings(_side == 0 ? SimOwner.Alliance : SimOwner.Empire, _galaxySize, Difficulty: 1, VictoryFlag: 0, fixedSeed > 0 ? fixedSeed : (int)GD.RandRange(1, 2147483646), Opponent: opponent);
+        ComputerOpponent opponent = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPPONENT") == "openswr"
+            ? ComputerOpponent.OpenSWR : FrontSettings.Opponent;
+        settings ??= new GameSettings(_side == 0 ? SimOwner.Alliance : SimOwner.Empire, _galaxySize, Difficulty: 1,
+            VictoryFlag: 0, fixedSeed > 0 ? fixedSeed : (int)GD.RandRange(1, 2147483646), Opponent: opponent);
         SimOwner side = settings.PlayerSide;
         int seed = settings.Seed;
         _galaxySize = settings.GalaxySize;
@@ -1207,22 +1373,26 @@ public partial class MainScreen : Node2D
         _game = game;
         _fault = null;
         AttachAdvisor(game, newGame: true);
-        OpenSWR.Sim.Ai.Controller.StartGame(game); // game start before the first tick: both controllers, then the music pick
+        // Game start before the first tick: both controllers, then the music pick.
+        OpenSWR.Sim.Ai.Controller.StartGame(game);
         PickMusic();
         _log = new Messages(game, side, _map.DisplayName, VoicePick);
         LightMessageButtons();
         Only(null);
         Windows.Clear();
         _auto = false;
-        _speed = SpeedLevel.Normal; // game start, sent as the speed command (60 ticks per day)
+        // Game start, sent as the speed command (60 ticks per day).
+        _speed = SpeedLevel.Normal;
         _map.Side = side;
         SendSpeed();
         _message = $"new game, galaxy size {_galaxySize} ({game.Systems.Count} systems), seed {seed}";
         _map.Side = side;
         _map.Selected = null;
         _map.Game = game;
-        SetFilter(FilterModes.PopularSupportVariant, sound: false); // openswr choice: a new game opens on the Loyalty filter (original: the plain map)
-        HideLegend(); // openswr: the legend starts collapsed into its button
+        // openswr choice: a new game opens on the Loyalty filter (original: the plain map).
+        SetFilter(FilterModes.PopularSupportVariant, sound: false);
+        // openswr: the legend starts collapsed into its button.
+        HideLegend();
         _info.Text = Help;
         UpdateStatus();
     }

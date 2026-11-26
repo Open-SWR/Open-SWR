@@ -9,37 +9,45 @@ using OpenSWR.Sim;
 using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>
-/// Galaxy bitmap with sectors and systems from SECTORSD/SYSTEMSD, in bitmap pixel coordinates. Reports the hovered system.
-/// With a <see cref="Game"/> set, shows only that game's systems as <see cref="Side"/> knows them (own objects real, others
-/// through the side's views): owner colour, fleet markers (own left-top, enemy right-top, count), Blockade (orange ring),
-/// BattlePending (red ring), Uprising (U); the selected fleet's system is circled.
+/// Galaxy bitmap with sectors and systems from SECTORSD/SYSTEMSD, in bitmap pixel coordinates. Reports the hovered
+/// system. With a <see cref="Game"/> set, shows only that game's systems as <see cref="Side"/> knows them (own objects
+/// real, others through the side's views): owner colour, fleet markers (own left-top, enemy right-top, count), Blockade
+/// (orange ring), BattlePending (red ring), Uprising (U); the selected fleet's system is circled.
 /// </summary>
 public partial class GalaxyMap : Node2D
 {
     const ushort GalaxyBitmap = StrategyBitmaps.Galaxy;
-    const float HoverRadius = 4f; // screen pixels
+    // Screen pixels.
+    const float HoverRadius = 4f;
 
     Texture2D? _galaxy, _dimmed;
     Color _dimModulate = Colors.White;
     int _filter = MapFilter.Off;
     Dictionary<StarSystem, FilterCell> _cells = [];
-    Vector2 _logicalSize; // original bitmap size; the texture may later be an upscaled replacement
+    // Original bitmap size; the texture may later be an upscaled replacement.
+    Vector2 _logicalSize;
     List<SectorRecord> _sectors = [];
     List<SystemRecord> _systems = [];
     Dictionary<uint, SectorRecord> _sectorByIndex = [];
     Dictionary<int, string> _names = [];
-    IReadOnlyDictionary<uint, string> _modNames = new Dictionary<uint, string>(); // names set by mods, by SdRef
+    // Names set by mods, by SdRef.
+    IReadOnlyDictionary<uint, string> _modNames = new Dictionary<uint, string>();
     SystemRecord? _hovered;
-    Dictionary<Sector, Rect2> _sectorBoxes = []; // openswr: the union of each sector's 17 x 17 system cells, the map's click target
+    // openswr: the union of each sector's 17 x 17 system cells, the map's click target.
+    Dictionary<Sector, Rect2> _sectorBoxes = [];
     Sector? _hoveredSector;
     static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.8f };
     bool _showSectors = true;
     GameState? _game;
     Dictionary<SystemRecord, StarSystem> _state = [];
 
+    /// <summary>Raised when the hovered system changes.</summary>
     public event Action? HoverChanged;
 
-    /// <summary>True while something drawn over the map (a window, the legend) is under the mouse: nothing on the map hovers then.</summary>
+    /// <summary>
+    /// True while something drawn over the map (a window, the legend) is under the mouse: nothing on the map hovers
+    /// then.
+    /// </summary>
     public Func<bool>? Covered { get; set; }
 
     /// <summary>The player's side: whose knowledge the map shows.</summary>
@@ -53,8 +61,9 @@ public partial class GalaxyMap : Node2D
 
     /// <summary>
     /// Map display filter mode: 128 = the normal map; any other mode draws background 903 and one 17 x 17
-    /// marker cell per system (glyph at offset (1, 1), Inferred) from the player side's views (<see cref="MapFilter"/>);
-    /// hidden cells show the white dot 10158 (observation O3); fleet markers and system dots are left out.
+    /// marker cell per system (glyph at offset (1, 1), Inferred) from the player side's views
+    /// (<see cref="MapFilter"/>); hidden cells show the white dot 10158 (observation O3); fleet markers and system dots
+    /// are left out.
     /// </summary>
     public int FilterMode
     {
@@ -62,10 +71,15 @@ public partial class GalaxyMap : Node2D
         set { _filter = value; Refresh(); }
     }
 
-    /// <summary>The one-system list (SD indexes) of the two advisor-only one-system modes; set before <see cref="FilterMode"/>.</summary>
+    /// <summary>
+    /// The one-system list (SD indexes) of the two advisor-only one-system modes; set before <see cref="FilterMode"/>.
+    /// </summary>
     public IReadOnlyCollection<int>? FilterList { get; set; }
 
-    /// <summary>Redraws and re-reports the hover text after the game state changed (a day passed, an order ran); recomputes the filter cells (openswr: all cells per refresh).</summary>
+    /// <summary>
+    /// Redraws and re-reports the hover text after the game state changed (a day passed, an order ran); recomputes the
+    /// filter cells (openswr: all cells per refresh).
+    /// </summary>
     public void Refresh()
     {
         _cells = _game is not null && _filter != MapFilter.Off ? MapFilter.Cells(_game, Side, _filter, FilterList) : [];
@@ -73,8 +87,11 @@ public partial class GalaxyMap : Node2D
         HoverChanged?.Invoke();
     }
 
+    /// <summary>Logical size of the map bitmap.</summary>
     public Vector2 Size => _logicalSize;
+    /// <summary>Number of sectors on the map.</summary>
     public int SectorCount => _sectors.Count;
+    /// <summary>Number of systems on the map.</summary>
     public int SystemCount => _systems.Count;
 
     /// <summary>Details of the hovered system, or null.</summary>
@@ -89,7 +106,8 @@ public partial class GalaxyMap : Node2D
             _game = value;
             _state = value?.Systems.ToDictionary(s => s.Definition) ?? [];
             _sectorBoxes = value?.Systems.GroupBy(s => s.Sector).ToDictionary(g => g.Key,
-                g => g.Select(s => new Rect2(Pixel(s.Definition.X, s.Definition.Y), new Vector2(17, 17))).Aggregate((a, b) => a.Merge(b))) ?? [];
+                g => g.Select(s => new Rect2(Pixel(s.Definition.X, s.Definition.Y), new Vector2(17, 17))).Aggregate((a,
+                    b) => a.Merge(b))) ?? [];
             _hovered = null;
             _hoveredSector = null;
             Refresh();
@@ -98,24 +116,28 @@ public partial class GalaxyMap : Node2D
 
     IEnumerable<SystemRecord> VisibleSystems => _game is null ? _systems : _state.Keys;
 
+    /// <summary>True when the sector layer is drawn on the map.</summary>
     public bool ShowSectors
     {
         get => _showSectors;
         set { _showSectors = value; QueueRedraw(); }
     }
 
-    /// <param name="definitions">The game's definitions (mods included); null = the install's SECTORSD / SYSTEMSD.</param>
+    /// <param name="definitions">
+    /// The game's definitions (mods included); null = the install's SECTORSD / SYSTEMSD.
+    /// </param>
     public void Load(string gameDir, GameDefinitions? definitions = null)
     {
         Image image = GameFiles.LoadBitmap(gameDir, "STRATEGY.DLL", GalaxyBitmap);
         _logicalSize = image.GetSize();
         _galaxy = ImageTexture.CreateFromImage(image);
         Image dimmed = GameFiles.LoadBitmap(gameDir, "STRATEGY.DLL", StrategyBitmaps.MapFilterBackground);
-        _dimmed = ImageTexture.CreateFromImage(dimmed); // filter background
+        // Filter background.
+        _dimmed = ImageTexture.CreateFromImage(dimmed);
         DrawLog.Register(_galaxy, "STRATEGY.DLL", GalaxyBitmap, image.GetSize(), -1);
         DrawLog.Register(_dimmed, "STRATEGY.DLL", StrategyBitmaps.MapFilterBackground, dimmed.GetSize(), -1);
-        // a mod's galaxy picture: drawn into the same logical 607 x 437 rect, so the coordinate mapping holds;
-        // the filter background is the same picture darkened (openswr's choice: a mod has no second picture)
+        // A mod's galaxy picture: drawn into the same logical 607 x 437 rect, so the coordinate mapping holds;
+        // the filter background is the same picture darkened (openswr's choice: a mod has no second picture).
         _dimModulate = Colors.White;
         if (definitions?.GalaxyPicture is { } path && Image.LoadFromFile(path) is { } mod && !mod.IsEmpty())
         {
@@ -128,14 +150,17 @@ public partial class GalaxyMap : Node2D
             GD.PushError($"mod galaxy picture '{bad}' cannot be read; the install's galaxy is drawn.");
         }
 
-        _sectors = definitions?.Sectors ?? SectorRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData", "SECTORSD.DAT")));
-        _systems = definitions?.Systems ?? SystemRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData", "SYSTEMSD.DAT")));
+        _sectors = definitions?.Sectors ?? SectorRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData",
+            "SECTORSD.DAT")));
+        _systems = definitions?.Systems ?? SystemRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData",
+            "SYSTEMSD.DAT")));
         _modNames = definitions?.Names ?? new Dictionary<uint, string>();
         _sectorByIndex = _sectors.ToDictionary(s => s.Common.Index);
         _names = StringTable.All(PeResources.Load(Path.Combine(gameDir, "TEXTSTRA.DLL")));
         QueueRedraw();
     }
 
+    /// <summary>Advances the galaxy map each frame.</summary>
     public override void _Process(double delta)
     {
         if (_galaxy is null)
@@ -160,6 +185,7 @@ public partial class GalaxyMap : Node2D
         HoverChanged?.Invoke();
     }
 
+    /// <summary>Draws the galaxy map.</summary>
     public override void _Draw()
     {
         if (_galaxy is null)
@@ -174,7 +200,8 @@ public partial class GalaxyMap : Node2D
             foreach ((StarSystem system, FilterCell cell) in _cells)
             {
                 Vector2 at = Pixel(system.Definition.X, system.Definition.Y);
-                int glyph = cell.Hidden ? StrategyBitmaps.HiddenSystemDot : cell.Glyph; // cells with flag 128 (unexplored / destroyed): the white dot (observation O3)
+                // Cells with flag 128 (unexplored / destroyed): the white dot (observation O3).
+                int glyph = cell.Hidden ? StrategyBitmaps.HiddenSystemDot : cell.Glyph;
                 if (glyph == 0)
                 {
                     continue;
@@ -184,7 +211,8 @@ public partial class GalaxyMap : Node2D
                 DrawTextureRect(g, new Rect2(at + Vector2.One, new Vector2(15, 15)), false);
                 DrawLog.Bitmap(this, g, new Rect2(at + Vector2.One, new Vector2(15, 15)));
             }
-            DrawSectorNames(); // openswr extra: sector names stay readable in filter views
+            // openswr extra: sector names stay readable in filter views.
+            DrawSectorNames();
             return;
         }
         DrawTextureRect(_galaxy, new Rect2(Vector2.Zero, _logicalSize), tile: false);
@@ -215,22 +243,25 @@ public partial class GalaxyMap : Node2D
             return;
         }
         // openswr: in a game, centred over the top edge of the sector's box, bold while hovered;
-        // without a game at the sector's SD position
-        var boxes = _sectorBoxes.ToDictionary(b => b.Key.Definition, b => (Box: b.Value, Hovered: b.Key == _hoveredSector));
+        // without a game at the sector's SD position.
+        var boxes = _sectorBoxes.ToDictionary(b => b.Key.Definition,
+            b => (Box: b.Value, Hovered: b.Key == _hoveredSector));
         foreach (SectorRecord s in _sectors.Where(s => _game is null || s.GalaxySize <= _game.Settings.GalaxySize))
         {
             string name = DisplayName(s.Common);
             bool known = boxes.TryGetValue(s, out (Rect2 Box, bool Hovered) b);
             Font font = known && b.Hovered ? BoldFont : ThemeDB.FallbackFont;
             Vector2 size = font.GetStringSize(name, fontSize: 8);
-            Vector2 at = known ? new Vector2(b.Box.GetCenter().X - size.X / 2, b.Box.Position.Y + 1) : Pixel(s.X, s.Y) + new Vector2(8.5f - size.X / 2, 8.5f);
+            Vector2 at = known ? new Vector2(b.Box.GetCenter().X - size.X / 2, b.Box.Position.Y + 1) : Pixel(s.X, s.Y)
+                + new Vector2(8.5f - size.X / 2, 8.5f);
             var colour = new Color(0.5f, 1f, 1f, known && b.Hovered ? 1f : 0.8f);
             DrawString(font, at, name, fontSize: 8, modulate: colour);
             DrawLog.String(this, font, at, name, 8, colour);
         }
     }
 
-    // Own presentation, not the original's: Alliance red, Empire blue, neutral grey; unpopulated dimmed; as the side knows it.
+    // Own presentation, not the original's: Alliance red, Empire blue, neutral grey; unpopulated dimmed; as the side
+    // knows it.
     Color SystemColor(SystemRecord s)
     {
         if (!_state.TryGetValue(s, out StarSystem? state) || _game is null)
@@ -250,8 +281,8 @@ public partial class GalaxyMap : Node2D
     };
 
     /// <summary>
-    /// Real fleets (with capital ships) the side sees in the system: its own and live views where they are, frozen views where
-    /// they were last seen (as the Fleet Finder and the map filter).
+    /// Real fleets (with capital ships) the side sees in the system: its own and live views where they are, frozen
+    /// views where they were last seen (as the Fleet Finder and the map filter).
     /// </summary>
     /// <remarks>One scan of the fleets per call, grouped by system (a redraw reads every system).</remarks>
     Dictionary<StarSystem, List<Fleet>> SeenFleets()
@@ -265,8 +296,10 @@ public partial class GalaxyMap : Node2D
         foreach (Fleet f in game.Fleets)
         {
             StarSystem? at = f.Owner == Side || Knowledge.IsLive(f, Side)
-                ? f.Container is StarSystem c && f.Existing && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Completed) ? c : null
-                : Knowledge.Location(game, f, Side) is StarSystem l && ScreenViews.View(game, f, Side).Existing && ScreenViews.Ships(game, f, Side).Any(x => x.Completed) ? l : null;
+                ? f.Container is StarSystem c && f.Existing
+                    && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Completed) ? c : null
+                : Knowledge.Location(game, f, Side) is StarSystem l && ScreenViews.View(game, f, Side).Existing
+                    && ScreenViews.Ships(game, f, Side).Any(x => x.Completed) ? l : null;
             if (at is null)
             {
                 continue;
@@ -297,7 +330,8 @@ public partial class GalaxyMap : Node2D
         }
 
         DrawSetTransform(at);
-        var xf = new Transform2D(0, at); // the same transform for the log
+        // The same transform for the log.
+        var xf = new Transform2D(0, at);
         SimOwner enemy = Side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
         void Marker(Vector2 offset, int n, SimOwner owner, bool hollow)
         {
@@ -305,7 +339,11 @@ public partial class GalaxyMap : Node2D
             DrawRect(rect.Grow(0.5f), Colors.Black);
             DrawLog.Fill(this, rect.Grow(0.5f), Colors.Black, xf);
             if (hollow)
-            { DrawRect(rect, OwnerColor(owner), filled: false, width: 1f); DrawLog.Frame(this, rect, OwnerColor(owner), xf); }
+            {
+                DrawRect(rect, OwnerColor(owner), filled: false, width: 1f);
+                DrawLog.Frame(this, rect,
+                OwnerColor(owner), xf);
+            }
             else
             { DrawRect(rect, OwnerColor(owner)); DrawLog.Fill(this, rect, OwnerColor(owner), xf); }
             if (n <= 1)
@@ -318,7 +356,8 @@ public partial class GalaxyMap : Node2D
             DrawString(font, count, text, fontSize: 7, modulate: OwnerColor(owner));
             DrawLog.String(this, font, count, text, 7, OwnerColor(owner), xf);
         }
-        // hollow = every own fleet here is still travelling in (the sim parents a fleet to its destination at departure)
+        // Hollow = every own fleet here is still travelling in (the sim parents a fleet to its destination at
+        // departure).
         if (own > 0)
         {
             Marker(new Vector2(-6f, -7f), own, Side, fleets.Where(f => f.Owner == Side).All(f => f.Enroute));
@@ -385,16 +424,20 @@ public partial class GalaxyMap : Node2D
         GameState game = _game;
         Seen seen = Knowledge.See(game, s, Side);
         bool known = s.Owner == Side || Knowledge.IsLive(s, Side);
-        // objects the side sees here: its own, live views, and frozen views last seen here (only those still present)
-        bool Sees(GameObject o) => o.Owner == Side || Knowledge.IsLive(o, Side) || Knowledge.Location(game, o, Side) == s;
+        // Objects the side sees here: its own, live views, and frozen views last seen here (only those still present).
+        bool Sees(GameObject o) => o.Owner == Side || Knowledge.IsLive(o, Side)
+            || Knowledge.Location(game, o, Side) == s;
         static IEnumerable<GameObject> All(GameObject o) => o.Contents.SelectMany(c => All(c).Prepend(c));
         var objects = All(s).Where(o => o.Existing && Sees(o)).ToList();
-        string support = seen.Populated ? $"support A {seen.Support} / E {100 - seen.Support}" : "unpopulated / unknown";
-        string state = (s.BattlePending && known ? " BATTLE" : "") + (s.Blockade && known ? " blockade" : "") + (seen.Uprising ? " uprising" : "");
+        string support = seen.Populated ? $"support A {seen.Support} / E {100 - seen.Support}"
+            : "unpopulated / unknown";
+        string state = (s.BattlePending && known ? " BATTLE" : "") + (s.Blockade && known ? " blockade" : "")
+            + (seen.Uprising ? " uprising" : "");
         string fleets = string.Join("; ", (SeenFleets().GetValueOrDefault(s) ?? []).Select(f =>
         {
             bool live = f.Owner == Side || Knowledge.IsLive(f, Side);
-            if (!live) // a frozen view: what was seen, no ETA
+            // A frozen view: what was seen, no ETA.
+            if (!live)
             {
                 int Seen(int tab) => ScreenViews.FleetContents(game, [f], tab, Side).Count;
                 return $"{ScreenViews.View(game, f, Side).Owner} fleet {f.Id} (last seen): {Seen(ControlIds.FleetShipsTab)} ships {Seen(ControlIds.FleetFightersTab)} fighters {Seen(ControlIds.FleetTroopsTab)} troops";
@@ -403,7 +446,9 @@ public partial class GalaxyMap : Node2D
             string travel = f.Enroute ? $" en route, ETA day {f.Eta}" : "";
             return $"{f.Owner} fleet {f.Id}: {inside.Count(x => Family.IsCapitalShip(x.Type))} ships {inside.Count(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters)} fighters {inside.Count(x => Family.IsTroop(x.Type))} troops{travel}";
         }));
-        string people = string.Join(", ", objects.OfType<Character>().Select(c => DisplayName(c.Definition.Common) + (c.Captured ? " (prisoner)" : "")));
+        string people = string.Join(", ",
+            objects.OfType<Character>().Select(c => DisplayName(c.Definition.Common)
+            + (c.Captured ? " (prisoner)" : "")));
         return $"{DisplayName(s.Definition.Common)} ({(s.IsCore ? "core" : "rim")}): {seen.Owner}{state}   {support}"
              + (known ? $"   energy {s.Energy} raw {s.RawMaterials}" : "")
              + $"   facilities {objects.Count(o => Family.IsFacility(o.Type))} troops {objects.Count(o => Family.IsTroop(o.Type) && o.Container == s)}"
@@ -411,16 +456,19 @@ public partial class GalaxyMap : Node2D
     }
 
     /// <summary>
-    /// openswr extra: a system of the hovered sector (its box = the union of its systems' 17 x 17 marker cells holds the mouse), or
-    /// null; the caller opens that sector's window as for a click on the system itself.
+    /// openswr extra: a system of the hovered sector (its box = the union of its systems' 17 x 17 marker cells holds
+    /// the mouse), or null; the caller opens that sector's window as for a click on the system itself.
     /// </summary>
-    public StarSystem? SectorSystemAt() => _hoveredSector is { } sector ? _game?.Systems.First(s => s.Sector == sector) : null;
+    public StarSystem? SectorSystemAt() => _hoveredSector is { } sector ? _game?.Systems.First(s => s.Sector == sector)
+        : null;
 
     /// <summary>Display name of an SD record (TEXTSTRA string), or its string id.</summary>
     /// <summary>TEXTSTRA string by id (null when absent).</summary>
     public string? Text(int id) => _names.GetValueOrDefault(id);
 
-    public string DisplayName(SdCommon c) => _modNames.TryGetValue(c.Ref, out var name) ? name : _names.GetValueOrDefault(c.StringId, $"#{c.StringId}");
+    /// <summary>Name of a record: the mod's name when a mod set one, else the game text.</summary>
+    public string DisplayName(SdCommon c) => _modNames.TryGetValue(c.Ref, out var name) ? name
+        : _names.GetValueOrDefault(c.StringId, $"#{c.StringId}");
 
     /// <summary>A system's position in canvas (logical screen) coordinates.</summary>
     public Vector2 ScreenPosition(StarSystem s) => GetGlobalTransformWithCanvas() * WorldPos(s.Definition);
@@ -431,6 +479,9 @@ public partial class GalaxyMap : Node2D
     /// </summary>
     public static Vector2 Pixel(float x, float y) => new(Mathf.Floor(x * 607f / 1024f), Mathf.Floor(y * 437f / 1024f));
 
-    /// <summary>A system's dot / hover point: the centre of its 17 x 17 marker cell (Inferred: the cell is the system's hot item).</summary>
+    /// <summary>
+    /// A system's dot / hover point: the centre of its 17 x 17 marker cell (Inferred: the cell is the system's hot
+    /// item).
+    /// </summary>
     Vector2 WorldPos(SystemRecord s) => Pixel(s.X, s.Y) + new Vector2(8.5f, 8.5f);
 }

@@ -6,10 +6,10 @@ using OpenSWR.Data;
 
 /// <summary>
 /// Vertical list scroll bar from an RCDATA skin, shared by the battle windows and the object
-/// windows: the bar inside the list's right edge, Thickness wide; parts at their original size centred across it, up button at
-/// the top, down button at the bottom (pressed image while held). Inferred: track tiled between the buttons; thumb (start cap,
-/// stretched middle, end cap), length and position proportional to the visible part. openswr: the whole bar only when the rows
-/// do not fit (player report); the list keeps the bar's column empty.
+/// windows: the bar inside the list's right edge, Thickness wide; parts at their original size centred across it, up
+/// button at the top, down button at the bottom (pressed image while held). Inferred: track tiled between the buttons;
+/// thumb (start cap, stretched middle, end cap), length and position proportional to the visible part. openswr: the
+/// whole bar only when the rows do not fit (player report); the list keeps the bar's column empty.
 /// </summary>
 public static class ScrollBar
 {
@@ -55,10 +55,14 @@ public static class ScrollBar
         Part(c, k.ThumbEnd, cx, y0 + len - Dim(k.ThumbEnd).Y, Dim(k.ThumbEnd).Y);
     }
 
-    // track between the buttons
-    static (float Top, float Bottom) Track(ScrollSkin k, Rect2 list) => (list.Position.Y + Dim(k.Up).Y, list.End.Y - Dim(k.Down).Y);
+    // Track between the buttons.
+    static (float Top, float Bottom) Track(ScrollSkin k, Rect2 list) => (list.Position.Y + Dim(k.Up).Y,
+        list.End.Y - Dim(k.Down).Y);
 
-    /// <summary>Thumb top and length (rows overflow: <paramref name="total"/> &gt; <paramref name="visible"/>); drawing and hit tests share it.</summary>
+    /// <summary>
+    /// Thumb top and length (rows overflow: <paramref name="total"/> &gt; <paramref name="visible"/>); drawing and hit
+    /// tests share it.
+    /// </summary>
     public static (float Y, float Length) Thumb(ScrollSkin k, Rect2 list, int first, int visible, int total)
     {
         (float top, float bottom) = Track(k, list);
@@ -67,7 +71,9 @@ public static class ScrollBar
 
     static float MinThumb(ScrollSkin k) => Dim(k.ThumbStart).Y + Dim(k.ThumbEnd).Y + Dim(k.ThumbMiddle).Y;
 
-    /// <summary>First row for a thumb dragged to top <paramref name="y"/> (inverse of <see cref="Thumb"/>, unclamped).</summary>
+    /// <summary>
+    /// First row for a thumb dragged to top <paramref name="y"/> (inverse of <see cref="Thumb"/>, unclamped).
+    /// </summary>
     public static int FirstAt(ScrollSkin k, Rect2 list, float y, int visible, int total)
     {
         (float top, float bottom) = Track(k, list);
@@ -75,9 +81,12 @@ public static class ScrollBar
     }
 
     /// <summary>Point inside the bar's column.</summary>
-    public static bool InBar(ScrollSkin k, Rect2 list, Vector2 p) => p.X >= list.End.X - k.Thickness && p.X < list.End.X && p.Y >= list.Position.Y && p.Y < list.End.Y;
+    public static bool InBar(ScrollSkin k, Rect2 list, Vector2 p) => p.X >= list.End.X - k.Thickness
+        && p.X < list.End.X && p.Y >= list.Position.Y && p.Y < list.End.Y;
 
-    /// <summary>Room the bar takes at the list's right edge: its parts are centred on the skin thickness and may be wider.</summary>
+    /// <summary>
+    /// Room the bar takes at the list's right edge: its parts are centred on the skin thickness and may be wider.
+    /// </summary>
     public static float Width(ScrollSkin k) => new[] { k.Thickness, Dim(k.Track).X, Dim(k.Up).X, Dim(k.Down).X }.Max();
 
     /// <summary>-1 up button, +1 down button, 0 elsewhere.</summary>
@@ -88,32 +97,46 @@ public static class ScrollBar
             return 0;
         }
 
-        return p.Y >= list.Position.Y && p.Y < list.Position.Y + Dim(k.Up).Y ? -1 : p.Y >= list.End.Y - Dim(k.Down).Y && p.Y < list.End.Y ? 1 : 0;
+        return p.Y >= list.Position.Y && p.Y < list.Position.Y + Dim(k.Up).Y ? -1 : p.Y >= list.End.Y - Dim(k.Down).Y
+            && p.Y < list.End.Y ? 1 : 0;
     }
 }
 
 /// <summary>
 /// Cell list ("CoolDragList" in the original): fixed-size cells in columns, scroll bar from a skin, click
-/// selects (Ctrl toggles), double click / right click / drag start reported to the owner. Cells are drawn by the owner's
+/// selects (Ctrl toggles), double click / right click / drag start reported to the owner. Cells are drawn by the
+/// owner's
 /// <see cref="DrawCell"/>. Single-selection lists ignore Ctrl (finders).
 /// </summary>
 public partial class CellList : Control
 {
+    /// <summary>Size of one cell in pixels.</summary>
     public Vector2 Cell { get; set; }
+    /// <summary>True when only one cell can be selected at a time.</summary>
     public bool Single { get; init; }
+    /// <summary>True when cells can be dragged out of the list.</summary>
     public bool Draggable { get; init; }
+    /// <summary>Draws one cell, given the list, the cell index and the cell rect.</summary>
     public Action<CellList, int, Rect2>? DrawCell { get; set; }
-    public Action? Pressed { get; set; }           // any press (focus the window)
+    /// <summary>Any press (focus the window).</summary>
+    public Action? Pressed { get; set; }
+    /// <summary>Runs when the selected cells change.</summary>
     public Action? SelectionChanged { get; set; }
-    public Action<int>? Activated { get; set; }    // double click
+    /// <summary>Double click.</summary>
+    public Action<int>? Activated { get; set; }
+    /// <summary>Runs with the press point when a context menu is asked for.</summary>
     public Action<Vector2>? ContextMenu { get; set; }
-    public Action<Vector2, int>? DragStarted { get; set; } // press point (global), cell
+    /// <summary>Press point (global), cell.</summary>
+    public Action<Vector2, int>? DragStarted { get; set; }
     readonly ScrollSkin? _skin;
     int _count, _first, _pressed;
     Vector2? _press;
-    float? _grab; // thumb drag: press point below the thumb top
+    // Thumb drag: press point below the thumb top.
+    float? _grab;
+    /// <summary>Indices of the selected cells.</summary>
     public readonly SortedSet<int> Selected = [];
 
+    /// <summary>Creates the cell list.</summary>
     public CellList(ushort skin)
     {
         _skin = skin == 0 ? null : Assets.Skin(skin);
@@ -121,6 +144,7 @@ public partial class CellList : Control
         ClipContents = true;
     }
 
+    /// <summary>Number of cells in the list.</summary>
     public int Count
     {
         get => _count;
@@ -133,15 +157,26 @@ public partial class CellList : Control
     }
 
     float BarWidth => _skin is { } k ? ScrollBar.Width(k) : 0;
-    // columns from the full list width: planet window 222 / 70 = 3 with the bar in the 12 px left over (Inferred rule)
+    // Columns from the full list width: planet window 222 / 70 = 3 with the bar in the 12 px left over (Inferred rule).
     int Columns => Math.Max(1, (int)(Size.X / Cell.X));
     int VisibleRows => Math.Max(1, (int)(Size.Y / Cell.Y));
     int Rows => (_count + Columns - 1) / Columns;
-    public int First { get => _first; set { _first = Math.Clamp(value, 0, Math.Max(0, Rows - VisibleRows)); QueueRedraw(); } }
+    /// <summary>Index of the first visible row, kept inside the scroll range.</summary>
+    public int First
+    {
+        get => _first; set
+        {
+            _first = Math.Clamp(value, 0,
+        Math.Max(0, Rows - VisibleRows));
+            QueueRedraw();
+        }
+    }
 
-    // a cell never runs under the scroll bar (the fleet window's 91-px list holds 91-px cells)
-    Rect2 CellRect(int i) => new((i % Columns) * Cell.X, (i / Columns - _first) * Cell.Y, Math.Min(Cell.X, Size.X - BarWidth), Cell.Y);
+    // A cell never runs under the scroll bar (the fleet window's 91-px list holds 91-px cells).
+    Rect2 CellRect(int i) => new((i % Columns) * Cell.X, (i / Columns - _first) * Cell.Y,
+        Math.Min(Cell.X, Size.X - BarWidth), Cell.Y);
 
+    /// <summary>Cell index under a point local to the list, or -1 when there is none.</summary>
     public int At(Vector2 p)
     {
         if (p.X >= Size.X - BarWidth || p.X < 0 || p.Y < 0)
@@ -175,6 +210,7 @@ public partial class CellList : Control
         SelectionChanged?.Invoke();
     }
 
+    /// <summary>Handles mouse input on the cell list.</summary>
     public override void _GuiInput(InputEvent e)
     {
         switch (e)
@@ -198,9 +234,10 @@ public partial class CellList : Control
                         else if (b.ButtonIndex == MouseButton.Left)
                         {
                             (float y0, float len) = ScrollBar.Thumb(k, Bounds, _first, VisibleRows, Rows);
+                            // Track above / below the thumb: a page.
                             if (b.Position.Y < y0)
                             {
-                                First -= VisibleRows; // track above / below the thumb: a page
+                                First -= VisibleRows;
                             }
                             else if (b.Position.Y >= y0 + len)
                             {
@@ -229,8 +266,9 @@ public partial class CellList : Control
                         Activated?.Invoke(i);
                         _press = null;
                     }
+                    // Toggled on release.
                     else if (b.CtrlPressed && !Single && b.ButtonIndex == MouseButton.Left)
-                    { } // toggled on release
+                    { }
                     else if (!Selected.Contains(i) || Single)
                     {
                         Selected.Clear();
@@ -240,10 +278,12 @@ public partial class CellList : Control
                     QueueRedraw();
                     break;
                 }
-            case InputEventMouseMotion m when _grab is { } grab && _skin is { } k && Input.IsMouseButtonPressed(MouseButton.Left):
+            case InputEventMouseMotion m when _grab is { } grab && _skin is { } k
+                && Input.IsMouseButtonPressed(MouseButton.Left):
                 First = ScrollBar.FirstAt(k, Bounds, m.Position.Y - grab, VisibleRows, Rows);
                 break;
-            case InputEventMouseMotion m when _press is { } start && Draggable && Input.IsMouseButtonPressed(MouseButton.Left):
+            case InputEventMouseMotion m when _press is { } start && Draggable
+                && Input.IsMouseButtonPressed(MouseButton.Left):
                 if (At(start) is var cell && cell >= 0 && (Selected.Contains(cell) || m.CtrlPressed))
                 {
                     if (Selected.Add(cell))
@@ -282,6 +322,7 @@ public partial class CellList : Control
     Rect2 Bounds => new(Vector2.Zero, Size);
     int ScrollButton(ScrollSkin k, Vector2 p) => ScrollBar.Button(k, Bounds, p);
 
+    /// <summary>Draws the cell list.</summary>
     public override void _Draw()
     {
         for (int i = _first * Columns; i < _count && i < (_first + VisibleRows + 1) * Columns; i++)

@@ -5,8 +5,9 @@ using OpenSWR.Data;
 
 /// <summary>
 /// The game's cursors from the player's REBEXE.EXE: group 1001 (arrow, hotspot
-/// (0, 0)) replaces Godot's arrow everywhere, group 1002 image 4 (crosshair, hotspot (12, 12)) replaces the cross shape that the
-/// targeting state sets. Scaled by the window's stretch factor (nearest), hotspot with it (Inferred: 1:1 on the 640 x 480 screen).
+/// (0, 0)) replaces Godot's arrow everywhere, group 1002 image 4 (crosshair, hotspot (12, 12)) replaces the cross shape
+/// that the targeting state sets. Scaled by the window's stretch factor (nearest), hotspot with it (Inferred: 1:1 on
+/// the 640 x 480 screen).
 /// </summary>
 public static class GameCursors
 {
@@ -14,6 +15,7 @@ public static class GameCursors
     static bool _loaded;
     static int _scale;
 
+    /// <summary>Installs the original game's cursors for a node.</summary>
     public static void Install(Node node)
     {
         if (!_loaded)
@@ -26,7 +28,8 @@ public static class GameCursors
             }
             catch (Exception e)
             {
-                GD.PushWarning($"Game cursors not loaded: {e.Message}"); // Godot's own cursors stay
+                // Godot's own cursors stay.
+                GD.PushWarning($"Game cursors not loaded: {e.Message}");
                 return;
             }
             node.GetTree().Root.SizeChanged += Apply;

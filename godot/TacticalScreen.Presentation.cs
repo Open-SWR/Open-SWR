@@ -6,15 +6,16 @@ using Godot;
 using OpenSWR.Sim;
 
 /// <summary>
-/// Presentation of the tactical screen. The sound manager plays on bus "Sound" (<see cref="TacticalSounds"/>) and is fed with the
-/// battle's sound and voice requests. This part also covers the selection sound, the Death Star hints, bolts and the superlaser beam,
-/// hit and explosion sequences, the tractor and gravity loops (Show Pyrotechnics), the jump-in and jump-out offsets, and the
-/// background: starfield 5030, planet and Death Star decals, holocube and two lights. Options are read once at battle start. All
-/// presentation randomness comes from its own generator, never the battle's. Nothing here changes the simulation.
+/// Presentation of the tactical screen. The sound manager plays on bus "Sound" (<see cref="TacticalSounds"/>) and is
+/// fed with the battle's sound and voice requests. This part also covers the selection sound, the Death Star hints,
+/// bolts and the superlaser beam, hit and explosion sequences, the tractor and gravity loops (Show Pyrotechnics), the
+/// jump-in and jump-out offsets, and the background: starfield 5030, planet and Death Star decals, holocube and two
+/// lights. Options are read once at battle start. All presentation randomness comes from its own generator, never the
+/// battle's. Nothing here changes the simulation.
 /// </summary>
 public partial class TacticalScreen
 {
-    // option bits, read once at construction
+    // Option bits, read once at construction.
     readonly bool _starfield, _planet, _pyro, _high, _holocube;
     readonly GameRandom _present = new(Math.Max(1, (int)(Time.GetTicksUsec() % int.MaxValue)));
     TacticalSounds _sounds = null!;
@@ -27,35 +28,53 @@ public partial class TacticalScreen
 
     sealed class Bolt(Node3D node, Vector3 start, TacticalUnit target)
     {
+        /// <summary>Scene node of the bolt.</summary>
         public readonly Node3D Node = node;
+        /// <summary>World position the bolt starts from.</summary>
         public readonly Vector3 Start = start;
+        /// <summary>Unit the bolt flies to.</summary>
         public readonly TacticalUnit Target = target;
+        /// <summary>Time the bolt has flown.</summary>
         public double Time;
     }
 
     /// <summary>A unit's effect sub-frames: a sequence (spark / hull / death) and a loop (tractor / gravity).</summary>
     sealed class Fx
     {
+        /// <summary>Decals for the one-shot hit sequence and the looping effect.</summary>
         public readonly Sprite3D Hit = Decal(), Loop = Decal();
+        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
         public int Flag, Base, Frames;
+        /// <summary>Playback time of the sequence and of the loop.</summary>
         public double Time, LoopTime;
+        /// <summary>Whether the unit's mesh is gone, and whether loops are switched off.</summary>
         public bool MeshGone, LoopsOff;
     }
 
-    /// <summary>A camera-facing effect decal: s x s world units, origin in image pixels; unlit, index 0 transparent.</summary>
-    static Sprite3D Decal() => new() { Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, Visible = false, AlphaCut = SpriteBase3D.AlphaCutMode.Discard };
+    /// <summary>
+    /// A camera-facing effect decal: s x s world units, origin in image pixels; unlit, index 0 transparent.
+    /// </summary>
+    static Sprite3D Decal() => new()
+    {
+        Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+        Shaded = false,
+        Visible = false,
+        AlphaCut = SpriteBase3D.AlphaCutMode.Discard
+    };
 
     /// <summary>Playback for the sound manager: a pool of players on bus "Sound" (no 3-D sound).</summary>
     sealed class Sink(Node owner) : ITacticalSoundSink
     {
         readonly List<AudioStreamPlayer> _players = [];
 
+        /// <summary>Starts a wave from a module; returns a handle, or null when it cannot play.</summary>
         public object? Start(string module, int wave)
         {
             AudioStream? s;
             try
             { s = Assets.Wave((ushort)wave, module); }
-            catch (FileNotFoundException) { s = null; } // module missing: silent
+            // Module missing: silent.
+            catch (FileNotFoundException) { s = null; }
             if (s is null)
             {
                 return null;
@@ -72,7 +91,10 @@ public partial class TacticalScreen
             return p;
         }
 
-        public bool Playing(object handle) => GodotObject.IsInstanceValid((AudioStreamPlayer)handle) && ((AudioStreamPlayer)handle).Playing;
+        /// <summary>True while the sound with this handle plays.</summary>
+        public bool Playing(object handle) => GodotObject.IsInstanceValid((AudioStreamPlayer)handle)
+            && ((AudioStreamPlayer)handle).Playing;
+        /// <summary>Stops the sound with this handle.</summary>
         public void Stop(object handle) => ((AudioStreamPlayer)handle).Stop();
     }
 
@@ -109,10 +131,11 @@ public partial class TacticalScreen
     }
 
     /// <summary>
-    /// Selection sound. Own-ship, enemy, fighter-group and task-force modes ask for the info unit's selection sound every frame
-    /// (through <see cref="TacticalSounds.Selection"/>, q = 0: a request with no room is dropped, not queued). A dropped request is
-    /// retried. A pause cuts a playing sound off, and it starts again from the beginning on the first unpaused frame. A sound that has
-    /// finished is not repeated for that mode instance. The fighter mode skips it during the intro. Leaving the mode stops it.
+    /// Selection sound. Own-ship, enemy, fighter-group and task-force modes ask for the info unit's selection sound
+    /// every frame (through <see cref="TacticalSounds.Selection"/>, q = 0: a request with no room is dropped, not
+    /// queued). A dropped request is retried. A pause cuts a playing sound off, and it starts again from the beginning
+    /// on the first unpaused frame. A sound that has finished is not repeated for that mode instance. The fighter mode
+    /// skips it during the intro. Leaving the mode stops it.
     /// </summary>
     void SelectionSound(double now)
     {
@@ -126,12 +149,14 @@ public partial class TacticalScreen
 
             _selection = (mode, null);
         }
-        if (mode is not (TacticalUi.OwnShipMode or TacticalUi.EnemyMode or TacticalUi.FighterMode or TacticalUi.TaskForceMode) || Ui.Info is not { } info)
+        if (mode is not (TacticalUi.OwnShipMode or TacticalUi.EnemyMode or TacticalUi.FighterMode
+            or TacticalUi.TaskForceMode) || Ui.Info is not { } info)
         {
             return;
         }
 
-        _selection.Handle = _sounds.Selection(_selection.Handle, TacticalBattle.Selection(info), Battle.Paused, mode is TacticalUi.FighterMode && Battle.InIntro, now);
+        _selection.Handle = _sounds.Selection(_selection.Handle, TacticalBattle.Selection(info), Battle.Paused,
+            mode is TacticalUi.FighterMode && Battle.InIntro, now);
     }
 
     // ---- bolts and the superlaser beam ----
@@ -139,8 +164,9 @@ public partial class TacticalScreen
     static readonly Dictionary<(int Style, float Length), ArrayMesh> BoltMeshes = [];
 
     /// <summary>
-    /// Bolt mesh, nose -Z toward the target (LookAt): style 1 one needle z 0: L, style 2 two needles 0: L/3 and 2L/3: L, style 3 two
-    /// needles at x = +/- 0.1; a needle of width 0.002 draws as a line (Inferred, openswr design: Godot rasterises nothing that thin).
+    /// Bolt mesh, nose -Z toward the target (LookAt): style 1 one needle z 0: L, style 2 two needles 0: L/3 and 2L/3:
+    /// L, style 3 two needles at x = +/- 0.1; a needle of width 0.002 draws as a line (Inferred, openswr design: Godot
+    /// rasterises nothing that thin).
     /// </summary>
     static ArrayMesh BoltMesh(int style, float length)
     {
@@ -167,18 +193,22 @@ public partial class TacticalScreen
     static (float Length, int Style) BoltShape(TacticalShot s) => s.Kind switch
     {
         TacticalMessage.LaserShot => (0.5f, s.Value >= 28.8 ? 2 : 1),
-        TacticalMessage.TurbolaserShot => s.Value < 34.666668 ? (0.65f, 1) : TacticalTypeIndex.TurbolaserStyleTwo(s.To.TypeIndex) ? (0.75f, 2) : (1.0f, 3),
+        TacticalMessage.TurbolaserShot => s.Value < 34.666668 ? (0.65f, 1)
+            : TacticalTypeIndex.TurbolaserStyleTwo(s.To.TypeIndex) ? (0.75f, 2) : (1.0f, 3),
         TacticalMessage.IonShot => s.Value >= 32.0 ? (1.0f, 3) : (0.4f, 1),
         _ => (0.2f, s.Value >= 12.8 ? 3 : 1),
     };
 
     /// <summary>
-    /// New shot displays become bolts: from the shooter toward the target, colour red (side index 0) / green (1), ion blue;
-    /// each frame at start + (target now - start) * t / 1.0 s, deleted at 1.0 s (wall clock, also while paused: Inferred).
+    /// New shot displays become bolts: from the shooter toward the target, colour red (side index 0) / green (1), ion
+    /// blue; each frame at start + (target now - start) * t / 1.0 s, deleted at 1.0 s (wall clock, also while paused:
+    /// Inferred).
     /// </summary>
-    // the three bolt colours share their materials (never changed after creation); nav markers keep their own (recoloured per frame)
+    // The three bolt colours share their materials (never changed after creation); nav markers keep their own
+    // (recoloured per frame).
     static readonly Dictionary<Color, StandardMaterial3D> BoltMaterials = [];
-    static StandardMaterial3D BoltMaterial(Color c) => BoltMaterials.TryGetValue(c, out StandardMaterial3D? m) ? m : BoltMaterials[c] = Flat(c);
+    static StandardMaterial3D BoltMaterial(Color c) => BoltMaterials.TryGetValue(c, out StandardMaterial3D? m) ? m
+        : BoltMaterials[c] = Flat(c);
 
     void Bolts(double delta)
     {
@@ -186,7 +216,8 @@ public partial class TacticalScreen
         {
             TacticalShot shot = Battle.Shots[_shotsSeen];
             (float length, int style) = BoltShape(shot);
-            Color colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0);
+            Color colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == 0
+                ? new Color(1, 0, 0) : new Color(0, 1, 0);
             var node = new MeshInstance3D { Mesh = BoltMesh(style, length), MaterialOverride = BoltMaterial(colour) };
             _world.AddChild(node);
             Vector3 from = Shown(shot.From), to = Shown(shot.To);
@@ -214,9 +245,9 @@ public partial class TacticalScreen
 
     /// <summary>
     /// Superlaser beam: green, from the Death Star decal's frame toward the target, its length growing with t / 1.0 s
-    /// to the target's distance, deleted after 1.0 s. There is one slot: a new shot replaces the running beam, and the old
-    /// one is dropped. The original leaves the old beam frozen until teardown (Inferred: still drawn). The tube's radius of 0.5 world
-    /// units is an openswr design, since its cross-section was not read.
+    /// to the target's distance, deleted after 1.0 s. There is one slot: a new shot replaces the running beam, and the
+    /// old one is dropped. The original leaves the old beam frozen until teardown (Inferred: still drawn). The tube's
+    /// radius of 0.5 world units is an openswr design, since its cross-section was not read.
     /// </summary>
     void Beam(double delta)
     {
@@ -225,7 +256,17 @@ public partial class TacticalScreen
             if (_dsFrame is not null)
             {
                 _beam?.Node.QueueFree();
-                var node = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 1, RadialSegments = 8 }, MaterialOverride = Flat(new Color(0, 1, 0)) };
+                var node = new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh
+                    {
+                        TopRadius = 0.5f,
+                        BottomRadius = 0.5f,
+                        Height = 1,
+                        RadialSegments = 8
+                    },
+                    MaterialOverride = Flat(new Color(0, 1, 0))
+                };
                 _world.AddChild(node);
                 _beam = (node, Battle.Superlasers[_superSeen].To, 0);
             }
@@ -271,9 +312,9 @@ public partial class TacticalScreen
 
     /// <summary>
     /// Effect request: pyrotechnics off: only a death acts: the unit is hidden at once; on: the
-    /// sequence (k, w): spark 3180 (ion) / 3060, 6 frames; hull 3240 (ion, 16) / 3300 (torpedo, 7) / 3120 (7); death 3360, 16; a new one
-    /// replaces the running one only with a greater flag and never a spark by a spark or a hull explosion by a hull explosion. None on
-    /// the unit the follow camera rides (Inferred).
+    /// sequence (k, w): spark 3180 (ion) / 3060, 6 frames; hull 3240 (ion, 16) / 3300 (torpedo, 7) / 3120 (7); death
+    /// 3360, 16; a new one replaces the running one only with a greater flag and never a spark by a spark or a hull
+    /// explosion by a hull explosion. None on the unit the follow camera rides (Inferred).
     /// </summary>
     void StartEffect(TacticalEffect e)
     {
@@ -294,17 +335,23 @@ public partial class TacticalScreen
 
         (int flag, int b, int frames) = (e.Kind, e.Weapon) switch
         {
-            (TacticalEffectKind.Spark, TacticalWeapon.Ion) => (TacticalEffectFlags.IonSpark, TacticalBitmaps.IonSparkEffect, 6),
+            (TacticalEffectKind.Spark, TacticalWeapon.Ion) => (TacticalEffectFlags.IonSpark,
+                TacticalBitmaps.IonSparkEffect, 6),
             (TacticalEffectKind.Spark, _) => (TacticalEffectFlags.Spark, TacticalBitmaps.SparkEffect, 6),
-            (TacticalEffectKind.HullExplosion, TacticalWeapon.Ion) => (TacticalEffectFlags.IonOverflow, TacticalBitmaps.IonOverflowEffect, 16),
-            (TacticalEffectKind.HullExplosion, TacticalWeapon.Torpedo) => (TacticalEffectFlags.TorpedoHit, TacticalBitmaps.TorpedoHitEffect, 7),
-            (TacticalEffectKind.HullExplosion, _) => (TacticalEffectFlags.HullExplosion, TacticalBitmaps.HullExplosionEffect, 7),
+            (TacticalEffectKind.HullExplosion, TacticalWeapon.Ion) => (TacticalEffectFlags.IonOverflow,
+                TacticalBitmaps.IonOverflowEffect, 16),
+            (TacticalEffectKind.HullExplosion, TacticalWeapon.Torpedo) => (TacticalEffectFlags.TorpedoHit,
+                TacticalBitmaps.TorpedoHitEffect, 7),
+            (TacticalEffectKind.HullExplosion, _) => (TacticalEffectFlags.HullExplosion,
+                TacticalBitmaps.HullExplosionEffect, 7),
             _ => (TacticalEffectFlags.Death, TacticalBitmaps.DeathEffect, 16),
         };
         static bool Spark(int x) => x is TacticalEffectFlags.IonSpark or TacticalEffectFlags.Spark;
-        static bool Hull(int x) => x is TacticalEffectFlags.IonOverflow or TacticalEffectFlags.HullExplosion or TacticalEffectFlags.TorpedoHit;
+        static bool Hull(int x) => x is TacticalEffectFlags.IonOverflow or TacticalEffectFlags.HullExplosion
+            or TacticalEffectFlags.TorpedoHit;
         int cur = f.Flag;
-        if (cur != 0 && flag != TacticalEffectFlags.Death && (flag <= cur || Spark(flag) && Spark(cur) || Hull(flag) && Hull(cur)))
+        if (cur != 0 && flag != TacticalEffectFlags.Death
+            && (flag <= cur || Spark(flag) && Spark(cur) || Hull(flag) && Hull(cur)))
         {
             return;
         }
@@ -313,9 +360,10 @@ public partial class TacticalScreen
     }
 
     /// <summary>
-    /// Effects per frame: new requests; sequences show frame floor(t / 0.1 s) 1.0 unit from the unit toward the camera in
-    /// the horizontal plane and end after the last frame; a death at frame 11 hides the mesh and switches the loops off. Loops
-    /// (pyrotechnics only): gravity well 3520-3527 on an active GravityWell ship, else tractor 3620-3627 on a held unit, cycling 0.1 s.
+    /// Effects per frame: new requests; sequences show frame floor(t / 0.1 s) 1.0 unit from the unit toward the camera
+    /// in the horizontal plane and end after the last frame; a death at frame 11 hides the mesh and switches the loops
+    /// off. Loops (pyrotechnics only): gravity well 3520-3527 on an active GravityWell ship, else tractor 3620-3627 on
+    /// a held unit, cycling 0.1 s.
     /// </summary>
     void Effects(double delta)
     {
@@ -328,7 +376,8 @@ public partial class TacticalScreen
         foreach (TacticalUnit u in Battle.Units)
         {
             Fx? f = _fx.GetValueOrDefault(u);
-            int loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death ? 0 : Battle.GravityLoop(u) ? 2 : u.HeldBy.Count > 0 ? 1 : 0;
+            int loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death ? 0
+                : Battle.GravityLoop(u) ? 2 : u.HeldBy.Count > 0 ? 1 : 0;
             if (f is null && loop == 0)
             {
                 continue;
@@ -364,7 +413,8 @@ public partial class TacticalScreen
             if (loop == 0)
             { f.Loop.Visible = false; continue; }
             f.LoopTime += delta;
-            Show(f.Loop, (loop == 2 ? TacticalBitmaps.GravityWellLoop : TacticalBitmaps.TractorLoop) + (int)(f.LoopTime / 0.1) % 8, at);
+            Show(f.Loop, (loop == 2 ? TacticalBitmaps.GravityWellLoop : TacticalBitmaps.TractorLoop)
+                + (int)(f.LoopTime / 0.1) % 8, at);
         }
 
         static void Show(Sprite3D s, int image, Vector3 at)
@@ -381,31 +431,44 @@ public partial class TacticalScreen
             (float size, int ox, int oy) = DecalShape(image);
             float w = tex.GetWidth(), h = tex.GetHeight();
             s.PixelSize = size / w;
-            s.Scale = new Vector3(1, w / h, 1); // square s x s whatever the image's aspect
-            s.Offset = new Vector2(w / 2 - ox, oy - h / 2); // pixel (ox, oy) from the top-left at the anchor
+            // Square s x s whatever the image's aspect.
+            s.Scale = new Vector3(1, w / h, 1);
+            // Pixel (ox, oy) from the top-left at the anchor.
+            s.Offset = new Vector2(w / 2 - ox, oy - h / 2);
         }
     }
 
     /// <summary>Decal size s and origin (ox, oy) per image range (preload, verified).</summary>
     static (float Size, int Ox, int Oy) DecalShape(int image) => image switch
     {
-        >= TacticalBitmaps.DeathEffect and <= TacticalBitmaps.DeathEffect + 15 => (7.5f, 64, 64), // death
-        >= TacticalBitmaps.SparkEffect and <= TacticalBitmaps.SparkEffect + 5 or >= TacticalBitmaps.IonSparkEffect and <= TacticalBitmaps.IonSparkEffect + 5 => (2.5f, 32, 32), // spark / ion spark: origin off-centre on purpose
-        >= TacticalBitmaps.HullExplosionEffect and <= TacticalBitmaps.HullExplosionEffect + 6 => (5.0f, 32, 32), // hull explosion
-        >= TacticalBitmaps.IonOverflowEffect and <= TacticalBitmaps.IonOverflowEffect + 15 => (5.0f, 64, 32), // ion overflow
-        _ => (5.0f, 64, 64), // torpedo hull hit 3300-3306, tractor 3620-3627, gravity well 3520-3527
+        // Death.
+        >= TacticalBitmaps.DeathEffect and <= TacticalBitmaps.DeathEffect + 15 => (7.5f, 64, 64),
+        // Spark / ion spark: origin off-centre on purpose.
+        >= TacticalBitmaps.SparkEffect and <= TacticalBitmaps.SparkEffect
+            + 5 or >= TacticalBitmaps.IonSparkEffect and <= TacticalBitmaps.IonSparkEffect + 5 => (2.5f, 32, 32),
+        // Hull explosion.
+        >= TacticalBitmaps.HullExplosionEffect and <= TacticalBitmaps.HullExplosionEffect + 6 => (5.0f, 32, 32),
+        // Ion overflow.
+        >= TacticalBitmaps.IonOverflowEffect and <= TacticalBitmaps.IonOverflowEffect + 15 => (5.0f, 64, 32),
+        // Torpedo hull hit 3300-3306, tractor 3620-3627, gravity well 3520-3527.
+        _ => (5.0f, 64, 64),
     };
 
-    /// <summary>A capital ship in state 11 stays drawn until its death effect hides it (frame 11, or at once without pyrotechnics).</summary>
-    bool DeadShown(TacticalUnit u) => !u.Fighter && u.State == TacticalUnitState.Destroyed && _fx.TryGetValue(u, out Fx? f) && !f.MeshGone && f.Flag == TacticalEffectFlags.Death;
+    /// <summary>
+    /// A capital ship in state 11 stays drawn until its death effect hides it (frame 11, or at once without
+    /// pyrotechnics).
+    /// </summary>
+    bool DeadShown(TacticalUnit u) => !u.Fighter && u.State == TacticalUnitState.Destroyed
+        && _fx.TryGetValue(u, out Fx? f) && !f.MeshGone && f.Flag == TacticalEffectFlags.Death;
 
     // ---- background ----
 
     /// <summary>
     /// Background builder with S = W: lights (directional 0.8 from (5, 5, -1) toward the origin, ambient 0.5, no fog);
-    /// the starfield 303 image 5030 as a fixed screen background (else black); planet decal (option) of the system's picture p (303
-    /// image 14000 + p, palette 15000 + p, W x W) at (2W, r1 - 0.1W, r2 - 0.1W), r = rand(trunc(0.2W)); the Death Star decal (5010 /
-    /// 5020, 0.5W) at (-2W, r1 - 0.2W, r2 - 0.2W) + (0, 0.11W, -0.09W), r = rand(trunc(0.4W)); holocube (option): blue wire cube of edge W.
+    /// the starfield 303 image 5030 as a fixed screen background (else black); planet decal (option) of the system's
+    /// picture p (303 image 14000 + p, palette 15000 + p, W x W) at (2W, r1 - 0.1W, r2 - 0.1W), r = rand(trunc(0.2W));
+    /// the Death Star decal (5010 / 5020, 0.5W) at (-2W, r1 - 0.2W, r2 - 0.2W) + (0, 0.11W, -0.09W), r =
+    /// rand(trunc(0.4W)); holocube (option): blue wire cube of edge W.
     /// </summary>
     void Background(Node3D world)
     {
@@ -423,10 +486,15 @@ public partial class TacticalScreen
         var sun = new DirectionalLight3D { LightColor = new Color(0.8f, 0.8f, 0.8f), LightEnergy = 1 };
         world.AddChild(sun);
         sun.LookAtFromPosition(G(new V3(5, 5, -1)), Vector3.Zero, Vector3.Up);
-        int picture = (int)Battle.System.Definition.Picture; // the system's picture number (Inferred)
-        // An unmodded install has no 14000 range: its p is 1-26 over images 5501-5526, palettes 5531-5556 (Inferred: same order as the sector pictures).
+        // The system's picture number (Inferred).
+        int picture = (int)Battle.System.Definition.Picture;
+        // An unmodded install has no 14000 range: its p is 1-26 over images 5501-5526, palettes 5531-5556 (Inferred:
+        // same order as the sector pictures).
         if (_planet && picture is >= 1 and <= 200
-            && (TacticalModels.Image(TacticalBitmaps.PlanetImageBase + picture, TacticalBitmaps.PlanetPaletteBase + picture) ?? (picture <= 26 ? TacticalModels.Image(TacticalBitmaps.PlainPlanetImageBase + picture, TacticalBitmaps.PlainPlanetPaletteBase + picture) : null)) is { } planet)
+            && (TacticalModels.Image(TacticalBitmaps.PlanetImageBase + picture, TacticalBitmaps.PlanetPaletteBase
+                + picture) ?? (picture <= 26
+                ? TacticalModels.Image(TacticalBitmaps.PlainPlanetImageBase + picture,
+                TacticalBitmaps.PlainPlanetPaletteBase + picture) : null)) is { } planet)
         {
             int r1 = _present.Rand((int)(0.2 * w)), r2 = _present.Rand((int)(0.2 * w));
             world.AddChild(new Sprite3D
@@ -442,8 +510,15 @@ public partial class TacticalScreen
         if (Battle.HasScene)
         {
             int r1 = _present.Rand((int)(0.4 * w)), r2 = _present.Rand((int)(0.4 * w));
-            Texture2D? tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage : TacticalBitmaps.DeathStarImage);
-            var s = new Sprite3D { Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, AlphaCut = SpriteBase3D.AlphaCutMode.Discard };
+            Texture2D? tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage
+                : TacticalBitmaps.DeathStarImage);
+            var s = new Sprite3D
+            {
+                Texture = tex,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                Shaded = false,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Discard
+            };
             if (tex is not null)
             {
                 s.PixelSize = (float)(0.5 * w / tex.GetWidth());
@@ -470,14 +545,28 @@ public partial class TacticalScreen
     /// <summary>The fixed screen background behind the 3-D view: starfield image 5030 (option) or black.</summary>
     Control Backdrop()
     {
-        var black = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Position = View.Position, Size = View.Size };
+        var black = new ColorRect
+        {
+            Color = Colors.Black,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Position = View.Position,
+            Size = View.Size
+        };
         if (_starfield && TacticalModels.Image(TacticalBitmaps.StarfieldImage) is { } stars)
         {
-            black.AddChild(new TextureRect { Texture = stars, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore, Size = View.Size });
+            black.AddChild(new TextureRect
+            {
+                Texture = stars,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.Scale,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Size = View.Size
+            });
         }
 
         return black;
     }
 
-    public override void _ExitTree() => _sounds?.StopAll(); // stop the sounds on teardown
+    /// <summary>Stop the sounds on teardown.</summary>
+    public override void _ExitTree() => _sounds?.StopAll();
 }

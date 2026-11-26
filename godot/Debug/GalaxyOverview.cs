@@ -5,13 +5,16 @@ public partial class GalaxyOverview : Node2D
 {
     const string Help = "Wheel: zoom   Right/middle drag: pan   Tab: sector names   Home: reset view";
 
-    /// <summary>Original game folder. Empty = OPENSWR_GAME_DIR, then the folder remembered in user://settings.cfg, else ask.</summary>
+    /// <summary>
+    /// Original game folder. Empty = OPENSWR_GAME_DIR, then the folder remembered in user://settings.cfg, else ask.
+    /// </summary>
     [Export] public string GameDir { get; set; } = "";
 
     GalaxyMap _map = null!;
     Camera2D _camera = null!;
     Label _info = null!;
 
+    /// <summary>Builds the controls of the galaxy overview when it enters the scene tree.</summary>
     public override void _Ready()
     {
         _map = GetNode<GalaxyMap>("Map");
@@ -27,6 +30,7 @@ public partial class GalaxyOverview : Node2D
         }, status => _info.Text = status);
     }
 
+    /// <summary>Handles key and mouse input for the galaxy overview.</summary>
     public override void _UnhandledInput(InputEvent e)
     {
         switch (e)
@@ -37,7 +41,8 @@ public partial class GalaxyOverview : Node2D
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
                 Zoom(1 / 1.15f);
                 break;
-            case InputEventMouseMotion m when Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle):
+            case InputEventMouseMotion m when Input.IsMouseButtonPressed(MouseButton.Right)
+                || Input.IsMouseButtonPressed(MouseButton.Middle):
                 _camera.Position -= m.Relative / _camera.Zoom;
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Tab }:
@@ -49,7 +54,8 @@ public partial class GalaxyOverview : Node2D
         }
     }
 
-    void Zoom(float factor) => _camera.Zoom = (_camera.Zoom * factor).Clamp(new Vector2(0.5f, 0.5f), new Vector2(12, 12));
+    void Zoom(float factor) => _camera.Zoom = (_camera.Zoom * factor).Clamp(new Vector2(0.5f, 0.5f),
+        new Vector2(12, 12));
 
     void ResetView()
     {

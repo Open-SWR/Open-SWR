@@ -1,4 +1,6 @@
-/// <summary>REBEXE.EXE cursor groups, the TEXTCOMM.DLL accelerator table and the Win32 virtual-key codes it uses.</summary>
+/// <summary>
+/// REBEXE.EXE cursor groups, the TEXTCOMM.DLL accelerator table and the Win32 virtual-key codes it uses.
+/// </summary>
 public static class UiIds
 {
     // ---- Cursor groups (REBEXE.EXE) ----
@@ -12,8 +14,11 @@ public static class UiIds
     public const ushort AcceleratorTable = 11;
 
     // ---- Virtual-key codes ----
+    /// <summary>Virtual-key code of the tab key.</summary>
     public const ushort VirtualKeyTab = 9;
+    /// <summary>Virtual-key code of the add key.</summary>
     public const ushort VirtualKeyAdd = 107;
+    /// <summary>Virtual-key code of the subtract key.</summary>
     public const ushort VirtualKeySubtract = 109;
 }
 
@@ -23,6 +28,8 @@ public static class UiIds
 /// </summary>
 public static class SpeedLevel
 {
+    /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
     public const int Paused = 0, Slowest = 1, Normal = 2, Fast = 3, Fastest = 4;
+    /// <summary>Ticks per day sent at the slowest, fast and fastest levels.</summary>
     public const int SlowestTicks = 600, FastTicks = 12, FastestTicks = 4;
 }

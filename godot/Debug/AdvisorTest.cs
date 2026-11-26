@@ -21,7 +21,8 @@ public partial class AdvisorTest : Node2D
     const ushort IdleHold = AdvisorRcData.MainIdle, IdleTicks = 15, SecondaryEnd = AdvisorRcData.SecondaryEnd;
 
     static readonly (string Side, string Script, string Dll, ushort Frame)[] Sides =
-        [("Alliance", "C3POACT.SPT", "ALSPRITE.DLL", StrategyBitmaps.FrameAlliance), ("Empire", "IMP22ACT.SPT", "EMSPRITE.DLL", StrategyBitmaps.FrameEmpire)];
+        [("Alliance", "C3POACT.SPT", "ALSPRITE.DLL", StrategyBitmaps.FrameAlliance),
+            ("Empire", "IMP22ACT.SPT", "EMSPRITE.DLL", StrategyBitmaps.FrameEmpire)];
 
     /// <summary>Original game folder. Empty = OPENSWR_GAME_DIR, then user://settings.cfg, else ask.</summary>
     [Export] public string GameDir { get; set; } = "";
@@ -38,6 +39,7 @@ public partial class AdvisorTest : Node2D
     Sprite2D _frame = null!;
     Label _info = null!;
 
+    /// <summary>Builds the controls of the advisor test when it enters the scene tree.</summary>
     public override void _Ready()
     {
         _frame = GetNode<Sprite2D>("Frame");
@@ -46,7 +48,8 @@ public partial class AdvisorTest : Node2D
         _info = GetNode<Label>("Hud/Info");
         _main.Position = MainAt;
         _secondary.Position = SecondaryAt;
-        _main.Idle = () => new StillCommand(Bitmap(_dll.Words(IdleHold)[1]), IdleTicks); // type 18 hold; word order Inferred
+        // Type 18 hold; word order Inferred.
+        _main.Idle = () => new StillCommand(Bitmap(_dll.Words(IdleHold)[1]), IdleTicks);
 
         GameFiles.Locate(this, GameDir, dir =>
         {
@@ -75,6 +78,7 @@ public partial class AdvisorTest : Node2D
         UpdateInfo();
     }
 
+    /// <summary>Handles key and mouse input for the advisor test.</summary>
     public override void _UnhandledInput(InputEvent e)
     {
         if (_gameDir == "" || e is not InputEventKey { Pressed: true } key)
@@ -104,7 +108,8 @@ public partial class AdvisorTest : Node2D
     void UpdateInfo()
     {
         SptAction a = _actions[_action];
-        string steps = string.Join(" | ", a.Steps.Select(s => s.Briefing ? $"briefing {s.RcId}" : $"{s.RcId}: type {_dll.Command(s.RcId).Type}"));
+        string steps = string.Join(" | ",
+            a.Steps.Select(s => s.Briefing ? $"briefing {s.RcId}" : $"{s.RcId}: type {_dll.Command(s.RcId).Type}"));
         _info.Text = $"{Sides[_side].Side} action {a.Id}/{_actions.Count}: {steps}   {Help}";
     }
 
@@ -113,9 +118,10 @@ public partial class AdvisorTest : Node2D
     {
         foreach (SptStep step in action.Steps)
         {
+            // Briefing DLL (module 13): not shipped by the 1.02 install.
             if (step.Briefing)
             {
-                continue; // briefing DLL (module 13): not shipped by the 1.02 install
+                continue;
             }
 
             SpriteCommand command = _dll.Command(step.RcId);
@@ -130,9 +136,11 @@ public partial class AdvisorTest : Node2D
     AdvisorCommand? Build(SpriteCommand command, Action? finished = null) => command.Type switch
     {
         SpriteCommand.Clip or SpriteCommand.VoiceClip => Clip(command.ResId),
-        SpriteCommand.Still or SpriteCommand.SecondaryStill => new StillCommand(Bitmap(_dll.Words(command.ResId)[0]), 2, finished),
+        SpriteCommand.Still or SpriteCommand.SecondaryStill => new StillCommand(Bitmap(_dll.Words(command.ResId)[0]),
+            2, finished),
         SpriteCommand.Relay => Relay(_dll.Words(command.ResId)),
-        _ => null, // type 3 and unregistered types play nothing
+        // Type 3 and unregistered types play nothing.
+        _ => null,
     };
 
     AdvisorCommand Relay(ushort[] words) => new RelayCommand(Bitmap(words[1]), _secondary, done =>

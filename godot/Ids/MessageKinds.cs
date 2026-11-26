@@ -1,6 +1,10 @@
-/// <summary>Message kinds (<see cref="OpenSWR.Sim.GameMessage.Kind"/>): how the message window and the main screen treat a message.</summary>
+/// <summary>
+/// Message kinds (<see cref="OpenSWR.Sim.GameMessage.Kind"/>): how the message window and the main screen treat a
+/// message.
+/// </summary>
 public static class MessageKinds
 {
+    /// <summary>Message kind: normal.</summary>
     public const int Normal = 3;
     /// <summary>Go-to opens the encyclopedia entry.</summary>
     public const int Encyclopedia = 4;

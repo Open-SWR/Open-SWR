@@ -1,9 +1,14 @@
-/// <summary>Placeholder kinds of message template arguments: how an argument formats (<see cref="Assets.Message"/>).</summary>
+/// <summary>
+/// Placeholder kinds of message template arguments: how an argument formats (<see cref="Assets.Message"/>).
+/// </summary>
 public static class MessageArgKinds
 {
     // ---- Side names ----
+    /// <summary>Message argument kind: side name.</summary>
     public const int SideName = 1;
+    /// <summary>Message argument kind: side full name.</summary>
     public const int SideFullName = 2;
+    /// <summary>Message argument kind: side adjective.</summary>
     public const int SideAdjective = 4;
     /// <summary>First and last of the side name kinds with their own string pair each.</summary>
     public const int SideNameKindFirst = 16, SideNameKindLast = 25;

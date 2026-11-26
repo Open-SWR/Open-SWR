@@ -7,9 +7,9 @@ using OpenSWR.Sim;
 
 /// <summary>
 /// Mod pictures: the PNG of <see cref="GameDefinitions.Pictures"/> is drawn in place of a record's
-/// install picture, scaled (aspect kept) into the logical size of the install pictures of the same family and form, so a PNG
-/// of any resolution draws at the same logical size (upscale-ready). Install bitmaps otherwise. Textures are cached per path; a
-/// PNG that cannot be read is reported once and the install picture (if any) is drawn instead.
+/// install picture, scaled (aspect kept) into the logical size of the install pictures of the same family and form, so
+/// a PNG of any resolution draws at the same logical size (upscale-ready). Install bitmaps otherwise. Textures are
+/// cached per path; a PNG that cannot be read is reported once and the install picture (if any) is drawn instead.
 /// </summary>
 public static class ModArt
 {
@@ -17,12 +17,14 @@ public static class ModArt
     static readonly Dictionary<(uint Family, int Form), Vector2> Boxes = [];
 
     /// <summary>
-    /// Picture number of a record (Inferred): string ids come in blocks of 4096 per kind of text, and the picture is the id's place
-    /// in its block.
+    /// Picture number of a record (Inferred): string ids come in blocks of 4096 per kind of text, and the picture is
+    /// the id's place in its block.
     /// </summary>
     public static int PictureNumber(int stringId) => stringId % 4096;
 
-    /// <summary>The definition key of an object (its record's SdRef): the key of <see cref="GameDefinitions.Pictures"/>.</summary>
+    /// <summary>
+    /// The definition key of an object (its record's SdRef): the key of <see cref="GameDefinitions.Pictures"/>.
+    /// </summary>
     public static uint Ref(GameObject o) => o switch
     {
         Character c => c.Definition.Common.Ref,
@@ -70,9 +72,9 @@ public static class ModArt
     }
 
     /// <summary>
-    /// Mod picture of a record in form <paramref name="form"/> (the offset added to the picture id p: 0 small, 16384 large,
-    /// + 4096 side 2, ...), with its logical size = the size of the GOKRES picture p + form of the first install record of the
-    /// same family (the PNG's own size when there is none). Null without a mod picture.
+    /// Mod picture of a record in form <paramref name="form"/> (the offset added to the picture id p: 0 small, 16384
+    /// large, + 4096 side 2, ...), with its logical size = the size of the GOKRES picture p + form of the first install
+    /// record of the same family (the PNG's own size when there is none). Null without a mod picture.
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? Picture(GameDefinitions d, uint sdRef, int form)
     {
@@ -89,7 +91,8 @@ public static class ModArt
             {
                 foreach (SdRecord r in records)
                 {
-                    if (box == Vector2.Zero && new SdRef(r.Common.Ref).Family == family && r.Common.StringModule != GameDefinitions.ModStringModule
+                    if (box == Vector2.Zero && new SdRef(r.Common.Ref).Family == family
+                        && r.Common.StringModule != GameDefinitions.ModStringModule
                         && Install(true, PictureNumber(r.Common.StringId) + form) is { } install)
                     {
                         box = install.Size;
@@ -118,7 +121,8 @@ public static class ModArt
         if (!Keyed.TryGetValue((gokres, id), out Texture2D? t))
         {
             Keyed[(gokres, id)] = t = Assets.Texture(b, b.Key);
-            DrawLog.Register(t, gokres ? "GOKRES.DLL" : "STRATEGY.DLL", (ushort)id, new Vector2I(b.Width, b.Height), b.Key);
+            DrawLog.Register(t, gokres ? "GOKRES.DLL" : "STRATEGY.DLL", (ushort)id, new Vector2I(b.Width, b.Height),
+                b.Key);
         }
         return (t, new Vector2(b.Width, b.Height));
     }
@@ -127,13 +131,14 @@ public static class ModArt
 
     /// <summary>
     /// The drawable layers of an object picture (<see cref="ScreenViews.Picture"/>): one picture composed in
-    /// palette indices (fill with the base's key, frame opaque, the rest keyed on their own keys; transparent = the result's key).
-    /// No base bitmap: nothing. With a mod picture the base is the mod PNG at its place in the order: the STRATEGY layers under it
-    /// composed at its size (fill 252: shortcut, any index works there since the fill stays the key; upgrade if a mod picture
-    /// ever needs frames of another size), then the PNG; the GOKRES variants of p (Enroute / Damaged / Captured) are left out, so
-    /// nothing lies over the PNG.
+    /// palette indices (fill with the base's key, frame opaque, the rest keyed on their own keys; transparent = the
+    /// result's key). No base bitmap: nothing. With a mod picture the base is the mod PNG at its place in the order:
+    /// the STRATEGY layers under it composed at its size (fill 252: shortcut, any index works there since the fill
+    /// stays the key; upgrade if a mod picture ever needs frames of another size), then the PNG; the GOKRES variants of
+    /// p (Enroute / Damaged / Captured) are left out, so nothing lies over the PNG.
     /// </summary>
-    public static List<(Texture2D Texture, Vector2 Size)> Layers(GameState game, GameObject o, List<ScreenViews.PictureLayer> layers)
+    public static List<(Texture2D Texture, Vector2 Size)> Layers(GameState game, GameObject o,
+        List<ScreenViews.PictureLayer> layers)
     {
         int at = layers.FindIndex(l => l.Role == ScreenViews.PictureRole.Base);
         if (at < 0)
@@ -145,7 +150,8 @@ public static class ModArt
         if ((b.Gokres ? Picture(game.Definitions, Ref(o), b.Id - ScreenViews.PictureId(game, o)) : null) is { } mod)
         {
             var under = layers.Take(at).Where(l => !l.Gokres).ToList();
-            return under.Count > 0 && Compose(under, (int)mod.Size.X, (int)mod.Size.Y, Assets.ColourKey) is { } u ? [u, mod] : [mod];
+            return under.Count > 0 && Compose(under, (int)mod.Size.X, (int)mod.Size.Y, Assets.ColourKey) is { } u
+                ? [u, mod] : [mod];
         }
         if (Assets.Indexed((ushort)b.Id, b.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL") is not { } bb)
         {
@@ -157,13 +163,16 @@ public static class ModArt
 
     static (Texture2D, Vector2)? Compose(List<ScreenViews.PictureLayer> layers, int w, int h, int fill)
     {
-        string id = $"{w}x{h}:{fill}:" + string.Join(",", layers.Select(l => $"{(l.Gokres ? "G" : "S")}{l.Id}{(int)l.Role}"));
+        string id = $"{w}x{h}:{fill}:"
+            + string.Join(",", layers.Select(l => $"{(l.Gokres ? "G" : "S")}{l.Id}{(int)l.Role}"));
         if (Composed.TryGetValue(id, out (Texture2D, Vector2)? known))
         {
             return known;
         }
 
-        var parts = layers.Select(l => (l.Id is > 0 and <= 65535 ? Assets.Indexed((ushort)l.Id, l.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL") : null, l.Role == ScreenViews.PictureRole.Frame))
+        var parts = layers.Select(l => (l.Id is > 0 and <= 65535
+            ? Assets.Indexed((ushort)l.Id, l.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL") : null,
+            l.Role == ScreenViews.PictureRole.Frame))
             .Where(p => p.Item1 is not null).Select(p => (p.Item1!, p.Item2)).ToList();
         if (parts.Count == 0)
         {
@@ -174,14 +183,19 @@ public static class ModArt
         Texture2D texture = Assets.Texture(picture, key);
         if (DrawLog.On)
         {
-            DrawLog.Tag(texture, "composed:" + string.Join("+", layers.Select(l => (l.Gokres ? "G" : "S") + l.Id)), key);
+            DrawLog.Tag(texture, "composed:" + string.Join("+", layers.Select(l => (l.Gokres ? "G" : "S") + l.Id)),
+            key);
         }
 
         return Composed[id] = (texture, new Vector2(w, h));
     }
 
-    /// <summary>Sector-window system picture (14000 + p, 37 x 37; Destroyed 10240): a system's mod picture fits the same 37 x 37.</summary>
-    public static (Texture2D Texture, Vector2 Size) SystemPicture(GameDefinitions d, StarSystem s, int picture, bool destroyed)
+    /// <summary>
+    /// Sector-window system picture (14000 + p, 37 x 37; Destroyed 10240): a system's mod picture fits the same 37 x
+    /// 37.
+    /// </summary>
+    public static (Texture2D Texture, Vector2 Size) SystemPicture(GameDefinitions d, StarSystem s, int picture,
+        bool destroyed)
     {
         if (!destroyed && Texture(d, s.Definition.Common.Ref) is { } t)
         {
@@ -189,10 +203,12 @@ public static class ModArt
         }
 
         ushort id = (ushort)(destroyed ? StrategyBitmaps.DestroyedSystem : StrategyBitmaps.SystemPictureBase + picture);
-        // An unmodded install has no 14000 range: its SYSTEMSD p is 1-26 over bitmaps 10212-10234, 10237-10239 (Inferred from the art: Bespin, Hoth, Coruscant).
+        // An unmodded install has no 14000 range: its SYSTEMSD p is 1-26 over bitmaps 10212-10234, 10237-10239
+        // (Inferred from the art: Bespin, Hoth, Coruscant).
         if (!destroyed && Assets.Module("STRATEGY.DLL").Find(ResId.Bitmap, id) is null)
         {
-            id = (ushort)(picture <= 23 ? StrategyBitmaps.PlainSystemPictureBase + picture : StrategyBitmaps.PlainSystemPictureHighBase + picture);
+            id = (ushort)(picture <= 23 ? StrategyBitmaps.PlainSystemPictureBase + picture
+                : StrategyBitmaps.PlainSystemPictureHighBase + picture);
         }
 
         return (Assets.Strategy(id), Assets.BitmapSize(id, "STRATEGY.DLL"));

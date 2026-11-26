@@ -10,14 +10,15 @@ using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>
 /// Status window (379 x 272, centred in the map rect, fixed): a snapshot built at open
-/// (<see cref="StatusPage"/>; no refresh). Background by player side and view owner, page title (15, 18), name (242, 137), picture
-/// centred on (307, 64), list (18, 47) 208 x 204 with skin 10650: object pages = one tall cell of label / value rows (label x 0, value
-/// x 103, font 10, word break), Galaxy Overview / Objectives = picture rows 40 high (picture column 36). Encyclopedia button (greyed for
-/// the side and null keys; closes the window first) and Close button; Esc closes. Inferred: the scroll step (one 14-px line), picture
-/// rows scaled into the 36 x 40 column.
+/// (<see cref="StatusPage"/>; no refresh). Background by player side and view owner, page title (15, 18), name (242,
+/// 137), picture centred on (307, 64), list (18, 47) 208 x 204 with skin 10650: object pages = one tall cell of label /
+/// value rows (label x 0, value x 103, font 10, word break), Galaxy Overview / Objectives = picture rows 40 high
+/// (picture column 36). Encyclopedia button (greyed for the side and null keys; closes the window first) and Close
+/// button; Esc closes. Inferred: the scroll step (one 14-px line), picture rows scaled into the 36 x 40 column.
 /// </summary>
 public partial class StatusWindow : GameWindow
 {
+    /// <summary>The window kind this window class opens as.</summary>
     public const WindowKind WindowId = WindowKind.Status;
     readonly GameObject? _object;
     readonly bool _overview;
@@ -25,13 +26,17 @@ public partial class StatusWindow : GameWindow
     RowList? _rows;
     CellList? _items;
 
-    /// <summary><paramref name="o"/> null with <paramref name="overview"/> = the Galaxy Overview (side key), null alone = Objectives.</summary>
+    /// <summary>
+    /// <paramref name="o"/> null with <paramref name="overview"/> = the Galaxy Overview (side key), null alone =
+    /// Objectives.
+    /// </summary>
     public StatusWindow(MainScreen screen, GameObject? o, bool overview) : base(screen, WindowId, new Vector2(379, 272))
     {
         (_object, _overview) = (o, overview);
         GameState game = screen.Game!;
         _page = o is not null ? StatusPage.Build(game, screen.Side, o, screen.ObjectName, screen.DisplayName)
-            : overview ? StatusPage.Overview(game, screen.Side, screen.DisplayName) : StatusPage.Objectives(game, screen.Side);
+            : overview ? StatusPage.Overview(game, screen.Side, screen.DisplayName)
+                : StatusPage.Objectives(game, screen.Side);
         Rect2 r = screen.MapRect;
         Position = (r.Position + (r.Size - Size) / 2).Floor();
     }
@@ -46,6 +51,7 @@ public partial class StatusWindow : GameWindow
 
     static Vector2 Dim(int id, string module = "STRATEGY.DLL") => Assets.BitmapSize((ushort)id, module);
 
+    /// <summary>Builds the controls of the status window when it enters the scene tree.</summary>
     public override void _Ready()
     {
         var enc = new FrontButton
@@ -59,8 +65,15 @@ public partial class StatusWindow : GameWindow
         };
         enc.Place(258, 218, 32, 31);
         AddChild(enc);
-        var close = new FrontButton { Up = Bmp(StrategyBitmaps.PanelCloseAllianceUp), Down = Bmp(StrategyBitmaps.PanelCloseAllianceDown), TooltipText = Assets.Tip(StrategyText.Close), Command = () => Screen.Windows.Close(this) };
-        close.Place(324, 218, (int)Dim(StrategyBitmaps.PanelCloseAllianceUp).X, (int)Dim(StrategyBitmaps.PanelCloseAllianceUp).Y);
+        var close = new FrontButton
+        {
+            Up = Bmp(StrategyBitmaps.PanelCloseAllianceUp),
+            Down = Bmp(StrategyBitmaps.PanelCloseAllianceDown),
+            TooltipText = Assets.Tip(StrategyText.Close),
+            Command = () => Screen.Windows.Close(this)
+        };
+        close.Place(324, 218, (int)Dim(StrategyBitmaps.PanelCloseAllianceUp).X,
+            (int)Dim(StrategyBitmaps.PanelCloseAllianceUp).Y);
         AddChild(close);
         var area = new Rect2(18, 47, 208, 204);
         if (_object is not null)
@@ -70,10 +83,18 @@ public partial class StatusWindow : GameWindow
             AddChild(_rows);
             return;
         }
-        _items = new CellList(StrategyRcData.DefaultScrollSkin) { Cell = new Vector2(208 - (Assets.Skin(StrategyRcData.DefaultScrollSkin)?.Thickness ?? 0), 40), Position = area.Position, Size = area.Size, Count = _page.Items.Count };
+        _items = new CellList(StrategyRcData.DefaultScrollSkin)
+        {
+            Cell =
+            new Vector2(208 - (Assets.Skin(StrategyRcData.DefaultScrollSkin)?.Thickness ?? 0), 40),
+            Position = area.Position,
+            Size = area.Size,
+            Count = _page.Items.Count
+        };
         _items.DrawCell = DrawItem;
         _items.Pressed = () => Screen.Windows.Focus(this);
-        _items.SelectionChanged = () => _items.Selected.Clear(); // not selectable
+        // Not selectable.
+        _items.SelectionChanged = () => _items.Selected.Clear();
         AddChild(_items);
     }
 
@@ -88,10 +109,14 @@ public partial class StatusWindow : GameWindow
             CellList.Centred(list, t, (size * k).Floor(), new Rect2(r.Position, new Vector2(36, r.Size.Y)));
         }
         string text = item.Text != 0 ? Assets.Stra(item.Text) : item.Value;
-        Assets.DrawCellText(list, new Rect2(r.Position.X + 40, r.Position.Y, r.Size.X - 40, r.Size.Y), text, 10, Colors.White, TextFormat.Row);
+        Assets.DrawCellText(list, new Rect2(r.Position.X + 40, r.Position.Y, r.Size.X - 40, r.Size.Y), text, 10,
+            Colors.White, TextFormat.Row);
     }
 
-    /// <summary>Background: null / side key 11554 (A) / 11558 (E); else by view owner O: A 11554 / 11555 / 11556, E 11557 / 11558 / 11559.</summary>
+    /// <summary>
+    /// Background: null / side key 11554 (A) / 11558 (E); else by view owner O: A 11554 / 11555 / 11556, E 11557 /
+    /// 11558 / 11559.
+    /// </summary>
     int Background()
     {
         if (_object is null)
@@ -116,17 +141,21 @@ public partial class StatusWindow : GameWindow
         };
     }
 
-    string NameText => _object is null ? Assets.Stra(_overview ? StrategyTexts.GalaxyOverview : StrategyTexts.Objectives) : Screen.ObjectName(_object);
+    string NameText => _object is null
+        ? Assets.Stra(_overview ? StrategyTexts.GalaxyOverview : StrategyTexts.Objectives) : Screen.ObjectName(_object);
 
+    /// <summary>Draws the status window.</summary>
     public override void _Draw()
     {
         Texture2D back = Bmp(Background())!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         bool manager = _object is ManufacturingManager;
-        // text items: fixed size, not clipped
-        Assets.DrawTextItem(this, new Rect2(15, 18, 211, manager ? 36 : 18), Title, 5, Colors.White, manager ? TextFormat.CentredWrap : new TextFormat { Center = true, SingleLine = true }, TextItemSize.Fixed);
-        Assets.DrawTextItem(this, new Rect2(242, 137, 130, 44), NameText, 5, Colors.White, TextFormat.CentredWrap, TextItemSize.Fixed);
+        // Text items: fixed size, not clipped.
+        Assets.DrawTextItem(this, new Rect2(15, 18, 211, manager ? 36 : 18), Title, 5, Colors.White, manager
+            ? TextFormat.CentredWrap : new TextFormat { Center = true, SingleLine = true }, TextItemSize.Fixed);
+        Assets.DrawTextItem(this, new Rect2(242, 137, 130, 44), NameText, 5, Colors.White, TextFormat.CentredWrap,
+            TextItemSize.Fixed);
         foreach ((Texture2D t, Vector2 size) in Picture())
         {
             var at = new Rect2(new Vector2(307 - (int)(size.X / 2), 64 - (int)(size.Y / 2)), size);
@@ -135,14 +164,19 @@ public partial class StatusWindow : GameWindow
         }
     }
 
-    /// <summary>Picture: null / side key 11590; missions GOKRES p (owner 1) / p + 4096; managers GOKRES 263 / 262 / 264; else the object picture with overlays in the small = 1 form (GOKRES p, no 11500 frame).</summary>
+    /// <summary>
+    /// Picture: null / side key 11590; missions GOKRES p (owner 1) / p + 4096; managers GOKRES 263 / 262 / 264; else
+    /// the object picture with overlays in the small = 1 form (GOKRES p, no 11500 frame).
+    /// </summary>
     List<(Texture2D Texture, Vector2 Size)> Picture()
     {
         (Texture2D, Vector2)? one = _object switch
         {
             null => ModArt.Install(false, StrategyBitmaps.StatusSidePicture),
-            Mission m when (ScreenViews.View(Game, m, Side).Owner == SimOwner.Alliance ? 0 : PictureIds.GokresEmpireForm) is var form =>
-                ModArt.Picture(Game.Definitions, m.Record.Common.Ref, form) ?? ModArt.Install(true, ModArt.PictureNumber(m.Record.Common.StringId) + form),
+            Mission m when (ScreenViews.View(Game, m, Side).Owner == SimOwner.Alliance ? 0
+                : PictureIds.GokresEmpireForm) is var form =>
+                ModArt.Picture(Game.Definitions, m.Record.Common.Ref, form) ?? ModArt.Install(true,
+                    ModArt.PictureNumber(m.Record.Common.StringId) + form),
             ManufacturingManager mm => ModArt.Install(true, StatusPage.ManagerPicture(mm)),
             _ => null,
         };
@@ -151,23 +185,30 @@ public partial class StatusWindow : GameWindow
             return one is { } x ? [x] : [];
         }
 
-        return ModArt.Layers(Game, _object!, ScreenViews.Picture(Game, ScreenViews.View(Game, _object!, Side), Side, small: true, overlays: true));
+        return ModArt.Layers(Game, _object!,
+            ScreenViews.Picture(Game, ScreenViews.View(Game, _object!, Side), Side, small: true, overlays: true));
     }
 
-    /// <summary>The object page's single tall cell: rows of (label, value), each as high as its taller text, scrolled by lines.</summary>
+    /// <summary>
+    /// The object page's single tall cell: rows of (label, value), each as high as its taller text, scrolled by lines.
+    /// </summary>
     partial class RowList : Control
     {
         readonly List<(string Label, string Value)> _rows;
         readonly OpenSWR.Data.ScrollSkin? _skin = Assets.Skin(StrategyRcData.DefaultScrollSkin);
         float _offset, _height;
-        float? _grab; // thumb drag: mouse y minus thumb top
+        // Thumb drag: mouse y minus thumb top.
+        float? _grab;
         int _pressed;
+        /// <summary>Runs on any press in the list.</summary>
         public Action? Pressed;
         const float Step = 14;
 
+        /// <summary>Creates the row list.</summary>
         public RowList(List<StatusRow> rows)
         {
-            _rows = [.. rows.Select(r => ((r.Label == 0 ? "" : Assets.Stra(r.Label)) + (r.Colon ? ":" : ""), (r.Text != 0 ? Assets.Stra(r.Text) : "") + r.Value))];
+            _rows = [.. rows.Select(r => ((r.Label == 0 ? "" : Assets.Stra(r.Label)) + (r.Colon ? ":" : ""),
+                (r.Text != 0 ? Assets.Stra(r.Text) : "") + r.Value))];
             MouseFilter = MouseFilterEnum.Stop;
             ClipContents = true;
         }
@@ -184,7 +225,9 @@ public partial class StatusWindow : GameWindow
             return Assets.Lines(10, s, (int)width).Count * Assets.LineHeight(10);
         }
 
-        public override void _Ready() => _height = _rows.Sum(r => Math.Max(TextHeight(r.Label, 103), TextHeight(r.Value, 207 - 103 - Bar)));
+        /// <summary>Builds the controls of the row list when it enters the scene tree.</summary>
+        public override void _Ready() => _height = _rows.Sum(r => Math.Max(TextHeight(r.Label, 103),
+            TextHeight(r.Value, 207 - 103 - Bar)));
 
         void Scroll(float d)
         {
@@ -194,12 +237,14 @@ public partial class StatusWindow : GameWindow
 
         Rect2 Bounds => new(Vector2.Zero, Size);
 
-        // scroll bar in Step units over the pixel offset (as drawn)
-        (int First, int Visible, int Total) Lines => ((int)(_offset / Step), (int)(Size.Y / Step), (int)Math.Ceiling(_height / Step));
+        // Scroll bar in Step units over the pixel offset (as drawn).
+        (int First, int Visible, int Total) Lines => ((int)(_offset / Step), (int)(Size.Y / Step),
+            (int)Math.Ceiling(_height / Step));
 
-        // the bar is drawn (and reacts) only while the rows overflow
+        // The bar is drawn (and reacts) only while the rows overflow.
         OpenSWR.Data.ScrollSkin? BarSkin => Lines is var (_, visible, total) && total > visible ? _skin : null;
 
+        /// <summary>Handles mouse input on the row list.</summary>
         public override void _GuiInput(InputEvent e)
         {
             switch (e)
@@ -225,9 +270,10 @@ public partial class StatusWindow : GameWindow
                     }
                     else if (ScrollBar.Thumb(k, Bounds, first, visible, total) is var (y0, len))
                     {
+                        // Track above / below the thumb: a page.
                         if (b.Position.Y < y0)
                         {
-                            Scroll(-visible * Step); // track above / below the thumb: a page
+                            Scroll(-visible * Step);
                         }
                         else if (b.Position.Y >= y0 + len)
                         {
@@ -239,7 +285,8 @@ public partial class StatusWindow : GameWindow
                         }
                     }
                     break;
-                case InputEventMouseMotion m when _grab is { } grab && BarSkin is { } skin && Input.IsMouseButtonPressed(MouseButton.Left):
+                case InputEventMouseMotion m when _grab is { } grab && BarSkin is { } skin
+                    && Input.IsMouseButtonPressed(MouseButton.Left):
                     (int _, int vis, int tot) = Lines;
                     Scroll(ScrollBar.FirstAt(skin, Bounds, m.Position.Y - grab, vis, tot) * Step - _offset);
                     break;
@@ -254,6 +301,7 @@ public partial class StatusWindow : GameWindow
             AcceptEvent();
         }
 
+        /// <summary>Draws the row list.</summary>
         public override void _Draw()
         {
             float y = -_offset, valueWidth = 207 - 103 - Bar;

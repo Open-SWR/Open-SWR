@@ -6,19 +6,22 @@ using OpenSWR.Data.Mods;
 
 /// <summary>
 /// Mods screen (openswr extra; plain Godot controls, not original art): every mod folder of the mods folder
-/// with enable box and load-order arrows (enabled mods first, in load order). Save writes user://settings.cfg [mods] enabled
-/// and test-loads the set over the install: errors are listed, a clean set takes effect for the next new game. Env
-/// OPENSWR_MODS overrides the file (shown as a note).
+/// with enable box and load-order arrows (enabled mods first, in load order). Save writes user://settings.cfg [mods]
+/// enabled and test-loads the set over the install: errors are listed, a clean set takes effect for the next new game.
+/// Env OPENSWR_MODS overrides the file (shown as a note).
 /// </summary>
 public partial class ModsScreen : Control
 {
+    /// <summary>Runs when the player leaves the mods screen.</summary>
     public Action? Back { get; set; }
+    /// <summary>Folder of the game install the mods are tested against.</summary>
     public string GameDir { get; set; } = "";
 
     readonly List<(ModManifest Mod, bool Enabled)> _rows = [];
     VBoxContainer _list = null!;
     Label _result = null!;
 
+    /// <summary>Builds the controls of the mods screen when it enters the scene tree.</summary>
     public override void _Ready()
     {
         Size = new Vector2(640, 480);
@@ -31,7 +34,8 @@ public partial class ModsScreen : Control
             HorizontalAlignment = HorizontalAlignment.Center,
             LabelSettings = new LabelSettings { FontSize = 22 }
         });
-        string note = $"Mods folder: {GameFiles.ModsDir()}. Changes apply to the next new game; saves need the mods they were played with.";
+        string note =
+            $"Mods folder: {GameFiles.ModsDir()}. Changes apply to the next new game; saves need the mods they were played with.";
         if (GameFiles.ModsFromEnvironment)
         {
             note += " OPENSWR_MODS is set and overrides this list.";
@@ -63,7 +67,8 @@ public partial class ModsScreen : Control
         List<string> enabled = GameFiles.EnabledMods();
         foreach (string id in enabled)
         {
-            _rows.Add((available.FirstOrDefault(m => m.Id == id) ?? new ModManifest(id, id + " (not found)", "", [], [], ""), true));
+            _rows.Add((available.FirstOrDefault(m => m.Id == id) ?? new ModManifest(id, id + " (not found)", "", [],
+                [], ""), true));
         }
 
         foreach (ModManifest m in available.Where(m => !enabled.Contains(m.Id)))
@@ -91,7 +96,11 @@ public partial class ModsScreen : Control
 
         if (_rows.Count == 0)
         {
-            _list.AddChild(new Label { Text = "No mods found. Put each mod in its own folder (with a mod.json) in the mods folder." });
+            _list.AddChild(new Label
+            {
+                Text =
+            "No mods found. Put each mod in its own folder (with a mod.json) in the mods folder."
+            });
         }
 
         for (int i = 0; i < _rows.Count; i++)
@@ -99,7 +108,12 @@ public partial class ModsScreen : Control
             int at = i;
             (ModManifest mod, bool on) = _rows[i];
             var row = new HBoxContainer();
-            var box = new CheckBox { ButtonPressed = on, Text = $"{mod.Name}  ({mod.Id} {mod.Version})", CustomMinimumSize = new Vector2(500, 0) };
+            var box = new CheckBox
+            {
+                ButtonPressed = on,
+                Text = $"{mod.Name}  ({mod.Id} {mod.Version})",
+                CustomMinimumSize = new Vector2(500, 0)
+            };
             box.Toggled += v => _rows[at] = (_rows[at].Mod, v);
             row.AddChild(box);
             var up = new Button { Text = "Up", Disabled = i == 0 };
@@ -136,22 +150,26 @@ public partial class ModsScreen : Control
                 GameFiles.Definitions(GameDir);
             }
 
-            _result.Text = active.Count == 0 ? "No mods enabled: the original game data." : "Active mods load cleanly: " + string.Join(", ", active) + ".";
+            _result.Text = active.Count == 0 ? "No mods enabled: the original game data."
+                : "Active mods load cleanly: " + string.Join(", ", active) + ".";
             _result.LabelSettings.FontColor = new Color(0.6f, 1, 0.6f);
         }
         catch (ModLoadException e)
         {
-            _result.Text = "Active mods (" + string.Join(", ", active) + ") have errors; no new game starts until they are fixed or disabled:"
+            _result.Text = "Active mods (" + string.Join(", ", active)
+                + ") have errors; no new game starts until they are fixed or disabled:"
                 + "\n" + string.Join("\n", e.Errors);
             _result.LabelSettings.FontColor = new Color(1, 0.5f, 0.5f);
         }
-        catch (System.Exception e) when (e is not System.OutOfMemoryException) // a mod that breaks the loader itself: show it, do not crash the screen
+        // A mod that breaks the loader itself: show it, do not crash the screen.
+        catch (System.Exception e) when (e is not System.OutOfMemoryException)
         {
             _result.Text = "Active mods (" + string.Join(", ", active) + ") cannot be loaded: " + e.Message;
             _result.LabelSettings.FontColor = new Color(1, 0.5f, 0.5f);
         }
     }
 
+    /// <summary>Handles key and mouse input for the mods screen.</summary>
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventKey { Pressed: true, Keycode: Key.Escape })

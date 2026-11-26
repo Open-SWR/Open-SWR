@@ -11,9 +11,12 @@ public static class GameFiles
 {
     const string SettingsPath = "user://settings.cfg";
 
-    /// <summary>Display name (window title, launcher, options screen); the code, assemblies and user:// folder keep "openswr".</summary>
+    /// <summary>
+    /// Display name (window title, launcher, options screen); the code, assemblies and user:// folder keep "openswr".
+    /// </summary>
     public const string AppName = "Open-SWR";
 
+    /// <summary>True when the folder holds an original install (it has STRATEGY.DLL).</summary>
     public static bool IsGameDir(string dir) => dir != "" && File.Exists(Path.Combine(dir, "STRATEGY.DLL"));
 
     /// <summary>
@@ -54,16 +57,24 @@ public static class GameFiles
             RememberGameDir(selected);
             found(selected);
         };
-        dialog.Canceled += () => dialog.PopupCentered(new Vector2I(600, 400)); // nothing works without the folder: ask again
+        // Nothing works without the folder: ask again.
+        dialog.Canceled += () => dialog.PopupCentered(new Vector2I(600, 400));
         owner.AddChild(dialog);
         dialog.PopupCentered(new Vector2I(600, 400));
     }
 
-    /// <summary>The folder the launcher starts with: env OPENSWR_GAME_DIR, else user://settings.cfg [game] dir (may be invalid or empty).</summary>
+    /// <summary>
+    /// The folder the launcher starts with: env OPENSWR_GAME_DIR, else user://settings.cfg [game] dir (may be invalid
+    /// or empty).
+    /// </summary>
     public static string RememberedGameDir() =>
-        System.Environment.GetEnvironmentVariable("OPENSWR_GAME_DIR") is { Length: > 0 } env ? env : (string)Settings().GetValue("game", "dir", "");
+        System.Environment.GetEnvironmentVariable("OPENSWR_GAME_DIR") is { Length: > 0 } env ? env
+            : (string)Settings().GetValue("game", "dir", "");
 
-    /// <summary>Stores the game folder in user://settings.cfg [game] dir (forward slashes: backslashes break ConfigFile parsing).</summary>
+    /// <summary>
+    /// Stores the game folder in user://settings.cfg [game] dir (forward slashes: backslashes break ConfigFile
+    /// parsing).
+    /// </summary>
     public static void RememberGameDir(string dir)
     {
         if (SettingsToWrite() is not { } write)
@@ -85,8 +96,8 @@ public static class GameFiles
     }
 
     /// <summary>
-    /// user://settings.cfg for a read-modify-write; null when the file exists but cannot be read (saving then would keep only the
-    /// writer's own section and drop the game folder and the mod list).
+    /// user://settings.cfg for a read-modify-write; null when the file exists but cannot be read (saving then would
+    /// keep only the writer's own section and drop the game folder and the mod list).
     /// </summary>
     public static ConfigFile? SettingsToWrite()
     {
@@ -95,17 +106,24 @@ public static class GameFiles
     }
 
     /// <summary>The mods folder: env OPENSWR_MODS_DIR, else user://settings.cfg [mods] dir, else user://mods.</summary>
-    public static string ModsDir() => System.Environment.GetEnvironmentVariable("OPENSWR_MODS_DIR") is { Length: > 0 } env ? env
-        : (string)Settings().GetValue("mods", "dir", "") is { Length: > 0 } cfg ? cfg : ProjectSettings.GlobalizePath("user://mods");
+    public static string ModsDir() => System.Environment.GetEnvironmentVariable("OPENSWR_MODS_DIR")
+        is { Length: > 0 } env ? env
+        : (string)Settings().GetValue("mods", "dir", "") is { Length: > 0 } cfg ? cfg
+            : ProjectSettings.GlobalizePath("user://mods");
 
     /// <summary>True when env OPENSWR_MODS sets the enabled mods (it overrides the settings file).</summary>
     public static bool ModsFromEnvironment => System.Environment.GetEnvironmentVariable("OPENSWR_MODS") is not null;
 
-    /// <summary>Enabled mod ids in load order: env OPENSWR_MODS (comma-separated), else user://settings.cfg [mods] enabled.</summary>
+    /// <summary>
+    /// Enabled mod ids in load order: env OPENSWR_MODS (comma-separated), else user://settings.cfg [mods] enabled.
+    /// </summary>
     public static System.Collections.Generic.List<string> EnabledMods() => OpenSWR.Data.Mods.ModLoader.ParseList(
-        System.Environment.GetEnvironmentVariable("OPENSWR_MODS") ?? (string)Settings().GetValue("mods", "enabled", ""));
+        System.Environment.GetEnvironmentVariable("OPENSWR_MODS") ?? (string)Settings().GetValue("mods", "enabled",
+            ""));
 
-    /// <summary>Writes user://settings.cfg [mods] enabled (the mods screen); the next <see cref="Definitions"/> call loads them.</summary>
+    /// <summary>
+    /// Writes user://settings.cfg [mods] enabled (the mods screen); the next <see cref="Definitions"/> call loads them.
+    /// </summary>
     public static void SaveEnabledMods(System.Collections.Generic.IEnumerable<string> ids)
     {
         if (SettingsToWrite() is not { } settings)
@@ -117,7 +135,10 @@ public static class GameFiles
         settings.Save(SettingsPath);
     }
 
-    /// <summary>Drops the cached definitions and mod pictures: the mod files may have been edited since (the cache key names no file).</summary>
+    /// <summary>
+    /// Drops the cached definitions and mod pictures: the mod files may have been edited since (the cache key names no
+    /// file).
+    /// </summary>
     public static void ForgetDefinitions() { _definitions = null; ModArt.Forget(); }
 
     /// <summary>
@@ -139,9 +160,11 @@ public static class GameFiles
         return definitions;
     }
 
+    /// <summary>Reads a bitmap resource of a DLL in an install folder as an image.</summary>
     public static Image LoadBitmap(string gameDir, string module, ushort id)
     {
-        PeResource res = (gameDir == Assets.GameDir ? Assets.Module(module) : PeResources.Load(Path.Combine(gameDir, module))).Find(ResId.Bitmap, id)
+        PeResource res = (gameDir == Assets.GameDir ? Assets.Module(module)
+            : PeResources.Load(Path.Combine(gameDir, module))).Find(ResId.Bitmap, id)
             ?? throw new FileNotFoundException($"Bitmap {id} not in {module}.");
         var image = new Image();
         image.LoadBmpFromBuffer(Dib.ToBmp(res.Data.Span));

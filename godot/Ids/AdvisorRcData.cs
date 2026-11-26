@@ -1,4 +1,6 @@
-/// <summary>Advisor sprite DLL (ALSPRITE / EMSPRITE) RCDATA ids: sprite command entries and voice variant lists.</summary>
+/// <summary>
+/// Advisor sprite DLL (ALSPRITE / EMSPRITE) RCDATA ids: sprite command entries and voice variant lists.
+/// </summary>
 public static class AdvisorRcData
 {
     // ---- Idle commands ----
