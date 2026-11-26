@@ -134,7 +134,7 @@ public static class Strings
     /// <summary>Records of a JSON-lines log; lines that do not parse (a cut-off last line) are skipped.</summary>
     public static IEnumerable<JsonElement> Records(IEnumerable<string> lines)
     {
-        foreach (var line in lines)
+        foreach (string line in lines)
         {
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -298,7 +298,7 @@ public sealed class TraceReader
                 break;
             case "paint":
                 {
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                     _dcs[Strings.Str(e, "dc")!] = new Dc(Strings.Str(e, "dc")!, "paint") { W = r[2] - r[0], H = r[3] - r[1] };
                     break;
                 }
@@ -375,7 +375,7 @@ public sealed class TraceReader
                     }
 
                     var dc = DcOf(Strings.Str(e, "dc"));
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                     var (hash, text) = Strings.TextOf(e);
                     Place(new Item { Kind = "text", TextHash = hash, Text = text, W = r[2] - r[0], H = r[3] - r[1], Fmt = fmt, Font = dc.Font, Colour = dc.TextColour, T = t },
                         SurfOf(dc), r[0], r[1]);
@@ -384,7 +384,7 @@ public sealed class TraceReader
             case "rectangle":
                 {
                     var dc = DcOf(Strings.Str(e, "dc"));
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                     Place(new Item { Kind = "fill", W = r[2] - r[0], H = r[3] - r[1], Colour = dc.Brush, Pen = dc.Pen, T = t }, SurfOf(dc), r[0], r[1]);
                     break;
                 }
@@ -405,15 +405,15 @@ public sealed class TraceReader
 
     void Select(Dc dc, string obj)
     {
-        if (_fonts.TryGetValue(obj, out var f))
+        if (_fonts.TryGetValue(obj, out string? f))
         {
             dc.Font = f;
         }
-        else if (_brushes.TryGetValue(obj, out var b))
+        else if (_brushes.TryGetValue(obj, out string? b))
         {
             dc.Brush = b;
         }
-        else if (_pens.TryGetValue(obj, out var p))
+        else if (_pens.TryGetValue(obj, out string? p))
         {
             dc.Pen = p;
         }
@@ -564,7 +564,7 @@ public static class OpenSWRLogReader
                     {
                         // art not from the install: its origin tag is the match key, never present in the original
                         string? res = Strings.Str(e, "res") ?? (Strings.Str(e, "src") is { } tag ? "src:" + tag : null);
-                        if (res is not null && alias is not null && alias.TryGetValue(res, out var a))
+                        if (res is not null && alias is not null && alias.TryGetValue(res, out string? a))
                         {
                             res = a;
                         }
@@ -586,7 +586,7 @@ public static class OpenSWRLogReader
                     }
                 case "drawtext":
                     {
-                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                         var (hash, text) = Strings.TextOf(e);
                         int font = Strings.Num(e, "font");
                         items.Add(new Item
@@ -614,7 +614,7 @@ public static class OpenSWRLogReader
                     }
                 case "rectangle":
                     {
-                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                         string brush = Strings.Str(e, "brush") ?? "none";
                         if (Strings.Dbl(e, "a") is { } alpha)
                         {
@@ -637,7 +637,7 @@ public static class OpenSWRLogReader
                     }
                 case "ellipse": // openswr only (galaxy map circles and arcs)
                     {
-                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        int[] r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
                         items.Add(new Item
                         {
                             Kind = "ellipse",
@@ -706,7 +706,7 @@ public sealed class Report
         foreach (var g in Findings.GroupBy(f => f.Group).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             s.AppendLine().Append('[').Append(g.Key).Append(']');
-            var text = g.Select(f => f.Original?.Text ?? f.OpenSWR?.Text).FirstOrDefault(x => x is not null);
+            string? text = g.Select(f => f.Original?.Text ?? f.OpenSWR?.Text).FirstOrDefault(x => x is not null);
             if (text is not null)
             {
                 s.Append(' ').Append(Strings.Quote(text));
@@ -987,10 +987,11 @@ public static class Vector
         var dcs = new HashSet<string>();
         for (int i = start; i < recs.Count; i++)
         {
-            foreach (var n in new[] { "bm", "src", "dst", "dc" })
+            foreach (string? n in new[] { "bm", "src", "dst", "dc" })
             {
                 if (Strings.Str(recs[i], n) is { } v)
-                { if (v.StartsWith("dc", StringComparison.Ordinal))
+                {
+                    if (v.StartsWith("dc", StringComparison.Ordinal))
                     {
                         dcs.Add(v);
                     }
@@ -1029,7 +1030,7 @@ public static class Vector
         }
         placement = placement.Distinct().ToList();
         var keep = new HashSet<int>();
-        foreach (var d in dcs)
+        foreach (string d in dcs)
         {
             if (dcDef.TryGetValue(d, out int i))
             {
@@ -1061,7 +1062,7 @@ public static class Vector
                 }
             }
         }
-        foreach (var b in bms)
+        foreach (string b in bms)
         {
             if (!bmNew.TryGetValue(b, out int i))
             {
@@ -1113,7 +1114,7 @@ public static class Vector
     /// <summary>"a..b" (ms from the first record).</summary>
     public static (long, long) ParseWindow(string s)
     {
-        var parts = s.Split("..");
+        string[] parts = s.Split("..");
         if (parts.Length != 2)
         {
             throw new FormatException($"window '{s}': expected t0..t1 (ms)");

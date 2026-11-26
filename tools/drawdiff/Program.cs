@@ -29,7 +29,7 @@ try
                 makeVector = true;
                 break;
             case "--alias":
-                var kv = args[++i].Split('=');
+                string[] kv = args[++i].Split('=');
                 if (kv.Length != 2)
                 {
                     throw new FormatException($"alias '{args[i]}': expected res=res");
