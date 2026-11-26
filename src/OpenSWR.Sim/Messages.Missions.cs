@@ -26,7 +26,10 @@ public sealed partial class Messages
                 title = my ? T(TextId.MyDiplomacyMissionIncreasedTitle, who) : T(TextId.DiplomacyMissionReport);
                 body.Add(my ? T(ok ? TextId.MyDiplomacyMissionIncreased : TextId.MyDiplomacyMissionHad, "", sys) : T(ok ? TextId.DiplomacyMissionIncreasedPopular : TextId.DiplomacyMissionHadNo, sys));
                 if (m.Objective is StarSystem s && s.Populated)
+                {
                     body.Add(T(s.Support > 60 ? TextId.PopulationSupportsAlliance : s.Support < 40 ? TextId.PopulationSupportsEmpire : TextId.PopulationDoesNotStrongly)); // thresholds Inferred
+                }
+
                 break;
             case MissionKind.Espionage:
                 title = my ? T(TextId.MyEspionageMissionSuccessfulTitle, who) : T(TextId.EspionageMissionReport);
@@ -80,7 +83,11 @@ public sealed partial class Messages
                 return;
         }
         bool asks = m.Kind is MissionKind.Diplomacy or MissionKind.Research or MissionKind.InciteUprising or MissionKind.SubdueUprising && m.Phase != 11 && m.CompletionStatus == MissionCompletion.None;
-        if (asks) body.Add(T(TextId.DoYouWishMission));
+        if (asks)
+        {
+            body.Add(T(TextId.DoYouWishMission));
+        }
+
         bool a = _side == Owner.Alliance;
         var (picture, sound) = (m.Kind, status) switch
         {
@@ -95,11 +102,22 @@ public sealed partial class Messages
         // the reporter through the player's view: a character to overlay; anything else to picture, replacing
         // the type's picture whenever the view exists (a picture that then fails to load shows none); no view to the type's picture
         bool seen = reporter is not null && (Knowledge.IsLive(reporter, _side) || _game.Views.ContainsKey((reporter, _side)));
-        if (seen && reporter is not Character) picture = Pic(reporter);
+        if (seen && reporter is not Character)
+        {
+            picture = Pic(reporter);
+        }
+
         var msg = Tag(Add(day, MessageType.MissionReport, MessageCategory.Mission, asks ? 5 : 3, title, body, m.TargetLocation as StarSystem ?? m.Objective, picture, sound),
             Code(reporter), reporter, ok ? SuccessVoices : FailedVoices); // anyone but a major character (or none): AdvisorCode.MinorCharacterMessage
-        if (asks) msg.Mission = m.Ref;
-        if (seen && reporter is Character) msg.Overlay = Pic(reporter);
+        if (asks)
+        {
+            msg.Mission = m.Ref;
+        }
+
+        if (seen && reporter is Character)
+        {
+            msg.Overlay = Pic(reporter);
+        }
     }
 
     /// <summary>
@@ -115,18 +133,30 @@ public sealed partial class Messages
     /// </summary>
     void MissionEnded(int day, Mission m, MissionCompletion status)
     {
-        if ((m.Leader ?? m.ReportLeader) is not { } leader || m.TargetLocation is not StarSystem t) return;
+        if ((m.Leader ?? m.ReportLeader) is not { } leader || m.TargetLocation is not StarSystem t)
+        {
+            return;
+        }
+
         bool major = leader is Character && Family.Of(leader.Type) < Families.MinorCharacter, research = m.Kind == MissionKind.Research, a = _side == Owner.Alliance;
         string who = Name(leader), type = Name(m), sys = Name(t);
         int picture = a ? 1042 : 1043, sound = a ? 1148 : 1149;
-        if (Family.IsSpecialForce(leader.Type)) picture = Pic(leader); // A special-force leader's picture replaces 1042 / 1043
+        if (Family.IsSpecialForce(leader.Type))
+        {
+            picture = Pic(leader); // A special-force leader's picture replaces 1042 / 1043
+        }
+
         MessageText title, body;
         switch (status)
         {
             case MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled or MissionCompletion.NoTeam:
                 (title, body) = major ? (T(TextId.MyMissionFoiledOpposingTitle, who, type), T(TextId.MyMissionFoiledOpposing, who, type, sys)) : (T(TextId.MissionFoiledOpposingForcesTitle, who, type), T(TextId.MissionFoiledOpposingForces, who, type, sys));
                 sound = 1152;
-                if (!(Family.IsSpecialForce(leader.Type) && m.Kind == MissionKind.Reconnaissance)) picture = a ? 1046 : 1047; // r: recon led by a special force keeps the leader's picture
+                if (!(Family.IsSpecialForce(leader.Type) && m.Kind == MissionKind.Reconnaissance))
+                {
+                    picture = a ? 1046 : 1047; // r: recon led by a special force keeps the leader's picture
+                }
+
                 break;
             case MissionCompletion.ObjectiveInvalid or MissionCompletion.TargetDestroyed or MissionCompletion.SystemBombarded or MissionCompletion.SystemAssaulted when !research:
                 (title, body) = major ? (T(TextId.MyMissionFailedBecauseTargetTitle, who, type), T(TextId.MyMissionFailedBecauseTarget, who, type, sys)) : (T(TextId.MissionFailedBecauseTargetTitle, who, type), T(TextId.MissionFailedBecauseTarget, who, type, sys));
@@ -145,12 +175,19 @@ public sealed partial class Messages
         }
         var code = leader.Type switch
         {
-            Mothma => AdvisorCode.MothmaMessage, Refs.Leia => AdvisorCode.LeiaMessage, Refs.Luke => AdvisorCode.LukeMessage, Refs.Han => AdvisorCode.HanMessage,
-            Refs.Palpatine => AdvisorCode.PalpatineMessage, Refs.Vader => AdvisorCode.VaderMessage,
+            Mothma => AdvisorCode.MothmaMessage,
+            Refs.Leia => AdvisorCode.LeiaMessage,
+            Refs.Luke => AdvisorCode.LukeMessage,
+            Refs.Han => AdvisorCode.HanMessage,
+            Refs.Palpatine => AdvisorCode.PalpatineMessage,
+            Refs.Vader => AdvisorCode.VaderMessage,
             _ => leader is Character ? major ? AdvisorCode.None : AdvisorCode.MinorCharacterMessage : AdvisorCode.Report, // special forces: the class default Report
         };
         var msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, title, [body, Where(m)], t, picture, sound), code, leader, FailedVoices);
-        if (leader is Character) msg.Overlay = Pic(leader); // the leader's portrait
+        if (leader is Character)
+        {
+            msg.Overlay = Pic(leader); // the leader's portrait
+        }
     }
 
     /// <summary>Location line: the first member (key order, Inferred) whose view is present, not Destroyed and not Captured, with a system or fleet above its view to TextId.PersonnelReturning (its name), else <see cref="Mission.ReportPlace"/>, else TextId.AllPersonnelAssignedMission.</summary>
@@ -159,9 +196,18 @@ public sealed partial class Messages
         foreach (var x in m.Members.OrderBy(x => x.Key))
         {
             var v = Knowledge.See(_game, x, _side);
-            if (!Knowledge.IsLive(x, _side) && !_game.Views.ContainsKey((x, _side)) || v.Destroyed || v.Captured) continue;
+            if (!Knowledge.IsLive(x, _side) && !_game.Views.ContainsKey((x, _side)) || v.Destroyed || v.Captured)
+            {
+                continue;
+            }
+
             for (var p = Knowledge.ViewParent(_game, x, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
-                if (p is StarSystem or Fleet) return T(TextId.PersonnelReturning, Name(p));
+            {
+                if (p is StarSystem or Fleet)
+                {
+                    return T(TextId.PersonnelReturning, Name(p));
+                }
+            }
         }
         return m.ReportPlace is { } at ? T(TextId.PersonnelReturning, Name(at)) : T(TextId.AllPersonnelAssignedMission); // members already left: the place snapshot at the notification
     }
@@ -175,8 +221,16 @@ public sealed partial class Messages
     {
         foreach (var ((o, side), v) in _game.Views)
         {
-            if (side != _side || o is not Mission m || v.Owner != Enemy || m.Kind is >= MissionKind.Move and <= MissionKind.Adrift) continue;
-            if (v.CompletionStatus == MissionCompletion.None || v.TaskStatus != MissionTaskStatus.Pending || v.CompletionStatus == _missionViews.GetValueOrDefault(m)) continue;
+            if (side != _side || o is not Mission m || v.Owner != Enemy || m.Kind is >= MissionKind.Move and <= MissionKind.Adrift)
+            {
+                continue;
+            }
+
+            if (v.CompletionStatus == MissionCompletion.None || v.TaskStatus != MissionTaskStatus.Pending || v.CompletionStatus == _missionViews.GetValueOrDefault(m))
+            {
+                continue;
+            }
+
             bool a = _side == Owner.Alliance;
             var t = m.TargetLocation;
             var msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, T(TextId.EnemyMissionFoiled, Name(m)), [T(TextId.EnemyMissionFoiledForces, Name(m), t is StarSystem ? Name(t) : "")], null,

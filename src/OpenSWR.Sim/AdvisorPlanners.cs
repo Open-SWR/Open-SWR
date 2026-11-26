@@ -66,24 +66,36 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
                 Producer = AdvisorModel.Pick(m.Sectorwise(x => x.IdleConstruction && x.NoReservedConstruction,
                     AdvisorSectorValue.ConstructionYards, RankOrder.Descending));
                 Producer = AdvisorModel.Pick(m.Systemwise(Producer, r => r.IdleConstruction && r.Own && !r.ReservedConstruction, AdvisorValue.ConstructionYards, RankOrder.Descending));
-                if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Construction) is not { } manager) return Fail();
+                if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Construction) is not { } manager)
+                {
+                    return Fail();
+                }
+
                 (Producer, Machine) = (manager, 2);
                 return null;
             case 2:
-            {
-                bool mine = m.Mines < m.Refineries;
-                Product = mine ? Refs.Mine : Refs.Refinery;
-                var from = Producer as GameObject;
-                Target = AdvisorModel.Pick(m.SectorsNear(game, from, x => x.FreeEnergy && (!mine || x.FreeRaw), RankOrder.Descending));
-                bool fits(AdvisorSystem r) => r.FreeEnergy && (!mine || r.FreeRaw) && r.Own && !r.Blockade;
-                Target = AdvisorModel.Pick(m.SystemsNear(game, Target, from, fits, RankOrder.Descending), m.Systemwise(Target, fits, AdvisorValue.Shipyards, RankOrder.Descending),
-                    m.Systemwise(Target, fits, AdvisorValue.TrainingFacilities, RankOrder.Descending), m.Systemwise(Target, fits, AdvisorValue.ConstructionYards, RankOrder.Descending));
-                if (Target is not AdvisorSystem) return Fail();
-                Machine = 3;
-                return null;
-            }
+                {
+                    bool mine = m.Mines < m.Refineries;
+                    Product = mine ? Refs.Mine : Refs.Refinery;
+                    var from = Producer as GameObject;
+                    Target = AdvisorModel.Pick(m.SectorsNear(game, from, x => x.FreeEnergy && (!mine || x.FreeRaw), RankOrder.Descending));
+                    bool fits(AdvisorSystem r) => r.FreeEnergy && (!mine || r.FreeRaw) && r.Own && !r.Blockade;
+                    Target = AdvisorModel.Pick(m.SystemsNear(game, Target, from, fits, RankOrder.Descending), m.Systemwise(Target, fits, AdvisorValue.Shipyards, RankOrder.Descending),
+                        m.Systemwise(Target, fits, AdvisorValue.TrainingFacilities, RankOrder.Descending), m.Systemwise(Target, fits, AdvisorValue.ConstructionYards, RankOrder.Descending));
+                    if (Target is not AdvisorSystem)
+                    {
+                        return Fail();
+                    }
+
+                    Machine = 3;
+                    return null;
+                }
             case 3:
-                if (System(Target) is not { } site || Producer is not ManufacturingManager { Kind: ManufacturingKind.Construction } yard) return Fail();
+                if (System(Target) is not { } site || Producer is not ManufacturingManager { Kind: ManufacturingKind.Construction } yard)
+                {
+                    return Fail();
+                }
+
                 (Machine, Done) = (4, true);
                 Priority++;
                 return new Command(CommandType.SetProductionTarget, side) { Targets = [(yard, GroupMode.Object)], ArgRef = site };
@@ -120,37 +132,60 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                     Target = AdvisorModel.Pick(m.Systemwise(Target, r => r.TroopShortfall && r.Own && !r.Blockade,
                         AdvisorValue.TroopSurplus, RankOrder.Descending));
                 }
-                if (Target is not AdvisorSystem) return Fail();
+                if (Target is not AdvisorSystem)
+                {
+                    return Fail();
+                }
+
                 Machine = 1;
                 return null;
             case 1:
-            {
-                var to = System(Target);
-                Producer = AdvisorModel.Pick(m.SectorsNear(game, to, x => x.IdleTraining && x.NoReservedTraining, RankOrder.Descending));
-                Producer = AdvisorModel.Pick(m.SystemsNear(game, Producer, to, r => r.IdleTraining && r.Own && !r.ReservedTraining, RankOrder.Descending));
-                if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Training) is not { } manager) return Fail();
-                (Producer, Machine) = (manager, 3);
-                return null;
-            }
+                {
+                    var to = System(Target);
+                    Producer = AdvisorModel.Pick(m.SectorsNear(game, to, x => x.IdleTraining && x.NoReservedTraining, RankOrder.Descending));
+                    Producer = AdvisorModel.Pick(m.SystemsNear(game, Producer, to, r => r.IdleTraining && r.Own && !r.ReservedTraining, RankOrder.Descending));
+                    if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Training) is not { } manager)
+                    {
+                        return Fail();
+                    }
+
+                    (Producer, Machine) = (manager, 3);
+                    return null;
+                }
             case 3:
-            {
-                Count = 0;
-                int b = m.MaintenanceCapacity - m.MaintenanceDemand;
-                if (b <= 0) return Fail();
-                // Uprising: MaintenanceCost, cheapest; else DefenseStrength, strongest; no record gives criterion 0
-                // a loaded game's target is the system itself: its record is the one the model keeps for it
-                var record = Target as AdvisorSystem ?? (Target is StarSystem ts ? m.Systems.GetValueOrDefault(ts) : null);
-                var (criterion, dir) = record is { } t ? t.Uprising ? (Ai.Criterion.MaintenanceCost, RankOrder.Descending) : (Ai.Criterion.TroopDefense, RankOrder.Ascending) : (Ai.Criterion.None, default);
-                Count = 1;
-                var (product, cost) = Ai.WorldModel.PickProduct(game, side, m.Catalogue!, m.Rand, Families.TrainingFacility, Ai.ProductFilter.DefenseTroop, criterion, dir);
-                Product = product?.Type ?? 0;
-                if (product is not null && cost != 0 && cost > b) Count = b / cost;
-                if (Count <= 0) return Fail();
-                Machine = 4;
-                return null;
-            }
+                {
+                    Count = 0;
+                    int b = m.MaintenanceCapacity - m.MaintenanceDemand;
+                    if (b <= 0)
+                    {
+                        return Fail();
+                    }
+                    // Uprising: MaintenanceCost, cheapest; else DefenseStrength, strongest; no record gives criterion 0
+                    // a loaded game's target is the system itself: its record is the one the model keeps for it
+                    var record = Target as AdvisorSystem ?? (Target is StarSystem ts ? m.Systems.GetValueOrDefault(ts) : null);
+                    var (criterion, dir) = record is { } t ? t.Uprising ? (Ai.Criterion.MaintenanceCost, RankOrder.Descending) : (Ai.Criterion.TroopDefense, RankOrder.Ascending) : (Ai.Criterion.None, default);
+                    Count = 1;
+                    var (product, cost) = Ai.WorldModel.PickProduct(game, side, m.Catalogue!, m.Rand, Families.TrainingFacility, Ai.ProductFilter.DefenseTroop, criterion, dir);
+                    Product = product?.Type ?? 0;
+                    if (product is not null && cost != 0 && cost > b)
+                    {
+                        Count = b / cost;
+                    }
+
+                    if (Count <= 0)
+                    {
+                        return Fail();
+                    }
+
+                    Machine = 4;
+                    return null;
+                }
             case 4:
-                if (System(Target) is not { } target || Producer is not ManufacturingManager { Kind: ManufacturingKind.Training } yard) return Fail();
+                if (System(Target) is not { } target || Producer is not ManufacturingManager { Kind: ManufacturingKind.Training } yard)
+                {
+                    return Fail();
+                }
+
                 (Machine, Done) = (5, true);
                 Priority++;
                 return new Command(CommandType.SetProductionTarget, side) { Targets = [(yard, GroupMode.Object)], ArgRef = target };

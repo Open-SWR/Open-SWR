@@ -49,7 +49,11 @@ public sealed partial class Advisor
         _cooldown = new int[Slots];
         Translate = true; // on by default (both ctors)
         TipsOff = !tips;
-        if (briefing == true) _due[AdvisorSlot.Briefing.For(Imp)] = Validity.Long;
+        if (briefing == true)
+        {
+            _due[AdvisorSlot.Briefing.For(Imp)] = Validity.Long;
+        }
+
         _briefingFallback = briefing == false;
     }
 
@@ -126,7 +130,10 @@ public sealed partial class Advisor
     /// <summary>Request: due[id] := now + validity.</summary>
     public void Request(int id, int validity)
     {
-        if (id > 0 && id < Slots) _due[id] = Now() + validity;
+        if (id > 0 && id < Slots)
+        {
+            _due[id] = Now() + validity;
+        }
     }
 
     void Request(SideSlot slot, int validity) => Request(slot.For(Imp), validity);
@@ -145,23 +152,42 @@ public sealed partial class Advisor
         if (PostCommand is { } p)
         {
             PostCommand = null;
-            if (p.P1 >= PostKind.GuidedStep) Post?.Invoke(p.P1, p.P2);
+            if (p.P1 >= PostKind.GuidedStep)
+            {
+                Post?.Invoke(p.P1, p.P2);
+            }
+
             return;
         }
         if (Gate)
+        {
             for (int id = 1; id < Slots; id++)
             {
                 int due = _due[id];
-                if (due == 0) continue;
+                if (due == 0)
+                {
+                    continue;
+                }
+
                 _due[id] = 0;
-                if (due < now) continue;
-                if (_cooldown[id] >= now) continue; // on cooldown: the request is lost
+                if (due < now)
+                {
+                    continue;
+                }
+
+                if (_cooldown[id] >= now)
+                {
+                    continue; // on cooldown: the request is lost
+                }
+
                 _cooldown[id] = now + CooldownTicks;
                 _lastPlay = now;
                 _lastPlayIdle = IdleNow?.Invoke() ?? now;
                 Play?.Invoke(id);
                 return;
             }
+        }
+
         Rules(now);
     }
 
@@ -175,7 +201,11 @@ public sealed partial class Advisor
     public void GateOpen()
     {
         Gate = true;
-        if (IdleNow is { } idle ? idle() > _lastPlayIdle + IdleTicks : Now() > _lastPlay + IdleTicks) Idle = true;
+        if (IdleNow is { } idle ? idle() > _lastPlayIdle + IdleTicks : Now() > _lastPlay + IdleTicks)
+        {
+            Idle = true;
+        }
+
         if (_briefingFallback)
         {
             _briefingFallback = false;
@@ -238,14 +268,22 @@ public sealed partial class Advisor
             MenuOpened = false;
             // the first two clicks both request the first row; the clicks wrap after the last of the three rows
             int lo = AdvisorSlot.MenuFirst.For(Imp), hi = lo + MenuLastOffset, slot = MenuClicks + lo - MenuClickBase;
-            if (slot > hi) (slot, MenuClicks) = (hi, 0);
+            if (slot > hi)
+            {
+                (slot, MenuClicks) = (hi, 0);
+            }
+
             Request(Math.Max(slot, lo), Validity.Brief);
         }
         else if (Idle)
         {
             Idle = false;
             int r = Rand(AdvisorSlot.IdleDraw);
-            if (r < AdvisorSlot.IdleRequests) Request(AdvisorSlot.IdleFirst.For(Imp) + r, Imp ? Validity.Brief : Validity.Long);
+            if (r < AdvisorSlot.IdleRequests)
+            {
+                Request(AdvisorSlot.IdleFirst.For(Imp) + r, Imp ? Validity.Brief : Validity.Long);
+            }
+
             Gate = true;
         }
     }

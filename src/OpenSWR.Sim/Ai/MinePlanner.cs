@@ -41,54 +41,88 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { Done = true; return null; }
+        if (Status != PlannerStatus.Active)
+        { Done = true; return null; }
         var m = controller.Model;
         var side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
         {
             _facilityCheck = MineState.None;
             if (Recheck(m) is { } r)
+            {
                 (_manager, Phase, State) = (ManagerOf(r.System, ManufacturingKind.Construction), m.Refineries <= m.Mines ? (int)PlannerPhase.Refinery : (int)PlannerPhase.Mine, (int)MineState.Check);
-            else (Phase, _facilityCheck) = ((int)PlannerPhase.Facility, MineState.FacilityCheck);
+            }
+            else
+            {
+                (Phase, _facilityCheck) = ((int)PlannerPhase.Facility, MineState.FacilityCheck);
+            }
+
             return null;
         }
         if (CurrentPhase == PlannerPhase.Facility)
+        {
             return _facilityCheck switch
             {
                 MineState.FacilityCheck => MaintenanceCheck(m, MineState.FacilityCheckScrap, TemplateStep.NewSystem),
                 MineState.FacilityCheckScrap => ScrapAll(m, side, TemplateStep.NewSystem),
                 _ => Facility(m, side),
             };
+        }
+
         bool refinery = CurrentPhase == PlannerPhase.Refinery;
         switch ((MineState)State)
         {
-            case MineState.Check: return MaintenanceCheck(m, MineState.CheckScrap, MineState.Site);
-            case MineState.CheckScrap: return ScrapAll(m, side, MineState.Site);
+            case MineState.Check:
+                return MaintenanceCheck(m, MineState.CheckScrap, MineState.Site);
+            case MineState.CheckScrap:
+                return ScrapAll(m, side, MineState.Site);
             case MineState.Site: // Mine / Refinery site
-            {
-                AiSystem? site;
-                // keep the previous site while calm and still a Mine / Refinery site, no owner test
-                if (m.Record(refinery ? _refinery : _mine) is { } kept && (refinery ? kept.RefinerySite : kept.MineSite) && Calm(kept)) site = kept;
-                else site = Near(m, x => refinery ? x.RefinerySite : x.MineSite, r => refinery ? r.RefinerySite : r.MineSite)
-                    ?? Near(m, x => refinery ? x.HasFreeEnergy : x.HasFreeRawMaterial, r => refinery ? r.HasFreeEnergy : r.HasFreeRawMaterial);
-                if (site is null) { Finish(); return null; }
-                if (refinery) _refinery = site.System;
-                else _mine = site.System;
-                State = (int)MineState.SiteScrap;
-                return null;
-            }
+                {
+                    AiSystem? site;
+                    // keep the previous site while calm and still a Mine / Refinery site, no owner test
+                    if (m.Record(refinery ? _refinery : _mine) is { } kept && (refinery ? kept.RefinerySite : kept.MineSite) && Calm(kept))
+                    {
+                        site = kept;
+                    }
+                    else
+                    {
+                        site = Near(m, x => refinery ? x.RefinerySite : x.MineSite, r => refinery ? r.RefinerySite : r.MineSite)
+                        ?? Near(m, x => refinery ? x.HasFreeEnergy : x.HasFreeRawMaterial, r => refinery ? r.HasFreeEnergy : r.HasFreeRawMaterial);
+                    }
+
+                    if (site is null)
+                    { Finish(); return null; }
+                    if (refinery)
+                    {
+                        _refinery = site.System;
+                    }
+                    else
+                    {
+                        _mine = site.System;
+                    }
+
+                    State = (int)MineState.SiteScrap;
+                    return null;
+                }
             case MineState.SiteScrap: // the site's Usable producers without their role
-            {
-                State = (int)MineState.SetTarget;
-                var at = refinery ? _refinery! : _mine!;
-                var r = m.Systems[at];
-                var take = new List<GameObject>();
-                foreach (var k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
-                    if (!HasRoleFor(r, k)) take.AddRange(Usable(m, at, FamilyOf(k)));
-                return take.Count > 0 ? Urgent(Scrap(side, take)) : null;
-            }
+                {
+                    State = (int)MineState.SetTarget;
+                    var at = refinery ? _refinery! : _mine!;
+                    var r = m.Systems[at];
+                    var take = new List<GameObject>();
+                    foreach (var k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+                    {
+                        if (!HasRoleFor(r, k))
+                        {
+                            take.AddRange(Usable(m, at, FamilyOf(k)));
+                        }
+                    }
+
+                    return take.Count > 0 ? Urgent(Scrap(side, take)) : null;
+                }
             case MineState.SetTarget:
-                if (_manager is null) { Finish(); return null; }
+                if (_manager is null)
+                { Finish(); return null; }
                 State = (int)MineState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget, side) { Targets = [(_manager, GroupMode.Object)], ArgRef = refinery ? _refinery : _mine });
             default: // MineState.Produce
@@ -114,9 +148,18 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
     /// <summary>Next step: in the facility phase a <see cref="MineState"/> stays in the own check, a <see cref="TemplateStep"/> starts the template.</summary>
     void Go(Enum next)
     {
-        if (CurrentPhase != PlannerPhase.Facility) State = (int)(MineState)next;
-        else if (next is MineState check) _facilityCheck = check;
-        else (_facilityCheck, State) = (MineState.None, (int)(TemplateStep)next);
+        if (CurrentPhase != PlannerPhase.Facility)
+        {
+            State = (int)(MineState)next;
+        }
+        else if (next is MineState check)
+        {
+            _facilityCheck = check;
+        }
+        else
+        {
+            (_facilityCheck, State) = (MineState.None, (int)(TemplateStep)next);
+        }
     }
 
     /// <summary>Scrap of every Usable shipyard, training facility and construction yard of that system.</summary>

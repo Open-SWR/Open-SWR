@@ -42,7 +42,11 @@ public sealed class View
         get => _parent;
         set
         {
-            if (_parent == value) return;
+            if (_parent == value)
+            {
+                return;
+            }
+
             var old = _parent;
             _parent = value;
             Table?.Moved(this, old);
@@ -134,27 +138,56 @@ public static class Knowledge
     /// </summary>
     internal static void RecomputeLive(GameState game, GameObject o)
     {
-        if (!game.Ready || o is ManufacturingManager || o.Deleted) return; // setup bypasses the setters; step 24 initialises the live states; managers: ManagerOwnerChanged
+        if (!game.Ready || o is ManufacturingManager || o.Deleted)
+        {
+            return; // setup bypasses the setters; step 24 initialises the live states; managers: ManagerOwnerChanged
+        }
+
         SideSet old = Live(o), now = SideSet.None;
         foreach (var side in Sides)
-            if (o.Owner == side || o.Observed[side] && o.Completed && !o.Enroute) now = now.With(side, true);
-        if (now == old) return;
+        {
+            if (o.Owner == side || o.Observed[side] && o.Completed && !o.Enroute)
+            {
+                now = now.With(side, true);
+            }
+        }
+
+        if (now == old)
+        {
+            return;
+        }
+
         o.LiveSides = now;
         foreach (var side in Sides)
         {
             bool was = old[side], live = now[side];
-            if (was && !live) Snapshot(game, o, side, fromLive: true);
+            if (was && !live)
+            {
+                Snapshot(game, o, side, fromLive: true);
+            }
             else if (!was && live)
             {
                 var stale = Role(game, o, side);
                 game.ViewRefreshed(o, side);
-                if (o is StarSystem ns) CopyNeverControlled(game, ns, side); // the full refresh's copy (posted by ViewRefreshed)
+                if (o is StarSystem ns)
+                {
+                    CopyNeverControlled(game, ns, side); // the full refresh's copy (posted by ViewRefreshed)
+                }
+
                 PostRole(game, o, stale); // the role copy runs (context 1)
                 // a live view mirrors the real object: its entry's frozen-period Parent / RoleMission are no state of the original
                 // the next live to frozen snapshot rewrites them
-                if (game.Views.TryGetValue((o, side), out var entry)) (entry.Parent, entry.RoleMission) = (null, null);
+                if (game.Views.TryGetValue((o, side), out var entry))
+                {
+                    (entry.Parent, entry.RoleMission) = (null, null);
+                }
+
                 foreach (var (x, v) in FrozenContentViews(game, o, side))
-                    if (x.Container != o) { Drop(game, x, side, v); Pass(game, x, side); } // the drop, then the staging pass
+                {
+                    if (x.Container != o)
+                    { Drop(game, x, side, v); Pass(game, x, side); } // the drop, then the staging pass
+                }
+
                 Objects.ReadyTest(game, o); // the refresh copied Destroyed / parent into the view
             }
         }
@@ -167,10 +200,18 @@ public static class Knowledge
     /// </summary>
     static void Drop(GameState game, GameObject x, Owner side, View v)
     {
-        if (v.Parent == game.Staging) return; // already in staging, nothing
+        if (v.Parent == game.Staging)
+        {
+            return; // already in staging, nothing
+        }
+
         var old = v.Parent;
         v.Parent = game.Staging;
-        if (game.Controllers.ContainsKey(side) && game.Ready) game.Messages.Add((side, ViewMessageType.Parent, x, game.Staging, old));
+        if (game.Controllers.ContainsKey(side) && game.Ready)
+        {
+            game.Messages.Add((side, ViewMessageType.Parent, x, game.Staging, old));
+        }
+
         Objects.ReadyTest(game, x); // a view parent change: the moved object, then the old parent
         Objects.ReadyTest(game, old);
     }
@@ -191,9 +232,21 @@ public static class Knowledge
     internal static bool HasContentViews(GameState game, GameObject o, Owner side)
     {
         foreach (var x in o.Contents)
-            if (IsLive(x, side)) return true;
+        {
+            if (IsLive(x, side))
+            {
+                return true;
+            }
+        }
+
         foreach (var x in game.Views.ParentedTo(o, side))
-            if (!IsLive(x, side)) return true;
+        {
+            if (!IsLive(x, side))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -206,14 +259,23 @@ public static class Knowledge
     /// </summary>
     internal static void ParentCopy(GameState game, GameObject o, GameObject parent)
     {
-        if (!game.Ready) return; // setup bypasses the setters
+        if (!game.Ready)
+        {
+            return; // setup bypasses the setters
+        }
+
         foreach (var side in Sides)
-            if (IsLive(o, side)) Pass(game, o, side);
+        {
+            if (IsLive(o, side))
+            {
+                Pass(game, o, side);
+            }
             else if (game.Views.TryGetValue((o, side), out var v) && v.Parent is { } op && op != parent && IsLive(op, side))
             {
                 Drop(game, o, side, v);
                 Pass(game, o, side);
             }
+        }
     }
 
     /// <summary>Side s's view parent: the real container while the view is live, else the frozen view's parent (fresh view: none).</summary>
@@ -229,10 +291,21 @@ public static class Knowledge
     {
         var views = new List<GameObject>();
         foreach (var x in o.Contents)
-            if (IsLive(x, side)) views.Add(x);
+        {
+            if (IsLive(x, side))
+            {
+                views.Add(x);
+            }
+        }
         // a frozen view's object is not live, so it is never one of the live contents above
         foreach (var x in game.Views.ParentedTo(o, side))
-            if (!IsLive(x, side)) views.Add(x);
+        {
+            if (!IsLive(x, side))
+            {
+                views.Add(x);
+            }
+        }
+
         return [.. views.OrderBy(x => x.Key)];
     }
 
@@ -247,25 +320,62 @@ public static class Knowledge
     /// </summary>
     static void Pass(GameState game, GameObject x, Owner side)
     {
-        if (!InStaging(game, x, side)) return;
-        foreach (var c in ContentViews(game, x, side)) Pass(game, c, side);
-        if (!x.Destroyed || x.Locked || x.Container != game.Staging) return;
+        if (!InStaging(game, x, side))
+        {
+            return;
+        }
+
         foreach (var c in ContentViews(game, x, side))
-            if (game.Views.TryGetValue((c, side), out var cv)) Drop(game, c, side, cv); // live content views: none (the real object is empty at staging)
+        {
+            Pass(game, c, side);
+        }
+
+        if (!x.Destroyed || x.Locked || x.Container != game.Staging)
+        {
+            return;
+        }
+
+        foreach (var c in ContentViews(game, x, side))
+        {
+            if (game.Views.TryGetValue((c, side), out var cv))
+            {
+                Drop(game, c, side, cv); // live content views: none (the real object is empty at staging)
+            }
+        }
+
         bool live = IsLive(x, side);
         View? pv = null;
         if (!live && (!game.Views.TryGetValue((x, side), out pv) || pv.Parent is null))
+        {
             // a fresh view (no entry, or none parent) sits in the side's staging view: it takes Destroyed silently below
             // (not Created: no Destroyed view message, no strike entry, no role post; Drop finds it in staging).
             (pv ??= game.Views[(x, side)] = new View { Owner = Owner.Neutral }).Parent = game.Staging;
+        }
+
         bool flag = live ? x.Created : pv!.Created;
-        if (x is Agent a) RoleClear(game, a, side, flag, pv);
-        if (pv is null) return;
+        if (x is Agent a)
+        {
+            RoleClear(game, a, side, flag, pv);
+        }
+
+        if (pv is null)
+        {
+            return;
+        }
+
         if (!pv.Destroyed)
         {
             pv.Destroyed = true;
-            if (flag && game.Controllers.ContainsKey(side) && game.Ready) game.Messages.Add((side, ViewMessageType.Destroyed, x, game.Staging, null));
-            if (flag) Combat.StrikeStaged(game, x, side, pv.Completed); // this Destroyed view message joins the strike's group (UI only)
+            if (flag && game.Controllers.ContainsKey(side) && game.Ready)
+            {
+                game.Messages.Add((side, ViewMessageType.Destroyed, x, game.Staging, null));
+            }
+
+            if (flag)
+            {
+                Combat.StrikeStaged(game, x, side, pv.Completed); // this Destroyed view message joins the strike's group (UI only)
+            }
+
             Objects.ReadyTest(game, x); // view Destroyed write
         }
         Drop(game, x, side, pv);
@@ -281,8 +391,15 @@ public static class Knowledge
     {
         for (GameObject? p = x; p is not null; p = ViewParent(game, p, side))
         {
-            if (p == game.Staging) return true;
-            if (!IsLive(p, side) && p.Container is not null && !(game.Views.TryGetValue((p, side), out var v) && v.Parent is not null)) return true;
+            if (p == game.Staging)
+            {
+                return true;
+            }
+
+            if (!IsLive(p, side) && p.Container is not null && !(game.Views.TryGetValue((p, side), out var v) && v.Parent is not null))
+            {
+                return true;
+            }
         }
         return false;
     }
@@ -293,7 +410,11 @@ public static class Knowledge
     /// </summary>
     static View Snapshot(GameState game, GameObject o, Owner side, bool fromLive = false)
     {
-        if (!game.Views.TryGetValue((o, side), out var v)) game.Views[(o, side)] = v = new View();
+        if (!game.Views.TryGetValue((o, side), out var v))
+        {
+            game.Views[(o, side)] = v = new View();
+        }
+
         var (oldParent, wasDestroyed) = (v.Parent, v.Destroyed);
         v.Owner = o.Owner;
         v.Parent = o.Container;
@@ -303,20 +424,51 @@ public static class Knowledge
         v.Completed = o.Completed;
         v.Created = o.Created;
         v.BuilderKey = o.BuilderKey;
-        if (o is Agent a) v.RoleMission = a.Mission;
-        if (o is StarSystem s) (v.Uprising, v.Populated, v.Support, v.Explored, v.Blockade, v.Battle, v.Control) = (s.Uprising, s.Populated, s.Support, s.Explored, s.Blockade, s.Battle, s.Control);
-        if (o is StarSystem ns && !fromLive) v.NeverBeenControlled = ns.NeverBeenControlled; // full refresh only
-        if (o is ManufacturingManager m) (m.ViewTargetKey[(int)side], v.QueueCount) = (m.TargetKey, m.Orders.Count);
-        if (o is Mission ms) (v.TaskStatus, v.CompletionStatus) = (ms.TaskStatus, ms.CompletionStatus);
-        if (o is Character c) v.Captured = c.Captured;
+        if (o is Agent a)
+        {
+            v.RoleMission = a.Mission;
+        }
+
+        if (o is StarSystem s)
+        {
+            (v.Uprising, v.Populated, v.Support, v.Explored, v.Blockade, v.Battle, v.Control) = (s.Uprising, s.Populated, s.Support, s.Explored, s.Blockade, s.Battle, s.Control);
+        }
+
+        if (o is StarSystem ns && !fromLive)
+        {
+            v.NeverBeenControlled = ns.NeverBeenControlled; // full refresh only
+        }
+
+        if (o is ManufacturingManager m)
+        {
+            (m.ViewTargetKey[(int)side], v.QueueCount) = (m.TargetKey, m.Orders.Count);
+        }
+
+        if (o is Mission ms)
+        {
+            (v.TaskStatus, v.CompletionStatus) = (ms.TaskStatus, ms.CompletionStatus);
+        }
+
+        if (o is Character c)
+        {
+            v.Captured = c.Captured;
+        }
+
         v.Damaged = o.Damaged;
         v.Usable = o.Usable;
-        if (Family.IsCapitalShip(o.Type)) v.Speed = Orders.Speed(game, o);
+        if (Family.IsCapitalShip(o.Type))
+        {
+            v.Speed = Orders.Speed(game, o);
+        }
+
         v.Updated = game.Day;
         if (!fromLive && (v.Destroyed != wasDestroyed || v.Parent != oldParent)) // view Destroyed write / view parent change
         {
             Objects.ReadyTest(game, o);
-            if (v.Parent != oldParent) Objects.ReadyTest(game, oldParent);
+            if (v.Parent != oldParent)
+            {
+                Objects.ReadyTest(game, oldParent);
+            }
         }
         return v;
     }
@@ -330,7 +482,11 @@ public static class Knowledge
     {
         foreach (var side in Sides.Where(side => !IsLive(s, side)))
         {
-            if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+            if (!game.Views.TryGetValue((s, side), out var v))
+            {
+                game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+            }
+
             Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support);
             v.Support = s.Support;
         }
@@ -345,7 +501,11 @@ public static class Knowledge
     {
         foreach (var side in Sides.Where(side => !IsLive(s, side)))
         {
-            if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+            if (!game.Views.TryGetValue((s, side), out var v))
+            {
+                game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+            }
+
             Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising);
             v.Uprising = s.Uprising;
         }
@@ -357,8 +517,14 @@ public static class Knowledge
     /// </summary>
     static void CopyNeverControlled(GameState game, StarSystem s, Owner side)
     {
-        if (game.Views.TryGetValue((s, side), out var v)) v.NeverBeenControlled = s.NeverBeenControlled;
-        else if (s.NeverBeenControlled) game.Views[(s, side)] = new View { Owner = Owner.Neutral, NeverBeenControlled = true };
+        if (game.Views.TryGetValue((s, side), out var v))
+        {
+            v.NeverBeenControlled = s.NeverBeenControlled;
+        }
+        else if (s.NeverBeenControlled)
+        {
+            game.Views[(s, side)] = new View { Owner = Owner.Neutral, NeverBeenControlled = true };
+        }
     }
 
     /// <summary>
@@ -370,9 +536,16 @@ public static class Knowledge
     {
         foreach (var side in Sides.Where(side => IsLive(s, side)))
         {
-            if (NeverControlled(game, s, side) == s.NeverBeenControlled) continue;
+            if (NeverControlled(game, s, side) == s.NeverBeenControlled)
+            {
+                continue;
+            }
+
             CopyNeverControlled(game, s, side);
-            if (game.Controllers.ContainsKey(side) && game.Ready) game.Messages.Add((side, ViewMessageType.NeverBeenControlled, s, s.NeverBeenControlled ? s : null, null));
+            if (game.Controllers.ContainsKey(side) && game.Ready)
+            {
+                game.Messages.Add((side, ViewMessageType.NeverBeenControlled, s, s.NeverBeenControlled ? s : null, null));
+            }
         }
     }
 
@@ -383,14 +556,21 @@ public static class Knowledge
     /// <summary>A frozen view's field write that changed it posts its message to the side's controller.</summary>
     static void Changed(GameState game, Owner side, ViewMessageType type, GameObject o, bool changed)
     {
-        if (changed && game.Controllers.ContainsKey(side) && game.Ready) game.Messages.Add((side, type, o, null, null));
+        if (changed && game.Controllers.ContainsKey(side) && game.Ready)
+        {
+            game.Messages.Add((side, type, o, null, null));
+        }
     }
 
     /// <summary>Full refresh of side s's view (a knowledge refresh copy posts per changed field) (context 3 or 2: only a frozen view changes; a live one mirrors already).</summary>
     /// Characters / special forces: a changed RoleMissionKey copy posts the agent-mission notification (FactKind.AgentMission) (view value to current).
     internal static void Refresh(GameState game, GameObject o, Owner side)
     {
-        if (IsLive(o, side)) return;
+        if (IsLive(o, side))
+        {
+            return;
+        }
+
         var stale = Role(game, o, side);
         game.ViewRefreshed(o, side); // every field the copy changes posts its message
         Snapshot(game, o, side);
@@ -403,7 +583,10 @@ public static class Knowledge
     /// <summary>Role chain hook: the copy changed the view's RoleMissionKey and posts the agent-mission notification (FactKind.AgentMission).</summary>
     static void PostRole(GameState game, GameObject o, Mission? stale)
     {
-        if (o is Agent a && stale != a.Mission) Missions.PostRole(game, a, stale, a.Mission);
+        if (o is Agent a && stale != a.Mission)
+        {
+            Missions.PostRole(game, a, stale, a.Mission);
+        }
     }
 
     /// <summary>
@@ -413,7 +596,10 @@ public static class Knowledge
     /// </summary>
     internal static void AtStaging(GameState game, GameObject o)
     {
-        foreach (var side in Sides) Pass(game, o, side);
+        foreach (var side in Sides)
+        {
+            Pass(game, o, side);
+        }
     }
 
     /// <summary>
@@ -428,7 +614,8 @@ public static class Knowledge
     {
         if (a.Mission is not { } real)
         {
-            if (pv is { RoleMission: { } h }) { pv.RoleMission = null; Missions.PostRole(game, a, h, null); }
+            if (pv is { RoleMission: { } h })
+            { pv.RoleMission = null; Missions.PostRole(game, a, h, null); }
             return;
         }
         a.Mission = null;
@@ -436,13 +623,23 @@ public static class Knowledge
         foreach (var w in Sides)
         {
             Mission? held = live ? null : real;
-            if (IsLive(a, w)) live = live || w != side || flag;
+            if (IsLive(a, w))
+            {
+                live = live || w != side || flag;
+            }
             else
             {
-                if (!game.Views.TryGetValue((a, w), out var v)) continue; // fresh view: none already
+                if (!game.Views.TryGetValue((a, w), out var v))
+                {
+                    continue; // fresh view: none already
+                }
+
                 (held, v.RoleMission) = (v.RoleMission, null);
             }
-            if (held is { } x && (w != side || flag)) Missions.PostRole(game, a, x, null);
+            if (held is { } x && (w != side || flag))
+            {
+                Missions.PostRole(game, a, x, null);
+            }
         }
     }
 
@@ -474,7 +671,11 @@ public static class Knowledge
     /// </summary>
     public static (bool Damaged, int Speed) Damage(GameState game, GameObject o, Owner side)
     {
-        if (IsLive(o, side)) return (o.Damaged, Orders.Speed(game, o));
+        if (IsLive(o, side))
+        {
+            return (o.Damaged, Orders.Speed(game, o));
+        }
+
         return game.Views.TryGetValue((o, side), out var v) ? (v.Damaged, v.Speed) : (false, 0);
     }
 
@@ -503,28 +704,53 @@ public static class Knowledge
     /// </summary>
     internal static void RecomputeObserved(GameState game, GameObject o)
     {
-        if (!game.Ready) return; // setup bypasses the setters; step 24 initialises the live states
-        if (o is StarSystem || !Inherits(o)) return;
+        if (!game.Ready)
+        {
+            return; // setup bypasses the setters; step 24 initialises the live states
+        }
+
+        if (o is StarSystem || !Inherits(o))
+        {
+            return;
+        }
+
         Set(game, o, o.Container is { } p && !o.EnrouteActive ? p.Observed : SideSet.None);
     }
 
     /// <summary>System ObservedBy: side s owns it or a Usable fleet of s is directly in it. Run by the owner hook (after game-ready) and on a fleet's Usable change there.</summary>
     internal static void RecomputeSystem(GameState game, StarSystem s)
     {
-        if (!game.Ready) return; // setup bypasses the setters; step 24 initialises the live states
+        if (!game.Ready)
+        {
+            return; // setup bypasses the setters; step 24 initialises the live states
+        }
+
         var observed = SideSet.None;
         foreach (var side in Sides)
-            if (s.Owner == side || s.Contents.Any(f => f is Fleet && f.Usable && f.Owner == side)) observed = observed.With(side, true);
+        {
+            if (s.Owner == side || s.Contents.Any(f => f is Fleet && f.Usable && f.Owner == side))
+            {
+                observed = observed.With(side, true);
+            }
+        }
+
         Set(game, s, observed);
     }
 
     /// <summary>ObservedBy setter (on change): live recompute, then every content's recompute (mode 4, recursive).</summary>
     static void Set(GameState game, GameObject o, SideSet observed)
     {
-        if (o.Observed == observed) return;
+        if (o.Observed == observed)
+        {
+            return;
+        }
+
         o.Observed = observed;
         RecomputeLive(game, o);
-        foreach (var x in o.Contents.ToList()) RecomputeObserved(game, x);
+        foreach (var x in o.Contents.ToList())
+        {
+            RecomputeObserved(game, x);
+        }
     }
 
     // ---- knowledge updates ----
@@ -539,30 +765,51 @@ public static class Knowledge
     /// </summary>
     public static void Update(GameState game, StarSystem s, int mode, Owner side)
     {
-        if (side is not (Owner.Alliance or Owner.Empire) || mode is < 1 or > 12) return;
+        if (side is not (Owner.Alliance or Owner.Empire) || mode is < 1 or > 12)
+        {
+            return;
+        }
+
         bool full = mode is 8 or 10 or 11;
-        if (full) Refresh(game, s, side);
+        if (full)
+        {
+            Refresh(game, s, side);
+        }
         else if (!IsLive(s, side))
         {
-            if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View();
+            if (!game.Views.TryGetValue((s, side), out var v))
+            {
+                game.Views[(s, side)] = v = new View();
+            }
             // each changed field posts its message
             Changed(game, side, ViewMessageType.Owner, s, v.Owner != s.Owner);
             Changed(game, side, ViewMessageType.Populated, s, v.Populated != s.Populated);
             Changed(game, side, ViewMessageType.Explored, s, v.Explored != s.Explored);
             (v.Owner, v.Populated, v.Explored) = (s.Owner, s.Populated, s.Explored); // base part: Explored, Populated, owner
             v.Updated = game.Day;
-            if (mode is 1 or 6) { Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support); (v.Support, v.Control) = (s.Support, s.Control); } // part A: support, control word
-            if (mode == 6) { Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising); v.Uprising = s.Uprising; }
+            if (mode is 1 or 6)
+            { Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support); (v.Support, v.Control) = (s.Support, s.Control); } // part A: support, control word
+            if (mode == 6)
+            { Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising); v.Uprising = s.Uprising; }
         }
         if (mode == 6)
+        {
             foreach (var container in new GameObject[] { s }.Concat(s.Contents.OfType<Fleet>().SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type)))).ToList())
             {
                 // refresh the Existing commanders directly in it; drop view commanders no longer there (real CommandKind, Inferred)
                 foreach (var c in container.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing && c.CommandKind != 0).ToList())
+                {
                     Refresh(game, c, side);
+                }
+
                 foreach (var (x, v) in FrozenContentViews(game, container, side))
-                    if (x is Character { CommandKind: not 0 } && x.Container != container) { Drop(game, x, side, v); Pass(game, x, side); }
+                {
+                    if (x is Character { CommandKind: not 0 } && x.Container != container)
+                    { Drop(game, x, side, v); Pass(game, x, side); }
+                }
             }
+        }
+
         Func<GameObject, bool> l1 = mode switch
         {
             3 => o => In(o, Families.Troop, Families.Headquarters) || In(o, Families.IonCannon, Families.Shipyard),
@@ -580,20 +827,42 @@ public static class Knowledge
         List(s, l1);
         // managers are not contents here: the ranges holding [160, 176) fully refresh their frozen views (the manager refresh with flag 1:
         // TargetKey and queue count among them)
-        if (mode is 4 or 8 or 10 or 11) foreach (var m in s.Managers.OfType<ManufacturingManager>()) Refresh(game, m, side);
-        if (!l2) return;
+        if (mode is 4 or 8 or 10 or 11)
+        {
+            foreach (var m in s.Managers.OfType<ManufacturingManager>())
+            {
+                Refresh(game, m, side);
+            }
+        }
+
+        if (!l2)
+        {
+            return;
+        }
+
         foreach (var f in s.Contents.OfType<Fleet>().ToList()) // Inferred: the real fleets (the original walks the view's)
         {
             List(f, _ => true);
-            if (l3 is null) continue;
-            foreach (var ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type)).ToList()) List(ship, l3);
+            if (l3 is null)
+            {
+                continue;
+            }
+
+            foreach (var ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type)).ToList())
+            {
+                List(ship, l3);
+            }
         }
 
         // refresh the real contents in range, then drop (+ staging pass) the side's content views in range whose real
         // object is no longer in the container, ascending key
         void List(GameObject container, Func<GameObject, bool> range)
         {
-            foreach (var o in container.Contents.Where(range).ToList()) Refresh(game, o, side);
+            foreach (var o in container.Contents.Where(range).ToList())
+            {
+                Refresh(game, o, side);
+            }
+
             foreach (var x in ContentViews(game, container, side).Where(x => range(x) && x.Container != container))
             {
                 Drop(game, x, side, game.Views[(x, side)]);
@@ -605,7 +874,10 @@ public static class Knowledge
     /// <summary>Manager refresh (full and position): a frozen view takes the TargetKey (live views mirror it).</summary>
     static void CopyTargetKey(ManufacturingManager m, Owner side)
     {
-        if (!IsLive(m, side)) m.ViewTargetKey[(int)side] = m.TargetKey;
+        if (!IsLive(m, side))
+        {
+            m.ViewTargetKey[(int)side] = m.TargetKey;
+        }
     }
 
     /// <summary>Side s's view of a manager's TargetKey: the real one while live, else the frozen view's (null: never refreshed).</summary>
@@ -630,13 +902,20 @@ public static class Knowledge
     /// </summary>
     internal static void ManagerOwnerChanged(GameState game, ManufacturingManager m, Owner old)
     {
-        if (!game.Ready) return;
+        if (!game.Ready)
+        {
+            return;
+        }
+
         if (old is Owner.Alliance or Owner.Empire)
         {
             Changed(game, old, ViewMessageType.Owner, m, true);
             Snapshot(game, m, old, fromLive: true);
         }
-        if (m.Owner is Owner.Alliance or Owner.Empire) game.ViewRefreshed(m, m.Owner);
+        if (m.Owner is Owner.Alliance or Owner.Empire)
+        {
+            game.ViewRefreshed(m, m.Owner);
+        }
     }
 
     /// <summary>Side s's view of a system's control: real while live, else the frozen view's (a fresh view: no control).</summary>
@@ -646,8 +925,15 @@ public static class Knowledge
     /// <summary>Update at an object's location if it is a system (duel pairing / final battle: mode 6).</summary>
     internal static void UpdateAt(GameState game, GameObject o, int mode, params Owner[] sides)
     {
-        if (o.System is not { } s) return;
-        foreach (var side in sides) Update(game, s, mode, side);
+        if (o.System is not { } s)
+        {
+            return;
+        }
+
+        foreach (var side in sides)
+        {
+            Update(game, s, mode, side);
+        }
     }
 
     /// <summary>
@@ -656,15 +942,24 @@ public static class Knowledge
     /// </summary>
     internal static void Reveal(GameState game, GameObject o, Owner side)
     {
-        if (o.Container is not { } parent || Missions.Location(o) is not { } location) return;
-        if (location is StarSystem s && parent is not StarSystem) Update(game, s, 5, side);
+        if (o.Container is not { } parent || Missions.Location(o) is not { } location)
+        {
+            return;
+        }
+
+        if (location is StarSystem s && parent is not StarSystem)
+        {
+            Update(game, s, 5, side);
+        }
+
         Refresh(game, o, side);
     }
 
     /// <summary>Core-system owner-change hook: modes 12 and 4 for both sides.</summary>
     internal static void CoreOwnerFollowUp(GameState game, StarSystem s)
     {
-        foreach (var side in Sides) { Update(game, s, 12, side); Update(game, s, 4, side); }
+        foreach (var side in Sides)
+        { Update(game, s, 12, side); Update(game, s, 4, side); }
     }
 
     /// <summary>
@@ -675,7 +970,10 @@ public static class Knowledge
     /// </summary>
     internal static void OwnerFollowUp(GameState game, GameObject o, Owner old)
     {
-        if (old is Owner.Alliance or Owner.Empire) Refresh(game, o, old);
+        if (old is Owner.Alliance or Owner.Empire)
+        {
+            Refresh(game, o, old);
+        }
     }
 
     /// <summary>
@@ -685,10 +983,20 @@ public static class Knowledge
     /// </summary>
     internal static void Finalize(GameState game, Mission m)
     {
-        if (m.Kind is < MissionKind.Diplomacy or > MissionKind.Pickup or MissionKind.JediTraining || !(m.LastPhase >= 5 || m.TargetLocation == m.Origin)) return;
-        if (m.TargetLocation is StarSystem s) Update(game, s, 6, m.Owner);
+        if (m.Kind is < MissionKind.Diplomacy or > MissionKind.Pickup or MissionKind.JediTraining || !(m.LastPhase >= 5 || m.TargetLocation == m.Origin))
+        {
+            return;
+        }
+
+        if (m.TargetLocation is StarSystem s)
+        {
+            Update(game, s, 6, m.Owner);
+        }
+
         if (m.Objective is { } o && o is not StarSystem && !IsAbode(o) && m.TargetLocation is { } t && See(game, o, m.Owner).Location == t)
+        {
             Refresh(game, o, m.Owner);
+        }
     }
 
     /// <summary>
@@ -702,27 +1010,49 @@ public static class Knowledge
     {
         // live states after setup: every view live for its owner's side only (system ObservedBy is computed only after
         // game-ready, so ObservedBy is clear for every side)
-        foreach (var o in game.Systems.Concat(game.Created).Concat(game.Characters)) o.LiveSides = SideSet.Only(o.Owner);
+        foreach (var o in game.Systems.Concat(game.Created).Concat(game.Characters))
+        {
+            o.LiveSides = SideSet.Only(o.Owner);
+        }
         // manager refresh hooks: ObservedBy forced for both sides; live for both
         // (Inferred: Completed and not Enroute, consistent with the run-3 acknowledgement), so a refreshed mission view is dropped
         // at the final move.
         game.MissionManager.Observed = SideSet.Both;
         game.MissionManager.LiveSides = SideSet.Both;
         foreach (var s in game.Systems)
+        {
             foreach (var side in Sides.Where(side => !IsLive(s, side)))
             {
-                if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+                if (!game.Views.TryGetValue((s, side), out var v))
+                {
+                    game.Views[(s, side)] = v = new View { Owner = Owner.Neutral };
+                }
+
                 (v.Completed, v.Created) = (s.Completed, s.Created);
                 v.Usable = s.Usable;
             }
+        }
+
         foreach (var m in game.Systems.SelectMany(s => s.Managers).OfType<ManufacturingManager>())
-            foreach (var side in Sides) CopyTargetKey(m, side);
+        {
+            foreach (var side in Sides)
+            {
+                CopyTargetKey(m, side);
+            }
+        }
+
         foreach (var s in game.Systems.Where(s => Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem))
+        {
             foreach (var side in Sides)
             {
                 Refresh(game, s, side);
-                foreach (var f in s.Contents.Where(x => In(x, Families.Headquarters, Families.MajorCharacter)).ToList()) Refresh(game, f, side);
+                foreach (var f in s.Contents.Where(x => In(x, Families.Headquarters, Families.MajorCharacter)).ToList())
+                {
+                    Refresh(game, f, side);
+                }
             }
+        }
+
         Update(game, game.Known.Yavin!, 10, Owner.Empire);
     }
 }

@@ -52,19 +52,44 @@ public sealed class StoryFlags
         {
             switch (flag)
             {
-                case StoryFlag.LukeDagobahRequired: LukeDagobahRequired = value; break;
-                case StoryFlag.LukeDagobah: LukeDagobah = value; break;
-                case StoryFlag.LukePalace: LukePalace = value; break;
-                case StoryFlag.HanCapturedAtPalace: HanCapturedAtPalace = value; break;
-                case StoryFlag.LeiaPalace: LeiaPalace = value; break;
-                case StoryFlag.ChewbaccaPalace: ChewbaccaPalace = value; break;
-                case StoryFlag.DarthPickup: DarthPickup = value; break;
-                case StoryFlag.DarthToLukeFinalBattle: DarthToLukeFinalBattle = value; break;
-                case StoryFlag.DarthToEmperorFinalBattle: DarthToEmperorFinalBattle = value; break;
-                case StoryFlag.FinalBattleReady: FinalBattleReady = value; break;
-                case StoryFlag.FinalBattle: FinalBattle = value; break;
-                case StoryFlag.BountyHuntersActive: BountyHuntersActive = value; break;
-                default: throw new ArgumentOutOfRangeException(nameof(flag));
+                case StoryFlag.LukeDagobahRequired:
+                    LukeDagobahRequired = value;
+                    break;
+                case StoryFlag.LukeDagobah:
+                    LukeDagobah = value;
+                    break;
+                case StoryFlag.LukePalace:
+                    LukePalace = value;
+                    break;
+                case StoryFlag.HanCapturedAtPalace:
+                    HanCapturedAtPalace = value;
+                    break;
+                case StoryFlag.LeiaPalace:
+                    LeiaPalace = value;
+                    break;
+                case StoryFlag.ChewbaccaPalace:
+                    ChewbaccaPalace = value;
+                    break;
+                case StoryFlag.DarthPickup:
+                    DarthPickup = value;
+                    break;
+                case StoryFlag.DarthToLukeFinalBattle:
+                    DarthToLukeFinalBattle = value;
+                    break;
+                case StoryFlag.DarthToEmperorFinalBattle:
+                    DarthToEmperorFinalBattle = value;
+                    break;
+                case StoryFlag.FinalBattleReady:
+                    FinalBattleReady = value;
+                    break;
+                case StoryFlag.FinalBattle:
+                    FinalBattle = value;
+                    break;
+                case StoryFlag.BountyHuntersActive:
+                    BountyHuntersActive = value;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(flag));
             }
         }
     }
@@ -97,7 +122,11 @@ public static class Story
     /// <summary>Sets Luke's KnowsHeritage to 1. Its hook recomputes FinalBattleReady.</summary>
     internal static void SetLukeKnowsHeritage(GameState game, Character luke)
     {
-        if (luke.KnowsHeritage) return;
+        if (luke.KnowsHeritage)
+        {
+            return;
+        }
+
         luke.KnowsHeritage = true;
         game.StoryPost(StoryPostKind.Heritage, luke, 0, 1); // UI heritage, kind 4: joins the running duel's group
         RecomputeLukeReady(game, luke);
@@ -107,7 +136,11 @@ public static class Story
     internal static void RecomputeLukeReady(GameState game, Character luke)
     {
         bool ready = luke.KnowsHeritage && luke.Force >= game.Rules.FinalBattleMinForce;
-        if (ready == luke.FinalBattleReady) return;
+        if (ready == luke.FinalBattleReady)
+        {
+            return;
+        }
+
         luke.FinalBattleReady = ready;
         Objects.Notify(game, Check);
     }
@@ -117,30 +150,63 @@ public static class Story
     /// <summary>Setter for one manager flag. Hooks run on set; one flag also acts on clear.</summary>
     internal static void Set(GameState game, StoryFlag flag, bool value)
     {
-        if (Has(game, flag) == value) return;
+        if (Has(game, flag) == value)
+        {
+            return;
+        }
+
         game.StoryFlags[flag] = value;
         // UI LukeDagobah / FinalBattle
-        if (flag is StoryFlag.LukeDagobah or StoryFlag.FinalBattle) game.StoryPost(flag == StoryFlag.LukeDagobah ? StoryPostKind.LukeDagobah : StoryPostKind.FinalBattle, null, value ? 0 : 1, value ? 1 : 0, live: SideSet.Both);
-        if (flag == StoryFlag.BountyHuntersActive) { TimerCatalogue.Slot(game, TimerType.BountyHunters, Manager, null).SetActive(game, value); return; }
-        if (!value) return;
+        if (flag is StoryFlag.LukeDagobah or StoryFlag.FinalBattle)
+        {
+            game.StoryPost(flag == StoryFlag.LukeDagobah ? StoryPostKind.LukeDagobah : StoryPostKind.FinalBattle, null, value ? 0 : 1, value ? 1 : 0, live: SideSet.Both);
+        }
+
+        if (flag == StoryFlag.BountyHuntersActive)
+        { TimerCatalogue.Slot(game, TimerType.BountyHunters, Manager, null).SetActive(game, value); return; }
+        if (!value)
+        {
+            return;
+        }
+
         switch (flag)
         {
             case StoryFlag.LukeDagobahRequired:
                 DagobahCheck(game);
                 TimerCatalogue.Slot(game, TimerType.Dagobah, Manager, null).SetActive(game, false);
                 break;
-            case StoryFlag.LukeDagobah: Create(game, game.Abode(Dagobah), DagobahType, Get(game, Refs.Luke)); break;
-            case StoryFlag.LukePalace: Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Luke)); break;
+            case StoryFlag.LukeDagobah:
+                Create(game, game.Abode(Dagobah), DagobahType, Get(game, Refs.Luke));
+                break;
+            case StoryFlag.LukePalace:
+                Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Luke));
+                break;
             case StoryFlag.HanCapturedAtPalace:
                 Set(game, StoryFlag.BountyHuntersActive, false);
-                if (Get(game, Refs.Han) is { } held) Knowledge.Reveal(game, held, Owner.Alliance); // Reveal Han to the Alliance
+                if (Get(game, Refs.Han) is { } held)
+                {
+                    Knowledge.Reveal(game, held, Owner.Alliance); // Reveal Han to the Alliance
+                }
+
                 break;
-            case StoryFlag.LeiaPalace: Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Leia)); break;
-            case StoryFlag.ChewbaccaPalace: Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Chewbacca)); break;
-            case StoryFlag.DarthPickup: Create(game, game.Abode(JabbasPalace), PickupType, Get(game, Refs.Vader)); break;
-            case StoryFlag.DarthToLukeFinalBattle: ToLuke(game); break;
-            case StoryFlag.DarthToEmperorFinalBattle: ToEmperor(game); break;
-            case StoryFlag.FinalBattle: Battle(game); break;
+            case StoryFlag.LeiaPalace:
+                Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Leia));
+                break;
+            case StoryFlag.ChewbaccaPalace:
+                Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Chewbacca));
+                break;
+            case StoryFlag.DarthPickup:
+                Create(game, game.Abode(JabbasPalace), PickupType, Get(game, Refs.Vader));
+                break;
+            case StoryFlag.DarthToLukeFinalBattle:
+                ToLuke(game);
+                break;
+            case StoryFlag.DarthToEmperorFinalBattle:
+                ToEmperor(game);
+                break;
+            case StoryFlag.FinalBattle:
+                Battle(game);
+                break;
         }
     }
 
@@ -158,10 +224,17 @@ public static class Story
     /// </summary>
     static void Create(GameState game, GameObject? objective, uint type, Agent? member)
     {
-        if (member?.Container is null || objective is null) return;
+        if (member?.Container is null || objective is null)
+        {
+            return;
+        }
+
         var target = Knowledge.Location(game, objective, member.Owner);
         var m = Missions.Create(game, type, member.Owner, objective, [member], [], 0, mandatory: true, Missions.Location(member), targetKey: target);
-        if (target is null) (m.TargetKey, m.TargetLocation) = (null, null); // failed target test: created anyway
+        if (target is null)
+        {
+            (m.TargetKey, m.TargetLocation) = (null, null); // failed target test: created anyway
+        }
     }
 
     // ---- story check ----
@@ -169,7 +242,10 @@ public static class Story
     /// <summary>Manager 248 hooks of the story-relevant notifications (OnExistingChanged, OnUsableChanged, OnParentChanged, OnMissionChanged, the Autorouting or Adrift change, and the holding move): the story check for the six story characters.</summary>
     internal static void Notified(GameState game, GameObject o)
     {
-        if (o is Character c && IsStory(c.Ref)) Check(game);
+        if (o is Character c && IsStory(c.Ref))
+        {
+            Check(game);
+        }
     }
 
     /// <summary>Story check: items 1 to 10 in order, each independent; no draws.</summary>
@@ -187,12 +263,25 @@ public static class Story
         // Item 4
         if (Has(game, StoryFlag.HanCapturedAtPalace) && luke is not null && Free(luke))
         {
-            if (!luke.OnMission) Pulse(game, StoryFlag.LukePalace);
-            else if (luke.Mission is { Kind: MissionKind.Dagobah, Phase: 8 } dagobah) Missions.SetCompletion(game, dagobah, MissionCompletion.Aborted); // Dagobah mission completion step
+            if (!luke.OnMission)
+            {
+                Pulse(game, StoryFlag.LukePalace);
+            }
+            else if (luke.Mission is { Kind: MissionKind.Dagobah, Phase: 8 } dagobah)
+            {
+                Missions.SetCompletion(game, dagobah, MissionCompletion.Aborted); // Dagobah mission completion step
+            }
         }
         // Items 5 and 6
-        if (Has(game, StoryFlag.HanCapturedAtPalace) && leia is not null && Idle(leia)) Pulse(game, StoryFlag.LeiaPalace);
-        if (Has(game, StoryFlag.HanCapturedAtPalace) && chewie is not null && Idle(chewie)) Pulse(game, StoryFlag.ChewbaccaPalace);
+        if (Has(game, StoryFlag.HanCapturedAtPalace) && leia is not null && Idle(leia))
+        {
+            Pulse(game, StoryFlag.LeiaPalace);
+        }
+
+        if (Has(game, StoryFlag.HanCapturedAtPalace) && chewie is not null && Idle(chewie))
+        {
+            Pulse(game, StoryFlag.ChewbaccaPalace);
+        }
         // Item 7
         if (luke is not null && leia is not null && han is not null && chewie is not null && vader is not null)
         {
@@ -200,15 +289,27 @@ public static class Story
             bool any = palace.Contents.OfType<Character>().Any(c => Family.Of(c.Type) < Families.SpecialForce && c.Owner == Owner.Empire && c.Usable && c.Captured);
             if (any && all && Free(vader))
             {
-                if (!vader.OnMission) Pulse(game, StoryFlag.DarthPickup);
-                else if (vader.Mission is { Kind: not MissionKind.Pickup } && vader.ResignOnInjury) vader.ResignRequest = true; // Vader requests resignation on injury unless he is on a Pickup mission
+                if (!vader.OnMission)
+                {
+                    Pulse(game, StoryFlag.DarthPickup);
+                }
+                else if (vader.Mission is { Kind: not MissionKind.Pickup } && vader.ResignOnInjury)
+                {
+                    vader.ResignRequest = true; // Vader requests resignation on injury unless he is on a Pickup mission
+                }
             }
         }
         // Items 8 to 10
         if (Has(game, StoryFlag.FinalBattleReady) && luke is not null && vader is not null && pal is not null && vader.Container != luke.Container)
+        {
             Pulse(game, StoryFlag.DarthToLukeFinalBattle);
+        }
+
         if (Has(game, StoryFlag.FinalBattleReady) && luke is not null && vader is not null && pal is not null && vader.Container == luke.Container && luke.Container != pal.Container)
+        {
             Pulse(game, StoryFlag.DarthToEmperorFinalBattle);
+        }
+
         if (Has(game, StoryFlag.FinalBattleReady) && luke is not null && vader is not null && pal is not null && vader.Container == luke.Container && luke.Container == pal.Container)
         {
             Set(game, StoryFlag.FinalBattle, true);
@@ -230,7 +331,10 @@ public static class Story
     /// <summary>Item 3: LukeDagobahRequired and not HanCapturedAtPalace and Luke idle pulses LukeDagobah.</summary>
     static void DagobahCheck(GameState game)
     {
-        if (Has(game, StoryFlag.LukeDagobahRequired) && !Has(game, StoryFlag.HanCapturedAtPalace) && Get(game, Refs.Luke) is { } luke && Idle(luke)) Pulse(game, StoryFlag.LukeDagobah);
+        if (Has(game, StoryFlag.LukeDagobahRequired) && !Has(game, StoryFlag.HanCapturedAtPalace) && Get(game, Refs.Luke) is { } luke && Idle(luke))
+        {
+            Pulse(game, StoryFlag.LukeDagobah);
+        }
     }
 
     // ---- timers ----
@@ -245,8 +349,16 @@ public static class Story
     /// </summary>
     internal static void BountyTimer(GameState game)
     {
-        if (!game.Random.Chance(game.Rules.BountyHuntersChance, DrawSite.BountyHunters)) return;
-        if (Get(game, Refs.Han) is not { Captured: false, Usable: true } han) return;
+        if (!game.Random.Chance(game.Rules.BountyHuntersChance, DrawSite.BountyHunters))
+        {
+            return;
+        }
+
+        if (Get(game, Refs.Han) is not { Captured: false, Usable: true } han)
+        {
+            return;
+        }
+
         var palace = game.Abode(JabbasPalace);
         var hunter = (Agent)Objects.Create(game, BountyHunter, palace.Owner, palace, completed: true);
         Knowledge.Reveal(game, han, Owner.Empire); // Reveal Han to the Empire
@@ -262,7 +374,10 @@ public static class Story
         if (a.Container is not null && !a.OnMission)
         {
             Fleets.DeploymentCheck(game, a);
-            if (a.Existing && a.Type == BountyHunter) Objects.Destroy(game, a, DestroyedReason.Scrapped);
+            if (a.Existing && a.Type == BountyHunter)
+            {
+                Objects.Destroy(game, a, DestroyedReason.Scrapped);
+            }
         }
         Notified(game, a);
     }
@@ -285,9 +400,13 @@ public static class Story
             case MissionKind.Dagobah or MissionKind.Vacation:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 return true;
-            case MissionKind.Palace: return Palace(game, m, a, p);
-            case MissionKind.Bounty: Bounty(game, m, a); return true;
-            case MissionKind.Pickup: return Pickup(game, m, a);
+            case MissionKind.Palace:
+                return Palace(game, m, a, p);
+            case MissionKind.Bounty:
+                Bounty(game, m, a);
+                return true;
+            case MissionKind.Pickup:
+                return Pickup(game, m, a);
         }
         return false;
     }
@@ -299,17 +418,33 @@ public static class Story
     /// </summary>
     static bool Palace(GameState game, Mission m, Agent a, int p)
     {
-        if (!game.Random.Chance(p, DrawSite.Palace)) return false;
+        if (!game.Random.Chance(p, DrawSite.Palace))
+        {
+            return false;
+        }
+
         m.TaskStatus = MissionTaskStatus.Succeeded;
         if (a is Character)
         {
             a.Skills[SkillIndex.Combat] += game.Rules.HanRescueCombatGain;
             a.Skills[SkillIndex.Espionage] += game.Rules.HanRescueEspionageGain;
         }
-        if (m.Objective is Character han) Prisoners.Rescue(game, han);
+        if (m.Objective is Character han)
+        {
+            Prisoners.Rescue(game, han);
+        }
+
         if (m.TargetKey is { } target)
+        {
             foreach (var c in target.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable).ToList())
-                if (c.Captured) Prisoners.Rescue(game, c);
+            {
+                if (c.Captured)
+                {
+                    Prisoners.Rescue(game, c);
+                }
+            }
+        }
+
         return true;
     }
 
@@ -331,11 +466,22 @@ public static class Story
     /// </summary>
     static void Bounty(GameState game, Mission m, Agent hunter)
     {
-        if (m.Objective is not Character { Type: Refs.Han } han) return;
+        if (m.Objective is not Character { Type: Refs.Han } han)
+        {
+            return;
+        }
+
         if (game.Random.Chance(Missions.Table(game, "RLEVADTB", Missions.Enhanced(game, han, SkillIndex.Combat)) ?? 0, DrawSite.EncounterCheck))
+        {
             Missions.Evaded(game, han);
-        else Prisoners.Capture(game, han, hunter);
-        if (!han.Captured) { m.TaskStatus = MissionTaskStatus.Failed; Cleared(game, han); return; }
+        }
+        else
+        {
+            Prisoners.Capture(game, han, hunter);
+        }
+
+        if (!han.Captured)
+        { m.TaskStatus = MissionTaskStatus.Failed; Cleared(game, han); return; }
         m.TaskStatus = MissionTaskStatus.Succeeded;
         Prisoners.SetCanEscape(game, han, false);
         han.CapturedByBountyHunters = true;
@@ -353,12 +499,19 @@ public static class Story
     static bool Pickup(GameState game, Mission m, Agent member)
     {
         bool stop = false;
-        if (m.TargetLocation is not { } palace) return false;
+        if (m.TargetLocation is not { } palace)
+        {
+            return false;
+        }
         // PickupInProgress UI pulse: set and clear; manager 250's views posting for both sides (Inferred, as 248)
         game.StoryPost(StoryPostKind.PickupInProgress, null, 0, 1, live: SideSet.Both);
         foreach (var c in palace.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == m.Owner).ToList())
         {
-            if (c.OnMission || !c.Captured) continue;
+            if (c.OnMission || !c.Captured)
+            {
+                continue;
+            }
+
             stop = true;
             Missions.Join(game, m, c, decoy: false);
             (c.ParentAtMission, c.LocationAtMission) = (member.ParentAtMission, member.ParentAtMission?.System);
@@ -375,22 +528,44 @@ public static class Story
     /// </summary>
     internal static void DagobahPhase(GameState game, Mission m, int phase)
     {
-        if (phase == 8) m.StartDay = game.Day;
-        if (phase != 11 || m.LastPhase < 8 || m.StartDay == 0 || Get(game, Refs.Luke) is not { } luke) return;
+        if (phase == 8)
+        {
+            m.StartDay = game.Day;
+        }
+
+        if (phase != 11 || m.LastPhase < 8 || m.StartDay == 0 || Get(game, Refs.Luke) is not { } luke)
+        {
+            return;
+        }
+
         var g = game.Rules;
         int f = luke.Force;
         int f2 = f + Pct(f, m.TaskStatus == MissionTaskStatus.Succeeded ? g.DagobahForcePercent : (game.Day - m.StartDay) / g.DagobahDaysPerPercent);
         Jedi.SetForceRank(game, luke, luke.ForceRank + f2 - f);
-        if (!luke.DagobahCompleted) game.StoryPost(StoryPostKind.DagobahCompleted, luke, 0, 1); // UI DagobahCompleted
+        if (!luke.DagobahCompleted)
+        {
+            game.StoryPost(StoryPostKind.DagobahCompleted, luke, 0, 1); // UI DagobahCompleted
+        }
+
         luke.DagobahCompleted = true;
     }
 
     /// <summary>Part of the mission phase handler for type DagobahType (Dagobah): phase 8 runs the story check; phase 11 with LastPhase >= 8 sets LukeDagobahRequired to 0.</summary>
     internal static void DagobahPhaseChanged(GameState game, Mission m, int now)
     {
-        if (m.Type != DagobahType) return;
-        if (now == 8) Check(game);
-        else if (now == 11 && m.LastPhase >= 8) Set(game, StoryFlag.LukeDagobahRequired, false);
+        if (m.Type != DagobahType)
+        {
+            return;
+        }
+
+        if (now == 8)
+        {
+            Check(game);
+        }
+        else if (now == 11 && m.LastPhase >= 8)
+        {
+            Set(game, StoryFlag.LukeDagobahRequired, false);
+        }
     }
 
     // ---- final battle ----
@@ -403,14 +578,21 @@ public static class Story
     static void Move(GameState game, Owner owner, GameObject objective, List<Agent> team, EncounterCodes? encounters)
     {
         var origin = Missions.Location(team[0]);
-        if (origin is null || team.Any(a => Missions.Location(a) != origin)) return;
+        if (origin is null || team.Any(a => Missions.Location(a) != origin))
+        {
+            return;
+        }
+
         Missions.Create(game, Refs.MoveMission, owner, objective, team, [], 0, mandatory: true, origin, encounters);
     }
 
     /// <summary>DarthToLuke: Move of Vader (his owner) to Luke's parent.</summary>
     static void ToLuke(GameState game)
     {
-        if (Get(game, Refs.Vader) is { } vader && Get(game, Refs.Luke) is { Container: { } at }) Move(game, vader.Owner, at, [vader], null);
+        if (Get(game, Refs.Vader) is { } vader && Get(game, Refs.Luke) is { Container: { } at })
+        {
+            Move(game, vader.Owner, at, [vader], null);
+        }
     }
 
     /// <summary>DarthToEmperor: only if Vader and Luke are owned by side 2 and neither is OnMission: Move of [Vader, Luke] to Palpatine's parent.</summary>
@@ -418,7 +600,9 @@ public static class Story
     {
         if (Get(game, Refs.Vader) is { Owner: Owner.Empire, OnMission: false } vader && Get(game, Refs.Luke) is { Owner: Owner.Empire, OnMission: false } luke
             && Get(game, Refs.Palpatine) is { Container: { } at })
+        {
             Move(game, vader.Owner, at, [vader, luke], null);
+        }
     }
 
     /// <summary>
@@ -430,7 +614,11 @@ public static class Story
     static void Battle(GameState game)
     {
         Character? luke = Get(game, Refs.Luke), vader = Get(game, Refs.Vader), pal = Get(game, Refs.Palpatine);
-        if (luke is null || vader is null || pal is null || luke.Container != vader.Container || luke.Container != pal.Container) return;
+        if (luke is null || vader is null || pal is null || luke.Container != vader.Container || luke.Container != pal.Container)
+        {
+            return;
+        }
+
         var g = game.Rules;
         Knowledge.UpdateAt(game, luke, 6, Owner.Alliance, Owner.Empire); // step 1
         bool won = luke.Force >= g.FinalBattleWinForce;
@@ -449,7 +637,9 @@ public static class Story
         }
         var w = won ? luke : vader;
         if (w.Container is { } p && w.Owner != p.Owner && Missions.Fallback(game, w, flag: false) is { } d)
+        {
             Move(game, won ? Owner.Alliance : Owner.Empire, d, [luke, vader, pal], EncounterCodes.None);
+        }
     }
 }
 

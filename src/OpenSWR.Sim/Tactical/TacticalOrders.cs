@@ -32,12 +32,20 @@ public sealed partial class TacticalBattle
         {
             double d = s * Size * 0.125;
             for (int i = -1; i <= 1; i++)
+            {
                 for (int j = -1; j <= 1; j++)
+                {
                     for (int k = -1; k <= 1; k++)
                     {
-                        if (s > 1 && i == 0 && j == 0 && k == 0) continue;
+                        if (s > 1 && i == 0 && j == 0 && k == 0)
+                        {
+                            continue;
+                        }
+
                         _navPoints.Add(new TacticalNavPoint(2000000 + _navPoints.Count, s, new V3(i * d, j * d, k * d), j % 3 + 1));
                     }
+                }
+            }
         }
     }
 }
@@ -77,7 +85,7 @@ public sealed partial class TacticalBattle
         _byGroup[g.G] = g;
         _groups.Add(g);
         g.Nav = new Navigator(TacticalFormation.Line, u.Key);
-        Post(Stamp, TacticalMessage.TaskForceCreate, () => { if (_groups.Contains(g)) Join(g, u, true); });
+        Post(Stamp, TacticalMessage.TaskForceCreate, () => { if (_groups.Contains(g)) { Join(g, u, true); } });
         g.UiMemberList.Add(u);
         u.UiGroup = g;
         g.UiLeader = u; // the creating unit leads the group
@@ -91,16 +99,27 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal static void UiLeave(TacticalGroup g, TacticalUnit u)
     {
-        if (u.UiGroupKey == g) u.UiGroup = null;
+        if (u.UiGroupKey == g)
+        {
+            u.UiGroup = null;
+        }
+
         g.UiMemberList.Remove(u);
-        if (g.UiLeader == u) g.UiLeader = g.UiMemberList.MinBy(m => m.Key);
+        if (g.UiLeader == u)
+        {
+            g.UiLeader = g.UiMemberList.MinBy(m => m.Key);
+        }
     }
 
     /// Create from a list: the first unit creates, every further unit joins (leaves its old task force, then UI add + task-force join message).
     public TacticalGroup CreateTaskForce(IReadOnlyList<TacticalUnit> units)
     {
         var g = CreateTaskForce(units[0]);
-        foreach (var u in units.Skip(1)) JoinTaskForce(g, u);
+        foreach (var u in units.Skip(1))
+        {
+            JoinTaskForce(g, u);
+        }
+
         return g;
     }
 
@@ -110,7 +129,7 @@ public sealed partial class TacticalBattle
         LeaveTaskForce(u);
         g.UiMemberList.Add(u);
         u.UiGroup = g;
-        Post(Stamp, TacticalMessage.TaskForceJoin, () => { if (_groups.Contains(g)) Join(g, u); });
+        Post(Stamp, TacticalMessage.TaskForceJoin, () => { if (_groups.Contains(g)) { Join(g, u); } });
     }
 
     /// <summary>
@@ -119,10 +138,17 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void LeaveTaskForce(TacticalUnit u)
     {
-        if (u.UiGroup is not { } old) return;
+        if (u.UiGroup is not { } old)
+        {
+            return;
+        }
+
         UiLeave(old, u);
-        Post(Stamp, TacticalMessage.TaskForceLeave, () => { if (u.Group == old) Leave(u); });
-        if (old.Side == Local && old.UiMemberList.Count == 0) Ui.Free(old);
+        Post(Stamp, TacticalMessage.TaskForceLeave, () => { if (u.Group == old) { Leave(u); } });
+        if (old.Side == Local && old.UiMemberList.Count == 0)
+        {
+            Ui.Free(old);
+        }
     }
 
     // ---- targets and nav points: the UI list at once, the simulation list by the message ----
@@ -134,12 +160,23 @@ public sealed partial class TacticalBattle
     /// </summary>
     public bool Order(TacticalGroup g, TacticalMessage kind, TacticalUnit target)
     {
-        if (Done || !_groups.Contains(g) || kind is not (TacticalMessage.AddTarget or TacticalMessage.RemoveTarget or TacticalMessage.ReplaceTargets)) return false;
+        if (Done || !_groups.Contains(g) || kind is not (TacticalMessage.AddTarget or TacticalMessage.RemoveTarget or TacticalMessage.ReplaceTargets))
+        {
+            return false;
+        }
+
         switch (kind)
         {
-            case TacticalMessage.AddTarget: g.UiTargetList.Add(target); break;
-            case TacticalMessage.RemoveTarget: g.UiTargetList.Remove(target); break;
-            default: g.UiTargetList.Clear(); g.UiTargetList.Add(target); break;
+            case TacticalMessage.AddTarget:
+                g.UiTargetList.Add(target);
+                break;
+            case TacticalMessage.RemoveTarget:
+                g.UiTargetList.Remove(target);
+                break;
+            default:
+                g.UiTargetList.Clear();
+                g.UiTargetList.Add(target);
+                break;
         }
         Post(Stamp, kind, () => Apply(g, kind, target));
         return true;
@@ -147,27 +184,49 @@ public sealed partial class TacticalBattle
 
     void Apply(TacticalGroup g, TacticalMessage kind, TacticalUnit t)
     {
-        if (!_groups.Contains(g)) return;
+        if (!_groups.Contains(g))
+        {
+            return;
+        }
+
         switch (kind)
         {
             case TacticalMessage.ReplaceTargets: // the target list becomes [t]; the mission object is no longer done
                 g.G.Target = t.U;
                 g.More.Clear();
                 g.Notified = false;
-                if (g.Object is { } o) o.Done = false;
+                if (g.Object is { } o)
+                {
+                    o.Done = false;
+                }
+
                 break;
             case TacticalMessage.AddTarget:
-                if (g.G.Target is null) g.G.Target = t.U;
-                else if (g.G.Target != t.U && !g.More.Contains(t)) g.More.Add(t);
+                if (g.G.Target is null)
+                {
+                    g.G.Target = t.U;
+                }
+                else if (g.G.Target != t.U && !g.More.Contains(t))
+                {
+                    g.More.Add(t);
+                }
+
                 break;
             case TacticalMessage.RemoveTarget: // clears the notified flag
                 g.Notified = false;
                 if (g.G.Target == t.U)
                 {
                     g.G.Target = g.More.Count > 0 ? g.More[0].U : null;
-                    if (g.More.Count > 0) g.More.RemoveAt(0);
+                    if (g.More.Count > 0)
+                    {
+                        g.More.RemoveAt(0);
+                    }
                 }
-                else g.More.Remove(t);
+                else
+                {
+                    g.More.Remove(t);
+                }
+
                 break;
         }
     }
@@ -178,15 +237,29 @@ public sealed partial class TacticalBattle
     /// A nav order: the UI list changes at once, the simulation list by the message (add-nav-point appends, remove-nav-point removes, replace-nav-points replaces).
     public bool OrderNav(TacticalGroup g, TacticalMessage kind, TacticalNavPoint n)
     {
-        if (Done || !_groups.Contains(g) || kind is not (TacticalMessage.AddNavPoint or TacticalMessage.RemoveNavPoint or TacticalMessage.ReplaceNavPoints)) return false;
+        if (Done || !_groups.Contains(g) || kind is not (TacticalMessage.AddNavPoint or TacticalMessage.RemoveNavPoint or TacticalMessage.ReplaceNavPoints))
+        {
+            return false;
+        }
+
         void Edit(List<TacticalNavPoint> list)
         {
-            if (kind == TacticalMessage.ReplaceNavPoints) list.Clear();
-            if (kind == TacticalMessage.RemoveNavPoint) list.Remove(n);
-            else list.Add(n);
+            if (kind == TacticalMessage.ReplaceNavPoints)
+            {
+                list.Clear();
+            }
+
+            if (kind == TacticalMessage.RemoveNavPoint)
+            {
+                list.Remove(n);
+            }
+            else
+            {
+                list.Add(n);
+            }
         }
         Edit(g.UiNavList);
-        Post(Stamp, kind, () => { if (_groups.Contains(g)) Edit(g.NavPoints); });
+        Post(Stamp, kind, () => { if (_groups.Contains(g)) { Edit(g.NavPoints); } });
         return true;
     }
 
@@ -201,8 +274,16 @@ public sealed partial class TacticalBattle
     /// </summary>
     public bool SetMission(TacticalGroup g, TacticalMissionNumber m)
     {
-        if (Done || !_groups.Contains(g)) return false;
-        if ((g.UiMission is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar || g.Mission is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar) && Computer[g.Side] && g.Side != Local && m != TacticalMissionNumber.None) return false;
+        if (Done || !_groups.Contains(g))
+        {
+            return false;
+        }
+
+        if ((g.UiMission is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar || g.Mission is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar) && Computer[g.Side] && g.Side != Local && m != TacticalMissionNumber.None)
+        {
+            return false;
+        }
+
         if (g.UiMission == TacticalMissionNumber.Escort)
         {
             g.UiTargetList.Clear();
@@ -212,15 +293,26 @@ public sealed partial class TacticalBattle
         g.UiMission = m;
         switch (m)
         {
-            case TacticalMissionNumber.Escort or TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Stop: g.UiNavList.Clear(); break;
+            case TacticalMissionNumber.Escort or TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Stop:
+                g.UiNavList.Clear();
+                break;
             case TacticalMissionNumber.Recover when !g.Fighters:
             case TacticalMissionNumber.AttackDeathStar when !(g.Fighters && g.Side == 0):
                 g.UiMission = old;
                 return false;
-            case TacticalMissionNumber.None or TacticalMissionNumber.Recover or TacticalMissionNumber.Withdraw or TacticalMissionNumber.AttackFighters or TacticalMissionNumber.AttackCapitalShips or TacticalMissionNumber.AttackDeathStar: g.UiNavList.Clear(); g.UiTargetList.Clear(); break;
-            case TacticalMissionNumber.Anvil: g.NavPoints.Clear(); break;
+            case TacticalMissionNumber.None or TacticalMissionNumber.Recover or TacticalMissionNumber.Withdraw or TacticalMissionNumber.AttackFighters or TacticalMissionNumber.AttackCapitalShips or TacticalMissionNumber.AttackDeathStar:
+                g.UiNavList.Clear();
+                g.UiTargetList.Clear();
+                break;
+            case TacticalMissionNumber.Anvil:
+                g.NavPoints.Clear();
+                break;
         }
-        if (m is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar && g.Side == Local) Ui.Free(g);
+        if (m is TacticalMissionNumber.Recover or TacticalMissionNumber.AttackDeathStar && g.Side == Local)
+        {
+            Ui.Free(g);
+        }
+
         Post(Stamp, TacticalMessage.SetMission, () => MissionMessage(g, m));
         return true;
     }
@@ -231,7 +323,11 @@ public sealed partial class TacticalBattle
     /// The local side's world withdraw when it may retreat; the withdraw command.
     public bool WithdrawLocal()
     {
-        if (!RetreatPossible(Local)) return false;
+        if (!RetreatPossible(Local))
+        {
+            return false;
+        }
+
         Withdraw(Local);
         return true;
     }
@@ -249,6 +345,9 @@ public sealed partial class TacticalBattle
     {
         var run = _queue.ToList();
         _queue.Clear();
-        foreach (var m in run) m.Run();
+        foreach (var m in run)
+        {
+            m.Run();
+        }
     }
 }

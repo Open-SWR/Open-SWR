@@ -81,7 +81,10 @@ public sealed partial class WorldModel
         ships.Push(ShipList(fleet, pass, s => s.UsableTroops, RankOrder.Ascending));
         var troops = new List<GameObject>();
         while (ships.Pick() is AiShip s)
+        {
             troops.AddRange(Contents(s.Ship).Where(x => Family.IsTroop(x.Type) && Usable(x) && See(x).Owner == Side));
+        }
+
         return troops;
     }
 
@@ -123,7 +126,13 @@ public sealed partial class WorldModel
     StarSystem? LocationOf(GameObject o)
     {
         for (GameObject? x = o; x is not null; x = ViewParent(x))
-            if (x is StarSystem s) return s;
+        {
+            if (x is StarSystem s)
+            {
+                return s;
+            }
+        }
+
         return null;
     }
 }

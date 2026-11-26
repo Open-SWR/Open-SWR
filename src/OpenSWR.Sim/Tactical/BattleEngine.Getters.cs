@@ -9,7 +9,11 @@ public static partial class BattleEngine
     /// <summary>Speed: (bonus + base)*(1 - 0.25*SpeedCH) - tractor load, 0 unless &gt; 0; tractor load 0 (no holds in automatic battles, Inferred).</summary>
     internal static double Speed(Unit u, Side side)
     {
-        if (u.EngineDown != 0) return 0; // set only by tactical ion hits
+        if (u.EngineDown != 0)
+        {
+            return 0; // set only by tactical ion hits
+        }
+
         double v = side.Admiral + u.BaseSpeed, speed = v - v * 0.25 * u.SpeedCh;
         return speed > 0 ? speed : 0;
     }
@@ -36,7 +40,10 @@ public static partial class BattleEngine
         for (int i = 0; i < 4; i++)
         {
             double t = a.Arcs[i, 0] * Base * LaserF(ship) + (ship ? a.Arcs[i, 1] * Base : 0) + a.Arcs[i, 2] * Base * HeavyF(ship);
-            if (t > top) (best, top) = (i, t);
+            if (t > top)
+            {
+                (best, top) = (i, t);
+            }
         }
         return best;
     }
@@ -49,26 +56,58 @@ public static partial class BattleEngine
     {
         double w = F(WeaponRate(a));
         int arc = Arc(a, ship);
-        if (w == 0 || arc == NoArc) return 0;
+        if (w == 0 || arc == NoArc)
+        {
+            return 0;
+        }
+
         double l = a.Arcs[arc, 0], i = a.Arcs[arc, 1], t = a.Arcs[arc, 2];
         bool fighter = a.Type == TacticalUnitType.Fighter;
         double n = l + i + t;
-        if (fighter) n = Math.Truncate(Scale(a, F(n))); // 80 hull of 96 with n = 60 gives exactly 50
+        if (fighter)
+        {
+            n = Math.Truncate(Scale(a, F(n))); // 80 hull of 96 with n = 60 gives exactly 50
+        }
+
         double per = F(n / w);
-        if (per <= 0) return 0;
+        if (per <= 0)
+        {
+            return 0;
+        }
+
         double acc = 0;
         void Add(double term) => acc = F((fighter ? Scale(a, term) : term) + acc);
-        if (i > 0) Add(ship ? F(i * (1.0 * Base)) : 0);
-        if (l > 0) Add(ship ? F(l * (LaserF(ship) * Base)) : F(F(l * (LaserF(ship) * Base)) * ratio));
-        if (t > 0) Add(ship ? F(t * (Base * HeavyF(ship))) : F(F(t * (Base * HeavyF(ship))) * ratio));
-        if (fighter && ship && unshielded && a.Torpedo != 0) return (Scale(a, F(Scale(a, F(a.Torpedo * Torpedo)))) + acc) / per;
+        if (i > 0)
+        {
+            Add(ship ? F(i * (1.0 * Base)) : 0);
+        }
+
+        if (l > 0)
+        {
+            Add(ship ? F(l * (LaserF(ship) * Base)) : F(F(l * (LaserF(ship) * Base)) * ratio));
+        }
+
+        if (t > 0)
+        {
+            Add(ship ? F(t * (Base * HeavyF(ship))) : F(F(t * (Base * HeavyF(ship))) * ratio));
+        }
+
+        if (fighter && ship && unshielded && a.Torpedo != 0)
+        {
+            return (Scale(a, F(Scale(a, F(a.Torpedo * Torpedo)))) + acc) / per;
+        }
+
         return acc / per;
     }
 
     internal static double Rate(Unit a, Unit t, Side[] sides)
     {
         double ratio = F(Agility(a, sides[a.Side]) / Agility(t, sides[t.Side]));
-        if (ratio < (double)0.1f) ratio = 0.1f;
+        if (ratio < (double)0.1f)
+        {
+            ratio = 0.1f;
+        }
+
         return Rate(a, t.Type != TacticalUnitType.Fighter, ratio, t.ShieldMax == 0 || t.Shield / t.ShieldMax == 0);
     }
 }

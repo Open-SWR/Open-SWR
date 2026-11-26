@@ -135,7 +135,11 @@ public sealed partial class TacticalBattle
     {
         get
         {
-            if (!SceneAlive || Scene!.Shielded || DeathStarRun) return false;
+            if (!SceneAlive || Scene!.Shielded || DeathStarRun)
+            {
+                return false;
+            }
+
             int Fighters(int side) => _part.Count(u => u.Side == side && u.Fighter);
             return Fighters(0) > Fighters(1) && !RunGroup();
         }
@@ -156,11 +160,22 @@ public sealed partial class TacticalBattle
     /// </summary>
     void Charge()
     {
-        if (Scene is not { } sc || !(sc.Hull > 0) || sc.Unfinished) return;
+        if (Scene is not { } sc || !(sc.Hull > 0) || sc.Unfinished)
+        {
+            return;
+        }
+
         float inc = 1000f * 0.33333334f * 0.001f, before = sc.Charge;
         sc.Charge += inc;
-        if (sc.Charge >= 100f) sc.Charge = 100f;
-        if (before < 100f && sc.Charge >= 100f && Local == 1) Ui.Voices.Add(TacticalVoice.SuperlaserCharged);
+        if (sc.Charge >= 100f)
+        {
+            sc.Charge = 100f;
+        }
+
+        if (before < 100f && sc.Charge >= 100f && Local == 1)
+        {
+            Ui.Voices.Add(TacticalVoice.SuperlaserCharged);
+        }
     }
 
     /// <summary>
@@ -173,14 +188,25 @@ public sealed partial class TacticalBattle
         Scene!.Charge = 0;
         Post(Stamp, TacticalMessage.SuperlaserFire, () =>
         {
-            if (!target.Active) return;
+            if (!target.Active)
+            {
+                return;
+            }
+
             Sounds.Add(TacticalEffectSound.SuperlaserFire);
             Superlasers.Add(new TacticalSuperlaser(Turn, target)); // the superlaser flag has no reader
-            if (Local == 0) Ui.Voices.Add(TacticalVoice.SuperlaserFiredAlliance);
+            if (Local == 0)
+            {
+                Ui.Voices.Add(TacticalVoice.SuperlaserFiredAlliance);
+            }
         });
         Insert(Stamp + 1, TacticalMessage.SuperlaserHit, target, () =>
         {
-            if (!target.Active) return;
+            if (!target.Active)
+            {
+                return;
+            }
+
             Death(target, TacticalWeapon.Superlaser);
             Destroy(target);
         });
@@ -193,8 +219,15 @@ public sealed partial class TacticalBattle
     /// </summary>
     void ComputerSuperlaser()
     {
-        if (!SceneAlive || Scene!.Charge != 100f) return;
-        if (_candidates[1].Select(u => _byUnit[u]).FirstOrDefault(t => !t.Fighter && t.Active) is { } t) FireSuperlaser(t);
+        if (!SceneAlive || Scene!.Charge != 100f)
+        {
+            return;
+        }
+
+        if (_candidates[1].Select(u => _byUnit[u]).FirstOrDefault(t => !t.Fighter && t.Active) is { } t)
+        {
+            FireSuperlaser(t);
+        }
     }
 
     // ---- the computer Alliance ----
@@ -206,13 +239,25 @@ public sealed partial class TacticalBattle
     /// </summary>
     void ComputerRun()
     {
-        if (!SceneAlive || _deathStarGiven[0] || DeathStarRun) return;
-        if (!AttackPossible)
+        if (!SceneAlive || _deathStarGiven[0] || DeathStarRun)
         {
-            if (Sides[0].Fighters.Count == 0 && RetreatPossible(0)) Withdraw(0);
             return;
         }
-        if (Sides[0].Fighters.FirstOrDefault() is not { } u || _byUnit[u].Group is not { } g || g.UiMission == TacticalMissionNumber.AttackDeathStar) return;
+
+        if (!AttackPossible)
+        {
+            if (Sides[0].Fighters.Count == 0 && RetreatPossible(0))
+            {
+                Withdraw(0);
+            }
+
+            return;
+        }
+        if (Sides[0].Fighters.FirstOrDefault() is not { } u || _byUnit[u].Group is not { } g || g.UiMission == TacticalMissionNumber.AttackDeathStar)
+        {
+            return;
+        }
+
         _deathStarGiven[0] = true;
         SetMission(g, TacticalMissionNumber.AttackDeathStar);
     }
@@ -234,9 +279,16 @@ public sealed partial class TacticalBattle
         var sc = Scene!;
         Post(Stamp, TacticalMessage.SceneWithdraw, () =>
         {
-            if (!BattleEngine.Alive(sc)) return;
+            if (!BattleEngine.Alive(sc))
+            {
+                return;
+            }
+
             sc.Withdrawn = true;
-            if (FindHangar(sc) is { } h) TakeAlong(h);
+            if (FindHangar(sc) is { } h)
+            {
+                TakeAlong(h);
+            }
         });
     }
 
@@ -260,7 +312,10 @@ public sealed partial class TacticalBattle
     /// Post the run-state message (group, s) at the dispatch: if the group exists, has a mission object and simulation mission 6, set the state; else dropped.
     void PostRun(TacticalGroup g, TacticalRunState s) => Post(Stamp, TacticalMessage.RunState, () =>
     {
-        if (_groups.Contains(g) && g.Object is TacticalRun r && g.Mission == TacticalMissionNumber.AttackDeathStar) SetRunState(g, r, s);
+        if (_groups.Contains(g) && g.Object is TacticalRun r && g.Mission == TacticalMissionNumber.AttackDeathStar)
+        {
+            SetRunState(g, r, s);
+        }
     });
 
     /// Set state s: state becomes s, pending cleared; 5 run, 6 success, 7 failure, 8 abort; others nothing more.
@@ -270,11 +325,24 @@ public sealed partial class TacticalBattle
         (r.State, r.Pending) = (s, false);
         switch (s)
         {
-            case TacticalRunState.Run: RunStart(g, r); break;
-            case TacticalRunState.Success: RunSuccess(g); break;
-            case TacticalRunState.Failure: RunFailure(g); break;
+            case TacticalRunState.Run:
+                RunStart(g, r);
+                break;
+            case TacticalRunState.Success:
+                RunSuccess(g);
+                break;
+            case TacticalRunState.Failure:
+                RunFailure(g);
+                break;
             case TacticalRunState.Abort:
-                if (old is not (TacticalRunState.Flying or TacticalRunState.NotStarted)) foreach (var m in g.Members.ToList()) Restore(m);
+                if (old is not (TacticalRunState.Flying or TacticalRunState.NotStarted))
+                {
+                    foreach (var m in g.Members.ToList())
+                    {
+                        Restore(m);
+                    }
+                }
+
                 MissionMessage(g, TacticalMissionNumber.Withdraw); // direct handler call: object deleted, global run flag cleared, withdraw
                 break;
         }
@@ -293,14 +361,26 @@ public sealed partial class TacticalBattle
             (r.State, r.Scratch, r.VoiceIndex) = (TacticalRunState.Flying, 0, 0);
             Ui.Voices.Add(Local == 0 ? RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] : TacticalVoice.RunStarted);
         }
-        if (r.Pending || r.State is not (TacticalRunState.SuccessPending or TacticalRunState.FailurePending)) return;
+        if (r.Pending || r.State is not (TacticalRunState.SuccessPending or TacticalRunState.FailurePending))
+        {
+            return;
+        }
+
         if (r.VoiceIndex < 9 && r.Timer <= r.Times[r.VoiceIndex])
         {
-            if (r.Ids[r.VoiceIndex] != RunVoice.NoLine) Ui.Voices.Add(r.Ids[r.VoiceIndex]);
+            if (r.Ids[r.VoiceIndex] != RunVoice.NoLine)
+            {
+                Ui.Voices.Add(r.Ids[r.VoiceIndex]);
+            }
+
             r.VoiceIndex++;
         }
         r.Timer -= TurnMs;
-        if (r.Timer > 0) return;
+        if (r.Timer > 0)
+        {
+            return;
+        }
+
         Request(g, r, r.State == TacticalRunState.SuccessPending ? TacticalRunState.Success : TacticalRunState.Failure);
         r.Timer = RunTimerMs;
     }
@@ -314,8 +394,16 @@ public sealed partial class TacticalBattle
         var n = g.Nav!;
         var f = Forward(0);
         n.Heading = new V3(-f.Z, 0, f.X);
-        if (g.Object is not TacticalRun { State: TacticalRunState.Flying } r) return;
-        if (FighterMove(n, n.Heading * (0.5 * Size), dt, 0.2) || r.Done) return;
+        if (g.Object is not TacticalRun { State: TacticalRunState.Flying } r)
+        {
+            return;
+        }
+
+        if (FighterMove(n, n.Heading * (0.5 * Size), dt, 0.2) || r.Done)
+        {
+            return;
+        }
+
         r.Done = true;
         Request(g, r, TacticalRunState.Run);
     }
@@ -336,10 +424,18 @@ public sealed partial class TacticalBattle
         if (Local == 0)
         {
             r.VoiceIndex = 0;
-            for (int i = 0; i < 9; i++) r.Times[i] = RunTimerMs - 12000 * i;
+            for (int i = 0; i < 9; i++)
+            {
+                r.Times[i] = RunTimerMs - 12000 * i;
+            }
+
             Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.RunOffset);
         }
-        else Ui.Voices.Add(TacticalVoice.RunInProgress); // the nine times stay uninitialised (as read; here 0)
+        else
+        {
+            Ui.Voices.Add(TacticalVoice.RunInProgress); // the nine times stay uninitialised (as read; here 0)
+        }
+
         Resolve(g, r);
     }
 
@@ -365,11 +461,17 @@ public sealed partial class TacticalBattle
             {
                 hit = true;
                 int t = (int)Math.Truncate(u.U.Hull / 8.0);
-                if (t <= 1) Take(u, 100000.0);
+                if (t <= 1)
+                {
+                    Take(u, 100000.0);
+                }
                 else
                 {
                     Take(u, _between(1, t) * 8.0);
-                    if (u.U.Hull <= 0) Take(u, 100000.0);
+                    if (u.U.Hull <= 0)
+                    {
+                        Take(u, 100000.0);
+                    }
                 }
             }
             if (u.U.Hull > 0)
@@ -378,14 +480,29 @@ public sealed partial class TacticalBattle
                 double b = Math.Min(Commander(0), 9.0), v = u.U.Hf * u.U.Torpedo * Torpedo + b;
                 if (_between(1, 100) <= Math.Truncate(v * 0.5))
                 {
-                    if (hit) RunVoice.SuccessLines.CopyTo(r.Ids, 1);
+                    if (hit)
+                    {
+                        RunVoice.SuccessLines.CopyTo(r.Ids, 1);
+                    }
+
                     (r.Pending, r.State, r.Timer) = (false, TacticalRunState.SuccessPending, RunTimerMs);
-                    foreach (var m in g.Members) (m.U.Hull, m.U.Shield) = (m.SavedHull, m.SavedShield);
+                    foreach (var m in g.Members)
+                    {
+                        (m.U.Hull, m.U.Shield) = (m.SavedHull, m.SavedShield);
+                    }
+
                     return;
                 }
             }
-            if (++visits > 1000) break;
-            if (keep) q.Insert(0, u);
+            if (++visits > 1000)
+            {
+                break;
+            }
+
+            if (keep)
+            {
+                q.Insert(0, u);
+            }
         }
         RunVoice.FailureLines.CopyTo(r.Ids, 1);
         (r.Pending, r.Timer, r.State) = (false, RunTimerMs, TacticalRunState.FailurePending);
@@ -401,7 +518,8 @@ public sealed partial class TacticalBattle
     static void Take(TacticalUnit t, double d)
     {
         var u = t.U;
-        if (u.Hull <= 0) { u.Hull = 0; return; }
+        if (u.Hull <= 0)
+        { u.Hull = 0; return; }
         u.Shield = 0;
         u.Hull = Math.Max(u.Hull - d, 0);
     }
@@ -409,7 +527,11 @@ public sealed partial class TacticalBattle
     /// Restore: hull and shield set back to the saved values, state 2, back into its tree, visible.
     static void Restore(TacticalUnit t)
     {
-        if (t.State != TacticalUnitState.DeathStarRun) return; // Inferred: only hidden run members (every member of a started run is)
+        if (t.State != TacticalUnitState.DeathStarRun)
+        {
+            return; // Inferred: only hidden run members (every member of a started run is)
+        }
+
         (t.U.Hull, t.U.Shield, t.U.State, t.Hidden) = (t.SavedHull, t.SavedShield, TacticalUnitState.Active, false);
     }
 
@@ -430,17 +552,33 @@ public sealed partial class TacticalBattle
                 Take(members[i], 100000.0);
                 Destroy(members[i]);
             }
-            else Restore(members[i]);
+            else
+            {
+                Restore(members[i]);
+            }
         }
         if (Scene is { } sc)
         {
             (sc.Charge, sc.Hull) = (0, 0); // the decal is deleted at once (no explosion)
             if (FindHangar(sc) is { } h)
-                foreach (var f in h.Launchable.Concat(h.Landed).ToList()) Destroy(f);
-            if (Local == 1) Ui.DeathStarPanel = false;
+            {
+                foreach (var f in h.Launchable.Concat(h.Landed).ToList())
+                {
+                    Destroy(f);
+                }
+            }
+
+            if (Local == 1)
+            {
+                Ui.DeathStarPanel = false;
+            }
         }
         (Paused, Movie) = (true, RunSuccessMovie);
-        if (Local == 0 && g.Colour >= 0) Ui.Fighters[g.Colour] = g;
+        if (Local == 0 && g.Colour >= 0)
+        {
+            Ui.Fighters[g.Colour] = g;
+        }
+
         MissionMessage(g, TacticalMissionNumber.None);
     }
 
@@ -451,14 +589,21 @@ public sealed partial class TacticalBattle
     /// </summary>
     void RunFailure(TacticalGroup g)
     {
-        if (Local == 0) Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.FailureOffset);
+        if (Local == 0)
+        {
+            Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.FailureOffset);
+        }
+
         (Paused, Movie) = (true, RunFailureMovie);
         foreach (var m in g.Members.ToList())
         {
             Take(m, 100000.0);
             Destroy(m); // world remove: out of the group
             g.UiMemberList.Remove(m);
-            if (m.UiGroup == g) m.UiGroup = null;
+            if (m.UiGroup == g)
+            {
+                m.UiGroup = null;
+            }
         }
         DeleteGroup(g);
     }

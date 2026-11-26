@@ -182,11 +182,19 @@ public sealed class AdvisorModel(Owner side)
         if (Catalogue is null)
         {
             Catalogue = new Catalogue(game.Definitions);
-            foreach (var s in game.Systems.OrderBy(s => s.Ref)) Systems[s] = new AdvisorSystem(s) { Key = (int)s.Ref };
+            foreach (var s in game.Systems.OrderBy(s => s.Ref))
+            {
+                Systems[s] = new AdvisorSystem(s) { Key = (int)s.Ref };
+            }
+
             foreach (var sector in game.Sectors.OrderBy(x => x.Ref))
             {
                 var r = new AdvisorSector(sector) { Key = (int)sector.Ref };
-                if (sector.IsCore) r.Core = true;
+                if (sector.IsCore)
+                {
+                    r.Core = true;
+                }
+
                 foreach (var s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(AiSector.SystemsPerSector))
                 {
                     Systems[s].Sector = r;
@@ -197,12 +205,19 @@ public sealed class AdvisorModel(Owner side)
         }
         // cap / dem
         (MaintenanceCapacity, MaintenanceDemand) = (game.Sides[Side].MaintenanceCapacity, game.Sides[Side].Demand);
-        foreach (var r in Sectors) UpdateSector(game, r);
+        foreach (var r in Sectors)
+        {
+            UpdateSector(game, r);
+        }
+
         Array.Clear(_totals);
         (OwnSupport, NeutralSupport, EnemySupport) = (0, 0, 0);
         foreach (var r in Sectors)
         {
-            for (int i = 0; i < SummedValues; i++) Total((AdvisorSectorValue)i) += r[(AdvisorSectorValue)i];
+            for (int i = 0; i < SummedValues; i++)
+            {
+                Total((AdvisorSectorValue)i) += r[(AdvisorSectorValue)i];
+            }
             // the support sums (own, neutral, enemy)
             OwnSupport += r[AdvisorSectorValue.Support];
             NeutralSupport += r[AdvisorSectorValue.NeutralSupport];
@@ -221,33 +236,67 @@ public sealed class AdvisorModel(Owner side)
         var s = r.System;
         var v = Knowledge.See(game, s, Side);
         r.Clear();
-        for (var k = AdvisorValue.Support; k <= AdvisorValue.TotalMaintenance; k++) r[k] = 0;
+        for (var k = AdvisorValue.Support; k <= AdvisorValue.TotalMaintenance; k++)
+        {
+            r[k] = 0;
+        }
+
         r.Owner = (int)v.Owner;
         // 1. Inferred: Destroyed, as the AI twin
-        if (v.Destroyed) r.Destroyed = true;
+        if (v.Destroyed)
+        {
+            r.Destroyed = true;
+        }
+
         bool own = v.Owner == Side, enemy = !own && v.Owner is Owner.Alliance or Owner.Empire;
-        if (own) r.Own = true;
-        else if (enemy) r.Enemy = true;
-        else r.Neutral = true;
-        if (Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem) r.Core = true;
+        if (own)
+        {
+            r.Own = true;
+        }
+        else if (enemy)
+        {
+            r.Enemy = true;
+        }
+        else
+        {
+            r.Neutral = true;
+        }
+
+        if (Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem)
+        {
+            r.Core = true;
+        }
         // 2. shortcut: views keep no energy / raw material / used counts; the real system's values and stored used counts are read
         // for every view
-        if (!v.Explored) return;
+        if (!v.Explored)
+        {
+            return;
+        }
+
         r.Explored = true;
         (r[AdvisorValue.Energy], r[AdvisorValue.RawMaterial]) = (s.Energy, s.RawMaterials);
         (r[AdvisorValue.FreeRaw], r[AdvisorValue.FreeEnergy]) = (s.RawMaterials - s.UsedRaw, s.Energy - s.UsedEnergy);
         if (r[AdvisorValue.FreeEnergy] > 0)
         {
             r.FreeEnergy = true;
-            if (r[AdvisorValue.FreeRaw] > 0) r.FreeRaw = true;
+            if (r[AdvisorValue.FreeRaw] > 0)
+            {
+                r.FreeRaw = true;
+            }
         }
         // 3
         if (v.Blockade)
         {
             r.Blockade = true;
-            if (!own) r.BlockadeDay = game.Day;
+            if (!own)
+            {
+                r.BlockadeDay = game.Day;
+            }
         }
-        if (own) r[AdvisorValue.Support] = SupportShareTotal;
+        if (own)
+        {
+            r[AdvisorValue.Support] = SupportShareTotal;
+        }
         // 4. troops (mode 3)
         var contents = ScreenViews.Existing(game, s, Side);
         bool troopUsable = false;
@@ -255,13 +304,32 @@ public sealed class AdvisorModel(Owner side)
         {
             r[AdvisorValue.Troops]++;
             r[AdvisorValue.TroopMaintenance] += Cost(t.Object);
-            if (t.Usable) troopUsable = true;
+            if (t.Usable)
+            {
+                troopUsable = true;
+            }
         }
         // 5
-        if (!v.Populated) return;
-        if (s.Id == CoruscantIndex) r.Coruscant = true;
-        if (contents.Any(x => x.In(Families.Headquarters, Families.IonCannon) && x.Owner == v.Owner)) r.Headquarters = true; // an HQ of the owner
-        if (v.Uprising) r.Uprising = true;
+        if (!v.Populated)
+        {
+            return;
+        }
+
+        if (s.Id == CoruscantIndex)
+        {
+            r.Coruscant = true;
+        }
+
+        if (contents.Any(x => x.In(Families.Headquarters, Families.IonCannon) && x.Owner == v.Owner))
+        {
+            r.Headquarters = true; // an HQ of the owner
+        }
+
+        if (v.Uprising)
+        {
+            r.Uprising = true;
+        }
+
         r.Populated = true;
         r[AdvisorValue.Support] = Side == Owner.Alliance ? v.Support : SupportShareTotal - v.Support; // the side's support share
         r[AdvisorValue.Mines] = contents.Count(x => x.Family == Families.Mine && x.Owner == v.Owner);
@@ -272,26 +340,68 @@ public sealed class AdvisorModel(Owner side)
         Producers(game, r, contents, Families.TrainingFacility, AdvisorValue.TrainingFacilities, ManufacturingKind.Training, true);
         Producers(game, r, contents, Families.ConstructionYard, AdvisorValue.ConstructionYards, ManufacturingKind.Construction, false);
         foreach (var x in contents)
+        {
             switch (x.Family)
             {
-                case Families.PlanetaryShield: r[AdvisorValue.GenCores]++; r[AdvisorValue.DefenceMaintenance] += Cost(x.Object); break;
-                case Families.DeathStarShield: r[AdvisorValue.DeathStarShields]++; r[AdvisorValue.DefenceMaintenance] += Cost(x.Object); break;
-                case Families.IonCannon or Families.Gun: r[AdvisorValue.Batteries]++; r[AdvisorValue.DefenceMaintenance] += Cost(x.Object); break;
-                case >= Families.Fighter and < Families.Headquarters: r[AdvisorValue.Fighters]++; r[AdvisorValue.FighterMaintenance] += Cost(x.Object); break;
+                case Families.PlanetaryShield:
+                    r[AdvisorValue.GenCores]++;
+                    r[AdvisorValue.DefenceMaintenance] += Cost(x.Object);
+                    break;
+                case Families.DeathStarShield:
+                    r[AdvisorValue.DeathStarShields]++;
+                    r[AdvisorValue.DefenceMaintenance] += Cost(x.Object);
+                    break;
+                case Families.IonCannon or Families.Gun:
+                    r[AdvisorValue.Batteries]++;
+                    r[AdvisorValue.DefenceMaintenance] += Cost(x.Object);
+                    break;
+                case >= Families.Fighter and < Families.Headquarters:
+                    r[AdvisorValue.Fighters]++;
+                    r[AdvisorValue.FighterMaintenance] += Cost(x.Object);
+                    break;
             }
-        if (contents.Any(x => x.Family == Families.PlanetaryShield && x.Usable) && r[AdvisorValue.GenCores] > 1) r.Spare = true;
-        if (contents.Any(x => x.Family is Families.IonCannon or Families.Gun && x.Usable) && r[AdvisorValue.Batteries] > 1) r.Spare = true;
-        if (contents.Any(x => x.In(Families.Fighter, Families.Headquarters) && x.Usable)) r.Spare = true;
+        }
+
+        if (contents.Any(x => x.Family == Families.PlanetaryShield && x.Usable) && r[AdvisorValue.GenCores] > 1)
+        {
+            r.Spare = true;
+        }
+
+        if (contents.Any(x => x.Family is Families.IonCannon or Families.Gun && x.Usable) && r[AdvisorValue.Batteries] > 1)
+        {
+            r.Spare = true;
+        }
+
+        if (contents.Any(x => x.In(Families.Fighter, Families.Headquarters) && x.Usable))
+        {
+            r.Spare = true;
+        }
         // 6. own: troop need / surplus, total maintenance
-        if (!own) return;
+        if (!own)
+        {
+            return;
+        }
+
         int support = r[AdvisorValue.Support], need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
-        if (v.Uprising) need *= 2;
-        if (troopUsable && need < r[AdvisorValue.Troops]) r.Spare = true;
+        if (v.Uprising)
+        {
+            need *= 2;
+        }
+
+        if (troopUsable && need < r[AdvisorValue.Troops])
+        {
+            r.Spare = true;
+        }
+
         int f = (r[AdvisorValue.Mines] + r[AdvisorValue.Refineries]) / 2 + r[AdvisorValue.ConstructionYards] + r[AdvisorValue.Shipyards]
             + r[AdvisorValue.TrainingFacilities];
         r[AdvisorValue.TroopNeed] = need;
         r[AdvisorValue.TroopSurplus] = r[AdvisorValue.Troops] - Math.Max(f, need);
-        if (r[AdvisorValue.TroopSurplus] < 0) r.TroopShortfall = true;
+        if (r[AdvisorValue.TroopSurplus] < 0)
+        {
+            r.TroopShortfall = true;
+        }
+
         r[AdvisorValue.TotalMaintenance] = r[AdvisorValue.FighterMaintenance] + r[AdvisorValue.ProducerMaintenance] + r[AdvisorValue.DefenceMaintenance]
             + r[AdvisorValue.TroopMaintenance];
     }
@@ -309,30 +419,80 @@ public sealed class AdvisorModel(Owner side)
         {
             if (Knowledge.Reserved(m, Side))
             {
-                if (kind == ManufacturingKind.Ship) r.Spare = true;
-                else if (kind == ManufacturingKind.Training) r.ReservedTraining = true;
-                else r.ReservedConstruction = true;
+                if (kind == ManufacturingKind.Ship)
+                {
+                    r.Spare = true;
+                }
+                else if (kind == ManufacturingKind.Training)
+                {
+                    r.ReservedTraining = true;
+                }
+                else
+                {
+                    r.ReservedConstruction = true;
+                }
             }
-            if (Knowledge.QueueCount(game, m, Side) != 0) return;
-            if (kind == ManufacturingKind.Ship) r.IdleShipyard = true;
-            else if (kind == ManufacturingKind.Training) r.IdleTraining = true;
-            else r.IdleConstruction = true;
-            if (more && list.Count > 1) r.Spare = true;
+            if (Knowledge.QueueCount(game, m, Side) != 0)
+            {
+                return;
+            }
+
+            if (kind == ManufacturingKind.Ship)
+            {
+                r.IdleShipyard = true;
+            }
+            else if (kind == ManufacturingKind.Training)
+            {
+                r.IdleTraining = true;
+            }
+            else
+            {
+                r.IdleConstruction = true;
+            }
+
+            if (more && list.Count > 1)
+            {
+                r.Spare = true;
+            }
         }
     }
 
     void UpdateSector(GameState game, AdvisorSector r)
     {
         r.Clear();
-        for (var i = AdvisorSectorValue.Explored; i <= AdvisorSectorValue.UprisingShortfall; i++) r[i] = 0;
+        for (var i = AdvisorSectorValue.Explored; i <= AdvisorSectorValue.UprisingShortfall; i++)
+        {
+            r[i] = 0;
+        }
+
         foreach (var s in r.Systems)
         {
             UpdateSystem(game, s);
-            if (s.Explored) r[AdvisorSectorValue.Explored]++;
-            if (s.Populated) r[AdvisorSectorValue.Populated]++;
-            if (s.Destroyed) r[AdvisorSectorValue.Destroyed]++;
-            if (s.Coruscant) r.Coruscant = true;
-            if (s.Headquarters) r.Headquarters = true;
+            if (s.Explored)
+            {
+                r[AdvisorSectorValue.Explored]++;
+            }
+
+            if (s.Populated)
+            {
+                r[AdvisorSectorValue.Populated]++;
+            }
+
+            if (s.Destroyed)
+            {
+                r[AdvisorSectorValue.Destroyed]++;
+            }
+
+            if (s.Coruscant)
+            {
+                r.Coruscant = true;
+            }
+
+            if (s.Headquarters)
+            {
+                r.Headquarters = true;
+            }
+
             if (s.Own)
             {
                 r.Own = true;
@@ -354,17 +514,61 @@ public sealed class AdvisorModel(Owner side)
                 r[AdvisorSectorValue.FighterMaintenance] += s[AdvisorValue.FighterMaintenance];
                 r[AdvisorSectorValue.TotalMaintenance] += s[AdvisorValue.TotalMaintenance];
                 r[AdvisorSectorValue.Support] += s[AdvisorValue.Support];
-                if (s.FreeEnergy) r.FreeEnergy = true;
-                if (s.FreeRaw) r.FreeRaw = true;
-                if (s.IdleShipyard) r.IdleShipyard = true;
-                if (s.IdleTraining) r.IdleTraining = true;
-                if (s.IdleConstruction) r.IdleConstruction = true;
-                if (s.Spare) r.Spare = true;
-                if (s.TroopShortfall) r.TroopShortfall = true;
-                if (s.Blockade) r.Blockade = true;
-                if (!s.Spare) r.NoSpare = true;
-                if (!s.ReservedTraining) r.NoReservedTraining = true;
-                if (!s.ReservedConstruction) r.NoReservedConstruction = true;
+                if (s.FreeEnergy)
+                {
+                    r.FreeEnergy = true;
+                }
+
+                if (s.FreeRaw)
+                {
+                    r.FreeRaw = true;
+                }
+
+                if (s.IdleShipyard)
+                {
+                    r.IdleShipyard = true;
+                }
+
+                if (s.IdleTraining)
+                {
+                    r.IdleTraining = true;
+                }
+
+                if (s.IdleConstruction)
+                {
+                    r.IdleConstruction = true;
+                }
+
+                if (s.Spare)
+                {
+                    r.Spare = true;
+                }
+
+                if (s.TroopShortfall)
+                {
+                    r.TroopShortfall = true;
+                }
+
+                if (s.Blockade)
+                {
+                    r.Blockade = true;
+                }
+
+                if (!s.Spare)
+                {
+                    r.NoSpare = true;
+                }
+
+                if (!s.ReservedTraining)
+                {
+                    r.NoReservedTraining = true;
+                }
+
+                if (!s.ReservedConstruction)
+                {
+                    r.NoReservedConstruction = true;
+                }
+
                 if (s.Uprising)
                 {
                     r.Uprising = true;
@@ -384,8 +588,15 @@ public sealed class AdvisorModel(Owner side)
                 r[AdvisorSectorValue.NeutralSupport] += s[AdvisorValue.Support];
             }
         }
-        if (r[AdvisorSectorValue.Explored] == AiSector.SystemsPerSector) r.AllExplored = true;
-        if (r[AdvisorSectorValue.Populated] == AiSector.SystemsPerSector) r.AllPopulated = true;
+        if (r[AdvisorSectorValue.Explored] == AiSector.SystemsPerSector)
+        {
+            r.AllExplored = true;
+        }
+
+        if (r[AdvisorSectorValue.Populated] == AiSector.SystemsPerSector)
+        {
+            r.AllPopulated = true;
+        }
     }
 
     // ---- list builders (the marks are never asked for) ----
@@ -408,7 +619,11 @@ public sealed class AdvisorModel(Owner side)
     /// <summary>Sector records by squared distance to the sector of <paramref name="from"/>; none without a system.</summary>
     public RankedList? SectorsNear(GameState game, GameObject? from, Func<AdvisorSector, bool> pass, RankOrder dir)
     {
-        if (SystemOf(game, from) is not { } at) return null;
+        if (SystemOf(game, from) is not { } at)
+        {
+            return null;
+        }
+
         var p = at.Sector.Definition;
         return new(Sectors.Where(pass).Select(x => ((object)x, Squared(x.Sector.Definition.X - p.X, x.Sector.Definition.Y - p.Y))), dir, Rand);
     }
@@ -420,7 +635,11 @@ public sealed class AdvisorModel(Owner side)
     /// <summary>The sector's systems by squared distance to the system of <paramref name="from"/>.</summary>
     public RankedList? SystemsNear(GameState game, object? sector, GameObject? from, Func<AdvisorSystem, bool> pass, RankOrder dir)
     {
-        if (sector is not AdvisorSector r || SystemOf(game, from) is not { } at) return null;
+        if (sector is not AdvisorSector r || SystemOf(game, from) is not { } at)
+        {
+            return null;
+        }
+
         var p = at.Definition;
         return new(r.Systems.Where(pass).Select(x => ((object)x, Squared(x.System.Definition.X - p.X, x.System.Definition.Y - p.Y))), dir, Rand);
     }
@@ -429,7 +648,14 @@ public sealed class AdvisorModel(Owner side)
     public static object? Pick(params RankedList?[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists) if (l is not null) stack.Push(l);
+        foreach (var l in lists)
+        {
+            if (l is not null)
+            {
+                stack.Push(l);
+            }
+        }
+
         return stack.Pick();
     }
 }

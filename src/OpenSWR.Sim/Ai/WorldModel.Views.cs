@@ -10,7 +10,11 @@ public sealed partial class WorldModel
         SideNumber = (int)Side;
         // 1. settings victory flag (headquarters mode) gives the model's victory flag; catalogue; cap / dem.
         // shortcut: one catalogue field is not specced and stays 0.
-        if (game.Settings.VictoryFlag == 1) HeadquartersMode = true;
+        if (game.Settings.VictoryFlag == 1)
+        {
+            HeadquartersMode = true;
+        }
+
         Catalogue = new Catalogue(game.Definitions);
         Budget(game);
         Summary(game);
@@ -18,9 +22,15 @@ public sealed partial class WorldModel
         (Turn, NextTurn) = (0, 1); // producer-facility turn
         // garrison and defence constants, in ModelConstant order
         int[] k = [3, 3, 2, 1, 1, 0, 0, 3, 9, 0, 6, 12];
-        for (int i = 0; i < k.Length; i++) Constant((ModelConstant)i) = k[i];
+        for (int i = 0; i < k.Length; i++)
+        {
+            Constant((ModelConstant)i) = k[i];
+        }
         // 2. system records
-        foreach (var s in game.Systems) Systems[s] = new AiSystem(s, this) { Key = (int)s.Ref, Side = (int)Side };
+        foreach (var s in game.Systems)
+        {
+            Systems[s] = new AiSystem(s, this) { Key = (int)s.Ref, Side = (int)Side };
+        }
         // 3. sector records: slot i = the i-th system of the sector's contents (key order)
         foreach (var sector in game.Sectors.OrderBy(x => x.Ref))
         {
@@ -36,11 +46,19 @@ public sealed partial class WorldModel
         }
         // 4. ship records (fleet records: round 7)
         foreach (var o in game.Created.Where(o => Family.IsCapitalShip(o.Type)))
-            if (HasView(o) && !See(o).Destroyed) Ships[o.Ref] = NewShip(o);
+        {
+            if (HasView(o) && !See(o).Destroyed)
+            {
+                Ships[o.Ref] = NewShip(o);
+            }
+        }
         // 5. agent records
         // every view of the side (fresh, Destroyed and enemy ones included); Inferred: unplaced characters have none
         foreach (var a in game.Characters.Where(c => c.Placed).Cast<Agent>().Concat(game.Created.OfType<Agent>()))
+        {
             CreateAgent(a);
+        }
+
         Dirty = true;
         // 6. a first full update
         Update(game);
@@ -63,9 +81,21 @@ public sealed partial class WorldModel
         var frozen = _game.Views.ParentedTo(s, Side);
         var contents = new List<GameObject>(s.Contents.Count + frozen.Count);
         foreach (var x in s.Contents)
-            if (Live(x) && !x.Destroyed) contents.Add(x);
+        {
+            if (Live(x) && !x.Destroyed)
+            {
+                contents.Add(x);
+            }
+        }
+
         foreach (var x in frozen)
-            if (!Live(x) && Frozen(x) is not { Destroyed: true }) contents.Add(x);
+        {
+            if (!Live(x) && Frozen(x) is not { Destroyed: true })
+            {
+                contents.Add(x);
+            }
+        }
+
         return [.. contents.OrderBy(x => x.Key)];
     }
 

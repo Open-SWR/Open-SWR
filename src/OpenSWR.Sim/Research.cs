@@ -43,9 +43,15 @@ public static class Research
     /// </summary>
     public static void Accrue(GameState game, SideState side)
     {
-        if (AccrualSums(game, side.Owner) is not { } sums) return;
+        if (AccrualSums(game, side.Owner) is not { } sums)
+        {
+            return;
+        }
         // The setters never fail for the real sides (the side test is the only check), so all three lines are updated.
-        foreach (int k in new[] { 0, 2, 1 }) SetPoints(game, side, k, side.ResearchPoints[k] + sums[k]);
+        foreach (int k in new[] { 0, 2, 1 })
+        {
+            SetPoints(game, side, k, side.ResearchPoints[k] + sums[k]);
+        }
     }
 
     /// <summary>
@@ -57,8 +63,15 @@ public static class Research
         var sums = new int[3];
         foreach (var s in game.Systems.Where(s => s.Owner == owner))
         {
-            if (s.Managers.Any(m => m is null)) return null;
-            foreach (var m in s.Managers) sums[Line(m.Kind)] += Economy.Members(m).Count(f => !f.Suspended);
+            if (s.Managers.Any(m => m is null))
+            {
+                return null;
+            }
+
+            foreach (var m in s.Managers)
+            {
+                sums[Line(m.Kind)] += Economy.Members(m).Count(f => !f.Suspended);
+            }
         }
         return sums;
     }
@@ -66,7 +79,11 @@ public static class Research
     /// <summary>Points setter: on change, writes the value and runs the level-advance hook.</summary>
     public static void SetPoints(GameState game, SideState side, int k, int value)
     {
-        if (side.ResearchPoints[k] == value) return;
+        if (side.ResearchPoints[k] == value)
+        {
+            return;
+        }
+
         side.ResearchPoints[k] = value;
         Advance(game, side, k);
     }
@@ -81,7 +98,10 @@ public static class Research
         int max = candidates.Count == 0 ? 0 : candidates.Max(r => r.Get(SdField.ResearchOrder));
         SdRecord? next = null;
         for (int o = side.ResearchOrder[k] + 1; o <= max && next is null; o++)
+        {
             next = candidates.FirstOrDefault(r => r.Get(SdField.ResearchOrder) == o);
+        }
+
         return next;
     }
 
@@ -97,10 +117,19 @@ public static class Research
     static void Advance(GameState game, SideState side, int k)
     {
         var next = Next(game, side, k);
-        if (next is not null && (Family.Of(next.Common.Ref) is not (>= Families.Troop and < Families.Mission) || game.Definitions.Resolve(next.Common.Ref) is null)) return;
-        if (next is null) { side.ResearchExhausted[k] = true; return; }
+        if (next is not null && (Family.Of(next.Common.Ref) is not (>= Families.Troop and < Families.Mission) || game.Definitions.Resolve(next.Common.Ref) is null))
+        {
+            return;
+        }
+
+        if (next is null)
+        { side.ResearchExhausted[k] = true; return; }
         int cost = Cost(side, next);
-        if (side.ResearchPoints[k] < cost) return;
+        if (side.ResearchPoints[k] < cost)
+        {
+            return;
+        }
+
         side.ResearchOrder[k] = next.Get(SdField.ResearchOrder);
         SetPoints(game, side, k, side.ResearchPoints[k] - cost);
     }

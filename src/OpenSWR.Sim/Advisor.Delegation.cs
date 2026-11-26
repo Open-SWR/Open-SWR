@@ -35,8 +35,14 @@ public sealed partial class Advisor
         foreach (var s in game.Systems)
         {
             var owner = Knowledge.See(game, s, Side).Owner;
-            if (owner == Side) StandingOwn++;
-            else if (owner == enemy) StandingEnemy++;
+            if (owner == Side)
+            {
+                StandingOwn++;
+            }
+            else if (owner == enemy)
+            {
+                StandingEnemy++;
+            }
         }
         if (Current is null && Records.Values.All(s => s == Disabled))
         {
@@ -46,20 +52,34 @@ public sealed partial class Advisor
         (Model ??= new AdvisorModel(Side)).Rand = Rand;
         Model.Update(game);
         foreach (int k in RecordKeys)
+        {
             if (Records[k] == RecordEnabled)
             {
                 Records[k] = RecordHasWork;
-                if (Planners.TryGetValue(k, out var t)) t.Done = false;
+                if (Planners.TryGetValue(k, out var t))
+                {
+                    t.Done = false;
+                }
             }
+        }
+
         while (true)
         {
             if (Current is null)
             {
-                if ((Current = Pick()) is null) return;
+                if ((Current = Pick()) is null)
+                {
+                    return;
+                }
+
                 continue;
             }
             int key = Current.Value;
-            if (Issued >= DailyBudget && key != Helper) return;
+            if (Issued >= DailyBudget && key != Helper)
+            {
+                return;
+            }
+
             var p = Planners[key];
             p.Priority = 0; // priority is zeroed before every ask and is 1 only between a SetProductionTarget and the next ask
             var c = p.Step(game, Model, Records[key]);
@@ -70,10 +90,21 @@ public sealed partial class Advisor
                     human.Append(c);
                     Issued++;
                 }
-                else p.Failure();
+                else
+                {
+                    p.Failure();
+                }
             }
-            if (!p.Done) continue;
-            if (Records[key] != Disabled) Records[key] = RecordEnabled;
+            if (!p.Done)
+            {
+                continue;
+            }
+
+            if (Records[key] != Disabled)
+            {
+                Records[key] = RecordEnabled;
+            }
+
             Current = null;
             return;
         }
@@ -91,12 +122,27 @@ public sealed partial class Advisor
         int? best = null;
         int bestPriority = 0;
         for (int k = 0; k < n; k++)
+        {
             if (RecordKeys[(_urgent + k) % n] is var key && Records[key] == RecordHasWork && Planners.TryGetValue(key, out var p) && (uint)p.Priority > (uint)bestPriority)
+            {
                 (best, bestPriority) = (key, p.Priority);
-        if (best is not null) return best;
+            }
+        }
+
+        if (best is not null)
+        {
+            return best;
+        }
+
         _roundRobin = (_roundRobin + 1) % n;
         for (int k = 0; k < n; k++)
-            if (Records[RecordKeys[(_roundRobin + k) % n]] == RecordHasWork) return RecordKeys[_roundRobin = (_roundRobin + k) % n];
+        {
+            if (Records[RecordKeys[(_roundRobin + k) % n]] == RecordHasWork)
+            {
+                return RecordKeys[_roundRobin = (_roundRobin + k) % n];
+            }
+        }
+
         return null;
     }
 
@@ -117,7 +163,11 @@ public sealed partial class Advisor
     public static AdvisorMood MoodByte(int own, int enemy, int d = 0)
     {
         var mood = d >= 2 ? AdvisorMood.Ahead : d == 1 ? AdvisorMood.SlightlyAhead : d == -1 ? AdvisorMood.SlightlyBehind : d <= -2 ? AdvisorMood.Behind : AdvisorMood.Neutral;
-        if (mood != AdvisorMood.Neutral) return mood;
+        if (mood != AdvisorMood.Neutral)
+        {
+            return mood;
+        }
+
         int q = enemy == 0 ? own * MoodShareScaleNoEnemy : own * MoodShareScale / enemy;
         return q >= MoodShareHigh ? AdvisorMood.SlightlyAhead : q >= MoodShareMid ? AdvisorMood.Strong : q <= MoodShareLow ? AdvisorMood.Weak : AdvisorMood.Neutral;
     }
@@ -129,10 +179,24 @@ public sealed partial class Advisor
     /// </summary>
     public void StatusMask(VictoryStatus word)
     {
-        if (!word.GameOver) return;
-        if (word.EmpireWins) Request(AdvisorSlot.StatusEmpireWins, Validity.Long);
-        else if (word.AllianceWins) Request(AdvisorSlot.StatusAllianceWins, Validity.Long);
-        else return;
+        if (!word.GameOver)
+        {
+            return;
+        }
+
+        if (word.EmpireWins)
+        {
+            Request(AdvisorSlot.StatusEmpireWins, Validity.Long);
+        }
+        else if (word.AllianceWins)
+        {
+            Request(AdvisorSlot.StatusAllianceWins, Validity.Long);
+        }
+        else
+        {
+            return;
+        }
+
         GameOverUi = true;
     }
 

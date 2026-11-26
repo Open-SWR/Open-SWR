@@ -8,12 +8,23 @@ public sealed partial class TacticalUi
     /// </summary>
     public void ShowPage(TacticalPage page, object? obj = null, bool fromPanel = false)
     {
-        if (page != TacticalPage.Empty && Locked && !fromPanel) return;
+        if (page != TacticalPage.Empty && Locked && !fromPanel)
+        {
+            return;
+        }
+
         WithdrawShown = false;
-        if (page == TacticalPage.Empty) Locked = false;
+        if (page == TacticalPage.Empty)
+        {
+            Locked = false;
+        }
+
         (_previous, _previousObject) = (Page, PageObject);
         (Page, PageObject) = (page, obj);
-        if (page is TacticalPage.Missions or TacticalPage.Tactics or TacticalPage.Options) Locked = true;
+        if (page is TacticalPage.Missions or TacticalPage.Tactics or TacticalPage.Options)
+        {
+            Locked = true;
+        }
     }
 
     /// <summary>Close a page (Assign / Cancel of the missions / tactics pages, the withdraw confirmation buttons): the lock released, then the previous page and its object.</summary>
@@ -39,8 +50,16 @@ public sealed partial class TacticalUi
     /// </summary>
     public void WithdrawPressed()
     {
-        if (!_b.RetreatPossible(_b.Local)) return;
-        if (Ships(_b.Local).Any(u => u.Active && !_b.CanJump(u))) Voice(TacticalVoice.CannotJump, TacticalVoice.CannotJumpEmpire);
+        if (!_b.RetreatPossible(_b.Local))
+        {
+            return;
+        }
+
+        if (Ships(_b.Local).Any(u => u.Active && !_b.CanJump(u)))
+        {
+            Voice(TacticalVoice.CannotJump, TacticalVoice.CannotJumpEmpire);
+        }
+
         WithdrawShown = true;
     }
 
@@ -48,7 +67,10 @@ public sealed partial class TacticalUi
     public void WithdrawAnswer(bool ok)
     {
         WithdrawShown = false;
-        if (ok) Command(TacticalCommand.Withdraw);
+        if (ok)
+        {
+            Command(TacticalCommand.Withdraw);
+        }
     }
 
     /// <summary>The TEXTTACT string of a maneuver mission (left hook, right hook, hammer or anvil).</summary>
@@ -71,7 +93,11 @@ public sealed partial class TacticalUi
     /// </summary>
     public List<object> OrdersLine(int side, TacticalGroup? ui, TacticalGroup? sim, TacticalUnit? unit)
     {
-        if (side != _b.Local) return [TacticalOrderText.OrdersUnavailable];
+        if (side != _b.Local)
+        {
+            return [TacticalOrderText.OrdersUnavailable];
+        }
+
         bool stopped = unit is not null && _b.Speed(unit) == 0;
         TacticalMissionNumber m = ui?.UiMission ?? TacticalMissionNumber.None;
         List<object> line = m switch
@@ -85,9 +111,21 @@ public sealed partial class TacticalUi
             TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil => [ManeuverOrderText(m)],
             _ => [TacticalOrderText.NoOrders],
         };
-        if (sim is null) return line;
-        if (sim.UiNav.Count > 0) return [stopped ? TacticalOrderText.Disabled : TacticalOrderText.Navigating];
-        if (sim.UiTargets.Count > 0) return m == TacticalMissionNumber.Escort ? [.. line, sim.UiTargets[0]] : [TacticalOrderText.Attacking];
+        if (sim is null)
+        {
+            return line;
+        }
+
+        if (sim.UiNav.Count > 0)
+        {
+            return [stopped ? TacticalOrderText.Disabled : TacticalOrderText.Navigating];
+        }
+
+        if (sim.UiTargets.Count > 0)
+        {
+            return m == TacticalMissionNumber.Escort ? [.. line, sim.UiTargets[0]] : [TacticalOrderText.Attacking];
+        }
+
         return line;
     }
 }

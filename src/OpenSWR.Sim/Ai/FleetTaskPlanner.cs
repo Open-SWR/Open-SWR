@@ -12,27 +12,33 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { Done = true; return null; }
+        if (Status != PlannerStatus.Active)
+        { Done = true; return null; }
         var m = controller.Model;
         switch ((FleetTaskPlannerState)State)
         {
             case FleetTaskPlannerState.Pick:
-            {
-                var task = m.Tasks.FirstOrDefault(t => _next != 0 && t.Key == _next) ?? m.Tasks.FirstOrDefault();
-                if (task is null) { (State, Done, _next) = ((int)FleetTaskPlannerState.Start, true, 0); return null; }
-                _current = task.Key;
-                _next = m.Tasks.Where(t => t.Key > task.Key).Select(t => t.Key).DefaultIfEmpty(0).Min();
-                State = (int)FleetTaskPlannerState.Produce;
-                return null;
-            }
+                {
+                    var task = m.Tasks.FirstOrDefault(t => _next != 0 && t.Key == _next) ?? m.Tasks.FirstOrDefault();
+                    if (task is null)
+                    { (State, Done, _next) = ((int)FleetTaskPlannerState.Start, true, 0); return null; }
+                    _current = task.Key;
+                    _next = m.Tasks.Where(t => t.Key > task.Key).Select(t => t.Key).DefaultIfEmpty(0).Min();
+                    State = (int)FleetTaskPlannerState.Produce;
+                    return null;
+                }
             case FleetTaskPlannerState.Produce:
-            {
-                var task = m.Tasks.FirstOrDefault(t => t.Key == _current);
-                var (c, finished) = task is null ? (null, true) : task.Produce(m, controller.Side);
-                if (finished) (State, Done) = ((int)FleetTaskPlannerState.Start, true);
-                else if (c is not null) { Priority++; Done = true; }
-                return c;
-            }
+                {
+                    var task = m.Tasks.FirstOrDefault(t => t.Key == _current);
+                    var (c, finished) = task is null ? (null, true) : task.Produce(m, controller.Side);
+                    if (finished)
+                    {
+                        (State, Done) = ((int)FleetTaskPlannerState.Start, true);
+                    }
+                    else if (c is not null)
+                    { Priority++; Done = true; }
+                    return c;
+                }
             default: // Start: state 1 is never set, and any other value moves to the pick (Inferred)
                 State = (int)FleetTaskPlannerState.Pick;
                 return null;

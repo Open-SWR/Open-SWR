@@ -21,16 +21,28 @@ public static class Economy
     /// <summary>PointPresent setter; hook: if cleared, PointProcessed := false, then the state recompute.</summary>
     public static void SetPointPresent(GameState game, Facility f, bool value)
     {
-        if (f.PointPresent == value) return;
+        if (f.PointPresent == value)
+        {
+            return;
+        }
+
         f.PointPresent = value;
-        if (!value) SetPointProcessed(game, f, false);
+        if (!value)
+        {
+            SetPointProcessed(game, f, false);
+        }
+
         RecomputeState(game, f);
     }
 
     /// <summary>PointProcessed setter; hook: the state recompute.</summary>
     public static void SetPointProcessed(GameState game, Facility f, bool value)
     {
-        if (f.PointProcessed == value) return;
+        if (f.PointProcessed == value)
+        {
+            return;
+        }
+
         f.PointProcessed = value;
         RecomputeState(game, f);
     }
@@ -41,25 +53,47 @@ public static class Economy
     /// </summary>
     public static void SetSuspended(GameState game, Facility f, bool value)
     {
-        if (f.Suspended == value) return;
+        if (f.Suspended == value)
+        {
+            return;
+        }
+
         f.Suspended = value;
         // base hook (set gives IDLE); Mine/Refinery: the Usable hook's tail (activity check, allocation := 0)
-        if (value) SetState(game, f, FacilityState.Idle);
-        if (f.IsMineOrRefinery) ActivityTail(game, f);
+        if (value)
+        {
+            SetState(game, f, FacilityState.Idle);
+        }
+
+        if (f.IsMineOrRefinery)
+        {
+            ActivityTail(game, f);
+        }
     }
 
     /// <summary>OnStartupCycle setter; hook: the Mine/Refinery cycle length only.</summary>
     static void SetOnStartupCycle(GameState game, Facility f, bool value)
     {
-        if (f.OnStartupCycle == value) return;
+        if (f.OnStartupCycle == value)
+        {
+            return;
+        }
+
         f.OnStartupCycle = value;
-        if (f.IsMineOrRefinery) RecomputeCycle(game, f);
+        if (f.IsMineOrRefinery)
+        {
+            RecomputeCycle(game, f);
+        }
     }
 
     /// <summary>Processing setter; hook: facility cycle timer and ETC only.</summary>
     static void SetProcessing(GameState game, Facility f, bool value)
     {
-        if (f.Processing == value) return;
+        if (f.Processing == value)
+        {
+            return;
+        }
+
         f.Processing = value;
         ProcessingChanged(game, f, value);
     }
@@ -85,11 +119,26 @@ public static class Economy
     public static void SetState(GameState game, Facility f, FacilityState next)
     {
         var old = f.State;
-        if (old == next) return;
+        if (old == next)
+        {
+            return;
+        }
+
         f.State = next;
-        if (old == FacilityState.Waiting || next == FacilityState.Waiting) f.WaitCounter++;
-        if (next == FacilityState.Waiting) SetOnStartupCycle(game, f, old == FacilityState.Idle);
-        else if (next == FacilityState.Idle) SetOnStartupCycle(game, f, false);
+        if (old == FacilityState.Waiting || next == FacilityState.Waiting)
+        {
+            f.WaitCounter++;
+        }
+
+        if (next == FacilityState.Waiting)
+        {
+            SetOnStartupCycle(game, f, old == FacilityState.Idle);
+        }
+        else if (next == FacilityState.Idle)
+        {
+            SetOnStartupCycle(game, f, false);
+        }
+
         SetProcessing(game, f, next == FacilityState.Processing);
         RecomputeState(game, f);
         Objects.Notify(game, g => OnStateChanged(g, f, next));
@@ -114,7 +163,10 @@ public static class Economy
     /// <summary>Facility cycle timer action: in PROCESSING, PointProcessed := 1 (state goes to DONE).</summary>
     internal static void FacilityTimer(GameState game, Facility f)
     {
-        if (f.State == FacilityState.Processing) SetPointProcessed(game, f, true);
+        if (f.State == FacilityState.Processing)
+        {
+            SetPointProcessed(game, f, true);
+        }
     }
 
     /// <summary>
@@ -124,16 +176,28 @@ public static class Economy
     public static void RecomputeCycle(GameState game, Facility f)
     {
         int d = Pct(f.Capacity, game.Rules.CycleCapacityPercent);
-        if (d == 0) d = 1;
+        if (d == 0)
+        {
+            d = 1;
+        }
+
         int p = Pct(f.ProcessingRate + CeilDiv(f.Allocated, d), f.Modifier);
-        if (f.OnStartupCycle) p = game.Random.Roll(p, DrawSite.Cycle) + p / 2;
+        if (f.OnStartupCycle)
+        {
+            p = game.Random.Roll(p, DrawSite.Cycle) + p / 2;
+        }
+
         f.CycleLength = p;
     }
 
     /// <summary>Mine/Refinery pair write: each write recomputes the cycle length.</summary>
     static void SetAllocated(GameState game, Facility f, int allocated)
     {
-        if (f.Allocated == allocated) return;
+        if (f.Allocated == allocated)
+        {
+            return;
+        }
+
         f.Allocated = allocated;
         RecomputeCycle(game, f);
     }
@@ -145,15 +209,25 @@ public static class Economy
     /// </summary>
     internal static void FacilityUsableChanged(GameState game, Facility f)
     {
-        if (!f.Usable) SetState(game, f, FacilityState.Idle);
-        if (f.IsMineOrRefinery) ActivityTail(game, f);
+        if (!f.Usable)
+        {
+            SetState(game, f, FacilityState.Idle);
+        }
+
+        if (f.IsMineOrRefinery)
+        {
+            ActivityTail(game, f);
+        }
     }
 
     /// <summary>Mine/Refinery tail of the Usable, Suspended and owner hooks: activity check, then the allocation reset (allocation := 0 unless active).</summary>
     static void ActivityTail(GameState game, Facility f)
     {
         ActivityCheck(game, f);
-        if (!f.Usable || f.Suspended || f.Owner == Owner.Neutral) SetAllocated(game, f, 0);
+        if (!f.Usable || f.Suspended || f.Owner == Owner.Neutral)
+        {
+            SetAllocated(game, f, 0);
+        }
     }
 
     /// <summary>
@@ -163,8 +237,14 @@ public static class Economy
     static void ActivityCheck(GameState game, Facility f)
     {
         bool active = f.Usable && !f.Suspended && f.Owner != Owner.Neutral;
-        if (active && f.State == FacilityState.Idle) SetState(game, f, FacilityState.Waiting);
-        else if (!active && f.State != FacilityState.Idle) SetState(game, f, FacilityState.Idle);
+        if (active && f.State == FacilityState.Idle)
+        {
+            SetState(game, f, FacilityState.Waiting);
+        }
+        else if (!active && f.State != FacilityState.Idle)
+        {
+            SetState(game, f, FacilityState.Idle);
+        }
     }
 
     /// <summary>
@@ -175,7 +255,11 @@ public static class Economy
     internal static void FacilityOwnerChanged(GameState game, Facility f)
     {
         SetState(game, f, FacilityState.Idle);
-        if (!f.IsMineOrRefinery) return;
+        if (!f.IsMineOrRefinery)
+        {
+            return;
+        }
+
         if ((f.Capacity, f.Allocated) != (50, 0))
         {
             (f.Capacity, f.Allocated) = (50, 0);
@@ -193,34 +277,71 @@ public static class Economy
     /// </summary>
     public static void OnStateChanged(GameState game, Facility f, FacilityState state)
     {
-        if (f.Owner is not (Owner.Alliance or Owner.Empire) || f.Destroyed) return; // target must resolve
+        if (f.Owner is not (Owner.Alliance or Owner.Empire) || f.Destroyed)
+        {
+            return; // target must resolve
+        }
+
         var side = game.Sides[f.Owner];
         uint family = Family.Of(f.Type);
         if (state == FacilityState.Waiting)
         {
-            if (f.PointPresent) return;
-            if (family == Families.Mine) { SetPointPresent(game, f, true); return; } // from nowhere, state not checked
-            if (f.State != FacilityState.Waiting) return;
+            if (f.PointPresent)
+            {
+                return;
+            }
+
+            if (family == Families.Mine)
+            { SetPointPresent(game, f, true); return; } // from nowhere, state not checked
+            if (f.State != FacilityState.Waiting)
+            {
+                return;
+            }
+
             if (family == Families.Refinery)
             {
-                if (!game.Ready) SetPointPresent(game, f, true); // free before the game-ready flag
-                else if (side.RawStock > 0) { SetRaw(game, side, side.RawStock - 1); SetPointPresent(game, f, true); }
-                else side.RefineryWaitList.Add(new(f, f.WaitCounter));
+                if (!game.Ready)
+                {
+                    SetPointPresent(game, f, true); // free before the game-ready flag
+                }
+                else if (side.RawStock > 0)
+                { SetRaw(game, side, side.RawStock - 1); SetPointPresent(game, f, true); }
+                else
+                {
+                    side.RefineryWaitList.Add(new(f, f.WaitCounter));
+                }
             }
-            else if (side.RefinedStock > 0) { SetRefined(game, side, side.RefinedStock - 1); SetPointPresent(game, f, true); }
-            else side.ManufacturingWaitList.Add(new(f, f.WaitCounter));
+            else if (side.RefinedStock > 0)
+            { SetRefined(game, side, side.RefinedStock - 1); SetPointPresent(game, f, true); }
+            else
+            {
+                side.ManufacturingWaitList.Add(new(f, f.WaitCounter));
+            }
         }
         else if (state == FacilityState.Done)
         {
             // Smuggling draw: success = smuggled, the point goes to the opponent of the owner.
             bool smuggled = f.IsMineOrRefinery && f.Container is StarSystem { SmugglingPercent: not 0 } system
                 && game.Random.Chance(Math.Abs(system.SmugglingPercent), DrawSite.Smuggling);
-            if (!f.PointProcessed) return; // a stale DONE still delivers while PointProcessed is set
+            if (!f.PointProcessed)
+            {
+                return; // a stale DONE still delivers while PointProcessed is set
+            }
+
             SetPointPresent(game, f, false);
             var to = smuggled ? game.Sides[Systems.Opp(f.Owner)] : side;
-            if (family == Families.Mine) SetRaw(game, to, to.RawStock + 1);
-            else if (family == Families.Refinery) SetRefined(game, to, to.RefinedStock + 1);
-            else DeliverPoint(game, f);
+            if (family == Families.Mine)
+            {
+                SetRaw(game, to, to.RawStock + 1);
+            }
+            else if (family == Families.Refinery)
+            {
+                SetRefined(game, to, to.RefinedStock + 1);
+            }
+            else
+            {
+                DeliverPoint(game, f);
+            }
         }
     }
 
@@ -229,7 +350,10 @@ public static class Economy
     {
         bool refill = side.RawStock == 0 && value > 0 && side.RefineryWaitList.Count > 0;
         side.RawStock = value;
-        if (refill) game.Clock.Post(new RefillEvent(side, raw: true));
+        if (refill)
+        {
+            game.Clock.Post(new RefillEvent(side, raw: true));
+        }
     }
 
     /// <summary>Refined stock setter; also used by the scrap refund.</summary>
@@ -237,7 +361,10 @@ public static class Economy
     {
         bool refill = side.RefinedStock == 0 && value > 0 && side.ManufacturingWaitList.Count > 0;
         side.RefinedStock = value;
-        if (refill) game.Clock.Post(new RefillEvent(side, raw: false));
+        if (refill)
+        {
+            game.Clock.Post(new RefillEvent(side, raw: false));
+        }
     }
 
     /// <summary>
@@ -258,8 +385,15 @@ public static class Economy
                 waiting.RemoveAt(0);
                 if (!f.Destroyed && f.State == FacilityState.Waiting && f.WaitCounter == counter)
                 {
-                    if (raw) SetRaw(game, side, side.RawStock - 1);
-                    else SetRefined(game, side, side.RefinedStock - 1);
+                    if (raw)
+                    {
+                        SetRaw(game, side, side.RawStock - 1);
+                    }
+                    else
+                    {
+                        SetRefined(game, side, side.RefinedStock - 1);
+                    }
+
                     SetPointPresent(game, f, true);
                 }
             }
@@ -278,14 +412,27 @@ public static class Economy
     public static void UpdateGarrison(GameState game, StarSystem system)
     {
         bool garrisoned = system.Contents.Any(o => Family.IsTroop(o.Type) && o.Usable);
-        if (garrisoned == system.Garrisoned) return;
+        if (garrisoned == system.Garrisoned)
+        {
+            return;
+        }
+
         system.Garrisoned = garrisoned;
         if (garrisoned && game.Ready && system.Populated && system.Owner is Owner.Alliance or Owner.Empire)
+        {
             Systems.ChangeSupport(game, system, system.Owner,
                 system.SupportFor(system.Owner) >= game.Rules.LowSupportThreshold ? 0 : game.Rules.LowSupportDelta);
+        }
+
         var timer = TimerCatalogue.Slot(game, TimerType.GarrisonSupport, system.Ref, system);
-        if (garrisoned) timer.Start(game, game.Rules.GarrisonSupportDays, 0);
-        else timer.SetActive(game, false);
+        if (garrisoned)
+        {
+            timer.Start(game, game.Rules.GarrisonSupportDays, 0);
+        }
+        else
+        {
+            timer.SetActive(game, false);
+        }
     }
 
     /// <summary>SmugglingPercent recompute (on a contents re-evaluation or a support change).</summary>
@@ -299,7 +446,11 @@ public static class Economy
     public static int SmugglingPercent(GameState game, StarSystem system)
     {
         var o = system.Owner;
-        if (o is not (Owner.Alliance or Owner.Empire)) return 0;
+        if (o is not (Owner.Alliance or Owner.Empire))
+        {
+            return 0;
+        }
+
         var g = game.Rules;
         int s = system.SupportFor(o);
         IEnumerable<GameObject> Own(GameObject container) => container.Contents.Where(x => x.Usable && x.Owner == o);
@@ -352,9 +503,17 @@ public static class Economy
     public static int? EstimateDays(GameState game, ManufacturingManager m, uint type, int n, bool withProgress)
     {
         var fs = Members(m).Where(f => !f.Suspended && f.ProcessingRate > 0).ToList();
-        if (fs.Count == 0) return null;
+        if (fs.Count == 0)
+        {
+            return null;
+        }
+
         int need = game.RefinedMaterialCost(type) * n;
-        if (withProgress) need -= m.Overflow + m.CompletedPoints;
+        if (withProgress)
+        {
+            need -= m.Overflow + m.CompletedPoints;
+        }
+
         need = Math.Max(0, need);
         int r = fs.Sum(f => 100 / f.ProcessingRate);
         int P(int d) => fs.Sum(f => (withProgress && f.CompletionDay != 0 ? d + f.ProcessingRate - (f.CompletionDay - game.Day) : d) / f.ProcessingRate);
@@ -362,10 +521,24 @@ public static class Economy
         if (P(d0) < need)
         {
             int hi = d0 + fs.Max(f => f.ProcessingRate);
-            for (int d = d0; d <= hi; d++) if (P(d) >= need) return d;
+            for (int d = d0; d <= hi; d++)
+            {
+                if (P(d) >= need)
+                {
+                    return d;
+                }
+            }
+
             return hi;
         }
-        for (int d = d0; d >= 0; d--) if (P(d) < need) return d + 1;
+        for (int d = d0; d >= 0; d--)
+        {
+            if (P(d) < need)
+            {
+                return d + 1;
+            }
+        }
+
         return 0;
     }
 
@@ -386,9 +559,19 @@ public static class Economy
         int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
         foreach (var m in c.Targets.Select(t => t.Target).OfType<ManufacturingManager>())
         {
-            if (EstimateDays(game, m, product, count, false) is { } d) build = Math.Max(build, d);
-            else valid = false;
-            if ((m.TargetKey as StarSystem ?? m.TargetKey.System) is { } to) delivery = Math.Max(delivery, Orders.TravelDays(game, m.System, to, speed));
+            if (EstimateDays(game, m, product, count, false) is { } d)
+            {
+                build = Math.Max(build, d);
+            }
+            else
+            {
+                valid = false;
+            }
+
+            if ((m.TargetKey as StarSystem ?? m.TargetKey.System) is { } to)
+            {
+                delivery = Math.Max(delivery, Orders.TravelDays(game, m.System, to, speed));
+            }
         }
         return new(record is null ? 0 : game.MaintenanceCost(product) * count, record is null ? 0 : game.RefinedMaterialCost(product) * count, build, delivery, valid);
     }
@@ -397,8 +580,15 @@ public static class Economy
     static void DeliverPoint(GameState game, Facility f)
     {
         var m = ((StarSystem)f.Container!).Managers[(int)KindOf(f)];
-        if (m.CompletedPoints < Required(game, m)) SetCompleted(game, m, m.CompletedPoints + 1);
-        else m.Overflow++;
+        if (m.CompletedPoints < Required(game, m))
+        {
+            SetCompleted(game, m, m.CompletedPoints + 1);
+        }
+        else
+        {
+            m.Overflow++;
+        }
+
         Balance(game, m);
     }
 
@@ -409,12 +599,24 @@ public static class Economy
     /// </summary>
     static void SetCompleted(GameState game, ManufacturingManager m, int value)
     {
-        if (m.CompletedPoints == value) return;
+        if (m.CompletedPoints == value)
+        {
+            return;
+        }
+
         m.CompletedPoints = value;
-        if (value == 0 || m.Orders.Count == 0 || value < Required(game, m)) return;
+        if (value == 0 || m.Orders.Count == 0 || value < Required(game, m))
+        {
+            return;
+        }
+
         var unit = m.Orders[0];
         unit.Constructed = true;
-        if (unit.System is { } at && at != m.System) Objects.SetEnrouteActive(game, unit, true);
+        if (unit.System is { } at && at != m.System)
+        {
+            Objects.SetEnrouteActive(game, unit, true);
+        }
+
         Objects.SetCompleted(game, unit);
     }
 
@@ -429,9 +631,17 @@ public static class Economy
             && unit.BuilderKey == m;
         if (member != m.Orders.Contains(unit))
         {
-            if (member) m.Orders.Insert(m.Orders.FindLastIndex(o => o.Key <= unit.Key) + 1, unit);
-            else m.Orders.Remove(unit);
-            if (m.Orders.Count == 0) { m.TargetKey = m.System; SetCompleted(game, m, 0); m.Overflow = 0; } // Count setter hook
+            if (member)
+            {
+                m.Orders.Insert(m.Orders.FindLastIndex(o => o.Key <= unit.Key) + 1, unit);
+            }
+            else
+            {
+                m.Orders.Remove(unit);
+            }
+
+            if (m.Orders.Count == 0)
+            { m.TargetKey = m.System; SetCompleted(game, m, 0); m.Overflow = 0; } // Count setter hook
         }
         int k = Math.Min(Required(game, m), m.Overflow);
         SetCompleted(game, m, k);
@@ -446,8 +656,15 @@ public static class Economy
     internal static void ResetTargets(GameState game, GameObject o)
     {
         foreach (var s in game.Systems)
+        {
             foreach (var m in s.Managers)
-                if (m is { Orders.Count: 0 } && m.TargetKey == o) m.TargetKey = s;
+            {
+                if (m is { Orders.Count: 0 } && m.TargetKey == o)
+                {
+                    m.TargetKey = s;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -461,7 +678,11 @@ public static class Economy
         if (members.Count == 0)
         {
             // No members: every queued unit gets DestroyedReason ProductionCancelled; the setter never fails here.
-            foreach (var unit in m.Orders.ToList()) Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
+            foreach (var unit in m.Orders.ToList())
+            {
+                Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
+            }
+
             return;
         }
         var usable = members.Where(f => !f.Suspended).ToList();
@@ -472,19 +693,28 @@ public static class Economy
             for (int i = Math.Min(need - active, usable.Count(f => f.State == FacilityState.Idle)); i > 0; i--)
             {
                 var pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate); // first of equal minima
-                if (pick is null) break;
-                if (pick.Usable) SetState(game, pick, FacilityState.Waiting);
+                if (pick is null)
+                {
+                    break;
+                }
+
+                if (pick.Usable)
+                {
+                    SetState(game, pick, FacilityState.Waiting);
+                }
             }
         }
         else
         {
             int x = active - need;
             foreach (var state in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
+            {
                 while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick) // first of equal maxima
                 {
                     SetState(game, pick, FacilityState.Idle);
                     x--;
                 }
+            }
         }
     }
 
@@ -503,9 +733,17 @@ public static class Economy
     /// </summary>
     public static void RecomputeSide(GameState game, Owner owner)
     {
-        if (owner is not (Owner.Alliance or Owner.Empire)) return;
+        if (owner is not (Owner.Alliance or Owner.Empire))
+        {
+            return;
+        }
+
         int demand = 0;
-        foreach (var s in game.Systems) demand = checked(demand + Demand(game, s, owner));
+        foreach (var s in game.Systems)
+        {
+            demand = checked(demand + Demand(game, s, owner));
+        }
+
         var (mineCapacity, mines) = Reallocate(game, owner, Families.Mine, demand);
         var (refineryCapacity, refineries) = Reallocate(game, owner, Families.Refinery, demand);
         var side = game.Sides[owner];
@@ -524,12 +762,15 @@ public static class Economy
         var facilities = new List<Facility>();
         int c = 0, t = 0;
         foreach (var f in game.Facilities)
+        {
             if (f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
             {
                 facilities.Add(f);
                 c = checked(c + f.Capacity);
                 t = checked(t + f.Allocated);
             }
+        }
+
         facilities = [.. facilities.OrderBy(f => f.Key)];
         int d = Math.Min(demand, c) - t;
         bool increase = d > 0;
@@ -539,7 +780,11 @@ public static class Economy
             again = false;
             foreach (var f in facilities)
             {
-                if (d == 0) break;
+                if (d == 0)
+                {
+                    break;
+                }
+
                 int delta = c == 0 ? 0 : increase ? t * f.Capacity / c - f.Allocated + 1 : f.Allocated - (t - 1) * f.Capacity / c;
                 delta = Clamp(delta, 0, increase ? Math.Min(d, f.Capacity - f.Allocated) : d);
                 if (delta > 0)
@@ -548,7 +793,10 @@ public static class Economy
                     t += increase ? delta : -delta;
                     d -= delta;
                 }
-                if (increase ? f.Allocated != f.Capacity : f.Allocated != 0) again = true;
+                if (increase ? f.Allocated != f.Capacity : f.Allocated != 0)
+                {
+                    again = true;
+                }
             }
         }
         return (c, t);
@@ -558,11 +806,21 @@ public static class Economy
     static void UpdateExceeded(GameState game, SideState side)
     {
         bool exceeded = side.Demand > side.MaintenanceCapacity;
-        if (exceeded == side.Exceeded) return;
+        if (exceeded == side.Exceeded)
+        {
+            return;
+        }
+
         side.Exceeded = exceeded;
         var timer = TimerCatalogue.Slot(game, TimerType.Maintenance, side.Ref, side);
-        if (exceeded) timer.Start(game, game.Rules.MaintenanceEnforcementDays, 0);
-        else timer.SetActive(game, false);
+        if (exceeded)
+        {
+            timer.Start(game, game.Rules.MaintenanceEnforcementDays, 0);
+        }
+        else
+        {
+            timer.SetActive(game, false);
+        }
     }
 
     /// <summary>
@@ -577,7 +835,11 @@ public static class Economy
         var owner = game.Sides.First(s => s.Value == side).Key;
         var candidates = Placed(game).Where(o => o.Existing && o.Completed && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission
             && game.MaintenanceCost(o.Type) != 0).OrderBy(o => o.Key).ToList();
-        if (candidates.Count == 0) return;
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
         var pick = candidates[game.Random.Roll(candidates.Count - 1, DrawSite.Autoscrap)];
         pick.AutoscrapRequested = true;
         Objects.Destroy(game, pick, DestroyedReason.MaintenanceScrap);
@@ -587,7 +849,11 @@ public static class Economy
     static List<GameObject> Placed(GameState game)
     {
         var placed = new List<GameObject>();
-        foreach (var s in game.Systems) AddDescendants(s, placed);
+        foreach (var s in game.Systems)
+        {
+            AddDescendants(s, placed);
+        }
+
         return placed;
     }
 
@@ -597,7 +863,11 @@ public static class Economy
         int sum = 0;
         foreach (var o in container.Contents)
         {
-            if (o.Existing && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission) sum = checked(sum + game.MaintenanceCost(o.Type));
+            if (o.Existing && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission)
+            {
+                sum = checked(sum + game.MaintenanceCost(o.Type));
+            }
+
             sum = checked(sum + Demand(game, o, owner));
         }
         return sum;

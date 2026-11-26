@@ -59,9 +59,17 @@ public static class ObjectCommands
     /// <summary>The first entry's list, intersected with every other entry's (order of the first list).</summary>
     public static List<CommandType> Intersect(IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
-        if (selection.Count == 0) return [];
+        if (selection.Count == 0)
+        {
+            return [];
+        }
+
         var ids = For(selection[0].Object, selection[0].Mode).ToList();
-        foreach (var (o, mode) in selection.Skip(1)) ids.RemoveAll(id => !For(o, mode).Contains(id));
+        foreach (var (o, mode) in selection.Skip(1))
+        {
+            ids.RemoveAll(id => !For(o, mode).Contains(id));
+        }
+
         return ids;
     }
 
@@ -114,9 +122,17 @@ public static class ObjectCommands
     /// </summary>
     public static bool Enabled(GameState game, Owner side, CommandType id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
-        if (selection.Count == 0) return false;
+        if (selection.Count == 0)
+        {
+            return false;
+        }
+
         var result = Orders.Validate(game, Build(id, side, selection));
-        if (result.Success) return true;
+        if (result.Success)
+        {
+            return true;
+        }
+
         return id switch
         {
             CommandType.Move or CommandType.MoveVariant => result == Refusal.NoDestination || result == Refusal.NoTargetLocation,
@@ -139,11 +155,27 @@ public static class ObjectCommands
     /// </summary>
     public static bool NeedsConfirm(GameState game, Owner side, Command c, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
-        if (c.Type is not (CommandType.Scrap or CommandType.Move or CommandType.MoveVariant or CommandType.CancelProduction or CommandType.CharacterOrder or CommandType.MissionOrder) || !Orders.Validate(game, c).Success) return false;
-        if (c.Type != CommandType.Move) return true;
-        if (selection.Count == 0) return false;
+        if (c.Type is not (CommandType.Scrap or CommandType.Move or CommandType.MoveVariant or CommandType.CancelProduction or CommandType.CharacterOrder or CommandType.MissionOrder) || !Orders.Validate(game, c).Success)
+        {
+            return false;
+        }
+
+        if (c.Type != CommandType.Move)
+        {
+            return true;
+        }
+
+        if (selection.Count == 0)
+        {
+            return false;
+        }
+
         var o = selection[0].Object;
-        if (o.Container is not StarSystem s) return false; // own objects: the live view parent is the real one
+        if (o.Container is not StarSystem s)
+        {
+            return false; // own objects: the live view parent is the real one
+        }
+
         var v = Knowledge.See(game, s, side);
         return v.Blockade && v.Owner == o.Owner;
     }

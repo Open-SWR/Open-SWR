@@ -43,33 +43,58 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     /// in the next frame of the same run).</summary>
     protected override Command? NewSystemFailed(WorldModel m, Owner side)
     {
-        if (FacilityBudget(m) < 0) { State = (int)TemplateStep.ScrapOne; return null; }
+        if (FacilityBudget(m) < 0)
+        { State = (int)TemplateStep.ScrapOne; return null; }
         (Phase, State) = ((int)PlannerPhase.SpecialForce, (int)SpecialForceState.Start);
         return null;
     }
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { Done = true; return null; }
+        if (Status != PlannerStatus.Active)
+        { Done = true; return null; }
         var m = controller.Model;
         int Budget() => m.UnitBudget(4, 70, m.SpecialForceMaintenance);
-        if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.SpecialForce)) { Phase = (int)PlannerPhase.SpecialForce; return null; }
-        if (CurrentPhase == PlannerPhase.Facility) return Facility(m, controller.Side);
+        if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.SpecialForce))
+        { Phase = (int)PlannerPhase.SpecialForce; return null; }
+        if (CurrentPhase == PlannerPhase.Facility)
+        {
+            return Facility(m, controller.Side);
+        }
+
         switch ((SpecialForceState)State)
         {
             case SpecialForceState.Start:
                 State = (int)SpecialForceState.Site;
                 return null;
             case SpecialForceState.Site: // training site (R)
-                if (Recheck(m) is { } r) (_manager, State) = (ManagerOf(r.System, ManufacturingKind.Training), (int)SpecialForceState.TypeCycle);
-                else State = (int)SpecialForceState.Budget;
+                if (Recheck(m) is { } r)
+                {
+                    (_manager, State) = (ManagerOf(r.System, ManufacturingKind.Training), (int)SpecialForceState.TypeCycle);
+                }
+                else
+                {
+                    State = (int)SpecialForceState.Budget;
+                }
+
                 return null;
             case SpecialForceState.Budget:
-                if (Budget() < 0) State = (int)SpecialForceState.CharacterOrder;
-                else EndUnit();
+                if (Budget() < 0)
+                {
+                    State = (int)SpecialForceState.CharacterOrder;
+                }
+                else
+                {
+                    EndUnit();
+                }
+
                 return null;
             case SpecialForceState.TypeCycle: // force cycle: the current type first; each examined type advances the cycle
-                if (_cycle == 0) _cycle = FirstSpecialForceType;
+                if (_cycle == 0)
+                {
+                    _cycle = FirstSpecialForceType;
+                }
+
                 _want = 0;
                 for (int k = 0; k < 4 && _want == 0; k++)
                 {
@@ -81,31 +106,43 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
                 State = _want == 1 ? (int)SpecialForceState.Count : (int)SpecialForceState.Budget;
                 return null;
             case SpecialForceState.Count:
-            {
-                int b = Budget();
-                if (b < 0) { State = (int)SpecialForceState.CharacterOrder; return null; }
-                if (b == 0) { EndUnit(); return null; }
-                // want reduced to b div cost when cost * want > b; want > 0 gives ProduceTroop even without a product (the old
-                // product field stays); else exit. b > 0 never goes to the character order.
-                if (m.PickProduct(Families.TrainingFacility, _filter, Criterion.MaintenanceCost, RankOrder.Ascending) is ({ } product, var cost))
                 {
-                    _product = product.Type;
-                    if (cost > 0 && cost * _want > b) _want = b / cost;
+                    int b = Budget();
+                    if (b < 0)
+                    { State = (int)SpecialForceState.CharacterOrder; return null; }
+                    if (b == 0)
+                    { EndUnit(); return null; }
+                    // want reduced to b div cost when cost * want > b; want > 0 gives ProduceTroop even without a product (the old
+                    // product field stays); else exit. b > 0 never goes to the character order.
+                    if (m.PickProduct(Families.TrainingFacility, _filter, Criterion.MaintenanceCost, RankOrder.Ascending) is ({ } product, var cost))
+                    {
+                        _product = product.Type;
+                        if (cost > 0 && cost * _want > b)
+                        {
+                            _want = b / cost;
+                        }
+                    }
+                    if (_want > 0)
+                    {
+                        (_count, State) = (_want, (int)SpecialForceState.Produce);
+                    }
+                    else
+                    {
+                        EndUnit();
+                    }
+
+                    return null;
                 }
-                if (_want > 0) (_count, State) = (_want, (int)SpecialForceState.Produce);
-                else EndUnit();
-                return null;
-            }
             case SpecialForceState.Produce:
                 EndUnit();
                 return _manager is null ? null : new Command(CommandType.ProduceTroop, controller.Side) { Targets = [(_manager, GroupMode.Object)], Fields = [_product, (uint)_count] };
             default: // SpecialForceState.CharacterOrder: CharacterOrder command
-            {
-                EndUnit();
-                var pick = PickOne(m.AgentList(a => a.Unassigned && a.Disbandable && !a.OnMission && !a.Enroute, a => a.Maintenance, 0, 1000, RankOrder.Ascending))
-                    ?? PickOne(m.AgentList(a => a.Disbandable && !a.OnMission && !a.Enroute, a => a.Maintenance, 0, 1000, RankOrder.Ascending));
-                return pick is AiAgent a && Family.IsSpecialForce(a.Agent.Type) ? new Command(CommandType.CharacterOrder, controller.Side) { Targets = [(a.Agent, GroupMode.Object)] } : null;
-            }
+                {
+                    EndUnit();
+                    var pick = PickOne(m.AgentList(a => a.Unassigned && a.Disbandable && !a.OnMission && !a.Enroute, a => a.Maintenance, 0, 1000, RankOrder.Ascending))
+                        ?? PickOne(m.AgentList(a => a.Disbandable && !a.OnMission && !a.Enroute, a => a.Maintenance, 0, 1000, RankOrder.Ascending));
+                    return pick is AiAgent a && Family.IsSpecialForce(a.Agent.Type) ? new Command(CommandType.CharacterOrder, controller.Side) { Targets = [(a.Agent, GroupMode.Object)] } : null;
+                }
         }
     }
 }

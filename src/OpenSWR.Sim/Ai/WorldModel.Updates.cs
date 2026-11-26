@@ -18,22 +18,47 @@ public sealed partial class WorldModel
             switch (f)
             {
                 case >= Families.CoreSystem and < Families.Abode:
-                    if (x is StarSystem s && Systems.TryGetValue(s, out var sr)) DirtySystem(sr);
+                    if (x is StarSystem s && Systems.TryGetValue(s, out var sr))
+                    {
+                        DirtySystem(sr);
+                    }
+
                     return;
                 case >= Families.MajorCharacter and < Families.Mission:
-                    if (x is not Agent a) return;
-                    if (Agents.TryGetValue(a.Ref, out var ar)) DirtyAgent(ar);
-                    else if (HasView(a) && !See(a).Destroyed) CreateAgent(a);
+                    if (x is not Agent a)
+                    {
+                        return;
+                    }
+
+                    if (Agents.TryGetValue(a.Ref, out var ar))
+                    {
+                        DirtyAgent(ar);
+                    }
+                    else if (HasView(a) && !See(a).Destroyed)
+                    {
+                        CreateAgent(a);
+                    }
+
                     return;
                 case >= Families.CapitalShip and < Families.Fighter:
-                    if (Ships.TryGetValue(x.Ref, out var ship)) ship.Dirty = true;
-                    else if (HasView(x) && !See(x).Destroyed) Ships[x.Ref] = NewShip(x);
+                    if (Ships.TryGetValue(x.Ref, out var ship))
+                    {
+                        ship.Dirty = true;
+                    }
+                    else if (HasView(x) && !See(x).Destroyed)
+                    {
+                        Ships[x.Ref] = NewShip(x);
+                    }
+
                     Dirty = true;
                     return;
                 case >= Families.Mission and < Families.Sector: // a mission view with a UserID gives its op (unless finished)
                     if (x is Mission { Kind: >= MissionKind.Diplomacy, Mandatory: false, UserId: > 0 } mission && Ops.TryGetValue((int)mission.UserId, out var op)
                         && !op.Finished.Contains(mission) && !See(mission).Destroyed)
+                    {
                         (op.Mission, op.Running) = (mission, true);
+                    }
+
                     return;
                 case >= Families.Fleet and < Families.Troop: // fleet records (round 7)
                 case Families.Unmapped or Families.Staging or Families.MissionManager or >= Families.Abode and < Families.ConstructionManager:
@@ -49,16 +74,27 @@ public sealed partial class WorldModel
     public void Named(GameState game, GameObject o)
     {
         _game = game;
-        if (!Family.IsCapitalShip(o.Type)) return;
+        if (!Family.IsCapitalShip(o.Type))
+        {
+            return;
+        }
+
         Changed(game, o);
-        if (Ships.TryGetValue(o.Ref, out var r)) r.Named = true;
+        if (Ships.TryGetValue(o.Ref, out var r))
+        {
+            r.Named = true;
+        }
     }
 
     /// <summary>The system and its sector dirty, and the aggregates flag.</summary>
     internal void DirtySystem(AiSystem r)
     {
         r.Dirty = true;
-        if (r.Sector is { } sector) sector.Dirty = true;
+        if (r.Sector is { } sector)
+        {
+            sector.Dirty = true;
+        }
+
         Dirty = true;
     }
 
@@ -67,7 +103,10 @@ public sealed partial class WorldModel
     {
         r.Dirty = true;
         Dirty = true;
-        if (r.Location is { } l) Changed(_game, l);
+        if (r.Location is { } l)
+        {
+            Changed(_game, l);
+        }
     }
 
     // ---- update: agents, fleets, sectors with their systems, aggregates ----
@@ -87,19 +126,45 @@ public sealed partial class WorldModel
         {
             UpdateShip(r);
             if (ViewParent(r.Ship) is Fleet fleet && !FleetsById.ContainsKey(fleet.Ref))
+            {
                 FleetsById[fleet.Ref] = new AiFleet(fleet) { Key = (int)fleet.Ref, Owner = (int)See(fleet).Owner, Free = true };
+            }
         }
-        foreach (var f in FleetsById.Values) UpdateFleet(f);
-        if (FleetsById.Count > 0) FleetsChanged = Dirty = true;
+        foreach (var f in FleetsById.Values)
+        {
+            UpdateFleet(f);
+        }
+
+        if (FleetsById.Count > 0)
+        {
+            FleetsChanged = Dirty = true;
+        }
+
         foreach (var r in Sectors.Where(r => r.Dirty))
         {
             UpdateSector(r);
             SectorsChanged = Dirty = true;
         }
-        if (!Dirty) return;
-        if (SectorsChanged) SectorAggregates();
-        if (FleetsChanged) FleetAggregates();
-        if (AgentsChanged) AgentAggregates();
+        if (!Dirty)
+        {
+            return;
+        }
+
+        if (SectorsChanged)
+        {
+            SectorAggregates();
+        }
+
+        if (FleetsChanged)
+        {
+            FleetAggregates();
+        }
+
+        if (AgentsChanged)
+        {
+            AgentAggregates();
+        }
+
         AgentsChanged = SectorsChanged = FleetsChanged = Dirty = false;
     }
 

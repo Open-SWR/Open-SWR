@@ -43,7 +43,13 @@ public sealed partial class Messages
     /// <summary>Character advisor code: majors [48, 56) by key (others 0), anything outside the range or none AdvisorCode.MinorCharacterMessage.</summary>
     static AdvisorCode CharacterCode(GameObject? o) => o is null || Family.Of(o.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter) ? AdvisorCode.MinorCharacterMessage : o.Type switch
     {
-        Mothma => AdvisorCode.MothmaMessage, Refs.Leia => AdvisorCode.LeiaMessage, Refs.Luke => AdvisorCode.LukeMessage, Refs.Han => AdvisorCode.HanMessage, Refs.Palpatine => AdvisorCode.PalpatineMessage, Refs.Vader => AdvisorCode.VaderMessage, _ => AdvisorCode.None,
+        Mothma => AdvisorCode.MothmaMessage,
+        Refs.Leia => AdvisorCode.LeiaMessage,
+        Refs.Luke => AdvisorCode.LukeMessage,
+        Refs.Han => AdvisorCode.HanMessage,
+        Refs.Palpatine => AdvisorCode.PalpatineMessage,
+        Refs.Vader => AdvisorCode.VaderMessage,
+        _ => AdvisorCode.None,
     };
 
     /// <summary>Force rank title (placeholder kind 7): TEXTSTRA 34644 / 34633 / 34640 / 34641 / 34642 / 34643 at &lt; 10 / 20 / 80 / 100 / 120 / more.</summary>
@@ -57,7 +63,11 @@ public sealed partial class Messages
     {
         var m = Tag(Add(day, type, category, kind, title, body, subject, picture, sound), code);
         m.Overlay = overlay;
-        if (voice != 0 && _voice is not null) m.Voice = _voice(voice);
+        if (voice != 0 && _voice is not null)
+        {
+            m.Voice = _voice(voice);
+        }
+
         return m;
     }
 
@@ -70,27 +80,58 @@ public sealed partial class Messages
         var posts = trace.Skip(_story).Where(e => e.Live[_side]).ToList();
         var groups = new HashSet<int>();
         foreach (var e in posts)
+        {
             switch (e.Kind)
             {
-                case StoryPostKind.BountyAttack when e.New == 0 && e.Key is Character { Type: Refs.Han } han: Bounty(e.Day, han); break;
-                case StoryPostKind.ForceUserDiscovered: Discovered(e.Day, e.Key, e.Other); break;
-                case StoryPostKind.ForceChanged: ForceGrowth(e); break;
-                case StoryPostKind.FinalBattle: Encounter(e.Day, [e]); break;
+                case StoryPostKind.BountyAttack when e.New == 0 && e.Key is Character { Type: Refs.Han } han:
+                    Bounty(e.Day, han);
+                    break;
+                case StoryPostKind.ForceUserDiscovered:
+                    Discovered(e.Day, e.Key, e.Other);
+                    break;
+                case StoryPostKind.ForceChanged:
+                    ForceGrowth(e);
+                    break;
+                case StoryPostKind.FinalBattle:
+                    Encounter(e.Day, [e]);
+                    break;
                 // kind 4: the pairing's sets and the resolution's clears + StoryPostKind.Heritage form one group each, so one duel gives two messages
                 // (Inferred context reading); a post outside a duel context is a group of its own
-                case StoryPostKind.ForceEncounter or StoryPostKind.Heritage when e.Group == 0: Encounter(e.Day, [e]); break;
-                case StoryPostKind.ForceEncounter or StoryPostKind.Heritage when groups.Add(e.Group): Encounter(e.Day, [.. posts.Where(x => x.Group == e.Group && x.Kind is StoryPostKind.ForceEncounter or StoryPostKind.Heritage)]); break;
-                case StoryPostKind.LukeDagobah when e.New != 0: Dagobah(e.Day); break;
-                case StoryPostKind.DagobahCompleted when e.New != 0: DagobahLeft(e.Day); break;
-                case StoryPostKind.Traitor: Traitor(e.Day, e.Key, e.Other); break;
-                case StoryPostKind.PalaceAgentEnroute when e.New != 0: Rescue(e.Day, e.Key, e.Other); break;
-                case StoryPostKind.PickupInProgress when e.New != 0: Pickup(e.Day); break;
+                case StoryPostKind.ForceEncounter or StoryPostKind.Heritage when e.Group == 0:
+                    Encounter(e.Day, [e]);
+                    break;
+                case StoryPostKind.ForceEncounter or StoryPostKind.Heritage when groups.Add(e.Group):
+                    Encounter(e.Day, [.. posts.Where(x => x.Group == e.Group && x.Kind is StoryPostKind.ForceEncounter or StoryPostKind.Heritage)]);
+                    break;
+                case StoryPostKind.LukeDagobah when e.New != 0:
+                    Dagobah(e.Day);
+                    break;
+                case StoryPostKind.DagobahCompleted when e.New != 0:
+                    DagobahLeft(e.Day);
+                    break;
+                case StoryPostKind.Traitor:
+                    Traitor(e.Day, e.Key, e.Other);
+                    break;
+                case StoryPostKind.PalaceAgentEnroute when e.New != 0:
+                    Rescue(e.Day, e.Key, e.Other);
+                    break;
+                case StoryPostKind.PickupInProgress when e.New != 0:
+                    Pickup(e.Day);
+                    break;
             }
-        if (_ownsStory) { trace.Clear(); _story = 0; }
-        else _story = trace.Count;
+        }
+
+        if (_ownsStory)
+        { trace.Clear(); _story = 0; }
+        else
+        {
+            _story = trace.Count;
+        }
         // type MessageType.EmperorArrives (the Emperor reaching Coruscant): manager Families.CharacterManager's Emperor-at-Coruscant flag (derived in openswr, compared per update), side 2 only
         if (_side == Owner.Empire && !_emperor && _game.EmperorAtCoruscant)
+        {
             Say(_game.Day, MessageType.EmperorArrives, 3, MessageCategory.Mission, T(TextId.EmperorArrivesCoruscant), [T(TextId.ReturnedToSeatOfPower)], _game.Known.Palpatine, 1068, 1147, AdvisorCode.PalpatineMessage, StoryVoice.EmperorArrives);
+        }
     }
 
     /// <summary>
@@ -100,14 +141,18 @@ public sealed partial class Messages
     /// </summary>
     void Bounty(int day, Character han)
     {
-        if (Captured(han)) { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanCapturedTitle), [T(TextId.HanCapturedTakenTo)], null, 1053, 1142, AdvisorCode.HanCaptured, StoryVoice.HanCaptured); return; }
-        if (_side == Owner.Alliance) { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanAttackedTitle), [T(TextId.HanAttackedBody)], han, 1052, 1141, AdvisorCode.HanMessage, StoryVoice.HanAttacked); return; }
+        if (Captured(han))
+        { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanCapturedTitle), [T(TextId.HanCapturedTakenTo)], null, 1053, 1142, AdvisorCode.HanCaptured, StoryVoice.HanCaptured); return; }
+        if (_side == Owner.Alliance)
+        { Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanAttackedTitle), [T(TextId.HanAttackedBody)], han, 1052, 1141, AdvisorCode.HanMessage, StoryVoice.HanAttacked); return; }
         for (var p = Knowledge.ViewParent(_game, han, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
+        {
             if (p is StarSystem s)
             {
                 Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.BountyHuntersLocateSolo), [T(TextId.BountyHuntersReportedHan, Name(s))], han, 1054, 1143, AdvisorCode.BountyHuntersFoundHan, 0);
                 return;
             }
+        }
     }
 
     /// <summary>
@@ -118,7 +163,11 @@ public sealed partial class Messages
     /// </summary>
     void Discovered(int day, GameObject? d, GameObject? x)
     {
-        if (!Exists(d) || !Exists(x) || !IsCharacter(d) || !IsCharacter(x) || Finders.DefinitionSide((Character)d!) != _side) return;
+        if (!Exists(d) || !Exists(x) || !IsCharacter(d) || !IsCharacter(x) || Finders.DefinitionSide((Character)d!) != _side)
+        {
+            return;
+        }
+
         var (dc, xc) = ((Character)d!, (Character)x!);
         if (xc.Type == Refs.Leia)
         {
@@ -138,7 +187,11 @@ public sealed partial class Messages
     /// </summary>
     void ForceGrowth(StoryEvent e)
     {
-        if (e.Key is not Character c || !Exists(c) || !IsCharacter(c) || e.Old == 0 || e.New == 0 || Finders.DefinitionSide(c) == Enemy) return;
+        if (e.Key is not Character c || !Exists(c) || !IsCharacter(c) || e.Old == 0 || e.New == 0 || Finders.DefinitionSide(c) == Enemy)
+        {
+            return;
+        }
+
         int voice = c.Type switch { Refs.Leia => StoryVoice.LeiaGrowth, Refs.Luke => Jedi(c) ? StoryVoice.TrainedLukeGrowth : StoryVoice.LukeGrowth, _ => 0 };
         Say(e.Day, MessageType.ForceGrowth, 3, MessageCategory.Mission, T(TextId.ForceGrowth, Name(c)), [T(TextId.MyRecentExperienceGiven, Text(RankTitle(c.Force)))], c, SidePicture, SideSound,
             CharacterCode(c), voice, Pic(c));
@@ -157,6 +210,7 @@ public sealed partial class Messages
         Character? a = null, en = null;
         GameObject? subject = null;
         foreach (var e in group)
+        {
             switch (e.Kind)
             {
                 case StoryPostKind.ForceEncounter when !Exists(e.Key) || !IsCharacter(e.Key) || Finders.DefinitionSide((Character)e.Key!) == Owner.None:
@@ -164,29 +218,60 @@ public sealed partial class Messages
                     break;
                 case StoryPostKind.ForceEncounter when Finders.DefinitionSide((Character)e.Key!) == Owner.Alliance:
                     a = (Character)e.Key!;
-                    if (_side == Owner.Alliance) subject = a;
+                    if (_side == Owner.Alliance)
+                    {
+                        subject = a;
+                    }
+
                     break;
                 case StoryPostKind.ForceEncounter:
                     en = (Character)e.Key!;
-                    if (_side == Owner.Empire) subject = en;
+                    if (_side == Owner.Empire)
+                    {
+                        subject = en;
+                    }
+
                     break;
-                case StoryPostKind.Heritage: heritage = true; break;
-                case StoryPostKind.FinalBattle: finalBattle = true; break;
+                case StoryPostKind.Heritage:
+                    heritage = true;
+                    break;
+                case StoryPostKind.FinalBattle:
+                    finalBattle = true;
+                    break;
             }
-        if (kill) return;
+        }
+
+        if (kill)
+        {
+            return;
+        }
+
         if (finalBattle)
         {
-            if (_game.Known.Luke is not { } luke || !Exists(luke)) return;
+            if (_game.Known.Luke is not { } luke || !Exists(luke))
+            {
+                return;
+            }
+
             bool j = Jedi(luke);
             Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.FinalBattle), [T(Captured(luke) ? TextId.LukeBroughtBeforeEmperorVaderEmperor : TextId.LukeBroughtBeforeEmperorVaderLuke)], luke, j ? 1064 : 1063, j ? 1139 : 1138,
                 CharacterCode(luke), j ? StoryVoice.TrainedLukeFinalBattle : StoryVoice.FinalBattle);
         }
         else if (a is { Type: Refs.Luke or Refs.Leia } && en is { Type: Refs.Vader or Refs.Palpatine })
         {
-            if (heritage) Heritage(day, a, en, subject);
-            else Confrontation(day, a, en, subject);
+            if (heritage)
+            {
+                Heritage(day, a, en, subject);
+            }
+            else
+            {
+                Confrontation(day, a, en, subject);
+            }
         }
-        else Detection(day, a, en, subject);
+        else
+        {
+            Detection(day, a, en, subject);
+        }
     }
 
     /// <summary>
@@ -197,7 +282,11 @@ public sealed partial class Messages
     /// </summary>
     void Heritage(int day, Character luke, Character vader, GameObject? subject)
     {
-        if (luke.Type != Refs.Luke || vader.Type != Refs.Vader || !Exists(luke) || !Exists(vader)) return;
+        if (luke.Type != Refs.Luke || vader.Type != Refs.Vader || !Exists(luke) || !Exists(vader))
+        {
+            return;
+        }
+
         var body = new List<MessageText> { T(TextId.LukeLearnedVaderHis) };
         bool vaderCaptured = Captured(vader);
         if (Captured(luke))
@@ -210,10 +299,24 @@ public sealed partial class Messages
                 && m.TargetKey is { } tk && tk == Knowledge.ViewParent(_game, pal, Owner.Empire);
             body.Add(T(emperor ? TextId.LukeTakenToEmperor : TextId.LukeCapturedVader));
         }
-        else if (luke.Injury != 0) body.Add(T(TextId.LukeInjuredDuringBattle));
-        else if (!vaderCaptured) body.Add(T(TextId.LukeEscapedCaptureAfter));
-        if (vaderCaptured) body.Add(T(TextId.DarthVaderCapturedLuke));
-        else if (vader.Injury != 0) body.Add(T(TextId.VaderInjuredDuringBattle));
+        else if (luke.Injury != 0)
+        {
+            body.Add(T(TextId.LukeInjuredDuringBattle));
+        }
+        else if (!vaderCaptured)
+        {
+            body.Add(T(TextId.LukeEscapedCaptureAfter));
+        }
+
+        if (vaderCaptured)
+        {
+            body.Add(T(TextId.DarthVaderCapturedLuke));
+        }
+        else if (vader.Injury != 0)
+        {
+            body.Add(T(TextId.VaderInjuredDuringBattle));
+        }
+
         Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.LukeDiscoversHisHeritage), body, subject, 1058, 1133, CharacterCode(subject), StoryVoice.Heritage);
     }
 
@@ -223,13 +326,35 @@ public sealed partial class Messages
     /// </summary>
     void Confrontation(int day, Character a, Character e, GameObject? subject)
     {
-        if (!Exists(a) || !Exists(e)) return;
+        if (!Exists(a) || !Exists(e))
+        {
+            return;
+        }
+
         var body = new List<MessageText> { T(TextId.Fought, Name(a), Name(e)) };
-        if (Captured(a)) body.Add(T(TextId.WasInjuredTitle, Name(a)));
-        else if (a.Injury != 0) body.Add(T(TextId.WasInjured, Name(a)));
-        if (Captured(e)) body.Add(T(TextId.CombatantCaptured, Name(e)));
-        else if (e.Injury != 0) body.Add(T(TextId.BothCombatantsEscapedUninjuredTitle, Name(e)));
-        if (body.Count == 1) body.Add(T(TextId.BothCombatantsEscapedUninjured));
+        if (Captured(a))
+        {
+            body.Add(T(TextId.WasInjuredTitle, Name(a)));
+        }
+        else if (a.Injury != 0)
+        {
+            body.Add(T(TextId.WasInjured, Name(a)));
+        }
+
+        if (Captured(e))
+        {
+            body.Add(T(TextId.CombatantCaptured, Name(e)));
+        }
+        else if (e.Injury != 0)
+        {
+            body.Add(T(TextId.BothCombatantsEscapedUninjuredTitle, Name(e)));
+        }
+
+        if (body.Count == 1)
+        {
+            body.Add(T(TextId.BothCombatantsEscapedUninjured));
+        }
+
         bool vader = e.Type == Refs.Vader;
         var (picture, sound, voice) = a.Type == Refs.Leia ? vader ? (1055, 1130, StoryVoice.LeiaVsVader) : (1056, 1131, StoryVoice.LeiaVsPalpatine)
             : !Jedi(a) ? vader ? (1059, 1134, StoryVoice.LukeVsVader) : (1061, 1136, StoryVoice.LukeVsPalpatine)
@@ -245,7 +370,11 @@ public sealed partial class Messages
     void Detection(int day, Character? a, Character? e, GameObject? subject)
     {
         var (own, other) = _side == Owner.Alliance ? (a, e) : (e, a);
-        if (own is null || other is null || !Exists(own) || !Exists(other)) return;
+        if (own is null || other is null || !Exists(own) || !Exists(other))
+        {
+            return;
+        }
+
         int voice = own.Type switch { Refs.Luke => Jedi(own) ? StoryVoice.TrainedLukeDetected : StoryVoice.LukeDetected, Refs.Leia => StoryVoice.LeiaDetected, _ => 0 };
         Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.DetectsEnemy, Name(own), Name(other)), [T(TextId.DetectedBecauseDisturbanceForce, Name(own), Name(other))], subject,
             SidePicture, SideSound, CharacterCode(subject), voice, Pic(own));
@@ -254,14 +383,22 @@ public sealed partial class Messages
     /// <summary>Type MessageType.Dagobah (StoryPostKind.LukeDagobah set): side 1 only, the Alliance view of Luke on a Dagobah mission (family 113): TextId.LukeGoesDagobah / TextId.LukeSentDagobahTrained, 1057, 1132, code AdvisorCode.LukeMessage, voice StoryVoice.LukeGoesDagobah, kind 8, no subject.</summary>
     void Dagobah(int day)
     {
-        if (_side != Owner.Alliance || _game.Known.Luke is not { } luke || Role(luke, Owner.Alliance) is not { Kind: MissionKind.Dagobah }) return;
+        if (_side != Owner.Alliance || _game.Known.Luke is not { } luke || Role(luke, Owner.Alliance) is not { Kind: MissionKind.Dagobah })
+        {
+            return;
+        }
+
         Say(day, MessageType.Dagobah, 8, MessageCategory.Mission, T(TextId.LukeGoesDagobah), [T(TextId.LukeSentDagobahTrained)], null, 1057, 1132, AdvisorCode.LukeMessage, StoryVoice.LukeGoesDagobah);
     }
 
     /// <summary>Type MessageType.Dagobah (StoryPostKind.DagobahCompleted set): side 1 only, Luke's view present: TextId.LukeLeavesDagobah / TextId.DagobahTrainingFinished, picture 1042, sound 1148, overlay Luke's portrait, code AdvisorCode.LukeMessage, no voice, kind 8, no subject.</summary>
     void DagobahLeft(int day)
     {
-        if (_side != Owner.Alliance || _game.Known.Luke is not { } luke || !Exists(luke)) return;
+        if (_side != Owner.Alliance || _game.Known.Luke is not { } luke || !Exists(luke))
+        {
+            return;
+        }
+
         Say(day, MessageType.Dagobah, 8, MessageCategory.Mission, T(TextId.LukeLeavesDagobah), [T(TextId.DagobahTrainingFinished)], null, 1042, 1148, AdvisorCode.LukeMessage, 0, Pic(luke));
     }
 
@@ -272,7 +409,11 @@ public sealed partial class Messages
     /// </summary>
     void Traitor(int day, GameObject? d, GameObject? t)
     {
-        if (!IsCharacter(d) || !IsCharacter(t) || !Exists(d) || !Exists(t) || Finders.DefinitionSide((Character)d!) == Enemy) return;
+        if (!IsCharacter(d) || !IsCharacter(t) || !Exists(d) || !Exists(t) || Finders.DefinitionSide((Character)d!) == Enemy)
+        {
+            return;
+        }
+
         var dc = (Character)d!;
         int voice = dc.Type switch { Refs.Leia => StoryVoice.LeiaTraitor, Refs.Luke => Jedi(dc) ? StoryVoice.TrainedLukeTraitor : StoryVoice.LukeTraitor, Refs.Palpatine => StoryVoice.PalpatineTraitor, Refs.Vader => StoryVoice.VaderTraitor, _ => 0 };
         Say(day, MessageType.Traitor, 3, MessageCategory.Mission, T(TextId.DiscoversTraitor, Name(dc), Name(t)), [T(TextId.TraitorThroughForce, Name(dc), Name(t), MessageArg.Of(Enemy))], dc,
@@ -286,7 +427,11 @@ public sealed partial class Messages
     /// </summary>
     void Rescue(int day, GameObject? c, GameObject? mission)
     {
-        if (_side != Owner.Alliance || c is not Character ch || !IsCharacter(ch) || mission is not Mission { Kind: MissionKind.Palace } pm || pm.Leader != ch) return;
+        if (_side != Owner.Alliance || c is not Character ch || !IsCharacter(ch) || mission is not Mission { Kind: MissionKind.Palace } pm || pm.Leader != ch)
+        {
+            return;
+        }
+
         int voice = ch.Type switch { Refs.Leia => StoryVoice.LeiaRescue, Refs.Luke => Jedi(ch) ? StoryVoice.TrainedLukeRescue : StoryVoice.LukeRescue, _ => 0 };
         Say(day, MessageType.PalaceRescue, 8, 0, T(TextId.RescueAttempt, Name(ch)), [T(TextId.HanTakenToJabbasPalace, Name(ch))], ch, 1042, 1148, CharacterCode(ch), voice, Pic(ch));
     }

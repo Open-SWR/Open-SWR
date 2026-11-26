@@ -24,22 +24,39 @@ public sealed partial class Messages
         {
             var r = strikes[_strike];
             var s = r.System;
-            if (!r.EndLive[_side]) continue;
+            if (!r.EndLive[_side])
+            {
+                continue;
+            }
+
             var view = Knowledge.See(_game, s, _side);
-            if (!r.Assault && view.Destroyed) continue;
+            if (!r.Assault && view.Destroyed)
+            {
+                continue;
+            }
+
             var defender = r.StartLive[_side] ? r.Defender : Owner.None;
             var attacker = r.Fleets.Any(f => f.Live[_side]) ? r.Attacker : Owner.None;
             List<GameObject>[] l = [[], [], [], [], [], []];
             static bool Prisoner(GameObject o) => o is Character { Captured: true };
             foreach (var o in r.Contents)
+            {
                 l[r.Assault && Prisoner(o) ? o.Owner == defender ? 4 : 5 : 0].Add(o);
+            }
+
             foreach (var f in r.Fleets.Where(f => f.Live[_side]))
             {
                 l[1].AddRange(f.Ships);
-                foreach (var o in f.Aboard) l[Prisoner(o) ? 4 : 1].Add(o);
+                foreach (var o in f.Aboard)
+                {
+                    l[Prisoner(o) ? 4 : 1].Add(o);
+                }
             }
             foreach (var (o, live, completed) in r.Destroyed.Where(d => d.Live[_side]))
+            {
                 l[!completed || o is StarSystem ? 2 : 3].Add(o);
+            }
+
             var att = MessageArg.Of(attacker == Owner.Alliance ? Owner.Alliance : Owner.Empire); // attacker 0 names side 2
             MessageArg? def = (defender is Owner.Alliance or Owner.Empire) ? MessageArg.Of(defender) : (MessageArg?)null;
             string sys = Name(s);
@@ -61,9 +78,13 @@ public sealed partial class Messages
             bool mine = attacker == _side;
             var m = Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
             (m.Assault, m.Defender, m.Attacker, m.Strike) = (r.Assault, defender, attacker, l);
-            if (!mine) m.AdvisorCode = r.Assault ? AdvisorCode.Assault : AdvisorCode.Bombardment;
+            if (!mine)
+            {
+                m.AdvisorCode = r.Assault ? AdvisorCode.Assault : AdvisorCode.Bombardment;
+            }
         }
-        if (_ownsStrikes) { strikes.Clear(); _strike = 0; }
+        if (_ownsStrikes)
+        { strikes.Clear(); _strike = 0; }
     }
 
     /// <summary>
@@ -76,10 +97,15 @@ public sealed partial class Messages
         for (; _informant < trace.Count; _informant++)
         {
             var r = trace[_informant];
-            if ((_side == Owner.Alliance ? r.AllianceView : r.EmpireView) is not { } owner || owner == _side) continue;
+            if ((_side == Owner.Alliance ? r.AllianceView : r.EmpireView) is not { } owner || owner == _side)
+            {
+                continue;
+            }
+
             Tag(Add(r.Day, MessageType.Informants, MessageCategory.Support, 3, T(TextId.InformantsProvideInformation, Name(r.System)), [T(TextId.InformantsProvidedUsInformation, Name(r.System))], r.System, 1000, 1100), AdvisorCode.ResourceEvent);
         }
-        if (_ownsInformants) { trace.Clear(); _informant = 0; }
+        if (_ownsInformants)
+        { trace.Clear(); _informant = 0; }
     }
 
     /// <summary>
@@ -97,7 +123,10 @@ public sealed partial class Messages
         for (; _resource < trace.Count; _resource++)
         {
             var r = trace[_resource];
-            if (!r.Live[_side] || r.Owner != _side) continue;
+            if (!r.Live[_side] || r.Owner != _side)
+            {
+                continue;
+            }
             // the message facts as named bools: more, raw, energy, disaster, facilities lost
             bool energy = r.EnergyNew != r.EnergyOld, raw = r.RawNew != r.RawOld;
             bool more = energy && r.EnergyNew > r.EnergyOld || raw && r.RawNew > r.RawOld;
@@ -107,15 +136,22 @@ public sealed partial class Messages
             List<MessageText> body;
             int picture, sound;
             if (!r.Disaster)
+            {
                 (title, body, picture, sound) = (T(more ? TextId.NewResources : TextId.ResourcesDepleted, sys), [T(more ? raw ? TextId.NewSourcesRawMaterials : TextId.NewSourcesSystemEnergy : raw ? TextId.OperationsReducedNumberRaw : TextId.OperationsReducedSystemEnergy, sys)], 1002, 1101);
+            }
             else
             {
                 int text = lost.Count > 0 ? energy || raw ? TextId.NaturalDisasterDestroyedFacilities : TextId.NaturalDisasterDestroyedUnits : energy || raw ? TextId.NaturalDisasterDestroyedResources : 0;
-                if (text == 0) continue;
+                if (text == 0)
+                {
+                    continue;
+                }
+
                 (title, body, picture, sound) = (T(TextId.NaturalDisaster, sys), [T(text, sys), .. lost.Select(u => T(TextId.NaturalDisasterLine, Name(u)))], 1003, 1102);
             }
             Tag(Add(r.Day, MessageType.ResourceEvent, MessageCategory.Resource, 3, title, body, r.System, picture, sound), AdvisorCode.ResourceEvent);
         }
-        if (_ownsResources) { trace.Clear(); _resource = 0; }
+        if (_ownsResources)
+        { trace.Clear(); _resource = 0; }
     }
 }

@@ -15,8 +15,10 @@ public sealed partial class Advisor
     {
         HelperKind = id switch
         {
-            AdvisorMenu.BuildShips => BuildHelperKind.Ships, AdvisorMenu.TrainTroops => BuildHelperKind.Troops,
-            AdvisorMenu.BuildFacilities => BuildHelperKind.Facilities, _ => BuildHelperKind.None,
+            AdvisorMenu.BuildShips => BuildHelperKind.Ships,
+            AdvisorMenu.TrainTroops => BuildHelperKind.Troops,
+            AdvisorMenu.BuildFacilities => BuildHelperKind.Facilities,
+            _ => BuildHelperKind.None,
         };
     }
 
@@ -35,7 +37,11 @@ public sealed partial class Advisor
     {
         var kind = HelperKind;
         HelperReset();
-        if (target is null || kind == BuildHelperKind.None) return null;
+        if (target is null || kind == BuildHelperKind.None)
+        {
+            return null;
+        }
+
         if (Family.Of(target.Type) is not ((>= Families.CoreSystem and < Families.Abode) or (>= Families.Fleet and < Families.Troop) or (>= Families.CapitalShip and < Families.Fighter)))
         {
             Refused(Refusal.WrongDestinationKind, null, game);
@@ -54,8 +60,11 @@ public sealed partial class Advisor
         var destination = new Command(CommandType.SetProductionTarget, Side) { Targets = [(manager, GroupMode.Object)], ArgRef = target };
         var build = new Command(kind switch
         {
-            BuildHelperKind.Facilities => CommandType.ProduceFacility, BuildHelperKind.Ships => CommandType.ProduceShip, _ => CommandType.ProduceTroop,
-        }, Side) { Targets = [(manager, GroupMode.Object)], Fields = [0, 0] };
+            BuildHelperKind.Facilities => CommandType.ProduceFacility,
+            BuildHelperKind.Ships => CommandType.ProduceShip,
+            _ => CommandType.ProduceTroop,
+        }, Side)
+        { Targets = [(manager, GroupMode.Object)], Fields = [0, 0] };
         return (destination, build);
     }
 
@@ -74,18 +83,26 @@ public sealed partial class Advisor
     {
         var mk = kind switch
         {
-            BuildHelperKind.Facilities => ManufacturingKind.Construction, BuildHelperKind.Ships => ManufacturingKind.Ship, _ => ManufacturingKind.Training,
+            BuildHelperKind.Facilities => ManufacturingKind.Construction,
+            BuildHelperKind.Ships => ManufacturingKind.Ship,
+            _ => ManufacturingKind.Training,
         };
         uint family = kind switch
         {
-            BuildHelperKind.Facilities => Families.ConstructionYard, BuildHelperKind.Ships => Families.Shipyard, _ => Families.TrainingFacility,
+            BuildHelperKind.Facilities => Families.ConstructionYard,
+            BuildHelperKind.Ships => Families.Shipyard,
+            _ => Families.TrainingFacility,
         };
         var at = target as StarSystem ?? Knowledge.Location(game, target, Side) as StarSystem;
         bool Own(StarSystem x) => Knowledge.See(game, x, Side).Owner == Side;
         bool Idle(StarSystem x)
         {
             var v = Knowledge.See(game, x, Side);
-            if (!v.Populated || !v.Explored || v.Uprising || v.Blockade || !(x.Owner == Side || Knowledge.IsLive(x, Side))) return false;
+            if (!v.Populated || !v.Explored || v.Uprising || v.Blockade || !(x.Owner == Side || Knowledge.IsLive(x, Side)))
+            {
+                return false;
+            }
+
             var yards = x.Contents.Where(o => Family.Of(o.Type) == family && o.Existing).ToList(); // mode 3, then >= 1 Usable
             return yards.Count > 0 && yards.Any(o => o.Usable) && x.Managers[(int)mk] is { Destroyed: false, Orders.Count: 0 };
         }
@@ -94,7 +111,11 @@ public sealed partial class Advisor
         var sectors = new Ai.ListStack();
         sectors.Push(new Ai.RankedList(game.Sectors.OrderBy(x => x.Ref).Where(x => systems[x].Any(Own) && systems[x].Any(Idle)).Select(x => ((object)x,
             at is null ? 0 : Squared(x.Definition.X - at.Sector.Definition.X, x.Definition.Y - at.Sector.Definition.Y))), RankOrder.Descending, Rand));
-        if (sectors.Pick() is not Sector sector) return null;
+        if (sectors.Pick() is not Sector sector)
+        {
+            return null;
+        }
+
         var list = new Ai.ListStack();
         list.Push(new Ai.RankedList(systems[sector].Where(x => Idle(x) && Own(x)).Select(x => ((object)x,
             at is null ? 0 : Squared(x.Definition.X - at.Definition.X, x.Definition.Y - at.Definition.Y))), RankOrder.Descending, Rand));
@@ -136,20 +157,39 @@ public sealed partial class Advisor
                 if (Records[record] == Disabled)
                 {
                     Records[record] = RecordEnabled;
-                    if (++ToggleCounter > ToggleLimit) ToggledOften = true;
-                    else if (id == AdvisorMenu.ManageGarrisons) ManageGarrisonsOn = true;
-                    else ManageProductionOn = true;
+                    if (++ToggleCounter > ToggleLimit)
+                    {
+                        ToggledOften = true;
+                    }
+                    else if (id == AdvisorMenu.ManageGarrisons)
+                    {
+                        ManageGarrisonsOn = true;
+                    }
+                    else
+                    {
+                        ManageProductionOn = true;
+                    }
                 }
                 else
                 {
                     Records[record] = Disabled;
                     ToggleCounter--;
-                    if (id == AdvisorMenu.ManageGarrisons) ManageGarrisonsOff = true;
-                    else ManageProductionOff = true;
+                    if (id == AdvisorMenu.ManageGarrisons)
+                    {
+                        ManageGarrisonsOff = true;
+                    }
+                    else
+                    {
+                        ManageProductionOff = true;
+                    }
                 }
                 break;
-            case AdvisorMenu.Translate: Translate = !Translate; break;
-            case AdvisorMenu.Tips: TipsOff = !TipsOff; break;
+            case AdvisorMenu.Translate:
+                Translate = !Translate;
+                break;
+            case AdvisorMenu.Tips:
+                TipsOff = !TipsOff;
+                break;
         }
     }
 

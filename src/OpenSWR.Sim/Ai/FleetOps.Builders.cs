@@ -12,26 +12,46 @@ public static partial class FleetOps
     static void TaskStatus(WorldModel m, FleetOp op, FleetTask task)
     {
         op.CharacterWaiting = true;
-        if (op.Theater is not { } s) return;
+        if (op.Theater is not { } s)
+        {
+            return;
+        }
+
         op.TheaterSet = true;
         bool goal;
         switch (task.Type)
         {
-            case FleetTaskType.Strike: goal = s.EnemyAssets; break;
+            case FleetTaskType.Strike:
+                goal = s.EnemyAssets;
+                break;
             case FleetTaskType.Scout:
                 goal = s.EnemyFleet;
                 if (!goal)
                 {
                     goal = Unvisited(m, task, s) is not null; // A pick not in the task's visited set.
-                    if (!goal) s.NoUnvisited = true;
+                    if (!goal)
+                    {
+                        s.NoUnvisited = true;
+                    }
                 }
                 break;
-            case FleetTaskType.Reserve: goal = s.Own; break;
-            case FleetTaskType.Site: goal = m.Record(task.Site) is { } site && !site.Own; break;
-            case FleetTaskType.Defence: goal = !s.AllHeld || s.EnemyNoBatteries; break;
-            default: goal = s.EnemyNoBatteries && s.EnemyFewGenCores && (s.EnemyNoCommandKind3 || op.GeneralAtShip); break;
+            case FleetTaskType.Reserve:
+                goal = s.Own;
+                break;
+            case FleetTaskType.Site:
+                goal = m.Record(task.Site) is { } site && !site.Own;
+                break;
+            case FleetTaskType.Defence:
+                goal = !s.AllHeld || s.EnemyNoBatteries;
+                break;
+            default:
+                goal = s.EnemyNoBatteries && s.EnemyFewGenCores && (s.EnemyNoCommandKind3 || op.GeneralAtShip);
+                break;
         }
-        if (goal) op.Goal = true;
+        if (goal)
+        {
+            op.Goal = true;
+        }
     }
 
     /// <summary>Type 2's walk: the theater pick, then the first system not in the visited set.</summary>
@@ -40,7 +60,13 @@ public static partial class FleetOps
         var stack = new ListStack();
         stack.Push(m.SystemDaysList(s, r => r.OwnedOrPopulated && !r.Own && !r.EnemyFleet && !r.AttackMark && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending));
         while (stack.Pick() is AiSystem pick)
-            if (!task.Visited.Contains(pick.System)) return pick;
+        {
+            if (!task.Visited.Contains(pick.System))
+            {
+                return pick;
+            }
+        }
+
         return null;
     }
 
@@ -52,9 +78,18 @@ public static partial class FleetOps
     /// </summary>
     static void Gather(WorldModel m, FleetOp op)
     {
-        if (m.Record(op.Base) is { } b && b.Own && !b.Unrest) { op.Gather = op.Base; return; }
-        if (op.Gather is { } g && g != op.Base && !(m.Record(g) is { } gr && gr.Own && !gr.Unrest)) op.Gather = null;
-        if (op.Gather is not null || op.Theater is not { } s) return;
+        if (m.Record(op.Base) is { } b && b.Own && !b.Unrest)
+        { op.Gather = op.Base; return; }
+        if (op.Gather is { } g && g != op.Base && !(m.Record(g) is { } gr && gr.Own && !gr.Unrest))
+        {
+            op.Gather = null;
+        }
+
+        if (op.Gather is not null || op.Theater is not { } s)
+        {
+            return;
+        }
+
         op.Gather = (Pick(m.SystemRandomList(s, r => r.KeySystem && r.Own && !r.Unrest, RankOrder.Ascending))
             ?? Pick(m.SystemRandomList(s, r => r.ShipyardRole && r.TrainingRole && r.ConstructionRole && r.MineRole && r.DefenceRole && r.Own && !r.Unrest, RankOrder.Ascending))
             ?? Pick(m.SystemRandomList(s, r => r.Own && !r.Unrest, RankOrder.Ascending))
@@ -74,21 +109,60 @@ public static partial class FleetOps
     /// <summary>The short marks of the negative counters (the Death Star count sets none).</summary>
     static void ShortBits(FleetOp op)
     {
-        if (op.Firepower < 0) op.ShortFirepower = true;
-        if (op.AntiFighterFirepower < 0) op.ShortAntiFighterFirepower = true;
-        if (op.TroopCapacity < 0) op.ShortTroopCapacity = true;
-        if (op.FighterCapacity < 0) op.ShortFighterCapacity = true;
-        if (op.Bombardment < 0) op.ShortBombardment = true;
-        if (op.Troops < 0) op.ShortTroops = true;
-        if (op.Fighters < 0) op.ShortFighters = true;
-        if (op.AntiFighters < 0) op.ShortAntiFighters = true;
-        if (op.Interdictors < 0) op.ShortInterdictors = true;
+        if (op.Firepower < 0)
+        {
+            op.ShortFirepower = true;
+        }
+
+        if (op.AntiFighterFirepower < 0)
+        {
+            op.ShortAntiFighterFirepower = true;
+        }
+
+        if (op.TroopCapacity < 0)
+        {
+            op.ShortTroopCapacity = true;
+        }
+
+        if (op.FighterCapacity < 0)
+        {
+            op.ShortFighterCapacity = true;
+        }
+
+        if (op.Bombardment < 0)
+        {
+            op.ShortBombardment = true;
+        }
+
+        if (op.Troops < 0)
+        {
+            op.ShortTroops = true;
+        }
+
+        if (op.Fighters < 0)
+        {
+            op.ShortFighters = true;
+        }
+
+        if (op.AntiFighters < 0)
+        {
+            op.ShortAntiFighters = true;
+        }
+
+        if (op.Interdictors < 0)
+        {
+            op.ShortInterdictors = true;
+        }
     }
 
     /// <summary>Fleets nearest the theater (own, free and undamaged, not Enroute). In the first that yields, every free matching ship joins, each by a CreateFleet command, then the base step runs.</summary>
     static Command? ShortfallNear(WorldModel m, FleetOp op, Owner side)
     {
-        if (op.Theater is not { } t) return null;
+        if (op.Theater is not { } t)
+        {
+            return null;
+        }
+
         var x = t.Sector.Definition;
         var stack = new ListStack();
         stack.Push(new RankedList(m.FleetRecords().Where(f => f.Own && f.Free && f.UndamagedShip && !f.Enroute).Select(f => ((object)f,
@@ -100,11 +174,20 @@ public static partial class FleetOps
             bool stop = false;
             foreach (var s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
             {
-                if (!Short(op)) { stop = true; break; }
-                if (Matches(op, s)) { Join(op, s); taken.Add(s); }
+                if (!Short(op))
+                { stop = true; break; }
+                if (Matches(op, s))
+                { Join(op, s); taken.Add(s); }
             }
-            if (taken.Count > 0) return Move(m, op, f, taken, side);
-            if (stop) return null;
+            if (taken.Count > 0)
+            {
+                return Move(m, op, f, taken, side);
+            }
+
+            if (stop)
+            {
+                return null;
+            }
         }
         return null;
     }
@@ -123,13 +206,29 @@ public static partial class FleetOps
             bool stop = false;
             foreach (var s in m.ShipsOf(f).Where(s => !Unavailable(s) && !s.Free).ToList())
             {
-                if (!Short(op)) { stop = true; break; }
-                if (!Matches(op, s)) continue;
-                if (s.FlagshipMark) s.FlagshipWanted = true;
-                else { Join(op, s); taken.Add(s); }
+                if (!Short(op))
+                { stop = true; break; }
+                if (!Matches(op, s))
+                {
+                    continue;
+                }
+
+                if (s.FlagshipMark)
+                {
+                    s.FlagshipWanted = true;
+                }
+                else
+                { Join(op, s); taken.Add(s); }
             }
-            if (taken.Count > 0) return Move(m, op, f, taken, side);
-            if (stop) return null;
+            if (taken.Count > 0)
+            {
+                return Move(m, op, f, taken, side);
+            }
+
+            if (stop)
+            {
+                return null;
+            }
         }
         return null;
     }
@@ -145,13 +244,22 @@ public static partial class FleetOps
             var b = s;
             var f = s.Fleet is { } fl ? m.FleetsById.GetValueOrDefault(fl.Ref) : null;
             bool held = f is not null && (m.Record(f.Location)?.Enemy == true || f.Claimed);
-            if ((b.OwnCharacter || b.NotCompleted || b.Enroute) || held) continue;
+            if ((b.OwnCharacter || b.NotCompleted || b.Enroute) || held)
+            {
+                continue;
+            }
+
             bool spare = s.Firepower <= op.Firepower && s.AntiFighterFirepower <= op.AntiFighterFirepower && (!b.AntiFighter || op.AntiFighters >= 1)
                 && (!(b.TroopCarrier || b.ArmedTroopCarrier) || s.TroopCapacity <= op.TroopCapacity)
                 && (s.FighterCapacity <= 0 || s.FighterCapacity <= op.FighterCapacity) && (s.Bombardment <= 0 || s.Bombardment <= op.Bombardment)
                 && (!b.DeathStar || op.DeathStars >= 1) && (!b.Interdictor || op.Interdictors >= 1);
-            if (!spare) continue;
-            if (s == op.Flagship && op.Ships.Count > 1) { s.FlagshipWanted = true; continue; }
+            if (!spare)
+            {
+                continue;
+            }
+
+            if (s == op.Flagship && op.Ships.Count > 1)
+            { s.FlagshipWanted = true; continue; }
             Leave(op, s);
             return f is null ? null : Move(m, op, f, [s], side);
         }
@@ -164,8 +272,16 @@ public static partial class FleetOps
     /// <summary>The base without a Blockade; then the theater's own key systems by GenCores (dir Descending), then its own systems by distance to the fleet; then the nearest search.</summary>
     static AiSystem? Destination(WorldModel m, FleetOp op, AiFleet fleet)
     {
-        if (m.Record(op.Base) is { } b && !b.Blockade) return b;
-        if (op.Theater is not { } t) return null;
+        if (m.Record(op.Base) is { } b && !b.Blockade)
+        {
+            return b;
+        }
+
+        if (op.Theater is not { } t)
+        {
+            return null;
+        }
+
         return Pick(m.SystemList(t, r => r.KeySystem && r.Own && !r.Blockade, r => r.GenCores, RankOrder.Descending))
             ?? Pick(m.SystemDistanceList(t, fleet.Fleet, r => r.Own && !r.Blockade, RankOrder.Descending))
             ?? MissionOps.Nearest(m, t, r => r.Own && !r.Blockade);

@@ -12,8 +12,16 @@ public static partial class Missions
     /// </summary>
     internal static void Evaded(GameState game, Agent a)
     {
-        if (a.ResignOnInjury && a.Mission is not null) a.ResignRequest = true;
-        if (a is Character c) InjuryCheck(game, c);
+        if (a.ResignOnInjury && a.Mission is not null)
+        {
+            a.ResignRequest = true;
+        }
+
+        if (a is Character c)
+        {
+            InjuryCheck(game, c);
+        }
+
         Jedi.EvasionGain(game, a); // Luke and Leia
     }
 
@@ -32,12 +40,28 @@ public static partial class Missions
         var m2 = Of(m.Team, Families.MinorCharacter, Families.SpecialForce, true).Concat(Of(m.Decoys, Families.MinorCharacter, Families.SpecialForce, true)).ToList();
         bool Keep(Character c) => c.Usable && c.Force >= game.Rules.ForceEncounterMinForce && !c.Captured && c.Owner != m.Owner;
         var (o1, o2) = (new List<Agent>(), new List<Agent>());
-        void Add(GameObject at) { foreach (var c in at.Contents.OfType<Character>().Where(Keep)) (Family.Of(c.Type) < Families.MinorCharacter ? o1 : o2).Add(c); }
-        if (r.SystemUnits) Add(r.X);
+        void Add(GameObject at)
+        { foreach (var c in at.Contents.OfType<Character>().Where(Keep))
+            {
+                (Family.Of(c.Type) < Families.MinorCharacter ? o1 : o2).Add(c);
+            }
+        }
+        if (r.SystemUnits)
+        {
+            Add(r.X);
+        }
+
         if (r.FleetUnits)
+        {
             foreach (var fleet in r.X.Contents.OfType<Fleet>().Where(f => f.Usable))
+            {
                 foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
+                {
                     Add(ship);
+                }
+            }
+        }
+
         var marked = new HashSet<Agent>();
         while ((Pick(o1, true) ?? Pick(o2, false)) is Character a)
         {
@@ -46,9 +70,21 @@ public static partial class Missions
             {
                 int fb = b is Character cb ? cb.Force : 0;
                 int p = a.Force != 0 && fb != 0 ? a.Force + fb + game.Rules.ForceDetectionOffset : 0;
-                if (p <= 0 || !game.Random.Chance(p, DrawSite.ForceDetect)) continue;
-                if (!m.Decoys.Contains(b)) r.Foiled = true;
-                if (b is Character cb2) Jedi.Pair(game, cb2, a); // duel pairing
+                if (p <= 0 || !game.Random.Chance(p, DrawSite.ForceDetect))
+                {
+                    continue;
+                }
+
+                if (!m.Decoys.Contains(b))
+                {
+                    r.Foiled = true;
+                }
+
+                if (b is Character cb2)
+                {
+                    Jedi.Pair(game, cb2, a); // duel pairing
+                }
+
                 break;
             }
         }
@@ -57,8 +93,16 @@ public static partial class Missions
         {
             var unmarked = list.Where(x => !marked.Contains(x)).ToList();
             var pick = named ? unmarked.FirstOrDefault(x => x.Ref == Refs.Luke) ?? unmarked.FirstOrDefault(x => x.Ref == Refs.Vader) : null;
-            if (pick is null && unmarked.Count > 0) pick = unmarked[game.Random.Roll(unmarked.Count - 1, DrawSite.ForcePick)];
-            if (pick is not null) marked.Add(pick);
+            if (pick is null && unmarked.Count > 0)
+            {
+                pick = unmarked[game.Random.Roll(unmarked.Count - 1, DrawSite.ForcePick)];
+            }
+
+            if (pick is not null)
+            {
+                marked.Add(pick);
+            }
+
             return pick;
         }
     }
@@ -71,12 +115,28 @@ public static partial class Missions
     internal static Agent? Betrayal(GameState game, Mission m)
     {
         Agent? traitor = null;
-        foreach (var a in m.Members.ToList()) if (Loyalty(game, a)) traitor = a;
-        if (traitor is null) return null;
+        foreach (var a in m.Members.ToList())
+        {
+            if (Loyalty(game, a))
+            {
+                traitor = a;
+            }
+        }
+
+        if (traitor is null)
+        {
+            return null;
+        }
         // a success writes TraitorDiscoveredKey := none, then := the traitor (not kept): UI StoryPostKind.Traitor from the member's live views; the
         // none post is invalid for MessageType.Traitor and is not recorded
         foreach (var c in FoiledWalk(m).OfType<Character>().Where(c => c != traitor).ToList())
-            if (game.Random.Chance(c.Force, DrawSite.Traitor)) game.StoryPost(StoryPostKind.Traitor, c, 0, 1, traitor);
+        {
+            if (game.Random.Chance(c.Force, DrawSite.Traitor))
+            {
+                game.StoryPost(StoryPostKind.Traitor, c, 0, 1, traitor);
+            }
+        }
+
         return traitor;
     }
 
@@ -108,7 +168,11 @@ public static partial class Missions
             : (g.MissionInjuryMinChance, g.MissionInjuryAdd, g.MissionInjuryRoll);
         string site = shipLoss ? DrawSite.ShipLossInjury : DrawSite.Injury;
         int q = Math.Max(min, 100 - Enhanced(game, c, SkillIndex.Combat));
-        if (!game.Random.Chance(q, site)) return;
+        if (!game.Random.Chance(q, site))
+        {
+            return;
+        }
+
         ApplyWound(game, c, game.Random.Roll(q, site) + game.Random.Roll((roll), site) + (add));
     }
 
@@ -118,9 +182,16 @@ public static partial class Missions
     /// </summary>
     internal static void ApplyWound(GameState game, Character c, int w)
     {
-        if (w <= 0) return;
+        if (w <= 0)
+        {
+            return;
+        }
+
         Prisoners.SetInjury(game, c, c.Injury + w);
-        if (Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce && game.Random.Chance(game.Rules.MinorDeathChance, DrawSite.Death)) Objects.Destroy(game, c, DestroyedReason.Killed);
+        if (Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce && game.Random.Chance(game.Rules.MinorDeathChance, DrawSite.Death))
+        {
+            Objects.Destroy(game, c, DestroyedReason.Killed);
+        }
     }
 
     // ---- execution ----
@@ -138,26 +209,63 @@ public static partial class Missions
         bool stop = false;
         var collected = new List<(Agent Agent, int P)>();
         foreach (var c in m.Team.OfType<Character>().ToList())
-            if (Probability(game, m, c) is { } p) collected.Add((c, p));
+        {
+            if (Probability(game, m, c) is { } p)
+            {
+                collected.Add((c, p));
+            }
+        }
+
         while (!stop && collected.Count > 0)
         {
             int k = 0;
-            for (int i = 1; i < collected.Count; i++) if (collected[i].P < collected[k].P) k = i;
+            for (int i = 1; i < collected.Count; i++)
+            {
+                if (collected[i].P < collected[k].P)
+                {
+                    k = i;
+                }
+            }
+
             var (a, p) = collected[k];
             collected.RemoveAt(k);
             stop = Attempt(game, m, a, p);
         }
         foreach (var a in m.Team.Where(a => Family.IsSpecialForce(a.Type)).ToList())
         {
-            if (stop) break;
-            if (Probability(game, m, a) is { } p) stop = Attempt(game, m, a, p);
+            if (stop)
+            {
+                break;
+            }
+
+            if (Probability(game, m, a) is { } p)
+            {
+                stop = Attempt(game, m, a, p);
+            }
         }
-        if (m.Kind == MissionKind.Research) ResearchPost(game, m);
-        else if (m.Kind == MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.TargetLocation is StarSystem seen) Knowledge.Update(game, seen, 8, m.Owner); // recon post
-        else if (m.Kind == MissionKind.Bounty) { } // Bounty: no post
-        else if (m.Kind == MissionKind.Palace && m.TaskStatus == MissionTaskStatus.Pending) Story.PalaceFailed(game, m);
-        else if (m.TaskStatus == MissionTaskStatus.Pending) m.TaskStatus = MissionTaskStatus.Failed;
-        else if (m.TaskStatus == MissionTaskStatus.Succeeded) Succeeded(game, m);
+        if (m.Kind == MissionKind.Research)
+        {
+            ResearchPost(game, m);
+        }
+        else if (m.Kind == MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.TargetLocation is StarSystem seen)
+        {
+            Knowledge.Update(game, seen, 8, m.Owner); // recon post
+        }
+        else if (m.Kind == MissionKind.Bounty)
+        { } // Bounty: no post
+        else if (m.Kind == MissionKind.Palace && m.TaskStatus == MissionTaskStatus.Pending)
+        {
+            Story.PalaceFailed(game, m);
+        }
+        else if (m.TaskStatus == MissionTaskStatus.Pending)
+        {
+            m.TaskStatus = MissionTaskStatus.Failed;
+        }
+        else if (m.TaskStatus == MissionTaskStatus.Succeeded)
+        {
+            Succeeded(game, m);
+        }
+
         Knowledge.Finalize(game, m);
     }
 
@@ -194,7 +302,11 @@ public static partial class Missions
     public static int Enhanced(GameState game, Agent a, int skill)
     {
         int b = a.Skills[skill];
-        if (a is not Character c) return b;
+        if (a is not Character c)
+        {
+            return b;
+        }
+
         return skill switch
         {
             SkillIndex.Diplomacy or SkillIndex.Espionage => b + Pct(b, c.Force),
@@ -243,17 +355,29 @@ public static partial class Missions
     static bool Attempt(GameState game, Mission m, Agent a, int p)
     {
         var g = game.Rules;
-        void Grow(int skill, int param) { if (a is Character) a.Skills[skill] += (param); }
+        void Grow(int skill, int param)
+        { if (a is Character)
+            {
+                a.Skills[skill] += (param);
+            }
+        }
         switch (m.Kind)
         {
-            case MissionKind.JediTraining: Jedi.Attempt(game, m, a, p); return false; // never stops
-            case MissionKind.Palace or MissionKind.Bounty or MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup: return Story.Attempt(game, m, a, p);
+            case MissionKind.JediTraining:
+                Jedi.Attempt(game, m, a, p);
+                return false; // never stops
+            case MissionKind.Palace or MissionKind.Bounty or MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup:
+                return Story.Attempt(game, m, a, p);
             case MissionKind.Reconnaissance:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 return true;
             case MissionKind.Research: // k 0 gives ShipyardRD, 1 gives ConstructionYardRD, 2 gives TrainingFacilRD (enhanced)
                 // mission system: the ObjectiveKey object if it is a system
-                if (m.Objective is not StarSystem) return false;
+                if (m.Objective is not StarSystem)
+                {
+                    return false;
+                }
+
                 int skill = ResearchLine(m.Type) switch { 0 => SkillIndex.ShipDesign, 1 => SkillIndex.FacilityDesign, _ => SkillIndex.TroopTraining };
                 if (game.Random.Chance(Enhanced(game, a, skill), DrawSite.Research))
                 {
@@ -264,12 +388,28 @@ public static partial class Missions
         }
         string site = m.Kind switch
         {
-            MissionKind.Diplomacy => DrawSite.Diplomacy, MissionKind.Espionage => DrawSite.Espionage, MissionKind.Recruitment => DrawSite.Recruitment, MissionKind.InciteUprising => DrawSite.Incite,
-            MissionKind.SubdueUprising => DrawSite.Subdue, MissionKind.Rescue => DrawSite.Rescue, MissionKind.Abduction => DrawSite.Abduction, MissionKind.Assassination => DrawSite.Assassination,
-            MissionKind.Sabotage => DrawSite.Sabotage, MissionKind.DeathStarSabotage => DrawSite.DeathStarSabotage, _ => "",
+            MissionKind.Diplomacy => DrawSite.Diplomacy,
+            MissionKind.Espionage => DrawSite.Espionage,
+            MissionKind.Recruitment => DrawSite.Recruitment,
+            MissionKind.InciteUprising => DrawSite.Incite,
+            MissionKind.SubdueUprising => DrawSite.Subdue,
+            MissionKind.Rescue => DrawSite.Rescue,
+            MissionKind.Abduction => DrawSite.Abduction,
+            MissionKind.Assassination => DrawSite.Assassination,
+            MissionKind.Sabotage => DrawSite.Sabotage,
+            MissionKind.DeathStarSabotage => DrawSite.DeathStarSabotage,
+            _ => "",
         };
-        if (m.Kind == MissionKind.SubdueUprising && m.Objective is StarSystem { Uprising: false }) return false;
-        if (!game.Random.Chance(p, site)) return false;
+        if (m.Kind == MissionKind.SubdueUprising && m.Objective is StarSystem { Uprising: false })
+        {
+            return false;
+        }
+
+        if (!game.Random.Chance(p, site))
+        {
+            return false;
+        }
+
         switch (m.Kind)
         {
             case MissionKind.Recruitment:
@@ -277,41 +417,77 @@ public static partial class Missions
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 Grow(SkillIndex.Leadership, g.RecruitmentSkillGain);
                 break;
-            case MissionKind.Diplomacy: m.TaskStatus = MissionTaskStatus.Succeeded; Grow(SkillIndex.Diplomacy, g.DiplomacySkillGain); break;
+            case MissionKind.Diplomacy:
+                m.TaskStatus = MissionTaskStatus.Succeeded;
+                Grow(SkillIndex.Diplomacy, g.DiplomacySkillGain);
+                break;
             case MissionKind.Espionage:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                if (m.TargetLocation?.Owner != m.Owner) Grow(SkillIndex.Espionage, g.EspionageSkillGain);
+                if (m.TargetLocation?.Owner != m.Owner)
+                {
+                    Grow(SkillIndex.Espionage, g.EspionageSkillGain);
+                }
+
                 break;
-            case MissionKind.Sabotage: m.TaskStatus = MissionTaskStatus.Succeeded; Grow(SkillIndex.Espionage, g.SabotageEspionageGain); Grow(SkillIndex.Combat, g.SabotageCombatGain); break;
-            case MissionKind.DeathStarSabotage: m.TaskStatus = MissionTaskStatus.Succeeded; Grow(SkillIndex.Espionage, g.DeathStarSabotageEspionageGain); Grow(SkillIndex.Combat, g.DeathStarSabotageCombatGain); break;
+            case MissionKind.Sabotage:
+                m.TaskStatus = MissionTaskStatus.Succeeded;
+                Grow(SkillIndex.Espionage, g.SabotageEspionageGain);
+                Grow(SkillIndex.Combat, g.SabotageCombatGain);
+                break;
+            case MissionKind.DeathStarSabotage:
+                m.TaskStatus = MissionTaskStatus.Succeeded;
+                Grow(SkillIndex.Espionage, g.DeathStarSabotageEspionageGain);
+                Grow(SkillIndex.Combat, g.DeathStarSabotageCombatGain);
+                break;
             case MissionKind.Abduction:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 Grow(SkillIndex.Combat, g.AbductionSkillGain);
-                if (m.Objective is Character abducted) Prisoners.Capture(game, abducted, a);
+                if (m.Objective is Character abducted)
+                {
+                    Prisoners.Capture(game, abducted, a);
+                }
+
                 break;
             case MissionKind.Rescue:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 Grow(SkillIndex.Combat, g.RescueSkillGain);
-                if (m.Objective is Character rescued) Prisoners.Rescue(game, rescued);
+                if (m.Objective is Character rescued)
+                {
+                    Prisoners.Rescue(game, rescued);
+                }
+
                 break;
             case MissionKind.Assassination when m.Objective is Character target: // assassination wound on the target
                 Wound(game, target);
-                if (target.Destroyed) { m.TaskStatus = MissionTaskStatus.Succeeded; Grow(SkillIndex.Combat, g.AssassinationSkillGain); }
+                if (target.Destroyed)
+                { m.TaskStatus = MissionTaskStatus.Succeeded; Grow(SkillIndex.Combat, g.AssassinationSkillGain); }
                 break;
             case MissionKind.InciteUprising when m.Objective is StarSystem x:
                 Systems.Incident(game, x);
                 m.TaskStatus = x.Control.Support == Systems.Opp(m.Owner)
                     || x.Contents.Any(t => Family.IsTroop(t.Type) && t.Usable && t.Owner == x.Owner) ? MissionTaskStatus.Failed : MissionTaskStatus.Succeeded;
-                if (m.TaskStatus == MissionTaskStatus.Succeeded) Grow(SkillIndex.Leadership, g.InciteSkillGain);
+                if (m.TaskStatus == MissionTaskStatus.Succeeded)
+                {
+                    Grow(SkillIndex.Leadership, g.InciteSkillGain);
+                }
+
                 break;
             case MissionKind.SubdueUprising when m.Objective is StarSystem x:
                 int d = x.Owner == m.Owner ? g.SubdueOwnSupportAdd + game.Random.Roll(g.SubdueOwnSupportRoll, DrawSite.SubdueDelta)
                     : x.Owner == Owner.Neutral ? g.SubdueNeutralSupportAdd + game.Random.Roll(g.SubdueNeutralSupportRoll, DrawSite.SubdueDelta)
                     : 0;
                 Systems.ChangeSupport(game, x, m.Owner, d);
-                if (x.Uprising) Systems.SubdueEnd(game, x);
+                if (x.Uprising)
+                {
+                    Systems.SubdueEnd(game, x);
+                }
+
                 m.TaskStatus = x.Uprising ? MissionTaskStatus.Failed : MissionTaskStatus.Succeeded;
-                if (m.TaskStatus == MissionTaskStatus.Succeeded) Grow(SkillIndex.Leadership, g.SubdueSkillGain);
+                if (m.TaskStatus == MissionTaskStatus.Succeeded)
+                {
+                    Grow(SkillIndex.Leadership, g.SubdueSkillGain);
+                }
+
                 break;
         }
         return true;
@@ -326,9 +502,16 @@ public static partial class Missions
         var g = game.Rules;
         int w = game.Random.Chance(g.AssassinationWoundChance, DrawSite.Wound)
             ? game.Random.Roll(g.AssassinationWoundChance, DrawSite.Wound) + game.Random.Roll(g.AssassinationWoundRoll, DrawSite.Wound) + g.AssassinationWoundAdd : 0;
-        if (w <= 0) return;
+        if (w <= 0)
+        {
+            return;
+        }
+
         Prisoners.SetInjury(game, target, target.Injury + w);
-        if (game.Random.Chance(g.MinorDeathChance, DrawSite.Death)) Objects.Destroy(game, target, DestroyedReason.Assassination);
+        if (game.Random.Chance(g.MinorDeathChance, DrawSite.Death))
+        {
+            Objects.Destroy(game, target, DestroyedReason.Assassination);
+        }
     }
 
     /// <summary>
@@ -351,7 +534,10 @@ public static partial class Missions
             Knowledge.Update(game, target, 10, m.Owner);
             Reveal(game, m, target);
         }
-        else if (m.Kind is MissionKind.Sabotage or MissionKind.DeathStarSabotage && m.Objective is { } objective) Objects.Destroy(game, objective, DestroyedReason.Sabotage);
+        else if (m.Kind is MissionKind.Sabotage or MissionKind.DeathStarSabotage && m.Objective is { } objective)
+        {
+            Objects.Destroy(game, objective, DestroyedReason.Sabotage);
+        }
     }
 
     /// <summary>
@@ -363,7 +549,11 @@ public static partial class Missions
     /// </summary>
     static void Reveal(GameState game, Mission m, StarSystem target)
     {
-        if (target.Owner != Systems.Opp(m.Owner) || Family.Of(target.Type) is not (>= Families.CoreSystem and < Families.RimSystem)) return;
+        if (target.Owner != Systems.Opp(m.Owner) || Family.Of(target.Type) is not (>= Families.CoreSystem and < Families.RimSystem))
+        {
+            return;
+        }
+
         var g = game.Rules;
         (int b, int v, uint hi) = target.Contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon && x.Usable) ? (g.HqRevealAdd, g.HqRevealRoll, Families.Abode)
             : target.Type == Refs.Coruscant && target.Owner == Owner.Empire ? (g.CoruscantRevealAdd, g.CoruscantRevealRoll, Families.Abode)
@@ -388,13 +578,21 @@ public static partial class Missions
     static Character? RecruitPick(GameState game, StarSystem location, Owner side)
     {
         var unplaced = game.Characters.Where(c => c.Owner == side && !c.Placed && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList();
-        if (unplaced.Count == 0) return null;
+        if (unplaced.Count == 0)
+        {
+            return null;
+        }
+
         var c = unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)];
         Objects.SetParent(game, c, location);
         Objects.SetCreated(game, c);
         NewGame.StatRoll(game, c);
         Objects.SetCompleted(game, c);
-        if (unplaced.Count == 1) game.Sides[side].RecruitmentDone = true;
+        if (unplaced.Count == 1)
+        {
+            game.Sides[side].RecruitmentDone = true;
+        }
+
         return c;
     }
 }

@@ -115,7 +115,10 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         void YesNo(int label, bool yes) => Row(label, text: yes ? Text.Yes : Text.No);
         void EtaRow(GameObject x, ViewObject xv)
         {
-            if (xv.Enroute && ScreenViews.Sees(x, side) && x.Eta != 0) Row(Text.Eta, Num(x.Eta), Text.DayUnit);
+            if (xv.Enroute && ScreenViews.Sees(x, side) && x.Eta != 0)
+            {
+                Row(Text.Eta, Num(x.Eta), Text.DayUnit);
+            }
         }
         void MaintenanceRow() => Row(Text.Maintenance, Num(f is >= Families.Troop and < Families.Mission ? game.MaintenanceCost(o.Type) : 0));
         void StatusA() => Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : Text.Active);
@@ -126,228 +129,262 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         void CommanderRow(int label, GameObject c, int kind, bool colon)
         {
             string who = Commander(c, kind);
-            if (who == "") Row(label, text: Text.NotAssigned, colon: colon);
-            else Row(label, who, colon: colon);
+            if (who == "")
+            {
+                Row(label, text: Text.NotAssigned, colon: colon);
+            }
+            else
+            {
+                Row(label, who, colon: colon);
+            }
         }
         string Pair(long cur, long max) => $"{cur}:{max}";
 
         switch (f)
         {
             case >= Families.Fleet and < Families.Troop: // fleet, title 34616
-            {
-                int status = v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : o.EnrouteActive && live ? Text.Enroute : Text.Awaiting;
-                Row(Text.Status, text: status);
-                EtaRow(o, v);
-                CommanderRow(Text.FleetAdmiral, o, CommandKind.Admiral, true);
-                CommanderRow(Text.FleetGeneral, o, CommandKind.General, true);
-                CommanderRow(Text.FleetCommander, o, CommandKind.Commander, true);
-                var ships = Inside(o).Where(x => x.In(Families.CapitalShip, Families.Fighter)).ToList();
-                Row(Text.FleetShips, Num(ships.Count));
-                Row(Text.CapacityHeader);
-                var caps = ships.Select(x => game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Object.Type)).Where(r => r is not null).ToList();
-                Row(Text.FighterSquadrons, Num(caps.Sum(r => r!.FighterCapacity)), colon: true);
-                Row(Text.Troops, Num(caps.Sum(r => r!.TroopCapacity)));
-                Row(Text.AboardHeader);
-                var aboard = ships.SelectMany(x => Inside(x.Object)).ToList();
-                Row(Text.FighterSquadrons, Num(aboard.Count(x => x.In(Families.Fighter, Families.Headquarters))), colon: true);
-                Row(Text.Troops, Num(aboard.Count(x => x.In(Families.Troop, Families.CapitalShip))));
-                Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
-                Row(Text.DamagedShips, Num(ships.Count(x => x.Damaged)));
-                YesNo(Text.Hyperdrive, live ? Orders.Speed(game, o) != 0 : caps.Any(r => r!.Hyperdrive != 0)); // Inferred: the fleet can jump
-                return new(Titles.Fleet, rows, []);
-            }
+                {
+                    int status = v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : o.EnrouteActive && live ? Text.Enroute : Text.Awaiting;
+                    Row(Text.Status, text: status);
+                    EtaRow(o, v);
+                    CommanderRow(Text.FleetAdmiral, o, CommandKind.Admiral, true);
+                    CommanderRow(Text.FleetGeneral, o, CommandKind.General, true);
+                    CommanderRow(Text.FleetCommander, o, CommandKind.Commander, true);
+                    var ships = Inside(o).Where(x => x.In(Families.CapitalShip, Families.Fighter)).ToList();
+                    Row(Text.FleetShips, Num(ships.Count));
+                    Row(Text.CapacityHeader);
+                    var caps = ships.Select(x => game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Object.Type)).Where(r => r is not null).ToList();
+                    Row(Text.FighterSquadrons, Num(caps.Sum(r => r!.FighterCapacity)), colon: true);
+                    Row(Text.Troops, Num(caps.Sum(r => r!.TroopCapacity)));
+                    Row(Text.AboardHeader);
+                    var aboard = ships.SelectMany(x => Inside(x.Object)).ToList();
+                    Row(Text.FighterSquadrons, Num(aboard.Count(x => x.In(Families.Fighter, Families.Headquarters))), colon: true);
+                    Row(Text.Troops, Num(aboard.Count(x => x.In(Families.Troop, Families.CapitalShip))));
+                    Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
+                    Row(Text.DamagedShips, Num(ships.Count(x => x.Damaged)));
+                    YesNo(Text.Hyperdrive, live ? Orders.Speed(game, o) != 0 : caps.Any(r => r!.Hyperdrive != 0)); // Inferred: the fleet can jump
+                    return new(Titles.Fleet, rows, []);
+                }
             case >= Families.CapitalShip and < Families.Fighter when game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == o.Type) is { } ship: // title 34562
-            {
-                int Ch(CriticalKind k) => live ? o.Critical((int)k) : 0;
-                long Rate(uint b, CriticalKind k) => b * (CriticalLevels - Ch(k)) / CriticalLevels;
-                Row(Text.ShipClass, definition(ship.Common));
-                Row(Text.Parent, Name(parent));
-                Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : Text.Awaiting);
-                EtaRow(o, v);
-                MaintenanceRow();
-                Row(Text.CapacityHeader);
-                Row(Text.Fighters, Num(ship.FighterCapacity));
-                Row(Text.Troops, Num(ship.TroopCapacity));
-                Row(Text.AboardHeader);
-                var aboard = Inside(o);
-                Row(Text.Fighters, Num(aboard.Count(x => x.In(Families.Fighter, Families.Headquarters))));
-                Row(Text.Troops, Num(aboard.Count(x => x.In(Families.Troop, Families.CapitalShip))));
-                Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
-                YesNo(Text.Damaged, v.Damaged);
-                Row(Text.HyperdriveRating, Pair(ship.Hyperdrive * (1 - Math.Min(1, Ch(CriticalKind.Hyperdrive))), ship.Hyperdrive));
-                Row(Text.Hull, Pair(ship.Hull - (live ? o.HullDamage : 0), ship.Hull));
-                Row(Text.DamageControl, Num(ship.DamageControl));
-                Row(Text.ShieldRecharge, Pair(Rate(ship.ShieldRechargeRate, CriticalKind.Shield), ship.ShieldRechargeRate));
-                Row(Text.ShieldStrength, Num(ship.ShieldStrength));
-                Row(Text.TractorBeam, Pair(Rate(ship.TractorBeamPower, CriticalKind.Tractor), ship.TractorBeamPower));
-                Row(Text.Speed, Pair(Rate(ship.Speed, CriticalKind.Speed), ship.Speed));
-                Row(Text.Maneuverability, Num(ship.Maneuverability));
-                Row(Text.Detection, Num(ship.Detection));
-                Row(Text.WeaponRecharge, Pair(Rate(ship.WeaponRechargeRate, CriticalKind.Weapon), ship.WeaponRechargeRate));
-                Row(Text.Bombardment, Num(ship.Bombardment));
-                foreach (var (header, arc) in new[] { (Text.ArcFore, ship.Fore), (Text.ArcAft, ship.Aft), (Text.ArcStarboard, ship.Starboard), (Text.ArcPort, ship.Port) })
                 {
-                    Row(header);
-                    Row(Text.Turbolaser, Num(arc.Turbolaser));
-                    Row(Text.IonCannon, Num(arc.IonCannon));
-                    Row(Text.LaserCannon, Num(arc.LaserCannon));
+                    int Ch(CriticalKind k) => live ? o.Critical((int)k) : 0;
+                    long Rate(uint b, CriticalKind k) => b * (CriticalLevels - Ch(k)) / CriticalLevels;
+                    Row(Text.ShipClass, definition(ship.Common));
+                    Row(Text.Parent, Name(parent));
+                    Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : Text.Awaiting);
+                    EtaRow(o, v);
+                    MaintenanceRow();
+                    Row(Text.CapacityHeader);
+                    Row(Text.Fighters, Num(ship.FighterCapacity));
+                    Row(Text.Troops, Num(ship.TroopCapacity));
+                    Row(Text.AboardHeader);
+                    var aboard = Inside(o);
+                    Row(Text.Fighters, Num(aboard.Count(x => x.In(Families.Fighter, Families.Headquarters))));
+                    Row(Text.Troops, Num(aboard.Count(x => x.In(Families.Troop, Families.CapitalShip))));
+                    Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
+                    YesNo(Text.Damaged, v.Damaged);
+                    Row(Text.HyperdriveRating, Pair(ship.Hyperdrive * (1 - Math.Min(1, Ch(CriticalKind.Hyperdrive))), ship.Hyperdrive));
+                    Row(Text.Hull, Pair(ship.Hull - (live ? o.HullDamage : 0), ship.Hull));
+                    Row(Text.DamageControl, Num(ship.DamageControl));
+                    Row(Text.ShieldRecharge, Pair(Rate(ship.ShieldRechargeRate, CriticalKind.Shield), ship.ShieldRechargeRate));
+                    Row(Text.ShieldStrength, Num(ship.ShieldStrength));
+                    Row(Text.TractorBeam, Pair(Rate(ship.TractorBeamPower, CriticalKind.Tractor), ship.TractorBeamPower));
+                    Row(Text.Speed, Pair(Rate(ship.Speed, CriticalKind.Speed), ship.Speed));
+                    Row(Text.Maneuverability, Num(ship.Maneuverability));
+                    Row(Text.Detection, Num(ship.Detection));
+                    Row(Text.WeaponRecharge, Pair(Rate(ship.WeaponRechargeRate, CriticalKind.Weapon), ship.WeaponRechargeRate));
+                    Row(Text.Bombardment, Num(ship.Bombardment));
+                    foreach (var (header, arc) in new[] { (Text.ArcFore, ship.Fore), (Text.ArcAft, ship.Aft), (Text.ArcStarboard, ship.Starboard), (Text.ArcPort, ship.Port) })
+                    {
+                        Row(header);
+                        Row(Text.Turbolaser, Num(arc.Turbolaser));
+                        Row(Text.IonCannon, Num(arc.IonCannon));
+                        Row(Text.LaserCannon, Num(arc.LaserCannon));
+                    }
+                    return new(Titles.CapitalShip, rows, []);
                 }
-                return new(Titles.CapitalShip, rows, []);
-            }
             case >= Families.MajorCharacter and < Families.SpecialForce when o is Character c: // title 34595
-            {
-                var commanding = live && c.CommandKind != 0 ? c.Container is Fleet or StarSystem ? c.Container : c.Container?.Container as Fleet : null;
-                if (commanding is null) Row(Text.Commanding, text: Text.None);
-                else Row(Text.Commanding, name(commanding));
-                Row(Text.Attached, Name(parent));
-                var see = Knowledge.See(game, c, side);
-                int status = v.Enroute ? Text.Enroute : see.Captured ? Text.Captured : live && c.Injury != 0 ? Text.Injured
-                    : v.Mission is { Record.Unlisted: false } ? Text.OnMission : Text.Awaiting;
-                Row(Text.Status, text: status);
-                EtaRow(o, v);
-                int force = live ? c.Force : (int)c.Definition.JediLevel.Base;
-                Row(Text.ForceRank, text: force < 10 ? Text.None : force < 20 ? Text.ForceRankBand1 : force < 80 ? Text.ForceRankBand2
-                    : force < 100 ? Text.ForceRankBand3 : force < 120 ? Text.ForceRankBand4 : Text.ForceRankBand5);
-                int Skill(int i, Skill s) => live ? c.Skills[i] : (int)s.Base;
-                var k = c.Definition.Skills;
-                Row(Text.Diplomacy, Num(Skill(SkillIndex.Diplomacy, k.Diplomacy)));
-                Row(Text.Espionage, Num(Skill(SkillIndex.Espionage, k.Espionage)));
-                Row(Text.Combat, Num(Skill(SkillIndex.Combat, k.Combat)));
-                Row(Text.Leadership, Num(Skill(SkillIndex.Leadership, k.Leadership)));
-                Row(Text.TechnicalSkillsHeader);
-                YesNo(Text.ShipDesign, Skill(SkillIndex.ShipDesign, k.ShipDesign) != 0);
-                YesNo(Text.TroopTraining, Skill(SkillIndex.TroopTraining, k.TroopTraining) != 0);
-                YesNo(Text.FacilityDesign, Skill(SkillIndex.FacilityDesign, k.FacilityDesign) != 0);
-                Row(Text.RankHeader);
-                YesNo(Text.Admiral, c.Definition.CanBeAdmiral != 0);
-                YesNo(Text.General, c.Definition.CanBeGeneral != 0);
-                YesNo(Text.Commander, c.Definition.CanBeCommander != 0);
-                return new(Titles.Character, rows, []);
-            }
+                {
+                    var commanding = live && c.CommandKind != 0 ? c.Container is Fleet or StarSystem ? c.Container : c.Container?.Container as Fleet : null;
+                    if (commanding is null)
+                    {
+                        Row(Text.Commanding, text: Text.None);
+                    }
+                    else
+                    {
+                        Row(Text.Commanding, name(commanding));
+                    }
+
+                    Row(Text.Attached, Name(parent));
+                    var see = Knowledge.See(game, c, side);
+                    int status = v.Enroute ? Text.Enroute : see.Captured ? Text.Captured : live && c.Injury != 0 ? Text.Injured
+                        : v.Mission is { Record.Unlisted: false } ? Text.OnMission : Text.Awaiting;
+                    Row(Text.Status, text: status);
+                    EtaRow(o, v);
+                    int force = live ? c.Force : (int)c.Definition.JediLevel.Base;
+                    Row(Text.ForceRank, text: force < 10 ? Text.None : force < 20 ? Text.ForceRankBand1 : force < 80 ? Text.ForceRankBand2
+                        : force < 100 ? Text.ForceRankBand3 : force < 120 ? Text.ForceRankBand4 : Text.ForceRankBand5);
+                    int Skill(int i, Skill s) => live ? c.Skills[i] : (int)s.Base;
+                    var k = c.Definition.Skills;
+                    Row(Text.Diplomacy, Num(Skill(SkillIndex.Diplomacy, k.Diplomacy)));
+                    Row(Text.Espionage, Num(Skill(SkillIndex.Espionage, k.Espionage)));
+                    Row(Text.Combat, Num(Skill(SkillIndex.Combat, k.Combat)));
+                    Row(Text.Leadership, Num(Skill(SkillIndex.Leadership, k.Leadership)));
+                    Row(Text.TechnicalSkillsHeader);
+                    YesNo(Text.ShipDesign, Skill(SkillIndex.ShipDesign, k.ShipDesign) != 0);
+                    YesNo(Text.TroopTraining, Skill(SkillIndex.TroopTraining, k.TroopTraining) != 0);
+                    YesNo(Text.FacilityDesign, Skill(SkillIndex.FacilityDesign, k.FacilityDesign) != 0);
+                    Row(Text.RankHeader);
+                    YesNo(Text.Admiral, c.Definition.CanBeAdmiral != 0);
+                    YesNo(Text.General, c.Definition.CanBeGeneral != 0);
+                    YesNo(Text.Commander, c.Definition.CanBeCommander != 0);
+                    return new(Titles.Character, rows, []);
+                }
             case >= Families.Headquarters and < Families.Shipyard: // defence facility / HQ, title 34403
-            {
-                EtaRow(o, v);
-                Row(Text.Location, Name(parent));
-                StatusA();
-                MaintenanceRow();
-                if (f >= Families.IonCannon && game.Definitions.DefenseFacilities.FirstOrDefault(r => r.Common.Ref == o.Type) is { } d)
                 {
-                    Row(Text.AttackStrength, Num(d.AttackStrength));
-                    Row(Text.DefenceShield, Num(d.ShieldStrength));
-                    Row(Text.DefenceBombardment, Num(d.BombardmentDefense));
+                    EtaRow(o, v);
+                    Row(Text.Location, Name(parent));
+                    StatusA();
+                    MaintenanceRow();
+                    if (f >= Families.IonCannon && game.Definitions.DefenseFacilities.FirstOrDefault(r => r.Common.Ref == o.Type) is { } d)
+                    {
+                        Row(Text.AttackStrength, Num(d.AttackStrength));
+                        Row(Text.DefenceShield, Num(d.ShieldStrength));
+                        Row(Text.DefenceBombardment, Num(d.BombardmentDefense));
+                    }
+                    return new(Titles.DefenceFacility, rows, []);
                 }
-                return new(Titles.DefenceFacility, rows, []);
-            }
             case >= Families.Fighter and < Families.Headquarters when game.Definitions.Fighters.FirstOrDefault(r => r.Common.Ref == o.Type) is { } fighter: // title 34384
-            {
-                Row(Text.Attached, Name(parent));
-                EtaRow(o, v);
-                MaintenanceRow();
-                Row(Text.SquadronSize, Pair(fighter.SquadronSize - (live ? o.SquadSizeDamage : 0), fighter.SquadronSize));
-                Row(Text.Hyperdrive, Num(fighter.Hyperdrive));
-                Row(Text.ShieldStrength, Pair(fighter.ShieldStrength, fighter.ShieldStrength));
-                Row(Text.FighterSpeed, Num(fighter.Speed));
-                Row(Text.Maneuverability, Num(fighter.Maneuverability));
-                Row(Text.Detection, Num(fighter.Detection));
-                Row(Text.TorpedoRange, Pair(fighter.TorpedoRange, fighter.TorpedoRange));
-                Row(Text.AttackStrength);
-                Row(Text.FighterLaserCannon, Pair(fighter.AttackStrength.LaserCannon, fighter.AttackStrength.LaserCannon));
-                Row(Text.IonCannon, Pair(fighter.AttackStrength.IonCannon, fighter.AttackStrength.IonCannon));
-                Row(Text.Torpedoes, Pair(fighter.Torpedoes, fighter.Torpedoes));
-                return new(Titles.Fighter, rows, []);
-            }
-            case >= Families.Troop and < Families.CapitalShip when game.Definitions.Troops.FirstOrDefault(r => r.Common.Ref == o.Type) is { } troop: // title 34405
-            {
-                Row(Text.Attached, Name(parent));
-                Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.InTraining : Text.Awaiting);
-                EtaRow(o, v);
-                MaintenanceRow();
-                Row(Text.TroopAttack, Num(troop.AttackStrength));
-                Row(Text.TroopDefense, Num(troop.DefenseStrength));
-                Row(Text.BombardmentDefense, Num(troop.BombardmentDefense));
-                Row(Text.TroopDetection, Num(troop.Detection));
-                return new(Titles.Troop, rows, []);
-            }
-            case >= Families.Shipyard and < Families.MajorCharacter: // manufacturing facility, Mine, Refinery, title 34560
-            {
-                var fac = game.Definitions.Facilities.FirstOrDefault(r => r.Common.Ref == o.Type);
-                Row(Text.Location, Name(parent));
-                EtaRow(o, v);
-                StatusA();
-                MaintenanceRow();
-                Row(Text.ProcessingRate, Num(fac?.ProcessingRate ?? 0));
-                Row(Text.BombardmentDefense, Num(fac?.BombardmentDefense ?? 0));
-                return new(Titles.ManufacturingFacility, rows, []);
-            }
-            case >= Families.CoreSystem and < Families.Abode when o is StarSystem s: // title 34432
-            {
-                var see = Knowledge.See(game, s, side);
-                Row(Text.Status, text: see.Owner switch { Owner.Alliance => Text.OwnedByAlliance, Owner.Empire => Text.OwnedByEmpire, _ => Text.NeutralSystem });
-                CommanderRow(Text.General, s, CommandKind.General, false);
-                CommanderRow(Text.Commander, s, CommandKind.Commander, false);
-                Row(Text.PopularSupport, Num(see.Support));
-                Row(Text.PopularDissent, Num(FullSupport - see.Support));
-                Row(Text.Energy, Pair(s.UsedEnergy, s.Energy));
-                Row(Text.RawMaterials, Pair(s.UsedRaw, s.RawMaterials));
-                Row(Text.FacilitiesHeader);
-                var inside = Inside(s);
-                int Count(uint lo, uint hi) => inside.Count(x => x.In(lo, hi));
-                Row(Text.Mines, Num(Count(Families.Mine, Families.Refinery)));
-                Row(Text.Refineries, Num(Count(Families.Refinery, Families.RefineryEnd)));
-                Row(Text.Shipyards, Num(Count(Families.Shipyard, Families.TrainingFacility)));
-                Row(Text.TrainingFacilities, Num(Count(Families.TrainingFacility, Families.ConstructionYard)));
-                Row(Text.ConstructionYards, Num(Count(Families.ConstructionYard, Families.ManufacturingEnd)));
-                Row(Text.PlanetaryShields, Num(Count(Families.PlanetaryShield, Families.DeathStarShield)));
-                Row(Text.IonCannons, Num(Count(Families.IonCannon, Families.PlanetaryShield)));
-                Row(Text.DeathStarShields, Num(Count(Families.DeathStarShield, Families.DeathStarShieldEnd)));
-                Row(Text.ForcesHeader);
-                Row(Text.TroopsInSystem, Num(Count(Families.Troop, Families.CapitalShip)));
-                Row(Text.Fighters, Num(Count(Families.Fighter, Families.Headquarters)));
-                return new(Titles.StarSystem, rows, []);
-            }
-            case >= Families.AgentMission and < Families.Sector when o is Mission m: // title 34422
-            {
-                if (m.Record.Unlisted) return new(Titles.Mission, rows, []);
-                var members = game.Characters.Cast<GameObject>().Concat(game.Created).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission)
-                    .Select(x => ScreenViews.View(game, x, side)).Where(x => x.Mission == m).ToList();
-                GameObject? target = null;
-                if (members.FirstOrDefault() is { } first)
-                    target = first.Owner == side ? m.Objective : m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining ? Knowledge.Location(game, first.Object, side) : null;
-                if (target is null) Row(Text.Target, text: Text.TargetNone);
-                else Row(Text.Target, name(target));
-                if (members.FirstOrDefault() is { } lead) EtaRow(lead.Object, lead);
-                Row(Text.Members, Num(members.Count));
-                Row(Text.Decoys, Num(members.Count(x => m.Decoys.Contains(x.Object))));
-                return new(Titles.Mission, rows, []);
-            }
-            case >= Families.SpecialForce and < Families.Mission when game.Definitions.SpecialForces.FirstOrDefault(r => r.Common.Ref == o.Type) is { } force: // title 34416
-            {
-                Row(Text.Attached, Name(parent));
-                Row(Text.Status, text: v.Enroute ? Text.Enroute : v.Mission is not null ? Text.OnMission : !v.Completed ? Text.UnderConstruction : Text.Awaiting);
-                EtaRow(o, v);
-                MaintenanceRow();
-                int Skill(int i, Skill s) => live && o is Agent a ? a.Skills[i] : (int)s.Base;
-                Row(Text.AgentDiplomacy, Num(Skill(SkillIndex.Diplomacy, force.Skills.Diplomacy)));
-                Row(Text.AgentEspionage, Num(Skill(SkillIndex.Espionage, force.Skills.Espionage)));
-                Row(Text.AgentCombat, Num(Skill(SkillIndex.Combat, force.Skills.Combat)));
-                Row(Text.AgentLeadership, Num(Skill(SkillIndex.Leadership, force.Skills.Leadership)));
-                return new(Titles.SpecialForce, rows, []);
-            }
-            case >= Families.ConstructionManager and < Families.ManagerEnd when o is ManufacturingManager mm: // title by kind
-            {
-                var sys = mm.System;
-                var owner = Knowledge.See(game, sys, side).Owner;
-                uint yard = mm.Kind switch { ManufacturingKind.Construction => Families.ConstructionYard, ManufacturingKind.Ship => Families.Shipyard, _ => Families.TrainingFacility };
-                int n = Inside(sys).Count(x => x.Family == yard && x.Owner == owner);
-                Row(Text.Location, name(sys));
-                Row(Text.Status, text: n == 0 ? Text.NoFacility : mm.Orders.Count == 0 ? Text.ManagerIdle : mm.Kind == ManufacturingKind.Training ? Text.InTraining : Text.InProduction);
-                if (mm.Orders.Count > 0)
                 {
-                    Row(Text.Queue, Num(mm.Orders.Count));
-                    if (mm.Owner == sys.Owner && Economy.EstimateDays(game, mm, mm.Orders[0].Type, 1, true) is { } days) Row(Text.CompletionDay, Num(game.Day + days));
+                    Row(Text.Attached, Name(parent));
+                    EtaRow(o, v);
+                    MaintenanceRow();
+                    Row(Text.SquadronSize, Pair(fighter.SquadronSize - (live ? o.SquadSizeDamage : 0), fighter.SquadronSize));
+                    Row(Text.Hyperdrive, Num(fighter.Hyperdrive));
+                    Row(Text.ShieldStrength, Pair(fighter.ShieldStrength, fighter.ShieldStrength));
+                    Row(Text.FighterSpeed, Num(fighter.Speed));
+                    Row(Text.Maneuverability, Num(fighter.Maneuverability));
+                    Row(Text.Detection, Num(fighter.Detection));
+                    Row(Text.TorpedoRange, Pair(fighter.TorpedoRange, fighter.TorpedoRange));
+                    Row(Text.AttackStrength);
+                    Row(Text.FighterLaserCannon, Pair(fighter.AttackStrength.LaserCannon, fighter.AttackStrength.LaserCannon));
+                    Row(Text.IonCannon, Pair(fighter.AttackStrength.IonCannon, fighter.AttackStrength.IonCannon));
+                    Row(Text.Torpedoes, Pair(fighter.Torpedoes, fighter.Torpedoes));
+                    return new(Titles.Fighter, rows, []);
                 }
-                return new(mm.Kind switch { ManufacturingKind.Construction => Titles.ConstructionManager, ManufacturingKind.Ship => Titles.ShipManager, _ => Titles.TrainingManager }, rows, []);
-            }
+            case >= Families.Troop and < Families.CapitalShip when game.Definitions.Troops.FirstOrDefault(r => r.Common.Ref == o.Type) is { } troop: // title 34405
+                {
+                    Row(Text.Attached, Name(parent));
+                    Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.InTraining : Text.Awaiting);
+                    EtaRow(o, v);
+                    MaintenanceRow();
+                    Row(Text.TroopAttack, Num(troop.AttackStrength));
+                    Row(Text.TroopDefense, Num(troop.DefenseStrength));
+                    Row(Text.BombardmentDefense, Num(troop.BombardmentDefense));
+                    Row(Text.TroopDetection, Num(troop.Detection));
+                    return new(Titles.Troop, rows, []);
+                }
+            case >= Families.Shipyard and < Families.MajorCharacter: // manufacturing facility, Mine, Refinery, title 34560
+                {
+                    var fac = game.Definitions.Facilities.FirstOrDefault(r => r.Common.Ref == o.Type);
+                    Row(Text.Location, Name(parent));
+                    EtaRow(o, v);
+                    StatusA();
+                    MaintenanceRow();
+                    Row(Text.ProcessingRate, Num(fac?.ProcessingRate ?? 0));
+                    Row(Text.BombardmentDefense, Num(fac?.BombardmentDefense ?? 0));
+                    return new(Titles.ManufacturingFacility, rows, []);
+                }
+            case >= Families.CoreSystem and < Families.Abode when o is StarSystem s: // title 34432
+                {
+                    var see = Knowledge.See(game, s, side);
+                    Row(Text.Status, text: see.Owner switch { Owner.Alliance => Text.OwnedByAlliance, Owner.Empire => Text.OwnedByEmpire, _ => Text.NeutralSystem });
+                    CommanderRow(Text.General, s, CommandKind.General, false);
+                    CommanderRow(Text.Commander, s, CommandKind.Commander, false);
+                    Row(Text.PopularSupport, Num(see.Support));
+                    Row(Text.PopularDissent, Num(FullSupport - see.Support));
+                    Row(Text.Energy, Pair(s.UsedEnergy, s.Energy));
+                    Row(Text.RawMaterials, Pair(s.UsedRaw, s.RawMaterials));
+                    Row(Text.FacilitiesHeader);
+                    var inside = Inside(s);
+                    int Count(uint lo, uint hi) => inside.Count(x => x.In(lo, hi));
+                    Row(Text.Mines, Num(Count(Families.Mine, Families.Refinery)));
+                    Row(Text.Refineries, Num(Count(Families.Refinery, Families.RefineryEnd)));
+                    Row(Text.Shipyards, Num(Count(Families.Shipyard, Families.TrainingFacility)));
+                    Row(Text.TrainingFacilities, Num(Count(Families.TrainingFacility, Families.ConstructionYard)));
+                    Row(Text.ConstructionYards, Num(Count(Families.ConstructionYard, Families.ManufacturingEnd)));
+                    Row(Text.PlanetaryShields, Num(Count(Families.PlanetaryShield, Families.DeathStarShield)));
+                    Row(Text.IonCannons, Num(Count(Families.IonCannon, Families.PlanetaryShield)));
+                    Row(Text.DeathStarShields, Num(Count(Families.DeathStarShield, Families.DeathStarShieldEnd)));
+                    Row(Text.ForcesHeader);
+                    Row(Text.TroopsInSystem, Num(Count(Families.Troop, Families.CapitalShip)));
+                    Row(Text.Fighters, Num(Count(Families.Fighter, Families.Headquarters)));
+                    return new(Titles.StarSystem, rows, []);
+                }
+            case >= Families.AgentMission and < Families.Sector when o is Mission m: // title 34422
+                {
+                    if (m.Record.Unlisted)
+                    {
+                        return new(Titles.Mission, rows, []);
+                    }
+
+                    var members = game.Characters.Cast<GameObject>().Concat(game.Created).Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission)
+                        .Select(x => ScreenViews.View(game, x, side)).Where(x => x.Mission == m).ToList();
+                    GameObject? target = null;
+                    if (members.FirstOrDefault() is { } first)
+                    {
+                        target = first.Owner == side ? m.Objective : m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining ? Knowledge.Location(game, first.Object, side) : null;
+                    }
+
+                    if (target is null)
+                    {
+                        Row(Text.Target, text: Text.TargetNone);
+                    }
+                    else
+                    {
+                        Row(Text.Target, name(target));
+                    }
+
+                    if (members.FirstOrDefault() is { } lead)
+                    {
+                        EtaRow(lead.Object, lead);
+                    }
+
+                    Row(Text.Members, Num(members.Count));
+                    Row(Text.Decoys, Num(members.Count(x => m.Decoys.Contains(x.Object))));
+                    return new(Titles.Mission, rows, []);
+                }
+            case >= Families.SpecialForce and < Families.Mission when game.Definitions.SpecialForces.FirstOrDefault(r => r.Common.Ref == o.Type) is { } force: // title 34416
+                {
+                    Row(Text.Attached, Name(parent));
+                    Row(Text.Status, text: v.Enroute ? Text.Enroute : v.Mission is not null ? Text.OnMission : !v.Completed ? Text.UnderConstruction : Text.Awaiting);
+                    EtaRow(o, v);
+                    MaintenanceRow();
+                    int Skill(int i, Skill s) => live && o is Agent a ? a.Skills[i] : (int)s.Base;
+                    Row(Text.AgentDiplomacy, Num(Skill(SkillIndex.Diplomacy, force.Skills.Diplomacy)));
+                    Row(Text.AgentEspionage, Num(Skill(SkillIndex.Espionage, force.Skills.Espionage)));
+                    Row(Text.AgentCombat, Num(Skill(SkillIndex.Combat, force.Skills.Combat)));
+                    Row(Text.AgentLeadership, Num(Skill(SkillIndex.Leadership, force.Skills.Leadership)));
+                    return new(Titles.SpecialForce, rows, []);
+                }
+            case >= Families.ConstructionManager and < Families.ManagerEnd when o is ManufacturingManager mm: // title by kind
+                {
+                    var sys = mm.System;
+                    var owner = Knowledge.See(game, sys, side).Owner;
+                    uint yard = mm.Kind switch { ManufacturingKind.Construction => Families.ConstructionYard, ManufacturingKind.Ship => Families.Shipyard, _ => Families.TrainingFacility };
+                    int n = Inside(sys).Count(x => x.Family == yard && x.Owner == owner);
+                    Row(Text.Location, name(sys));
+                    Row(Text.Status, text: n == 0 ? Text.NoFacility : mm.Orders.Count == 0 ? Text.ManagerIdle : mm.Kind == ManufacturingKind.Training ? Text.InTraining : Text.InProduction);
+                    if (mm.Orders.Count > 0)
+                    {
+                        Row(Text.Queue, Num(mm.Orders.Count));
+                        if (mm.Owner == sys.Owner && Economy.EstimateDays(game, mm, mm.Orders[0].Type, 1, true) is { } days)
+                        {
+                            Row(Text.CompletionDay, Num(game.Day + days));
+                        }
+                    }
+                    return new(mm.Kind switch { ManufacturingKind.Construction => Titles.ConstructionManager, ManufacturingKind.Ship => Titles.ShipManager, _ => Titles.TrainingManager }, rows, []);
+                }
         }
         return new(0, rows, []);
     }
@@ -355,7 +392,9 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     /// <summary>The page picture of a manager: GOKRES 263 construction, 262 shipyard, 264 training.</summary>
     public static int ManagerPicture(ManufacturingManager m) => m.Kind switch
     {
-        ManufacturingKind.Construction => ManagerPictures.Construction, ManufacturingKind.Ship => ManagerPictures.Ship, _ => ManagerPictures.Training,
+        ManufacturingKind.Construction => ManagerPictures.Construction,
+        ManufacturingKind.Ship => ManagerPictures.Ship,
+        _ => ManagerPictures.Training,
     };
 
     // Galaxy Overview category lists (family ranges [lo, hi)), in call order
@@ -376,12 +415,19 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         var all = game.Created.Cast<GameObject>().Concat(game.Characters).Where(o => o.Owner == side && o.Existing).ToList();
         var items = new List<StatusItem>();
         foreach (var (lo, hi) in Categories)
+        {
             foreach (var g in all.Where(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi).GroupBy(o => o.Type))
             {
-                if (game.Definitions.Resolve(g.Key) is not { } r) continue;
+                if (game.Definitions.Resolve(g.Key) is not { } r)
+                {
+                    continue;
+                }
+
                 int maintenance = Family.Of(g.Key) is >= Families.Troop and < Families.Mission ? g.Count() * game.MaintenanceCost(g.Key) : 0;
                 items.Add(new((int)Family.Of(g.Key), r.Common.StringNumber + OverviewPictureOffset, true, 0, $"{g.Count():D3}  {maintenance:D4} {definition(r.Common)}"));
             }
+        }
+
         return new(0, [], [.. items.OrderBy(i => i.Id)]);
     }
 

@@ -24,7 +24,11 @@ public sealed class UiRandom(Func<int>? seed = null)
     /// <summary>Seeds the generator now if nothing has drawn from it yet (the game log records the state a game starts with).</summary>
     public void EnsureSeeded()
     {
-        if (_generator is not null) return;
+        if (_generator is not null)
+        {
+            return;
+        }
+
         _generator = new GameRandom(1);
         _generator.Restore(_seed(), 0); // the returned seed is the state (any value the routine yields, 0 included)
     }
@@ -32,7 +36,11 @@ public sealed class UiRandom(Func<int>? seed = null)
     /// <summary>rand(n): n <= 1 gives 0 without stepping (and without seeding); else seeds on first use, then as <see cref="GameRandom.Rand"/>.</summary>
     public int Rand(int n, string site = "")
     {
-        if (n > 1) EnsureSeeded();
+        if (n > 1)
+        {
+            EnsureSeeded();
+        }
+
         int result = n <= 1 ? 0 : _generator!.Rand(n);
         Trace?.Add((site, n, result));
         return result;
@@ -45,9 +53,14 @@ public sealed class UiRandom(Func<int>? seed = null)
     static int CrtSeed()
     {
         uint state = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        int Rand() { state = state * 214013 + 2531011; return (int)(state >> 16 & 32767); }
+        int Rand()
+        { state = state * 214013 + 2531011; return (int)(state >> 16 & 32767); }
         int s;
-        do s = Rand() * Rand() + Rand() * Rand(); while (s == 2147483647);
+        do
+        {
+            s = Rand() * Rand() + Rand() * Rand();
+        }
+        while (s == 2147483647);
         return s;
     }
 }

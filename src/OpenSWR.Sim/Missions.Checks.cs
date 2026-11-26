@@ -11,10 +11,21 @@ public static partial class Missions
     /// </summary>
     internal static void PhaseCheck(GameState game, Mission m)
     {
-        if (m.CompletionStatus != MissionCompletion.None) return;
+        if (m.CompletionStatus != MissionCompletion.None)
+        {
+            return;
+        }
+
         var code = !m.ImpliedTeam && m.Team.All(a => a.Removed) ? MissionCompletion.NoTeam : ClassCheck(game, m);
-        if (code == 0 && m.Phase == 11) code = MissionCompletion.Done;
-        if (code != 0) SetCompletion(game, m, code);
+        if (code == 0 && m.Phase == 11)
+        {
+            code = MissionCompletion.Done;
+        }
+
+        if (code != 0)
+        {
+            SetCompletion(game, m, code);
+        }
     }
 
     /// <summary>
@@ -32,7 +43,11 @@ public static partial class Missions
     /// </summary>
     static MissionCompletion ClassCheck(GameState game, Mission m)
     {
-        if (m.Objective is not { } o) return 0;
+        if (m.Objective is not { } o)
+        {
+            return 0;
+        }
+
         var t = m.TargetKey; // none after a failed target test at creation: no location, so status 6 (Inferred)
         var r = m.Record;
         // while LastPhase < 5 and the target differs from the origin the owner's views are read
@@ -40,14 +55,37 @@ public static partial class Missions
         Seen so = Knowledge.See(game, o, side), st = t is null ? default : Knowledge.See(game, t, side);
         MissionCompletion code = r.RefusesDestroyedTarget && st.Destroyed ? MissionCompletion.TargetDestroyed
             : !(so.Owner == m.Owner ? r.AllowsOwnObjective : so.Owner == Systems.Opp(m.Owner) ? r.AllowsEnemyObjective : r.AllowsNeutralObjective) ? MissionCompletion.ObjectiveOwnerRefused : 0;
-        if (m.Kind is >= MissionKind.Move and <= MissionKind.Adrift) return code;
+        if (m.Kind is >= MissionKind.Move and <= MissionKind.Adrift)
+        {
+            return code;
+        }
+
         if (code == 0)
+        {
             code = r.RefusesDestroyedObjective && so.Destroyed || so.Enroute || so.Location is null || so.Location != st.Location ? MissionCompletion.ObjectiveInvalid
                 : r.NeedsPopulatedTarget && !(t is StarSystem && st.Populated) ? MissionCompletion.TargetNotPopulated : 0;
-        if (m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining && code == 0 && o is StarSystem && !(so.Uprising ? r.AllowsUprisingSystem : r.AllowsCalmSystem)) code = MissionCompletion.ObjectiveInvalid;
-        if (m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && o is Character && !(so.Captured ? r.AllowsCapturedCharacter : r.AllowsFreeCharacter)) code = MissionCompletion.ObjectiveInvalid;
-        if (m.Kind == MissionKind.Diplomacy && code == 0 && o is StarSystem && (m.Owner == Owner.Alliance ? so.Support : 100 - so.Support) == 100) code = MissionCompletion.FullSupport;
-        if (code == 0) code = ResearchRecruitCheck(game, m);
+        }
+
+        if (m.Kind is >= MissionKind.Diplomacy and <= MissionKind.JediTraining && code == 0 && o is StarSystem && !(so.Uprising ? r.AllowsUprisingSystem : r.AllowsCalmSystem))
+        {
+            code = MissionCompletion.ObjectiveInvalid;
+        }
+
+        if (m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && o is Character && !(so.Captured ? r.AllowsCapturedCharacter : r.AllowsFreeCharacter))
+        {
+            code = MissionCompletion.ObjectiveInvalid;
+        }
+
+        if (m.Kind == MissionKind.Diplomacy && code == 0 && o is StarSystem && (m.Owner == Owner.Alliance ? so.Support : 100 - so.Support) == 100)
+        {
+            code = MissionCompletion.FullSupport;
+        }
+
+        if (code == 0)
+        {
+            code = ResearchRecruitCheck(game, m);
+        }
+
         return code;
     }
 
@@ -60,11 +98,23 @@ public static partial class Missions
     internal static MissionCompletion ResearchRecruitCheck(GameState game, uint type, Owner owner, GameObject? objective)
     {
         bool side = owner is Owner.Alliance or Owner.Empire;
-        if ((MissionKind)Family.Of(type) == MissionKind.Recruitment) return side && game.Sides[owner].RecruitmentDone ? MissionCompletion.RecruitmentDone : 0;
-        if ((MissionKind)Family.Of(type) != MissionKind.Research) return 0;
+        if ((MissionKind)Family.Of(type) == MissionKind.Recruitment)
+        {
+            return side && game.Sides[owner].RecruitmentDone ? MissionCompletion.RecruitmentDone : 0;
+        }
+
+        if ((MissionKind)Family.Of(type) != MissionKind.Research)
+        {
+            return 0;
+        }
+
         int k = ResearchLine(type);
         var manager = (objective as StarSystem)?.Managers.FirstOrDefault(x => x is not null && Research.Line(x.Kind) == k);
-        if (manager is null || !Economy.Members(manager).Any(f => !f.Suspended)) return MissionCompletion.NoResearchFacility;
+        if (manager is null || !Economy.Members(manager).Any(f => !f.Suspended))
+        {
+            return MissionCompletion.NoResearchFacility;
+        }
+
         return side && game.Sides[owner].ResearchExhausted[k] ? MissionCompletion.ResearchExhausted : 0;
     }
 
@@ -78,17 +128,26 @@ public static partial class Missions
     internal static void SetCompletion(GameState game, Mission m, MissionCompletion code)
     {
         game.Clock.NextSerial();
-        if (m.CompletionStatus == code) return;
+        if (m.CompletionStatus == code)
+        {
+            return;
+        }
 
         game.Record(FactKind.CompletionStatus, m.Ref, (int)m.CompletionStatus, (int)code);
         m.CompletionStatus = code;
-        if (code != 0) Advance(game, m);
+        if (code != 0)
+        {
+            Advance(game, m);
+        }
     }
 
     /// <summary>Manager-F8 owner notification hook: every mission whose ObjectiveKey or TargetKey is the object runs its phase check.</summary>
     internal static void OwnerChanged(GameState game, GameObject o)
     {
-        foreach (var m in game.Missions.Where(m => !m.Destroyed && (m.Objective == o || m.TargetKey == o)).ToList()) PhaseCheck(game, m);
+        foreach (var m in game.Missions.Where(m => !m.Destroyed && (m.Objective == o || m.TargetKey == o)).ToList())
+        {
+            PhaseCheck(game, m);
+        }
     }
 
     // ---- travel ----
@@ -99,13 +158,20 @@ public static partial class Missions
     /// </summary>
     static void TravelPhase(GameState game, Mission m)
     {
-        if (m.CompletionStatus != MissionCompletion.None) return;
+        if (m.CompletionStatus != MissionCompletion.None)
+        {
+            return;
+        }
+
         if (m.TargetKey is { } target) // none: no travel (Inferred)
+        {
             foreach (var a in m.Members.Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission).ToList())
             {
                 Fleets.Travel(game, a, m.Origin, m.TargetLocation);
                 Fleets.Move(game, a, target);
             }
+        }
+
         ArrivalCheck(game, m);
     }
 
@@ -116,22 +182,39 @@ public static partial class Missions
     /// </summary>
     internal static void ArrivalCheck(GameState game, Mission m)
     {
-        if (m.Phase != 4 || m.Members.Any(a => a.HyperdriveActive)) return;
+        if (m.Phase != 4 || m.Members.Any(a => a.HyperdriveActive))
+        {
+            return;
+        }
+
         m.TargetLocation = m.TargetKey is null ? null : Location(m.TargetKey);
         bool arrived = true;
-        foreach (var a in m.Members.Where(a => a.EnrouteActive).ToList()) arrived = Fleets.NewLeg(game, a) && arrived;
-        if (arrived) SetReady(game, m, true);
+        foreach (var a in m.Members.Where(a => a.EnrouteActive).ToList())
+        {
+            arrived = Fleets.NewLeg(game, a) && arrived;
+        }
+
+        if (arrived)
+        {
+            SetReady(game, m, true);
+        }
     }
 
     /// <summary>Timer MissionPhase action: in phase 8, ReadyForNextPhase := 1.</summary>
     internal static void PhaseTimer(GameState game, Mission m)
     {
-        if (m.Phase == 8) SetReady(game, m, true);
+        if (m.Phase == 8)
+        {
+            SetReady(game, m, true);
+        }
     }
 
     /// <summary>Timer MissionCompletion action: in phase 11, DestroyedReason Scrapped (the mission object is destroyed).</summary>
     internal static void CompletionTimer(GameState game, Mission m)
     {
-        if (m.Phase == 11) Objects.Destroy(game, m, DestroyedReason.Scrapped);
+        if (m.Phase == 11)
+        {
+            Objects.Destroy(game, m, DestroyedReason.Scrapped);
+        }
     }
 }

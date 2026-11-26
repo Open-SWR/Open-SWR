@@ -16,7 +16,11 @@ public sealed partial class TacticalUi
 
         public override Mode? Unit(TacticalUnit u, bool ctrl)
         {
-            if (T is not { } t) return null;
+            if (T is not { } t)
+            {
+                return null;
+            }
+
             int k = Slot;
             if (u.Side == t.Side)
             {
@@ -25,11 +29,19 @@ public sealed partial class TacticalUi
                     if (t.UiMembers.Contains(u))
                     {
                         int j = Ui.FreeSlot();
-                        if (j < 0) return new OwnShipMode(Ui, u);
+                        if (j < 0)
+                        {
+                            return new OwnShipMode(Ui, u);
+                        }
+
                         var others = t.UiMembers.Where(m => m != u).ToList();
                         return others.Count == 0 ? null : Ui.FromSelection(others, [], [u], j); // Inferred: a one-ship task force does not split
                     }
-                    if (!Escortable(u)) return null;
+                    if (!Escortable(u))
+                    {
+                        return null;
+                    }
+
                     B.Order(t, TacticalMessage.ReplaceTargets, u);
                     return Mission(TacticalMissionNumber.Escort);
                 }
@@ -39,28 +51,51 @@ public sealed partial class TacticalUi
                     B.SetMission(t, TacticalMissionNumber.None);
                     return null;
                 }
-                if (!t.UiMembers.Contains(u)) { B.JoinTaskForce(t, u); return null; }
+                if (!t.UiMembers.Contains(u))
+                { B.JoinTaskForce(t, u); return null; }
                 B.LeaveTaskForce(u);
                 return t.UiMembers.Count == 0 ? new IdleMode(Ui) : null;
             }
             if (!ctrl)
             {
-                if (t.UiNav.Count == 0) Ui.Voice(TacticalVoice.TaskForceAttack + k, TacticalVoice.TaskForceAttackEmpire + k);
+                if (t.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.TaskForceAttack + k, TacticalVoice.TaskForceAttackEmpire + k);
+                }
+
                 B.SetMission(t, TacticalMissionNumber.None);
                 B.Order(t, TacticalMessage.ReplaceTargets, u);
                 return null;
             }
-            if (t.UiTargets.Contains(u)) { B.Order(t, TacticalMessage.RemoveTarget, u); return null; }
-            if (!Attackable(u)) return new EnemyMode(Ui, u);
-            if (t.UiNav.Count == 0 && t.UiTargets.Count == 0) Ui.Voice(TacticalVoice.TaskForceAttack + k, TacticalVoice.TaskForceAttackEmpire + k);
-            if (t.UiMission == TacticalMissionNumber.Escort) { B.SetMission(t, TacticalMissionNumber.None); B.Order(t, TacticalMessage.ReplaceTargets, u); }
-            else B.Order(t, TacticalMessage.AddTarget, u);
+            if (t.UiTargets.Contains(u))
+            { B.Order(t, TacticalMessage.RemoveTarget, u); return null; }
+            if (!Attackable(u))
+            {
+                return new EnemyMode(Ui, u);
+            }
+
+            if (t.UiNav.Count == 0 && t.UiTargets.Count == 0)
+            {
+                Ui.Voice(TacticalVoice.TaskForceAttack + k, TacticalVoice.TaskForceAttackEmpire + k);
+            }
+
+            if (t.UiMission == TacticalMissionNumber.Escort)
+            { B.SetMission(t, TacticalMissionNumber.None); B.Order(t, TacticalMessage.ReplaceTargets, u); }
+            else
+            {
+                B.Order(t, TacticalMessage.AddTarget, u);
+            }
+
             return null;
         }
 
         public override Mode? Nav(TacticalNavPoint n, bool ctrl)
         {
-            if (T is not { } t) return null;
+            if (T is not { } t)
+            {
+                return null;
+            }
+
             if (!ctrl)
             {
                 Ui.Voice(TacticalVoice.TaskForceToNav + Slot, TacticalVoice.TaskForceToNavEmpire + Slot);
@@ -69,10 +104,18 @@ public sealed partial class TacticalUi
             }
             else if (!t.UiNav.Contains(n))
             {
-                if (t.UiNav.Count == 0) Ui.Voice(TacticalVoice.TaskForceToNav + Slot, TacticalVoice.TaskForceToNavEmpire + Slot);
+                if (t.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.TaskForceToNav + Slot, TacticalVoice.TaskForceToNavEmpire + Slot);
+                }
+
                 B.OrderNav(t, TacticalMessage.AddNavPoint, n);
             }
-            else B.OrderNav(t, TacticalMessage.RemoveNavPoint, n);
+            else
+            {
+                B.OrderNav(t, TacticalMessage.RemoveNavPoint, n);
+            }
+
             return null;
         }
 
@@ -81,7 +124,11 @@ public sealed partial class TacticalUi
 
         public override Mode? Mission(TacticalMissionNumber m)
         {
-            if (T is not { } t) return null;
+            if (T is not { } t)
+            {
+                return null;
+            }
+
             Ui.Voice(TacticalVoice.TaskForceMission + Slot, TacticalVoice.TaskForceMissionEmpire + Slot);
             B.SetMission(t, m);
             return null;
@@ -89,7 +136,11 @@ public sealed partial class TacticalUi
 
         public override Mode? Tactic(TacticalTactic tactic)
         {
-            if (T is not { } t) return null;
+            if (T is not { } t)
+            {
+                return null;
+            }
+
             Ui.Voice(TacticalVoice.TaskForceTactic + Slot, TacticalVoice.TaskForceTacticEmpire + Slot);
             B.SetTactic(t, tactic);
             return null;
@@ -101,13 +152,24 @@ public sealed partial class TacticalUi
         /// <summary>Info unit becomes the next / previous UI member of T after it (wraps); the mode stays.</summary>
         void Cycle(bool next)
         {
-            if (T is { } t && Step([.. Alive(t.UiMembers)], Ui.Info, next) is { } u) Ui.Info = u;
+            if (T is { } t && Step([.. Alive(t.UiMembers)], Ui.Info, next) is { } u)
+            {
+                Ui.Info = u;
+            }
         }
 
         public override Mode? Refresh()
         {
-            if (T is not { } t || t.UiMembers.Count == 0 || t.UiMission == TacticalMissionNumber.Withdraw) return new IdleMode(Ui);
-            if (Ui.Info is not { Active: true } i || !t.UiMembers.Contains(i)) Ui.Info = t.UiLeader; // the UI leader
+            if (T is not { } t || t.UiMembers.Count == 0 || t.UiMission == TacticalMissionNumber.Withdraw)
+            {
+                return new IdleMode(Ui);
+            }
+
+            if (Ui.Info is not { Active: true } i || !t.UiMembers.Contains(i))
+            {
+                Ui.Info = t.UiLeader; // the UI leader
+            }
+
             return null;
         }
     }
@@ -125,32 +187,54 @@ public sealed partial class TacticalUi
 
         public override Mode? Unit(TacticalUnit u, bool ctrl)
         {
-            if (G is not { } g) return null;
+            if (G is not { } g)
+            {
+                return null;
+            }
+
             int c = Colour;
             if (u.Side == g.Side)
             {
-                if (ctrl && g.UiTargets.Contains(u)) { B.Order(g, TacticalMessage.RemoveTarget, u); B.SetMission(g, TacticalMissionNumber.None); }
-                else if (Escortable(u)) { B.Order(g, TacticalMessage.ReplaceTargets, u); B.SetMission(g, TacticalMissionNumber.Escort); }
+                if (ctrl && g.UiTargets.Contains(u))
+                { B.Order(g, TacticalMessage.RemoveTarget, u); B.SetMission(g, TacticalMissionNumber.None); }
+                else if (Escortable(u))
+                { B.Order(g, TacticalMessage.ReplaceTargets, u); B.SetMission(g, TacticalMissionNumber.Escort); }
                 return null;
             }
             if (!ctrl)
             {
-                if (g.UiNav.Count == 0) Ui.Voice(TacticalVoice.FighterGroupAttack + c, TacticalVoice.FighterGroupAttackEmpire + c);
+                if (g.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.FighterGroupAttack + c, TacticalVoice.FighterGroupAttackEmpire + c);
+                }
+
                 B.SetMission(g, TacticalMissionNumber.None);
                 B.Order(g, TacticalMessage.ReplaceTargets, u);
             }
             else if (!g.UiTargets.Contains(u))
             {
-                if (g.UiNav.Count == 0 && g.UiTargets.Count == 0) Ui.Voice(TacticalVoice.FighterGroupAttack + c, TacticalVoice.FighterGroupAttackEmpire + c);
+                if (g.UiNav.Count == 0 && g.UiTargets.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.FighterGroupAttack + c, TacticalVoice.FighterGroupAttackEmpire + c);
+                }
+
                 B.Order(g, TacticalMessage.AddTarget, u);
             }
-            else B.Order(g, TacticalMessage.RemoveTarget, u);
+            else
+            {
+                B.Order(g, TacticalMessage.RemoveTarget, u);
+            }
+
             return null;
         }
 
         public override Mode? Nav(TacticalNavPoint n, bool ctrl)
         {
-            if (G is not { } g) return null;
+            if (G is not { } g)
+            {
+                return null;
+            }
+
             if (!ctrl)
             {
                 Ui.Voice(TacticalVoice.FighterGroupToNav + Colour, TacticalVoice.FighterGroupToNavEmpire + Colour);
@@ -159,10 +243,18 @@ public sealed partial class TacticalUi
             }
             else if (!g.UiNav.Contains(n))
             {
-                if (g.UiNav.Count == 0) Ui.Voice(TacticalVoice.FighterGroupToNav + Colour, TacticalVoice.FighterGroupToNavEmpire + Colour);
+                if (g.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.FighterGroupToNav + Colour, TacticalVoice.FighterGroupToNavEmpire + Colour);
+                }
+
                 B.OrderNav(g, TacticalMessage.AddNavPoint, n);
             }
-            else B.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
+            else
+            {
+                B.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
+            }
+
             return null;
         }
 
@@ -174,8 +266,16 @@ public sealed partial class TacticalUi
         /// </summary>
         public override Mode? Mission(TacticalMissionNumber m)
         {
-            if (G is not { } g) return null;
-            if (m == TacticalMissionNumber.AttackDeathStar && !(g.Side == 0 && B.AttackPossible)) return new IdleMode(Ui);
+            if (G is not { } g)
+            {
+                return null;
+            }
+
+            if (m == TacticalMissionNumber.AttackDeathStar && !(g.Side == 0 && B.AttackPossible))
+            {
+                return new IdleMode(Ui);
+            }
+
             Ui.Voice(TacticalVoice.FighterGroupMission + Colour, TacticalVoice.FighterGroupMissionEmpire + Colour);
             B.SetMission(g, m);
             return null;
@@ -183,7 +283,11 @@ public sealed partial class TacticalUi
 
         public override Mode? Tactic(TacticalTactic t)
         {
-            if (G is { } g) B.SetTactic(g, t);
+            if (G is { } g)
+            {
+                B.SetTactic(g, t);
+            }
+
             return null;
         }
 

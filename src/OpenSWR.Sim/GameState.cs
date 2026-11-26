@@ -68,13 +68,22 @@ public readonly record struct CriticalHitCounts(int ShieldRecharge, int WeaponRe
 {
     public int this[int k] => k switch
     {
-        0 => ShieldRecharge, 1 => WeaponRecharge, 2 => TractorBeam, 3 => Speed, 4 => PrimaryHyperdrive, 5 => BackupHyperdrive,
+        0 => ShieldRecharge,
+        1 => WeaponRecharge,
+        2 => TractorBeam,
+        3 => Speed,
+        4 => PrimaryHyperdrive,
+        5 => BackupHyperdrive,
         _ => throw new ArgumentOutOfRangeException(nameof(k)),
     };
     public CriticalHitCounts With(int k, int value) => k switch
     {
-        0 => this with { ShieldRecharge = value }, 1 => this with { WeaponRecharge = value }, 2 => this with { TractorBeam = value },
-        3 => this with { Speed = value }, 4 => this with { PrimaryHyperdrive = value }, 5 => this with { BackupHyperdrive = value },
+        0 => this with { ShieldRecharge = value },
+        1 => this with { WeaponRecharge = value },
+        2 => this with { TractorBeam = value },
+        3 => this with { Speed = value },
+        4 => this with { PrimaryHyperdrive = value },
+        5 => this with { BackupHyperdrive = value },
         _ => throw new ArgumentOutOfRangeException(nameof(k)),
     };
 }
@@ -606,7 +615,11 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     /// </summary>
     internal void StoryPost(StoryPostKind kind, GameObject? key, long old, long now, GameObject? other = null, SideSet? live = null)
     {
-        if (StoryTrace is null || !Ready) return;
+        if (StoryTrace is null || !Ready)
+        {
+            return;
+        }
+
         StoryTrace.Add(new(Day, kind, key, live ?? Combat.LiveSides(key!), old, now, other, StoryGroup));
     }
     /// <summary>Open strike: every object destroyed meanwhile with its live views and Completed at the destroy.</summary>
@@ -628,9 +641,18 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     /// <summary>Posts a view message to every side with a controller whose view of the object is live (only while the game runs).</summary>
     internal void ViewMessage(ViewMessageType type, GameObject o, GameObject? a = null, GameObject? b = null)
     {
-        if (Controllers.Count == 0 || !Ready) return;
+        if (Controllers.Count == 0 || !Ready)
+        {
+            return;
+        }
+
         foreach (var side in Controllers.Keys)
-            if (Knowledge.IsLive(o, side)) Messages.Add((side, type, o, a, b));
+        {
+            if (Knowledge.IsLive(o, side))
+            {
+                Messages.Add((side, type, o, a, b));
+            }
+        }
     }
 
     /// <summary>
@@ -642,9 +664,18 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     /// </summary>
     internal void ViewRefreshed(GameObject o, Owner side)
     {
-        if (!Controllers.ContainsKey(side) || !Ready) return;
+        if (!Controllers.ContainsKey(side) || !Ready)
+        {
+            return;
+        }
+
         Views.TryGetValue((o, side), out var v); // none = a fresh view: owner 3, no parent, no flags set
-        void Post(bool differs, ViewMessageType type, GameObject? a = null, GameObject? b = null) { if (differs) Messages.Add((side, type, o, a, b)); }
+        void Post(bool differs, ViewMessageType type, GameObject? a = null, GameObject? b = null)
+        { if (differs)
+            {
+                Messages.Add((side, type, o, a, b));
+            }
+        }
         // copy order: parent, owner, flags, Damaged, class fields
         // a fresh view sits in the side's staging view: its first real parent posts old = Refs.Staging;
         // roots without a real container (systems) keep none (Inferred, as Knowledge.InStaging)
@@ -668,7 +699,11 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
             Post(s.Battle != (v?.Battle ?? false), ViewMessageType.Battle); // full refresh
             Post(s.Blockade != (v?.Blockade ?? false), ViewMessageType.Blockade);
         }
-        if (o is ManufacturingManager m) Post(m.Orders.Count != (v?.QueueCount ?? 0), ViewMessageType.QueueCount); // queue count of the manager view
+        if (o is ManufacturingManager m)
+        {
+            Post(m.Orders.Count != (v?.QueueCount ?? 0), ViewMessageType.QueueCount); // queue count of the manager view
+        }
+
         if (o is Mission ms) // mission refresh: TaskStatus before CompletionStatus
         {
             Post(ms.TaskStatus != (v?.TaskStatus ?? 0), ViewMessageType.TaskStatus);
@@ -697,7 +732,10 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     public GameObject Abode(uint sdRef)
     {
         if (!Abodes.TryGetValue(sdRef, out var abode))
+        {
             Abodes[sdRef] = abode = new GameObject(sdRef, sdRef switch { Prisoners.AllianceJail => Owner.Alliance, Story.Dagobah or Story.Hermitage => Owner.Neutral, _ => Owner.Empire }, SdRef.IndexOf(sdRef));
+        }
+
         return abode;
     }
 
@@ -729,8 +767,16 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     public T Register<T>(T o) where T : GameObject
     {
         Created.Add(o);
-        if (o is Facility f) Facilities.Add(f);
-        if (o is Fleet fleet) Fleets.Add(fleet);
+        if (o is Facility f)
+        {
+            Facilities.Add(f);
+        }
+
+        if (o is Fleet fleet)
+        {
+            Fleets.Add(fleet);
+        }
+
         return o;
     }
 

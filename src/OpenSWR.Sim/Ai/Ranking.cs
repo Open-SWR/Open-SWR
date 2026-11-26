@@ -18,10 +18,17 @@ public sealed class RankedList
         foreach (var x in candidates)
         {
             int i = 0;
-            while (i < _entries.Count && !Before(x.Value, _entries[i].Value)) i++;
+            while (i < _entries.Count && !Before(x.Value, _entries[i].Value))
+            {
+                i++;
+            }
+
             _entries.Insert(i, x);
         }
-        for (int i = 0; i < _entries.Count; i++) _ranks[_entries[i].Key] = i + 1;
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            _ranks[_entries[i].Key] = i + 1;
+        }
 
         bool Before(int x, int y) => x < y ? order == RankOrder.Ascending : x > y ? order != RankOrder.Ascending : rand(10) < 5;
     }
@@ -46,7 +53,11 @@ public sealed class ListStack
 
     public object? Pick()
     {
-        if (_lists.Count == 0) return null;
+        if (_lists.Count == 0)
+        {
+            return null;
+        }
+
         var first = _lists[0];
         object? best = null;
         int bestSum = 0;
@@ -55,12 +66,29 @@ public sealed class ListStack
             int sum = 0;
             bool missing = false;
             foreach (var l in _lists)
-                if (l.Rank(key) is { } r) sum += r;
-                else missing = true;
-            if (missing) { first.Remove(key); continue; }
-            if (best is null || sum > bestSum) (best, bestSum) = (key, sum);
+            {
+                if (l.Rank(key) is { } r)
+                {
+                    sum += r;
+                }
+                else
+                {
+                    missing = true;
+                }
+            }
+
+            if (missing)
+            { first.Remove(key); continue; }
+            if (best is null || sum > bestSum)
+            {
+                (best, bestSum) = (key, sum);
+            }
         }
-        if (best is not null) first.Remove(best);
+        if (best is not null)
+        {
+            first.Remove(best);
+        }
+
         return best;
     }
 }

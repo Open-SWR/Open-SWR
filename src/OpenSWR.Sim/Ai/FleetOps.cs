@@ -22,17 +22,37 @@ public static partial class FleetOps
     {
         (s.OpKey, s.OpEntry) = (op.Key, op.Entry);
         s.Free = false;
-        if (!op.Ships.Contains(s)) op.Ships.Add(s);
-        if (s.Firepower > 0) { op.Firepower += s.Firepower; op.HasFirepower = true; }
-        if (s.AntiFighterFirepower > 0) { op.AntiFighterFirepower += s.AntiFighterFirepower; op.HasAntiFighterFirepower = true; }
-        if (s.TroopCapacity > 0) { op.TroopCapacity += s.TroopCapacity; op.HasTroopCapacity = true; }
-        if (s.FighterCapacity > 0) { op.FighterCapacity += s.FighterCapacity; op.HasFighterCapacity = true; }
-        if (s.Bombardment > 0) { op.Bombardment += s.Bombardment; op.HasBombardment = true; }
+        if (!op.Ships.Contains(s))
+        {
+            op.Ships.Add(s);
+        }
+
+        if (s.Firepower > 0)
+        { op.Firepower += s.Firepower; op.HasFirepower = true; }
+        if (s.AntiFighterFirepower > 0)
+        { op.AntiFighterFirepower += s.AntiFighterFirepower; op.HasAntiFighterFirepower = true; }
+        if (s.TroopCapacity > 0)
+        { op.TroopCapacity += s.TroopCapacity; op.HasTroopCapacity = true; }
+        if (s.FighterCapacity > 0)
+        { op.FighterCapacity += s.FighterCapacity; op.HasFighterCapacity = true; }
+        if (s.Bombardment > 0)
+        { op.Bombardment += s.Bombardment; op.HasBombardment = true; }
         op.Troops += s.Troops;
         op.Fighters += s.Fighters;
-        if (s.DeathStar) op.DeathStars++;
-        if (s.Interdictor) op.Interdictors++;
-        if (s.AntiFighter) op.AntiFighters++;
+        if (s.DeathStar)
+        {
+            op.DeathStars++;
+        }
+
+        if (s.Interdictor)
+        {
+            op.Interdictors++;
+        }
+
+        if (s.AntiFighter)
+        {
+            op.AntiFighters++;
+        }
     }
 
     /// <summary>A balanced need counter is still negative (tested in this order).</summary>
@@ -61,11 +81,26 @@ public static partial class FleetOps
         op.Bombardment -= s.Bombardment;
         op.Troops -= s.Troops;
         op.Fighters -= s.Fighters;
-        if (s.DeathStar) op.DeathStars--;
-        if (s.Interdictor) op.Interdictors--;
-        if (s.AntiFighter) op.AntiFighters--;
+        if (s.DeathStar)
+        {
+            op.DeathStars--;
+        }
+
+        if (s.Interdictor)
+        {
+            op.Interdictors--;
+        }
+
+        if (s.AntiFighter)
+        {
+            op.AntiFighters--;
+        }
+
         op.Ships.Remove(s);
-        if (op.Flagship == s) op.Flagship = null;
+        if (op.Flagship == s)
+        {
+            op.Flagship = null;
+        }
     }
 
     /// <summary>A released fleet is free again and loses its op key and entry; Inferred: it also loses its claim.</summary>
@@ -87,7 +122,8 @@ public static partial class FleetOps
     {
         foreach (var s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
         {
-            if (m.Ships.GetValueOrDefault(s.Ship.Ref) != s || s.OpKey != op.Key || !s.Own) { Leave(op, s); continue; }
+            if (m.Ships.GetValueOrDefault(s.Ship.Ref) != s || s.OpKey != op.Key || !s.Own)
+            { Leave(op, s); continue; }
             if (s.Fleet is { } fl && m.FleetsById.GetValueOrDefault(fl.Ref) is { } f && !op.Fleets.Contains(f) && f.Free)
             {
                 f.Free = false;
@@ -96,7 +132,13 @@ public static partial class FleetOps
             }
         }
         foreach (var f in op.Fleets.ToList())
-            if (m.FleetsById.GetValueOrDefault(f.Fleet.Ref) != f || f.OpKey != op.Key || !f.Own || !m.ShipsOf(f).Any()) Leave(m, op, f);
+        {
+            if (m.FleetsById.GetValueOrDefault(f.Fleet.Ref) != f || f.OpKey != op.Key || !f.Own || !m.ShipsOf(f).Any())
+            {
+                Leave(m, op, f);
+            }
+        }
+
         op.Fleets.Sort((a, b) => a.Fleet.Ref.CompareTo(b.Fleet.Ref));
     }
 
@@ -106,11 +148,26 @@ public static partial class FleetOps
     /// </summary>
     internal static void PushEntry(WorldModel m, FleetOp op, int entry)
     {
-        if (op.Entry == entry) return;
+        if (op.Entry == entry)
+        {
+            return;
+        }
+
         op.Entry = entry;
-        foreach (var s in op.Ships.Where(s => s.OpKey == op.Key)) s.OpEntry = entry;
-        foreach (var f in op.Fleets.Where(f => f.OpKey == op.Key)) f.OpEntry = entry;
-        foreach (var mo in op.MissionOps) MissionOps.SetPriority(m, mo, entry);
+        foreach (var s in op.Ships.Where(s => s.OpKey == op.Key))
+        {
+            s.OpEntry = entry;
+        }
+
+        foreach (var f in op.Fleets.Where(f => f.OpKey == op.Key))
+        {
+            f.OpEntry = entry;
+        }
+
+        foreach (var mo in op.MissionOps)
+        {
+            MissionOps.SetPriority(m, mo, entry);
+        }
     }
 
     /// <summary>
@@ -122,12 +179,29 @@ public static partial class FleetOps
     {
         op.Task = null;
         (op.State, op.Refresh, op.FighterNeed) = ((int)FleetOpState.Start, false, 0);
-        if (op.Theater is { } t && t.FleetOpKey == op.Key) { t.FleetOpKey = 0; m.DirtySector(t); }
+        if (op.Theater is { } t && t.FleetOpKey == op.Key)
+        { t.FleetOpKey = 0; m.DirtySector(t); }
         op.Theater = null;
-        foreach (var s in op.Ships.ToList()) Leave(op, s);
-        foreach (var f in op.Fleets.ToList()) Leave(m, op, f);
-        foreach (var mo in op.MissionOps.OrderBy(x => x.Key).ToList()) MissionOps.Retire(m, mo);
-        foreach (var c in op.CharacterOps.ToList()) CharacterOpPlanner.Retire(m, c);
+        foreach (var s in op.Ships.ToList())
+        {
+            Leave(op, s);
+        }
+
+        foreach (var f in op.Fleets.ToList())
+        {
+            Leave(m, op, f);
+        }
+
+        foreach (var mo in op.MissionOps.OrderBy(x => x.Key).ToList())
+        {
+            MissionOps.Retire(m, mo);
+        }
+
+        foreach (var c in op.CharacterOps.ToList())
+        {
+            CharacterOpPlanner.Retire(m, c);
+        }
+
         op.ClearCounters();
         m.Record(op.Base)?.ClearBases();
         (op.Base, op.Entry) = (null, 0);
@@ -137,10 +211,19 @@ public static partial class FleetOps
 
     public static (Command? Command, bool Finished) Produce(GameState game, WorldModel m, FleetOp op, Owner side)
     {
-        if (op.Task is null) return (null, true);
-        if (op.Refresh) { RefreshMembers(m, op); op.Refresh = false; }
+        if (op.Task is null)
+        {
+            return (null, true);
+        }
+
+        if (op.Refresh)
+        { RefreshMembers(m, op); op.Refresh = false; }
         var (c, finished) = Step(game, m, op, side);
-        if (c is not null) op.Refresh = true;
+        if (c is not null)
+        {
+            op.Refresh = true;
+        }
+
         return (c, finished);
     }
 
@@ -152,60 +235,100 @@ public static partial class FleetOps
                 (op.Refresh, op.State) = (true, (int)FleetOpState.SplitDamaged);
                 return (null, false);
             case FleetOpState.SplitDamaged: // Zeroes two counters, then splits the damaged ships of the first such member fleet.
-            {
-                op.ClearStatus();
-                op.State = (int)FleetOpState.Needs;
-                var f = op.Fleets.FirstOrDefault(f => (f.DamagedMoving || f.DamagedStopped)
-                    && !f.Claimed && !f.EnrouteShip && !f.Enroute);
-                if (f is null || f.Location is null) return (null, false);
-                var split = m.ShipsOf(f).Where(s => op.Ships.Contains(s) && (s.DamagedStopped || s.DamagedMoving)
-                    && !s.Enroute).ToList();
-                foreach (var s in split) Leave(op, s);
-                return (split.Count == 0 ? null : new Command(CommandType.CreateFleet, side) { Targets = [.. split.Select(s => (s.Ship, GroupMode.Object))], ArgRef = f.Location }, false);
-            }
+                {
+                    op.ClearStatus();
+                    op.State = (int)FleetOpState.Needs;
+                    var f = op.Fleets.FirstOrDefault(f => (f.DamagedMoving || f.DamagedStopped)
+                        && !f.Claimed && !f.EnrouteShip && !f.Enroute);
+                    if (f is null || f.Location is null)
+                    {
+                        return (null, false);
+                    }
+
+                    var split = m.ShipsOf(f).Where(s => op.Ships.Contains(s) && (s.DamagedStopped || s.DamagedMoving)
+                        && !s.Enroute).ToList();
+                    foreach (var s in split)
+                    {
+                        Leave(op, s);
+                    }
+
+                    return (split.Count == 0 ? null : new Command(CommandType.CreateFleet, side) { Targets = [.. split.Select(s => (s.Ship, GroupMode.Object))], ArgRef = f.Location }, false);
+                }
             case FleetOpState.Needs:
                 Needs(m, op);
                 op.State = (int)FleetOpState.Balance;
                 return (null, false);
             case FleetOpState.Balance: // the shortfall builders and their low flags after them, else the surplus builder
-            {
-                op.State = (int)FleetOpState.Requests;
-                Command? c = null;
-                if (Short(op))
                 {
-                    c = ShortfallNear(m, op, side) ?? ShortfallAny(m, op, side);
-                    ShortBits(op);
+                    op.State = (int)FleetOpState.Requests;
+                    Command? c = null;
+                    if (Short(op))
+                    {
+                        c = ShortfallNear(m, op, side) ?? ShortfallAny(m, op, side);
+                        ShortBits(op);
+                    }
+                    if (c is null && Surplus(op))
+                    {
+                        c = Surplus(m, op, side);
+                    }
+
+                    return (c, false);
                 }
-                if (c is null && Surplus(op)) c = Surplus(m, op, side);
-                return (c, false);
-            }
             case FleetOpState.Requests:
                 MissionRequests(op, side);
                 Status(op);
                 CharacterRequests(op);
-                if (op.CharacterRequest != CharacterOpType.None || op.RetireRequest is not null) op.CharacterRequested = true;
+                if (op.CharacterRequest != CharacterOpType.None || op.RetireRequest is not null)
+                {
+                    op.CharacterRequested = true;
+                }
+
                 op.State = (int)FleetOpState.Task;
                 return (null, false);
             case FleetOpState.Task:
-            {
-                var task = op.Task!;
-                var (c, done) = Machine(game, m, op, task, side);
-                if (done) op.State = (int)FleetOpState.Finish;
-                return (c, false);
-            }
+                {
+                    var task = op.Task!;
+                    var (c, done) = Machine(game, m, op, task, side);
+                    if (done)
+                    {
+                        op.State = (int)FleetOpState.Finish;
+                    }
+
+                    return (c, false);
+                }
             default: // Finish: flagship, then the gather system, then the slot step.
-            {
-                Flagship(m, op);
-                if (op.CharacterOpAttached) Gather(m, op);
-                else op.Gather = null;
-                TaskStatus(m, op, op.Task!);
-                if (!op.AnyShort) op.Complete = op.StrongEnough = op.NotEmpty = true;
-                else if (!op.HasAny) op.Empty = true;
-                else if (!op.ForceShort) op.StrongEnough = op.NotEmpty = true;
-                else op.NotEmpty = true;
-                op.State = (int)FleetOpState.Start;
-                return (null, true);
-            }
+                {
+                    Flagship(m, op);
+                    if (op.CharacterOpAttached)
+                    {
+                        Gather(m, op);
+                    }
+                    else
+                    {
+                        op.Gather = null;
+                    }
+
+                    TaskStatus(m, op, op.Task!);
+                    if (!op.AnyShort)
+                    {
+                        op.Complete = op.StrongEnough = op.NotEmpty = true;
+                    }
+                    else if (!op.HasAny)
+                    {
+                        op.Empty = true;
+                    }
+                    else if (!op.ForceShort)
+                    {
+                        op.StrongEnough = op.NotEmpty = true;
+                    }
+                    else
+                    {
+                        op.NotEmpty = true;
+                    }
+
+                    op.State = (int)FleetOpState.Start;
+                    return (null, true);
+                }
         }
     }
 
@@ -226,20 +349,63 @@ public static partial class FleetOps
             op.Troops += f.Troops;
             op.Fighters += f.Fighters;
             op.AntiFighters += f.AntiFighter;
-            if (f.DeathStar) op.DeathStars++;
-            if (f.Interdictor) op.Interdictors++;
+            if (f.DeathStar)
+            {
+                op.DeathStars++;
+            }
+
+            if (f.Interdictor)
+            {
+                op.Interdictors++;
+            }
         }
         (op.TroopCapacitySum, op.FighterCapacitySum) = (op.TroopCapacity, op.FighterCapacity);
         op.HasInterdictors = op.HasFirepower = op.HasAntiFighterFirepower = op.HasTroopCapacity = op.HasFighterCapacity = op.HasBombardment = op.HasTroops = op.HasFighters = op.HasAntiFighters = false;
-        if (op.Firepower > 0) op.HasFirepower = true;
-        if (op.AntiFighterFirepower > 0) op.HasAntiFighterFirepower = true;
-        if (op.TroopCapacity > 0) op.HasTroopCapacity = true;
-        if (op.FighterCapacity > 0) op.HasFighterCapacity = true;
-        if (op.Bombardment > 0) op.HasBombardment = true;
-        if (op.Troops > 0) op.HasTroops = true;
-        if (op.Fighters > 0) op.HasFighters = true;
-        if (op.AntiFighters > 0) op.HasAntiFighters = true;
-        if (op.Interdictors > 0) op.HasInterdictors = true;
+        if (op.Firepower > 0)
+        {
+            op.HasFirepower = true;
+        }
+
+        if (op.AntiFighterFirepower > 0)
+        {
+            op.HasAntiFighterFirepower = true;
+        }
+
+        if (op.TroopCapacity > 0)
+        {
+            op.HasTroopCapacity = true;
+        }
+
+        if (op.FighterCapacity > 0)
+        {
+            op.HasFighterCapacity = true;
+        }
+
+        if (op.Bombardment > 0)
+        {
+            op.HasBombardment = true;
+        }
+
+        if (op.Troops > 0)
+        {
+            op.HasTroops = true;
+        }
+
+        if (op.Fighters > 0)
+        {
+            op.HasFighters = true;
+        }
+
+        if (op.AntiFighters > 0)
+        {
+            op.HasAntiFighters = true;
+        }
+
+        if (op.Interdictors > 0)
+        {
+            op.HasInterdictors = true;
+        }
+
         var task = op.Task!;
         Targets(m, op, task);
         op.Firepower -= task.Firepower;
@@ -266,9 +432,17 @@ public static partial class FleetOps
     /// </summary>
     static void Targets(WorldModel m, FleetOp op, FleetTask task)
     {
-        if (op.Theater is not { } s) return;
+        if (op.Theater is not { } s)
+        {
+            return;
+        }
+
         var type = task.Type;
-        if (type == FleetTaskType.Site) SitePick(m, task, s);
+        if (type == FleetTaskType.Site)
+        {
+            SitePick(m, task, s);
+        }
+
         var site = type == FleetTaskType.Site ? m.Record(task.Site) : null;
         switch (type)
         {
@@ -289,14 +463,14 @@ public static partial class FleetOps
                 task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.EnemyFleetFighters + s.MaxEnemyFighters));
                 break;
             case FleetTaskType.Site:
-            {
-                task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X15(s.EnemyAntiFighterFirepower) + (site is null ? 0 : X15(site.FighterAntiFighterFirepower)), m.BestAntiFighterFirepower));
-                int fighters = Math.Max(X11(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity);
-                task.FighterCapacity = Math.Max(task.FighterCapacity, fighters);
-                task.TroopCapacity = Math.Max(task.TroopCapacity, site?.TroopsToTake ?? fighters); // As coded: without a site, the fighter value is used.
-                break;
-            }
+                {
+                    task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
+                    task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X15(s.EnemyAntiFighterFirepower) + (site is null ? 0 : X15(site.FighterAntiFighterFirepower)), m.BestAntiFighterFirepower));
+                    int fighters = Math.Max(X11(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity);
+                    task.FighterCapacity = Math.Max(task.FighterCapacity, fighters);
+                    task.TroopCapacity = Math.Max(task.TroopCapacity, site?.TroopsToTake ?? fighters); // As coded: without a site, the fighter value is used.
+                    break;
+                }
             case FleetTaskType.Defence:
                 task.Firepower = Math.Max(task.Firepower, X15(s.EnemyFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, s.EnemyNoBatteries ? Math.Max(X15(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower) : X15(s.EnemyAntiFighterFirepower));
@@ -310,13 +484,24 @@ public static partial class FleetOps
                 task.TroopCapacity = Math.Max(task.TroopCapacity, Math.Max(s.MaxEnemyTroopsToTake, m.BestTroopCapacity));
                 break;
         }
-        if (type is FleetTaskType.Strike or FleetTaskType.Scout or FleetTaskType.Reserve) (task.TroopCapacity, task.DeathStars, task.Troops) = (0, 0, 0);
+        if (type is FleetTaskType.Strike or FleetTaskType.Scout or FleetTaskType.Reserve)
+        {
+            (task.TroopCapacity, task.DeathStars, task.Troops) = (0, 0, 0);
+        }
         else
         {
-            if (m.OwnDeathStar && s.VictoryCharacters > 0) task.DeathStars = 1; // Inferred: ":= 1 if" leaves the target otherwise
+            if (m.OwnDeathStar && s.VictoryCharacters > 0)
+            {
+                task.DeathStars = 1; // Inferred: ":= 1 if" leaves the target otherwise
+            }
+
             task.Troops = op.TroopCapacitySum;
         }
-        if (m.DeathStarShieldAvailable) task.Interdictors = 1; // Inferred, as the Death Star target
+        if (m.DeathStarShieldAvailable)
+        {
+            task.Interdictors = 1; // Inferred, as the Death Star target
+        }
+
         (task.Fighters, task.AntiFighters) = (op.FighterCapacitySum, 1);
     }
 
@@ -329,13 +514,17 @@ public static partial class FleetOps
     static void SitePick(WorldModel m, FleetTask task, AiSector s)
     {
         Func<AiSystem, int>? k = s.TheaterArgument switch { TheaterArgument.Shipyards => r => r.Shipyards, TheaterArgument.Training => r => r.TrainingFacilities, TheaterArgument.Construction => r => r.ConstructionYards, _ => null };
-        if (k is null) { task.Site = null; return; }
+        if (k is null)
+        { task.Site = null; return; }
         var stack = new ListStack();
         stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, k, RankOrder.Descending));
         stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, r => r.UnrestTroops, RankOrder.Descending));
         task.Site = null;
         while (stack.Pick() is AiSystem r)
-            if (k(r) >= 1) { task.Site = r.System; return; }
+        {
+            if (k(r) >= 1)
+            { task.Site = r.System; return; }
+        }
     }
 
     /// <summary>
@@ -345,7 +534,11 @@ public static partial class FleetOps
     /// </summary>
     public static int TroopNeed(WorldModel m, FleetOp op)
     {
-        if (op.Task is not { } task || m.Record(op.Base) is not { } b) return 0;
+        if (op.Task is not { } task || m.Record(op.Base) is not { } b)
+        {
+            return 0;
+        }
+
         var s = op.Theater;
         return task.Type switch
         {

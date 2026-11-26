@@ -430,7 +430,8 @@ public static class SaveGame
             var (d, table) = ToDto(game, omit);
             // a candidate some saved field still names (a mission list, a command, a view, another object...) stays in the save
             var named = table.Where(omit.Contains).ToList();
-            if (named.Count == 0) { JsonSerializer.Serialize(stream, d, Options); return; }
+            if (named.Count == 0)
+            { JsonSerializer.Serialize(stream, d, Options); return; }
             omit.ExceptWith(named);
         }
     }
@@ -452,7 +453,11 @@ public static class SaveGame
         bool Seen(GameObject x, Owner side)
         {
             var parent = Knowledge.ViewParent(game, x, side);
-            if (parent is not null && parent != game.Staging || Knowledge.HasContentViews(game, x, side)) return false;
+            if (parent is not null && parent != game.Staging || Knowledge.HasContentViews(game, x, side))
+            {
+                return false;
+            }
+
             return !Knowledge.ViewCreated(game, x, side) || Knowledge.ViewDestroyed(game, x, side) == true && x.AckedViews[side];
         }
         return [.. game.Staging.Contents.Where(x => x.Destroyed && Objects.Deletable(x) && x.Contents.Count == 0 && !x.Locked
@@ -462,15 +467,26 @@ public static class SaveGame
     static (SaveDto, List<GameObject>) ToDto(GameState game, HashSet<GameObject> omit)
     {
         if (game.HostedBattle is not null)
+        {
             throw new InvalidOperationException("A battle request is open: answer it first.");
+        }
+
         if (game.Clock.HasQueuedNotifications)
+        {
             throw new InvalidOperationException("Notifications are queued: save between host-loop ticks.");
+        }
+
         var table = new List<GameObject>();
         var index = new Dictionary<uint, GameObject>();
         uint R(GameObject o)
         {
-            if (!index.TryGetValue(o.Ref, out var known)) { index[o.Ref] = o; table.Add(o); }
-            else if (known != o) throw new InvalidOperationException($"Two objects share the reference {Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)}.");
+            if (!index.TryGetValue(o.Ref, out var known))
+            { index[o.Ref] = o; table.Add(o); }
+            else if (known != o)
+            {
+                throw new InvalidOperationException($"Two objects share the reference {Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)}.");
+            }
+
             return o.Ref;
         }
         uint? N(GameObject? o) => o is null ? null : R(o);
@@ -479,17 +495,32 @@ public static class SaveGame
         var c = game.Clock;
         var d = new SaveDto
         {
-            Format = Format, Version = Version,
+            Format = Format,
+            Version = Version,
             Settings = new()
             {
-                PlayerSide = game.Settings.PlayerSide, GalaxySize = game.Settings.GalaxySize, Difficulty = game.Settings.Difficulty,
-                VictoryFlag = game.Settings.VictoryFlag, Seed = game.Settings.Seed, HeadToHead = game.Settings.HeadToHead,
+                PlayerSide = game.Settings.PlayerSide,
+                GalaxySize = game.Settings.GalaxySize,
+                Difficulty = game.Settings.Difficulty,
+                VictoryFlag = game.Settings.VictoryFlag,
+                Seed = game.Settings.Seed,
+                HeadToHead = game.Settings.HeadToHead,
                 Opponent = game.Settings.Opponent,
             },
-            RngState = game.Random.State, RngDraws = game.Random.Draws,
-            Tick = c.Tick, Day = c.Day, TicksPerDay = c.TicksPerDay, SubTick = c.SubTick, DayDue = c.DayDue, Serial = c.Serial,
-            NextId = game.IdCounter, Ready = game.Ready, BattleRequired = game.BattleRequired, VictoryState = game.VictoryState,
-            StoryFlags = game.StoryFlags, WaveTick = game.WaveTick,
+            RngState = game.Random.State,
+            RngDraws = game.Random.Draws,
+            Tick = c.Tick,
+            Day = c.Day,
+            TicksPerDay = c.TicksPerDay,
+            SubTick = c.SubTick,
+            DayDue = c.DayDue,
+            Serial = c.Serial,
+            NextId = game.IdCounter,
+            Ready = game.Ready,
+            BattleRequired = game.BattleRequired,
+            VictoryState = game.VictoryState,
+            StoryFlags = game.StoryFlags,
+            WaveTick = game.WaveTick,
             WaveCounts = [.. game.WaveCounts.Select(e => new[] { (int)e.Key, e.Value })],
             Sectors = [.. game.Sectors.Select(s => s.Definition.Common.Index)],
         };
@@ -505,24 +536,60 @@ public static class SaveGame
         d.Missions = L(Kept(game.Missions));
         d.Abodes = L(game.Abodes.Values);
         foreach (var (owner, s) in game.Sides)
+        {
             d.Sides.Add(new()
             {
-                Side = owner, MaintenanceCapacity = s.MaintenanceCapacity, MaintenanceAllocated = s.MaintenanceAllocated, Demand = s.Demand,
-                Exceeded = s.Exceeded, Speed = s.Speed, RawStock = s.RawStock, RefinedStock = s.RefinedStock,
+                Side = owner,
+                MaintenanceCapacity = s.MaintenanceCapacity,
+                MaintenanceAllocated = s.MaintenanceAllocated,
+                Demand = s.Demand,
+                Exceeded = s.Exceeded,
+                Speed = s.Speed,
+                RawStock = s.RawStock,
+                RefinedStock = s.RefinedStock,
                 RefineryWaitList = [.. s.RefineryWaitList.Select(w => new long[] { R(w.Facility), w.Counter })],
                 ManufacturingWaitList = [.. s.ManufacturingWaitList.Select(w => new long[] { R(w.Facility), w.Counter })],
-                ResearchPoints = [.. s.ResearchPoints], ResearchOrder = [.. s.ResearchOrder], ResearchExhausted = [.. s.ResearchExhausted],
-                CostScale = s.CostScale, RecruitmentDone = s.RecruitmentDone,
+                ResearchPoints = [.. s.ResearchPoints],
+                ResearchOrder = [.. s.ResearchOrder],
+                ResearchExhausted = [.. s.ResearchExhausted],
+                CostScale = s.CostScale,
+                RecruitmentDone = s.RecruitmentDone,
             });
+        }
+
         foreach (var ((o, side), v) in game.Views.Where(e => !omit.Contains(e.Key.Item1)))
+        {
             d.Views.Add(new()
             {
-                Object = R(o), Side = side, Owner = v.Owner, Parent = N(v.Parent), Destroyed = v.Destroyed, Enroute = v.Enroute,
-                Uprising = v.Uprising, Populated = v.Populated, Explored = v.Explored, Captured = v.Captured, Support = v.Support,
-                Completed = v.Completed, Created = v.Created, Usable = v.Usable, BuilderKey = N(v.BuilderKey), EnrouteActive = v.EnrouteActive, RoleMission = N(v.RoleMission),
-                Blockade = v.Blockade, Battle = v.Battle, Damaged = v.Damaged, Speed = v.Speed, Control = v.Control,
-                QueueCount = v.QueueCount, TaskStatus = v.TaskStatus, CompletionStatus = v.CompletionStatus, NeverBeenControlled = v.NeverBeenControlled, Updated = v.Updated,
+                Object = R(o),
+                Side = side,
+                Owner = v.Owner,
+                Parent = N(v.Parent),
+                Destroyed = v.Destroyed,
+                Enroute = v.Enroute,
+                Uprising = v.Uprising,
+                Populated = v.Populated,
+                Explored = v.Explored,
+                Captured = v.Captured,
+                Support = v.Support,
+                Completed = v.Completed,
+                Created = v.Created,
+                Usable = v.Usable,
+                BuilderKey = N(v.BuilderKey),
+                EnrouteActive = v.EnrouteActive,
+                RoleMission = N(v.RoleMission),
+                Blockade = v.Blockade,
+                Battle = v.Battle,
+                Damaged = v.Damaged,
+                Speed = v.Speed,
+                Control = v.Control,
+                QueueCount = v.QueueCount,
+                TaskStatus = v.TaskStatus,
+                CompletionStatus = v.CompletionStatus,
+                NeverBeenControlled = v.NeverBeenControlled,
+                Updated = v.Updated,
             });
+        }
         // dead slots are not written (audit 2026-10-26 #16: saves grew ~1 MB per 300 days): an inactive slot of an object in staging
         // (destroyed, final move made) that no queued event names never acts again; a later start on it makes a fresh slot (same
         // draws, only its serial restarts). The game itself keeps them, so a save changes nothing in the running game.
@@ -532,9 +599,15 @@ public static class SaveGame
         var omitted = omit.Select(o => o.Ref).ToHashSet(); // their slots go with them (Compactable)
         foreach (var slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target) && t.Subject is not GameObject { Deleted: true })
             && !omitted.Contains(t.Target)))
+        {
             d.Timers.Add(new()
             {
-                Type = slot.Type, Target = slot.Target, Serial = slot.Serial, Base = slot.Base, Variance = slot.Variance, Active = slot.Active,
+                Type = slot.Type,
+                Target = slot.Target,
+                Serial = slot.Serial,
+                Base = slot.Base,
+                Variance = slot.Variance,
+                Active = slot.Active,
                 Subject = slot.Subject switch
                 {
                     null or SideState => null,
@@ -543,18 +616,36 @@ public static class SaveGame
                 },
                 SubjectSide = slot.Subject is SideState side ? side.Owner : Owner.None,
             });
+        }
+
         foreach (var e in c.TimedEvents)
         {
-            if (e is not TimerEvent t) throw new InvalidOperationException($"Timed event {e} cannot be saved.");
+            if (e is not TimerEvent t)
+            {
+                throw new InvalidOperationException($"Timed event {e} cannot be saved.");
+            }
+
             var (serial, @base, variance) = t.Copy;
             d.Events.Add(new() { Type = t.Slot.Type, Target = t.Slot.Target, FireDay = t.FireDay, Serial = serial, Base = @base, Variance = variance });
         }
         CommandDto C(Command x) => new()
         {
-            Type = (int)x.Type, Side = x.Side, Targets = [.. x.Targets.Select(t => R(t.Target))], Modes = [.. x.Targets.Select(t => t.Mode)],
-            ArgRef = N(x.ArgRef), ArgInt = x.ArgInt, Fields = [.. x.Fields], Decoys = L(x.Decoys), Serial = x.Serial, Sequence = x.Sequence, Text = x.Text,
+            Type = (int)x.Type,
+            Side = x.Side,
+            Targets = [.. x.Targets.Select(t => R(t.Target))],
+            Modes = [.. x.Targets.Select(t => t.Mode)],
+            ArgRef = N(x.ArgRef),
+            ArgInt = x.ArgInt,
+            Fields = [.. x.Fields],
+            Decoys = L(x.Decoys),
+            Serial = x.Serial,
+            Sequence = x.Sequence,
+            Text = x.Text,
         };
-        foreach (var x in c.PendingCommands) d.Commands.Add(C(x));
+        foreach (var x in c.PendingCommands)
+        {
+            d.Commands.Add(C(x));
+        }
         // controllers: counters and outbox; the computer's whole AI
         if (game.Controllers.Count > 0)
         {
@@ -568,7 +659,11 @@ public static class SaveGame
             })];
             d.UiRngState = UiRandom.Shared.State;
         }
-        for (int i = 0; i < table.Count; i++) d.Objects.Add(ToDto(game, table[i], R, N, L, omit)); // the table grows with the references met
+        for (int i = 0; i < table.Count; i++)
+        {
+            d.Objects.Add(ToDto(game, table[i], R, N, L, omit)); // the table grows with the references met
+        }
+
         d.Log = game.Log.Count == 0 ? null : [.. game.Log];
         d.Mods = game.Definitions.Mods.Count == 0 ? null : [.. game.Definitions.Mods.Select(m => new ModDto { Id = m.Id, Version = m.Version })];
         d.FilterMode = game.FilterMode == MapFilter.Off ? null : game.FilterMode;
@@ -584,72 +679,212 @@ public static class SaveGame
             Kind = o switch
             {
                 _ when o == game.Staging || o == game.MissionManager => "fixed",
-                Mission => "mission", StarSystem => "system", ManufacturingManager => "manager", Facility => "facility",
-                Character => "character", Agent => "agent", Fleet => "fleet", _ => "object",
+                Mission => "mission",
+                StarSystem => "system",
+                ManufacturingManager => "manager",
+                Facility => "facility",
+                Character => "character",
+                Agent => "agent",
+                Fleet => "fleet",
+                _ => "object",
             },
-            Type = o.Type, Id = o.Id, Owner = o.Owner,
-            Usable = o.Usable, Created = o.Created, Completed = o.Completed, Destroyed = o.Destroyed, Enroute = o.Enroute, EnrouteActive = o.EnrouteActive, Existing = o.Existing, Damaged = o.Damaged, HyperdriveActive = o.HyperdriveActive, Autorouting = o.Autorouting, Locked = o.Locked, ReadyForDelete = o.ReadyForDelete, Constructed = o.Constructed,
+            Type = o.Type,
+            Id = o.Id,
+            Owner = o.Owner,
+            Usable = o.Usable,
+            Created = o.Created,
+            Completed = o.Completed,
+            Destroyed = o.Destroyed,
+            Enroute = o.Enroute,
+            EnrouteActive = o.EnrouteActive,
+            Existing = o.Existing,
+            Damaged = o.Damaged,
+            HyperdriveActive = o.HyperdriveActive,
+            Autorouting = o.Autorouting,
+            Locked = o.Locked,
+            ReadyForDelete = o.ReadyForDelete,
+            Constructed = o.Constructed,
             AutoscrapRequested = o.AutoscrapRequested,
-            DestroyedReason = o.DestroyedReason, Observed = o.Observed, LiveSides = o.LiveSides, LockCount = o.LockCount,
-            AckedReal = o.AckedReal, AckedViews = o.AckedViews, BuilderKey = N(o.BuilderKey), Destination = N(o.Destination), Eta = o.Eta, DestroyedRunningBlockade = o.DestroyedRunningBlockade,
-            WithdrawPercent = o.WithdrawPercent, DetectorIsDecoyed = o.DetectorIsDecoyed, HullDamage = o.HullDamage,
-            SquadSizeDamage = o.SquadSizeDamage, CriticalHits = o.CriticalHits, RepairActive = o.RepairActive, FastRepair = o.FastRepair, IonAccumulator = o.IonAccumulator,
-            LaserAccumulator = o.LaserAccumulator, ShieldsAbsorbed = o.ShieldsAbsorbed, Contents = L(o.Contents.Where(x => !omit.Contains(x))),
+            DestroyedReason = o.DestroyedReason,
+            Observed = o.Observed,
+            LiveSides = o.LiveSides,
+            LockCount = o.LockCount,
+            AckedReal = o.AckedReal,
+            AckedViews = o.AckedViews,
+            BuilderKey = N(o.BuilderKey),
+            Destination = N(o.Destination),
+            Eta = o.Eta,
+            DestroyedRunningBlockade = o.DestroyedRunningBlockade,
+            WithdrawPercent = o.WithdrawPercent,
+            DetectorIsDecoyed = o.DetectorIsDecoyed,
+            HullDamage = o.HullDamage,
+            SquadSizeDamage = o.SquadSizeDamage,
+            CriticalHits = o.CriticalHits,
+            RepairActive = o.RepairActive,
+            FastRepair = o.FastRepair,
+            IonAccumulator = o.IonAccumulator,
+            LaserAccumulator = o.LaserAccumulator,
+            ShieldsAbsorbed = o.ShieldsAbsorbed,
+            Contents = L(o.Contents.Where(x => !omit.Contains(x))),
         };
         if (o is Fleet f)
+        {
             d.Fleet = new FleetDto { Real = f.Real, Reserve = f.Reserve, NewFleet = f.NewFleet, Battle = f.Battle, Blockade = f.Blockade, Bombard = f.Bombard, Assault = f.Assault };
+        }
+
         if (o is Agent a)
+        {
             d.Agent = new()
             {
-                Skills = [.. a.Skills], Mission = N(a.Mission), OnMission = a.OnMission, ResignRequest = a.ResignRequest,
-                ResignOnInjury = a.ResignOnInjury, RemoveRequest = a.RemoveRequest, Adrift = a.Adrift, IsDecoying = a.IsDecoying,
-                ParentAtMission = N(a.ParentAtMission), LocationAtMission = N(a.LocationAtMission),
+                Skills = [.. a.Skills],
+                Mission = N(a.Mission),
+                OnMission = a.OnMission,
+                ResignRequest = a.ResignRequest,
+                ResignOnInjury = a.ResignOnInjury,
+                RemoveRequest = a.RemoveRequest,
+                Adrift = a.Adrift,
+                IsDecoying = a.IsDecoying,
+                ParentAtMission = N(a.ParentAtMission),
+                LocationAtMission = N(a.LocationAtMission),
             };
+        }
+
         if (o is Character c)
+        {
             d.Character = new()
             {
-                ForceBonus = c.ForceBonus, State = c.State, Captured = c.Captured, CanEscape = c.CanEscape, EscapeRequest = c.EscapeRequest,
-                CanHeal = c.CanHeal, Healing = c.Healing, FastHeal = c.FastHeal, Captor = N(c.Captor), Injury = c.Injury,
-                KnownJedi = c.KnownJedi, JediPotential = c.JediPotential, ForceRank = c.ForceRank,
-                KnowsHeritage = c.KnowsHeritage, FinalBattleReady = c.FinalBattleReady, DagobahCompleted = c.DagobahCompleted,
-                EncounterKey = N(c.EncounterKey), EncounterSerial = c.EncounterSerial, DiscoveredForceUser = N(c.DiscoveredForceUser),
-                ForceActive = c.ForceActive, MissionHyperdriveModifier = c.MissionHyperdriveModifier, CommandKind = c.CommandKind,
+                ForceBonus = c.ForceBonus,
+                State = c.State,
+                Captured = c.Captured,
+                CanEscape = c.CanEscape,
+                EscapeRequest = c.EscapeRequest,
+                CanHeal = c.CanHeal,
+                Healing = c.Healing,
+                FastHeal = c.FastHeal,
+                Captor = N(c.Captor),
+                Injury = c.Injury,
+                KnownJedi = c.KnownJedi,
+                JediPotential = c.JediPotential,
+                ForceRank = c.ForceRank,
+                KnowsHeritage = c.KnowsHeritage,
+                FinalBattleReady = c.FinalBattleReady,
+                DagobahCompleted = c.DagobahCompleted,
+                EncounterKey = N(c.EncounterKey),
+                EncounterSerial = c.EncounterSerial,
+                DiscoveredForceUser = N(c.DiscoveredForceUser),
+                ForceActive = c.ForceActive,
+                MissionHyperdriveModifier = c.MissionHyperdriveModifier,
+                CommandKind = c.CommandKind,
             };
+        }
+
         if (o is Facility x)
+        {
             d.Facility = new()
             {
-                ProcessingRate = x.ProcessingRate, Capacity = x.Capacity, Allocated = x.Allocated, Modifier = x.Modifier,
-                CycleLength = x.CycleLength, State = x.State, Suspended = x.Suspended, PointPresent = x.PointPresent,
-                PointProcessed = x.PointProcessed, Processing = x.Processing, OnStartupCycle = x.OnStartupCycle, CompletionDay = x.CompletionDay, WaitCounter = x.WaitCounter,
+                ProcessingRate = x.ProcessingRate,
+                Capacity = x.Capacity,
+                Allocated = x.Allocated,
+                Modifier = x.Modifier,
+                CycleLength = x.CycleLength,
+                State = x.State,
+                Suspended = x.Suspended,
+                PointPresent = x.PointPresent,
+                PointProcessed = x.PointProcessed,
+                Processing = x.Processing,
+                OnStartupCycle = x.OnStartupCycle,
+                CompletionDay = x.CompletionDay,
+                WaitCounter = x.WaitCounter,
             };
+        }
+
         if (o is ManufacturingManager m)
+        {
             d.Manager = new()
             {
-                System = R(m.System), Kind = m.Kind, Orders = L(m.Orders), CompletedPoints = m.CompletedPoints, Overflow = m.Overflow, TargetKey = R(m.TargetKey),
+                System = R(m.System),
+                Kind = m.Kind,
+                Orders = L(m.Orders),
+                CompletedPoints = m.CompletedPoints,
+                Overflow = m.Overflow,
+                TargetKey = R(m.TargetKey),
                 ViewTargetKey = m.ViewTargetKey.Any(x => x is not null) ? [.. m.ViewTargetKey.Select(N)] : null,
                 Reserved = m.Reserved ? true : null,
             };
+        }
+
         if (o is StarSystem s)
+        {
             d.System = new()
             {
-                InitIndex = s.InitIndex, Disloyal = s.Disloyal, Populated = s.Populated, Support = s.Support, Energy = s.Energy,
-                RawMaterials = s.RawMaterials, UsedEnergy = s.UsedEnergy, UsedRaw = s.UsedRaw, ProductionModifier = s.ProductionModifier, SmugglingPercent = s.SmugglingPercent,
-                Garrisoned = s.Garrisoned, Control = s.Control, NeverBeenControlled = s.NeverBeenControlled, Uprising = s.Uprising,
-                Suppressing = s.Suppressing, DeathStarNearby = s.DeathStarNearby, CombatUnitFastRepair = s.CombatUnitFastRepair, InciteTotal = s.InciteTotal, SubdueTotal = s.SubdueTotal,
-                IncidentSupportDelta = s.IncidentSupportDelta, GarrisonRequirement = s.GarrisonRequirement, GarrisonSurplus = s.GarrisonSurplus,
-                BattlePending = s.BattlePending, BattleToHost = s.BattleToHost, Blockade = s.Blockade, Battle = s.Battle, Explored = s.Explored, BattleReady = s.BattleReady,
-                BattleWon = s.BattleWon, ControlBattleWon = s.ControlBattleWon, BattleWithdrew = s.BattleWithdrew, Blockader = s.Blockader, BattleLoss = [.. s.BattleLoss], AssaultLoss = [.. s.AssaultLoss],
-                BombardLoss = [.. s.BombardLoss], Managers = L(s.Managers),
+                InitIndex = s.InitIndex,
+                Disloyal = s.Disloyal,
+                Populated = s.Populated,
+                Support = s.Support,
+                Energy = s.Energy,
+                RawMaterials = s.RawMaterials,
+                UsedEnergy = s.UsedEnergy,
+                UsedRaw = s.UsedRaw,
+                ProductionModifier = s.ProductionModifier,
+                SmugglingPercent = s.SmugglingPercent,
+                Garrisoned = s.Garrisoned,
+                Control = s.Control,
+                NeverBeenControlled = s.NeverBeenControlled,
+                Uprising = s.Uprising,
+                Suppressing = s.Suppressing,
+                DeathStarNearby = s.DeathStarNearby,
+                CombatUnitFastRepair = s.CombatUnitFastRepair,
+                InciteTotal = s.InciteTotal,
+                SubdueTotal = s.SubdueTotal,
+                IncidentSupportDelta = s.IncidentSupportDelta,
+                GarrisonRequirement = s.GarrisonRequirement,
+                GarrisonSurplus = s.GarrisonSurplus,
+                BattlePending = s.BattlePending,
+                BattleToHost = s.BattleToHost,
+                Blockade = s.Blockade,
+                Battle = s.Battle,
+                Explored = s.Explored,
+                BattleReady = s.BattleReady,
+                BattleWon = s.BattleWon,
+                ControlBattleWon = s.ControlBattleWon,
+                BattleWithdrew = s.BattleWithdrew,
+                Blockader = s.Blockader,
+                BattleLoss = [.. s.BattleLoss],
+                AssaultLoss = [.. s.AssaultLoss],
+                BombardLoss = [.. s.BombardLoss],
+                Managers = L(s.Managers),
             };
+        }
+
         if (o is Mission n)
+        {
             d.Mission = new()
             {
-                UserId = n.UserId, TaskStatus = n.TaskStatus, CompletionStatus = n.CompletionStatus, Phase = n.Phase, LastPhase = n.LastPhase,
-                Ready = n.Ready, ImpliedTeam = n.ImpliedTeam, Mandatory = n.Mandatory, Origin = N(n.Origin), Objective = N(n.Objective),
-                TargetKey = N(n.TargetKey), TargetLocation = N(n.TargetLocation), Leader = N(n.Leader), Team = L(n.Team), Decoys = L(n.Decoys),
-                Captured = L(n.Captured), Recruited = N(n.Recruited), Teacher = N(n.Teacher), StartDay = n.StartDay,
-                Accumulator = n.Accumulator, LevelsGained = n.LevelsGained, Encounters = n.Encounters,
+                UserId = n.UserId,
+                TaskStatus = n.TaskStatus,
+                CompletionStatus = n.CompletionStatus,
+                Phase = n.Phase,
+                LastPhase = n.LastPhase,
+                Ready = n.Ready,
+                ImpliedTeam = n.ImpliedTeam,
+                Mandatory = n.Mandatory,
+                Origin = N(n.Origin),
+                Objective = N(n.Objective),
+                TargetKey = N(n.TargetKey),
+                TargetLocation = N(n.TargetLocation),
+                Leader = N(n.Leader),
+                Team = L(n.Team),
+                Decoys = L(n.Decoys),
+                Captured = L(n.Captured),
+                Recruited = N(n.Recruited),
+                Teacher = N(n.Teacher),
+                StartDay = n.StartDay,
+                Accumulator = n.Accumulator,
+                LevelsGained = n.LevelsGained,
+                Encounters = n.Encounters,
             };
+        }
+
         return d;
     }
 
@@ -664,28 +899,45 @@ public static class SaveGame
     /// <summary><see cref="Load(Stream, GameDefinitions)"/> with the controllers' UI-generator source per side (tests; default the process-wide generator).</summary>
     public static GameState Load(Stream stream, GameDefinitions definitions, Func<Owner, Func<int, int>>? rand)
     {
-        if (!stream.CanSeek) { var copy = new MemoryStream(); stream.CopyTo(copy); copy.Position = 0; stream = copy; }
+        if (!stream.CanSeek)
+        { var copy = new MemoryStream(); stream.CopyTo(copy); copy.Position = 0; stream = copy; }
         long start = stream.Position;
         bool gzip = stream.ReadByte() == 31 && stream.ReadByte() == 139;
         stream.Position = start;
         using var unzipped = gzip ? new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress, true) : null;
         JsonNode? root;
-        try { root = JsonNode.Parse(unzipped ?? stream); }
+        try
+        { root = JsonNode.Parse(unzipped ?? stream); }
         catch (JsonException e) { throw new InvalidDataException("Not a save game: " + e.Message, e); }
         // a hand-edited or damaged save: every failure is a clean InvalidDataException, never a crash of the load path
         try
         {
             string? format = root?["format"]?.GetValueKind() == JsonValueKind.String ? (string?)root["format"] : null;
-            if (format != Format) throw new InvalidDataException("Not an Open-SWR save game.");
+            if (format != Format)
+            {
+                throw new InvalidDataException("Not an Open-SWR save game.");
+            }
+
             int version = root!["version"]?.GetValueKind() == JsonValueKind.Number ? (int)root["version"]! : 0;
-            if (version is 1 or 2 or 3) throw new InvalidDataException("This save was made by an older version and can't be loaded.");
-            if (version != Version) throw new InvalidDataException($"Save game version {version} is not supported (expected {Version}).");
+            if (version is 1 or 2 or 3)
+            {
+                throw new InvalidDataException("This save was made by an older version and can't be loaded.");
+            }
+
+            if (version != Version)
+            {
+                throw new InvalidDataException($"Save game version {version} is not supported (expected {Version}).");
+            }
+
             var d = root.Deserialize<SaveDto>(Options)!;
             // the save names the mods it was played with; the definitions must come from the same mods, in order
             static string List(IEnumerable<(string Id, string Version)> mods) => mods.Any() ? string.Join(", ", mods.Select(m => $"{m.Id} {m.Version}")) : "none";
             var saved = (d.Mods ?? []).Select(m => (m.Id, m.Version)).ToList();
             if (!saved.SequenceEqual(definitions.Mods))
+            {
                 throw new InvalidDataException($"Save game was played with mods: {List(saved)}; active mods: {List(definitions.Mods)}. Enable the same mods in the same order.");
+            }
+
             return FromDto(d, definitions, rand);
         }
         catch (Exception e) when (e is not InvalidDataException)
@@ -698,7 +950,11 @@ public static class SaveGame
     {
         var st = d.Settings;
         var game = new GameState(new GameSettings(st.PlayerSide, st.GalaxySize, st.Difficulty, st.VictoryFlag, st.Seed, st.HeadToHead, st.Opponent), defs);
-        foreach (uint i in d.Sectors) game.Sectors.Add(new Sector(defs.Sectors.First(r => r.Common.Index == i)));
+        foreach (uint i in d.Sectors)
+        {
+            game.Sectors.Add(new Sector(defs.Sectors.First(r => r.Common.Index == i)));
+        }
+
         var sectors = game.Sectors.ToDictionary(s => s.Definition.Common.Index);
 
         // pass 1: instances (managers after their systems)
@@ -706,15 +962,19 @@ public static class SaveGame
         GameObject O(uint r) => map[r];
         T? N<T>(uint? r) where T : GameObject => r is { } x ? (T)map[x] : null;
         foreach (var o in d.Objects.Where(o => o.Kind != "manager"))
+        {
             map[SdRef.Make(Family.Of(o.Type), o.Id)] = o.Kind switch
             {
                 "fixed" => new[] { game.Staging, game.MissionManager }.Single(x => x.Type == o.Type && x.Id == o.Id),
                 "mission" => new Mission(defs.Missions.First(r => r.Common.Ref == o.Type), o.Id)
                 {
-                    FactSink = game, UserId = o.Mission!.UserId, ImpliedTeam = o.Mission.ImpliedTeam, Mandatory = o.Mission.Mandatory,
+                    FactSink = game,
+                    UserId = o.Mission!.UserId,
+                    ImpliedTeam = o.Mission.ImpliedTeam,
+                    Mandatory = o.Mission.Mandatory,
                 },
                 "system" => Check(new StarSystem(defs.Systems.First(r => r.Common.Ref == o.Type), sectors[defs.Systems.First(r => r.Common.Ref == o.Type).SectorIndex])
-                    { InitIndex = o.System!.InitIndex }, o),
+                { InitIndex = o.System!.InitIndex }, o),
                 "facility" => new Facility(Typed(o, defs), o.Owner, o.Id, o.Facility!.ProcessingRate),
                 "character" => Check(new Character(defs.MajorCharacters.Concat(defs.MinorCharacters).First(r => r.Common.Ref == o.Type), o.Owner), o),
                 "agent" => new Agent(Typed(o, defs), o.Owner, o.Id),
@@ -722,8 +982,12 @@ public static class SaveGame
                 "object" => new GameObject(Typed(o, defs), o.Owner, o.Id),
                 var k => throw new InvalidDataException($"Unknown object kind {k}."),
             };
+        }
+
         foreach (var o in d.Objects.Where(o => o.Kind == "manager"))
+        {
             map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager((StarSystem)O(o.Manager!.System), o.Manager.Kind, o.Id), o);
+        }
 
         // pass 2: fields and references
         foreach (var o in d.Objects)
@@ -752,9 +1016,16 @@ public static class SaveGame
             x.IonAccumulator = o.IonAccumulator;
             x.LaserAccumulator = o.LaserAccumulator;
             x.ShieldsAbsorbed = o.ShieldsAbsorbed;
-            foreach (uint r in o.Contents) x.Add(O(r));
+            foreach (uint r in o.Contents)
+            {
+                x.Add(O(r));
+            }
+
             if (x is Fleet f && o.Fleet is { } fl)
+            {
                 (f.Real, f.Reserve, f.NewFleet, f.Battle, f.Blockade, f.Bombard, f.Assault) = (fl.Real, fl.Reserve, fl.NewFleet, fl.Battle, fl.Blockade, fl.Bombard, fl.Assault);
+            }
+
             if (x is Agent a && o.Agent is { } ad)
             {
                 ad.Skills.CopyTo(a.Skills, 0);
@@ -786,10 +1057,17 @@ public static class SaveGame
                 (c.KnowsHeritage, c.FinalBattleReady, c.DagobahCompleted) = (cd.KnowsHeritage, cd.FinalBattleReady, cd.DagobahCompleted);
                 c.EncounterKey = N<Character>(cd.EncounterKey);
                 c.EncounterSerial = cd.EncounterSerial;
-                if (cd.DiscoveredForceUser is { } dk) c.DiscoveredForceUser = N<Character>(dk);
+                if (cd.DiscoveredForceUser is { } dk)
+                {
+                    c.DiscoveredForceUser = N<Character>(dk);
+                }
                 // an old save kept the key on the discovered character: reverse it (one discoverer with several discovered characters
                 // keeps the one loaded last; no sim reader.
-                if (N<Character>(cd.DiscoveredBy) is { } by) by.DiscoveredForceUser = c;
+                if (N<Character>(cd.DiscoveredBy) is { } by)
+                {
+                    by.DiscoveredForceUser = c;
+                }
+
                 c.ForceActive = cd.ForceActive;
                 c.MissionHyperdriveModifier = cd.MissionHyperdriveModifier;
                 c.CommandKind = cd.CommandKind;
@@ -811,7 +1089,11 @@ public static class SaveGame
                 m.CompletedPoints = md.CompletedPoints;
                 m.Overflow = md.Overflow;
                 m.TargetKey = O(md.TargetKey);
-                for (int i = 0; i < (md.ViewTargetKey?.Length ?? 0); i++) m.ViewTargetKey[i] = md.ViewTargetKey![i] is { } k ? O(k) : null;
+                for (int i = 0; i < (md.ViewTargetKey?.Length ?? 0); i++)
+                {
+                    m.ViewTargetKey[i] = md.ViewTargetKey![i] is { } k ? O(k) : null;
+                }
+
                 m.Reserved = md.Reserved == true;
             }
             if (x is StarSystem s && o.System is { } sd)
@@ -849,7 +1131,10 @@ public static class SaveGame
                 sd.BattleLoss.CopyTo(s.BattleLoss, 0);
                 sd.AssaultLoss.CopyTo(s.AssaultLoss, 0);
                 sd.BombardLoss.CopyTo(s.BombardLoss, 0);
-                for (int i = 0; i < sd.Managers.Count; i++) s.Managers[i] = (ManufacturingManager)O(sd.Managers[i]);
+                for (int i = 0; i < sd.Managers.Count; i++)
+                {
+                    s.Managers[i] = (ManufacturingManager)O(sd.Managers[i]);
+                }
             }
             if (x is Mission n && o.Mission is { } nd)
             {
@@ -883,18 +1168,33 @@ public static class SaveGame
         game.Fleets.AddRange(d.Fleets.Select(r => (Fleet)O(r)));
         game.Facilities.AddRange(d.Facilities.Select(r => (Facility)O(r)));
         game.Missions.AddRange(d.Missions.Select(r => (Mission)O(r)));
-        foreach (uint r in d.Abodes) game.Abodes[O(r).Type] = O(r);
+        foreach (uint r in d.Abodes)
+        {
+            game.Abodes[O(r).Type] = O(r);
+        }
         // a save holds ReadyForDelete only on deleted objects (their delete handling ran in the same tick); they are in no container
-        foreach (var x in map.Values) x.Deleted = x.ReadyForDelete && x.Container is null;
+        foreach (var x in map.Values)
+        {
+            x.Deleted = x.ReadyForDelete && x.Container is null;
+        }
+
         game.IdCounter = d.NextId;
         game.Ready = d.Ready;
         // saves before this change kept manager F8 without both live sides
-        if (game.Ready) (game.MissionManager.Observed, game.MissionManager.LiveSides) = (SideSet.Both, SideSet.Both);
+        if (game.Ready)
+        {
+            (game.MissionManager.Observed, game.MissionManager.LiveSides) = (SideSet.Both, SideSet.Both);
+        }
+
         game.BattleRequired = d.BattleRequired;
         game.VictoryState = d.VictoryState;
         game.StoryFlags = d.StoryFlags ?? new();
         game.WaveTick = d.WaveTick;
-        foreach (var e in d.WaveCounts) game.WaveCounts[(Owner)e[0]] = e[1];
+        foreach (var e in d.WaveCounts)
+        {
+            game.WaveCounts[(Owner)e[0]] = e[1];
+        }
+
         foreach (var sd in d.Sides)
         {
             var s = game.Sides[sd.Side];
@@ -914,27 +1214,63 @@ public static class SaveGame
             s.RecruitmentDone = sd.RecruitmentDone;
         }
         foreach (var v in d.Views)
+        {
             game.Views[(O(v.Object), v.Side)] = new View
             {
-                Owner = v.Owner, Parent = N<GameObject>(v.Parent), Destroyed = v.Destroyed, Enroute = v.Enroute, Uprising = v.Uprising,
-                Populated = v.Populated, Explored = v.Explored, Captured = v.Captured, Support = v.Support, Completed = v.Completed, Created = v.Created, Usable = v.Usable,
-                BuilderKey = N<ManufacturingManager>(v.BuilderKey), EnrouteActive = v.EnrouteActive, RoleMission = N<Mission>(v.RoleMission),
-                Blockade = v.Blockade, Battle = v.Battle, Damaged = v.Damaged, Speed = v.Speed, Control = v.Control,
-                QueueCount = v.QueueCount, TaskStatus = v.TaskStatus, CompletionStatus = v.CompletionStatus, NeverBeenControlled = v.NeverBeenControlled, Updated = v.Updated,
+                Owner = v.Owner,
+                Parent = N<GameObject>(v.Parent),
+                Destroyed = v.Destroyed,
+                Enroute = v.Enroute,
+                Uprising = v.Uprising,
+                Populated = v.Populated,
+                Explored = v.Explored,
+                Captured = v.Captured,
+                Support = v.Support,
+                Completed = v.Completed,
+                Created = v.Created,
+                Usable = v.Usable,
+                BuilderKey = N<ManufacturingManager>(v.BuilderKey),
+                EnrouteActive = v.EnrouteActive,
+                RoleMission = N<Mission>(v.RoleMission),
+                Blockade = v.Blockade,
+                Battle = v.Battle,
+                Damaged = v.Damaged,
+                Speed = v.Speed,
+                Control = v.Control,
+                QueueCount = v.QueueCount,
+                TaskStatus = v.TaskStatus,
+                CompletionStatus = v.CompletionStatus,
+                NeverBeenControlled = v.NeverBeenControlled,
+                Updated = v.Updated,
             };
+        }
+
         foreach (var t in d.Timers)
         {
             object? subject = t.Subject is { } r ? O(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide] : null;
             TimerCatalogue.Slot(game, t.Type, t.Target, subject).Restore(t.Serial, t.Base, t.Variance, t.Active);
         }
         foreach (var e in d.Events)
+        {
             game.Clock.RestoreTimed(new TimerEvent(game.Timers[(e.Type, e.Target)], e.Serial, e.Base, e.Variance) { FireDay = e.FireDay });
+        }
+
         Command C(CommandDto c) => new((CommandType)c.Type, c.Side)
         {
-            Targets = [.. c.Targets.Select((r, i) => (O(r), c.Modes[i]))], ArgRef = N<GameObject>(c.ArgRef), ArgInt = c.ArgInt,
-            Fields = c.Fields, Decoys = [.. c.Decoys.Select(O)], Serial = c.Serial, Sequence = c.Sequence, Text = c.Text,
+            Targets = [.. c.Targets.Select((r, i) => (O(r), c.Modes[i]))],
+            ArgRef = N<GameObject>(c.ArgRef),
+            ArgInt = c.ArgInt,
+            Fields = c.Fields,
+            Decoys = [.. c.Decoys.Select(O)],
+            Serial = c.Serial,
+            Sequence = c.Sequence,
+            Text = c.Text,
         };
-        foreach (var c in d.Commands) game.Clock.Submit(C(c));
+        foreach (var c in d.Commands)
+        {
+            game.Clock.Submit(C(c));
+        }
+
         foreach (var k in d.Controllers ?? [])
         {
             Ai.Controller controller = k.Kind switch
@@ -945,24 +1281,54 @@ public static class SaveGame
                 _ => throw new InvalidDataException($"Controller of side {k.Side} has the unknown kind {k.Kind}."),
             };
             controller.NextSequence = k.NextSequence;
-            foreach (var c in k.Outbox) controller.Append(C(c));
-            if (controller is Ai.ComputerController computer) computer.Restore(k.Issued, k.DaysSinceReset);
-            if (controller is Ai.OpenSWRController openswr) openswr.Load(game, k.Issued, k.OpenSWR);
-            if (controller is Ai.HumanController human && k.Advisor is { } advisor) human.Advisor = Advisor.Load(game, k.Side, advisor, () => game.Clock.Tick);
+            foreach (var c in k.Outbox)
+            {
+                controller.Append(C(c));
+            }
+
+            if (controller is Ai.ComputerController computer)
+            {
+                computer.Restore(k.Issued, k.DaysSinceReset);
+            }
+
+            if (controller is Ai.OpenSWRController openswr)
+            {
+                openswr.Load(game, k.Issued, k.OpenSWR);
+            }
+
+            if (controller is Ai.HumanController human && k.Advisor is { } advisor)
+            {
+                human.Advisor = Advisor.Load(game, k.Side, advisor, () => game.Clock.Tick);
+            }
+
             game.Controllers[k.Side] = controller;
         }
         game.Clock.Restore(d.Tick, d.Day, d.TicksPerDay, d.SubTick, d.DayDue, d.Serial);
         game.Random.Restore(d.RngState, d.RngDraws);
-        if (d.Log is not null) game.Log.AddRange(d.Log);
+        if (d.Log is not null)
+        {
+            game.Log.AddRange(d.Log);
+        }
+
         game.FilterMode = d.FilterMode ?? MapFilter.Off;
-        if (d.Windows is not null) game.Windows.AddRange(d.Windows);
+        if (d.Windows is not null)
+        {
+            game.Windows.AddRange(d.Windows);
+        }
+
         Messages.Migrate(game);
         // the computer AI continues: restored, then the original's load effects with their draws (side 1, side 2). An
         // older save without it keeps the rebuild path: game start on the first tick (not the original's behaviour)
         if (d.Controllers?.Any(k => k.Computer is not null) == true)
         {
             foreach (var k in d.Controllers)
-                if (k.Computer is { } ai && game.Controllers[k.Side] is Ai.ComputerController computer) computer.Load(ai, game, O);
+            {
+                if (k.Computer is { } ai && game.Controllers[k.Side] is Ai.ComputerController computer)
+                {
+                    computer.Load(ai, game, O);
+                }
+            }
+
             Ai.Controller.AfterLoad(game);
         }
         return game;

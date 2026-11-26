@@ -234,15 +234,27 @@ public static class Orders
             case CommandType.TickToken: // tick token: records the side's finished tick, no sim state, no serial
                 return OrderResult.Ok;
             case CommandType.GameSpeed:
-                if (c.ArgInt != 0) game.Sides[c.Side].Speed = (int)c.ArgInt;
+                if (c.ArgInt != 0)
+                {
+                    game.Sides[c.Side].Speed = (int)c.ArgInt;
+                }
+
                 return OrderResult.Ok;
             case CommandType.Move or CommandType.MoveVariant:
                 return Move(game, c);
         }
         var (events, result) = BuildEvents(game, c);
-        if (!result.Success) return result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
         c.Serial = game.Clock.NextSerial();
-        foreach (var e in events) game.Clock.PostFifo(new ActionEvent(0, e));
+        foreach (var e in events)
+        {
+            game.Clock.PostFifo(new ActionEvent(0, e));
+        }
+
         return OrderResult.Ok;
     }
 
@@ -256,9 +268,19 @@ public static class Orders
     static OrderResult Move(GameState game, Command c)
     {
         var (subs, result) = Expand(c);
-        if (!result.Success) return result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
         foreach (var sub in subs)
-            if (Execute(game, sub) is { Success: false } r) return r;
+        {
+            if (Execute(game, sub) is { Success: false } r)
+            {
+                return r;
+            }
+        }
+
         return OrderResult.Ok;
     }
 
@@ -266,7 +288,11 @@ public static class Orders
     internal static (List<Command> Subs, OrderResult Result) Expand(Command c)
     {
         var (resolved, result) = Resolve(c);
-        if (!result.Success) return ([], result);
+        if (!result.Success)
+        {
+            return ([], result);
+        }
+
         var subs = new List<Command>();
         var targets = resolved.OrderBy(t => t.Ref).ToList();
         while (targets.FirstOrDefault(IsCandidate) is { } first)
@@ -275,7 +301,11 @@ public static class Orders
             targets.RemoveAll(group.Contains);
             subs.Add(new Command(CommandType.CreateMoveMission, c.Side) { Targets = [.. group.Select(t => (t, GroupMode.Object))], ArgRef = c.ArgRef, Fields = [0, 0, Refs.MoveMission] });
         }
-        if (targets.Count > 0) subs.Add(new Command(CommandType.MoveObject, c.Side) { Targets = [.. targets.Select(t => (t, GroupMode.Object))], ArgRef = c.ArgRef });
+        if (targets.Count > 0)
+        {
+            subs.Add(new Command(CommandType.MoveObject, c.Side) { Targets = [.. targets.Select(t => (t, GroupMode.Object))], ArgRef = c.ArgRef });
+        }
+
         return (subs, OrderResult.Ok);
 
         static bool IsCandidate(GameObject t) => Family.Of(t.Type) is >= Families.MajorCharacter and < Families.Mission && t.Completed;
@@ -288,12 +318,30 @@ public static class Orders
     /// </summary>
     public static OrderResult Validate(GameState game, Command c)
     {
-        if (c.Type is CommandType.TickToken or CommandType.GameSpeed) return OrderResult.Ok;
-        if (c.Type is not (CommandType.Move or CommandType.MoveVariant)) return BuildEvents(game, c).Result;
+        if (c.Type is CommandType.TickToken or CommandType.GameSpeed)
+        {
+            return OrderResult.Ok;
+        }
+
+        if (c.Type is not (CommandType.Move or CommandType.MoveVariant))
+        {
+            return BuildEvents(game, c).Result;
+        }
+
         var (subs, result) = Expand(c);
-        if (!result.Success) return result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
         foreach (var sub in subs)
-            if (BuildEvents(game, sub).Result is { Success: false } r) return r;
+        {
+            if (BuildEvents(game, sub).Result is { Success: false } r)
+            {
+                return r;
+            }
+        }
+
         return OrderResult.Ok;
     }
 
@@ -316,10 +364,20 @@ public static class Orders
         var set = new List<GameObject>();
         foreach (var (o, mode) in c.Targets)
         {
-            if (o.Deleted) return ([], Refusal.Missing); // missing key
+            if (o.Deleted)
+            {
+                return ([], Refusal.Missing); // missing key
+            }
+
             IEnumerable<GameObject> add;
-            if (o is Fleet fleet) add = c.ArgRef is Fleet ? fleet.Contents.Where(x => x.Existing && x.Owner == fleet.Owner) : [o];
-            else if (GroupModes.Group(mode) == GroupMode.Object) add = [o];
+            if (o is Fleet fleet)
+            {
+                add = c.ArgRef is Fleet ? fleet.Contents.Where(x => x.Existing && x.Owner == fleet.Owner) : [o];
+            }
+            else if (GroupModes.Group(mode) == GroupMode.Object)
+            {
+                add = [o];
+            }
             else if (o is StarSystem s)
             {
                 var own = s.Contents.Where(x => x.Owner == c.Side && x.Existing).ToList(); // mode-3 iterators: Existing (placeholder fleets are not)
@@ -335,12 +393,25 @@ public static class Orders
                     (GroupMode.Missions, _) => Of(Families.MajorCharacter, Families.SpecialForce).Where(x => x is Character { Mission: { } m } && ScreenViews.Listed(m)),
                     _ => null,
                 };
-                if (expanded is null) return ([], Refusal.Missing);
+                if (expanded is null)
+                {
+                    return ([], Refusal.Missing);
+                }
+
                 add = expanded;
             }
-            else return ([], Refusal.Missing);
+            else
+            {
+                return ([], Refusal.Missing);
+            }
+
             foreach (var x in add)
-                if (!set.Contains(x)) set.Add(x);
+            {
+                if (!set.Contains(x))
+                {
+                    set.Add(x);
+                }
+            }
         }
         return (set, OrderResult.Ok);
     }
@@ -369,52 +440,131 @@ public static class Orders
     static (List<Action<GameState>> Events, OrderResult Result) BuildEvents(GameState game, Command c)
     {
         var (targets, result) = Resolve(c);
-        if (!result.Success) return ([], result);
-        if (c.Type is CommandType.CreateMission or CommandType.CreateMoveMission) return MissionEvents(game, c, targets);
-        if (targets.Count == 0) return ([], Refusal.NoLocation);
+        if (!result.Success)
+        {
+            return ([], result);
+        }
+
+        if (c.Type is CommandType.CreateMission or CommandType.CreateMoveMission)
+        {
+            return MissionEvents(game, c, targets);
+        }
+
+        if (targets.Count == 0)
+        {
+            return ([], Refusal.NoLocation);
+        }
         // 1. pre-check over the event list: the pre-check slot, (missing-only lookup: never fails here), single owner
         foreach (var t in targets)
         {
-            if (PreSlot(game, c, t) is { Success: false } slot) return ([], slot);
-            if (t.Owner != targets[0].Owner) return ([], Refusal.NotOwner);
+            if (PreSlot(game, c, t) is { Success: false } slot)
+            {
+                return ([], slot);
+            }
+
+            if (t.Owner != targets[0].Owner)
+            {
+                return ([], Refusal.NotOwner);
+            }
         }
         bool combat = c.Type is CommandType.Assault or (>= CommandType.Bombard and <= CommandType.BombardDestroy);
-        if (c.Type == CommandType.Rename && targets.Count > 1) return ([], Refusal.SeveralTargets); // own pre-check
+        if (c.Type == CommandType.Rename && targets.Count > 1)
+        {
+            return ([], Refusal.SeveralTargets); // own pre-check
+        }
+
         if (combat)
         {
             // own pre-checks: the prepared system event list: system direct (Missing), then the
             // system check; then the assault pre-check (8, 7) / (8, 5) or the bombard fleet scan (8, 6) / (8, 8)
-            if (c.ArgRef is null || c.ArgRef.Destroyed) return ([], Refusal.Missing);
-            if (c.ArgRef is not StarSystem) return ([], Fail);
-            if (Combat.SystemCheck(game, c) is { Success: false } systemFail) return ([], systemFail);
+            if (c.ArgRef is null || c.ArgRef.Destroyed)
+            {
+                return ([], Refusal.Missing);
+            }
+
+            if (c.ArgRef is not StarSystem)
+            {
+                return ([], Fail);
+            }
+
+            if (Combat.SystemCheck(game, c) is { Success: false } systemFail)
+            {
+                return ([], systemFail);
+            }
+
             var check = c.Type == CommandType.Assault ? Combat.AssaultPreCheck(targets) : Combat.BombardCheck(game, c, targets);
-            if (!check.Success) return ([], check);
+            if (!check.Success)
+            {
+                return ([], check);
+            }
         }
         // 2. class validation, 3. event checks
-        if (c.Type is >= CommandType.ProduceFacility and <= CommandType.ProduceTroop) return ProductionEvents(game, c, targets);
-        if (c.Type == CommandType.SetProductionTarget) return TargetEvents(game, c, targets);
+        if (c.Type is >= CommandType.ProduceFacility and <= CommandType.ProduceTroop)
+        {
+            return ProductionEvents(game, c, targets);
+        }
+
+        if (c.Type == CommandType.SetProductionTarget)
+        {
+            return TargetEvents(game, c, targets);
+        }
+
         var destinations = new List<GameObject?>();
         if (c.Type is CommandType.MoveObject or CommandType.CreateFleet)
         {
-            if (c.Type == CommandType.MoveObject && MoveCheck(c, targets) is { Success: false } refused) return ([], refused);
-            if (c.ArgRef is null or { Deleted: true }) return ([], Fail); // CreateFleet: no resolve; the sandbox load fails
+            if (c.Type == CommandType.MoveObject && MoveCheck(c, targets) is { Success: false } refused)
+            {
+                return ([], refused);
+            }
+
+            if (c.ArgRef is null or { Deleted: true })
+            {
+                return ([], Fail); // CreateFleet: no resolve; the sandbox load fails
+            }
+
             var sandbox = new Fleets.Sandbox { Second = targets[0].Owner };
             foreach (var t in targets)
             {
-                if (t.Container is { } from) sandbox.Commit(from, t.Type, -1);
-                if (Fleets.Place(game, c.ArgRef, t.Type, c.Side, c.Type, out var error, sandbox, t) is not { } destination) return ([], error);
+                if (t.Container is { } from)
+                {
+                    sandbox.Commit(from, t.Type, -1);
+                }
+
+                if (Fleets.Place(game, c.ArgRef, t.Type, c.Side, c.Type, out var error, sandbox, t) is not { } destination)
+                {
+                    return ([], error);
+                }
+
                 destinations.Add(destination);
             }
             // Not modelled: the MoveObject wrapper's rewrite of (NotInSystem) and (WrongDestinationKind) to (RewrittenDestination) (command info set, Inferred meaning).
             for (int i = 0; i < targets.Count; i++)
-                if (MoveEventCheck(game, c, targets[i], destinations[i]!) is { Success: false } fail) return ([], fail);
+            {
+                if (MoveEventCheck(game, c, targets[i], destinations[i]!) is { Success: false } fail)
+                {
+                    return ([], fail);
+                }
+            }
         }
         // MissionOrder recall: after the base check, phase 4 gives (MissionNotStarted), phase not 8 gives (MissionNotAtTarget)
         if (c.Type == CommandType.MissionOrder)
+        {
             foreach (var t in targets)
-                if (t is not Mission rm) return ([], Fail);
-                else if (rm.Phase == 4) return ([], Refusal.MissionNotStarted);
-                else if (rm.Phase != 8) return ([], Refusal.MissionNotAtTarget);
+            {
+                if (t is not Mission rm)
+                {
+                    return ([], Fail);
+                }
+                else if (rm.Phase == 4)
+                {
+                    return ([], Refusal.MissionNotStarted);
+                }
+                else if (rm.Phase != 8)
+                {
+                    return ([], Refusal.MissionNotAtTarget);
+                }
+            }
+        }
         // SetReserved: if any target manager is Reserved, every event clears, else every event sets (a toggle over the selection);
         // read when the events are built, here at execution (Inferred: validation or execution not checked)
         bool reserve = c.Type == CommandType.SetReserved && !targets.Any(t => ((ManufacturingManager)t).Reserved);
@@ -429,9 +579,11 @@ public static class Orders
                 CommandType.Scrap => g => Objects.Destroy(g, t, DestroyedReason.Scrapped),                       // scrap
                 CommandType.MoveObject or CommandType.CreateFleet => g => Fleets.Move(g, t, destination!),
                 CommandType.Rename => g => g.ViewMessage(ViewMessageType.Name, t),                             // the views' Name message
-                CommandType.CancelProduction => g => { foreach (var u in ((ManufacturingManager)t).Orders.ToList()) Objects.Destroy(g, u, DestroyedReason.ProductionCancelled); },
+                CommandType.CancelProduction => g => { foreach (var u in ((ManufacturingManager)t).Orders.ToList()) { Objects.Destroy(g, u, DestroyedReason.ProductionCancelled); } }
+                ,
                 // Command kind = type - ClearCommand, applied at the character's post (<see cref="SetCommandKind"/>)
-                >= CommandType.ClearCommand and <= CommandType.MakeGeneral => g => { if (t is Character ch) SetCommandKind(ch, c.Type - CommandType.ClearCommand); },
+                >= CommandType.ClearCommand and <= CommandType.MakeGeneral => g => { if (t is Character ch) { SetCommandKind(ch, c.Type - CommandType.ClearCommand); } }
+                ,
                 CommandType.Assault => g => ((Fleet)t).Assault = true,                        // the assault event
                 >= CommandType.Bombard and <= CommandType.BombardDestroy => g => ((Fleet)t).Bombard = true,        // event Bombard
                 // SetReserved: Reserved := payload; the side-view copy needs nothing here (live views
@@ -441,9 +593,11 @@ public static class Orders
                 CommandType.AcknowledgeDestroyed => g => Objects.Acknowledge(g, t, c.Side),
                 // Rename, SetProductName: no sim effect.
                 // MissionOrder recall: in phase 8 CompletionStatus := 2, set through a virtual call
-                CommandType.MissionOrder => g => { if (t is Mission { Phase: 8 } rm) Missions.SetCompletion(g, rm, MissionCompletion.Aborted); },
+                CommandType.MissionOrder => g => { if (t is Mission { Phase: 8 } rm) { Missions.SetCompletion(g, rm, MissionCompletion.Aborted); } }
+                ,
                 // CharacterOrder, CharacterManagerOrder: effects deferred, not modelled.
-                _ => _ => { },
+                _ => _ => { }
+                ,
             });
         }
         // Assault / Bombard to BombardDestroy: the prepared system event (assault event, bombardment event) goes to the FIFO after the fleet events
@@ -468,25 +622,53 @@ public static class Orders
     /// </summary>
     static OrderResult PreSlot(GameState game, Command c, GameObject t)
     {
-        if (c.Type == CommandType.AcknowledgeDestroyed) return OrderResult.Ok;
+        if (c.Type == CommandType.AcknowledgeDestroyed)
+        {
+            return OrderResult.Ok;
+        }
+
         bool combat = c.Type is CommandType.Assault or (>= CommandType.Bombard and <= CommandType.BombardDestroy);
         bool manager = c.Type is (>= CommandType.ProduceFacility and <= CommandType.SetProductionTarget) or CommandType.SetReserved;
-        if (combat && t is not Fleet || manager && t is not ManufacturingManager) return Fail; // resolver: wrong family
-        if (t.Destroyed) return Refusal.Missing;
+        if (combat && t is not Fleet || manager && t is not ManufacturingManager)
+        {
+            return Fail; // resolver: wrong family
+        }
+
+        if (t.Destroyed)
+        {
+            return Refusal.Missing;
+        }
+
         uint f = Family.Of(t.Type);
         switch (c.Type)
         {
             case CommandType.Rename: // fleets / capital ships the generic check, characters / special forces pass, others (CannotRename)
                 return t is Fleet || Family.IsCapitalShip(t.Type) ? Check(c, t) : f is >= Families.MajorCharacter and < Families.Mission ? OrderResult.Ok : Refusal.CannotRename;
             case CommandType.MoveObject or CommandType.CreateFleet:
-                if (MovedByGenericCheck(f) && Check(c, t) is { Success: false } fail) return fail;
-                if (!MovedByGenericCheck(f) && f is not (>= Families.MajorCharacter and < Families.Mission)) return Refusal.CannotRename;
+                if (MovedByGenericCheck(f) && Check(c, t) is { Success: false } fail)
+                {
+                    return fail;
+                }
+
+                if (!MovedByGenericCheck(f) && f is not (>= Families.MajorCharacter and < Families.Mission))
+                {
+                    return Refusal.CannotRename;
+                }
+
                 return HeadquartersBlockade(game, t);
             case CommandType.CancelProduction: // the generic check, then a non-empty queue (EmptyQueue)
-                if (Check(c, t) is { Success: false } cancelFail) return cancelFail;
+                if (Check(c, t) is { Success: false } cancelFail)
+                {
+                    return cancelFail;
+                }
+
                 return ((ManufacturingManager)t).Orders.Count > 0 ? OrderResult.Ok : Refusal.EmptyQueue;
             case (>= CommandType.ProduceFacility and <= CommandType.ProduceTroop) or CommandType.SetReserved: // SetReserved: the event slot runs the same checks
-                if (Check(c, t) is { Success: false } managerFail) return managerFail;
+                if (Check(c, t) is { Success: false } managerFail)
+                {
+                    return managerFail;
+                }
+
                 return Economy.Members((ManufacturingManager)t).Any(x => !x.Suspended) ? OrderResult.Ok : Refusal.AllSuspended;
             case CommandType.Assault:
                 return Check(c, t) is { Success: false } fleetFail ? fleetFail : Combat.AssaultFleetCheck(t);
@@ -516,8 +698,16 @@ public static class Orders
     /// </summary>
     static OrderResult MoveCheck(Command c, List<GameObject> targets)
     {
-        if (c.ArgRef is not { Deleted: false } d) return Refusal.NoDestination; // missing-only: a deleted key
-        if (d.Owner == targets[0].Owner) return OrderResult.Ok;
+        if (c.ArgRef is not { Deleted: false } d)
+        {
+            return Refusal.NoDestination; // missing-only: a deleted key
+        }
+
+        if (d.Owner == targets[0].Owner)
+        {
+            return OrderResult.Ok;
+        }
+
         bool ships = targets.All(t => Family.Of(t.Type) is >= Families.Fleet and < Families.Troop || Family.IsCapitalShip(t.Type));
         bool troops = targets.All(t => Family.IsTroop(t.Type)) && d is StarSystem { Existing: true, Populated: false };
         return ships || troops ? OrderResult.Ok : Refusal.DestinationRefused;
@@ -531,17 +721,44 @@ public static class Orders
     /// </summary>
     static OrderResult MoveEventCheck(GameState game, Command c, GameObject t, GameObject destination)
     {
-        if (t.Destroyed) return Refusal.Missing;
+        if (t.Destroyed)
+        {
+            return Refusal.Missing;
+        }
+
         uint family = Family.Of(t.Type);
-        if (!MovedByGenericCheck(family) && family is not (>= Families.MajorCharacter and < Families.Mission)) return Refusal.CannotRename;
-        if (Check(c, t) is { Success: false } fail) return fail;
+        if (!MovedByGenericCheck(family) && family is not (>= Families.MajorCharacter and < Families.Mission))
+        {
+            return Refusal.CannotRename;
+        }
+
+        if (Check(c, t) is { Success: false } fail)
+        {
+            return fail;
+        }
+
         var sandbox = new Fleets.Sandbox { Second = t.Owner };
-        if (t.Container is { } from) sandbox.Commit(from, t.Type, -1);
-        if (Fleets.Accept(game, destination, t.Type, t.Owner, c.Type, sandbox, t) is { Success: false } placement) return placement;
+        if (t.Container is { } from)
+        {
+            sandbox.Commit(from, t.Type, -1);
+        }
+
+        if (Fleets.Accept(game, destination, t.Type, t.Owner, c.Type, sandbox, t) is { Success: false } placement)
+        {
+            return placement;
+        }
+
         if (Fleets.CanTravel(t) && Missions.Location(t) != Missions.Location(destination))
         {
-            if (Speed(game, t) == 0) return Refusal.CannotTravel;
-            if (Family.IsTroop(t.Type) && destination.Owner != t.Owner) return Refusal.DestinationRefused;
+            if (Speed(game, t) == 0)
+            {
+                return Refusal.CannotTravel;
+            }
+
+            if (Family.IsTroop(t.Type) && destination.Owner != t.Owner)
+            {
+                return Refusal.DestinationRefused;
+            }
         }
         return OrderResult.Ok;
     }
@@ -568,14 +785,34 @@ public static class Orders
         foreach (var t in targets)
         {
             var m = (ManufacturingManager)t;
-            if (m.Kind != KindFor(c.Type)) return ([], Fail); // class refuses the type
-            if (m.TargetKey.Deleted) return ([], Refusal.NoDestination); // TargetKey missing-only
-            if (m.TargetKey.Owner != m.Owner && !Family.IsCapitalShip(product)) return ([], Refusal.DestinationRefused);
+            if (m.Kind != KindFor(c.Type))
+            {
+                return ([], Fail); // class refuses the type
+            }
+
+            if (m.TargetKey.Deleted)
+            {
+                return ([], Refusal.NoDestination); // TargetKey missing-only
+            }
+
+            if (m.TargetKey.Owner != m.Owner && !Family.IsCapitalShip(product))
+            {
+                return ([], Refusal.DestinationRefused);
+            }
+
             managers.Add(m);
         }
-        if (Family.Of(product) is >= Families.Troop and < Families.Mission && game.Definitions.Resolve(product) is null) return ([], Fail);
+        if (Family.Of(product) is >= Families.Troop and < Families.Mission && game.Definitions.Resolve(product) is null)
+        {
+            return ([], Fail);
+        }
+
         if (game.Sides.TryGetValue(managers[0].Owner, out var owner)
-            && game.MaintenanceCost(product) * count > owner.MaintenanceCapacity - owner.MaintenanceAllocated) return ([], Refusal.NoMaintenance);
+            && game.MaintenanceCost(product) * count > owner.MaintenanceCapacity - owner.MaintenanceAllocated)
+        {
+            return ([], Refusal.NoMaintenance);
+        }
+
         int f = managers.Sum(m => Economy.Members(m).Count);
         int q = f == 0 ? 0 : count / f, r = f == 0 ? 0 : count % f;
         var events = new List<Action<GameState>>();
@@ -585,13 +822,28 @@ public static class Orders
         {
             int members = Economy.Members(m).Count, n = members * q + Math.Min(members, r);
             r -= Math.Min(members, r);
-            foreach (var unit in m.Orders) if (unit.Container is { } at) sandbox.Commit(at, unit.Type, -1); // the order cancels the queue
+            foreach (var unit in m.Orders)
+            {
+                if (unit.Container is { } at)
+                {
+                    sandbox.Commit(at, unit.Type, -1); // the order cancels the queue
+                }
+            }
+
             var parents = new List<GameObject>();
             for (int i = 0; i < n; i++)
             {
                 // per-node placement first runs a check: a product in no placement category gives (NotPlaceable)
-                if (Fleets.Category(product) < 0) return ([], Refusal.NotPlaceable);
-                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out var error, sandbox) is not { } parent) return ([], error);
+                if (Fleets.Category(product) < 0)
+                {
+                    return ([], Refusal.NotPlaceable);
+                }
+
+                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out var error, sandbox) is not { } parent)
+                {
+                    return ([], error);
+                }
+
                 parents.Add(parent);
             }
             events.Add(g => Production(g, m, product, parents));
@@ -600,7 +852,10 @@ public static class Orders
         for (int i = 0; i < managers.Count; i++)
         {
             var side = game.Sides[managers[i].Owner];
-            if (game.MaintenanceCost(product) * counts[i] > side.MaintenanceCapacity - side.MaintenanceAllocated) return ([], Refusal.NoMaintenance);
+            if (game.MaintenanceCost(product) * counts[i] > side.MaintenanceCapacity - side.MaintenanceAllocated)
+            {
+                return ([], Refusal.NoMaintenance);
+            }
         }
         return (events, OrderResult.Ok);
     }
@@ -619,8 +874,16 @@ public static class Orders
     {
         var managers = targets.Cast<ManufacturingManager>().ToList();
         var side = managers[0].Owner;
-        if (c.ArgRef is not { Deleted: false } d) return ([], Refusal.NoDestination); // missing-only: a deleted key
-        if (d.Owner != side && managers.Any(m => m.Orders.Any(u => !Family.IsCapitalShip(u.Type)))) return ([], Refusal.DestinationRefused);
+        if (c.ArgRef is not { Deleted: false } d)
+        {
+            return ([], Refusal.NoDestination); // missing-only: a deleted key
+        }
+
+        if (d.Owner != side && managers.Any(m => m.Orders.Any(u => !Family.IsCapitalShip(u.Type))))
+        {
+            return ([], Refusal.DestinationRefused);
+        }
+
         var sandbox = new Fleets.Sandbox { Second = side }; // first side = the command's side
         var events = new List<Action<GameState>>();
         foreach (var m in managers)
@@ -639,14 +902,28 @@ public static class Orders
                     : !d.Completed ? Refusal.DestinationNotCompleted
                     : d.Enroute ? Refusal.DestinationEnroute
                     : !(system || d is Fleet || Family.IsCapitalShip(d.Type)) ? Refusal.NotInSystem : OrderResult.Ok;
-                if (!refused.Success) return ([], refused);
+                if (!refused.Success)
+                {
+                    return ([], refused);
+                }
             }
             else
             {
-                foreach (var unit in m.Orders) if (unit.Container is { } at) sandbox.Commit(at, unit.Type, -1);
                 foreach (var unit in m.Orders)
                 {
-                    if (Fleets.Place(game, d, unit.Type, c.Side, CommandType.SetProductionTarget, out var error, sandbox, unit) is not { } container) return ([], error);
+                    if (unit.Container is { } at)
+                    {
+                        sandbox.Commit(at, unit.Type, -1);
+                    }
+                }
+
+                foreach (var unit in m.Orders)
+                {
+                    if (Fleets.Place(game, d, unit.Type, c.Side, CommandType.SetProductionTarget, out var error, sandbox, unit) is not { } container)
+                    {
+                        return ([], error);
+                    }
+
                     nodes.Add((unit, container));
                 }
             }
@@ -664,7 +941,10 @@ public static class Orders
     static void Target(GameState game, ManufacturingManager m, GameObject destination, List<(GameObject Unit, GameObject Container)> nodes)
     {
         m.TargetKey = destination;
-        foreach (var (unit, container) in nodes) Objects.SetParent(game, unit, container);
+        foreach (var (unit, container) in nodes)
+        {
+            Objects.SetParent(game, unit, container);
+        }
     }
 
     /// <summary>
@@ -674,8 +954,15 @@ public static class Orders
     /// </summary>
     static void Production(GameState game, ManufacturingManager m, uint product, List<GameObject> parents)
     {
-        foreach (var unit in m.Orders.ToList()) Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
-        foreach (var parent in parents) Objects.Create(game, product, m.Owner, parent, completed: false).BuilderKey = m;
+        foreach (var unit in m.Orders.ToList())
+        {
+            Objects.Destroy(game, unit, DestroyedReason.ProductionCancelled);
+        }
+
+        foreach (var parent in parents)
+        {
+            Objects.Create(game, product, m.Owner, parent, completed: false).BuilderKey = m;
+        }
     }
 
     // ---- travel time ----
@@ -703,13 +990,33 @@ public static class Orders
     /// </summary>
     public static int Isqrt(int n)
     {
-        if (n <= 0) return 0;
-        if (n <= 3) return 1;
+        if (n <= 0)
+        {
+            return 0;
+        }
+
+        if (n <= 3)
+        {
+            return 1;
+        }
+
         int s = (int)Math.Sqrt(n);
-        while (s * s > n) s--;
-        while ((s + 1) * (s + 1) <= n) s++;
+        while (s * s > n)
+        {
+            s--;
+        }
+
+        while ((s + 1) * (s + 1) <= n)
+        {
+            s++;
+        }
+
         int k = n;
-        while (k % 4 == 0) k /= 4;
+        while (k % 4 == 0)
+        {
+            k /= 4;
+        }
+
         return k == 1 ? s - 1 : s; // n is a power of 4
     }
 
@@ -727,21 +1034,36 @@ public static class Orders
         if (f is >= Families.CapitalShip and < Families.Headquarters)
         {
             bool fighter = f >= Families.Fighter;
-            if (!o.Existing) return 0; // fighters too
+            if (!o.Existing)
+            {
+                return 0; // fighters too
+            }
+
             var r = game.Definitions.Resolve(o.Type)!;
             int primary = r.Get(SdField.Hyperdrive), backup = r.Get(SdField.HyperdriveIfDamaged);
             int v = primary - (fighter ? 0 : primary * o.Critical(4));
-            if (v == 0) v = backup - (fighter ? 0 : backup * o.Critical(5));
+            if (v == 0)
+            {
+                v = backup - (fighter ? 0 : backup * o.Critical(5));
+            }
+
             return v == 0 ? 100 : v;
         }
-        if (o is Character c) return c.Existing ? c.MissionHyperdriveModifier ?? game.Rules.HyperdriveModifier : 0;
+        if (o is Character c)
+        {
+            return c.Existing ? c.MissionHyperdriveModifier ?? game.Rules.HyperdriveModifier : 0;
+        }
+
         if (f is >= Families.Fleet and < Families.Troop)
         {
             int? v = null;
             foreach (var ship in o.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive))
             {
                 int s = Speed(game, ship);
-                if (v is null || (v != 0 && (s > v || s == 0))) v = s;
+                if (v is null || (v != 0 && (s > v || s == 0)))
+                {
+                    v = s;
+                }
             }
             return v ?? 0;
         }
@@ -761,7 +1083,9 @@ public static class Orders
                 ? f.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents)
                 : ch.Container?.Contents ?? [];
             foreach (var other in post.OfType<Character>().Where(o => o != ch && o.Owner == ch.Owner && o.CommandKind == kind).ToList())
+            {
                 other.CommandKind = 0;
+            }
         }
         ch.CommandKind = kind;
     }
@@ -777,39 +1101,79 @@ public static class Orders
     {
         uint type = c.Fields[2], userId = c.Fields[0];
         // pre-check slot (always present): team resolve, common location
-        if (MissionEligibility.PreCheck(game, c.Side, c.Type, targets, c.Decoys) is { } pre) return ([], pre);
+        if (MissionEligibility.PreCheck(game, c.Side, c.Type, targets, c.Decoys) is { } pre)
+        {
+            return ([], pre);
+        }
         // class validation
-        if (targets.Count == 0 && c.Decoys.Count == 0) return ([], Refusal.NoLocation);
-        if (targets.Count > 0 && targets[0].Destroyed) return ([], Refusal.Missing);
-        if (type == 0) return ([], Refusal.NoMissionType); // the fixed "none" type (Inferred: SdRef 0)
-        if (game.Definitions.Missions.All(m => m.Common.Ref != type)) return ([], Fail); // (64, 147) set, but returns 0, which gives (1, 1)
+        if (targets.Count == 0 && c.Decoys.Count == 0)
+        {
+            return ([], Refusal.NoLocation);
+        }
+
+        if (targets.Count > 0 && targets[0].Destroyed)
+        {
+            return ([], Refusal.Missing);
+        }
+
+        if (type == 0)
+        {
+            return ([], Refusal.NoMissionType); // the fixed "none" type (Inferred: SdRef 0)
+        }
+
+        if (game.Definitions.Missions.All(m => m.Common.Ref != type))
+        {
+            return ([], Fail); // (64, 147) set, but returns 0, which gives (1, 1)
+        }
+
         var side = targets.Count > 0 ? targets[0].Owner : c.Side;
-        if (side is not (Owner.Alliance or Owner.Empire)) return ([], Refusal.NotOwner);
-        if (c.ArgRef is null or { Deleted: true }) return ([], Refusal.NoTargetLocation); // the side's view of the ArgRef (every object has one until deleted)
+        if (side is not (Owner.Alliance or Owner.Empire))
+        {
+            return ([], Refusal.NotOwner);
+        }
+
+        if (c.ArgRef is null or { Deleted: true })
+        {
+            return ([], Refusal.NoTargetLocation); // the side's view of the ArgRef (every object has one until deleted)
+        }
         // callback 0: the TargetKey (its own errors refuse); movement types with a foreign TargetKey (DestinationRefused); then Team and Decoys
         // placed together into one container at the TargetKey (side = the first member's owner, mode 3), giving the kept error, a
         // TargetKey that is no container gives (1, 1). Event fields (step 9): Header.ArgRef := the ArgRef if the chosen container is the
         // TargetKey, else the container; the event's container field is set to the container; the mission takes ObjectiveKey := Header.ArgRef, TargetKey := that field.
         var (key, keyError) = MissionEligibility.TargetKey(game, type, side, c.ArgRef);
-        if (keyError is { } ke) return ([], ke);
+        if (keyError is { } ke)
+        {
+            return ([], ke);
+        }
+
         GameObject objective = c.ArgRef, targetKey = c.ArgRef; // no TargetKey known: no placement (Inferred)
         if (key is not null)
         {
-            if (Family.Of(type) is >= Families.Mission and < Families.AgentMission && Knowledge.See(game, key, side).Owner != side) return ([], Refusal.DestinationRefused);
+            if (Family.Of(type) is >= Families.Mission and < Families.AgentMission && Knowledge.See(game, key, side).Owner != side)
+            {
+                return ([], Refusal.DestinationRefused);
+            }
+
             var sandbox = new Fleets.Sandbox { Second = side };
-            if (Fleets.PlaceGroup(game, key, [.. targets, .. c.Decoys], side, c.Type, out var error, sandbox) is not { } container) return ([], error);
+            if (Fleets.PlaceGroup(game, key, [.. targets, .. c.Decoys], side, c.Type, out var error, sandbox) is not { } container)
+            {
+                return ([], error);
+            }
+
             (objective, targetKey) = container == key ? (c.ArgRef, key) : (container, container);
         }
         // event check: the full validation chain
-        if (MissionEligibility.Validate(game, c.Type, c.Side, type, targets, c.Decoys, c.ArgRef) is { } refused) return ([], refused);
+        if (MissionEligibility.Validate(game, c.Type, c.Side, type, targets, c.Decoys, c.ArgRef) is { } refused)
+        {
+            return ([], refused);
+        }
+
         var team = targets.Cast<Agent>().ToList();
         var decoys = c.Decoys.Cast<Agent>().ToList();
         // event run: the chain again on the event fields, then creation; a failing
         // re-check creates nothing (no object, no CompletionStatus, no mission serial)
         return ([g =>
         {
-            if (MissionEligibility.Validate(g, c.Type, c.Side, type, team, decoys, objective) is null)
-                Missions.Create(g, type, c.Side, objective, team, decoys, userId, mandatory: false, targetKey: targetKey);
-        }], OrderResult.Ok);
+            if (MissionEligibility.Validate(g, c.Type, c.Side, type, team, decoys, objective) is null) { Missions.Create(g, type, c.Side, objective, team, decoys, userId, mandatory: false, targetKey: targetKey); } }], OrderResult.Ok);
     }
 }

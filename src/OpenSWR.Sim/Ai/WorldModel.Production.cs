@@ -16,7 +16,11 @@ public sealed partial class WorldModel
         Product? chosen;
         if (criterion == Criterion.None)
         {
-            if (candidates.Count == 0) return (null, 0);
+            if (candidates.Count == 0)
+            {
+                return (null, 0);
+            }
+
             int i = Rand(candidates.Count);
             chosen = i < candidates.Count ? candidates[i] : null;
         }

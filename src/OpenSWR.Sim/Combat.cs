@@ -63,7 +63,11 @@ public static class Combat
     /// <summary>Start of a strike: the pre-run state the record needs (null without <see cref="GameState.StrikeTrace"/>).</summary>
     static Func<StrikeReport>? StrikeStart(GameState game, StarSystem s, bool assault, Owner attacker, List<Fleet> fleets)
     {
-        if (game.StrikeTrace is null) return null;
+        if (game.StrikeTrace is null)
+        {
+            return null;
+        }
+
         var (defender, start) = (s.Owner, LiveSides(s));
         var destroyed = game.StrikeDestroys = [];
         return () =>
@@ -93,7 +97,11 @@ public static class Combat
     {
         if (side is not (Owner.Alliance or Owner.Empire)
             || game.StrikeTrace?.LastOrDefault(r => r.Day == game.Day && r.Destroyed.Any(d => d.Unit == x)) is not { } report
-            || report.Destroyed.Any(d => d.Unit == x && d.Live[side])) return;
+            || report.Destroyed.Any(d => d.Unit == x && d.Live[side]))
+        {
+            return;
+        }
+
         report.Destroyed.Add((x, SideSet.Only(side), completed));
     }
 
@@ -121,13 +129,19 @@ public static class Combat
     /// <summary>Fleet Blockade recompute: every Existing fleet in the system gets the system's value if Usable, else false.</summary>
     internal static void SetFleetBlockade(StarSystem s, bool value)
     {
-        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Existing)) f.Blockade = value && f.Usable;
+        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Existing))
+        {
+            f.Blockade = value && f.Usable;
+        }
     }
 
     /// <summary>Fleet Battle recompute, as <see cref="SetFleetBlockade"/>.</summary>
     internal static void SetFleetBattle(StarSystem s, bool value)
     {
-        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Existing)) f.Battle = value && f.Usable;
+        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Existing))
+        {
+            f.Battle = value && f.Usable;
+        }
     }
 
     // ---- validation of the Assault command and the bombard commands ----
@@ -140,7 +154,11 @@ public static class Combat
     /// </summary>
     internal static OrderResult AssaultFleetCheck(GameObject t)
     {
-        if (t is not Fleet f) return Refusal.WrongClass;
+        if (t is not Fleet f)
+        {
+            return Refusal.WrongClass;
+        }
+
         var result = ShipCheck(f);
         return !result.Success ? result : f.Blockade ? OrderResult.Ok : Refusal.NoBlockade;
     }
@@ -154,7 +172,11 @@ public static class Combat
         var result = Refusal.NoShips;
         foreach (var ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing))
         {
-            if (ship.Completed && !ship.Enroute) return OrderResult.Ok;
+            if (ship.Completed && !ship.Enroute)
+            {
+                return OrderResult.Ok;
+            }
+
             result = ship.Completed ? Refusal.Enroute : Refusal.NotCompleted;
         }
         return result;
@@ -168,7 +190,11 @@ public static class Combat
     internal static OrderResult AssaultPreCheck(IEnumerable<GameObject> targets)
     {
         var fleets = targets.OfType<Fleet>().Where(f => !f.Destroyed && f.Usable && f.Blockade).ToList();
-        if (fleets.Count == 0) return Refusal.NoBlockade;
+        if (fleets.Count == 0)
+        {
+            return Refusal.NoBlockade;
+        }
+
         return fleets.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
             .Any(ship => ship.Contents.Any(x => Family.IsTroop(x.Type) && x.Usable)) ? OrderResult.Ok : Refusal.NoTroops;
     }
@@ -184,7 +210,11 @@ public static class Combat
         foreach (var f in targets.OfType<Fleet>())
         {
             int b = FleetBombard(game, f);
-            if (f.Usable && b > 0 && (c.Type != CommandType.BombardDestroy || f.Contents.Any(x => In(x, Families.DeathStar, Families.Fighter) && x.Usable))) return OrderResult.Ok;
+            if (f.Usable && b > 0 && (c.Type != CommandType.BombardDestroy || f.Contents.Any(x => In(x, Families.DeathStar, Families.Fighter) && x.Usable)))
+            {
+                return OrderResult.Ok;
+            }
+
             result = b == 0 || c.Type != CommandType.BombardDestroy ? Refusal.NoBombardStrength : Refusal.NoDeathStar;
         }
         return result;
@@ -196,9 +226,21 @@ public static class Combat
     /// </summary>
     internal static OrderResult SystemCheck(GameState game, Command c)
     {
-        if (c.ArgRef is not StarSystem s) return Refusal.Missing;
-        if (s.Destroyed) return Refusal.NoDestination;
-        if (c.Type != CommandType.Assault) return OrderResult.Ok;
+        if (c.ArgRef is not StarSystem s)
+        {
+            return Refusal.Missing;
+        }
+
+        if (s.Destroyed)
+        {
+            return Refusal.NoDestination;
+        }
+
+        if (c.Type != CommandType.Assault)
+        {
+            return OrderResult.Ok;
+        }
+
         return !s.Blockade ? Refusal.SystemNotBlockaded
             : s.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable) >= game.Rules.BombardShieldCount ? Refusal.ShieldsBlockBombard : OrderResult.Ok;
     }
@@ -212,11 +254,18 @@ public static class Combat
     /// </summary>
     public static void Assault(GameState game, StarSystem s)
     {
-        if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Usable && f.Assault) is not { } first) return;
+        if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Usable && f.Assault) is not { } first)
+        {
+            return;
+        }
+
         Objects.Notify(game, g => Jedi.Abort(g, s, MissionCompletion.SystemAssaulted));
         var att = first.Owner;
         foreach (var human in game.Controllers.Values.OfType<Ai.HumanController>().Where(c => c.Side == att || c.Side == s.Owner))
+        {
             human.AssaultAlarms++; // openswr deviation: the invasion alert (Ai.HumanController.AssaultAlarms)
+        }
+
         var record = StrikeStart(game, s, true, att, [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == att && f.Assault)]);
         var g = game.Rules;
         // Usable assaulting fleets of the attacker gives their Usable capital ships gives Usable troops aboard (all side att)
@@ -234,45 +283,96 @@ public static class Combat
         // 2. defence fire: every Usable defence facility [34, 40), any owner, key order
         foreach (var f in s.Contents.Where(x => In(x, Families.IonCannon, Families.Shipyard) && x.Usable).ToList())
         {
-            if (!game.Random.Chance(Sd(game, f, SdField.DefenseAttackStrength) / g.AssaultFireDivisor, DrawSite.AssaultFire)) continue;
+            if (!game.Random.Chance(Sd(game, f, SdField.DefenseAttackStrength) / g.AssaultFireDivisor, DrawSite.AssaultFire))
+            {
+                continue;
+            }
+
             int i = game.Random.Roll(a0 - 1, DrawSite.AssaultPick);
             var walk = Attackers();
-            if (i < 0 || i >= walk.Count) continue;
+            if (i < 0 || i >= walk.Count)
+            {
+                continue;
+            }
+
             Objects.Destroy(game, walk[i].Troop, DestroyedReason.Assault);
             shotDown++;
-            if (--a == 0) break;
+            if (--a == 0)
+            {
+                break;
+            }
         }
 
         // 3. ground combat: one pass, each attacker troop duels at most once
         if (a > 0 && d > 0)
+        {
             foreach (var (t, f) in Attackers())
             {
                 int r = game.Random.Roll(d0 - 1, DrawSite.DuelPick);
-                if (r >= d) continue;
+                if (r >= d)
+                {
+                    continue;
+                }
+
                 var opponent = Defenders()[r];
                 e++;
                 int attack = Sd(game, t, SdField.TroopAttackStrength), defense = Sd(game, opponent, SdField.TroopDefenseStrength);
                 int la = Lead(game, Commander(f, s, 3)), ld = Lead(game, Commander(null, s, 3));
                 int v = Duel(game, game.Random.Roll(g.DuelRoll, DrawSite.Duel), attack, la, defense, ld);
                 if (game.AssaultTrace is not null)
+                {
                     (attackSum, defenceSum, leadA, leadD) = (attackSum + attack, defenceSum + defense, leadA + la / g.DuelLeadershipDivisor, leadD + ld / g.DuelLeadershipDivisor);
-                if (v > 0) { Objects.Destroy(game, opponent, DestroyedReason.Assault); d--; kills++; }
-                else if (v < 0) { Objects.Destroy(game, t, DestroyedReason.Assault); a--; deaths++; }
-                if (a == 0 || d == 0) break;
+                }
+
+                if (v > 0)
+                { Objects.Destroy(game, opponent, DestroyedReason.Assault); d--; kills++; }
+                else if (v < 0)
+                { Objects.Destroy(game, t, DestroyedReason.Assault); a--; deaths++; }
+                if (a == 0 || d == 0)
+                {
+                    break;
+                }
             }
+        }
 
         // 4. collateral damage
         int n = 0;
-        for (int i = 0; i < e; i++) if (game.Random.Chance(g.CollateralDamageChance, DrawSite.Collateral)) n++;
-        for (; n > 0; n--) if (!Collateral(game, s)) break;
+        for (int i = 0; i < e; i++)
+        {
+            if (game.Random.Chance(g.CollateralDamageChance, DrawSite.Collateral))
+            {
+                n++;
+            }
+        }
+
+        for (; n > 0; n--)
+        {
+            if (!Collateral(game, s))
+            {
+                break;
+            }
+        }
 
         // 5. landing: the first L troops of the attacker walk, L = ceildiv(G GarrisonSupportThreshold - 0, -G GarrisonSupportPerTroop)
         if (a > 0 && d == 0)
-            foreach (var (t, _) in Attackers().Take(CeilDiv(g.GarrisonSupportThreshold, -g.GarrisonSupportPerTroop))) Objects.SetParent(game, t, s);
+        {
+            foreach (var (t, _) in Attackers().Take(CeilDiv(g.GarrisonSupportThreshold, -g.GarrisonSupportPerTroop)))
+            {
+                Objects.SetParent(game, t, s);
+            }
+        }
 
         // 6. clear: every fleet of the attacker in the system (mode 4)
-        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Owner == att)) f.Assault = false;
-        if (record is not null) game.StrikeTrace!.Add(record());
+        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Owner == att))
+        {
+            f.Assault = false;
+        }
+
+        if (record is not null)
+        {
+            game.StrikeTrace!.Add(record());
+        }
+
         game.AssaultTrace?.Add(new(game.Day, s, att, a0, d0, shotDown, e, attackSum, defenceSum, leadA, leadD, kills, deaths, a > 0 && d == 0, attackerGeneral));
     }
 
@@ -298,15 +398,30 @@ public static class Combat
         var facilities = s.Contents.Where(x => Family.IsFacility(x.Type) && x.Usable).ToList();
         int fh = facilities.Count - facilities.Count(x => In(x, Families.Headquarters, Families.IonCannon));
         int t = fh + (s.Energy != 0 ? 1 : 0) + (s.RawMaterials != 0 ? 1 : 0);
-        if (t == 0) return false;
+        if (t == 0)
+        {
+            return false;
+        }
+
         int r = game.Random.Roll(t - 1, DrawSite.CollateralPick);
         if (r < fh)
         {
-            if (facilities.FirstOrDefault(x => In(x, Families.Headquarters, Families.IonCannon)) is { } hq) facilities.Remove(hq);
+            if (facilities.FirstOrDefault(x => In(x, Families.Headquarters, Families.IonCannon)) is { } hq)
+            {
+                facilities.Remove(hq);
+            }
+
             Objects.Destroy(game, facilities[r], DestroyedReason.Assault);
         }
-        else if (r == fh && s.Energy != 0) Systems.SetEnergy(game, s, s.Energy - 1);
-        else Systems.SetRawMaterials(game, s, s.RawMaterials - 1);
+        else if (r == fh && s.Energy != 0)
+        {
+            Systems.SetEnergy(game, s, s.Energy - 1);
+        }
+        else
+        {
+            Systems.SetRawMaterials(game, s, s.RawMaterials - 1);
+        }
+
         return true;
     }
 
@@ -320,7 +435,10 @@ public static class Combat
     {
         int hull = Hull(game, ship), old = ship.HullDamage;
         Repair.SetHullDamage(game, ship, Math.Min(hull, old + x));
-        if (ship.HullDamage != old && ship.HullDamage == hull) Objects.Destroy(game, ship, reason);
+        if (ship.HullDamage != old && ship.HullDamage == hull)
+        {
+            Objects.Destroy(game, ship, reason);
+        }
     }
 
     /// <summary>Squadron damage: SquadSizeDamage := min(SquadSize, damage + x); reaching SquadSize gives DestroyedReason.</summary>
@@ -328,7 +446,10 @@ public static class Combat
     {
         int size = SquadSize(game, fighter), old = fighter.SquadSizeDamage;
         Repair.SetSquadSizeDamage(game, fighter, Math.Min(size, old + x));
-        if (fighter.SquadSizeDamage != old && fighter.SquadSizeDamage == size) Objects.Destroy(game, fighter, reason);
+        if (fighter.SquadSizeDamage != old && fighter.SquadSizeDamage == size)
+        {
+            Objects.Destroy(game, fighter, reason);
+        }
     }
 
     /// <summary>
@@ -353,14 +474,29 @@ public static class Combat
         switch (kind)
         {
             case >= 2 and <= 5:
-                if (ship.Critical(kind.Value - 2) < g.CriticalDamageLimit) Repair.SetCritical(game, ship, kind.Value - 2, ship.Critical(kind.Value - 2) + 1);
+                if (ship.Critical(kind.Value - 2) < g.CriticalDamageLimit)
+                {
+                    Repair.SetCritical(game, ship, kind.Value - 2, ship.Critical(kind.Value - 2) + 1);
+                }
+
                 break;
             case 6:
-                if (ship.Critical(4) < HyperdriveMax(game, ship, 4)) Repair.SetCritical(game, ship, 4, ship.Critical(4) + 1);
-                else if (ship.Critical(5) < HyperdriveMax(game, ship, 5)) Repair.SetCritical(game, ship, 5, ship.Critical(5) + 1);
+                if (ship.Critical(4) < HyperdriveMax(game, ship, 4))
+                {
+                    Repair.SetCritical(game, ship, 4, ship.Critical(4) + 1);
+                }
+                else if (ship.Critical(5) < HyperdriveMax(game, ship, 5))
+                {
+                    Repair.SetCritical(game, ship, 5, ship.Critical(5) + 1);
+                }
+
                 break;
             case 7:
-                if (!ship.Destroyed) Objects.Destroy(game, ship, DestroyedReason.Bombardment);
+                if (!ship.Destroyed)
+                {
+                    Objects.Destroy(game, ship, DestroyedReason.Bombardment);
+                }
+
                 break;
         }
     }
@@ -428,9 +564,17 @@ public static class Combat
     public static void Bombard(GameState game, StarSystem s, CommandType type)
     {
         var bombarding = s.Contents.OfType<Fleet>().Where(f => f.Usable && f.Bombard).ToList();
-        if (bombarding.Count == 0) return;
+        if (bombarding.Count == 0)
+        {
+            return;
+        }
+
         var a = bombarding[0].Owner;
-        if (bombarding.Any(f => f.Owner != a)) return;
+        if (bombarding.Any(f => f.Owner != a))
+        {
+            return;
+        }
+
         Objects.Notify(game, gs => Jedi.Abort(gs, s, MissionCompletion.SystemBombarded));
         var record = StrikeStart(game, s, false, a, [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == a && f.Bombard)]);
         var g = game.Rules;
@@ -444,9 +588,27 @@ public static class Combat
         List<GameObject?> Targets()
         {
             var list = new List<GameObject?>();
-            if (t) list.AddRange([.. Own(Families.Troop, Families.CapitalShip), .. Own(Families.IonCannon, Families.Shipyard), .. Own(Families.Headquarters, Families.IonCannon)]);
-            if (p) list.AddRange(Own(Families.Shipyard, Families.MajorCharacter));
-            if (er) { if (s.Energy != 0) list.Add(null); if (s.RawMaterials != 0) list.Add(null); }
+            if (t)
+            {
+                list.AddRange([.. Own(Families.Troop, Families.CapitalShip), .. Own(Families.IonCannon, Families.Shipyard), .. Own(Families.Headquarters, Families.IonCannon)]);
+            }
+
+            if (p)
+            {
+                list.AddRange(Own(Families.Shipyard, Families.MajorCharacter));
+            }
+
+            if (er)
+            { if (s.Energy != 0)
+                {
+                    list.Add(null);
+                }
+
+                if (s.RawMaterials != 0)
+                {
+                    list.Add(null);
+                }
+            }
             return list;
         }
         // 1. planet destruction (BombardDestroy with a Death-Star class ship), counts
@@ -455,15 +617,32 @@ public static class Combat
         // 2. defence fire: ion cannons into the ion accumulator, then planetary batteries into the laser accumulator (any owner); then every ship applies
         int lead = Lead(game, Commander(null, s, 3)) / g.DefenseLeadershipDivisor + 1;
         foreach (uint family in new uint[] { Families.IonCannon, Families.Gun })
+        {
             foreach (var gun in s.Contents.Where(x => Family.Of(x.Type) == family && x.Usable).ToList())
             {
                 int i = game.Random.Roll(ns - 1, DrawSite.BombardFire);
                 var walk = Ships();
-                if (i < 0 || i >= walk.Count) continue;
-                if (family == Families.IonCannon) walk[i].IonAccumulator += Sd(game, gun, SdField.DefenseAttackStrength) * lead;
-                else walk[i].LaserAccumulator += Sd(game, gun, SdField.DefenseAttackStrength) * lead;
+                if (i < 0 || i >= walk.Count)
+                {
+                    continue;
+                }
+
+                if (family == Families.IonCannon)
+                {
+                    walk[i].IonAccumulator += Sd(game, gun, SdField.DefenseAttackStrength) * lead;
+                }
+                else
+                {
+                    walk[i].LaserAccumulator += Sd(game, gun, SdField.DefenseAttackStrength) * lead;
+                }
             }
-        foreach (var ship in Ships()) ApplyAccumulators(game, ship);
+        }
+
+        foreach (var ship in Ships())
+        {
+            ApplyAccumulators(game, ship);
+        }
+
         bool stop = Ships().Count == 0 || destroyed, civilian = false;
         // 3. shots
         if (!stop)
@@ -475,18 +654,29 @@ public static class Combat
             {
                 var processing = Own(Families.Shipyard, Families.MajorCharacter);
                 int i = game.Random.Roll(processing.Count - 1, DrawSite.BombardFacility);
-                if (i >= 0 && i < processing.Count) Hit(processing[i], energySlot: false);
+                if (i >= 0 && i < processing.Count)
+                {
+                    Hit(processing[i], energySlot: false);
+                }
             }
             for (; shots > 0 && !stop; shots--)
             {
                 int i = game.Random.Roll(nt - 1, DrawSite.BombardShot);
                 var targets = Targets();
-                if (i < 0 || i >= targets.Count) continue;
+                if (i < 0 || i >= targets.Count)
+                {
+                    continue;
+                }
+
                 Hit(targets[i], energySlot: targets[i] is null && i == targets.IndexOf(null) && s.Energy != 0);
             }
         }
         // 4. aftermath: accumulators cleared
-        foreach (var ship in Ships()) (ship.IonAccumulator, ship.LaserAccumulator, ship.ShieldsAbsorbed) = (0, 0, 0);
+        foreach (var ship in Ships())
+        {
+            (ship.IonAccumulator, ship.LaserAccumulator, ship.ShieldsAbsorbed) = (0, 0, 0);
+        }
+
         if (destroyed)
         {
             // -20 for side a (gate Populated only, still set), and the galaxy-wide waves
@@ -500,26 +690,51 @@ public static class Combat
             Systems.Wave(game, s, a, a, g.For(a).CoreBombardLimit, g.For(a).CoreBombardDelta, Families.CoreSystem, Families.RimSystem);
             Systems.Wave(game, s, a, a, g.For(a).RimBombardLimit, g.For(a).RimBombardDelta, Families.RimSystem, Families.RimSystemEnd);
         }
-        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Owner == a)) f.Bombard = false;
-        if (record is not null) game.StrikeTrace!.Add(record());
+        foreach (var f in s.Contents.OfType<Fleet>().Where(f => f.Owner == a))
+        {
+            f.Bombard = false;
+        }
+
+        if (record is not null)
+        {
+            game.StrikeTrace!.Add(record());
+        }
 
         // hit test and hit; after a hit the targets are recounted, 0 gives stop
         void Hit(GameObject? target, bool energySlot)
         {
             int def = target is null ? (energySlot ? g.EnergyBombardDefense : g.RawMaterialBombardDefense) : Sd(game, target, Family.IsTroop(target.Type) ? SdField.TroopBombardmentDefense : SdField.FacilityBombardmentDefense);
-            if (!Hits(game, def)) return;
+            if (!Hits(game, def))
+            {
+                return;
+            }
+
             if (target is null)
             {
-                if (energySlot) Systems.SetEnergy(game, s, s.Energy - 1);
-                else Systems.SetRawMaterials(game, s, s.RawMaterials - 1);
+                if (energySlot)
+                {
+                    Systems.SetEnergy(game, s, s.Energy - 1);
+                }
+                else
+                {
+                    Systems.SetRawMaterials(game, s, s.RawMaterials - 1);
+                }
+
                 civilian = true;
             }
             else
             {
-                if (In(target, Families.Shipyard, Families.MajorCharacter)) civilian = true;
+                if (In(target, Families.Shipyard, Families.MajorCharacter))
+                {
+                    civilian = true;
+                }
+
                 Objects.Destroy(game, target, target.Owner == a ? DestroyedReason.OwnBombardment : DestroyedReason.Bombardment);
             }
-            if (Targets().Count == 0) stop = true;
+            if (Targets().Count == 0)
+            {
+                stop = true;
+            }
         }
     }
 
@@ -532,10 +747,18 @@ public static class Combat
     /// </summary>
     internal static void SetBlockade(GameState game, StarSystem s, bool value)
     {
-        if (s.Blockade == value) return;
+        if (s.Blockade == value)
+        {
+            return;
+        }
+
         s.Blockade = value;
         game.ViewMessage(ViewMessageType.Blockade, s); // view copy (live views only) posts the Blockade view field on change
-        if (!game.Ready) return;
+        if (!game.Ready)
+        {
+            return;
+        }
+
         SetFleetBlockade(s, value);
         Systems.Suspend(game, s);
         UpdateWithdrawPercent(game, s);
@@ -543,12 +766,21 @@ public static class Combat
         {
             Array.Clear(s.AssaultLoss);
             Array.Clear(s.BombardLoss);
-            if (BlockadingSide(s) is Owner.Alliance or Owner.Empire) s.Blockader = BlockadingSide(s);
+            if (BlockadingSide(s) is Owner.Alliance or Owner.Empire)
+            {
+                s.Blockader = BlockadingSide(s);
+            }
         }
         Objects.Notify(game, g => OnBlockadeChanged(g, s, value));
         var timer = TimerCatalogue.Slot(game, TimerType.BlockadeSupport, s.Ref, s);
-        if (value) timer.Start(game, game.Rules.BlockadePopularDays, 0);
-        else timer.SetActive(game, false);
+        if (value)
+        {
+            timer.Start(game, game.Rules.BlockadePopularDays, 0);
+        }
+        else
+        {
+            timer.SetActive(game, false);
+        }
     }
 
     /// <summary>
@@ -560,14 +792,23 @@ public static class Combat
     static void OnBlockadeChanged(GameState game, StarSystem s, bool value)
     {
         foreach (var m in game.Missions.Where(m => !m.Destroyed && m.Kind == MissionKind.Research && m.TargetLocation == s).OrderBy(m => m.Key).ToList())
+        {
             Missions.PhaseCheck(game, m);
+        }
+
         if (value)
         {
             Economy.ResetTargets(game, s);
-            foreach (var o in s.Contents.Where(o => o.Existing && (!o.Completed || o.Enroute)).ToList()) Fleets.DeploymentCheck(game, o);
+            foreach (var o in s.Contents.Where(o => o.Existing && (!o.Completed || o.Enroute)).ToList())
+            {
+                Fleets.DeploymentCheck(game, o);
+            }
         }
         Economy.RecomputeSideTotals(game);
-        if (!value) BlockadeEndWave(game, s);
+        if (!value)
+        {
+            BlockadeEndWave(game, s);
+        }
     }
 
     /// <summary>
@@ -579,10 +820,17 @@ public static class Combat
     {
         var stored = s.Blockader;
         var u = stored;
-        if (u != Owner.Neutral && !(s.Destroyed || u == s.Owner)) u = u == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        if (u != Owner.Neutral && !(s.Destroyed || u == s.Owner))
+        {
+            u = u == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        }
+
         int P(Owner side) => stored is not (Owner.Alliance or Owner.Empire) ? 0
             : s.AssaultLoss[(int)side - 1] + s.BombardLoss[(int)side - 1] + (side != stored ? s.AssaultLoss[2] + s.BombardLoss[2] : 0);
-        if (u is Owner.Alliance or Owner.Empire) PostBattleWave(game, s, u, P(Owner.Alliance), P(Owner.Empire)); // wave only for w in {1, 2}
+        if (u is Owner.Alliance or Owner.Empire)
+        {
+            PostBattleWave(game, s, u, P(Owner.Alliance), P(Owner.Empire)); // wave only for w in {1, 2}
+        }
     }
 
     /// <summary>Blockading side: owner of the first Usable fleet in the system (any owner, key order) while Blockade, else 3.</summary>
@@ -599,7 +847,11 @@ public static class Combat
     internal static void BlockadeSupport(GameState game, StarSystem s)
     {
         var b = BlockadingSide(s);
-        if (!s.Blockade || b is not (Owner.Alliance or Owner.Empire)) return;
+        if (!s.Blockade || b is not (Owner.Alliance or Owner.Empire))
+        {
+            return;
+        }
+
         Systems.ChangeSupport(game, s, b, (PopularSide(s) == b ? game.Rules.BlockadePopularDelta : game.Rules.BlockadeUnpopularDelta));
     }
 
@@ -611,9 +863,16 @@ public static class Combat
     internal static void UpdateWithdrawPercent(GameState game, StarSystem s)
     {
         int v = s.Blockade && !s.Contents.Any(x => Family.Of(x.Type) == Families.IonCannon && x.Usable) ? Withdraw(game, s) : 100;
-        if (v == s.WithdrawPercent) return;
+        if (v == s.WithdrawPercent)
+        {
+            return;
+        }
+
         s.WithdrawPercent = v;
-        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type) && x.Usable)) t.WithdrawPercent = v;
+        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type) && x.Usable))
+        {
+            t.WithdrawPercent = v;
+        }
     }
 
     /// <summary>withdraw(S, F): max(0, 100 - G BlockadeShipPenalty * S - G BlockadeFighterPenalty * F) over the system's Usable fleets (any owner).</summary>
@@ -634,12 +893,21 @@ public static class Combat
     /// </summary>
     internal static void SetBattlePending(GameState game, StarSystem s, bool value)
     {
-        if (s.BattlePending == value) return;
+        if (s.BattlePending == value)
+        {
+            return;
+        }
+
         s.BattlePending = value;
-        if (!value) { Objects.Notify(game, g => Prisoners.Regroup(g, s)); return; }
+        if (!value)
+        { Objects.Notify(game, g => Prisoners.Regroup(g, s)); return; }
         s.BattleToHost = true;
         (s.BattleWon, s.ControlBattleWon, s.BattleWithdrew) = (Owner.None, Owner.None, Owner.None);
-        if (!game.Ready) return;
+        if (!game.Ready)
+        {
+            return;
+        }
+
         Objects.Notify(game, g => g.BattleRequired = true);
     }
 
@@ -649,11 +917,23 @@ public static class Combat
     /// </summary>
     internal static void SetBattle(GameState game, StarSystem s, bool value)
     {
-        if (s.Battle == value) return;
+        if (s.Battle == value)
+        {
+            return;
+        }
+
         s.Battle = value;
         game.ViewMessage(ViewMessageType.Battle, s); // view copy (live views only); Inferred: posts the Battle view field on change as the Blockade view field
-        if (!game.Ready) return;
-        if (value) Array.Clear(s.BattleLoss);
+        if (!game.Ready)
+        {
+            return;
+        }
+
+        if (value)
+        {
+            Array.Clear(s.BattleLoss);
+        }
+
         SetFleetBattle(s, value);
     }
 
@@ -664,9 +944,16 @@ public static class Combat
     /// </summary>
     internal static void RecordLoss(GameState game, StarSystem s, GameObject o)
     {
-        if (!o.Destroyed || !In(o, Families.Troop, Families.Headquarters) || o.Owner is not (Owner.Alliance or Owner.Empire or Owner.Neutral)) return;
+        if (!o.Destroyed || !In(o, Families.Troop, Families.Headquarters) || o.Owner is not (Owner.Alliance or Owner.Empire or Owner.Neutral))
+        {
+            return;
+        }
+
         var record = o.DestroyedReason switch { DestroyedReason.Battle => s.BattleLoss, DestroyedReason.Assault => s.AssaultLoss, DestroyedReason.Bombardment => s.BombardLoss, _ => null };
-        if (record is not null) record[(int)o.Owner - 1] += Sd(game, o, SdField.CombatValue);
+        if (record is not null)
+        {
+            record[(int)o.Owner - 1] += Sd(game, o, SdField.CombatValue);
+        }
     }
 
     /// <summary>
@@ -688,22 +975,35 @@ public static class Combat
         {
             if (game.Tactical is { } tactical)
             {
-                if (!tactical.Done) return; // host state 20: the front end runs the turns
+                if (!tactical.Done)
+                {
+                    return; // host state 20: the front end runs the turns
+                }
+
                 game.Tactical = null;
                 game.HostedBattle = null;
                 var commanded = tactical.Result();
                 bool withdraw = ApplyBattle(game, s, commanded); // state 22, automatic flag 0
                 game.Clock.Flush(game); // Inferred: the first application's notifications run before the state-8 setup
-                if (withdraw) ApplyBattle(game, s, BattleEngine.Run(game, s)); // state 8 (the human's float: the 0.0 of take command)
+                if (withdraw)
+                {
+                    ApplyBattle(game, s, BattleEngine.Run(game, s)); // state 8 (the human's float: the 0.0 of take command)
+                }
+
                 Finish(game, s, game.TacticalUnits ?? [], commanded);
                 game.TacticalUnits = null;
                 continue;
             }
             s.BattleToHost = false;
-            if (!s.BattlePending) { game.HostedBattle = null; continue; }
+            if (!s.BattlePending)
+            { game.HostedBattle = null; continue; }
             // host states 5 / 6: wait while a controller has not answered; the clock stays paused
             game.HostedBattle = s;
-            if (!game.Controllers.Values.All(c => c.BattleAnswered(game, s))) return;
+            if (!game.Controllers.Values.All(c => c.BattleAnswered(game, s)))
+            {
+                return;
+            }
+
             var recorded = game.BattleResults?.Invoke(s);
             var units = game.BattleTrace is null && game.DebugLog is null ? [] : Units(s);
             if (recorded is null && game.Controllers.Values.FirstOrDefault(c => c.BattleTactical) is { } human)
@@ -735,10 +1035,17 @@ public static class Combat
         game.Clock.Flush(game); // the application's notifications run before the battle end (site Inferred)
         EndBattle(game, s);
         Ai.Controller.Deliver(game); // the stage-6 delivery, after the battle end's flush
-        foreach (var c in game.Controllers.Values) c.BattleDone();
+        foreach (var c in game.Controllers.Values)
+        {
+            c.BattleDone();
+        }
+
         if (game.BattleTrace is { } trace)
+        {
             trace.Add(new BattleReport(game.Day, s, s.BattleWon, [.. units.Select(u => u.Owner).Distinct()],
                 units.Count(u => u.Destroyed && u.Owner == Owner.Alliance), units.Count(u => u.Destroyed && u.Owner == Owner.Empire), units));
+        }
+
         game.DebugLog?.Battle(s, commanded, units);
     }
 
@@ -754,8 +1061,15 @@ public static class Combat
         {
             foreach (var x in o.Contents)
             {
-                if (In(x, Families.Troop, Families.Headquarters) && x.Usable && x.Owner is Owner.Alliance or Owner.Empire) list.Add(x);
-                if (x is Fleet { Existing: true } || Family.IsCapitalShip(x.Type) && x.Usable) Walk(x);
+                if (In(x, Families.Troop, Families.Headquarters) && x.Usable && x.Owner is Owner.Alliance or Owner.Empire)
+                {
+                    list.Add(x);
+                }
+
+                if (x is Fleet { Existing: true } || Family.IsCapitalShip(x.Type) && x.Usable)
+                {
+                    Walk(x);
+                }
             }
         }
         Walk(s);
@@ -781,7 +1095,11 @@ public static class Combat
         bool withdraw = w == Owner.None && !r.Auto && r.S[6] != 0;
         if (!withdraw)
         {
-            if (w == Owner.None) w = Won(r.S[0], r.S[2]);
+            if (w == Owner.None)
+            {
+                w = Won(r.S[0], r.S[2]);
+            }
+
             s.BattleWon = w;
         }
         T Record<T>(IReadOnlyDictionary<GameObject, T> map, GameObject unit) =>
@@ -795,30 +1113,53 @@ public static class Combat
         foreach (var f in WalkA())
         {
             int d = Record(r.Fighters, f).Left - (SquadSize(game, f) - f.SquadSizeDamage);
-            if (d > 0) Repair.SetSquadSizeDamage(game, f, Math.Max(0, f.SquadSizeDamage - d));
-            else if (d < 0) DamageSquadron(game, f, -d, DestroyedReason.Battle);
+            if (d > 0)
+            {
+                Repair.SetSquadSizeDamage(game, f, Math.Max(0, f.SquadSizeDamage - d));
+            }
+            else if (d < 0)
+            {
+                DamageSquadron(game, f, -d, DestroyedReason.Battle);
+            }
         }
         // 3. fighter placement
         foreach (var f in WalkA())
         {
             GameObject parent = Record(r.Fighters, f).Carrier is { } c && c.Owner == f.Owner ? c : s;
-            if (parent != f.Container) Objects.SetParent(game, f, parent);
+            if (parent != f.Container)
+            {
+                Objects.SetParent(game, f, parent);
+            }
         }
         // 4. ships, walk B
         foreach (var fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
         {
-            foreach (var ship in fleet.Contents.Where(x => In(x, Families.CapitalShip, Families.DeathStar) && x.Usable).ToList()) ApplyShip(game, ship, Record(r.Ships, ship));
+            foreach (var ship in fleet.Contents.Where(x => In(x, Families.CapitalShip, Families.DeathStar) && x.Usable).ToList())
+            {
+                ApplyShip(game, ship, Record(r.Ships, ship));
+            }
+
             foreach (var ds in fleet.Contents.Where(x => In(x, Families.DeathStar, Families.Fighter) && x.Usable).ToList())
             {
                 var rec = Record(r.DeathStars, ds);
                 SetHull(game, ds, rec.Hull);
-                if (!rec.Alive && ds.Existing) Objects.Destroy(game, ds, DestroyedReason.Battle);
+                if (!rec.Alive && ds.Existing)
+                {
+                    Objects.Destroy(game, ds, DestroyedReason.Battle);
+                }
             }
             foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).ToList())
             {
                 int e = ship.Contents.Count(x => Fighter(x) && x.Existing) - Sd(game, ship, SdField.FighterCapacity);
-                if (e <= 0) continue;
-                foreach (var f in ship.Contents.Where(x => Fighter(x) && x.Usable).Take(e).ToList()) Objects.SetParent(game, f, s);
+                if (e <= 0)
+                {
+                    continue;
+                }
+
+                foreach (var f in ship.Contents.Where(x => Fighter(x) && x.Usable).Take(e).ToList())
+                {
+                    Objects.SetParent(game, f, s);
+                }
             }
         }
         return withdraw;
@@ -828,8 +1169,14 @@ public static class Combat
     static void SetHull(GameState game, GameObject ship, int remaining)
     {
         int d = remaining - (Hull(game, ship) - ship.HullDamage);
-        if (d > 0) Repair.SetHullDamage(game, ship, Math.Max(0, ship.HullDamage - d));
-        else if (d < 0) DamageHull(game, ship, -d, DestroyedReason.Battle);
+        if (d > 0)
+        {
+            Repair.SetHullDamage(game, ship, Math.Max(0, ship.HullDamage - d));
+        }
+        else if (d < 0)
+        {
+            DamageHull(game, ship, -d, DestroyedReason.Battle);
+        }
     }
 
     /// <summary>
@@ -843,12 +1190,20 @@ public static class Combat
         int primary = Math.Min(h, HyperdriveMax(game, ship, 4));
         h -= primary;
         int backup = Math.Min(h, HyperdriveMax(game, ship, 5));
-        if (h - backup != 0) return;
+        if (h - backup != 0)
+        {
+            return;
+        }
+
         SetHull(game, ship, c.Hull);
         int max = game.Rules.CriticalDamageLimit;
         foreach (var (k, v, limit) in new[] { (0, c.Shield, max), (1, c.Weapon, max), (2, c.Tractor, max), (3, c.Speed, max), (4, primary, 1), (5, backup, 1) })
         {
-            if (v < 0 || v > limit) break;
+            if (v < 0 || v > limit)
+            {
+                break;
+            }
+
             Repair.SetCritical(game, ship, k, v);
         }
     }
@@ -864,12 +1219,28 @@ public static class Combat
         SetBattle(game, s, false);
         bool Present(Owner side) => s.Contents.Any(x => (x is Fleet || Fighter(x)) && x.Usable && x.Owner == side);
         var w = s.BattleWon;
-        if (w == Owner.None && Present(Owner.Alliance) && Present(Owner.Empire)) w = Opp(s.BattleReady);
+        if (w == Owner.None && Present(Owner.Alliance) && Present(Owner.Empire))
+        {
+            w = Opp(s.BattleReady);
+        }
+
         var l = w == Owner.None ? Owner.None : Opp(w);
         if (w != Owner.None && game.Ready)
-            foreach (var f in s.Contents.Where(x => Fighter(x) && x.Usable && x.Owner == w).ToList()) Fleets.DeploymentCheck(game, f);
+        {
+            foreach (var f in s.Contents.Where(x => Fighter(x) && x.Usable && x.Owner == w).ToList())
+            {
+                Fleets.DeploymentCheck(game, f);
+            }
+        }
+
         if (l != Owner.None)
-            foreach (var o in s.Contents.Where(x => (x is Fleet || Fighter(x)) && x.Usable && x.Owner == l).ToList()) Objects.SetAutorouting(game, o);
+        {
+            foreach (var o in s.Contents.Where(x => (x is Fleet || Fighter(x)) && x.Usable && x.Owner == l).ToList())
+            {
+                Objects.SetAutorouting(game, o);
+            }
+        }
+
         game.Clock.Flush(game);
         bool p1 = Present(Owner.Alliance), p2 = Present(Owner.Empire);
         if (p1 != p2)
@@ -877,7 +1248,11 @@ public static class Combat
             s.ControlBattleWon = p1 ? Owner.Alliance : Owner.Empire;
             PostBattleWave(game, s, s.ControlBattleWon, s.BattleLoss[0], s.BattleLoss[1]);
         }
-        else if (!p1) s.ControlBattleWon = Owner.None;
+        else if (!p1)
+        {
+            s.ControlBattleWon = Owner.None;
+        }
+
         game.Clock.Flush(game);
     }
 
@@ -904,7 +1279,11 @@ public static class Combat
         vs = L(k) * vs / 100;
         vw = L(ok) * vw / 100;
         int v = (k == w ? 2 * vw - vs : 2 * vs - vw) / p.BattleSupportDivisor;
-        if (v < 0) (v, w) = (-v, Opp(w));
+        if (v < 0)
+        {
+            (v, w) = (-v, Opp(w));
+        }
+
         var loser = Opp(w);
         Systems.Wave(game, s, loser, w, p.For(loser).BattleWaveLimit, Clamp(v, 0, p.For(w).BattleWaveMaxDelta));
     }

@@ -20,7 +20,10 @@ public sealed partial class TacticalBattle
 
     void Effect(TacticalUnit p, TacticalWeapon w, TacticalEffectKind k)
     {
-        if (!p.Fighter) Effects.Add(new TacticalEffect(p, w, k));
+        if (!p.Fighter)
+        {
+            Effects.Add(new TacticalEffect(p, w, k));
+        }
     }
 
     /// The death effect (kind 2), then the explosion sound.
@@ -53,17 +56,39 @@ public sealed partial class TacticalBattle
         {
             if (shooter.Fighter)
             {
-                if (shooter.UiGroup is { } fg) Voice(TacticalVoice.FighterGroupKill + FighterSlot(fg), TacticalVoice.FighterGroupKillEmpire + FighterSlot(fg));
+                if (shooter.UiGroup is { } fg)
+                {
+                    Voice(TacticalVoice.FighterGroupKill + FighterSlot(fg), TacticalVoice.FighterGroupKillEmpire + FighterSlot(fg));
+                }
             }
-            else if (Ui.SlotOf(shooter.UiGroup) is >= 0 and var k) Voice(TacticalVoice.TaskForceKill + k, TacticalVoice.TaskForceKillEmpire + k);
-            else Voice(TacticalVoice.EnemyDestroyed, TacticalVoice.EnemyDestroyedEmpire);
+            else if (Ui.SlotOf(shooter.UiGroup) is >= 0 and var k)
+            {
+                Voice(TacticalVoice.TaskForceKill + k, TacticalVoice.TaskForceKillEmpire + k);
+            }
+            else
+            {
+                Voice(TacticalVoice.EnemyDestroyed, TacticalVoice.EnemyDestroyedEmpire);
+            }
+
             return;
         }
-        if (target.UiGroup is not { } g) { Voice(TacticalVoice.UnitLost, TacticalVoice.UnitLostEmpire); return; }
-        if (target.Fighter) { Voice(TacticalVoice.FighterLost + FighterSlot(g), TacticalVoice.FighterLostEmpire + FighterSlot(g)); return; }
-        foreach (var _ in target.U.Carried.OfType<Character>()) Voice(TacticalVoice.CharacterAboardLost, TacticalVoice.CharacterAboardLostEmpire);
-        if (Ui.SlotOf(g) is >= 0 and var slot) Voice(TacticalVoice.TaskForceShipLost + slot, TacticalVoice.TaskForceShipLostEmpire + slot);
-        else Voice(TacticalVoice.UnitLost, TacticalVoice.UnitLostEmpire);
+        if (target.UiGroup is not { } g)
+        { Voice(TacticalVoice.UnitLost, TacticalVoice.UnitLostEmpire); return; }
+        if (target.Fighter)
+        { Voice(TacticalVoice.FighterLost + FighterSlot(g), TacticalVoice.FighterLostEmpire + FighterSlot(g)); return; }
+        foreach (var _ in target.U.Carried.OfType<Character>())
+        {
+            Voice(TacticalVoice.CharacterAboardLost, TacticalVoice.CharacterAboardLostEmpire);
+        }
+
+        if (Ui.SlotOf(g) is >= 0 and var slot)
+        {
+            Voice(TacticalVoice.TaskForceShipLost + slot, TacticalVoice.TaskForceShipLostEmpire + slot);
+        }
+        else
+        {
+            Voice(TacticalVoice.UnitLost, TacticalVoice.UnitLostEmpire);
+        }
     }
 
     /// <summary>
@@ -72,10 +97,23 @@ public sealed partial class TacticalBattle
     /// </summary>
     void ReachedVoice(TacticalGroup g)
     {
-        if (g.Side != Local || Computer[Local] || g.UiTargetList.Count == 0) return;
-        if (g.Fighters) Voice(TacticalVoice.FighterGroupAtNav + g.Colour, TacticalVoice.FighterGroupAtNavEmpire + g.Colour);
-        else if (Ui.SlotOf(g) is >= 0 and var k) Voice(TacticalVoice.TaskForceAtNav + k, TacticalVoice.TaskForceAtNavEmpire + k);
-        else Voice(TacticalVoice.UnnumberedTaskForceAtNav, TacticalVoice.UnnumberedTaskForceAtNavEmpire);
+        if (g.Side != Local || Computer[Local] || g.UiTargetList.Count == 0)
+        {
+            return;
+        }
+
+        if (g.Fighters)
+        {
+            Voice(TacticalVoice.FighterGroupAtNav + g.Colour, TacticalVoice.FighterGroupAtNavEmpire + g.Colour);
+        }
+        else if (Ui.SlotOf(g) is >= 0 and var k)
+        {
+            Voice(TacticalVoice.TaskForceAtNav + k, TacticalVoice.TaskForceAtNavEmpire + k);
+        }
+        else
+        {
+            Voice(TacticalVoice.UnnumberedTaskForceAtNav, TacticalVoice.UnnumberedTaskForceAtNavEmpire);
+        }
     }
 
     /// <summary>
@@ -86,14 +124,31 @@ public sealed partial class TacticalBattle
     void TargetLost(TacticalGroup g, TacticalUnit p)
     {
         g.Notified = true;
-        if (g.Side != Local) return;
+        if (g.Side != Local)
+        {
+            return;
+        }
+
         g.UiTargetList.Remove(p);
         var enemy = Sides[1 - Local];
         var first = enemy.Ships.FirstOrDefault() ?? enemy.Fighters.FirstOrDefault();
-        if (g.UiTargetList.Count > 0 || Computer[Local] || g.Object is not null || first is null || !_byUnit[first].Active || _state[1 - Local] != TacticalSideState.Fighting) return;
-        if (g.Fighters) Voice(TacticalVoice.FighterGroupDone + g.Colour, TacticalVoice.FighterGroupDoneEmpire + g.Colour);
-        else if (Ui.SlotOf(g) is >= 0 and var k) Voice(TacticalVoice.TaskForceDone + k, TacticalVoice.TaskForceDoneEmpire + k);
-        else Voice(TacticalVoice.UnnumberedTaskForceDone, TacticalVoice.UnnumberedTaskForceDoneEmpire);
+        if (g.UiTargetList.Count > 0 || Computer[Local] || g.Object is not null || first is null || !_byUnit[first].Active || _state[1 - Local] != TacticalSideState.Fighting)
+        {
+            return;
+        }
+
+        if (g.Fighters)
+        {
+            Voice(TacticalVoice.FighterGroupDone + g.Colour, TacticalVoice.FighterGroupDoneEmpire + g.Colour);
+        }
+        else if (Ui.SlotOf(g) is >= 0 and var k)
+        {
+            Voice(TacticalVoice.TaskForceDone + k, TacticalVoice.TaskForceDoneEmpire + k);
+        }
+        else
+        {
+            Voice(TacticalVoice.UnnumberedTaskForceDone, TacticalVoice.UnnumberedTaskForceDoneEmpire);
+        }
     }
 
     /// <summary>
@@ -105,7 +160,10 @@ public sealed partial class TacticalBattle
         int? n = Local == 0
             ? S[1] != 0 && S[2] != 0 ? TacticalVoice.BattleEndS1S2 : S[0] != 0 ? TacticalVoice.BattleEnd : S[1] != 0 ? TacticalVoice.BattleEndS1 : S[3] != 0 ? TacticalVoice.BattleEndS3 : null
             : S[3] != 0 && S[0] != 0 ? TacticalVoice.BattleEndEmpireS3S0 : S[2] != 0 ? TacticalVoice.BattleEndEmpire : S[3] != 0 ? TacticalVoice.BattleEndEmpireS3 : S[1] != 0 ? TacticalVoice.BattleEndEmpireS1 : null;
-        if (n is { } v) Ui.Voices.Add(v);
+        if (n is { } v)
+        {
+            Ui.Voices.Add(v);
+        }
     }
 
     // ---- Death Star hints ----
@@ -124,28 +182,54 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void Hints(double ms)
     {
-        if (Done) return;
+        if (Done)
+        {
+            return;
+        }
+
         if (_hintState == TacticalHintStep.Waiting)
         {
             _hintTimer -= ms;
-            if (_hintTimer > 0) return;
+            if (_hintTimer > 0)
+            {
+                return;
+            }
+
             _hintState = TacticalHintStep.Monitor;
         }
         if (_hintState == TacticalHintStep.Monitor)
         {
             int p = AttackPossible ? 1 : 0;
-            if (_hintPrev == 1 && p == 0 && Local == 0 && Sides[0].Fighters.Count > 0 && Sides[1].Fighters.Count > 0 && !DeathStarRun && !RunGroup()) Ui.Voices.Add(TacticalVoice.TooFewFighters);
+            if (_hintPrev == 1 && p == 0 && Local == 0 && Sides[0].Fighters.Count > 0 && Sides[1].Fighters.Count > 0 && !DeathStarRun && !RunGroup())
+            {
+                Ui.Voices.Add(TacticalVoice.TooFewFighters);
+            }
+
             if (_hintPrev == 0 && p == 1)
             {
-                if (Local == 0) Ui.Voices.Add(TacticalVoice.DeathStarAttackPossible);
-                else if (Sides[0].Fighters.Count > 0) Ui.Voices.Add(TacticalVoice.DeathStarAttackPossibleEmpire);
+                if (Local == 0)
+                {
+                    Ui.Voices.Add(TacticalVoice.DeathStarAttackPossible);
+                }
+                else if (Sides[0].Fighters.Count > 0)
+                {
+                    Ui.Voices.Add(TacticalVoice.DeathStarAttackPossibleEmpire);
+                }
             }
             _hintPrev = p;
             return;
         }
-        if (_hintState == TacticalHintStep.Opening && InIntro) return;
+        if (_hintState == TacticalHintStep.Opening && InIntro)
+        {
+            return;
+        }
+
         _hintTimer -= ms;
-        if (_hintTimer > 0) return;
+        if (_hintTimer > 0)
+        {
+            return;
+        }
+
         _hintTimer = 6000;
         Ui.Voices.Add(_hintState switch
         {
@@ -182,13 +266,22 @@ public sealed partial class TacticalBattle
         _intro = 0;
         Ui.InCommand = false;
         foreach (var g in _groups.Where(g => g.Side == Local))
-            foreach (var u in g.Members.Where(u => u.State != TacticalUnitState.Docked)) Sounds.Add(u.Fighter ? TacticalEffectSound.FighterJumpIn : TacticalEffectSound.CapitalJumpIn);
+        {
+            foreach (var u in g.Members.Where(u => u.State != TacticalUnitState.Docked))
+            {
+                Sounds.Add(u.Fighter ? TacticalEffectSound.FighterJumpIn : TacticalEffectSound.CapitalJumpIn);
+            }
+        }
     }
 
     /// <summary>Ends the intro at once (front-end demos).</summary>
     public void SkipIntro()
     {
-        if (!InIntro) return;
+        if (!InIntro)
+        {
+            return;
+        }
+
         _intro = IntroLength;
         Ui.InCommand = !Computer[Local];
     }
@@ -197,7 +290,10 @@ public sealed partial class TacticalBattle
     void IntroStep(double ms)
     {
         _intro = Math.Min(IntroLength, _intro + Math.Min(ms * 0.4, 200));
-        if (!InIntro) Ui.InCommand = !Computer[Local];
+        if (!InIntro)
+        {
+            Ui.InCommand = !Computer[Local];
+        }
     }
 
     /// <summary>Lane L = (unit key + type index) modulo 4.</summary>
@@ -209,7 +305,11 @@ public sealed partial class TacticalBattle
     /// </summary>
     public V3 IntroOffset(TacticalUnit u)
     {
-        if (!InIntro || u.Side != Local || u.Group is null || u.State == TacticalUnitState.Docked) return V3.Zero;
+        if (!InIntro || u.Side != Local || u.Group is null || u.State == TacticalUnitState.Docked)
+        {
+            return V3.Zero;
+        }
+
         var (d, T) = Lane(u) switch { 0 => (400.0, 1.5), 1 => (575.0, 1.25), 2 => (650.0, 1.425), _ => (325.0, 1.225) };
         double t = _intro / 1000;
         return t >= T ? V3.Zero : Forward(u.Side) * (d * (t / T) * (t / T) - d);
@@ -218,7 +318,11 @@ public sealed partial class TacticalBattle
     /// The drawn jump-out offset (state 7): along -F, k_L * (t / 1000)^2, t = the hyperspace timer ( &lt;= 4000 ms); k = 400 / 4.0^2, 575 / 3.75^2, 650 / 3.925^2, 325 / 3.725^2.
     public V3 JumpOffset(TacticalUnit u)
     {
-        if (u.State != TacticalUnitState.Accelerating) return V3.Zero;
+        if (u.State != TacticalUnitState.Accelerating)
+        {
+            return V3.Zero;
+        }
+
         double k = Lane(u) switch { 0 => 400 / (4.0 * 4.0), 1 => 575 / (3.75 * 3.75), 2 => 650 / (3.925 * 3.925), _ => 325 / (3.725 * 3.725) };
         double s = u.JumpTimer / 1000;
         return Forward(u.Side) * -(k * s * s);

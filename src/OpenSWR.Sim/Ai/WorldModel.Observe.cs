@@ -15,10 +15,26 @@ public sealed partial class WorldModel
         _game = game;
         Catalogue = new Catalogue(game.Definitions);
         Summary(game, (ShipLevel, TroopLevel, FacilityLevel));
-        foreach (var r in Systems.Values) r.Dirty = true;
-        foreach (var r in Sectors) r.Dirty = true;
-        foreach (var r in Ships.Values) r.Dirty = true;
-        foreach (var r in Agents.Values.ToList()) DirtyAgent(r);
+        foreach (var r in Systems.Values)
+        {
+            r.Dirty = true;
+        }
+
+        foreach (var r in Sectors)
+        {
+            r.Dirty = true;
+        }
+
+        foreach (var r in Ships.Values)
+        {
+            r.Dirty = true;
+        }
+
+        foreach (var r in Agents.Values.ToList())
+        {
+            DirtyAgent(r);
+        }
+
         Dirty = true;
         NextOpKey = Ops.Count == 0 ? 1 : Ops.Keys.Max() + 1;
         NextCharacterOpKey = CharacterOps.Count == 0 ? 1 : CharacterOps.Keys.Max() + 1;
@@ -43,8 +59,10 @@ public sealed partial class WorldModel
     {
         _game = game;
         var side = game.Sides[Side];
-        if (side.MaintenanceCapacity != MaintenanceCapacity) { MaintenanceCapacity = side.MaintenanceCapacity; Dirty = true; }
-        if (side.Demand != MaintenanceDemand) { MaintenanceDemand = side.Demand; Dirty = true; }
+        if (side.MaintenanceCapacity != MaintenanceCapacity)
+        { MaintenanceCapacity = side.MaintenanceCapacity; Dirty = true; }
+        if (side.Demand != MaintenanceDemand)
+        { MaintenanceDemand = side.Demand; Dirty = true; }
         ResearchLevel(ResearchLine.Ship, ShipLevel);
         ResearchLevel(ResearchLine.Troop, TroopLevel);
         ResearchLevel(ResearchLine.Facility, FacilityLevel);
@@ -55,23 +73,43 @@ public sealed partial class WorldModel
     void ResearchLevel(ResearchLine line, int old)
     {
         int level = _game.Sides[Side].ResearchOrder[(int)line];
-        if (level == old) return;
+        if (level == old)
+        {
+            return;
+        }
+
         switch (line)
         {
             case ResearchLine.Ship:
                 ShipLevel = level;
-                if (level == MaxShipOrder) ShipLineDone = true;
+                if (level == MaxShipOrder)
+                {
+                    ShipLineDone = true;
+                }
+
                 ShipBests();
                 break;
             case ResearchLine.Troop:
                 TroopLevel = level;
-                if (level == MaxTroopOrder) TroopLineDone = true;
+                if (level == MaxTroopOrder)
+                {
+                    TroopLineDone = true;
+                }
+
                 TroopBest();
                 break;
             default:
                 FacilityLevel = level;
-                if (level == MaxFacilityOrder) FacilityLineDone = true;
-                if (Research.Candidates(_game, Side, Families.ConstructionYard).Any(r => r.Common.Ref == Refs.DeathStarShieldType && r.Get(SdField.ResearchOrder) == level)) DeathStarShieldAvailable = true;
+                if (level == MaxFacilityOrder)
+                {
+                    FacilityLineDone = true;
+                }
+
+                if (Research.Candidates(_game, Side, Families.ConstructionYard).Any(r => r.Common.Ref == Refs.DeathStarShieldType && r.Get(SdField.ResearchOrder) == level))
+                {
+                    DeathStarShieldAvailable = true;
+                }
+
                 break;
         }
     }
@@ -80,24 +118,52 @@ public sealed partial class WorldModel
     {
         void Diff<T>(Dictionary<GameObject, T> seen, GameObject o, T now, Action<T> changed)
         {
-            if (seen.TryGetValue(o, out var was) && !EqualityComparer<T>.Default.Equals(was, now) && !record) changed(was);
+            if (seen.TryGetValue(o, out var was) && !EqualityComparer<T>.Default.Equals(was, now) && !record)
+            {
+                changed(was);
+            }
+
             seen[o] = now;
         }
         foreach (var s in game.Systems)
         {
-            if (!Live(s)) continue;
+            if (!Live(s))
+            {
+                continue;
+            }
+
             Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising), was =>
             {
-                if (was.Item1 != s.Owner) TheatersDue = true;
+                if (was.Item1 != s.Owner)
+                {
+                    TheatersDue = true;
+                }
+
                 Changed(game, s);
             });
             foreach (var mm in s.Managers)
-                if (mm is not null) Diff(_queues, mm, mm.Orders.Count, _ => Changed(game, mm));
+            {
+                if (mm is not null)
+                {
+                    Diff(_queues, mm, mm.Orders.Count, _ => Changed(game, mm));
+                }
+            }
         }
         foreach (var o in game.Created)
-            if (Live(o)) Unit(o);
+        {
+            if (Live(o))
+            {
+                Unit(o);
+            }
+        }
+
         foreach (var o in game.Characters)
-            if (Live(o)) Unit(o);
+        {
+            if (Live(o))
+            {
+                Unit(o);
+            }
+        }
 
         void Unit(GameObject o)
         {
@@ -111,7 +177,10 @@ public sealed partial class WorldModel
                 // Damaged, crit counters (six messages): changed
                 if (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0) || was.Item7 != (agent?.OnMission ?? false)
                     || was.Item8 != (c?.Injury ?? 0) || was.Item9 != (c?.Captured ?? false) || was.Item10 != o.Damaged
-                    || was.Item11 != o.CriticalHits) Changed(game, o);
+                    || was.Item11 != o.CriticalHits)
+                {
+                    Changed(game, o);
+                }
             });
         }
     }
@@ -137,17 +206,34 @@ public sealed partial class WorldModel
     {
         _game = game;
         uint f = Family.Of(o.Type);
-        if (o is StarSystem s && Systems.TryGetValue(s, out var r)) DirtySystem(r);
-        else if (f is >= Families.Headquarters and < Families.IonCannon) TheatersDue = true;
+        if (o is StarSystem s && Systems.TryGetValue(s, out var r))
+        {
+            DirtySystem(r);
+        }
+        else if (f is >= Families.Headquarters and < Families.IonCannon)
+        {
+            TheatersDue = true;
+        }
         else if (f is >= Families.MajorCharacter and < Families.Mission && Agents.TryGetValue(o.Ref, out var agent))
         {
             // agent location := the parent key of the message (Inferred: the new parent), record dirty
             agent.Location = parent;
             DirtyAgent(agent);
         }
-        else if (f is >= Families.Fleet and < Families.Troop or >= Families.CapitalShip and < Families.Fighter or >= Families.MajorCharacter and < Families.Sector) Changed(game, o);
-        if (parent is not null) Changed(game, parent);
-        if (old is not null) Changed(game, old);
+        else if (f is >= Families.Fleet and < Families.Troop or >= Families.CapitalShip and < Families.Fighter or >= Families.MajorCharacter and < Families.Sector)
+        {
+            Changed(game, o);
+        }
+
+        if (parent is not null)
+        {
+            Changed(game, parent);
+        }
+
+        if (old is not null)
+        {
+            Changed(game, old);
+        }
     }
 
 

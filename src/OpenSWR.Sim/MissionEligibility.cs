@@ -18,30 +18,72 @@ public static class MissionEligibility
     /// </summary>
     static OrderResult? Team(GameState game, Owner side, CommandType commandType, IReadOnlyList<GameObject> team, IReadOnlyList<GameObject> decoys, bool perAgent, bool sides = true)
     {
-        if (team.Concat(decoys).Any(o => o is not Agent)) return Refusal.WrongClass; // class refuses the type (Inferred)
-        if (team.Concat(decoys).Any(o => o.Destroyed)) return Refusal.Missing; // team resolve check
+        if (team.Concat(decoys).Any(o => o is not Agent))
+        {
+            return Refusal.WrongClass; // class refuses the type (Inferred)
+        }
+
+        if (team.Concat(decoys).Any(o => o.Destroyed))
+        {
+            return Refusal.Missing; // team resolve check
+        }
+
         var agents = team.Cast<Agent>().ToList();
-        if (!agents.Any(a => a is not Character { Captured: true })) return Refusal.NoFreeAgent;
+        if (!agents.Any(a => a is not Character { Captured: true }))
+        {
+            return Refusal.NoFreeAgent;
+        }
+
         var all = agents.Concat(decoys.Cast<Agent>()).ToList();
         // locations (parent chain up to the first system or abode); none gives (NoLocation); differing gives (NotTogether)
-        if (all.All(a => Missions.Location(a) is null)) return Refusal.NoLocation;
+        if (all.All(a => Missions.Location(a) is null))
+        {
+            return Refusal.NoLocation;
+        }
+
         var at = Missions.Location(all[0]);
-        if (at is null || all.Any(a => Missions.Location(a) != at)) return Refusal.NotTogether;
+        if (at is null || all.Any(a => Missions.Location(a) != at))
+        {
+            return Refusal.NotTogether;
+        }
+
         if (perAgent)
+        {
             foreach (var a in all)
             {
                 var check = a.Owner is not (Owner.Alliance or Owner.Empire) || a.Owner != side ? Refusal.NotOwner
                     : !a.Completed && commandType != CommandType.CreateMoveMission ? Refusal.NotCompleted
                     : a.Destroyed ? Refusal.Missing : a.Enroute ? Refusal.Enroute : (OrderResult?)null;
-                if (check is not null) return check;
-                if (a.OnMission) return Refusal.OnMission;
+                if (check is not null)
+                {
+                    return check;
+                }
+
+                if (a.OnMission)
+                {
+                    return Refusal.OnMission;
+                }
+
                 if (commandType == CommandType.CreateMission && a is Character c)
                 {
-                    if (c.Injury != 0) return Refusal.Injured;
-                    if (c.Captured) return Refusal.Captured;
+                    if (c.Injury != 0)
+                    {
+                        return Refusal.Injured;
+                    }
+
+                    if (c.Captured)
+                    {
+                        return Refusal.Captured;
+                    }
                 }
             }
-        if (!sides) return null;
+        }
+
+        if (!sides)
+        {
+            return null;
+        }
+
         bool alliance = all.Any(a => a.Owner == Owner.Alliance), empire = all.Any(a => a.Owner == Owner.Empire);
         return alliance && empire ? Refusal.NotOwner : !alliance && !empire ? Refusal.NoLocation : null;
     }
@@ -51,7 +93,11 @@ public static class MissionEligibility
     {
         bool forces = all.Where(a => Family.IsSpecialForce(a.Type))
             .All(a => r.AllowsSpecialForce(game.Definitions.SpecialForces.FirstOrDefault(s => s.Common.Ref == a.Type)?.MissionMask ?? 0));
-        if (!forces || all.Any(a => a is Character) && !r.AllowsCharacters) return Refusal.AgentNotAllowed;
+        if (!forces || all.Any(a => a is Character) && !r.AllowsCharacters)
+        {
+            return Refusal.AgentNotAllowed;
+        }
+
         return (all[0].Owner == Owner.Alliance ? r.Alliance : r.Empire) == 0 ? Refusal.AgentNotAllowed : null;
     }
 
@@ -65,30 +111,83 @@ public static class MissionEligibility
         {
             case MissionKind.Research: // Research: every member has a nonzero skill of the kind
                 int skill = r.Common.Ref switch { Refs.ShipResearchMission => SkillIndex.ShipDesign, Refs.FacilityResearchMission => SkillIndex.FacilityDesign, _ => SkillIndex.TroopTraining };
-                if (all.Any(a => a.Skills[skill] == 0)) return Refusal.NoSkill;
+                if (all.Any(a => a.Skills[skill] == 0))
+                {
+                    return Refusal.NoSkill;
+                }
+
                 break;
-            case MissionKind.Recruitment when all.Any(a => Family.Of(a.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter)): return Refusal.MajorsOnly; // majors only
+            case MissionKind.Recruitment when all.Any(a => Family.Of(a.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter)):
+                return Refusal.MajorsOnly; // majors only
             case MissionKind.JediTraining: // Jedi training
                 var chars = team.OfType<Character>().ToList();
                 var teacher = chars.FirstOrDefault(c => c.Definition.IsJediTrainer != 0 && c.Force >= game.Rules.JediTeacherMinForce);
-                if (teacher is null) return Refusal.NoTeacher;
-                if (chars.Any(c => c.Force == 0)) return Refusal.NoForce;
-                if (chars.Any(c => c != teacher && c.Force >= teacher.Force)) return Refusal.TeacherNotStrongest;
-                if (team.Count < 2) return Refusal.TeamTooSmall;
+                if (teacher is null)
+                {
+                    return Refusal.NoTeacher;
+                }
+
+                if (chars.Any(c => c.Force == 0))
+                {
+                    return Refusal.NoForce;
+                }
+
+                if (chars.Any(c => c != teacher && c.Force >= teacher.Force))
+                {
+                    return Refusal.TeacherNotStrongest;
+                }
+
+                if (team.Count < 2)
+                {
+                    return Refusal.TeamTooSmall;
+                }
+
                 break;
             case MissionKind.Palace: // Palace: Luke / Leia / Chewbacca, not Captured, not Decoy
-                if (all.Any(a => a.Ref is not (Refs.Luke or Refs.Leia or Refs.Chewbacca))) return Refusal.NotPalaceTeam;
-                if (all.Any(a => a is Character { Captured: true })) return Refusal.CapturedMember;
-                if (all.Any(Decoy)) return Refusal.DecoyNotAllowed;
+                if (all.Any(a => a.Ref is not (Refs.Luke or Refs.Leia or Refs.Chewbacca)))
+                {
+                    return Refusal.NotPalaceTeam;
+                }
+
+                if (all.Any(a => a is Character { Captured: true }))
+                {
+                    return Refusal.CapturedMember;
+                }
+
+                if (all.Any(Decoy))
+                {
+                    return Refusal.DecoyNotAllowed;
+                }
+
                 break;
             case MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup: // Dagobah / Vacation: Luke only; Pickup: Vader only
-                if (all.Any(a => Family.Of(a.Type) != (kind == MissionKind.Pickup ? Families.Vader : Families.Luke))) return kind == MissionKind.Pickup ? Refusal.NotVaderTeam : Refusal.NotLukeTeam;
-                if (all.Any(a => a is Character { Captured: true })) return Refusal.CapturedMember;
-                if (all.Any(Decoy)) return Refusal.DecoyNotAllowed;
+                if (all.Any(a => Family.Of(a.Type) != (kind == MissionKind.Pickup ? Families.Vader : Families.Luke)))
+                {
+                    return kind == MissionKind.Pickup ? Refusal.NotVaderTeam : Refusal.NotLukeTeam;
+                }
+
+                if (all.Any(a => a is Character { Captured: true }))
+                {
+                    return Refusal.CapturedMember;
+                }
+
+                if (all.Any(Decoy))
+                {
+                    return Refusal.DecoyNotAllowed;
+                }
+
                 break;
             case MissionKind.Bounty: // Bounty: bounty hunters only, not Decoy
-                if (all.Any(a => a.Type != Story.BountyHunter)) return Refusal.BountyHuntersOnly;
-                if (all.Any(Decoy)) return Refusal.DecoyNotAllowed;
+                if (all.Any(a => a.Type != Story.BountyHunter))
+                {
+                    return Refusal.BountyHuntersOnly;
+                }
+
+                if (all.Any(Decoy))
+                {
+                    return Refusal.DecoyNotAllowed;
+                }
+
                 break;
         }
         return null;
@@ -116,17 +215,29 @@ public static class MissionEligibility
     {
         var kind = (MissionKind)Family.Of(r.Common.Ref);
         bool movement = kind is >= MissionKind.Move and <= MissionKind.Adrift;
-        if (!movement && Knowledge.TargetCheck(game, target, side) is { } location) return location;
+        if (!movement && Knowledge.TargetCheck(game, target, side) is { } location)
+        {
+            return location;
+        }
+
         var o = Knowledge.See(game, target, side);
         var key = movement ? target : o.Completed ? o.Location! : Missions.Location(o.BuilderKey!)!; // non-null after TargetCheck
         var t = Knowledge.See(game, key, side);
         OrderResult? err = Masks(game, r, [.. team, .. decoys]);
-        void Step(bool fails, OrderResult refusal) { if (err is null && fails) err = refusal; }
+        void Step(bool fails, OrderResult refusal)
+        { if (err is null && fails)
+            {
+                err = refusal;
+            }
+        }
         // generic
         Step(t.Enroute, Refusal.TargetEnroute);
         Step(r.RefusesDestroyedTarget && t.Destroyed, Refusal.TargetDestroyed);
         Step(!(o.Owner == side ? r.AllowsOwnObjective : o.Owner == Systems.Opp(side) ? r.AllowsEnemyObjective : r.AllowsNeutralObjective), Refusal.ObjectiveOwnerRefused);
-        if (movement) return err;
+        if (movement)
+        {
+            return err;
+        }
         // standard
         Step(r.NeedsExploredTarget && key is StarSystem && !t.Explored, Refusal.TargetUnexplored);
         Step(r.RefusesDestroyedObjective && o.Destroyed, Refusal.TargetLocationDestroyed);
@@ -142,18 +253,27 @@ public static class MissionEligibility
         if (kind is >= MissionKind.Rescue and <= MissionKind.Bounty)
         {
             Step(target is not Character, Refusal.ObjectiveNotCharacter);
-            if (target is Character && !(o.Captured ? r.AllowsCapturedCharacter : r.AllowsFreeCharacter)) err = o.Captured ? Refusal.CapturedCharacterRefused : Refusal.FreeCharacterRefused; // runs regardless
+            if (target is Character && !(o.Captured ? r.AllowsCapturedCharacter : r.AllowsFreeCharacter))
+            {
+                err = o.Captured ? Refusal.CapturedCharacterRefused : Refusal.FreeCharacterRefused; // runs regardless
+            }
         }
         if (kind is MissionKind.Sabotage or MissionKind.DeathStarSabotage)
         {
             Step(Family.Of(target.Type) is not (>= Families.Troop and < Families.Mission), Refusal.ObjectiveNotUnit);
             Step(!o.Completed, Refusal.ObjectiveNotCompleted);
         }
-        if (kind is MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup) Step(Family.Of(target.Type) != Families.Abode, Refusal.NotAbode);
+        if (kind is MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup)
+        {
+            Step(Family.Of(target.Type) != Families.Abode, Refusal.NotAbode);
+        }
         // class
         Step(kind == MissionKind.Diplomacy && (side == Owner.Alliance ? o.Support : 100 - o.Support) == 100, Refusal.FullSupport);
         if (err is null)
+        {
             err = Missions.ResearchRecruitCheck(game, r.Common.Ref, side, target) switch { MissionCompletion.NoResearchFacility => Refusal.NoResearchFacility, MissionCompletion.ResearchExhausted => Refusal.ResearchExhausted, MissionCompletion.RecruitmentDone => Refusal.RecruitmentDone, _ => null };
+        }
+
         err ??= TeamRules(game, r, team, decoys);
         Step(kind == MissionKind.Palace && key.Ref != Story.JabbasPalace, Refusal.NotJabbasPalace);
         Step(kind == MissionKind.Palace && target.Ref != Refs.Han, Refusal.NotHan);
@@ -177,8 +297,16 @@ public static class MissionEligibility
     /// </summary>
     internal static (GameObject? Key, OrderResult? Error) TargetKey(GameState game, uint type, Owner side, GameObject target)
     {
-        if (Family.Of(type) is >= (uint)MissionKind.Move and <= (uint)MissionKind.Adrift) return (target, null);
-        if (Knowledge.TargetCheck(game, target, side) is { } error) return (null, error);
+        if (Family.Of(type) is >= (uint)MissionKind.Move and <= (uint)MissionKind.Adrift)
+        {
+            return (target, null);
+        }
+
+        if (Knowledge.TargetCheck(game, target, side) is { } error)
+        {
+            return (null, error);
+        }
+
         var o = Knowledge.See(game, target, side);
         return (o.Completed ? o.Location : o.BuilderKey is { } b ? Missions.Location(b) : null, null);
     }
@@ -187,16 +315,32 @@ public static class MissionEligibility
     public static OrderResult? Validate(GameState game, CommandType commandType, Owner side, uint type, IReadOnlyList<GameObject> team,
         IReadOnlyList<GameObject> decoys, GameObject? target)
     {
-        if (Team(game, side, commandType, team, decoys, perAgent: true) is { } fail) return fail;
-        if (game.Definitions.Missions.FirstOrDefault(m => m.Common.Ref == type) is not { } r) return Refusal.Missing;
-        if (target is null) return Refusal.TargetLocationDestroyed;
+        if (Team(game, side, commandType, team, decoys, perAgent: true) is { } fail)
+        {
+            return fail;
+        }
+
+        if (game.Definitions.Missions.FirstOrDefault(m => m.Common.Ref == type) is not { } r)
+        {
+            return Refusal.Missing;
+        }
+
+        if (target is null)
+        {
+            return Refusal.TargetLocationDestroyed;
+        }
+
         return Target(game, r, side, target, team.Cast<Agent>().ToList(), decoys.Cast<Agent>().ToList());
     }
 
     /// <summary>Team-only list: the listed types that pass steps 1, 2, 4 and the type's team checks (no per-agent checks, no target).</summary>
     public static List<MissionRecord> TypesForTeam(GameState game, Owner side, IReadOnlyList<Agent> team, IReadOnlyList<Agent> decoys)
     {
-        if (team.Count == 0 || Team(game, side, CommandType.CreateMission, team, decoys, perAgent: false) is not null) return [];
+        if (team.Count == 0 || Team(game, side, CommandType.CreateMission, team, decoys, perAgent: false) is not null)
+        {
+            return [];
+        }
+
         return [.. game.Definitions.Missions.Where(r => !r.Unlisted && Type(game, r, team, decoys) is null)];
     }
 
@@ -219,7 +363,18 @@ public static class MissionEligibility
         Refs.TroopResearchMission => 6,
         var x => (MissionKind)Family.Of(x) switch
         {
-            MissionKind.Recruitment => 1, MissionKind.JediTraining => 2, MissionKind.SubdueUprising => 3, MissionKind.Diplomacy => 7, MissionKind.InciteUprising => 8, MissionKind.Espionage => 9, MissionKind.Reconnaissance => 10, MissionKind.Assassination => 11, MissionKind.Abduction => 12, MissionKind.Rescue => 13, MissionKind.DeathStarSabotage => 14, MissionKind.Sabotage => 15,
+            MissionKind.Recruitment => 1,
+            MissionKind.JediTraining => 2,
+            MissionKind.SubdueUprising => 3,
+            MissionKind.Diplomacy => 7,
+            MissionKind.InciteUprising => 8,
+            MissionKind.Espionage => 9,
+            MissionKind.Reconnaissance => 10,
+            MissionKind.Assassination => 11,
+            MissionKind.Abduction => 12,
+            MissionKind.Rescue => 13,
+            MissionKind.DeathStarSabotage => 14,
+            MissionKind.Sabotage => 15,
             _ => 65,
         },
     };

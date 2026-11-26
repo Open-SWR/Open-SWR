@@ -12,23 +12,55 @@ public sealed partial class TacticalUi
     /// </summary>
     public TacticalBox Box(TacticalUnit u)
     {
-        if (u.Fighter || _b.Ending || _b.Done || Camera.Follow?.Subject == u) return TacticalBox.Hidden;
-        if (_mode.IsSelected(u)) return TacticalBox.Selected;
+        if (u.Fighter || _b.Ending || _b.Done || Camera.Follow?.Subject == u)
+        {
+            return TacticalBox.Hidden;
+        }
+
+        if (_mode.IsSelected(u))
+        {
+            return TacticalBox.Selected;
+        }
+
         var g = _mode.Shown;
         var primary = g?.UiTargets.FirstOrDefault(t => t.Active);
-        if (u == primary) return TacticalBox.Primary;
-        if (g is not null && (SlotOf(g) >= 0 && g.UiMembers.Contains(u) || g.UiTargets.Contains(u))) return TacticalBox.Marked;
-        if (Highlight[u.Side] || _mode is EnemyMode e && e.U == u) return TacticalBox.Marked;
+        if (u == primary)
+        {
+            return TacticalBox.Primary;
+        }
+
+        if (g is not null && (SlotOf(g) >= 0 && g.UiMembers.Contains(u) || g.UiTargets.Contains(u)))
+        {
+            return TacticalBox.Marked;
+        }
+
+        if (Highlight[u.Side] || _mode is EnemyMode e && e.U == u)
+        {
+            return TacticalBox.Marked;
+        }
+
         return TacticalBox.Normal;
     }
 
     /// <summary>Nav marker style: hidden; the shown group's first UI nav point; its further ones and the nav-point mode's point; else by layer.</summary>
     public TacticalNavStyle NavStyle(TacticalNavPoint n)
     {
-        if (n.Hidden) return TacticalNavStyle.Hidden;
+        if (n.Hidden)
+        {
+            return TacticalNavStyle.Hidden;
+        }
+
         var list = _mode.Shown?.UiNav;
-        if (list is { Count: > 0 } && list[0] == n) return TacticalNavStyle.First;
-        if (list?.Contains(n) == true || _mode is NavMode m && m.N == n) return TacticalNavStyle.Other;
+        if (list is { Count: > 0 } && list[0] == n)
+        {
+            return TacticalNavStyle.First;
+        }
+
+        if (list?.Contains(n) == true || _mode is NavMode m && m.N == n)
+        {
+            return TacticalNavStyle.Other;
+        }
+
         return TacticalNavStyle.Layer;
     }
 
@@ -66,10 +98,22 @@ public sealed partial class TacticalUi
     {
         var g = _b.CreateTaskForce(selection);
         Bind(slot, g);
-        foreach (var t in targets) _b.Order(g, TacticalMessage.AddTarget, t);
-        foreach (var n in navs) _b.OrderNav(g, TacticalMessage.AddNavPoint, n);
+        foreach (var t in targets)
+        {
+            _b.Order(g, TacticalMessage.AddTarget, t);
+        }
+
+        foreach (var n in navs)
+        {
+            _b.OrderNav(g, TacticalMessage.AddNavPoint, n);
+        }
+
         var mode = new TaskForceMode(this, slot) { InfoAtEnter = selection[0] };
-        if (targets.Count > 0 && targets[0].Side == g.Side) mode.Mission(TacticalMissionNumber.Escort);
+        if (targets.Count > 0 && targets[0].Side == g.Side)
+        {
+            mode.Mission(TacticalMissionNumber.Escort);
+        }
+
         return mode;
     }
 
@@ -79,9 +123,17 @@ public sealed partial class TacticalUi
     /// <summary>Next / previous of a list after <paramref name="from"/> (wraps; not in the list: the first / last, Inferred).</summary>
     static TacticalUnit? Step(List<TacticalUnit> list, TacticalUnit? from, bool next)
     {
-        if (list.Count == 0) return null;
+        if (list.Count == 0)
+        {
+            return null;
+        }
+
         int i = from is null ? -1 : list.IndexOf(from);
-        if (i < 0) return next ? list[0] : list[^1];
+        if (i < 0)
+        {
+            return next ? list[0] : list[^1];
+        }
+
         return list[(i + (next ? 1 : list.Count - 1)) % list.Count];
     }
 }

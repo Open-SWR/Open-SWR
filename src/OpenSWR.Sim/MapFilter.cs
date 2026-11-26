@@ -93,7 +93,11 @@ public static class MapFilter
     /// <summary>Glyph level: 3 if c >= a; 2 if d <= c <= b; 1 if f <= c <= e; else 0. Set by colour side (1 A, 2 E, 3 N, else none).</summary>
     public static int Glyph(int c, Owner colour, int a, int b, int d, int e, int f = 1)
     {
-        if (colour is not (Owner.Alliance or Owner.Empire or Owner.Neutral)) return 0;
+        if (colour is not (Owner.Alliance or Owner.Empire or Owner.Neutral))
+        {
+            return 0;
+        }
+
         int level = c >= a ? 3 : d <= c && c <= b ? 2 : f <= c && c <= e ? 1 : 0;
         return Sets[(int)colour - 1][level];
     }
@@ -124,13 +128,22 @@ public static class MapFilter
         var enemy = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         // Advisor list modes: listed gives c = 7, colour 2 / 1; not listed gives hidden. Destroyed views are not hidden, unexplored ones are
         if (mode is FilterModes.AdvisorListEmpire or FilterModes.AdvisorListAlliance)
+        {
             return view.Explored && list?.Contains((int)SdRef.IndexOf(s.Type)) == true ? new(Glyph(7, mode == FilterModes.AdvisorListEmpire ? Owner.Empire : Owner.Alliance, 6, 5, 3, 2), false) : new(0, true);
+        }
         // Advisor unexplored mode: c = 82 for a view that is not Explored, colour 3; the hidden rule inverted (Explored views are hidden)
-        if (mode == FilterModes.AdvisorUnexplored) return view.Explored ? new(0, true) : new(Glyph(82, Owner.Neutral, 81, 80, 60, 59, 50), false);
+        if (mode == FilterModes.AdvisorUnexplored)
+        {
+            return view.Explored ? new(0, true) : new(Glyph(82, Owner.Neutral, 81, 80, 60, 59, 50), false);
+        }
         // Other modes hide unexplored views (except fleets enroute and active personnel) and destroyed views (except idle fleets, its variant, fleets enroute, idle and active personnel).
         bool hidden = !view.Explored && mode is not (FilterModes.FleetsEnroute or FilterModes.ActivePersonnel)
             || view.Destroyed && mode is not (FilterModes.IdleFleets or FilterModes.IdleFleetsVariant or FilterModes.FleetsEnroute or FilterModes.IdlePersonnel or FilterModes.ActivePersonnel);
-        if (hidden) return new(0, true);
+        if (hidden)
+        {
+            return new(0, true);
+        }
+
         var owner = view.Owner;
         // count [lo, hi) of the owner's Usable objects directly in the system (iterator mode 1)
         int Count(uint lo, uint hi) => contents.Count(x => x.Owner == owner && x.Usable && Family.Of(x.Object.Type) >= lo && Family.Of(x.Object.Type) < hi);
@@ -143,53 +156,83 @@ public static class MapFilter
             case FilterModes.Uprisings:
                 return new(Glyph(view.Uprising ? 1 : 0, owner, 1, 1, 1, 1), false);
             case FilterModes.AdvisorOwnControlled or FilterModes.AdvisorOwnUncontrolled or FilterModes.AdvisorEnemyControlled or FilterModes.AdvisorEnemyUncontrolled:
-            {
-                // c = 82 when the view owner is the side (own modes: the player, enemy modes: the enemy) and the control
-                // (read from the view's control) is (controlled modes) or is not (uncontrolled modes) that side;
-                // thresholds as popular support, colour = the view owner
-                var who = mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorOwnUncontrolled ? side : enemy;
-                bool control = Knowledge.Control(game, s, side).Support == who;
-                bool holds = owner == who && (mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorEnemyControlled ? control : !control);
-                return new(Glyph(holds ? 82 : 0, owner, 81, 80, 60, 59, 50), false);
-            }
+                {
+                    // c = 82 when the view owner is the side (own modes: the player, enemy modes: the enemy) and the control
+                    // (read from the view's control) is (controlled modes) or is not (uncontrolled modes) that side;
+                    // thresholds as popular support, colour = the view owner
+                    var who = mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorOwnUncontrolled ? side : enemy;
+                    bool control = Knowledge.Control(game, s, side).Support == who;
+                    bool holds = owner == who && (mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorEnemyControlled ? control : !control);
+                    return new(Glyph(holds ? 82 : 0, owner, 81, 80, 60, 59, 50), false);
+                }
             case FilterModes.IdleFleets or FilterModes.IdleFleetsVariant or FilterModes.FleetsEnroute:
-            {
-                bool enroute = mode == FilterModes.FleetsEnroute; // Inferred: iterator mode 2 = fleets en route to the system
-                int Fleets(Owner o) => contents.Count(x => x.Object is Fleet && x.Owner == o && (enroute ? x.Enroute && x.Existing : x.Usable));
-                int p = Fleets(side), q = Fleets(enemy);
-                if (p > 0 && q > 0) return new(Conflict, false);
-                if (q > 0) return new(Glyph(q, enemy, 3, 2, 2, 1), false);
-                if (p > 0) return new(Glyph(p, side, 3, 2, 2, 1), false);
-                if (enroute && !view.Explored) return new(0, false);
-                return new(Glyph(Fleets(owner), owner, 3, 2, 2, 1), false);
-            }
+                {
+                    bool enroute = mode == FilterModes.FleetsEnroute; // Inferred: iterator mode 2 = fleets en route to the system
+                    int Fleets(Owner o) => contents.Count(x => x.Object is Fleet && x.Owner == o && (enroute ? x.Enroute && x.Existing : x.Usable));
+                    int p = Fleets(side), q = Fleets(enemy);
+                    if (p > 0 && q > 0)
+                    {
+                        return new(Conflict, false);
+                    }
+
+                    if (q > 0)
+                    {
+                        return new(Glyph(q, enemy, 3, 2, 2, 1), false);
+                    }
+
+                    if (p > 0)
+                    {
+                        return new(Glyph(p, side, 3, 2, 2, 1), false);
+                    }
+
+                    if (enroute && !view.Explored)
+                    {
+                        return new(0, false);
+                    }
+
+                    return new(Glyph(Fleets(owner), owner, 3, 2, 2, 1), false);
+                }
             case FilterModes.IdlePersonnel or FilterModes.ActivePersonnel:
-            {
-                var (own, other) = Personnel(s, side, mode == FilterModes.IdlePersonnel);
-                var colour = own > 0 ? side : other > 0 ? enemy : owner;
-                return new(Glyph(own > 0 ? own : other, colour, 1, 1, 1, 1), false);
-            }
-            case FilterModes.AvailableEnergy: return new(Default(s.Energy - s.UsedEnergy), false);
-            case FilterModes.AvailableRawMaterial: return new(Glyph(s.RawMaterials - s.UsedRaw, owner, 3, 2, 2, 1), false);
-            case FilterModes.Mines: return new(Default(Count(Families.Mine, Families.Refinery)), false);
-            case FilterModes.Refineries: return new(Default(Count(Families.Refinery, Families.RefineryEnd)), false);
-            case FilterModes.Manufacturing: return new(Glyph(Count(Families.Shipyard, Families.Mine) > 0 ? 1 : 0, owner, 1, 1, 1, 1), false);
-            case FilterModes.Shipyards: return new(Glyph(Count(Families.Shipyard, Families.TrainingFacility), owner, 5, 4, 2, 1), false);
-            case FilterModes.TrainingFacilities: return new(Glyph(Count(Families.TrainingFacility, Families.ConstructionYard), owner, 5, 4, 2, 1), false);
-            case FilterModes.ConstructionYards: return new(Glyph(Count(Families.ConstructionYard, Families.ManufacturingEnd), owner, 5, 4, 2, 1), false);
+                {
+                    var (own, other) = Personnel(s, side, mode == FilterModes.IdlePersonnel);
+                    var colour = own > 0 ? side : other > 0 ? enemy : owner;
+                    return new(Glyph(own > 0 ? own : other, colour, 1, 1, 1, 1), false);
+                }
+            case FilterModes.AvailableEnergy:
+                return new(Default(s.Energy - s.UsedEnergy), false);
+            case FilterModes.AvailableRawMaterial:
+                return new(Glyph(s.RawMaterials - s.UsedRaw, owner, 3, 2, 2, 1), false);
+            case FilterModes.Mines:
+                return new(Default(Count(Families.Mine, Families.Refinery)), false);
+            case FilterModes.Refineries:
+                return new(Default(Count(Families.Refinery, Families.RefineryEnd)), false);
+            case FilterModes.Manufacturing:
+                return new(Glyph(Count(Families.Shipyard, Families.Mine) > 0 ? 1 : 0, owner, 1, 1, 1, 1), false);
+            case FilterModes.Shipyards:
+                return new(Glyph(Count(Families.Shipyard, Families.TrainingFacility), owner, 5, 4, 2, 1), false);
+            case FilterModes.TrainingFacilities:
+                return new(Glyph(Count(Families.TrainingFacility, Families.ConstructionYard), owner, 5, 4, 2, 1), false);
+            case FilterModes.ConstructionYards:
+                return new(Glyph(Count(Families.ConstructionYard, Families.ManufacturingEnd), owner, 5, 4, 2, 1), false);
             case FilterModes.IdleShipyards or FilterModes.IdleTrainingFacilities or FilterModes.IdleConstructionYards:
-            {
-                var kind = mode switch { FilterModes.IdleShipyards => ManufacturingKind.Ship, FilterModes.IdleTrainingFacilities => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
-                // Inferred: the manager has producing members and no queued orders.
-                int c = owner == side && s.Managers[(int)kind] is { } m && Economy.Members(m).Count > 0 && m.Orders.Count == 0 ? 15 : 0;
-                return new(mode == FilterModes.IdleConstructionYards ? Glyph(c, owner, 5, 4, 3, 1) : Glyph(c, owner, 5, 4, 2, 1), false);
-            }
-            case FilterModes.Troopers: return new(Default(Count(Families.Troop, Families.CapitalShip)), false);
-            case FilterModes.FighterSquadrons: return new(Default(Count(Families.Fighter, Families.Headquarters)), false);
-            case FilterModes.DeathStarShields: return new(Glyph(Count(Families.DeathStarShield, Families.DeathStarShieldEnd), owner, 1, 1, 1, 1), false);
-            case FilterModes.PlanetaryShields: return new(Default(Count(Families.PlanetaryShield, Families.DeathStarShield)), false);
-            case FilterModes.DefenseBatteries: return new(Default(Count(Families.IonCannon, Families.Gun) + Count(Families.Gun, Families.PlanetaryShield)), false);
-            case FilterModes.AdvisorDefenses: return new(Default(Count(Families.Troop, Families.CapitalShip) + Count(Families.IonCannon, Families.Shipyard) + Count(Families.Fighter, Families.Headquarters)), false); // troops + [34, 40) + fighters
+                {
+                    var kind = mode switch { FilterModes.IdleShipyards => ManufacturingKind.Ship, FilterModes.IdleTrainingFacilities => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
+                    // Inferred: the manager has producing members and no queued orders.
+                    int c = owner == side && s.Managers[(int)kind] is { } m && Economy.Members(m).Count > 0 && m.Orders.Count == 0 ? 15 : 0;
+                    return new(mode == FilterModes.IdleConstructionYards ? Glyph(c, owner, 5, 4, 3, 1) : Glyph(c, owner, 5, 4, 2, 1), false);
+                }
+            case FilterModes.Troopers:
+                return new(Default(Count(Families.Troop, Families.CapitalShip)), false);
+            case FilterModes.FighterSquadrons:
+                return new(Default(Count(Families.Fighter, Families.Headquarters)), false);
+            case FilterModes.DeathStarShields:
+                return new(Glyph(Count(Families.DeathStarShield, Families.DeathStarShieldEnd), owner, 1, 1, 1, 1), false);
+            case FilterModes.PlanetaryShields:
+                return new(Default(Count(Families.PlanetaryShield, Families.DeathStarShield)), false);
+            case FilterModes.DefenseBatteries:
+                return new(Default(Count(Families.IonCannon, Families.Gun) + Count(Families.Gun, Families.PlanetaryShield)), false);
+            case FilterModes.AdvisorDefenses:
+                return new(Default(Count(Families.Troop, Families.CapitalShip) + Count(Families.IonCannon, Families.Shipyard) + Count(Families.Fighter, Families.Headquarters)), false); // troops + [34, 40) + fighters
         }
         return new(0, false);
     }

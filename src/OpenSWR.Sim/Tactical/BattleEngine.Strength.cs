@@ -18,11 +18,26 @@ public static partial class BattleEngine
         double sum = 0;
         foreach (var u in side.Ships)
         {
-            if (other.Groups.Any(g => g.Target == u && GroupRate(g, u, sides) >= ShieldRate(u))) continue;
+            if (other.Groups.Any(g => g.Target == u && GroupRate(g, u, sides) >= ShieldRate(u)))
+            {
+                continue;
+            }
+
             sum += Rate(u, true, 1, false);
         }
-        foreach (var u in side.Fighters) sum += Rate(u, true, 1, false);
-        if (side.Index == 1) foreach (var u in side.Pending) sum += Rate(u, true, 1, false);
+        foreach (var u in side.Fighters)
+        {
+            sum += Rate(u, true, 1, false);
+        }
+
+        if (side.Index == 1)
+        {
+            foreach (var u in side.Pending)
+            {
+                sum += Rate(u, true, 1, false);
+            }
+        }
+
         return Alive(sides[1].Scene) && (side.Index == 1 || Exposed(sides)) ? F(sum + 20000000.0) : sum;
     }
 
@@ -42,11 +57,23 @@ public static partial class BattleEngine
     /// <summary>Withdraw decision: both strengths recomputed at decision time (the other side's stored).</summary>
     static bool Withdraw(Side side, Side[] sides)
     {
-        if (!RetreatPossible(side, sides)) return false;
-        if (side.Withdrawing) return true;
+        if (!RetreatPossible(side, sides))
+        {
+            return false;
+        }
+
+        if (side.Withdrawing)
+        {
+            return true;
+        }
+
         var other = sides[1 - side.Index];
         double own = side.Strength = Strength(side, sides);
-        if (own == 0) return true;
+        if (own == 0)
+        {
+            return true;
+        }
+
         double e = other.Strength = Strength(other, sides);
         return Outmatched(own, e, side.Threshold);
     }
@@ -59,7 +86,10 @@ public static partial class BattleEngine
             u.ShieldMax = F(Scale(u, u.ShieldMax));
             u.Shield = F(Math.Min(u.Shield, u.ShieldMax));
         }
-        if (u.ShieldMax - u.Shield > 0) u.Shield = F(Math.Min(u.ShieldMax, ShieldRate(u) * Dt + u.Shield));
+        if (u.ShieldMax - u.Shield > 0)
+        {
+            u.Shield = F(Math.Min(u.ShieldMax, ShieldRate(u) * Dt + u.Shield));
+        }
     }
 
     // ---- finish and result ----
@@ -70,7 +100,11 @@ public static partial class BattleEngine
     /// </summary>
     internal static bool Dock(Unit f, Unit carrier)
     {
-        if (carrier.Docked >= carrier.Capacity) return false;
+        if (carrier.Docked >= carrier.Capacity)
+        {
+            return false;
+        }
+
         (f.Carrier, f.State) = (carrier, TacticalUnitState.Docked);
         carrier.Docked++;
         return true;
@@ -83,12 +117,20 @@ public static partial class BattleEngine
     /// </summary>
     static bool Land(Unit u, Side side, Side[] sides)
     {
-        if (u.State != TacticalUnitState.Active) return false;
+        if (u.State != TacticalUnitState.Active)
+        {
+            return false;
+        }
+
         var scene = sides[1].Scene;
         bool docked = u.Carrier is { } c && (c.Type == TacticalUnitType.DeathStarScene ? Alive(scene) && Dock(u, scene!) : c.State == TacticalUnitState.Active && Dock(u, c));
         docked = docked || side.Ships.Any(x => x.State == TacticalUnitState.Active && Dock(u, x));
         docked = docked || side.Index == 1 && Alive(scene) && Dock(u, scene!);
-        if (!docked) return false;
+        if (!docked)
+        {
+            return false;
+        }
+
         u.State = TacticalUnitState.Recovered;
         Remove(u, sides);
         return true;
@@ -104,8 +146,15 @@ public static partial class BattleEngine
         var battle = sides[0].Battle;
         foreach (var f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovered or TacticalUnitState.Withdrawn).ToList())
         {
-            if (battle.Any(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Withdrawn && Dock(f, x))) continue;
-            if (f.Side == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Withdrawn)) Dock(f, sc);
+            if (battle.Any(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Withdrawn && Dock(f, x)))
+            {
+                continue;
+            }
+
+            if (f.Side == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Withdrawn))
+            {
+                Dock(f, sc);
+            }
         }
     }
 }

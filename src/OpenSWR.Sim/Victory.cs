@@ -33,9 +33,17 @@ public static class Victory
     public static void Recompute(GameState game)
     {
         if (game.Known.Luke is not { } luke || game.Known.Mothma is not { } mothma || game.Known.Vader is not { } vader || game.Known.Palpatine is not { } pal
-            || game.Known.Coruscant is not { } cor) return;
+            || game.Known.Coruscant is not { } cor)
+        {
+            return;
+        }
+
         int mode = game.Settings.VictoryFlag;
-        if (mode is not (0 or 1)) return;
+        if (mode is not (0 or 1))
+        {
+            return;
+        }
+
         bool hqGone = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key) is not { Destroyed: false };
         bool corA = cor.Owner == Owner.Alliance, corD = cor.Destroyed;
         bool empire = hqGone && (mode == 1 || luke.Captured && mothma.Captured);
@@ -46,14 +54,26 @@ public static class Victory
         bool allianceWins = empire && alliance ? !empireWins : alliance;
         var word = new VictoryStatus
         {
-            HqGone = hqGone, LukeCaptured = luke.Captured, MothmaCaptured = mothma.Captured, CoruscantAlliance = corA, CoruscantDestroyed = corD,
-            VaderCaptured = vader.Captured, PalpatineCaptured = pal.Captured, EmpireWins = empireWins, AllianceWins = allianceWins,
+            HqGone = hqGone,
+            LukeCaptured = luke.Captured,
+            MothmaCaptured = mothma.Captured,
+            CoruscantAlliance = corA,
+            CoruscantDestroyed = corD,
+            VaderCaptured = vader.Captured,
+            PalpatineCaptured = pal.Captured,
+            EmpireWins = empireWins,
+            AllianceWins = allianceWins,
             GameOver = empireWins || allianceWins,
         };
         game.VictoryState = word;
         // The human side's view copy feeds the advisor's status check (copy path Inferred).
         if (word != old)
-            foreach (var h in game.Controllers.Values.OfType<Ai.HumanController>()) h.Advisor?.StatusMask(word);
+        {
+            foreach (var h in game.Controllers.Values.OfType<Ai.HumanController>())
+            {
+                h.Advisor?.StatusMask(word);
+            }
+        }
     }
 
     /// <summary>
@@ -62,11 +82,17 @@ public static class Victory
     /// </summary>
     internal static void ExistingLost(GameState game, GameObject o, StarSystem? location)
     {
-        if (o is StarSystem) Recompute(game);
+        if (o is StarSystem)
+        {
+            Recompute(game);
+        }
         else if (Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
         {
             if (location is not null)
+            {
                 Systems.Wave(game, location.Sector, Owner.Alliance, Owner.Alliance, game.Rules.HqLossLimit, game.Rules.HqLossDelta);
+            }
+
             Recompute(game);
         }
     }

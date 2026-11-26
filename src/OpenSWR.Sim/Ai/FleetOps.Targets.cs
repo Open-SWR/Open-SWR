@@ -10,7 +10,10 @@ public static partial class FleetOps
 
     static bool HasClaim(AiFleet f, ClaimKind claim) => claim switch
     {
-        ClaimKind.Attack => f.AttackClaim, ClaimKind.Assault => f.AssaultClaim, ClaimKind.Bombard => f.BombardClaim, _ => f.MoveClaim,
+        ClaimKind.Attack => f.AttackClaim,
+        ClaimKind.Assault => f.AssaultClaim,
+        ClaimKind.Bombard => f.BombardClaim,
+        _ => f.MoveClaim,
     };
 
     /// <summary>The system's claim mark of a kind; a plain write, no dirty.</summary>
@@ -18,10 +21,18 @@ public static partial class FleetOps
     {
         switch (claim)
         {
-            case ClaimKind.Attack: s.AttackMark = true; break;
-            case ClaimKind.Assault: s.AssaultMark = true; break;
-            case ClaimKind.Bombard: s.BombardMark = true; break;
-            default: s.MoveMark = true; break;
+            case ClaimKind.Attack:
+                s.AttackMark = true;
+                break;
+            case ClaimKind.Assault:
+                s.AssaultMark = true;
+                break;
+            case ClaimKind.Bombard:
+                s.BombardMark = true;
+                break;
+            default:
+                s.MoveMark = true;
+                break;
         }
     }
 
@@ -30,10 +41,18 @@ public static partial class FleetOps
         Mark(s, claim);
         switch (claim)
         {
-            case ClaimKind.Attack: f.AttackClaim = true; break;
-            case ClaimKind.Assault: f.AssaultClaim = true; break;
-            case ClaimKind.Bombard: f.BombardClaim = true; break;
-            default: f.MoveClaim = true; break;
+            case ClaimKind.Attack:
+                f.AttackClaim = true;
+                break;
+            case ClaimKind.Assault:
+                f.AssaultClaim = true;
+                break;
+            case ClaimKind.Bombard:
+                f.BombardClaim = true;
+                break;
+            default:
+                f.MoveClaim = true;
+                break;
         }
         (f.OpKey, f.Target) = (op.Key, s.System);
     }
@@ -51,9 +70,19 @@ public static partial class FleetOps
     static AiSystem? FirstPassing(WorldModel m, Func<AiSystem, bool> check, params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists) stack.Push(l);
+        foreach (var l in lists)
+        {
+            stack.Push(l);
+        }
+
         while (stack.Pick() is AiSystem s)
-            if (check(s)) return s;
+        {
+            if (check(s))
+            {
+                return s;
+            }
+        }
+
         return null;
     }
 
@@ -64,14 +93,37 @@ public static partial class FleetOps
     /// </summary>
     static bool Attack(WorldModel m, FleetOp op, FleetTask task)
     {
-        if (task.Fleet is not { } f || op.Theater is not { } t) return false;
+        if (task.Fleet is not { } f || op.Theater is not { } t)
+        {
+            return false;
+        }
+
         AiSystem? s = null;
-        if (f.Firepower > 0 && task.Type == FleetTaskType.Site && m.Record(task.Site) is { } site && site.EnemyFleet && AttackCheck(m, f, site)) s = site;
-        if (s is null && f.Firepower > 0) s = FirstPassing(m, x => AttackCheck(m, f, x), m.SystemList(t, r => r.EnemyFleet && !r.AttackMark, r => r.EnemyFirepower, RankOrder.Ascending));
+        if (f.Firepower > 0 && task.Type == FleetTaskType.Site && m.Record(task.Site) is { } site && site.EnemyFleet && AttackCheck(m, f, site))
+        {
+            s = site;
+        }
+
+        if (s is null && f.Firepower > 0)
+        {
+            s = FirstPassing(m, x => AttackCheck(m, f, x), m.SystemList(t, r => r.EnemyFleet && !r.AttackMark, r => r.EnemyFirepower, RankOrder.Ascending));
+        }
+
         if (s is null && task.Type is FleetTaskType.Strike or FleetTaskType.Scout && f.AntiFighterFirepower > 0)
+        {
             s = FirstPassing(m, x => AttackCheck(m, f, x), m.SystemList(t, r => r.EnemyFighters && r.Enemy && !r.AttackMark, r => r.FighterAntiFighterFirepower, RankOrder.Ascending));
-        if (s is null) return false;
-        if (task.Type == FleetTaskType.Scout) task.Visited.Add(s.System); // Type 2 remembers the visited system.
+        }
+
+        if (s is null)
+        {
+            return false;
+        }
+
+        if (task.Type == FleetTaskType.Scout)
+        {
+            task.Visited.Add(s.System); // Type 2 remembers the visited system.
+        }
+
         Claim(op, f, s, ClaimKind.Attack);
         return true;
     }
@@ -83,7 +135,11 @@ public static partial class FleetOps
     /// </summary>
     static bool Assault(WorldModel m, FleetOp op, FleetTask task)
     {
-        if (task.Fleet is not { } f || op.Theater is not { } t || f.UsableTroops <= 0) return false;
+        if (task.Fleet is not { } f || op.Theater is not { } t || f.UsableTroops <= 0)
+        {
+            return false;
+        }
+
         static bool excl(AiSystem r) => r.AttackMark || r.AssaultMark || r.EnemyFleet;
         AiSystem? s = task.Type switch
         {
@@ -92,7 +148,11 @@ public static partial class FleetOps
                 ?? FirstPassing(m, x => AssaultCheck(m, f, x), m.SystemList(t, r => r.Enemy && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending), m.SystemList(t, r => r.Enemy && r.OwnedOrPopulated && !excl(r), r => r.UnrestTroops, RankOrder.Descending)),
             _ => null,
         };
-        if (s is null) return false;
+        if (s is null)
+        {
+            return false;
+        }
+
         Claim(op, f, s, ClaimKind.Assault);
         return true;
     }
@@ -105,7 +165,11 @@ public static partial class FleetOps
     /// </summary>
     static bool Bombard(WorldModel m, FleetOp op, FleetTask task)
     {
-        if (task.Fleet is not { } f || op.Theater is not { } t || task.Type is FleetTaskType.Scout or FleetTaskType.Site || f.Bombardment < 1) return false;
+        if (task.Fleet is not { } f || op.Theater is not { } t || task.Type is FleetTaskType.Scout or FleetTaskType.Site || f.Bombardment < 1)
+        {
+            return false;
+        }
+
         bool req(AiSystem r) => r.Enemy && (task.Type is not (FleetTaskType.Defence or FleetTaskType.Assault) || r.OwnedOrPopulated);
         static bool excl(AiSystem r) => r.AttackMark || r.AssaultMark || r.BombardMark || r.EnemyFleet;
         RankedList[] lists = task.Type switch
@@ -115,7 +179,11 @@ public static partial class FleetOps
             _ => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending), m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending)],
         };
         var s = FirstPassing(m, x => BombardType(m, f, x) != 0, lists);
-        if (s is null) return false;
+        if (s is null)
+        {
+            return false;
+        }
+
         Claim(op, f, s, ClaimKind.Bombard);
         return true;
     }
@@ -123,9 +191,17 @@ public static partial class FleetOps
     /// <summary>Move slot, type 5 with the fleet's value at least 1: a pick with the mark, excluding others, by another field (direction 1); then the move check.</summary>
     static bool MoveTarget(WorldModel m, FleetOp op, FleetTask task)
     {
-        if (task.Type != FleetTaskType.Defence || task.Fleet is not { } f || op.Theater is not { } t || f.UsableTroops < 1) return false;
+        if (task.Type != FleetTaskType.Defence || task.Fleet is not { } f || op.Theater is not { } t || f.UsableTroops < 1)
+        {
+            return false;
+        }
+
         var s = FirstPassing(m, x => MoveCheck(f, x), m.SystemList(t, r => r.Neutral && !r.Populated && !r.EnemyFleet && !r.AttackMark, r => r.FreeEnergy, RankOrder.Ascending));
-        if (s is null) return false;
+        if (s is null)
+        {
+            return false;
+        }
+
         Claim(op, f, s, ClaimKind.Move);
         return true;
     }
@@ -137,7 +213,11 @@ public static partial class FleetOps
     /// </summary>
     static Command? Regroup(WorldModel m, FleetOp op, FleetTask task, Owner side)
     {
-        if (task.Fleet is not { } f) return null;
+        if (task.Fleet is not { } f)
+        {
+            return null;
+        }
+
         if (op.Fleets.Count >= 2)
         {
             // Every own fleet record of the op, neither Enroute nor claimed, the task fleet included
@@ -146,11 +226,19 @@ public static partial class FleetOps
             stack.Push(new RankedList(m.FleetRecords().Where(o => o.OpKey == op.Key && o.Own && !o.Claimed && !o.Enroute).Select(o => ((object)o, at is not null && o.Location is { } l
                 ? (l.Definition.X - at.Definition.X) * (l.Definition.X - at.Definition.X) + (l.Definition.Y - at.Definition.Y) * (l.Definition.Y - at.Definition.Y) : 0)), RankOrder.Descending, m.Rand));
             while (stack.Pick() is AiFleet other)
-                if (other != f && m.Record(other.Location) is { } r && !r.EnemyFleet) return new Command(CommandType.Move, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = other.Fleet };
+            {
+                if (other != f && m.Record(other.Location) is { } r && !r.EnemyFleet)
+                {
+                    return new Command(CommandType.Move, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = other.Fleet };
+                }
+            }
             // None found: falls through to the slot's system step
         }
         var dest = Fallback(m, op, task, f);
-        if (dest is null) return null;
+        if (dest is null)
+        {
+            return null;
+        }
         // No location test here: the original repeats the move too (a no-effect MoveObject at execution); the
         // command budget of 10 per day limits it.
         return new Command(CommandType.Move, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = dest.System };
@@ -167,7 +255,11 @@ public static partial class FleetOps
     /// </summary>
     static AiSystem? Fallback(WorldModel m, FleetOp op, FleetTask task, AiFleet f)
     {
-        if (op.Theater is not { } t) return null;
+        if (op.Theater is not { } t)
+        {
+            return null;
+        }
+
         var type = task.Type;
         AiSystem? s = null;
         var kind = type;
@@ -177,21 +269,34 @@ public static partial class FleetOps
             if (kind == FleetTaskType.Scout)
             {
                 s = Unvisited(m, task, t); // Visited picks are skipped, and the result is added.
-                if (s is not null) task.Visited.Add(s.System);
+                if (s is not null)
+                {
+                    task.Visited.Add(s.System);
+                }
             }
             else
+            {
                 s = Pick(kind switch
                 {
                     FleetTaskType.Strike => m.SystemDaysList(t, r => !r.Own && !r.EnemyFleet && !r.AttackMark && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending),
                     FleetTaskType.Defence => m.SystemRandomList(t, r => !r.Explored && !r.Own && !r.EnemyFleet && !r.AttackMark && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending),
                     _ => m.SystemRandomList(t, r => !r.Own && !r.EnemyFleet && !r.AttackMark && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending),
                 });
+            }
         }
-        if (s is null && m.Record(op.Base) is { } b && (type == FleetTaskType.Site || !b.Blockade)) s = b;
+        if (s is null && m.Record(op.Base) is { } b && (type == FleetTaskType.Site || !b.Blockade))
+        {
+            s = b;
+        }
+
         bool excl(AiSystem r) => type != FleetTaskType.Site && r.Blockade;
         s ??= Pick(m.SystemList(t, r => r.KeySystem && r.Own && !excl(r), r => r.GenCores, RankOrder.Descending));
         s ??= Pick(m.SystemList(t, r => r.ShipyardRole && r.TrainingRole && r.ConstructionRole && r.MineRole && r.DefenceRole && r.Own && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending));
-        if (s is null && m.Record(f.Location) is { } at && at.Enemy) s = Pick(m.SystemDistanceList(t, f.Fleet, r => !r.Enemy && !r.EnemyFleet, RankOrder.Descending));
+        if (s is null && m.Record(f.Location) is { } at && at.Enemy)
+        {
+            s = Pick(m.SystemDistanceList(t, f.Fleet, r => !r.Enemy && !r.EnemyFleet, RankOrder.Descending));
+        }
+
         return s;
     }
 
@@ -211,7 +316,11 @@ public static partial class FleetOps
         for (; i < op.Fleets.Count; i++)
         {
             var c = Strike(m, op.Fleets[i], side);
-            if (c is null) continue;
+            if (c is null)
+            {
+                continue;
+            }
+
             bool last = i + 1 == op.Fleets.Count;
             task.Strike = last ? null : op.Fleets[i + 1].Fleet.Ref;
             return (c, last);
@@ -223,22 +332,50 @@ public static partial class FleetOps
     /// <summary>One member fleet of the strike walk; null means nothing for it.</summary>
     static Command? Strike(WorldModel m, AiFleet f, Owner side)
     {
-        if (m.FleetsById.GetValueOrDefault(f.Fleet.Ref) != f) return null; // No record: skipped, nothing written.
-        if (!f.Claimed || f.Enroute) return null;
-        if (f.Target is null || f.Location != f.Target || m.Record(f.Target) is not { } s) { DropClaim(m, f); return null; }
+        if (m.FleetsById.GetValueOrDefault(f.Fleet.Ref) != f)
+        {
+            return null; // No record: skipped, nothing written.
+        }
+
+        if (!f.Claimed || f.Enroute)
+        {
+            return null;
+        }
+
+        if (f.Target is null || f.Location != f.Target || m.Record(f.Target) is not { } s)
+        { DropClaim(m, f); return null; }
         bool deathStar = f.DeathStar && s.VictoryCharacters >= 1;
         CommandType type = 0;
-        if (f.AttackClaim) { if (AttackCheck(m, f, s)) return null; }
-        else if (f.AssaultClaim) type = deathStar ? CommandType.BombardDestroy : AssaultCheck(m, f, s) ? CommandType.Assault : BombardType(m, f, s);
-        else if (f.BombardClaim) type = deathStar ? CommandType.BombardDestroy : BombardType(m, f, s);
+        if (f.AttackClaim)
+        { if (AttackCheck(m, f, s))
+            {
+                return null;
+            }
+        }
+        else if (f.AssaultClaim)
+        {
+            type = deathStar ? CommandType.BombardDestroy : AssaultCheck(m, f, s) ? CommandType.Assault : BombardType(m, f, s);
+        }
+        else if (f.BombardClaim)
+        {
+            type = deathStar ? CommandType.BombardDestroy : BombardType(m, f, s);
+        }
         else if (MoveCheck(f, s))
         {
             var regiment = m.ShipsOf(f).OrderBy(x => x.Ship.Ref).Where(x => x.UsableTroops > 0)
                 .Select(x => m.Contents(x.Ship).FirstOrDefault(t => Family.IsTroop(t.Type) && m.Usable(t))).FirstOrDefault(t => t is not null);
-            if (regiment is not null) return new Command(CommandType.Move, side) { Targets = [(regiment, GroupMode.Object)], ArgRef = s.System };
+            if (regiment is not null)
+            {
+                return new Command(CommandType.Move, side) { Targets = [(regiment, GroupMode.Object)], ArgRef = s.System };
+            }
+
             return null;
         }
-        if (type != 0) return new Command(type, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = s.System };
+        if (type != 0)
+        {
+            return new Command(type, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = s.System };
+        }
+
         DropClaim(m, f);
         return null;
     }
@@ -251,11 +388,31 @@ public static partial class FleetOps
         bool fleet = s.EnemyFleet, enemy = s.Enemy;
         int armed = (fleet ? s.EnemyFirepower : 0) + (enemy ? s.FighterFirepower : 0), anti = (fleet ? s.EnemyAntiFighterFirepower : 0) + (enemy ? s.FighterAntiFighterFirepower : 0),
             fighters = (fleet ? s.EnemyFleetFighters : 0) + (enemy ? s.Fighters : 0);
-        if (armed <= 0) return false;
-        if (armed * 12 / 10 >= f.Firepower) return false;
-        if (fighters <= 0) return true;
-        if (f.AntiFighterFirepower <= anti) return false;
-        if (!f.DeathStar && !s.EnemyDeathStar) return f.AntiFighter > 0 || f.UsableFighters >= fighters;
+        if (armed <= 0)
+        {
+            return false;
+        }
+
+        if (armed * 12 / 10 >= f.Firepower)
+        {
+            return false;
+        }
+
+        if (fighters <= 0)
+        {
+            return true;
+        }
+
+        if (f.AntiFighterFirepower <= anti)
+        {
+            return false;
+        }
+
+        if (!f.DeathStar && !s.EnemyDeathStar)
+        {
+            return f.AntiFighter > 0 || f.UsableFighters >= fighters;
+        }
+
         return f.UsableFighters > fighters;
     }
 
@@ -267,7 +424,11 @@ public static partial class FleetOps
     /// </summary>
     static bool AssaultCheck(WorldModel m, AiFleet f, AiSystem s)
     {
-        if (s.Own || s.ManyGenCores || !s.OwnedOrPopulated) return false;
+        if (s.Own || s.ManyGenCores || !s.OwnedOrPopulated)
+        {
+            return false;
+        }
+
         bool away = f.Location != s.System;
         int reach = away ? Math.Max(s.FighterAntiFighterFirepower, m.BestAntiFighterFirepower) : 0, enemy = away ? s.Fighters : 0;
         return f.AntiFighterFirepower >= reach && f.UsableTroops >= s.TroopsToTake && (f.AntiFighter > 0 || f.UsableFighters >= enemy);
@@ -276,11 +437,23 @@ public static partial class FleetOps
     /// <summary>The bombard check: returns 0, BombardVariant2 or Bombard.</summary>
     static CommandType BombardType(WorldModel m, AiFleet f, AiSystem s)
     {
-        if (s.Sector is not { } sector || !s.Enemy) return 0;
+        if (s.Sector is not { } sector || !s.Enemy)
+        {
+            return 0;
+        }
+
         int r = f.Location == s.System ? 0 : Math.Max(s.FighterAntiFighterFirepower, m.BestAntiFighterFirepower);
-        if (r > f.AntiFighterFirepower || f.Bombardment <= s.GenCoreStrength || s.Batteries != 0) return 0;
+        if (r > f.AntiFighterFirepower || f.Bombardment <= s.GenCoreStrength || s.Batteries != 0)
+        {
+            return 0;
+        }
+
         int t = s.GenCores + s.UsableTroops, h = (sector.Held - sector.EnemySystems + 1) / 2;
-        if (h < 1) return s.UsableTroops > 0 || s.ProducerMaintenance > 0 ? CommandType.BombardVariant2 : 0;
+        if (h < 1)
+        {
+            return s.UsableTroops > 0 || s.ProducerMaintenance > 0 ? CommandType.BombardVariant2 : 0;
+        }
+
         return t > h && s.UsableTroops > 0 ? CommandType.Bombard : 0;
     }
 

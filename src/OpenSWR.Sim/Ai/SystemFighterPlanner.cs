@@ -60,54 +60,90 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)FighterState.Start, true); return null; }
+        if (Status != PlannerStatus.Active)
+        { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)FighterState.Start, true); return null; }
         var m = controller.Model;
         var side = controller.Side;
-        if (CurrentPhase is not (PlannerPhase.FighterMove or PlannerPhase.FighterProduction or PlannerPhase.Facility)) { (Phase, State) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start); return null; }
-        if (CurrentPhase == PlannerPhase.Facility) return Facility(m, side);
-        if (CurrentPhase == PlannerPhase.FighterMove) return Moves(m, side);
+        if (CurrentPhase is not (PlannerPhase.FighterMove or PlannerPhase.FighterProduction or PlannerPhase.Facility))
+        { (Phase, State) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start); return null; }
+        if (CurrentPhase == PlannerPhase.Facility)
+        {
+            return Facility(m, side);
+        }
+
+        if (CurrentPhase == PlannerPhase.FighterMove)
+        {
+            return Moves(m, side);
+        }
+
         switch ((FighterState)State)
         {
             case FighterState.Start:
                 State = (int)FighterState.Site;
                 return null;
             case FighterState.Site: // shipyard site (R)
-                if (Recheck(m) is { } r) (_manager, _yards, State) = (ManagerOf(r.System, ManufacturingKind.Ship), r.Shipyards, (int)FighterState.Destination);
-                else State = (int)FighterState.OverBudgetTest;
+                if (Recheck(m) is { } r)
+                {
+                    (_manager, _yards, State) = (ManagerOf(r.System, ManufacturingKind.Ship), r.Shipyards, (int)FighterState.Destination);
+                }
+                else
+                {
+                    State = (int)FighterState.OverBudgetTest;
+                }
+
                 return null;
             case FighterState.Destination: // destination
-            {
-                var dest = Destination(m);
-                if (dest is { } d && d.FighterBalance < 0) { (_destination, State) = (d.System, (int)FighterState.Pick); return null; }
-                if (dest is null && Budget(m) > 0) foreach (var k in new[] { ModelConstant.FighterMargin, ModelConstant.RoleFighterMargin, ModelConstant.KeyFighterMargin }) m.RaiseConstant(k);
-                State = (int)FighterState.OverBudgetTest;
-                return null;
-            }
+                {
+                    var dest = Destination(m);
+                    if (dest is { } d && d.FighterBalance < 0)
+                    { (_destination, State) = (d.System, (int)FighterState.Pick); return null; }
+                    if (dest is null && Budget(m) > 0)
+                    {
+                        foreach (var k in new[] { ModelConstant.FighterMargin, ModelConstant.RoleFighterMargin, ModelConstant.KeyFighterMargin })
+                        {
+                            m.RaiseConstant(k);
+                        }
+                    }
+
+                    State = (int)FighterState.OverBudgetTest;
+                    return null;
+                }
             case FighterState.Pick:
-            {
-                int b = Budget(m);
-                if (b < 0) { State = (int)FighterState.OverBudget; return null; }
-                var rec = m.Systems[(StarSystem)_destination!];
-                var (product, cost) = b > 0 ? (rec.HasRole || rec.KeySystem) ? m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.AntiFighterFirepower, RankOrder.Ascending) : m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.MaintenanceCost, RankOrder.Descending) : (null, 0);
-                // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
-                // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
-                if (product is null) { EndProduction(); return null; }
-                int want = -rec.FighterBalance;
-                _count = Math.Min(cost * want > b && cost > 0 ? b / cost : want, _yards);
-                if (_count <= 0) { EndProduction(); return null; }
-                (_product, State) = (product.Type, (int)FighterState.SetTarget);
-                return null;
-            }
+                {
+                    int b = Budget(m);
+                    if (b < 0)
+                    { State = (int)FighterState.OverBudget; return null; }
+                    var rec = m.Systems[(StarSystem)_destination!];
+                    var (product, cost) = b > 0 ? (rec.HasRole || rec.KeySystem) ? m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.AntiFighterFirepower, RankOrder.Ascending) : m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.MaintenanceCost, RankOrder.Descending) : (null, 0);
+                    // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
+                    // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
+                    if (product is null)
+                    { EndProduction(); return null; }
+                    int want = -rec.FighterBalance;
+                    _count = Math.Min(cost * want > b && cost > 0 ? b / cost : want, _yards);
+                    if (_count <= 0)
+                    { EndProduction(); return null; }
+                    (_product, State) = (product.Type, (int)FighterState.SetTarget);
+                    return null;
+                }
             case FighterState.SetTarget:
-                if (_manager is null) { EndProduction(); return null; }
+                if (_manager is null)
+                { EndProduction(); return null; }
                 State = (int)FighterState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget, side) { Targets = [(_manager, GroupMode.Object)], ArgRef = _destination });
             case FighterState.Produce:
                 EndProduction();
                 return new Command(CommandType.ProduceShip, side) { Targets = [(_manager!, 0)], Fields = [_product, (uint)_count] };
             case FighterState.OverBudgetTest: // over-budget test (f = 90): over gives 7, else the facility phase in the same think (done not set)
-                if (Budget(m, 90) < 0) State = (int)FighterState.OverBudget;
-                else (Phase, State) = ((int)PlannerPhase.Facility, (int)TemplateStep.Start);
+                if (Budget(m, 90) < 0)
+                {
+                    State = (int)FighterState.OverBudget;
+                }
+                else
+                {
+                    (Phase, State) = ((int)PlannerPhase.Facility, (int)TemplateStep.Start);
+                }
+
                 return null;
             default: // FighterState.OverBudget: over budget
                 EndProduction();
@@ -129,34 +165,42 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
             case FighterState.Source:
                 _source = SectorThenSystem(() => [m.SectorList(x => x.HasUsableFighterSurplus, x => x.UsableFighterSurplus, RankOrder.Ascending)],
                     x => [m.SystemList(x, r => r.Own && !r.Blockade && !r.Base, r => r.UsableFighterBalance, RankOrder.Ascending)]);
-                if (_source is not null && _source.UsableFighterBalance > 0) State = (int)FighterState.Destination;
-                else (Phase, State) = ((int)PlannerPhase.FighterProduction, (int)FighterState.Start); // without done, the production phase runs in the same think
+                if (_source is not null && _source.UsableFighterBalance > 0)
+                {
+                    State = (int)FighterState.Destination;
+                }
+                else
+                {
+                    (Phase, State) = ((int)PlannerPhase.FighterProduction, (int)FighterState.Start); // without done, the production phase runs in the same think
+                }
+
                 return null;
             case FighterState.Destination:
-            {
-                _fleet = FleetDestination(m, _source!.System, HeldWithRoom) ?? FleetDestination(m, _source.System, FreeWithRoom);
-                var d = _fleet is not null ? null
-                    : SectorThenSystem(() => [m.SectorDistanceList(_source.System, x => x.UsableFighterShort, RankOrder.Descending)], x => [m.SystemList(x, r => r.FighterShort && r.UsableFighterShort && r.Own && !r.Blockade, r => r.FighterBalance, RankOrder.Descending)]);
-                _destination = _fleet?.Fleet ?? (GameObject?)d?.System ?? OperationFallback(m, _source.System);
-                State = _destination is null ? (int)FighterState.Scrap : (int)FighterState.Move;
-                return null;
-            }
+                {
+                    _fleet = FleetDestination(m, _source!.System, HeldWithRoom) ?? FleetDestination(m, _source.System, FreeWithRoom);
+                    var d = _fleet is not null ? null
+                        : SectorThenSystem(() => [m.SectorDistanceList(_source.System, x => x.UsableFighterShort, RankOrder.Descending)], x => [m.SystemList(x, r => r.FighterShort && r.UsableFighterShort && r.Own && !r.Blockade, r => r.FighterBalance, RankOrder.Descending)]);
+                    _destination = _fleet?.Fleet ?? (GameObject?)d?.System ?? OperationFallback(m, _source.System);
+                    State = _destination is null ? (int)FighterState.Scrap : (int)FighterState.Move;
+                    return null;
+                }
             case FighterState.Move:
-            {
-                int want = _fleet is not null ? _fleet.FighterRoom : -m.Systems[(StarSystem)_destination!].FighterBalance; // also for the fallback's system (as specced)
-                int n = Math.Min(want, _source!.UsableFighterBalance);
-                var squadron = Fighter(m, _source.System);
-                if (n <= 0 || squadron is null) { State = (int)FighterState.Scrap; return null; }
-                EndMoves(); // no priority (run 2 tick 9: planner 7's move does not keep it urgent)
-                return new Command(CommandType.Move, side) { Targets = [.. Enumerable.Repeat((squadron, GroupMode.Object), n)], ArgRef = _destination };
-            }
+                {
+                    int want = _fleet is not null ? _fleet.FighterRoom : -m.Systems[(StarSystem)_destination!].FighterBalance; // also for the fallback's system (as specced)
+                    int n = Math.Min(want, _source!.UsableFighterBalance);
+                    var squadron = Fighter(m, _source.System);
+                    if (n <= 0 || squadron is null)
+                    { State = (int)FighterState.Scrap; return null; }
+                    EndMoves(); // no priority (run 2 tick 9: planner 7's move does not keep it urgent)
+                    return new Command(CommandType.Move, side) { Targets = [.. Enumerable.Repeat((squadron, GroupMode.Object), n)], ArgRef = _destination };
+                }
             default: // FighterState.Scrap
-            {
-                int n = _source!.FighterBalance;
-                var squadron = Fighter(m, _source.System);
-                EndMoves();
-                return n <= 0 || squadron is null ? null : Scrap(side, Enumerable.Repeat(squadron, n));
-            }
+                {
+                    int n = _source!.FighterBalance;
+                    var squadron = Fighter(m, _source.System);
+                    EndMoves();
+                    return n <= 0 || squadron is null ? null : Scrap(side, Enumerable.Repeat(squadron, n));
+                }
         }
     }
 
@@ -170,7 +214,13 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
         stack.Push(m.SectorDefaultList(x => x.TheaterMark, RankOrder.Descending));
         stack.Push(m.SectorDistanceList(source, x => x.TheaterMark, RankOrder.Descending));
         while (stack.Pick() is AiSector sector)
-            if (m.FleetOps.GetValueOrDefault(sector.FleetOpKey) is { } op && FleetOps.FighterNeed(m, op) is { } b) return b;
+        {
+            if (m.FleetOps.GetValueOrDefault(sector.FleetOpKey) is { } op && FleetOps.FighterNeed(m, op) is { } b)
+            {
+                return b;
+            }
+        }
+
         return null;
     }
 
@@ -185,11 +235,18 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     /// <summary>The three destination stages (sectors by distance to the shipyard manager, systems by their rank value, dir Descending).</summary>
     AiSystem? Destination(WorldModel m)
     {
-        if (_manager is null) return null;
+        if (_manager is null)
+        {
+            return null;
+        }
+
         AiSystem? d = null;
         foreach (var (bit, excl) in new (Func<AiSector, bool>, Func<AiSystem, bool>)[] { (x => x.RoleFighterShort, r => r.CalmWithoutRole || r.Unrest),
             (x => x.KeySystem, r => r.Unrest), (x => x.FighterShort, r => r.Unrest) })
+        {
             d ??= SectorThenSystem(() => [m.SectorDistanceList(_manager, bit, RankOrder.Descending)], x => [m.SystemList(x, r => r.FighterShort && r.Own && !excl(r), r => r.FighterBalance, RankOrder.Descending)]);
+        }
+
         return d;
     }
 
@@ -204,7 +261,11 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
         var source = SectorThenSystem(() => [m.SectorList(x => x.HasUsableFighterSurplus, x => x.UsableFighterSurplus, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own && !r.Base, r => r.UsableFighterBalance, RankOrder.Ascending)])
             ?? SectorThenSystem(() => [m.SectorList(x => x.OwnFighters && !x.KeySystem, x => x.Fighters, RankOrder.Descending)], x => [m.SystemList(x, r => r.OwnFighters && !r.KeySystem && !r.Base, r => r.Fighters, RankOrder.Descending)])
             ?? SectorThenSystem(() => [m.SectorList(x => x.OwnFighters, x => x.Fighters, RankOrder.Descending)], x => [m.SystemList(x, r => r.OwnFighters && !r.Base, r => r.Fighters, RankOrder.Descending)]);
-        if (source is null || Fighter(m, source.System) is not { } squadron) return null;
+        if (source is null || Fighter(m, source.System) is not { } squadron)
+        {
+            return null;
+        }
+
         var dest = (GameObject?)(FleetDestination(m, source.System, HeldWithRoom) ?? FleetDestination(m, source.System, FreeWithRoom))?.Fleet
             ?? OperationFallback(m, source.System);
         return dest is not null ? new Command(CommandType.Move, side) { Targets = [(squadron, GroupMode.Object)], ArgRef = dest } : Scrap(side, [squadron]);

@@ -20,8 +20,10 @@ public sealed partial class TacticalUi
     /// </summary>
     public void LeftDown(object? hit, bool ctrl)
     {
-        if (hit is null) { if (!ctrl) Pick(null, false); return; }
-        if (ctrl) { Pick(hit, true); return; }
+        if (hit is null)
+        { if (!ctrl) { Pick(null, false); } return; }
+        if (ctrl)
+        { Pick(hit, true); return; }
         Pick(null, false);
         Pick(hit, false);
     }
@@ -29,13 +31,19 @@ public sealed partial class TacticalUi
     /// <summary>Right button with the first hit of the 13-point pick: no hit does nothing; a hit is picked (key, ctrl) into the current mode as an order.</summary>
     public void RightDown(object? hit, bool ctrl)
     {
-        if (hit is not null) Pick(hit, ctrl);
+        if (hit is not null)
+        {
+            Pick(hit, ctrl);
+        }
     }
 
     /// <summary>A task-force button for slot i (also keys 1-8): a used slot, or an empty slot while the mode is own ship or multi-selection, gives the TaskForce command of slot i.</summary>
     public void PressTaskForce(int i)
     {
-        if (TaskForceEnabled(i)) Command(TaskForceCommands[i]);
+        if (TaskForceEnabled(i))
+        {
+            Command(TaskForceCommands[i]);
+        }
     }
 
     /// <summary>Whether task-force button i reacts.</summary>

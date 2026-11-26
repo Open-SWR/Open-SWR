@@ -20,7 +20,9 @@ public sealed partial class Messages
     /// <summary>Kind-6 scene id to MDATA movie (from the file table).</summary>
     public static readonly IReadOnlyDictionary<uint, string> EventMovies = new Dictionary<uint, string>
     {
-        [EventScene.PlanetDestroyed] = "MDATA.101", [EventScene.CoruscantCaptured] = "MDATA.103", [EventScene.HeadquartersDestroyed] = "MDATA.102",
+        [EventScene.PlanetDestroyed] = "MDATA.101",
+        [EventScene.CoruscantCaptured] = "MDATA.103",
+        [EventScene.HeadquartersDestroyed] = "MDATA.102",
         [EventScene.DeathStarSabotaged] = "MDATA.104",
     };
     static readonly int[] ExhaustedBody = [TextId.NoFurtherShipAdvances, TextId.NoFurtherFacilityAdvances, TextId.NoFurtherTroopAdvances]; // research line k: ships, facilities, troops
@@ -104,7 +106,10 @@ public sealed partial class Messages
     /// <summary>Tab exit: every message of the tab's category stops being new (All tab, category None: every message).</summary>
     public static void ClearNew(GameState game, MessageCategory category)
     {
-        foreach (var m in game.Log.Where(m => category == MessageCategory.None || m.Category == category)) m.New = false;
+        foreach (var m in game.Log.Where(m => category == MessageCategory.None || m.Category == category))
+        {
+            m.New = false;
+        }
     }
 
     /// <summary>The message window's list for a tab's category: listed messages, newest first (descending id).</summary>
@@ -117,10 +122,20 @@ public sealed partial class Messages
         foreach (var m in game.Log.Where(m => m.Id == 0))
         {
             m.Id = next++;
-            if (m.Kind == 0) m.Kind = 3;
+            if (m.Kind == 0)
+            {
+                m.Kind = 3;
+            }
         }
-        foreach (var m in game.Log.Where(m => m.Category == MessageCategory.Advice && m.Type == 0)) (m.Type, m.Kind) = (MessageType.Tip, 8); // advice saved by earlier versions
-        foreach (var m in game.Log.Where(m => m.Type == MessageType.Strike)) m.Kind = 3; // the attacker side is not saved, so a loaded strike evaluates to kind 3
+        foreach (var m in game.Log.Where(m => m.Category == MessageCategory.Advice && m.Type == 0))
+        {
+            (m.Type, m.Kind) = (MessageType.Tip, 8); // advice saved by earlier versions
+        }
+
+        foreach (var m in game.Log.Where(m => m.Type == MessageType.Strike))
+        {
+            m.Kind = 3; // the attacker side is not saved, so a loaded strike evaluates to kind 3
+        }
     }
 
     /// <summary>Adds a message built outside the update (advisor tips) with the next id.</summary>
@@ -145,8 +160,16 @@ public sealed partial class Messages
     {
         var m = new GameMessage
         {
-            Day = day, Type = type, Category = category, Kind = kind, Title = title, Body = [.. body], Subject = subject?.Ref ?? 0,
-            Picture = picture, Sound = sound, New = true,
+            Day = day,
+            Type = type,
+            Category = category,
+            Kind = kind,
+            Title = title,
+            Body = [.. body],
+            Subject = subject?.Ref ?? 0,
+            Picture = picture,
+            Sound = sound,
+            New = true,
         };
         _added.Add(m);
         return m;
@@ -192,7 +215,11 @@ public sealed partial class Messages
         StoryAndForce();
         Snapshot();
         int next = _game.Log.Count == 0 ? 1 : _game.Log.Max(m => m.Id) + 1;
-        foreach (var m in _added) m.Id = next++;
+        foreach (var m in _added)
+        {
+            m.Id = next++;
+        }
+
         _game.Log.AddRange(_added);
         return [.. _added];
     }

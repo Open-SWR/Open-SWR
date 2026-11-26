@@ -18,7 +18,11 @@ public sealed partial class WorldModel
             return;
         }
         int t = Turn;
-        while (!TurnRequests[t]) t = (t + 1) % TurnSlots; // the current slot is tested first
+        while (!TurnRequests[t])
+        {
+            t = (t + 1) % TurnSlots; // the current slot is tested first
+        }
+
         Turn = t;
         TurnRequests[t] = false;
     }
@@ -27,7 +31,10 @@ public sealed partial class WorldModel
     public void RaiseConstant(ModelConstant k)
     {
         Constant(k)++;
-        foreach (var r in Systems.Values) DirtySystem(r);
+        foreach (var r in Systems.Values)
+        {
+            DirtySystem(r);
+        }
     }
 
     /// <summary>The system record of a system object (null for anything else).</summary>

@@ -57,23 +57,41 @@ public sealed partial class Advisor
         {
             case AdvisorCode.Tip: // tip: 69-72 / 66-69 by rand(4), only when none of the four is pending (IMP guard Inferred)
                 int first = AdvisorSlot.Tip.For(Imp);
-                if (Enumerable.Range(first, AdvisorSlot.TipCount).Any(Pending)) return;
+                if (Enumerable.Range(first, AdvisorSlot.TipCount).Any(Pending))
+                {
+                    return;
+                }
+
                 int r = Rand(AdvisorSlot.TipCount);
-                if (r < AdvisorSlot.TipCount) Request(first + r, Validity.Normal); // r = 4 (rare out-of-range result): nothing (Inferred)
+                if (r < AdvisorSlot.TipCount)
+                {
+                    Request(first + r, Validity.Normal); // r = 4 (rare out-of-range result): nothing (Inferred)
+                }
+
                 return;
             case AdvisorCode.RandomTip: // no setter in this build
                 int s = Rand(AdvisorSlot.RandomTipCount);
-                if (s < AdvisorSlot.RandomTipCount) Request(AdvisorSlot.RandomTip.For(Imp) + s, Validity.Normal);
+                if (s < AdvisorSlot.RandomTipCount)
+                {
+                    Request(AdvisorSlot.RandomTip.For(Imp) + s, Validity.Normal);
+                }
+
                 return;
         }
-        if (Codes.TryGetValue(code, out var e) && e.Slot.For(Imp) is var id and > 0) Request(id, Imp ? e.Iv : e.Cv);
+        if (Codes.TryGetValue(code, out var e) && e.Slot.For(Imp) is var id and > 0)
+        {
+            Request(id, Imp ? e.Iv : e.Cv);
+        }
     }
 
     /// <summary>"Random generic": rand(2) gives C-3PO 17 / 18, IMP 18 / 19; result 2 requests nothing.</summary>
     void Generic(int validity = Validity.Normal)
     {
         int r = Rand(AdvisorSlot.GenericCount);
-        if (r < AdvisorSlot.GenericCount) Request(AdvisorSlot.GenericFirst.For(Imp) + r, validity);
+        if (r < AdvisorSlot.GenericCount)
+        {
+            Request(AdvisorSlot.GenericFirst.For(Imp) + r, validity);
+        }
     }
 
     /// <summary>
@@ -88,7 +106,11 @@ public sealed partial class Advisor
         if (_pair == result)
         {
             Request(_repeated ? AdvisorSlot.RepeatSecond : AdvisorSlot.RepeatFirst, Validity.Normal);
-            if (_repeated) _pair = null;
+            if (_repeated)
+            {
+                _pair = null;
+            }
+
             _repeated = !_repeated;
             return;
         }
@@ -99,18 +121,44 @@ public sealed partial class Advisor
         // refusal families: the first match decides; the family ranges of the refusal categories are the family ranges of their objects
         if (result.Category == Families.CoreSystem)
         {
-            if (result == Refusal.NoEnergy) Request(AdvisorSlot.NoEnergy, Validity.Normal);
-            else if (result == Refusal.NoRawMaterials) Request(AdvisorSlot.NoRawMaterials, Validity.Normal);
-            else if (result == Refusal.Blockaded) Request(AdvisorSlot.Blockaded, Validity.Normal);
-            else if (result == Refusal.DeathStarLimit && Imp) Request(AdvisorSlot.DeathStarLimit.Imp, Validity.Normal);
-            else Generic();
+            if (result == Refusal.NoEnergy)
+            {
+                Request(AdvisorSlot.NoEnergy, Validity.Normal);
+            }
+            else if (result == Refusal.NoRawMaterials)
+            {
+                Request(AdvisorSlot.NoRawMaterials, Validity.Normal);
+            }
+            else if (result == Refusal.Blockaded)
+            {
+                Request(AdvisorSlot.Blockaded, Validity.Normal);
+            }
+            else if (result == Refusal.DeathStarLimit && Imp)
+            {
+                Request(AdvisorSlot.DeathStarLimit.Imp, Validity.Normal);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
         if (result.Category == Families.ConstructionManager)
         {
-            if (result == Refusal.AllSuspended) Request(AdvisorSlot.AllSuspended, Validity.Normal);
-            else if (result == Refusal.UnknownManager) Request(AdvisorSlot.UnknownManager, Validity.Normal);
-            else Generic();
+            if (result == Refusal.AllSuspended)
+            {
+                Request(AdvisorSlot.AllSuspended, Validity.Normal);
+            }
+            else if (result == Refusal.UnknownManager)
+            {
+                Request(AdvisorSlot.UnknownManager, Validity.Normal);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
         if (result.Category is >= (int)Families.Fleet and < (int)Families.Troop or >= (int)Families.CoreSystem and < (int)Families.Abode
@@ -129,27 +177,59 @@ public sealed partial class Advisor
                 uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity : ship.TroopCapacity;
                 Request(capacity != 0 ? AdvisorSlot.ShipHasCapacity : AdvisorSlot.ShipHasNoCapacity, Validity.Brief);
             }
-            else if (room && fleet) Request(AdvisorSlot.FleetRoom, Validity.Brief);
-            else Generic();
+            else if (room && fleet)
+            {
+                Request(AdvisorSlot.FleetRoom, Validity.Brief);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
         if (result.Category == Families.Side)
         {
-            if (result == Refusal.NoMaintenance) Request(AdvisorSlot.SideNoMaintenance, Validity.Normal);
-            else Generic();
+            if (result == Refusal.NoMaintenance)
+            {
+                Request(AdvisorSlot.SideNoMaintenance, Validity.Normal);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
-        if (result == Refusal.NoLocation || result == Refusal.Missing || result == Refusal.RewrittenDestination) return;
+        if (result == Refusal.NoLocation || result == Refusal.Missing || result == Refusal.RewrittenDestination)
+        {
+            return;
+        }
+
         if (result == Refusal.NoMissionType)
         {
-            if (arg is not null) Request(AdvisorSlot.NoMissionType, Validity.Normal);
-            else Generic();
+            if (arg is not null)
+            {
+                Request(AdvisorSlot.NoMissionType, Validity.Normal);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
         if (result == Refusal.NoFreeAgent)
         {
-            if (arg is not null && command!.Type == CommandType.CreateMission && command.Targets.Count == 0 && command.Decoys.Count > 0) Request(AdvisorSlot.NoFreeAgent, Validity.Normal);
-            else Generic();
+            if (arg is not null && command!.Type == CommandType.CreateMission && command.Targets.Count == 0 && command.Decoys.Count > 0)
+            {
+                Request(AdvisorSlot.NoFreeAgent, Validity.Normal);
+            }
+            else
+            {
+                Generic();
+            }
+
             return;
         }
         if (result == Refusal.CannotTravel)
@@ -159,7 +239,11 @@ public sealed partial class Advisor
         }
         if (result == Refusal.NoDestination) // a Destroyed system view gives 6; otherwise nothing at all (no generic line, no draw)
         {
-            if (system && game is not null && Knowledge.See(game, arg!, Side).Destroyed) Request(AdvisorSlot.NoDestination, Validity.Normal);
+            if (system && game is not null && Knowledge.See(game, arg!, Side).Destroyed)
+            {
+                Request(AdvisorSlot.NoDestination, Validity.Normal);
+            }
+
             return;
         }
         if (result == Refusal.NotInSystem || result == Refusal.WrongDestinationKind)
@@ -201,7 +285,10 @@ public sealed partial class Advisor
     {
         (_pair, _repeated, MenuClicks) = (null, false, 0);
         if (Watching && Watched is { } w && command.Type == w.Type && command.Targets.Select(t => t.Target).SequenceEqual(w.Targets.Select(t => t.Target)))
+        {
             HelperDone = true;
+        }
+
         Watching = false;
         Watched = null;
     }

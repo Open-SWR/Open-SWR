@@ -76,20 +76,52 @@ public sealed partial class Advisor
 
     public State Save() => new()
     {
-        HelperDone = HelperDone, ManageGarrisonsOn = ManageGarrisonsOn, ManageProductionOn = ManageProductionOn, ManageGarrisonsOff = ManageGarrisonsOff,
-        ManageProductionOff = ManageProductionOff, Translate = Translate, SkipBriefing = SkipBriefing, MessageWindowOpen = MessageWindowOpen,
-        TipsOff = TipsOff, ToggledOften = ToggledOften, MenuOpened = MenuOpened, Shown = Shown, Hidden = Hidden, Watching = Watching, Idle = Idle,
-        Gate = Gate, SecondaryIdle = SecondaryIdle, Post = PostCommand is { } p ? [p.P1, p.P2] : null, Due = [.. _due],
-        ToggleCounter = ToggleCounter, MenuClicks = MenuClicks, MusicCounter = MusicCounter, Mood = Mood, LastTip = LastTip,
-        TopicsBuilt = TopicsBuilt, GoToTipUsed = GoToTipUsed, ManufacturingTipUsed = ManufacturingTipUsed, FleetTipUsed = FleetTipUsed,
-        PlanetTipUsed = PlanetTipUsed, MissionsTipUsed = MissionsTipUsed,
-        Topics = _savedTopics is { } saved ? [.. saved] : [.. _topics.Select(t => t.N)], Records = new(Records), HelperKind = HelperKind,
-        Issued = Issued, Current = Current, Cursors = _urgent < 0 && _roundRobin < 0 ? null : [_urgent, _roundRobin],
+        HelperDone = HelperDone,
+        ManageGarrisonsOn = ManageGarrisonsOn,
+        ManageProductionOn = ManageProductionOn,
+        ManageGarrisonsOff = ManageGarrisonsOff,
+        ManageProductionOff = ManageProductionOff,
+        Translate = Translate,
+        SkipBriefing = SkipBriefing,
+        MessageWindowOpen = MessageWindowOpen,
+        TipsOff = TipsOff,
+        ToggledOften = ToggledOften,
+        MenuOpened = MenuOpened,
+        Shown = Shown,
+        Hidden = Hidden,
+        Watching = Watching,
+        Idle = Idle,
+        Gate = Gate,
+        SecondaryIdle = SecondaryIdle,
+        Post = PostCommand is { } p ? [p.P1, p.P2] : null,
+        Due = [.. _due],
+        ToggleCounter = ToggleCounter,
+        MenuClicks = MenuClicks,
+        MusicCounter = MusicCounter,
+        Mood = Mood,
+        LastTip = LastTip,
+        TopicsBuilt = TopicsBuilt,
+        GoToTipUsed = GoToTipUsed,
+        ManufacturingTipUsed = ManufacturingTipUsed,
+        FleetTipUsed = FleetTipUsed,
+        PlanetTipUsed = PlanetTipUsed,
+        MissionsTipUsed = MissionsTipUsed,
+        Topics = _savedTopics is { } saved ? [.. saved] : [.. _topics.Select(t => t.N)],
+        Records = new(Records),
+        HelperKind = HelperKind,
+        Issued = Issued,
+        Current = Current,
+        Cursors = _urgent < 0 && _roundRobin < 0 ? null : [_urgent, _roundRobin],
         Planners = Planners.Values.All(p => p is { Done: false, Priority: 0, Machine: 0, Count: 0, Product: 0 } && SavedKey(p.Target) == 0 && SavedKey(p.Producer) == 0) ? null
             : Planners.ToDictionary(e => e.Key, e => new PlannerState
             {
-                Done = e.Value.Done, Priority = e.Value.Priority, Machine = e.Value.Machine, Count = e.Value.Count,
-                Target = SavedKey(e.Value.Target), Producer = SavedKey(e.Value.Producer), Product = e.Value.Product,
+                Done = e.Value.Done,
+                Priority = e.Value.Priority,
+                Machine = e.Value.Machine,
+                Count = e.Value.Count,
+                Target = SavedKey(e.Value.Target),
+                Producer = SavedKey(e.Value.Producer),
+                Product = e.Value.Product,
             }),
     };
 
@@ -98,22 +130,59 @@ public sealed partial class Advisor
     {
         var a = new Advisor(side, now, briefing: null, tips: true)
         {
-            HelperDone = s.HelperDone, ManageGarrisonsOn = s.ManageGarrisonsOn, ManageProductionOn = s.ManageProductionOn,
-            ManageGarrisonsOff = s.ManageGarrisonsOff, ManageProductionOff = s.ManageProductionOff, Translate = s.Translate,
-            SkipBriefing = s.SkipBriefing, MessageWindowOpen = s.MessageWindowOpen, TipsOff = s.TipsOff, ToggledOften = s.ToggledOften,
-            MenuOpened = s.MenuOpened, Shown = s.Shown, Hidden = s.Hidden, Watching = s.Watching, Idle = s.Idle, Gate = s.Gate, SecondaryIdle = s.SecondaryIdle, PostCommand = s.Post is [var p1, var p2] ? (p1, p2) : null,
-            ToggleCounter = s.ToggleCounter, MenuClicks = s.MenuClicks, MusicCounter = s.MusicCounter, Mood = s.Mood, LastTip = s.LastTip,
-            TopicsBuilt = s.TopicsBuilt, GoToTipUsed = s.GoToTipUsed, ManufacturingTipUsed = s.ManufacturingTipUsed,
-            FleetTipUsed = s.FleetTipUsed, PlanetTipUsed = s.PlanetTipUsed, MissionsTipUsed = s.MissionsTipUsed, HelperKind = s.HelperKind, _savedTopics = s.Topics,
+            HelperDone = s.HelperDone,
+            ManageGarrisonsOn = s.ManageGarrisonsOn,
+            ManageProductionOn = s.ManageProductionOn,
+            ManageGarrisonsOff = s.ManageGarrisonsOff,
+            ManageProductionOff = s.ManageProductionOff,
+            Translate = s.Translate,
+            SkipBriefing = s.SkipBriefing,
+            MessageWindowOpen = s.MessageWindowOpen,
+            TipsOff = s.TipsOff,
+            ToggledOften = s.ToggledOften,
+            MenuOpened = s.MenuOpened,
+            Shown = s.Shown,
+            Hidden = s.Hidden,
+            Watching = s.Watching,
+            Idle = s.Idle,
+            Gate = s.Gate,
+            SecondaryIdle = s.SecondaryIdle,
+            PostCommand = s.Post is [var p1, var p2] ? (p1, p2) : null,
+            ToggleCounter = s.ToggleCounter,
+            MenuClicks = s.MenuClicks,
+            MusicCounter = s.MusicCounter,
+            Mood = s.Mood,
+            LastTip = s.LastTip,
+            TopicsBuilt = s.TopicsBuilt,
+            GoToTipUsed = s.GoToTipUsed,
+            ManufacturingTipUsed = s.ManufacturingTipUsed,
+            FleetTipUsed = s.FleetTipUsed,
+            PlanetTipUsed = s.PlanetTipUsed,
+            MissionsTipUsed = s.MissionsTipUsed,
+            HelperKind = s.HelperKind,
+            _savedTopics = s.Topics,
         };
         Array.Copy(s.Due, a._due, Math.Min(s.Due.Length, a._due.Length));
-        foreach (var (k, v) in s.Records) a.Records[k] = v;
+        foreach (var (k, v) in s.Records)
+        {
+            a.Records[k] = v;
+        }
+
         (a.Issued, a.Current) = (s.Issued, s.Current);
-        if (s.Cursors is [var u, var rr]) (a._urgent, a._roundRobin) = (u, rr);
+        if (s.Cursors is [var u, var rr])
+        {
+            (a._urgent, a._roundRobin) = (u, rr);
+        }
+
         foreach (var (k, p) in s.Planners ?? [])
+        {
             if (a.Planners.TryGetValue(k, out var t))
+            {
                 (t.Done, t.Priority, t.Machine, t.Count, t.Target, t.Producer, t.Product) =
                     (p.Done, p.Priority, p.Machine, p.Count, LoadedKey(game, p.Target), LoadedKey(game, p.Producer), p.Product);
+            }
+        }
+
         return a;
     }
 }

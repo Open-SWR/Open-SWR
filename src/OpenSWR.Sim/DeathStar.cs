@@ -17,19 +17,28 @@ public static class DeathStar
     internal static void RecomputeNearby(GameState game)
     {
         var sectors = game.Created.Where(o => IsDeathStar(o.Type) && o.Usable && o.System is not null).Select(o => o.System!.Sector).ToHashSet();
-        foreach (var s in game.Systems.Where(s => s.Usable)) s.DeathStarNearby = sectors.Contains(s.Sector);
+        foreach (var s in game.Systems.Where(s => s.Usable))
+        {
+            s.DeathStarNearby = sectors.Contains(s.Sector);
+        }
     }
 
     /// <summary>UsableChanged handler part: a Death-Star class object's Usable changed.</summary>
     internal static void UsableChanged(GameState game, GameObject o)
     {
-        if (IsDeathStar(o.Type)) RecomputeNearby(game);
+        if (IsDeathStar(o.Type))
+        {
+            RecomputeNearby(game);
+        }
     }
 
     /// <summary>ParentChanged handler part: a Death-Star class object moved between sectors (or a sector is unknown).</summary>
     internal static void ParentChanged(GameState game, GameObject o, GameObject? old, GameObject now)
     {
-        if (IsDeathStar(o.Type) && (old?.System?.Sector is not { } a || now.System?.Sector is not { } b || a != b)) RecomputeNearby(game);
+        if (IsDeathStar(o.Type) && (old?.System?.Sector is not { } a || now.System?.Sector is not { } b || a != b))
+        {
+            RecomputeNearby(game);
+        }
     }
 
     /// <summary>
@@ -41,7 +50,11 @@ public static class DeathStar
     internal static bool Room(StarSystem s, Fleets.Sandbox sandbox, GameObject? unit, uint type)
     {
         int self = IsDeathStar(type) ? 1 : 0, contents = unit is Fleet f ? f.Contents.Count(x => IsDeathStar(x.Type) && x.Existing) : 0;
-        if (self == 0 && contents == 0) return true;
+        if (self == 0 && contents == 0)
+        {
+            return true;
+        }
+
         int remaining = 1 - s.Contents.OfType<Fleet>().Where(x => x != unit).Sum(x => sandbox.Count(x, Families.DeathStar, Families.Fighter));
         return remaining >= self && remaining >= contents;
     }
@@ -55,14 +68,29 @@ public static class DeathStar
     /// </summary>
     internal static bool DestroyPlanet(GameState game, StarSystem s, Owner attacker, IEnumerable<GameObject> ships)
     {
-        if (!ships.Any(x => IsDeathStar(x.Type))) return false;
+        if (!ships.Any(x => IsDeathStar(x.Type)))
+        {
+            return false;
+        }
+
         Objects.Destroy(game, s, s.Owner == attacker ? DestroyedReason.OwnBombardment : DestroyedReason.Bombardment);
         foreach (var c in s.Contents.OfType<Character>().Where(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList())
         {
-            if (!c.Existing || c.EnrouteActive || c.Container != s) continue;
-            if (!game.Random.Chance(game.Rules.DestroyedPlanetWoundChance, DrawSite.PlanetMinor)) continue;
+            if (!c.Existing || c.EnrouteActive || c.Container != s)
+            {
+                continue;
+            }
+
+            if (!game.Random.Chance(game.Rules.DestroyedPlanetWoundChance, DrawSite.PlanetMinor))
+            {
+                continue;
+            }
+
             Missions.ApplyWound(game, c, 1);
-            if (c.Existing) Objects.Destroy(game, c, DestroyedReason.Killed);
+            if (c.Existing)
+            {
+                Objects.Destroy(game, c, DestroyedReason.Killed);
+            }
         }
         return true;
     }
@@ -75,7 +103,11 @@ public static class DeathStar
     {
         var g = game.Rules;
         foreach (var (lo, hi, limit, delta) in new[] { (Families.CoreSystem, Families.RimSystem, g.DestroyedPlanetCoreLimit, g.DestroyedPlanetCoreDelta), (Families.RimSystem, Families.RimSystemEnd, g.DestroyedPlanetRimLimit, g.DestroyedPlanetRimDelta) })
+        {
             foreach (var sector in game.Sectors)
+            {
                 Systems.Wave(game, sector, a, a, limit, delta, lo, hi);
+            }
+        }
     }
 }

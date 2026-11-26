@@ -39,7 +39,11 @@ public abstract class Controller
     /// <summary>Outbox append: a sequence from the counter if the command has none.</summary>
     public void Append(Command c)
     {
-        if (c.Sequence == 0) c.Sequence = NextSequence++;
+        if (c.Sequence == 0)
+        {
+            c.Sequence = NextSequence++;
+        }
+
         _outbox.Add(c.Sequence, c);
     }
 
@@ -49,7 +53,11 @@ public abstract class Controller
     /// <summary>Stage 3: every outbox entry to the clock's pending list, lowest sequence first (the token last).</summary>
     internal void SubmitOutbox(GameState game)
     {
-        foreach (var c in _outbox.Values) game.Clock.Submit(c);
+        foreach (var c in _outbox.Values)
+        {
+            game.Clock.Submit(c);
+        }
+
         _outbox.Clear();
     }
 
@@ -59,7 +67,10 @@ public abstract class Controller
     /// </summary>
     internal virtual void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        if (type == ViewMessageType.Destroyed) Append(new Command(CommandType.AcknowledgeDestroyed, Side) { Targets = [(o, GroupMode.Object)] });
+        if (type == ViewMessageType.Destroyed)
+        {
+            Append(new Command(CommandType.AcknowledgeDestroyed, Side) { Targets = [(o, GroupMode.Object)] });
+        }
     }
 
     /// <summary>Stage 6 before the queued messages (computer: the field changes it observes per tick).</summary>
@@ -81,7 +92,10 @@ public abstract class Controller
     public static void StartGame(GameState game)
     {
         foreach (var c in game.Controllers.Values)
-            if (!c.Started) { c.Start(game); c.Started = true; }
+        {
+            if (!c.Started)
+            { c.Start(game); c.Started = true; }
+        }
     }
 
     /// <summary>
@@ -94,8 +108,15 @@ public abstract class Controller
     {
         foreach (var c in game.Controllers.Values.OrderBy(c => c.Side))
         {
-            if (c is ComputerController computer) computer.LoadEffects(game);
-            else if (c is HumanController human) WorldModel.CatalogueLists(game, human.Side, human.Rand);
+            if (c is ComputerController computer)
+            {
+                computer.LoadEffects(game);
+            }
+            else if (c is HumanController human)
+            {
+                WorldModel.CatalogueLists(game, human.Side, human.Rand);
+            }
+
             c.Started = true;
         }
     }
@@ -112,10 +133,24 @@ public abstract class Controller
     /// </summary>
     public static void Deliver(GameState game)
     {
-        if (game.Controllers.Count == 0) return;
-        foreach (var c in game.Controllers.Values) c.Observe(game);
+        if (game.Controllers.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var c in game.Controllers.Values)
+        {
+            c.Observe(game);
+        }
+
         foreach (var (side, type, o, a, b) in game.Messages)
-            if (game.Controllers.TryGetValue(side, out var c)) c.Receive(game, type, o, a, b);
+        {
+            if (game.Controllers.TryGetValue(side, out var c))
+            {
+                c.Receive(game, type, o, a, b);
+            }
+        }
+
         game.Messages.Clear();
     }
 }
@@ -142,7 +177,11 @@ public sealed class HumanController(Owner side) : Controller(side)
 
     internal override bool BattleAnswered(GameState game, StarSystem s)
     {
-        if (!AskBattles || BattleAnswer.HasValue) return true;
+        if (!AskBattles || BattleAnswer.HasValue)
+        {
+            return true;
+        }
+
         BattleRequest = s;
         return false;
     }
@@ -179,7 +218,10 @@ public sealed class HumanController(Owner side) : Controller(side)
     /// <summary>Stage 8: the advisor's delegation cycle after game start; without an advisor nothing.</summary>
     internal override void Think(GameState game)
     {
-        if (Started) Advisor?.Delegate(game, this);
+        if (Started)
+        {
+            Advisor?.Delegate(game, this);
+        }
     }
 
     /// <summary>Stage 13 on the DayDue tick: the delegation budget resets.</summary>
@@ -187,8 +229,16 @@ public sealed class HumanController(Owner side) : Controller(side)
 
     internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        if (type == ViewMessageType.Uprising && o is StarSystem s && Knowledge.See(game, s, Side).Uprising) UprisingAlarms++;
-        if (type == ViewMessageType.NeverBeenControlled && a is not null) NeverControlledAlarms++;
+        if (type == ViewMessageType.Uprising && o is StarSystem s && Knowledge.See(game, s, Side).Uprising)
+        {
+            UprisingAlarms++;
+        }
+
+        if (type == ViewMessageType.NeverBeenControlled && a is not null)
+        {
+            NeverControlledAlarms++;
+        }
+
         base.Receive(game, type, o, a, b);
     }
 }
@@ -218,8 +268,15 @@ public class Planner(PlannerType type)
     /// <summary>Think (shared; planner 14 only while the model value is &gt; 0).</summary>
     public virtual void Think(ComputerController controller)
     {
-        if (Type == PlannerType.Naming && controller.Model.UnnamedShips <= 0) return;
-        if (Status is not (PlannerStatus.Active or PlannerStatus.Suspended)) (Status, Done) = (PlannerStatus.Active, false);
+        if (Type == PlannerType.Naming && controller.Model.UnnamedShips <= 0)
+        {
+            return;
+        }
+
+        if (Status is not (PlannerStatus.Active or PlannerStatus.Suspended))
+        {
+            (Status, Done) = (PlannerStatus.Active, false);
+        }
     }
 
     /// <summary>Step: at most one command; stub = finished, no command.</summary>
@@ -309,10 +366,15 @@ public sealed class ComputerController(Owner side) : Controller(side)
         // a foreign mission's messages (the opposing view's refresh and staging pass): no record, no dirty; only the
         // base acknowledgement of its Destroyed message
         if (State != ComputerThinkState.New && !(o is Mission && o.Owner != Side))
+        {
             switch (type)
             {
                 case ViewMessageType.Owner:
-                    if (o is StarSystem) Model.TheatersDue = true;
+                    if (o is StarSystem)
+                    {
+                        Model.TheatersDue = true;
+                    }
+
                     Model.Changed(game, o);
                     break;
                 case ViewMessageType.Usable or ViewMessageType.Created or ViewMessageType.Completed or ViewMessageType.Enroute or ViewMessageType.Damaged or ViewMessageType.Support
@@ -324,38 +386,61 @@ public sealed class ComputerController(Owner side) : Controller(side)
                     Model.ParentChanged(game, o, a, b);
                     break;
                 case ViewMessageType.Destroyed:
-                    if (o is Mission) MissionOps.MissionEnded(Model, o);
-                    if (a is not null) Model.Changed(game, a);
+                    if (o is Mission)
+                    {
+                        MissionOps.MissionEnded(Model, o);
+                    }
+
+                    if (a is not null)
+                    {
+                        Model.Changed(game, a);
+                    }
+
                     Model.Changed(game, o);
                     Model.Detach(o);
                     break;
                 case ViewMessageType.EspionageExtraSystem: // espionage ExtraSystem: changed(mission), then the system's day field := day
                     Model.Changed(game, o);
-                    if (Model.Record(a) is { } xr) { xr.BlockadeDay = game.Day; Model.DirtySystem(xr); }
+                    if (Model.Record(a) is { } xr)
+                    { xr.BlockadeDay = game.Day; Model.DirtySystem(xr); }
                     break;
                 case ViewMessageType.Name:
                     Model.Named(game, o);
                     break;
                 case ViewMessageType.TaskStatus:
-                    if (o is Mission tm) MissionOps.TaskStatus(game, Model, tm);
+                    if (o is Mission tm)
+                    {
+                        MissionOps.TaskStatus(game, Model, tm);
+                    }
+
                     break;
                 case ViewMessageType.CompletionStatus:
-                    if (o is Mission cm) MissionOps.Completion(Model, cm);
+                    if (o is Mission cm)
+                    {
+                        MissionOps.Completion(Model, cm);
+                    }
+
                     break;
             }
+        }
+
         base.Receive(game, type, o, a, b);
     }
 
     /// <summary>Messages derived from per-tick field changes of the side's live views (systems, managers, units, side object).</summary>
     internal override void Observe(GameState game)
     {
-        if (State != ComputerThinkState.New) Model.Observe(game);
+        if (State != ComputerThinkState.New)
+        {
+            Model.Observe(game);
+        }
     }
 
     /// <summary>Slot: think state 1, the model init (its only draws are the catalogue lists).</summary>
     protected override void Start(GameState game)
     {
-        if (State == ComputerThinkState.New) { Model.Init(game); State = ComputerThinkState.ModelReady; }
+        if (State == ComputerThinkState.New)
+        { Model.Init(game); State = ComputerThinkState.ModelReady; }
     }
 
     internal override void Think(GameState game)
@@ -364,13 +449,23 @@ public sealed class ComputerController(Owner side) : Controller(side)
         if (State == ComputerThinkState.ModelReady)
         {
             foreach (PlannerType type in CreationOrder)
-                if (Planners.All(p => p.Type != type)) Planners.Add(PlannerFactory(type));
+            {
+                if (Planners.All(p => p.Type != type))
+                {
+                    Planners.Add(PlannerFactory(type));
+                }
+            }
+
             Planners.Sort((a, b) => a.Type.CompareTo(b.Type)); // declaration order = planner number order
             Budget = 10;
             State = ComputerThinkState.Idle;
         }
         Model.Update(game);
-        foreach (var p in Planners) p.Think(this); // the disable flag is never set
+        foreach (var p in Planners)
+        {
+            p.Think(this); // the disable flag is never set
+        }
+
         State = ComputerThinkState.Issuing;
         Issue(game);
         State = ComputerThinkState.Idle;
@@ -386,10 +481,12 @@ public sealed class ComputerController(Owner side) : Controller(side)
         {
             // openswr guard, not in the original: a planner that never reaches Done and issues nothing would spin here for ever;
             // give up for this cycle (the planner is picked again in the next one)
-            if (++steps > MaxIssueSteps) { _current = null; return; }
+            if (++steps > MaxIssueSteps)
+            { _current = null; return; }
             if (_current is null)
             {
-                if ((_current = Pick()) is null) { StepTrace?.Add((game.Clock.Tick, PlannerType.None, 0, 0, true, Model.Dirty)); return; }
+                if ((_current = Pick()) is null)
+                { StepTrace?.Add((game.Clock.Tick, PlannerType.None, 0, 0, true, Model.Dirty)); return; }
                 continue;
             }
             var p = _current;
@@ -398,7 +495,10 @@ public sealed class ComputerController(Owner side) : Controller(side)
             var c = p.Step(game, this);
             if (c is not null)
             {
-                if (c.Side != Side) throw new InvalidOperationException($"Planner {p.Type} issued a command for side {c.Side}.");
+                if (c.Side != Side)
+                {
+                    throw new InvalidOperationException($"Planner {p.Type} issued a command for side {c.Side}.");
+                }
                 // targets and the decoys of a CreateMission command go into ordered trees: ascending SdRef
                 var ordered = c.Targets.OrderBy(t => t.Target.Ref).ToList();
                 c.Targets.Clear();
@@ -411,15 +511,28 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 if (result.Success)
                 {
                     Append(c);
-                    if (c.Type != CommandType.Rename) Issued++;
+                    if (c.Type != CommandType.Rename)
+                    {
+                        Issued++;
+                    }
                 }
-                else p.Failure(result, c);
+                else
+                {
+                    p.Failure(result, c);
+                }
             }
             StepTrace?.Add((game.Clock.Tick, p.Type, phase, (int)(c?.Type ?? 0), p.Done, Model.Dirty));
-            if (!p.Done) continue; // not done: stepped again in the next frame, no dirty test
+            if (!p.Done)
+            {
+                continue; // not done: stepped again in the next frame, no dirty test
+            }
+
             p.Status = PlannerStatus.Idle;
             _current = null;
-            if (c is not null || Model.Dirty) return;
+            if (c is not null || Model.Dirty)
+            {
+                return;
+            }
         }
     }
 
@@ -432,15 +545,35 @@ public sealed class ComputerController(Owner side) : Controller(side)
     Planner? Pick()
     {
         int n = Planners.Count;
-        if (n == 0) return null;
+        if (n == 0)
+        {
+            return null;
+        }
+
         _urgent = (_urgent + 1) % n;
         Planner? best = null;
         for (int k = 0; k < n; k++)
-            if (Planners[(_urgent + k) % n] is { Status: PlannerStatus.Active } p && (uint)p.Priority > (uint)(best?.Priority ?? 0)) best = p;
-        if (best is not null) return best;
+        {
+            if (Planners[(_urgent + k) % n] is { Status: PlannerStatus.Active } p && (uint)p.Priority > (uint)(best?.Priority ?? 0))
+            {
+                best = p;
+            }
+        }
+
+        if (best is not null)
+        {
+            return best;
+        }
+
         _roundRobin = (_roundRobin + 1) % n;
         for (int k = 0; k < n; k++)
-            if (Planners[(_roundRobin + k) % n].Status == PlannerStatus.Active) return Planners[_roundRobin = (_roundRobin + k) % n];
+        {
+            if (Planners[(_roundRobin + k) % n].Status == PlannerStatus.Active)
+            {
+                return Planners[_roundRobin = (_roundRobin + k) % n];
+            }
+        }
+
         return null;
     }
 
@@ -450,8 +583,16 @@ public sealed class ComputerController(Owner side) : Controller(side)
     /// </summary>
     internal override double BattleFloat(GameState game, StarSystem s)
     {
-        if (State == ComputerThinkState.New || Model.Record(s) is not { } r || !r.Own || r.UsableFighters <= 0) return 0.9;
-        if (r.KeySystem) return 0.0;
+        if (State == ComputerThinkState.New || Model.Record(s) is not { } r || !r.Own || r.UsableFighters <= 0)
+        {
+            return 0.9;
+        }
+
+        if (r.KeySystem)
+        {
+            return 0.0;
+        }
+
         var here = Model.FleetRecords().Where(f => f.Location == s).ToList();
         double own = here.Where(f => f.Own).Sum(f => f.Firepower), enemy = here.Where(f => !f.Own).Sum(f => f.Firepower);
         return Math.Min(0.9, enemy > 0 ? own / enemy : own);
@@ -459,7 +600,10 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     internal override void DayDue()
     {
-        if (++DaysSinceReset >= 0) (DaysSinceReset, Issued) = (0, 0); // the period is always 0
+        if (++DaysSinceReset >= 0)
+        {
+            (DaysSinceReset, Issued) = (0, 0); // the period is always 0
+        }
     }
 
     /// <summary>Restores the saved counters (<see cref="SaveGame"/>); without <see cref="Load"/> (old save) model and planners are rebuilt by the next think.</summary>
@@ -477,11 +621,20 @@ public sealed class ComputerController(Owner side) : Controller(side)
     {
         var w = new AiSave.Writer(r);
         var planners = new System.Text.Json.Nodes.JsonArray();
-        foreach (var p in Planners) planners.Add(new System.Text.Json.Nodes.JsonObject { ["type"] = p.Type.ToString(), ["f"] = w.Fields(p) });
+        foreach (var p in Planners)
+        {
+            planners.Add(new System.Text.Json.Nodes.JsonObject { ["type"] = p.Type.ToString(), ["f"] = w.Fields(p) });
+        }
+
         var j = new System.Text.Json.Nodes.JsonObject
         {
-            ["state"] = State.ToString(), ["budget"] = Budget, ["current"] = (_current?.Type ?? PlannerType.None).ToString(), ["urgent"] = TypeAt(_urgent), ["roundRobin"] = TypeAt(_roundRobin),
-            ["model"] = w.Fields(Model), ["planners"] = planners,
+            ["state"] = State.ToString(),
+            ["budget"] = Budget,
+            ["current"] = (_current?.Type ?? PlannerType.None).ToString(),
+            ["urgent"] = TypeAt(_urgent),
+            ["roundRobin"] = TypeAt(_roundRobin),
+            ["model"] = w.Fields(Model),
+            ["planners"] = planners,
         };
         j["table"] = w.Table();
         return j;
@@ -510,6 +663,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
     internal void LoadEffects(GameState game)
     {
         Model.AfterLoad(game);
-        foreach (var p in Planners) p.AfterLoad();
+        foreach (var p in Planners)
+        {
+            p.AfterLoad();
+        }
     }
 }

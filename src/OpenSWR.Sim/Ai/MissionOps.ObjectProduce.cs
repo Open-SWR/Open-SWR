@@ -13,8 +13,13 @@ public static partial class MissionOps
                 op.State = (int)ObjectMissionOpState.Check;
                 return (null, false);
             case ObjectMissionOpState.Check:
-                if (op.Recall || op.Review) return End(op, Recall(m, op));
-                if (op.Retired) { CleanUp(m, op); return End(op, null); }
+                if (op.Recall || op.Review)
+                {
+                    return End(op, Recall(m, op));
+                }
+
+                if (op.Retired)
+                { CleanUp(m, op); return End(op, null); }
                 op.State = (int)ObjectMissionOpState.Target;
                 return (null, false);
             case ObjectMissionOpState.Target:
@@ -36,17 +41,22 @@ public static partial class MissionOps
                 op.State = (int)ObjectMissionOpState.Moves;
                 return (null, false);
             case ObjectMissionOpState.Moves:
-            {
-                var move = ObjectMoves(m, op);
-                if (op.AtStaging) { op.State = (int)ObjectMissionOpState.Mission; return (move, false); }
-                return End(op, move);
-            }
+                {
+                    var move = ObjectMoves(m, op);
+                    if (op.AtStaging)
+                    { op.State = (int)ObjectMissionOpState.Mission; return (move, false); }
+                    return End(op, move);
+                }
             case ObjectMissionOpState.Mission:
                 return End(op, Mission(m, op));
             default: // Release
                 if (!(op.Recall || op.Review || op.Running))
                 {
-                    foreach (var a in op.Team.Concat(op.Decoys)) Release(m, op, a);
+                    foreach (var a in op.Team.Concat(op.Decoys))
+                    {
+                        Release(m, op, a);
+                    }
+
                     op.Team.Clear();
                     op.Decoys.Clear(); // The two flags stay untouched.
                 }
@@ -63,7 +73,11 @@ public static partial class MissionOps
     {
         (op.Objective, op.Target) = (null, null);
         op.TargetFound = false;
-        if (op.FleetOp is not { Task: { } task, Theater: { } s }) return false;
+        if (op.FleetOp is not { Task: { } task, Theater: { } s })
+        {
+            return false;
+        }
+
         var (target, objective) = op.Class.MissionType switch
         {
             Refs.SabotageMission => SabotageTarget(m, task, s),
@@ -74,7 +88,11 @@ public static partial class MissionOps
             _ => CharacterTarget(m, task, s),
         };
         (op.Target, op.Objective) = (target?.System, objective);
-        if (objective is not null && Family.Of(objective.Type) is >= 1 and <= 254 && target is not null) op.TargetFound = true;
+        if (objective is not null && Family.Of(objective.Type) is >= 1 and <= 254 && target is not null)
+        {
+            op.TargetFound = true;
+        }
+
         return op.TargetFound;
     }
 
@@ -88,7 +106,11 @@ public static partial class MissionOps
     static (AiSystem?, GameObject?) CharacterTarget(WorldModel m, FleetTask task, AiSector s)
     {
         var type = task.Type;
-        if (type == FleetTaskType.Site && m.Record(task.Site) is { } site && (site.EnemyCharacter || site.EnemyCharacterAboard)) return (site, Characters(m, site, true, a => a.Enemy));
+        if (type == FleetTaskType.Site && m.Record(task.Site) is { } site && (site.EnemyCharacter || site.EnemyCharacterAboard))
+        {
+            return (site, Characters(m, site, true, a => a.Enemy));
+        }
+
         var stages = new List<(Func<AiSystem?> System, bool Here, Func<AiAgent, bool> Kind)>();
         if (type is FleetTaskType.Reserve or FleetTaskType.Site or FleetTaskType.Defence or FleetTaskType.Assault)
         {
@@ -99,7 +121,13 @@ public static partial class MissionOps
         stages.Add((() => Pick(m.SystemList(s, r => r.EnemyCharacter, r => r.EnemyUnits, RankOrder.Descending)), true, a => a.Enemy));
         stages.Add((() => Pick(m.SystemList(s, r => r.EnemyCharacterAboard, r => r.EnemyUnits, RankOrder.Descending)), false, a => a.Enemy));
         foreach (var (system, here, kind) in stages)
-            if (system() is { } r) return (r, Characters(m, r, here, kind));
+        {
+            if (system() is { } r)
+            {
+                return (r, Characters(m, r, here, kind));
+            }
+        }
+
         return (null, null);
     }
 
@@ -114,12 +142,30 @@ public static partial class MissionOps
         bool Fits(GameObject x) => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission && m.Agents.TryGetValue(x.Ref, out var a) && a.Character
             && a.Enemy && kind(a) && !a.Enroute;
         var list = new List<GameObject>();
-        if (here) list.AddRange(m.Contents(r.System).Where(Fits));
+        if (here)
+        {
+            list.AddRange(m.Contents(r.System).Where(Fits));
+        }
+
         if (r.EnemyCharacterAboard)
+        {
             foreach (var fv in m.Contents(r.System).Where(x => x is Fleet && m.Usable(x)))
+            {
                 if (m.FleetsById.GetValueOrDefault(fv.Ref) is { } f && !f.Own && (f.EnemyMajor || f.EnemyMinor))
-                    foreach (var ship in m.Contents(fv)) list.AddRange(m.Contents(ship).Where(Fits));
-        if (list.Count == 0) return null;
+                {
+                    foreach (var ship in m.Contents(fv))
+                    {
+                        list.AddRange(m.Contents(ship).Where(Fits));
+                    }
+                }
+            }
+        }
+
+        if (list.Count == 0)
+        {
+            return null;
+        }
+
         int i = m.Rand(list.Count); // rand(n) can return n: no pick then (Inferred, as the guarded picks, e.g. WorldModel.PickProduct)
         return i < list.Count ? list[i] : null;
     }
@@ -149,10 +195,16 @@ public static partial class MissionOps
         AiSystem? kept = task.Type == FleetTaskType.Site && m.Record(task.Site) is { } site && !site.Own && site.ManyGenCores ? site : null;
         for (int k = 0; k < stages.Length; k++)
         {
-            if (kept is not null && k > 0) break;
+            if (kept is not null && k > 0)
+            {
+                break;
+            }
+
             var (kind, pass) = stages[k];
             if (Pick(m.SystemList(s, pass, r => r.EnemyUnits, RankOrder.Descending)) is { } r)
+            {
                 return (r, SabotageObject(m, r, kind));
+            }
         }
         return kept is null ? (null, null) : (kept, kept.System);
     }
@@ -182,7 +234,11 @@ public static partial class MissionOps
             SabotageKind.Producers => [.. Of(Families.TrainingFacility, Families.Shipyard, Families.ConstructionYard)],
             _ => [.. Of(Families.Mine), .. Of(Families.Refinery).Take(1)], // All mines, only the first refinery (a quirk of the original).
         };
-        if (list.Count == 0) return null;
+        if (list.Count == 0)
+        {
+            return null;
+        }
+
         int i = m.Rand(list.Count); // rand(n) can return n: no pick then (Inferred, as the guarded picks, e.g. WorldModel.PickProduct)
         return i < list.Count ? list[i] : null;
     }
@@ -198,27 +254,40 @@ public static partial class MissionOps
     static bool ObjectStaging(WorldModel m, MissionOp op)
     {
         op.StagingFound = false;
-        if (op.Theater is not { } s) return false;
+        if (op.Theater is not { } s)
+        {
+            return false;
+        }
+
         if (m.Record(op.Staging) is { } kept)
         {
             if (kept.Sector == s ? OwnCalm(kept) : op.OutsideTheater && OwnCalm(kept))
             {
                 op.StagingFound = true;
-                if (kept.Sector == s) op.OutsideTheater = false;
+                if (kept.Sector == s)
+                {
+                    op.OutsideTheater = false;
+                }
+
                 return true;
             }
             op.Staging = null;
         }
         foreach (var a in op.Team)
+        {
             if (m.Record(m.Where(a.Agent)) is { } r && r.Sector == s && OwnCalm(r))
             {
                 op.Staging = r.System;
                 (op.StagingFound, op.OutsideTheater) = (true, false);
                 return true;
             }
+        }
+
         op.OutsideTheater = false;
-        if (Pick(m.SystemRandomList(s, r => r.Own && !r.Blockade, RankOrder.Ascending)) is { } pick) { op.Staging = pick.System; op.StagingFound = true; return true; }
-        if (Nearest(m, s, r => r.Own && !r.EnemyFleet) is { } near) { op.Staging = near.System; op.StagingFound = op.OutsideTheater = true; return true; }
+        if (Pick(m.SystemRandomList(s, r => r.Own && !r.Blockade, RankOrder.Ascending)) is { } pick)
+        { op.Staging = pick.System; op.StagingFound = true; return true; }
+        if (Nearest(m, s, r => r.Own && !r.EnemyFleet) is { } near)
+        { op.Staging = near.System; op.StagingFound = op.OutsideTheater = true; return true; }
         return false;
     }
 
@@ -233,7 +302,11 @@ public static partial class MissionOps
         var members = op.Team.Concat(op.Decoys)
             .Select(a => m.Agents.GetValueOrDefault(a.Agent.Ref)).OfType<AiAgent>().ToList(); // By key; no record: skipped.
         var go = members.Where(a => MovableMember(a) && a.Location != op.Staging).Select(a => (GameObject)a.Agent).ToList();
-        if (op.Team.Count > 0 && op.TeamComplete && op.DecoysDone && members.All(a => MovableMember(a) && a.Location == op.Staging)) op.AtStaging = true;
+        if (op.Team.Count > 0 && op.TeamComplete && op.DecoysDone && members.All(a => MovableMember(a) && a.Location == op.Staging))
+        {
+            op.AtStaging = true;
+        }
+
         return go.Count == 0 || op.Staging is null ? null : new Command(CommandType.Move, op.Side) { Targets = [.. go.Select(g => (g, GroupMode.Object))], ArgRef = op.Staging };
     }
 }

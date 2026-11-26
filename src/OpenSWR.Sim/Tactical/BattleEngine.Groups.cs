@@ -19,19 +19,45 @@ public static partial class BattleEngine
         var classes = side.Units.Where(u => u.Type == TacticalUnitType.Fighter).GroupBy(u => u.Object.Type).OrderBy(g => g.First().TypeIndex).ToList();
         var count = new int[Math.Max(4, classes.Count)];
         var formation = new Group?[count.Length];
-        for (int c = 0; c < classes.Count; c++) (count[c], formation[c]) = (classes[c].Count(), AddGroup(side, true, classes[c]));
+        for (int c = 0; c < classes.Count; c++)
+        {
+            (count[c], formation[c]) = (classes[c].Count(), AddGroup(side, true, classes[c]));
+        }
+
         for (int slot = 0; slot < 4; slot++)
         {
-            if (count[slot] != 0) continue;
+            if (count[slot] != 0)
+            {
+                continue;
+            }
+
             int b = 0;
-            for (int j = 1; j < 4; j++) if (count[j] > count[b]) b = j; // first strictly largest bookkeeping count
-            if (count[b] <= 7) continue;
+            for (int j = 1; j < 4; j++)
+            {
+                if (count[j] > count[b])
+                {
+                    b = j; // first strictly largest bookkeeping count
+                }
+            }
+
+            if (count[b] <= 7)
+            {
+                continue;
+            }
+
             int m = count[b] / 2;
             (count[slot], count[b]) = (m, count[b] - m); // bookkeeping only, whatever number of units moves
-            if (formation[b] is not { } src) continue;
+            if (formation[b] is not { } src)
+            {
+                continue;
+            }
+
             var moved = src.Members.Take(side.Index == 0 ? m : 1).ToList(); // from the front; Empire exactly one
             src.Members.RemoveRange(0, moved.Count); // a drained formation stays in the side's group list
-            if (moved.Count > 0) formation[slot] = AddGroup(side, true, moved);
+            if (moved.Count > 0)
+            {
+                formation[slot] = AddGroup(side, true, moved);
+            }
         }
         CapitalGroups(side);
     }
@@ -48,8 +74,19 @@ public static partial class BattleEngine
     internal static int GroupCount(int n, int lo, int hi)
     {
         int g = 1;
-        if (n >= 2) for (int i = 1; i <= hi && i * i <= n; i++) g = i;
-        if (hi - lo + 1 <= g) g = hi - lo + 1;
+        if (n >= 2)
+        {
+            for (int i = 1; i <= hi && i * i <= n; i++)
+            {
+                g = i;
+            }
+        }
+
+        if (hi - lo + 1 <= g)
+        {
+            g = hi - lo + 1;
+        }
+
         return Math.Max(1, g); // a slot range exhausted (n1 + n2 > 7): one group (Inferred, unreachable with shipped fleets)
     }
 
@@ -73,12 +110,17 @@ public static partial class BattleEngine
         int Groups(List<Unit> list, int lo, int hi)
         {
             int n = list.Count;
-            if (n == 0) return 0;
+            if (n == 0)
+            {
+                return 0;
+            }
+
             int g = GroupCount(n, lo, hi), stride = n / g, made = 0;
             Group? current = null;
             for (int j = 0; j < n; j++)
             {
-                if (GroupStart(j, stride, made, g)) { current = AddGroup(side, false, []); made++; }
+                if (GroupStart(j, stride, made, g))
+                { current = AddGroup(side, false, []); made++; }
                 current!.Members.Add(list[j]);
                 list[j].Group = current;
             }
@@ -90,7 +132,11 @@ public static partial class BattleEngine
     {
         var g = new Group(formation);
         g.Members.AddRange(members);
-        foreach (var u in g.Members) u.Group = g;
+        foreach (var u in g.Members)
+        {
+            u.Group = g;
+        }
+
         side.Groups.Add(g);
         return g;
     }

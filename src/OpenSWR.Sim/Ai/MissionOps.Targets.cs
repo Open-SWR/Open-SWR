@@ -8,14 +8,22 @@ public static partial class MissionOps
     static AiSystem? Pick(params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists) stack.Push(l);
+        foreach (var l in lists)
+        {
+            stack.Push(l);
+        }
+
         return stack.Pick() as AiSystem;
     }
 
     static AiSector? PickSector(params RankedList[] lists)
     {
         var stack = new ListStack();
-        foreach (var l in lists) stack.Push(l);
+        foreach (var l in lists)
+        {
+            stack.Push(l);
+        }
+
         return stack.Pick() as AiSector;
     }
 
@@ -24,7 +32,11 @@ public static partial class MissionOps
         op.TargetFound = false;
         // only recruitment, research 1-3, subdue, incite and diplomacy need the complete team; recon, espionage,
         // rescue, abduction and Death Star sabotage search on every pass.
-        if (!op.TeamComplete && op.Class.Family is not (MissionKind.Reconnaissance or MissionKind.Espionage or MissionKind.Rescue or MissionKind.Abduction or MissionKind.DeathStarSabotage)) return;
+        if (!op.TeamComplete && op.Class.Family is not (MissionKind.Reconnaissance or MissionKind.Espionage or MissionKind.Rescue or MissionKind.Abduction or MissionKind.DeathStarSabotage))
+        {
+            return;
+        }
+
         var target = op.Class.Family switch
         {
             MissionKind.Recruitment => Recruitment(m, op),
@@ -42,9 +54,17 @@ public static partial class MissionOps
             MissionKind.Rescue or MissionKind.Abduction => RescueOrAbduction(m, op),
             _ => DeathStar(m, op),
         };
-        if (target is null) return;
+        if (target is null)
+        {
+            return;
+        }
+
         op.Target = target.System;
-        if (op.Class.Family is not (MissionKind.Rescue or MissionKind.Abduction or MissionKind.DeathStarSabotage)) op.Objective = target.System; // Inferred: system classes send to the target system
+        if (op.Class.Family is not (MissionKind.Rescue or MissionKind.Abduction or MissionKind.DeathStarSabotage))
+        {
+            op.Objective = target.System; // Inferred: system classes send to the target system
+        }
+
         op.TargetFound = true;
     }
 
@@ -63,8 +83,11 @@ public static partial class MissionOps
     static AiSystem? ByStagingOrValue(WorldModel m, MissionOp op, Func<AiSector, bool> sectorBit, Func<AiSector, int> count, Func<AiSystem, bool> systemBit)
     {
         if (op.Staging is { } staging)
+        {
             return PickSector(m.SectorDistanceList(staging, sectorBit, RankOrder.Descending)) is { } sector
                 ? Pick(m.SystemDistanceList(sector, staging, systemBit, RankOrder.Descending)) : null;
+        }
+
         return PickSector(m.SectorList(sectorBit, count, RankOrder.Ascending)) is { } x ? Pick(m.SystemList(x, systemBit, r => r.Support, RankOrder.Ascending)) : null;
     }
 
@@ -74,20 +97,38 @@ public static partial class MissionOps
         var found = Keep(m, op, r => r.DiplomacyTarget && !r.EnemyFleet);
         static bool none(AiSystem r) => r.DiplomacyMark;
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Own, x => x.Support, RankOrder.Descending)) is { } s1 && s1.Support < 70)
+        {
             found = Pick(m.SystemRandomList(s1, r => r.DiplomacyTarget && r.Own && !none(r), RankOrder.Descending));
+        }
+
         if (found is null && op.Staging is { } staging)
         {
             if (PickSector(m.SectorDistanceList(staging, x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Neutral, RankOrder.Descending)) is { } s2)
+            {
                 found = Pick(m.SystemRandomList(s2, r => r.DiplomacyTarget && r.Neutral && !none(r), RankOrder.Descending));
+            }
+
             if (found is null && m.Record(staging)?.Sector is { } own)
+            {
                 found = Pick(m.SystemDistanceList(own, staging, r => r.DiplomacyTarget && !none(r), RankOrder.Descending));
+            }
         }
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Neutral, x => x.OwnSystems, RankOrder.Ascending), m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Neutral, x => x.NeutralSystems, RankOrder.Ascending),
                 m.SectorRandomList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Neutral, RankOrder.Ascending)) is { } s4)
+        {
             found = Pick(m.SystemRandomList(s4, r => r.DiplomacyTarget && r.Neutral && !none(r), RankOrder.Ascending));
+        }
+
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget, x => x.OwnSystems, RankOrder.Ascending), m.SectorRandomList(x => x.HasDiplomacyTarget, RankOrder.Ascending)) is { } s5)
+        {
             found = Pick(m.SystemRandomList(s5, r => r.DiplomacyTarget && !none(r), RankOrder.Descending));
-        if (found is not null) found.DiplomacyMark = true;
+        }
+
+        if (found is not null)
+        {
+            found.DiplomacyMark = true;
+        }
+
         return found;
     }
 
@@ -99,41 +140,80 @@ public static partial class MissionOps
     /// </summary>
     static AiSystem? Recon(GameState game, WorldModel m, MissionOp op)
     {
-        if (Keep(m, op, r => r.NotOwn) is { } kept) return kept;
-        if (op.Marked is { } old) old.ReconMark = false;
+        if (Keep(m, op, r => r.NotOwn) is { } kept)
+        {
+            return kept;
+        }
+
+        if (op.Marked is { } old)
+        {
+            old.ReconMark = false;
+        }
+
         bool few = m.SectorsWithoutKey < 1;
         bool excl(AiSector x) => x.ReconMark || !few && x.AllExplored || x.Theater;
         RankOrder dir = few ? RankOrder.Ascending : RankOrder.Descending;
         var sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => x.HasNotOwn && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => x.HasNotOwn && !excl(x), dir));
         op.Marked = sector; // None included.
-        if (sector is null) return null;
+        if (sector is null)
+        {
+            return null;
+        }
+
         var found = few ? Pick(m.SystemDaysList(sector, r => r.NotOwn, RankOrder.Ascending))
             : Pick(m.SystemRandomList(sector, r => r.NotOwn && !r.Explored, op.Staging is null ? RankOrder.Ascending : RankOrder.Descending));
-        if (found is not null) sector.ReconMark = true; // mark only with a target
+        if (found is not null)
+        {
+            sector.ReconMark = true; // mark only with a target
+        }
+
         return found;
     }
 
     /// <summary>Espionage: keep while the system is enemy and the flag is set; else the old sector loses its espionage mark; a sector by random keys (staging: distance) becomes the op's marked sector; systems by days; the mark is set only with a target.</summary>
     static AiSystem? Espionage(WorldModel m, MissionOp op)
     {
-        if (Keep(m, op, r => r.Enemy && r.Claimed) is { } kept) return kept;
-        if (op.Marked is { } old) old.EspionageMark = false;
+        if (Keep(m, op, r => r.Enemy && r.Claimed) is { } kept)
+        {
+            return kept;
+        }
+
+        if (op.Marked is { } old)
+        {
+            old.EspionageMark = false;
+        }
+
         static bool req(AiSector x) => x.HasClaimed && x.Enemy;
         static bool excl(AiSector x) => x.EspionageMark || x.Theater;
         var sector = PickSector(op.Staging is { } st ? m.SectorDistanceList(st, x => req(x) && !excl(x), RankOrder.Descending) : m.SectorRandomList(x => req(x) && !excl(x), RankOrder.Ascending));
         op.Marked = sector; // None included.
-        if (sector is null) return null;
+        if (sector is null)
+        {
+            return null;
+        }
+
         var found = Pick(m.SystemDaysList(sector, r => r.Claimed && r.Enemy, RankOrder.Ascending));
-        if (found is not null) sector.EspionageMark = true; // mark only with a target
+        if (found is not null)
+        {
+            sector.EspionageMark = true; // mark only with a target
+        }
+
         return found;
     }
 
     /// <summary>Incite: keep while the flag is set and the system has no mark; staging distance lists, else values and random keys.</summary>
     static AiSystem? Incite(WorldModel m, MissionOp op)
     {
-        if (Keep(m, op, r => r.EnemySupported && !r.EnemyFleet) is { } kept) return kept;
+        if (Keep(m, op, r => r.EnemySupported && !r.EnemyFleet) is { } kept)
+        {
+            return kept;
+        }
+
         if (op.Staging is { } st)
+        {
             return PickSector(m.SectorDistanceList(st, x => x.HasEnemySupported && x.Enemy, RankOrder.Descending)) is { } s ? Pick(m.SystemDistanceList(s, st, r => r.EnemySupported && r.Enemy, RankOrder.Descending)) : null;
+        }
+
         return PickSector(m.SectorList(x => x.HasEnemySupported && x.Enemy, x => x.EnemySystems, RankOrder.Ascending), m.SectorRandomList(x => x.HasEnemySupported && x.Enemy, RankOrder.Ascending)) is { } x
             ? Pick(m.SystemList(x, r => r.EnemySupported && r.Enemy, r => r.Support, RankOrder.Ascending)) : null;
     }
@@ -173,20 +253,39 @@ public static partial class MissionOps
         Func<AiSystem, int> value = rescue ? r => r.EnemyUnits : r => r.EnemyMajors;
         while (sectors.Pick() is AiSector s)
         {
-            if (Pick(m.SystemList(s, r => rescue ? r.OwnCaptured : r.EnemyMajor, value, RankOrder.Ascending)) is { } a) set.Add(a);
-            if (Pick(m.SystemList(s, r => rescue ? r.OwnCapturedAboard : r.EnemyMajorAboard, value, RankOrder.Descending)) is { } b) set.Add(b);
+            if (Pick(m.SystemList(s, r => rescue ? r.OwnCaptured : r.EnemyMajor, value, RankOrder.Ascending)) is { } a)
+            {
+                set.Add(a);
+            }
+
+            if (Pick(m.SystemList(s, r => rescue ? r.OwnCapturedAboard : r.EnemyMajorAboard, value, RankOrder.Descending)) is { } b)
+            {
+                set.Add(b);
+            }
         }
         int n = DecoysAtStaging(m, op);
         // The first passing system becomes the target and the walk stops there, candidate or not (the target search keeps the target)
-        if (set.FirstOrDefault(r => n == DecoyCap || r.EnemyUnits / 2 <= n) is not { } r) return null;
+        if (set.FirstOrDefault(r => n == DecoyCap || r.EnemyUnits / 2 <= n) is not { } r)
+        {
+            return null;
+        }
+
         op.Target = r.System;
         // The iterator walks usable views only
         var candidates = m.Agents.Values.Where(x => x.Character && m.Where(x.Agent) == r.System && m.ViewParent(x.Agent) == r.System
             && m.Usable(x.Agent) && (rescue ? x.Own && x.Captured
                 : x.Enemy && x.Major)).ToList();
-        if (candidates.Count == 0) return null;
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
         int i = m.Rand(candidates.Count);
-        if (i >= candidates.Count) return null;
+        if (i >= candidates.Count)
+        {
+            return null;
+        }
+
         op.Objective = candidates[i].Agent;
         return r;
     }
@@ -198,17 +297,29 @@ public static partial class MissionOps
     /// </summary>
     static AiSystem? DeathStar(WorldModel m, MissionOp op)
     {
-        if (op.Objective is { } o && Family.Of(o.Type) is >= Families.DeathStar and < Families.Fighter && m.Ships.ContainsKey(o.Ref) && m.Record(m.Where(o)) is { } at) return at;
+        if (op.Objective is { } o && Family.Of(o.Type) is >= Families.DeathStar and < Families.Fighter && m.Ships.ContainsKey(o.Ref) && m.Record(m.Where(o)) is { } at)
+        {
+            return at;
+        }
+
         op.Objective = null;
         var stack = new ListStack();
         stack.Push(m.FleetList(f => f.DeathStar && !f.Own, f => f.Units, RankOrder.Descending));
         int n = DecoysAtStaging(m, op);
         while (stack.Pick() is AiFleet f)
         {
-            if (m.Record(f.Location) is not { } r || !(n == DecoyCap || r.EnemyUnits / 2 <= n) || !r.EnemyDeathStarSeen) continue;
+            if (m.Record(f.Location) is not { } r || !(n == DecoyCap || r.EnemyUnits / 2 <= n) || !r.EnemyDeathStarSeen)
+            {
+                continue;
+            }
+
             var ship = m.FleetRecords().Where(x => !x.Own && x.DeathStar && x.Location == r.System)
                 .SelectMany(m.ShipsOf).FirstOrDefault(s => s.DeathStar);
-            if (ship is null) continue;
+            if (ship is null)
+            {
+                continue;
+            }
+
             op.Objective = ship.Ship;
             return r;
         }
@@ -230,25 +341,43 @@ public static partial class MissionOps
     static bool StagingSearch(WorldModel m, MissionOp op)
     {
         op.StagingFound = false;
-        if (!op.TeamComplete) { op.Staging = null; return false; } // Team not full: staging is none.
+        if (!op.TeamComplete)
+        { op.Staging = null; return false; } // Team not full: staging is none.
         if (m.Record(op.Staging) is { } old)
         {
-            if (OwnFree(old)) op.StagingFound = true;
-            else op.Staging = null;
+            if (OwnFree(old))
+            {
+                op.StagingFound = true;
+            }
+            else
+            {
+                op.Staging = null;
+            }
         }
         if (!op.StagingFound && m.Record(op.Target) is { } t)
         {
-            if (OwnFree(t)) op.Staging = t.System;
+            if (OwnFree(t))
+            {
+                op.Staging = t.System;
+            }
             else if (t.Sector is { } sector)
             {
                 op.Staging = Pick(m.SystemRandomList(sector, r => r.Own && !r.Blockade, RankOrder.Ascending))?.System;
                 op.Staging ??= Nearest(m, sector)?.System;
             }
-            else op.Staging = null;
+            else
+            {
+                op.Staging = null;
+            }
         }
-        if (op.Staging is not null) { op.StagingFound = true; return true; } // Step 3: no record test.
+        if (op.Staging is not null)
+        { op.StagingFound = true; return true; } // Step 3: no record test.
         var s = op.Team.Select(a => a.Location is { } l ? m.Record(m.Where(l)) : null).FirstOrDefault(r => r is not null && OwnFree(r)); // The agent's location gives its system.
-        if (s is null) return false;
+        if (s is null)
+        {
+            return false;
+        }
+
         op.Staging = s.System;
         op.StagingFound = true;
         return true;
@@ -266,8 +395,15 @@ public static partial class MissionOps
         {
             long dx = s.Sector.Definition.X - from.Sector.Definition.X, dy = s.Sector.Definition.Y - from.Sector.Definition.Y;
             long d = dx * dx + dy * dy;
-            if (d >= bestDistance) continue;
-            if (Pick(m.SystemRandomList(s, pass, RankOrder.Ascending)) is { } pick) (best, bestDistance) = (pick, d);
+            if (d >= bestDistance)
+            {
+                continue;
+            }
+
+            if (Pick(m.SystemRandomList(s, pass, RankOrder.Ascending)) is { } pick)
+            {
+                (best, bestDistance) = (pick, d);
+            }
         }
         return best;
     }
@@ -281,10 +417,25 @@ public static partial class MissionOps
         var go = new List<GameObject>();
         op.AtStaging = false;
         foreach (var a in op.Team.Where(MovableMember))
-            if (a.Location == op.Staging) op.AtStaging = true;
-            else go.Add(a.Agent);
+        {
+            if (a.Location == op.Staging)
+            {
+                op.AtStaging = true;
+            }
+            else
+            {
+                go.Add(a.Agent);
+            }
+        }
+
         foreach (var a in op.Decoys.Where(MovableMember))
-            if (a.Location != op.Staging) go.Add(a.Agent);
+        {
+            if (a.Location != op.Staging)
+            {
+                go.Add(a.Agent);
+            }
+        }
+
         return go.Count == 0 || op.Staging is null ? null : new Command(CommandType.Move, op.Side) { Targets = [.. go.Select(g => (g, GroupMode.Object))], ArgRef = op.Staging };
     }
 
@@ -295,15 +446,29 @@ public static partial class MissionOps
     /// </summary>
     static Command? Mission(WorldModel m, MissionOp op)
     {
-        if (op.Objective is not { } objective || Family.Of(objective.Type) is 0 or 255) return null;
+        if (op.Objective is not { } objective || Family.Of(objective.Type) is 0 or 255)
+        {
+            return null;
+        }
+
         var team = op.Team.Where(MovableMember).ToList();
         var decoys = op.Decoys.Where(MovableMember).ToList();
-        if (team.Count == 0) return null;
-        foreach (var a in team.Concat(decoys)) a.MissionSent = true;
+        if (team.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (var a in team.Concat(decoys))
+        {
+            a.MissionSent = true;
+        }
+
         return new Command(CommandType.CreateMission, op.Side)
         {
-            Targets = [.. team.Select(a => ((GameObject)a.Agent, GroupMode.Object))], Decoys = [.. decoys.Select(a => (GameObject)a.Agent)],
-            ArgRef = objective, Fields = [(uint)op.Key, 0, op.Class.MissionType],
+            Targets = [.. team.Select(a => ((GameObject)a.Agent, GroupMode.Object))],
+            Decoys = [.. decoys.Select(a => (GameObject)a.Agent)],
+            ArgRef = objective,
+            Fields = [(uint)op.Key, 0, op.Class.MissionType],
         };
     }
 
@@ -313,8 +478,15 @@ public static partial class MissionOps
         Command? c = null;
         if (op.Mission is { Phase: 8 } mission)
         {
-            if (op.Review && !(m.Record(op.Target) is { } r && Valid(op, r))) op.Recall = true;
-            if (op.Recall) c = new Command(CommandType.MissionOrder, op.Side) { Targets = [(mission, GroupMode.Object)] };
+            if (op.Review && !(m.Record(op.Target) is { } r && Valid(op, r)))
+            {
+                op.Recall = true;
+            }
+
+            if (op.Recall)
+            {
+                c = new Command(CommandType.MissionOrder, op.Side) { Targets = [(mission, GroupMode.Object)] };
+            }
         }
         op.Recall = op.Review = false;
         return c;
@@ -323,7 +495,10 @@ public static partial class MissionOps
     /// <summary>The class's check that the target is still valid (Inferred: the class's keep test).</summary>
     static bool Valid(MissionOp op, AiSystem r) => op.Class.Family switch
     {
-        MissionKind.Recruitment => r.CharacterSite, MissionKind.Diplomacy => r.DiplomacyTarget && !r.EnemyFleet, MissionKind.InciteUprising => r.EnemySupported && !r.EnemyFleet,
-        MissionKind.SubdueUprising => r.UprisingNoFleet, _ => true,
+        MissionKind.Recruitment => r.CharacterSite,
+        MissionKind.Diplomacy => r.DiplomacyTarget && !r.EnemyFleet,
+        MissionKind.InciteUprising => r.EnemySupported && !r.EnemyFleet,
+        MissionKind.SubdueUprising => r.UprisingNoFleet,
+        _ => true,
     };
 }

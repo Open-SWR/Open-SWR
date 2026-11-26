@@ -63,7 +63,11 @@ public sealed partial class TacticalBattle
     public void SetComputer(int side, bool on)
     {
         Computer[side] = on;
-        if (!on) return;
+        if (!on)
+        {
+            return;
+        }
+
         _rebuildDue[side] = true;
         _deathStarGiven[side] = DeathStarRun;
     }
@@ -80,29 +84,52 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal void MissionMessage(TacticalGroup g, TacticalMissionNumber m)
     {
-        if (!_groups.Contains(g)) return;
+        if (!_groups.Contains(g))
+        {
+            return;
+        }
+
         TacticalMissionNumber old = g.Mission;
         g.Object = null;
-        if (old == TacticalMissionNumber.Escort) ClearTargets(g);
+        if (old == TacticalMissionNumber.Escort)
+        {
+            ClearTargets(g);
+        }
+
         g.Mission = m;
         switch (m)
         {
             case TacticalMissionNumber.Escort:
                 g.NavPoints.Clear();
-                if (!g.Fighters) ChangeFormation(g, TacticalFormation.Sphere);
+                if (!g.Fighters)
+                {
+                    ChangeFormation(g, TacticalFormation.Sphere);
+                }
+
                 break;
             case TacticalMissionNumber.Recover when !g.Fighters:
             case TacticalMissionNumber.AttackDeathStar when !(g.Fighters && g.Side == 0):
                 g.Mission = old;
                 return;
             case TacticalMissionNumber.Recover or TacticalMissionNumber.Withdraw or TacticalMissionNumber.AttackFighters or TacticalMissionNumber.AttackCapitalShips or TacticalMissionNumber.AttackDeathStar:
-                if (m == TacticalMissionNumber.Recover && g.Side == Local) Ui.Free(g);
-                if (m == TacticalMissionNumber.AttackDeathStar) _deathStarGiven[0] = false;
+                if (m == TacticalMissionNumber.Recover && g.Side == Local)
+                {
+                    Ui.Free(g);
+                }
+
+                if (m == TacticalMissionNumber.AttackDeathStar)
+                {
+                    _deathStarGiven[0] = false;
+                }
+
                 g.NavPoints.Clear();
                 ClearTargets(g);
                 break;
-            case TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil or TacticalMissionNumber.Stop: g.NavPoints.Clear(); break;
-            default: return;
+            case TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil or TacticalMissionNumber.Stop:
+                g.NavPoints.Clear();
+                break;
+            default:
+                return;
         }
         g.Object = m == TacticalMissionNumber.AttackDeathStar ? NewRun(g) : new TacticalMission(m); // mission 3's object is initialised at once (scratch value 0)
     }
@@ -120,10 +147,18 @@ public sealed partial class TacticalBattle
     {
         switch (g.Object?.Number)
         {
-            case TacticalMissionNumber.Recover: Recover(g); break;
-            case TacticalMissionNumber.AttackFighters or TacticalMissionNumber.AttackCapitalShips: AttackStep(g); break;
-            case TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil when !g.Object.Hooked: Hook(g); break;
-            case TacticalMissionNumber.AttackDeathStar: RunStep(g, (TacticalRun)g.Object); break;
+            case TacticalMissionNumber.Recover:
+                Recover(g);
+                break;
+            case TacticalMissionNumber.AttackFighters or TacticalMissionNumber.AttackCapitalShips:
+                AttackStep(g);
+                break;
+            case TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil when !g.Object.Hooked:
+                Hook(g);
+                break;
+            case TacticalMissionNumber.AttackDeathStar:
+                RunStep(g, (TacticalRun)g.Object);
+                break;
         }
         RefreshTargets(g);
     }
@@ -136,8 +171,15 @@ public sealed partial class TacticalBattle
     internal void RefreshTargets(TacticalGroup g)
     {
         g.NearestList.Clear();
-        if (g.Members.FirstOrDefault() is not { } l || !l.Armed) return;
-        if (NearestOf(g.NavPoint, 1 - g.Side, BattleEngine.HasLaser(l.U)) is { } u) g.NearestList.Add(u);
+        if (g.Members.FirstOrDefault() is not { } l || !l.Armed)
+        {
+            return;
+        }
+
+        if (NearestOf(g.NavPoint, 1 - g.Side, BattleEngine.HasLaser(l.U)) is { } u)
+        {
+            g.NearestList.Add(u);
+        }
     }
 
     /// <summary>The active unit of <paramref name="side"/> and type with the smallest squared distance (the first in world list order wins ties).</summary>
@@ -146,7 +188,13 @@ public sealed partial class TacticalBattle
         TacticalUnit? best = null;
         double d = double.MaxValue;
         foreach (var u in _units.Where(u => u.Side == side && u.Active && u.Fighter == fighters))
-            if ((u.Position - at).LengthSquared < d) (best, d) = (u, (u.Position - at).LengthSquared);
+        {
+            if ((u.Position - at).LengthSquared < d)
+            {
+                (best, d) = (u, (u.Position - at).LengthSquared);
+            }
+        }
+
         return best;
     }
 
@@ -158,9 +206,17 @@ public sealed partial class TacticalBattle
     void AttackStep(TacticalGroup g)
     {
         var o = g.Object!;
-        if (o.Done || Skip(g)) return;
+        if (o.Done || Skip(g))
+        {
+            return;
+        }
+
         var type = o.Number == TacticalMissionNumber.AttackFighters ? TacticalUnitType.Fighter : TacticalUnitType.CapitalShip;
-        if (_candidates[g.Side].FirstOrDefault(u => u.Type == type && Wanted(u)) is not { } t) return;
+        if (_candidates[g.Side].FirstOrDefault(u => u.Type == type && Wanted(u)) is not { } t)
+        {
+            return;
+        }
+
         o.Done = true;
         Order(g, TacticalMessage.ReplaceTargets, _byUnit[t]);
     }
@@ -177,7 +233,11 @@ public sealed partial class TacticalBattle
         {
             _centroid[s] = _fresh[s];
             var sum = V3.Zero;
-            foreach (var u in _units.Where(u => u.Side == s && u.State == TacticalUnitState.Active)) sum += u.Position;
+            foreach (var u in _units.Where(u => u.Side == s && u.State == TacticalUnitState.Active))
+            {
+                sum += u.Position;
+            }
+
             int n = _units.Count(u => u.Side == s && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.DeathStarRun);
             _fresh[s] = n == 0 ? V3.Zero : sum * (1.0 / n);
         }
@@ -205,17 +265,32 @@ public sealed partial class TacticalBattle
         var d = c - n;
         V3 dir = m switch { TacticalMissionNumber.LeftHook => (-d.Z, d.Y, d.X), TacticalMissionNumber.RightHook => (d.Z, d.Y, -d.X), TacticalMissionNumber.Hammer => (d.X, d.Z, -d.Y), _ => (d.X, d.Z, d.Y) };
         // Inferred: with no target, use the enemy side's forward
-        if (dir.IsZero) dir = -Forward(TargetList(g).FirstOrDefault()?.Side ?? 1 - g.Side);
+        if (dir.IsZero)
+        {
+            dir = -Forward(TargetList(g).FirstOrDefault()?.Side ?? 1 - g.Side);
+        }
+
         dir = dir.Normalised();
         TacticalUnit? t = null;
         double best = 0;
         foreach (var u in TargetList(g))
-            if (u.Position.Dot(dir) > best) (t, best) = (u, u.Position.Dot(dir));
+        {
+            if (u.Position.Dot(dir) > best)
+            {
+                (t, best) = (u, u.Position.Dot(dir));
+            }
+        }
+
         if (t is null)
         {
             best = double.NegativeInfinity;
             foreach (var u in TreeOrder(false).Concat(TreeOrder(true)).Where(u => u.Side != g.Side && u.Active && u.State != TacticalUnitState.JumpOrdered))
-                if (u.Position.Dot(dir) > best) (t, best) = (u, u.Position.Dot(dir));
+            {
+                if (u.Position.Dot(dir) > best)
+                {
+                    (t, best) = (u, u.Position.Dot(dir));
+                }
+            }
         }
         if (t is null)
         {
@@ -250,15 +325,23 @@ public sealed partial class TacticalBattle
         var scene = Sides[1].Scene;
         foreach (var f in g.Members.ToList())
         {
-            if (!f.Active) continue;
+            if (!f.Active)
+            {
+                continue;
+            }
+
             bool r = f.Recovery != TacticalRecovery.None, allFull = true;
             if (!r && f.U.Carrier is { } c)
+            {
                 r = c.Type == TacticalUnitType.DeathStarScene ? BattleEngine.Alive(scene) && Reserve(BattleEngine.Resolve(c, Sides)!, f) : IsActive(c) && Reserve(c, f);
+            }
+
             if (f.Recovery == TacticalRecovery.None)
             {
                 foreach (var s in Sides[f.Side].Ships.Where(IsActive).ToList())
                 {
-                    if (Reserve(s, f)) { r = true; break; }
+                    if (Reserve(s, f))
+                    { r = true; break; }
                     allFull = FullEmpty(s) && allFull;
                 }
                 if (!r && f.Side == 1 && BattleEngine.Alive(scene))
@@ -277,16 +360,29 @@ public sealed partial class TacticalBattle
                 o.Scratch = 1;
                 if (_state[g.Side] == TacticalSideState.Fighting)
                 {
-                    if (g.Side == Local && g.Colour >= 0) Ui.Fighters[g.Colour] = g;
+                    if (g.Side == Local && g.Colour >= 0)
+                    {
+                        Ui.Fighters[g.Colour] = g;
+                    }
+
                     SetMission(g, TacticalMissionNumber.None);
                 }
                 else
-                    foreach (var x in g.Members.Where(x => x.Recovery == TacticalRecovery.None)) Post(Stamp, TacticalMessage.Scuttle, () => Scuttle(x));
+                {
+                    foreach (var x in g.Members.Where(x => x.Recovery == TacticalRecovery.None))
+                    {
+                        Post(Stamp, TacticalMessage.Scuttle, () => Scuttle(x));
+                    }
+                }
             }
         }
         foreach (var f in g.Members.Where(f => f.Recovery == TacticalRecovery.CarrierAssigned).ToList())
         {
-            if (BattleEngine.Resolve(f.U.Carrier, Sides) is not { } h || (f.Position - LaunchPoint(HangarOf(h))).Length >= 2.0) continue; // the Death Star scene's point is (-W/2, 0, 0)
+            if (BattleEngine.Resolve(f.U.Carrier, Sides) is not { } h || (f.Position - LaunchPoint(HangarOf(h))).Length >= 2.0)
+            {
+                continue; // the Death Star scene's point is (-W/2, 0, 0)
+            }
+
             f.Recovery = TacticalRecovery.Docking;
             Post(Stamp, TacticalMessage.FighterDock, () => DockMessage(f, h));
         }
@@ -326,8 +422,16 @@ public sealed partial class TacticalBattle
     /// </summary>
     bool Wanted(BattleEngine.Unit u)
     {
-        if (u.State is not (TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)) return false;
-        if (_state[1 - u.Side] == TacticalSideState.Fighting) return BattleEngine.WeaponRate(u) != 0;
+        if (u.State is not (TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered))
+        {
+            return false;
+        }
+
+        if (_state[1 - u.Side] == TacticalSideState.Fighting)
+        {
+            return BattleEngine.WeaponRate(u) != 0;
+        }
+
         return CanJump(_byUnit[u]) || u.Hyperdrives - u.HyperCh != 0 && !(u.SpeedCh >= 4 || u.EngineDown >= 10000.0);
     }
 
@@ -339,7 +443,11 @@ public sealed partial class TacticalBattle
     {
         acc += BattleEngine.GroupRate(g, t, Sides);
         double value = Math.Max(1, 0.65 * t.Hull + t.Shield), net = acc - BattleEngine.ShieldRate(t);
-        if (net <= 0) return -1;
+        if (net <= 0)
+        {
+            return -1;
+        }
+
         double ttk = value / net;
         var tg = _byGroup[g];
         var gap = _byUnit[t].Position - tg.NavPoint;
@@ -374,7 +482,11 @@ public sealed partial class TacticalBattle
     {
         foreach (var g in _groups.Where(g => g.Side == i && !g.Fighters && Sides[i].Groups.Contains(g.G)).ToList())
         {
-            if (i == Local) Ui.Free(g);
+            if (i == Local)
+            {
+                Ui.Free(g);
+            }
+
             Post(Stamp, TacticalMessage.GroupDelete, () => DeleteGroup(g));
         }
         var (heavy, laser, unarmed) = _setupLists[i];
@@ -384,7 +496,11 @@ public sealed partial class TacticalBattle
         int Build(List<BattleEngine.Unit> list, int lo, int hi)
         {
             int n = list.Count;
-            if (n == 0) return 0;
+            if (n == 0)
+            {
+                return 0;
+            }
+
             int count = BattleEngine.GroupCount(n, lo, hi), stride = n / count, made = 0;
             TacticalGroup? current = null;
             for (int j = 0; j < n; j++)
@@ -393,10 +509,17 @@ public sealed partial class TacticalBattle
                 if (BattleEngine.GroupStart(j, stride, made, count))
                 {
                     current = CreateTaskForce(t);
-                    if (i == Local && lo + made < 8) Ui.TaskForces[lo + made] = current;
+                    if (i == Local && lo + made < 8)
+                    {
+                        Ui.TaskForces[lo + made] = current;
+                    }
+
                     made++;
                 }
-                else JoinTaskForce(current!, t);
+                else
+                {
+                    JoinTaskForce(current!, t);
+                }
             }
             return made;
         }
@@ -408,8 +531,16 @@ public sealed partial class TacticalBattle
     /// </summary>
     void DeleteGroup(TacticalGroup g)
     {
-        if (!_groups.Contains(g)) return;
-        foreach (var u in g.Members.ToList()) Leave(u);
+        if (!_groups.Contains(g))
+        {
+            return;
+        }
+
+        foreach (var u in g.Members.ToList())
+        {
+            Leave(u);
+        }
+
         g.UiMemberList.Clear();
         g.Deleted = true;
         Sides[g.Side].Groups.Remove(g.G);

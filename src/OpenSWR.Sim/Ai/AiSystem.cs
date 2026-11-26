@@ -11,28 +11,49 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     /// <summary>A planner's role: a change dirties the record, its sector and the model's aggregates flag.</summary>
     public void SetRole(SystemRole role, bool on)
     {
-        if (HasRoleOf(role) == on) return;
+        if (HasRoleOf(role) == on)
+        {
+            return;
+        }
+
         switch (role)
         {
-            case SystemRole.Shipyard: ShipyardRole = on; break;
-            case SystemRole.Training: TrainingRole = on; break;
-            case SystemRole.Construction: ConstructionRole = on; break;
-            case SystemRole.Mine: MineRole = on; break;
-            default: DefenceRole = on; break;
+            case SystemRole.Shipyard:
+                ShipyardRole = on;
+                break;
+            case SystemRole.Training:
+                TrainingRole = on;
+                break;
+            case SystemRole.Construction:
+                ConstructionRole = on;
+                break;
+            case SystemRole.Mine:
+                MineRole = on;
+                break;
+            default:
+                DefenceRole = on;
+                break;
         }
         model.DirtySystem(this);
     }
 
     public bool HasRoleOf(SystemRole role) => role switch
     {
-        SystemRole.Shipyard => ShipyardRole, SystemRole.Training => TrainingRole, SystemRole.Construction => ConstructionRole,
-        SystemRole.Mine => MineRole, _ => DefenceRole,
+        SystemRole.Shipyard => ShipyardRole,
+        SystemRole.Training => TrainingRole,
+        SystemRole.Construction => ConstructionRole,
+        SystemRole.Mine => MineRole,
+        _ => DefenceRole,
     };
 
     /// <summary>Clears the assault and defense base marks; a change dirties the record.</summary>
     public void ClearBaseMarks()
     {
-        if (!AssaultBase && !DefenseBase) return;
+        if (!AssaultBase && !DefenseBase)
+        {
+            return;
+        }
+
         (AssaultBase, DefenseBase) = (false, false);
         model.DirtySystem(this);
     }
@@ -40,7 +61,11 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     /// <summary>Sets or clears the fleet-op base mark; a change dirties the record.</summary>
     public void MarkBase(bool on)
     {
-        if (Base == on) return;
+        if (Base == on)
+        {
+            return;
+        }
+
         Base = on;
         model.DirtySystem(this);
     }
@@ -48,7 +73,11 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     /// <summary>Clears the base and both base marks; a change dirties the record.</summary>
     public void ClearBases()
     {
-        if (!AssaultBase && !DefenseBase && !Base) return;
+        if (!AssaultBase && !DefenseBase && !Base)
+        {
+            return;
+        }
+
         (AssaultBase, DefenseBase, Base) = (false, false, false);
         model.DirtySystem(this);
     }

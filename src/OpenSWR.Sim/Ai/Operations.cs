@@ -14,10 +14,18 @@ public static partial class MissionOps
     /// </summary>
     public static MissionOp? Create(WorldModel m, MissionKind family, int subtype)
     {
-        if (OpClass.Of(family, subtype) is not { } c) return null;
+        if (OpClass.Of(family, subtype) is not { } c)
+        {
+            return null;
+        }
+
         var op = new MissionOp(m.NextOpKey++, c, m.Side) { State = (int)MissionOpState.Start };
         m.Ops[op.Key] = op;
-        if (!c.Object) m.SystemOps(c.Index)++;
+        if (!c.Object)
+        {
+            m.SystemOps(c.Index)++;
+        }
+
         m.Dirty = true;
         return op;
     }
@@ -30,12 +38,23 @@ public static partial class MissionOps
     /// </summary>
     public static void Retire(WorldModel m, MissionOp op)
     {
-        if (op.Retired) return;
+        if (op.Retired)
+        {
+            return;
+        }
+
         op.Retired = true;
-        if (!op.Class.Object) m.SystemOps(op.Class.Index)--;
+        if (!op.Class.Object)
+        {
+            m.SystemOps(op.Class.Index)--;
+        }
         else if (op.FleetOp is { } fo)
         {
-            if (fo.MissionOps.Remove(op)) fo.ObjectOps(op.Class.Index)--;
+            if (fo.MissionOps.Remove(op))
+            {
+                fo.ObjectOps(op.Class.Index)--;
+            }
+
             SetPriority(m, op, 0);
             op.FleetOp = null;
         }
@@ -57,15 +76,26 @@ public static partial class MissionOps
     /// <summary>The slot setter: on change the op's priority takes the value, and every team and decoy agent of this op gets the same priority.</summary>
     internal static void SetPriority(WorldModel m, MissionOp op, int value)
     {
-        if (op.Priority == value) return;
+        if (op.Priority == value)
+        {
+            return;
+        }
+
         op.Priority = value;
-        foreach (var a in op.Team.Concat(op.Decoys).Where(a => a.MissionOpKey == op.Key)) a.Priority = value;
+        foreach (var a in op.Team.Concat(op.Decoys).Where(a => a.MissionOpKey == op.Key))
+        {
+            a.Priority = value;
+        }
     }
 
     /// <summary>Score: the class's skill sum over the team; 0 with the score-zero flag.</summary>
     public static int Score(MissionOp op)
     {
-        if (op.ScoreZero) return 0;
+        if (op.ScoreZero)
+        {
+            return 0;
+        }
+
         int Skill(int k) => op.Team.Sum(a => a.Skill(k));
         return op.Class.Family switch
         {
@@ -95,7 +125,11 @@ public static partial class MissionOps
     /// </summary>
     static void Release(WorldModel m, MissionOp op, AiAgent a)
     {
-        if (!m.Agents.ContainsKey(a.Agent.Ref) || a.MissionOpKey != op.Key) return;
+        if (!m.Agents.ContainsKey(a.Agent.Ref) || a.MissionOpKey != op.Key)
+        {
+            return;
+        }
+
         a.Unassigned = true;
         (a.MissionOpKey, a.CharacterOpKey, a.Priority) = (0, 0, 0);
         m.DirtyAgent(a);
@@ -124,15 +158,24 @@ public static partial class MissionOps
     /// <summary>One state per call; returns (command, finished).</summary>
     public static (Command? Command, bool Finished) Produce(GameState game, WorldModel m, MissionOp op)
     {
-        if (op.Class.Object) return ProduceObject(game, m, op);
+        if (op.Class.Object)
+        {
+            return ProduceObject(game, m, op);
+        }
+
         switch ((MissionOpState)op.State)
         {
             case MissionOpState.Start:
                 op.State = (int)MissionOpState.Check;
                 return (null, false);
             case MissionOpState.Check:
-                if (op.Recall || op.Review) return End(op, Recall(m, op));
-                if (op.Retired) { CleanUp(m, op); return End(op, null); }
+                if (op.Recall || op.Review)
+                {
+                    return End(op, Recall(m, op));
+                }
+
+                if (op.Retired)
+                { CleanUp(m, op); return End(op, null); }
                 op.State = (int)MissionOpState.Recheck;
                 return (null, false);
             case MissionOpState.Recheck:
@@ -152,15 +195,20 @@ public static partial class MissionOps
                 op.State = (int)MissionOpState.StagingSearch;
                 return (null, false);
             case MissionOpState.StagingSearch:
-                if (!StagingSearch(m, op)) return End(op, null);
+                if (!StagingSearch(m, op))
+                {
+                    return End(op, null);
+                }
+
                 op.State = (int)MissionOpState.Moves;
                 return (null, false);
             case MissionOpState.Moves:
-            {
-                var move = Moves(m, op);
-                if (op.AtStaging && op.TargetFound) { op.State = (int)MissionOpState.Mission; return (move, false); }
-                return End(op, move);
-            }
+                {
+                    var move = Moves(m, op);
+                    if (op.AtStaging && op.TargetFound)
+                    { op.State = (int)MissionOpState.Mission; return (move, false); }
+                    return End(op, move);
+                }
             default: // Mission
                 return End(op, Mission(m, op));
         }
@@ -175,10 +223,18 @@ public static partial class MissionOps
     /// <summary>Releases all members, clears the diplomacy slot (diplomacy drops its claim), and removes the op (Inferred).</summary>
     static void CleanUp(WorldModel m, MissionOp op)
     {
-        foreach (var a in op.Team.Concat(op.Decoys)) Release(m, op, a);
+        foreach (var a in op.Team.Concat(op.Decoys))
+        {
+            Release(m, op, a);
+        }
+
         op.Team.Clear();
         op.Decoys.Clear();
-        if (op.Class.Family == MissionKind.Diplomacy && m.Record(op.Target) is { } r) r.DiplomacyMark = false;
+        if (op.Class.Family == MissionKind.Diplomacy && m.Record(op.Target) is { } r)
+        {
+            r.DiplomacyMark = false;
+        }
+
         m.Ops.Remove(op.Key);
         m.Dirty = true; // Retire move.
     }
@@ -188,19 +244,30 @@ public static partial class MissionOps
     {
         op.KeptMember = false;
         foreach (var list in new[] { op.Team, op.Decoys })
+        {
             foreach (var a in list.ToList())
+            {
                 if (!m.Agents.ContainsKey(a.Agent.Ref) || !UsableMember(a) || a.MissionOpKey != op.Key || !Candidate(m, a) || !Accept(m, op, a))
                 {
                     Release(m, op, a);
                     list.Remove(a); // The two flags stay until the next team or decoy pick.
                 }
-                else op.KeptMember = true;
+                else
+                {
+                    op.KeptMember = true;
+                }
+            }
+        }
     }
 
     /// <summary>The slot's value is 1, except for diplomacy: rebuild its list and refuse a member below the list's best Diplomacy.</summary>
     static bool Accept(WorldModel m, MissionOp op, AiAgent a)
     {
-        if (op.Class.Family != MissionKind.Diplomacy) return true;
+        if (op.Class.Family != MissionKind.Diplomacy)
+        {
+            return true;
+        }
+
         var list = TeamLists(m, op)[0];
         return list.Count == 0 || Diplomacy(a) >= list.Entries.Max(e => e.Value);
     }
@@ -250,17 +317,28 @@ public static partial class MissionOps
     static void TeamPick(WorldModel m, MissionOp op)
     {
         op.TeamComplete = false;
-        if (op.Team.Count >= op.Class.TeamSize) { op.TeamComplete = true; return; }
+        if (op.Team.Count >= op.Class.TeamSize)
+        { op.TeamComplete = true; return; }
         var stack = new ListStack();
-        foreach (var l in TeamLists(m, op)) stack.Push(l);
+        foreach (var l in TeamLists(m, op))
+        {
+            stack.Push(l);
+        }
+
         while (op.Team.Count < op.Class.TeamSize && stack.Pick() is AiAgent a)
+        {
             if (Family.Of(a.Agent.Type) is >= Families.MajorCharacter and < Families.Mission && Candidate(m, a))
             {
                 Assign(m, op, a);
                 Insert(op.Team, a);
                 op.Failures = 0;
             }
-        if (op.Team.Count >= op.Class.TeamSize) op.TeamComplete = true;
+        }
+
+        if (op.Team.Count >= op.Class.TeamSize)
+        {
+            op.TeamComplete = true;
+        }
     }
 
     /// <summary>Team and decoy containers are ordered trees: every walk visits members in ascending SdRef (Inferred for all walks).</summary>
@@ -284,7 +362,8 @@ public static partial class MissionOps
             : op.Class.Family switch { MissionKind.InciteUprising => a => a.Can.Incite, MissionKind.Rescue => a => a.Can.Rescue, MissionKind.Abduction => a => a.Can.Abduction, MissionKind.DeathStarSabotage => a => a.Can.DeathStarSabotage, _ => null };
         if (capability is null)
         {
-            if (op.Class.Family == MissionKind.Diplomacy && op.Decoys.Count > 0) { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
+            if (op.Class.Family == MissionKind.Diplomacy && op.Decoys.Count > 0)
+            { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
             op.DecoysDone = true;
             return;
         }
@@ -294,16 +373,27 @@ public static partial class MissionOps
         {
             var stack = new ListStack();
             Func<AiAgent, bool> decoy = a => OwnForce(a) && capability(a) && !Busy(a);
-            foreach (var l in WithStaging(m, op, m.AgentList(decoy, Espionage, 51, 10000, RankOrder.Ascending), decoy)) stack.Push(l);
+            foreach (var l in WithStaging(m, op, m.AgentList(decoy, Espionage, 51, 10000, RankOrder.Ascending), decoy))
+            {
+                stack.Push(l);
+            }
+
             while (op.Decoys.Count < n && stack.Pick() is AiAgent a)
+            {
                 if (Candidate(m, a))
                 {
                     Assign(m, op, a);
                     Insert(op.Decoys, a);
                 }
+            }
         }
-        if (op.Decoys.Count < n) return;
+        if (op.Decoys.Count < n)
+        {
+            return;
+        }
+
         op.DecoysDone = true;
-        if (op.Decoys.Count > n) { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
+        if (op.Decoys.Count > n)
+        { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
     }
 }

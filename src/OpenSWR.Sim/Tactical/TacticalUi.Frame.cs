@@ -4,7 +4,11 @@ public sealed partial class TacticalUi
 {
     void Switch(Mode? next)
     {
-        if (next is null) return;
+        if (next is null)
+        {
+            return;
+        }
+
         _mode = next; // the new mode replaces and deletes the current one
         next.Enter();
     }
@@ -16,20 +20,39 @@ public sealed partial class TacticalUi
     public void Frame()
     {
         Drain();
-        if (_b.SceneAlive) PanelValue = (int)Math.Truncate(_b.Scene!.Charge);
+        if (_b.SceneAlive)
+        {
+            PanelValue = (int)Math.Truncate(_b.Scene!.Charge);
+        }
+
         Camera.Frame();
     }
 
     /// <summary>The three queues drained in order (cycling, commands, picks), then the mode refresh until it returns no new mode.</summary>
     internal void Drain()
     {
-        foreach (bool next in _cycle.ToList()) Switch(next ? _mode.Next() : _mode.Previous());
+        foreach (bool next in _cycle.ToList())
+        {
+            Switch(next ? _mode.Next() : _mode.Previous());
+        }
+
         _cycle.Clear();
-        foreach (var id in _commands.ToList()) Dispatch(id);
+        foreach (var id in _commands.ToList())
+        {
+            Dispatch(id);
+        }
+
         _commands.Clear();
-        foreach (var (key, ctrl) in _picks.ToList()) Route(key, ctrl);
+        foreach (var (key, ctrl) in _picks.ToList())
+        {
+            Route(key, ctrl);
+        }
+
         _picks.Clear();
-        for (int i = 0; i < 16 && _mode.Refresh() is { } next; i++) Switch(next);
+        for (int i = 0; i < 16 && _mode.Refresh() is { } next; i++)
+        {
+            Switch(next);
+        }
     }
 
     /// <summary>
@@ -40,9 +63,19 @@ public sealed partial class TacticalUi
     {
         switch (key)
         {
-            case null: if (!ctrl) Switch(_mode.Empty()); break;
-            case TacticalUnit u: Switch(InCommand ? _mode.Unit(u, ctrl) : u.Side == _b.Local ? new OwnShipMode(this, u) : new EnemyMode(this, u)); break;
-            case TacticalNavPoint n when !n.Hidden: Switch(InCommand ? _mode.Nav(n, ctrl) : new NavMode(this, n)); break;
+            case null:
+                if (!ctrl)
+                {
+                    Switch(_mode.Empty());
+                }
+
+                break;
+            case TacticalUnit u:
+                Switch(InCommand ? _mode.Unit(u, ctrl) : u.Side == _b.Local ? new OwnShipMode(this, u) : new EnemyMode(this, u));
+                break;
+            case TacticalNavPoint n when !n.Hidden:
+                Switch(InCommand ? _mode.Nav(n, ctrl) : new NavMode(this, n));
+                break;
         }
     }
 
@@ -52,31 +85,63 @@ public sealed partial class TacticalUi
         int i = Array.IndexOf(TaskForceCommands, id), c = Array.IndexOf(FighterGroupCommands, id), nav = Array.IndexOf(NavListCommands, id);
         if (i >= 0)
         {
-            if (TaskForces[i] is not null) Switch(_mode is TaskForceMode t && t.Slot == i ? new IdleMode(this) : new TaskForceMode(this, i));
-            else Switch(_mode.EmptyTaskForce(i));
+            if (TaskForces[i] is not null)
+            {
+                Switch(_mode is TaskForceMode t && t.Slot == i ? new IdleMode(this) : new TaskForceMode(this, i));
+            }
+            else
+            {
+                Switch(_mode.EmptyTaskForce(i));
+            }
+
             return;
         }
         if (c >= 0)
         {
-            if (Fighters[c] is not null) Switch(_mode is FighterMode f && f.Colour == c ? new IdleMode(this) : new FighterMode(this, c));
+            if (Fighters[c] is not null)
+            {
+                Switch(_mode is FighterMode f && f.Colour == c ? new IdleMode(this) : new FighterMode(this, c));
+            }
+
             return;
         }
         if (nav >= 0)
         {
             int list = 3 - nav; // the four buttons toggle lists 3 to 0
             NavShown[list] = !NavShown[list];
-            foreach (var p in _b.NavPoints.Where(p => p.Set == list + 1)) p.Hidden = !NavShown[list];
+            foreach (var p in _b.NavPoints.Where(p => p.Set == list + 1))
+            {
+                p.Hidden = !NavShown[list];
+            }
+
             return;
         }
         switch (id)
         {
             case TacticalCommand.Superlaser:
-                if (_mode is SuperlaserMode) Switch(new IdleMode(this));
-                else if (InCommand) Switch(_mode.Superlaser());
+                if (_mode is SuperlaserMode)
+                {
+                    Switch(new IdleMode(this));
+                }
+                else if (InCommand)
+                {
+                    Switch(_mode.Superlaser());
+                }
+
                 break;
-            case TacticalCommand.HighlightAlliance: Highlight[0] = !Highlight[0]; break;
-            case TacticalCommand.HighlightEmpire: Highlight[1] = !Highlight[1]; break;
-            case TacticalCommand.Space: if (InCommand) Switch(_mode.Space()); break;
+            case TacticalCommand.HighlightAlliance:
+                Highlight[0] = !Highlight[0];
+                break;
+            case TacticalCommand.HighlightEmpire:
+                Highlight[1] = !Highlight[1];
+                break;
+            case TacticalCommand.Space:
+                if (InCommand)
+                {
+                    Switch(_mode.Space());
+                }
+
+                break;
             case TacticalCommand.Withdraw:
                 if ((InCommand || _b.Computer[_b.Local]) && _b.RetreatPossible(_b.Local))
                 {
@@ -92,7 +157,11 @@ public sealed partial class TacticalUi
                 InCommand = !computer;
                 break;
             case TacticalCommand.Abort:
-                if ((InCommand || _b.Computer[_b.Local]) && _b.SideState(1 - _b.Local) == TacticalSideState.Fighting) _b.Abort(); // single-player world
+                if ((InCommand || _b.Computer[_b.Local]) && _b.SideState(1 - _b.Local) == TacticalSideState.Fighting)
+                {
+                    _b.Abort(); // single-player world
+                }
+
                 break;
         }
     }

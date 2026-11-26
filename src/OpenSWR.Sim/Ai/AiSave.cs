@@ -47,18 +47,37 @@ static class AiSave
     {
         lock (Layouts)
         {
-            if (Layouts.TryGetValue(t, out var known)) return known;
+            if (Layouts.TryGetValue(t, out var known))
+            {
+                return known;
+            }
+
             var chain = new List<Type>();
-            for (var x = t; x is not null && x != typeof(object); x = x.BaseType) chain.Insert(0, x);
+            for (var x = t; x is not null && x != typeof(object); x = x.BaseType)
+            {
+                chain.Insert(0, x);
+            }
+
             var list = new List<(string, FieldInfo)>();
             foreach (var x in chain)
+            {
                 foreach (var f in x.GetTypeInfo().DeclaredFields.Where(f => !f.IsStatic))
                 {
-                    if (Skipped(f) || NotSaved(t, f)) continue;
+                    if (Skipped(f) || NotSaved(t, f))
+                    {
+                        continue;
+                    }
+
                     string name = f.Name.StartsWith('<') ? f.Name[1..f.Name.IndexOf('>')] : f.Name;
-                    if (list.Any(e => e.Item1 == name)) name = x.Name + "." + name;
+                    if (list.Any(e => e.Item1 == name))
+                    {
+                        name = x.Name + "." + name;
+                    }
+
                     list.Add((name, f));
                 }
+            }
+
             return Layouts[t] = list;
         }
     }
@@ -79,7 +98,8 @@ static class AiSave
 
         int Id(object e)
         {
-            if (!_ids.TryGetValue(e, out int id)) { _ids[e] = id = _order.Count; _order.Add(e); }
+            if (!_ids.TryGetValue(e, out int id))
+            { _ids[e] = id = _order.Count; _order.Add(e); }
             return id;
         }
 
@@ -88,7 +108,10 @@ static class AiSave
         {
             var a = new JsonArray();
             for (int i = 0; i < _order.Count; i++)
+            {
                 a.Add(new JsonObject { ["t"] = _order[i].GetType().Name, ["a"] = Args(_order[i]), ["f"] = Fields(_order[i]) });
+            }
+
             return a;
         }
 
@@ -120,52 +143,98 @@ static class AiSave
 
         JsonNode? Value(object? v, Type t)
         {
-            if (v is null) return null;
+            if (v is null)
+            {
+                return null;
+            }
+
             var u = Nullable.GetUnderlyingType(t) ?? t;
-            if (u == typeof(object)) return new JsonArray(Tag(v), Value(v, v.GetType()));
+            if (u == typeof(object))
+            {
+                return new JsonArray(Tag(v), Value(v, v.GetType()));
+            }
+
             switch (v)
             {
-                case Enum: return JsonValue.Create(v.ToString()); // by name: internal codes have no fixed numbers
-                case int x: return x;
-                case uint x: return x;
-                case long x: return x;
-                case bool x: return x;
-                case double x: return x;
-                case string x: return x;
-                case GameObject g: return r(g);
-                case Sector x: return x.Definition.Common.Index;
-                case OpClass c: return new JsonArray((uint)c.Family, c.Subtype);
+                case Enum:
+                    return JsonValue.Create(v.ToString()); // by name: internal codes have no fixed numbers
+                case int x:
+                    return x;
+                case uint x:
+                    return x;
+                case long x:
+                    return x;
+                case bool x:
+                    return x;
+                case double x:
+                    return x;
+                case string x:
+                    return x;
+                case GameObject g:
+                    return r(g);
+                case Sector x:
+                    return x.Definition.Common.Index;
+                case OpClass c:
+                    return new JsonArray((uint)c.Family, c.Subtype);
                 case int[] w:
                     {
                         int n = w.Length;
-                        while (n > 0 && w[n - 1] == 0) n--; // trailing zeros left out (the array keeps its constructor size)
+                        while (n > 0 && w[n - 1] == 0)
+                        {
+                            n--; // trailing zeros left out (the array keeps its constructor size)
+                        }
+
                         var a = new JsonArray();
-                        for (int i = 0; i < n; i++) a.Add(w[i]);
+                        for (int i = 0; i < n; i++)
+                        {
+                            a.Add(w[i]);
+                        }
+
                         return a;
                     }
             }
-            if (IsEntity(v.GetType())) return Id(v);
+            if (IsEntity(v.GetType()))
+            {
+                return Id(v);
+            }
+
             if (v is ITuple tuple && u.IsValueType)
             {
                 var args = u.GetGenericArguments();
                 var a = new JsonArray();
-                for (int i = 0; i < tuple.Length; i++) a.Add(Value(tuple[i], args[i]));
+                for (int i = 0; i < tuple.Length; i++)
+                {
+                    a.Add(Value(tuple[i], args[i]));
+                }
+
                 return a;
             }
             if (DictionaryOf(u) is { } d)
             {
                 var args = d.GetGenericArguments();
                 var a = new JsonArray();
-                foreach (DictionaryEntry e in (IDictionary)v) a.Add(new JsonArray(Value(e.Key, args[0]), Value(e.Value, args[1])));
+                foreach (DictionaryEntry e in (IDictionary)v)
+                {
+                    a.Add(new JsonArray(Value(e.Key, args[0]), Value(e.Value, args[1])));
+                }
+
                 return a;
             }
             if (v is IEnumerable list && ElementOf(u) is { } el)
             {
                 var a = new JsonArray();
-                foreach (var x in list) a.Add(Value(x, el));
+                foreach (var x in list)
+                {
+                    a.Add(Value(x, el));
+                }
+
                 return a;
             }
-            if (u.Namespace == typeof(AiSave).Namespace && u.IsClass) return Fields(v); // owned helpers (ranked lists, list stacks)
+            if (u.Namespace == typeof(AiSave).Namespace && u.IsClass)
+            {
+                return Fields(v); // owned helpers (ranked lists, list stacks)
+            }
+
             throw new NotSupportedException($"AI field type {u} cannot be saved.");
         }
     }
@@ -210,7 +279,10 @@ static class AiSave
 
         public void FillTable()
         {
-            for (int i = 0; i < _table.Count; i++) Fill(_entities[i], _table[i]!["f"]!.AsObject());
+            for (int i = 0; i < _table.Count; i++)
+            {
+                Fill(_entities[i], _table[i]!["f"]!.AsObject());
+            }
         }
 
         /// <summary>
@@ -221,21 +293,36 @@ static class AiSave
         {
             foreach (var (name, f) in Layout(o.GetType()))
             {
-                if (!j.TryGetPropertyValue(name, out var n)) continue;
+                if (!j.TryGetPropertyValue(name, out var n))
+                {
+                    continue;
+                }
+
                 var current = f.GetValue(o);
                 if (n is JsonArray a && current is int[] w)
                 {
                     Array.Clear(w);
-                    for (int i = 0; i < a.Count; i++) w[i] = a[i]!.GetValue<int>();
+                    for (int i = 0; i < a.Count; i++)
+                    {
+                        w[i] = a[i]!.GetValue<int>();
+                    }
                 }
                 else if (n is JsonArray b && current is bool[] flags)
                 {
                     Array.Clear(flags);
-                    for (int i = 0; i < b.Count; i++) flags[i] = b[i]!.GetValue<bool>();
+                    for (int i = 0; i < b.Count; i++)
+                    {
+                        flags[i] = b[i]!.GetValue<bool>();
+                    }
                 }
                 else if (n is JsonArray && current is not null && current is not ITuple && current is IEnumerable && f.FieldType != typeof(object))
+                {
                     Refill(current, n, f.FieldType);
-                else f.SetValue(o, Read(n, f.FieldType));
+                }
+                else
+                {
+                    f.SetValue(o, Read(n, f.FieldType));
+                }
             }
         }
 
@@ -247,36 +334,75 @@ static class AiSave
                 var args = d.GetGenericArguments();
                 var dict = (IDictionary)collection;
                 dict.Clear();
-                foreach (var e in a) dict.Add(Read(e![0], args[0])!, Read(e[1], args[1]));
+                foreach (var e in a)
+                {
+                    dict.Add(Read(e![0], args[0])!, Read(e[1], args[1]));
+                }
+
                 return;
             }
             var type = collection.GetType();
             var el = ElementOf(type)!;
             type.GetMethod("Clear")!.Invoke(collection, null);
             var add = type.GetMethod("Add", [el])!;
-            foreach (var e in a) add.Invoke(collection, [Read(e, el)]);
+            foreach (var e in a)
+            {
+                add.Invoke(collection, [Read(e, el)]);
+            }
         }
 
         object? Read(JsonNode? n, Type t)
         {
-            if (n is null) return null;
+            if (n is null)
+            {
+                return null;
+            }
+
             var u = Nullable.GetUnderlyingType(t) ?? t;
             if (u == typeof(object))
             {
                 string tag = (string)n[0]!;
                 return Read(n[1], tag == "g" ? typeof(GameObject) : Tags[tag]);
             }
-            if (u.IsEnum) return Enum.Parse(u, n.GetValue<string>());
-            if (u.IsPrimitive || u == typeof(string)) return n.Deserialize(u);
-            if (typeof(GameObject).IsAssignableFrom(u)) return _o(n.GetValue<uint>());
-            if (u == typeof(Sector)) return Sector(n.GetValue<uint>());
-            if (u == typeof(OpClass)) return OpClass.Of((MissionKind)n[0]!.GetValue<uint>(), n[1]!.GetValue<int>());
-            if (IsEntity(u)) return _entities[n.GetValue<int>()];
+            if (u.IsEnum)
+            {
+                return Enum.Parse(u, n.GetValue<string>());
+            }
+
+            if (u.IsPrimitive || u == typeof(string))
+            {
+                return n.Deserialize(u);
+            }
+
+            if (typeof(GameObject).IsAssignableFrom(u))
+            {
+                return _o(n.GetValue<uint>());
+            }
+
+            if (u == typeof(Sector))
+            {
+                return Sector(n.GetValue<uint>());
+            }
+
+            if (u == typeof(OpClass))
+            {
+                return OpClass.Of((MissionKind)n[0]!.GetValue<uint>(), n[1]!.GetValue<int>());
+            }
+
+            if (IsEntity(u))
+            {
+                return _entities[n.GetValue<int>()];
+            }
+
             if (u.IsArray)
             {
                 var a = n.AsArray();
                 var arr = Array.CreateInstance(u.GetElementType()!, a.Count);
-                for (int i = 0; i < a.Count; i++) arr.SetValue(Read(a[i], u.GetElementType()!), i);
+                for (int i = 0; i < a.Count; i++)
+                {
+                    arr.SetValue(Read(a[i], u.GetElementType()!), i);
+                }
+
                 return arr;
             }
             if (u.IsValueType && typeof(ITuple).IsAssignableFrom(u))

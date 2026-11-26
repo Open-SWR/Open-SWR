@@ -99,23 +99,63 @@ public sealed partial class WorldModel
             if (x.Own)
             {
                 OwnSectors++;
-                if (x.AssaultBase) AssaultBase = true;
-                if (x.DefenseBase) DefenseBase = true;
-                if (x.OwnCoruscant) OwnCoruscant = true;
-                if (x.OwnLowSupport) OwnLowSupport = true;
+                if (x.AssaultBase)
+                {
+                    AssaultBase = true;
+                }
+
+                if (x.DefenseBase)
+                {
+                    DefenseBase = true;
+                }
+
+                if (x.OwnCoruscant)
+                {
+                    OwnCoruscant = true;
+                }
+
+                if (x.OwnLowSupport)
+                {
+                    OwnLowSupport = true;
+                }
             }
             if (x.Enemy)
             {
                 EnemySectors++;
-                if (x.EnemyTroopsToTake != 0 && (smallest == 0 || x.EnemyTroopsToTake < smallest)) smallest = x.EnemyTroopsToTake;
+                if (x.EnemyTroopsToTake != 0 && (smallest == 0 || x.EnemyTroopsToTake < smallest))
+                {
+                    smallest = x.EnemyTroopsToTake;
+                }
             }
-            if (x.Neutral) NeutralSectors++;
-            if (!x.KeySystem) SectorsWithoutKey++;
-            if (!x.AllHeld) SectorsNotHeld++;
-            if (x.Headquarters) Headquarters = true;
+            if (x.Neutral)
+            {
+                NeutralSectors++;
+            }
+
+            if (!x.KeySystem)
+            {
+                SectorsWithoutKey++;
+            }
+
+            if (!x.AllHeld)
+            {
+                SectorsNotHeld++;
+            }
+
+            if (x.Headquarters)
+            {
+                Headquarters = true;
+            }
         }
         MinEnemyTroopsToTake = smallest;
-        if (DiplomacyTargets > 0) DiplomacyTargets = DiplomacyTargets / 5 + 1;
-        if (EnemySupported > 0) EnemySupported = EnemySupported / 6 + 1;
+        if (DiplomacyTargets > 0)
+        {
+            DiplomacyTargets = DiplomacyTargets / 5 + 1;
+        }
+
+        if (EnemySupported > 0)
+        {
+            EnemySupported = EnemySupported / 6 + 1;
+        }
     }
 }

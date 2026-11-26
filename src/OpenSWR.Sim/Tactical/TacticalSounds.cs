@@ -116,7 +116,11 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
         if (n < 32)
         {
             int b = 13000;
-            for (int i = 0; i < n; i++) b += Variants(i);
+            for (int i = 0; i < n; i++)
+            {
+                b += Variants(i);
+            }
+
             return ("TACTICAL.DLL", b + v);
         }
         return (local == 0 ? "VOICEFXA.DLL" : "VOICEFXE.DLL", n <= 153 ? 14001 + (n - 32) : 15001 + (n - 154));
@@ -125,12 +129,24 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Request(n, q): the serial of the request (started or queued), null when dropped.</summary>
     public int? Play(int n, bool queue, double now)
     {
-        if (n is < 0 or > 316) return null;
+        if (n is < 0 or > 316)
+        {
+            return null;
+        }
+
         Update(now);
         var r = new Request(++_serial, n, now);
         var started = TryStart(r);
-        if (started is true) return r.Serial;
-        if (started is null || !queue) return null;
+        if (started is true)
+        {
+            return r.Serial;
+        }
+
+        if (started is null || !queue)
+        {
+            return null;
+        }
+
         _pending.Add(r);
         return r.Serial;
     }
@@ -145,8 +161,12 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
         foreach (var r in _pending.OrderBy(r => r.Serial).ToList())
         {
             int c = Class(r.N);
-            if (now - r.Time > Timeout(c)) { _pending.Remove(r); continue; }
-            if (TryStart(r) is not false) _pending.Remove(r);
+            if (now - r.Time > Timeout(c))
+            { _pending.Remove(r); continue; }
+            if (TryStart(r) is not false)
+            {
+                _pending.Remove(r);
+            }
         }
     }
 
@@ -154,10 +174,18 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     bool? TryStart(Request r)
     {
         int c = Class(r.N);
-        if (_playing.Count(p => p.Class == c) >= Limit(c)) return false;
+        if (_playing.Count(p => p.Class == c) >= Limit(c))
+        {
+            return false;
+        }
+
         int n = Variants(r.N);
         var (module, wave) = Resource(r.N, n > 1 ? pick(n) : 0, local);
-        if (sink.Start(module, wave) is not { } h) return null;
+        if (sink.Start(module, wave) is not { } h)
+        {
+            return null;
+        }
+
         _playing.Add((r.Serial, c, h));
         return true;
     }
@@ -186,7 +214,11 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     {
         if (handle is { } h && IsPlaying(h))
         {
-            if (!paused) return h;
+            if (!paused)
+            {
+                return h;
+            }
+
             Stop(h);
             return null;
         }
@@ -196,7 +228,11 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Teardown, and before the outcome movies: everything stops.</summary>
     public void StopAll()
     {
-        foreach (var p in _playing) sink.Stop(p.Handle);
+        foreach (var p in _playing)
+        {
+            sink.Stop(p.Handle);
+        }
+
         _playing.Clear();
         _pending.Clear();
     }

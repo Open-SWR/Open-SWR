@@ -14,7 +14,11 @@ public static partial class FleetOps
     static void MissionRequests(FleetOp op, Owner side)
     {
         (op.RequestKind, op.RequestSubtype, op.RetireKey) = (OpCodes.NoRequest, (int)OpSubtype.None, OpCodes.NoOp);
-        if (op.Theater is not { } s) return;
+        if (op.Theater is not { } s)
+        {
+            return;
+        }
+
         bool notOwn = (s.Enemy || s.Neutral), enemy = s.Enemy,
             enemyOrFleet = (s.Enemy || s.EnemyFleet);
         int abduction = op.ObjectOps((int)ObjectOpIndex.AbductionOrAssassination), espionage = op.ObjectOps((int)ObjectOpIndex.Espionage),
@@ -28,17 +32,33 @@ public static partial class FleetOps
         };
         (MissionKind Kind, OpSubtype Subtype)? retire = null;
         foreach (var (kind, subtype, create, ret) in rules)
-            if (create) { if (op.RequestKind == OpCodes.NoRequest) { (op.RequestKind, op.RequestSubtype) = ((int)kind, (int)subtype); op.MissionRequested = true; } }
-            else if (ret) retire ??= (kind, subtype);
+        {
+            if (create)
+            { if (op.RequestKind == OpCodes.NoRequest) { (op.RequestKind, op.RequestSubtype) = ((int)kind, (int)subtype); op.MissionRequested = true; } }
+            else if (ret)
+            {
+                retire ??= (kind, subtype);
+            }
+        }
+
         foreach (var mo in op.MissionOps)
         {
             op.HasMissionOps = true;
-            if (!(mo.TeamComplete && mo.DecoysDone)) op.OpWithoutTeam = true;
-            if (mo.KeptMember) op.OpTeamed = true;
+            if (!(mo.TeamComplete && mo.DecoysDone))
+            {
+                op.OpWithoutTeam = true;
+            }
+
+            if (mo.KeptMember)
+            {
+                op.OpTeamed = true;
+            }
         }
         if (retire is { } r && op.MissionOps.Where(mo => !mo.Retired && MissionOps.Matches(mo.Class, r.Kind, (int)r.Subtype))
                 .OrderBy(mo => mo.Key).MinBy(MissionOps.Score) is { } low)
+        {
             op.RetireKey = low.Key;
+        }
     }
 
     /// <summary>
@@ -50,16 +70,37 @@ public static partial class FleetOps
     {
         // only these; the needs are cleared by state 1, its OpWithoutTeam / OpTeamed also carry the mission ops' state
         op.CharacterAtShip = op.CharacterOpAttached = op.CharacterWaiting = false;
-        if (op.CharacterOps.Count == 0) return;
+        if (op.CharacterOps.Count == 0)
+        {
+            return;
+        }
+
         op.CharacterOpAttached = true;
         op.HasCharacterOps = true;
         foreach (var c in op.CharacterOps)
         {
-            if (c.Waiting) op.CharacterWaiting = true;
-            if (c.AtShip && !c.KindIssued) op.CharacterAtShip = true;
-            else if (c.AtShip && c.KindIssued && c.Type == CharacterOpType.FleetGeneral) op.GeneralAtShip = true;
-            if (!c.Assigned) op.OpWithoutTeam = true;
-            else op.OpTeamed = true;
+            if (c.Waiting)
+            {
+                op.CharacterWaiting = true;
+            }
+
+            if (c.AtShip && !c.KindIssued)
+            {
+                op.CharacterAtShip = true;
+            }
+            else if (c.AtShip && c.KindIssued && c.Type == CharacterOpType.FleetGeneral)
+            {
+                op.GeneralAtShip = true;
+            }
+
+            if (!c.Assigned)
+            {
+                op.OpWithoutTeam = true;
+            }
+            else
+            {
+                op.OpTeamed = true;
+            }
         }
     }
 
@@ -97,7 +138,11 @@ public static partial class FleetOps
         bool mine = cur is not null && op.Ships.Contains(cur) && cur.OpKey == op.Key;
         if (!op.CharacterOpAttached)
         {
-            if (mine) cur!.FlagshipMark = false;
+            if (mine)
+            {
+                cur!.FlagshipMark = false;
+            }
+
             op.Flagship = null;
             return;
         }
@@ -123,16 +168,33 @@ public static partial class FleetOps
                     }
                 }
                 cur.FlagshipMark = true;
-                foreach (var s in op.Ships) s.FlagshipWanted = false;
+                foreach (var s in op.Ships)
+                {
+                    s.FlagshipWanted = false;
+                }
+
                 return;
             }
             cur.FlagshipMark = false;
         }
         AiShip? best = null;
         foreach (var f in op.Fleets)
-            if (Top(m.ShipList(f, s => s.Own && !NotFlagship(s), s => s.ShieldRecharge, RankOrder.Ascending)) is { } x && x.ShieldRecharge > (best?.ShieldRecharge ?? 0)) best = x;
+        {
+            if (Top(m.ShipList(f, s => s.Own && !NotFlagship(s), s => s.ShieldRecharge, RankOrder.Ascending)) is { } x && x.ShieldRecharge > (best?.ShieldRecharge ?? 0))
+            {
+                best = x;
+            }
+        }
+
         op.Flagship = best;
-        if (best is not null) best.FlagshipMark = true;
-        foreach (var s in op.Ships) s.FlagshipWanted = false;
+        if (best is not null)
+        {
+            best.FlagshipMark = true;
+        }
+
+        foreach (var s in op.Ships)
+        {
+            s.FlagshipWanted = false;
+        }
     }
 }

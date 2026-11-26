@@ -43,9 +43,17 @@ public static class Repair
     /// </summary>
     static void UpdateDamaged(GameState game, GameObject unit)
     {
-        if (!Repairable(unit)) return;
+        if (!Repairable(unit))
+        {
+            return;
+        }
+
         bool damaged = IsFighter(unit) ? unit.SquadSizeDamage != 0 : unit.HullDamage != 0 || CriticalSum(unit) != 0;
-        if (unit.Damaged == damaged) return;
+        if (unit.Damaged == damaged)
+        {
+            return;
+        }
+
         unit.Damaged = damaged;
         UpdateRepairActive(game, unit);
     }
@@ -62,21 +70,42 @@ public static class Repair
     /// </summary>
     internal static void UpdateRepairActive(GameState game, GameObject unit)
     {
-        if (!Repairable(unit)) return;
+        if (!Repairable(unit))
+        {
+            return;
+        }
+
         bool active = unit.Damaged && unit.Usable;
-        if (active == unit.RepairActive) return;
+        if (active == unit.RepairActive)
+        {
+            return;
+        }
+
         unit.RepairActive = active;
         var slot = TimerCatalogue.Slot(game, TimerType.Repair, unit.Ref, unit);
-        if (active) slot.Start(game, Period(game, unit), 0);
-        else slot.SetActive(game, false);
+        if (active)
+        {
+            slot.Start(game, Period(game, unit), 0);
+        }
+        else
+        {
+            slot.SetActive(game, false);
+        }
     }
 
     /// <summary>FastRepair setter, acting on change only. Its hook sets the repair timer Base to the period, which restarts an active slot.</summary>
     static void SetFastRepair(GameState game, GameObject unit, bool value)
     {
-        if (unit.FastRepair == value) return;
+        if (unit.FastRepair == value)
+        {
+            return;
+        }
+
         unit.FastRepair = value;
-        if (game.Timers.TryGetValue((TimerType.Repair, unit.Ref), out var slot)) slot.SetBase(game, Period(game, unit));
+        if (game.Timers.TryGetValue((TimerType.Repair, unit.Ref), out var slot))
+        {
+            slot.SetBase(game, Period(game, unit));
+        }
     }
 
     // ---- FastRepair updates ----
@@ -87,7 +116,10 @@ public static class Repair
     /// </summary>
     static void UpdateFastRepair(GameState game, StarSystem s, GameObject unit)
     {
-        if (unit.System == s) SetFastRepair(game, unit, s.CombatUnitFastRepair && unit.Owner == s.Owner);
+        if (unit.System == s)
+        {
+            SetFastRepair(game, unit, s.CombatUnitFastRepair && unit.Owner == s.Owner);
+        }
     }
 
     /// <summary>
@@ -98,12 +130,21 @@ public static class Repair
     internal static void RefreshSystem(GameState game, StarSystem s)
     {
         foreach (var fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
+        {
             foreach (var ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList())
             {
                 UpdateFastRepair(game, s, ship);
-                foreach (var f in ship.Contents.Where(x => IsFighter(x) && x.Existing).ToList()) UpdateFastRepair(game, s, f);
+                foreach (var f in ship.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+                {
+                    UpdateFastRepair(game, s, f);
+                }
             }
-        foreach (var f in s.Contents.Where(x => IsFighter(x) && x.Existing).ToList()) UpdateFastRepair(game, s, f);
+        }
+
+        foreach (var f in s.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+        {
+            UpdateFastRepair(game, s, f);
+        }
     }
 
     /// <summary>
@@ -112,8 +153,14 @@ public static class Repair
     /// </summary>
     internal static void ContentUsable(GameState game, StarSystem s, GameObject o)
     {
-        if (Repairable(o)) UpdateFastRepair(game, s, o);
-        else if (o is Fleet) RefreshSystem(game, s);
+        if (Repairable(o))
+        {
+            UpdateFastRepair(game, s, o);
+        }
+        else if (o is Fleet)
+        {
+            RefreshSystem(game, s);
+        }
     }
 
     /// <summary>
@@ -122,9 +169,16 @@ public static class Repair
     /// </summary>
     internal static void SetCombatUnitFastRepair(GameState game, StarSystem s, bool value)
     {
-        if (s.CombatUnitFastRepair == value) return;
+        if (s.CombatUnitFastRepair == value)
+        {
+            return;
+        }
+
         s.CombatUnitFastRepair = value;
-        if (game.Ready) RefreshSystem(game, s);
+        if (game.Ready)
+        {
+            RefreshSystem(game, s);
+        }
     }
 
     /// <summary>The system has a ship manager with at least one non-suspended member.</summary>
@@ -143,17 +197,30 @@ public static class Repair
     {
         if (IsFighter(unit))
         {
-            if (unit.SquadSizeDamage > 0) SetSquadSizeDamage(game, unit, unit.SquadSizeDamage - 1);
+            if (unit.SquadSizeDamage > 0)
+            {
+                SetSquadSizeDamage(game, unit, unit.SquadSizeDamage - 1);
+            }
+
             return;
         }
-        if (unit.HullDamage > 0) SetHullDamage(game, unit, Math.Max(0, unit.HullDamage - Sd(game, unit, SdField.Hull) / 10));
+        if (unit.HullDamage > 0)
+        {
+            SetHullDamage(game, unit, Math.Max(0, unit.HullDamage - Sd(game, unit, SdField.Hull) / 10));
+        }
+
         int n = CriticalSum(unit);
-        if (n == 0 || !game.Random.Chance(Sd(game, unit, SdField.DamageControl), DrawSite.RepairCheck)) return;
+        if (n == 0 || !game.Random.Chance(Sd(game, unit, SdField.DamageControl), DrawSite.RepairCheck))
+        {
+            return;
+        }
+
         int k = game.Random.Roll(n - 1, DrawSite.RepairPick);
         for (int i = 0; i < 6; i++)
         {
             int c = unit.Critical(i);
-            if (c != 0 && k < c) { SetCritical(game, unit, i, c - 1); return; }
+            if (c != 0 && k < c)
+            { SetCritical(game, unit, i, c - 1); return; }
             k -= c;
         }
     }

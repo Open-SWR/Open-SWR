@@ -38,8 +38,16 @@ public static partial class Missions
         SetPhase(game, m, 1);
         // A movement class without a leader reports a failed join but rolls nothing back: every member joins Team.
         var leader = m.Kind is >= MissionKind.Move and <= MissionKind.Adrift ? BestLeader(game, team) : null;
-        foreach (var a in team.OrderBy(a => a.Ref)) Join(game, m, a, decoy: leader is not null && a != leader);
-        foreach (var a in decoys.OrderBy(a => a.Ref)) Join(game, m, a, decoy: true);
+        foreach (var a in team.OrderBy(a => a.Ref))
+        {
+            Join(game, m, a, decoy: leader is not null && a != leader);
+        }
+
+        foreach (var a in decoys.OrderBy(a => a.Ref))
+        {
+            Join(game, m, a, decoy: true);
+        }
+
         return m;
     }
 
@@ -49,7 +57,10 @@ public static partial class Missions
     /// </summary>
     internal static void CreateMove(GameState game, Agent unit, ManufacturingManager manager)
     {
-        if (unit.System is { } at) Create(game, Refs.MoveMission, unit.Owner, at, [unit], [], 0, mandatory: true, origin: manager.System);
+        if (unit.System is { } at)
+        {
+            Create(game, Refs.MoveMission, unit.Owner, at, [unit], [], 0, mandatory: true, origin: manager.System);
+        }
     }
 
     /// <summary>
@@ -61,7 +72,11 @@ public static partial class Missions
     internal static void CreateAutorouting(GameState game, bool adrift, Owner owner, GameObject d, IReadOnlyList<Agent> group, bool impliedTeam)
     {
         var origin = group[0].System;
-        if (origin is null || group.Any(a => a.System != origin)) return;
+        if (origin is null || group.Any(a => a.System != origin))
+        {
+            return;
+        }
+
         Create(game, adrift ? Refs.AdriftMission : Refs.AutoroutingMission, owner, d, group, [], 0, mandatory: true, origin, impliedTeam: impliedTeam && !adrift);
     }
 
@@ -72,9 +87,19 @@ public static partial class Missions
     /// </summary>
     internal static GameObject? Location(GameObject o)
     {
-        if (o.System is { } s) return s;
+        if (o.System is { } s)
+        {
+            return s;
+        }
+
         for (GameObject? x = o; x is not null; x = x.Container)
-            if (Family.Of(x.Type) == Families.Abode) return x;
+        {
+            if (Family.Of(x.Type) == Families.Abode)
+            {
+                return x;
+            }
+        }
+
         return null;
     }
 
@@ -84,7 +109,11 @@ public static partial class Missions
     /// </summary>
     internal static void SetObjective(GameState game, Mission m, GameObject? target)
     {
-        if (m.Objective == target) return;
+        if (m.Objective == target)
+        {
+            return;
+        }
+
         Objects.Lock(game, m.Objective, -1);
         m.Objective = target;
         Objects.Lock(game, target, +1);
@@ -97,7 +126,11 @@ public static partial class Missions
     static void SetMission(GameState game, Agent a, Mission? m)
     {
         var old = a.Mission;
-        if (old == m) return;
+        if (old == m)
+        {
+            return;
+        }
+
         a.Mission = m;
         PostRole(game, a, old, m);
     }
@@ -123,7 +156,10 @@ public static partial class Missions
             Objects.Notify(game, g => Story.OnMissionChanged(g, a)); // mission membership notification
         }
         Insert(a is Character { Captured: true } ? m.Captured : decoy ? m.Decoys : m.Team, a);
-        if (a is Character c) TimerCatalogue.RecomputeForceActive(game, c);
+        if (a is Character c)
+        {
+            TimerCatalogue.RecomputeForceActive(game, c);
+        }
     }
 
     /// <summary>
@@ -136,11 +172,21 @@ public static partial class Missions
     /// </summary>
     internal static void Leave(GameState game, Mission m, Agent a, bool moving = false)
     {
-        if (!a.HyperdriveActive) Objects.SetEnrouteActive(game, a, false);
-        m.Team.Remove(a); m.Decoys.Remove(a); m.Captured.Remove(a);
+        if (!a.HyperdriveActive)
+        {
+            Objects.SetEnrouteActive(game, a, false);
+        }
+
+        m.Team.Remove(a);
+        m.Decoys.Remove(a);
+        m.Captured.Remove(a);
         SetMission(game, a, null);
         a.IsDecoying = a.ResignOnInjury = false;
-        if (a is Character ch) ch.MissionHyperdriveModifier = null;
+        if (a is Character ch)
+        {
+            ch.MissionHyperdriveModifier = null;
+        }
+
         if (!moving && a.OnMission)
         {
             (a.OnMission, a.ParentAtMission, a.LocationAtMission) = (false, null, null);
@@ -153,8 +199,16 @@ public static partial class Missions
             Prisoners.EscapeGate(game, c);
         }
         PhaseCheck(game, m);
-        if (m.Leader == a) SelectLeader(game, m);
-        if (!m.Members.Any() && m.CompletionStatus != MissionCompletion.None) TimerCatalogue.Start(game, TimerType.MissionCompletion, m.Ref, m, 1, 0);
+        if (m.Leader == a)
+        {
+            SelectLeader(game, m);
+        }
+
+        if (!m.Members.Any() && m.CompletionStatus != MissionCompletion.None)
+        {
+            TimerCatalogue.Start(game, TimerType.MissionCompletion, m.Ref, m, 1, 0);
+        }
+
         Jedi.Left(game, m, a); // Jedi training
     }
 
@@ -172,11 +226,22 @@ public static partial class Missions
         int bestRank = 0, bestLead = 0;
         foreach (var a in agents.OrderBy(a => a.Ref))
         {
-            if (a.Destroyed || a.Removed || a is Character { Captured: true }) continue;
+            if (a.Destroyed || a.Removed || a is Character { Captured: true })
+            {
+                continue;
+            }
+
             int rank = Family.Of(a.Type) switch { < Families.MajorCharacter or >= Families.Mission => 0, < Families.MinorCharacter => 3, < Families.SpecialForce => 2, _ => 1 };
-            if (rank == 0) continue;
+            if (rank == 0)
+            {
+                continue;
+            }
+
             int lead = Enhanced(game, a, SkillIndex.Leadership);
-            if (best is null || rank > bestRank || rank == bestRank && lead > bestLead) (best, bestRank, bestLead) = (a, rank, lead);
+            if (best is null || rank > bestRank || rank == bestRank && lead > bestLead)
+            {
+                (best, bestRank, bestLead) = (a, rank, lead);
+            }
         }
         return best;
     }

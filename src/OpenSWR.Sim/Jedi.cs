@@ -16,20 +16,34 @@ public static class Jedi
     public static void SetForceRank(GameState game, Character c, int value)
     {
         value = Math.Clamp(value, 0, 32767);
-        if (value == c.ForceRank) return;
+        if (value == c.ForceRank)
+        {
+            return;
+        }
+
         int old = c.Force;
         c.ForceRank = value;
-        if (c.Force != old) Changed(game, c, old);
+        if (c.Force != old)
+        {
+            Changed(game, c, old);
+        }
     }
 
     /// <summary>ForceTraining setter (clamped, on change). Its hook recomputes Force, then runs the Force hook on change.</summary>
     public static void SetForceTraining(GameState game, Character c, int value)
     {
         value = Math.Clamp(value, 0, 32767);
-        if (value == c.ForceBonus) return;
+        if (value == c.ForceBonus)
+        {
+            return;
+        }
+
         int old = c.Force;
         c.ForceBonus = value;
-        if (c.Force != old) Changed(game, c, old);
+        if (c.Force != old)
+        {
+            Changed(game, c, old);
+        }
     }
 
     /// <summary>Force changed: UI StoryPostKind.ForceChanged (old, new) from the character's live views, then the Force hook.</summary>
@@ -50,13 +64,20 @@ public static class Jedi
             Prisoners.ForceChanged(game, c);
             TimerCatalogue.RecomputeForceActive(game, c);
         }
-        if (c.Ref == Refs.Luke) Story.RecomputeLukeReady(game, c);
+        if (c.Ref == Refs.Luke)
+        {
+            Story.RecomputeLukeReady(game, c);
+        }
     }
 
     /// <summary>ForceAware setter. Its hook runs the Force-rank roll on change.</summary>
     public static void SetForceAware(GameState game, Character c)
     {
-        if (c.KnownJedi) return;
+        if (c.KnownJedi)
+        {
+            return;
+        }
+
         c.KnownJedi = true;
         RankRoll(game, c);
     }
@@ -64,7 +85,11 @@ public static class Jedi
     /// <summary>Force-rank roll: when ForceRank = 0 and ForcePotential and ForceAware, ForceRank := JediLevel base + roll(JediLevel variance).</summary>
     static void RankRoll(GameState game, Character c)
     {
-        if (c.ForceRank != 0 || !c.JediPotential || !c.KnownJedi) return;
+        if (c.ForceRank != 0 || !c.JediPotential || !c.KnownJedi)
+        {
+            return;
+        }
+
         var level = c.Definition.JediLevel;
         SetForceRank(game, c, (int)level.Base + game.Random.Roll((int)level.Variance, DrawSite.ForceRank));
     }
@@ -84,7 +109,10 @@ public static class Jedi
     /// <summary>Phase hook, after the standard one: entering phase 2, teacher := the rule's character if one is found (else unchanged).</summary>
     internal static void TrainingPhase(GameState game, Mission m, int phase)
     {
-        if (phase == 2 && FindTeacher(game, m) is { } t) m.Teacher = t;
+        if (phase == 2 && FindTeacher(game, m) is { } t)
+        {
+            m.Teacher = t;
+        }
     }
 
     /// <summary>Probability: Force(teacher) - Force(student) for a character with a resolving teacher, else 0 (the teacher itself: 0).</summary>
@@ -97,10 +125,18 @@ public static class Jedi
     /// </summary>
     internal static void Attempt(GameState game, Mission m, Agent a, int p)
     {
-        if (!game.Random.Chance(p, DrawSite.JediTraining) || a is not Character s || !Resolves(m.Teacher)) return;
+        if (!game.Random.Chance(p, DrawSite.JediTraining) || a is not Character s || !Resolves(m.Teacher))
+        {
+            return;
+        }
+
         int fs = s.Force, ft = m.Teacher!.Force;
         int f = fs >= ft ? fs : fs + game.Random.Roll(Pct(ft - fs, game.Rules.JediTrainingForcePercent), DrawSite.JediGain);
-        if (f == fs) return;
+        if (f == fs)
+        {
+            return;
+        }
+
         SetForceTraining(game, s, s.ForceBonus + f - fs);
         m.TaskStatus = MissionTaskStatus.Succeeded;
     }
@@ -108,7 +144,10 @@ public static class Jedi
     /// <summary>Leave, after the standard leave: when the teacher left a running mission, CompletionStatus is 11.</summary>
     internal static void Left(GameState game, Mission m, Agent a)
     {
-        if (m.Kind == MissionKind.JediTraining && m.Teacher == a && m.CompletionStatus == MissionCompletion.None) Missions.SetCompletion(game, m, MissionCompletion.TeacherLeft);
+        if (m.Kind == MissionKind.JediTraining && m.Teacher == a && m.CompletionStatus == MissionCompletion.None)
+        {
+            Missions.SetCompletion(game, m, MissionCompletion.TeacherLeft);
+        }
     }
 
     /// <summary>
@@ -118,7 +157,12 @@ public static class Jedi
     internal static void Abort(GameState game, StarSystem s, MissionCompletion status)
     {
         foreach (var m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
-            if (m.CompletionStatus == MissionCompletion.None) Missions.SetCompletion(game, m, status);
+        {
+            if (m.CompletionStatus == MissionCompletion.None)
+            {
+                Missions.SetCompletion(game, m, status);
+            }
+        }
     }
 
     // ---- duels ----
@@ -129,7 +173,11 @@ public static class Jedi
     /// </summary>
     internal static void Pair(GameState game, Character b, Character a)
     {
-        if (b.EncounterKey is not null || a.EncounterKey is not null) return;
+        if (b.EncounterKey is not null || a.EncounterKey is not null)
+        {
+            return;
+        }
+
         uint serial = game.Clock.NextSerial();
         Knowledge.UpdateAt(game, b, 6, Owner.Alliance, Owner.Empire);
         (b.EncounterKey, a.EncounterKey, b.EncounterSerial, a.EncounterSerial) = (a, b, serial, serial);
@@ -149,18 +197,41 @@ public static class Jedi
     /// </summary>
     internal static void Duel(GameState game, Character a, Character b)
     {
-        if (a.EncounterKey != b || b.EncounterKey != a || a.EncounterSerial == 0 || a.EncounterSerial != b.EncounterSerial) return;
+        if (a.EncounterKey != b || b.EncounterKey != a || a.EncounterSerial == 0 || a.EncounterSerial != b.EncounterSerial)
+        {
+            return;
+        }
+
         var g = game.Rules;
         int E(Character c) => Missions.Enhanced(game, c, SkillIndex.Combat);
         int before = a.Injury;
-        if (game.Random.Chance(Missions.Table(game, "RLEVADTB", E(a) - E(b)) ?? 0, DrawSite.EncounterCheck)) Missions.Evaded(game, a);
-        else Prisoners.Capture(game, a, b);
+        if (game.Random.Chance(Missions.Table(game, "RLEVADTB", E(a) - E(b)) ?? 0, DrawSite.EncounterCheck))
+        {
+            Missions.Evaded(game, a);
+        }
+        else
+        {
+            Prisoners.Capture(game, a, b);
+        }
+
         int dA = a.Injury - before;
         int eB = E(b), eA = E(a);
-        if (dA == 0) dA = Wound(game, a, eB - eA);
+        if (dA == 0)
+        {
+            dA = Wound(game, a, eB - eA);
+        }
+
         int dB = Wound(game, b, eA - eB);
-        if (dB != 0) a.Skills[SkillIndex.Combat] += g.DuelCombatGain;
-        if (dA != 0) b.Skills[SkillIndex.Combat] += g.DuelCombatGain;
+        if (dB != 0)
+        {
+            a.Skills[SkillIndex.Combat] += g.DuelCombatGain;
+        }
+
+        if (dA != 0)
+        {
+            b.Skills[SkillIndex.Combat] += g.DuelCombatGain;
+        }
+
         (a.EncounterKey, b.EncounterKey, a.EncounterSerial, b.EncounterSerial) = (null, null, 0, 0);
         // UI encounter clears and Luke's heritage post form the resolution's group (Inferred context)
         game.StoryGroup = game.NextStoryGroup();
@@ -175,7 +246,11 @@ public static class Jedi
     {
         var g = game.Rules;
         int q = Math.Max(g.DuelWoundMinChance, d);
-        if (!game.Random.Chance(q, DrawSite.DuelWound)) return 0;
+        if (!game.Random.Chance(q, DrawSite.DuelWound))
+        {
+            return 0;
+        }
+
         int w = game.Random.Roll(q, DrawSite.DuelWound) + game.Random.Roll(g.DuelWoundRoll, DrawSite.DuelWound) + g.DuelWoundAdd;
         Missions.ApplyWound(game, c, w);
         return w;
@@ -201,12 +276,29 @@ public static class Jedi
         {
             Story.SetLukeKnowsHeritage(game, luke);
             if (!luke.Captured && luke.Force < g.HeritageWoundMaxForce)
+            {
                 Missions.ApplyWound(game, luke, game.Random.Roll(g.HeritageWoundRoll, DrawSite.HeritageWound) + g.HeritageWoundAdd);
-            if (!luke.Captured) Gain(luke, vader, g.LukeVaderForceMinGain, g.LukeVaderForcePercent);
+            }
+
+            if (!luke.Captured)
+            {
+                Gain(luke, vader, g.LukeVaderForceMinGain, g.LukeVaderForcePercent);
+            }
         }
-        if (luke is not null && pal is not null && !luke.Captured) Gain(luke, pal, g.LukePalpatineForceMinGain, g.LukePalpatineForcePercent);
-        if (leia is not null && vader is not null && !leia.Captured && leia.KnownJedi) Gain(leia, vader, g.LeiaVaderForceMinGain, g.LeiaVaderForcePercent);
-        if (leia is not null && pal is not null && !leia.Captured && leia.KnownJedi) Gain(leia, pal, g.LeiaPalpatineForceMinGain, g.LeiaPalpatineForcePercent);
+        if (luke is not null && pal is not null && !luke.Captured)
+        {
+            Gain(luke, pal, g.LukePalpatineForceMinGain, g.LukePalpatineForcePercent);
+        }
+
+        if (leia is not null && vader is not null && !leia.Captured && leia.KnownJedi)
+        {
+            Gain(leia, vader, g.LeiaVaderForceMinGain, g.LeiaVaderForcePercent);
+        }
+
+        if (leia is not null && pal is not null && !leia.Captured && leia.KnownJedi)
+        {
+            Gain(leia, pal, g.LeiaPalpatineForceMinGain, g.LeiaPalpatineForcePercent);
+        }
     }
 
     // ---- other Force growth ----
@@ -214,9 +306,19 @@ public static class Jedi
     /// <summary>Evasion success extra (Luke, Leia), on every success (the base returns nonzero for real characters): ForceRank += LukeEvasionForceGain (Luke) / LeiaEvasionForceGain (Leia, only if ForceAware).</summary>
     internal static void EvasionGain(GameState game, Agent a)
     {
-        if (a is not Character c) return;
-        if (c.Ref == Refs.Luke) SetForceRank(game, c, c.ForceRank + game.Rules.LukeEvasionForceGain);
-        else if (c.Ref == Refs.Leia && c.KnownJedi) SetForceRank(game, c, c.ForceRank + game.Rules.LeiaEvasionForceGain);
+        if (a is not Character c)
+        {
+            return;
+        }
+
+        if (c.Ref == Refs.Luke)
+        {
+            SetForceRank(game, c, c.ForceRank + game.Rules.LukeEvasionForceGain);
+        }
+        else if (c.Ref == Refs.Leia && c.KnownJedi)
+        {
+            SetForceRank(game, c, c.ForceRank + game.Rules.LeiaEvasionForceGain);
+        }
     }
 
     /// <summary>
@@ -227,17 +329,33 @@ public static class Jedi
     /// </summary>
     internal static void Discover(GameState game, Character t)
     {
-        if (!t.ForceActive || t.Container is not { } parent) return;
+        if (!t.ForceActive || t.Container is not { } parent)
+        {
+            return;
+        }
+
         foreach (var c in parent.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == t.Owner).ToList())
         {
-            if (c.Captured || c.OnMission || c == t || !c.JediPotential || c.KnownJedi) continue;
+            if (c.Captured || c.OnMission || c == t || !c.JediPotential || c.KnownJedi)
+            {
+                continue;
+            }
+
             if (c.Ref == Refs.Leia)
             {
-                if (t.Ref != Refs.Luke || !t.KnowsHeritage) continue;
+                if (t.Ref != Refs.Luke || !t.KnowsHeritage)
+                {
+                    continue;
+                }
+
                 c.KnowsHeritage = true;
             }
             SetForceAware(game, c);
-            if (t.DiscoveredForceUser == c) continue;
+            if (t.DiscoveredForceUser == c)
+            {
+                continue;
+            }
+
             t.DiscoveredForceUser = c;
             game.StoryPost(StoryPostKind.ForceUserDiscovered, t, 0, 1, c);
         }

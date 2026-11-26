@@ -83,29 +83,57 @@ public sealed partial class TacticalUi
         {
             if (u.Side == S.Side)
             {
-                if (ctrl) return u != S ? new MultiMode(Ui, [S, u]) : null;
-                if (u == S || !Escortable(u)) return null;
+                if (ctrl)
+                {
+                    return u != S ? new MultiMode(Ui, [S, u]) : null;
+                }
+
+                if (u == S || !Escortable(u))
+                {
+                    return null;
+                }
+
                 var t = Ui.TaskForceOf(S);
                 Ui.Voice(TacticalVoice.ShipMission, TacticalVoice.ShipMissionEmpire);
                 B.Order(t, TacticalMessage.ReplaceTargets, u);
                 B.SetMission(t, TacticalMissionNumber.Escort);
                 return null;
             }
-            if (!Attackable(u)) return new EnemyMode(Ui, u);
+            if (!Attackable(u))
+            {
+                return new EnemyMode(Ui, u);
+            }
+
             var g = Ui.TaskForceOf(S);
             if (!ctrl)
             {
-                if (g.UiNav.Count == 0) Ui.Voice(TacticalVoice.ShipAttack, TacticalVoice.ShipAttackEmpire);
+                if (g.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.ShipAttack, TacticalVoice.ShipAttackEmpire);
+                }
+
                 B.SetMission(g, TacticalMissionNumber.None);
                 B.Order(g, TacticalMessage.ReplaceTargets, u);
             }
             else if (!g.UiTargets.Contains(u))
             {
-                if (g.UiTargets.Count == 0 && g.UiNav.Count == 0) Ui.Voice(TacticalVoice.ShipAttack, TacticalVoice.ShipAttackEmpire);
-                if (g.UiMission == TacticalMissionNumber.Escort) { B.SetMission(g, TacticalMissionNumber.None); B.Order(g, TacticalMessage.ReplaceTargets, u); }
-                else B.Order(g, TacticalMessage.AddTarget, u);
+                if (g.UiTargets.Count == 0 && g.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.ShipAttack, TacticalVoice.ShipAttackEmpire);
+                }
+
+                if (g.UiMission == TacticalMissionNumber.Escort)
+                { B.SetMission(g, TacticalMissionNumber.None); B.Order(g, TacticalMessage.ReplaceTargets, u); }
+                else
+                {
+                    B.Order(g, TacticalMessage.AddTarget, u);
+                }
             }
-            else B.Order(g, TacticalMessage.RemoveTarget, u);
+            else
+            {
+                B.Order(g, TacticalMessage.RemoveTarget, u);
+            }
+
             return null;
         }
 
@@ -120,10 +148,18 @@ public sealed partial class TacticalUi
             }
             else if (!g.UiNav.Contains(n))
             {
-                if (g.UiNav.Count == 0) Ui.Voice(TacticalVoice.ShipToNav, TacticalVoice.ShipToNavEmpire);
+                if (g.UiNav.Count == 0)
+                {
+                    Ui.Voice(TacticalVoice.ShipToNav, TacticalVoice.ShipToNavEmpire);
+                }
+
                 B.OrderNav(g, TacticalMessage.AddNavPoint, n);
             }
-            else B.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
+            else
+            {
+                B.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
+            }
+
             return null;
         }
 
@@ -169,22 +205,43 @@ public sealed partial class TacticalUi
             {
                 if (ctrl)
                 {
-                    if (!Selection.Contains(u)) { Selection.Add(u); Ui.Info = u; return null; }
+                    if (!Selection.Contains(u))
+                    { Selection.Add(u); Ui.Info = u; return null; }
                     Selection.Remove(u);
-                    if (Selection.Count == 1) return new OwnShipMode(Ui, Selection[0]);
+                    if (Selection.Count == 1)
+                    {
+                        return new OwnShipMode(Ui, Selection[0]);
+                    }
+
                     Ui.Info = Selection[0];
                     return null;
                 }
-                if (!Escortable(u)) return null;
-                if (k < 0) return new OwnShipMode(Ui, u);
+                if (!Escortable(u))
+                {
+                    return null;
+                }
+
+                if (k < 0)
+                {
+                    return new OwnShipMode(Ui, u);
+                }
+
                 Selection.Remove(u);
                 return Selection.Count == 0 ? null : Ui.FromSelection(Selection, [], [u], k);
             }
-            if (!Attackable(u)) return new EnemyMode(Ui, u);
+            if (!Attackable(u))
+            {
+                return new EnemyMode(Ui, u);
+            }
+
             if (k < 0)
             {
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
-                foreach (var s in Selection) B.Order(B.CreateTaskForce(s), TacticalMessage.AddTarget, u);
+                foreach (var s in Selection)
+                {
+                    B.Order(B.CreateTaskForce(s), TacticalMessage.AddTarget, u);
+                }
+
                 return new OwnShipMode(Ui, Selection[0]);
             }
             Ui.Voice(TacticalVoice.TaskForceAttack + k, TacticalVoice.TaskForceAttackEmpire + k);
@@ -197,7 +254,11 @@ public sealed partial class TacticalUi
             if (k < 0)
             {
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
-                foreach (var s in Selection) B.OrderNav(B.CreateTaskForce(s), TacticalMessage.AddNavPoint, n);
+                foreach (var s in Selection)
+                {
+                    B.OrderNav(B.CreateTaskForce(s), TacticalMessage.AddNavPoint, n);
+                }
+
                 return new OwnShipMode(Ui, Selection[0]);
             }
             Ui.Voice(TacticalVoice.TaskForceToNav + k, TacticalVoice.TaskForceToNavEmpire + k);
@@ -216,7 +277,11 @@ public sealed partial class TacticalUi
             int k = Ui.FreeSlot();
             if (k < 0)
             {
-                foreach (var s in Selection) set(B.CreateTaskForce(s));
+                foreach (var s in Selection)
+                {
+                    set(B.CreateTaskForce(s));
+                }
+
                 return new OwnShipMode(Ui, Selection[0]);
             }
             var mode = (TaskForceMode)Ui.FromSelection(Selection, [], [], k);
@@ -231,9 +296,21 @@ public sealed partial class TacticalUi
         public override Mode? Refresh()
         {
             Selection.RemoveAll(u => !u.Active);
-            if (Selection.Count == 0) return new IdleMode(Ui);
-            if (Selection.Count == 1) return new OwnShipMode(Ui, Selection[0]);
-            if (Ui.Info is null || !Selection.Contains(Ui.Info)) Ui.Info = Selection[0];
+            if (Selection.Count == 0)
+            {
+                return new IdleMode(Ui);
+            }
+
+            if (Selection.Count == 1)
+            {
+                return new OwnShipMode(Ui, Selection[0]);
+            }
+
+            if (Ui.Info is null || !Selection.Contains(Ui.Info))
+            {
+                Ui.Info = Selection[0];
+            }
+
             return null;
         }
     }
@@ -252,7 +329,11 @@ public sealed partial class TacticalUi
         internal override void Enter() { }
         public override Mode? Unit(TacticalUnit u, bool ctrl)
         {
-            if (u.Side == B.Local || B.Scene is null) return new IdleMode(Ui);
+            if (u.Side == B.Local || B.Scene is null)
+            {
+                return new IdleMode(Ui);
+            }
+
             B.FireSuperlaser(u);
             Ui.Voices.Add(TacticalVoice.SuperlaserFired);
             return new IdleMode(Ui);
@@ -261,8 +342,16 @@ public sealed partial class TacticalUi
         public override Mode? Superlaser() => null;
         public override Mode? Refresh()
         {
-            if (B.Scene is not { } s || !(s.HullMax > 0) || s.Charge < 100f) return new IdleMode(Ui);
-            if (!s.Withdrawn && B.SideState(1) == TacticalSideState.Fighting && B.SceneAlive) return Ui.InCommand ? null : new IdleMode(Ui);
+            if (B.Scene is not { } s || !(s.HullMax > 0) || s.Charge < 100f)
+            {
+                return new IdleMode(Ui);
+            }
+
+            if (!s.Withdrawn && B.SideState(1) == TacticalSideState.Fighting && B.SceneAlive)
+            {
+                return Ui.InCommand ? null : new IdleMode(Ui);
+            }
+
             Ui.DeathStarPanel = false;
             return new IdleMode(Ui);
         }

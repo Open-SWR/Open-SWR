@@ -56,7 +56,11 @@ public static class NewGame
     public static GameState Create(GameSettings settings, GameDefinitions definitions, List<(string Site, int N, int Result)>? trace = null,
         List<TimerRecord>? timers = null)
     {
-        if (settings.GalaxySize is < 1 or > 3) throw new ArgumentOutOfRangeException(nameof(settings), "Galaxy size must be 1–3.");
+        if (settings.GalaxySize is < 1 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(nameof(settings), "Galaxy size must be 1–3.");
+        }
+
         var game = new GameState(settings, definitions);
         game.Random.Trace = trace;
         game.Clock.TimerTrace = timers;
@@ -64,7 +68,11 @@ public static class NewGame
         CreateSectors(game);
         var lists = AllocateControl(game);
         InitSystems(game, lists);
-        foreach (var system in game.Systems) RandomFacilities(game, system);
+        foreach (var system in game.Systems)
+        {
+            RandomFacilities(game, system);
+        }
+
         FixedFacilities(game);
         Economy.RecomputeSideTotals(game);
         StartingUnits(game);
@@ -87,13 +95,20 @@ public static class NewGame
         TimerCatalogue.Start(game, TimerType.Disaster, Refs.GameManager, null, p.DisasterDays, p.DisasterVariance);
         TimerCatalogue.Start(game, TimerType.ResourceEvent, Refs.GameManager, null, p.ResourceEventDays, p.ResourceEventVariance);
         foreach (var side in new[] { game.Sides[Owner.Alliance], game.Sides[Owner.Empire] })
+        {
             TimerCatalogue.Start(game, TimerType.Research, side.Ref, side, p.ResearchDays, p.ResearchVariance);
+        }
     }
 
     static void CreateSectors(GameState game)
     {
         foreach (var sector in game.Definitions.Sectors.OrderBy(s => s.Common.Index))
-            if (sector.GalaxySize <= game.Settings.GalaxySize) game.Sectors.Add(new Sector(sector));
+        {
+            if (sector.GalaxySize <= game.Settings.GalaxySize)
+            {
+                game.Sectors.Add(new Sector(sector));
+            }
+        }
     }
 
     sealed record Lists(List<SystemRecord> A, List<SystemRecord> B, List<SystemRecord> C, List<SystemRecord> D,
@@ -106,13 +121,24 @@ public static class NewGame
         var core = new List<SystemRecord>();
         var rim = new List<SystemRecord>();
         foreach (var system in game.Definitions.Systems.OrderBy(s => s.Common.Index))
+        {
             if (sectors.TryGetValue(system.SectorIndex, out var sector))
+            {
                 (sector.IsCore ? core : rim).Add(system);
+            }
+        }
 
         var p = game.Rules;
         int n = core.Count, r = rim.Count;
         // Sets both sides' cost scale to the number of systems placed (only if > 0).
-        if (n + r > 0) foreach (var side in game.Sides.Values) side.CostScale = n + r;
+        if (n + r > 0)
+        {
+            foreach (var side in game.Sides.Values)
+            {
+                side.CostScale = n + r;
+            }
+        }
+
         int a = Pct(n, p.For(Owner.Alliance).SetupLoyalShare), b = Pct(n, p.For(Owner.Alliance).SetupDisloyalShare);
         int c = Pct(n, p.For(Owner.Empire).SetupLoyalShare), d = Pct(n, p.For(Owner.Empire).SetupDisloyalShare);
         int e = n - a - b - c - d;
@@ -151,23 +177,64 @@ public static class NewGame
             // Owner init, before the class init: managers shipyard, training, construction (counter ids) and one
             // command serial.
             foreach (var kind in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+            {
                 system.Managers[(int)kind] = new ManufacturingManager(system, kind, game.NextId());
+            }
+
             game.Clock.NextSerial();
             // The owner-change hook starts the informant timer (TimerType.Informant) before the class init.
             if (owner is Owner.Alliance or Owner.Empire)
+            {
                 TimerCatalogue.Start(game, TimerType.Informant, record.Common.Ref, system, game.Rules.InformantDays, game.Rules.InformantVariance);
-            if (system.IsCore) InitCore(game, system);
-            else InitRim(game, system, isHq: record == lists.Hq);
-            if (record == lists.Hq) game.HeadquartersSystem = system;
+            }
+
+            if (system.IsCore)
+            {
+                InitCore(game, system);
+            }
+            else
+            {
+                InitRim(game, system, isHq: record == lists.Hq);
+            }
+
+            if (record == lists.Hq)
+            {
+                game.HeadquartersSystem = system;
+            }
+
             created.Add(system);
         }
 
-        foreach (var s in lists.A) Init(s, Owner.Alliance, false);
-        foreach (var s in lists.B) Init(s, Owner.Alliance, true);
-        foreach (var s in lists.C) Init(s, Owner.Empire, false);
-        foreach (var s in lists.D) Init(s, Owner.Empire, true);
-        foreach (var s in lists.E) Init(s, Owner.Neutral, false);
-        foreach (var s in lists.Rim) Init(s, Owner.Neutral, false);
+        foreach (var s in lists.A)
+        {
+            Init(s, Owner.Alliance, false);
+        }
+
+        foreach (var s in lists.B)
+        {
+            Init(s, Owner.Alliance, true);
+        }
+
+        foreach (var s in lists.C)
+        {
+            Init(s, Owner.Empire, false);
+        }
+
+        foreach (var s in lists.D)
+        {
+            Init(s, Owner.Empire, true);
+        }
+
+        foreach (var s in lists.E)
+        {
+            Init(s, Owner.Neutral, false);
+        }
+
+        foreach (var s in lists.Rim)
+        {
+            Init(s, Owner.Neutral, false);
+        }
+
         var specials = game.Definitions.Systems.ToDictionary(s => s.Common.Ref);
         Init(specials[Refs.Coruscant], Owner.Empire, false);
         Init(specials[Refs.Yavin], Owner.Alliance, false);
@@ -196,7 +263,11 @@ public static class NewGame
             };
         }
         system.Populated = populated;
-        if (populated) system.Support = support;
+        if (populated)
+        {
+            system.Support = support;
+        }
+
         system.Energy = Clamp(p.CoreEnergyAdd + rng.Roll(p.CoreEnergyRoll, DrawSite.CoreEnergy), p.EnergyMin, p.EnergyMax);
         system.RawMaterials = Math.Min(system.Energy, Clamp(p.CoreRawMaterialsAdd + rng.Roll(p.CoreRawMaterialsRoll, DrawSite.CoreRaw), p.RawMaterialsMin, p.RawMaterialsMax));
         system.NeverBeenControlled = false;
@@ -213,7 +284,10 @@ public static class NewGame
         else
         {
             system.Populated = rng.Chance(p.RimPopulatedChance, DrawSite.RimPopulated);
-            if (system.Populated) system.Support = rng.Roll(p.RimSupportRoll, DrawSite.RimSupport) + 50 - p.RimSupportRoll / 2;
+            if (system.Populated)
+            {
+                system.Support = rng.Roll(p.RimSupportRoll, DrawSite.RimSupport) + 50 - p.RimSupportRoll / 2;
+            }
         }
         // The bounds 0-15 are literal values. The base and variance come from named parameters.
         int energyBase = p.RimEnergyAdd, first = rng.Roll(p.RimEnergyFirstRoll, DrawSite.RimEnergy), second = rng.Roll(p.RimEnergySecondRoll, DrawSite.RimEnergy);
@@ -224,7 +298,11 @@ public static class NewGame
     // Random facilities: one per energy slot, a Mine or a facility from the table. Rim systems only when populated.
     static void RandomFacilities(GameState game, StarSystem system)
     {
-        if (!system.IsCore && !system.Populated) return;
+        if (!system.IsCore && !system.Populated)
+        {
+            return;
+        }
+
         var table = game.Definitions.Tables[system.IsCore ? "SYFCCRTB" : "SYFCRMTB"];
         int perMine = (system.IsCore ? game.Rules.CoreMineFactor : game.Rules.RimMineFactor);
         string site = system.IsCore ? DrawSite.CoreFacility : DrawSite.RimFacility;
@@ -237,7 +315,9 @@ public static class NewGame
                 continue;
             }
             if (TableLookup.Threshold(table, game.Random.Roll(100, site)) is { Value: not 0 } entry)
+            {
                 system.Add(Create(game, (uint)entry.Value, system.Owner));
+            }
         }
     }
 
@@ -252,9 +332,16 @@ public static class NewGame
         foreach (var system in new[] { hq, coruscant })
         {
             int facilities = system.Contents.Count(o => Family.IsFacility(o.Type) && o.Owner == system.Owner);
-            if (system.Energy < facilities) system.Energy = facilities;
+            if (system.Energy < facilities)
+            {
+                system.Energy = facilities;
+            }
+
             int mineCapacity = system.Contents.Count(o => o.Type == Refs.Mine); // capacity 1 per Mine
-            if (system.RawMaterials < mineCapacity) system.RawMaterials = mineCapacity;
+            if (system.RawMaterials < mineCapacity)
+            {
+                system.RawMaterials = mineCapacity;
+            }
         }
     }
 
@@ -263,8 +350,12 @@ public static class NewGame
     {
         var entries = game.Definitions.SeedFamilies[table];
         for (int k = lo; k <= hi; k++)
+        {
             if (TableLookup.Threshold(entries, e => e.Key, k) is { } entry && entry.Key == k)
+            {
                 ApplySeed(game, entry, target);
+            }
+        }
     }
 
     static void ApplySeed(GameState game, SeedFamilyTableEntry entry, GameObject target)
@@ -272,7 +363,10 @@ public static class NewGame
         for (int copy = 0; copy < entry.Copies; copy++)
         {
             var container = entry.Items[0].Ref.Value != 0 ? target.Add(Create(game, entry.Items[0].Ref.Value, target.Owner)) : target;
-            foreach (var item in entry.Items.Skip(1)) container.Add(Create(game, item.Ref.Value, target.Owner));
+            foreach (var item in entry.Items.Skip(1))
+            {
+                container.Add(Create(game, item.Ref.Value, target.Owner));
+            }
         }
     }
 
@@ -287,7 +381,10 @@ public static class NewGame
         if (o is Facility { IsMineOrRefinery: true } f)
         {
             f.Capacity = 50;
-            if (owner is Owner.Alliance or Owner.Empire) Economy.SetState(game, f, FacilityState.Waiting);
+            if (owner is Owner.Alliance or Owner.Empire)
+            {
+                Economy.SetState(game, f, FacilityState.Waiting);
+            }
         }
         return o;
     }
@@ -299,17 +396,33 @@ public static class NewGame
     /// </summary>
     internal static GameObject Instantiate(GameState game, uint type)
     {
-        if (type == Refs.HeadquartersType) return new GameObject(type, Owner.Neutral, 5);
-        if (Family.Of(type) is >= Families.Fleet and < Families.Troop) return new Fleet(type, Owner.Neutral, game.NextId());
+        if (type == Refs.HeadquartersType)
+        {
+            return new GameObject(type, Owner.Neutral, 5);
+        }
+
+        if (Family.Of(type) is >= Families.Fleet and < Families.Troop)
+        {
+            return new Fleet(type, Owner.Neutral, game.NextId());
+        }
+
         if (Family.Of(type) is >= Families.Shipyard and < Families.MajorCharacter)
         {
             uint rate = game.Definitions.Facilities.First(f => f.Common.Ref == type).ProcessingRate
                 ?? throw new InvalidDataException($"Facility {Family.Of(type)}:{SdRef.IndexOf(type)} has no ProcessingRate.");
             var facility = new Facility(type, Owner.Neutral, game.NextId(), (int)rate);
-            if (!facility.IsMineOrRefinery) facility.CycleLength = facility.ProcessingRate;
+            if (!facility.IsMineOrRefinery)
+            {
+                facility.CycleLength = facility.ProcessingRate;
+            }
+
             return facility;
         }
-        if (!Family.IsSpecialForce(type)) return new GameObject(type, Owner.Neutral, game.NextId());
+        if (!Family.IsSpecialForce(type))
+        {
+            return new GameObject(type, Owner.Neutral, game.NextId());
+        }
+
         var agent = new Agent(type, Owner.Neutral, game.NextId());
         RollSkills(game, agent, game.Definitions.SpecialForces.First(s => s.Common.Ref == type).Skills);
         return agent;
@@ -323,9 +436,16 @@ public static class NewGame
         foreach (var system in game.Systems.Where(s => s.Disloyal && s.Owner is Owner.Alliance or Owner.Empire))
         {
             int share = system.SupportFor(system.Owner);
-            if (share >= threshold) continue;
+            if (share >= threshold)
+            {
+                continue;
+            }
+
             uint army = system.Owner == Owner.Alliance ? Refs.AllianceArmy : Refs.EmpireArmy;
-            for (int i = CeilDiv(threshold - share, step); i > 0; i--) system.Add(game.Register(new GameObject(army, system.Owner, game.NextId())));
+            for (int i = CeilDiv(threshold - share, step); i > 0; i--)
+            {
+                system.Add(game.Register(new GameObject(army, system.Owner, game.NextId())));
+            }
         }
 
         var yavin = game.Known.Yavin!;
@@ -356,15 +476,25 @@ public static class NewGame
             var entry = TableLookup.Threshold(entries, e => e.Key, game.Random.Between(1, 100, site))!;
             int cost = (int)entry.Copies * entry.Items.Sum(i => game.MaintenanceCost(i.Ref.Value));
             budget -= cost;
-            if (budget < 0) return;
-            if (cost <= 0) throw new InvalidDataException($"{table} entry {entry.Id} costs nothing; the budget loop would not end.");
+            if (budget < 0)
+            {
+                return;
+            }
+
+            if (cost <= 0)
+            {
+                throw new InvalidDataException($"{table} entry {entry.Id} costs nothing; the budget loop would not end.");
+            }
 
             var systems = game.SystemsOf(side).ToList();
             var system = systems[game.Random.Roll(systems.Count - 1, DrawSite.UnitSystem)];
             GameObject target = system;
             if (entry.Items[0].Ref.Value != 0 && Family.IsCapitalShip(entry.Items[0].Ref.Value))
+            {
                 target = system.Contents.FirstOrDefault(o => Family.Of(o.Type) == Families.Fleet && o.Owner == side && o.Contents.Any(c => Family.IsCapitalShip(c.Type)))
                     ?? NewFleet(game, system, side);
+            }
+
             ApplySeed(game, entry, target);
         }
     }
@@ -381,7 +511,10 @@ public static class NewGame
         foreach (var record in game.Definitions.MajorCharacters.OrderBy(c => c.Common.Index).Concat(game.Definitions.MinorCharacters.OrderBy(c => c.Common.Index)))
         {
             Owner owner = (record.Alliance != 0, record.Empire != 0) switch { (true, false) => Owner.Alliance, (false, true) => Owner.Empire, _ => Owner.None };
-            if (owner != Owner.None) game.Characters.Add(Unplaced(new Character(record, owner))); // unplaced: no flags
+            if (owner != Owner.None)
+            {
+                game.Characters.Add(Unplaced(new Character(record, owner))); // unplaced: no flags
+            }
         }
 
         var coruscant = game.Known.Coruscant!;
@@ -390,13 +523,25 @@ public static class NewGame
         Place(game, game.Known.Palpatine!, coruscant);
         Place(game, game.Known.Vader!, RandomLocation(game, Owner.Empire));
         foreach (uint index in new uint[] { 896, 897, 898, 899, 908 })
+        {
             Place(game, Find(game, SdRef.Make(Families.MinorCharacter, index)), RandomLocation(game, Owner.Empire));
-        for (int i = game.Rules.For(Owner.Empire).MinorCharacters(game.Settings.GalaxySize); i > 0; i--) PlaceRandomMinor(game, Owner.Empire);
+        }
+
+        for (int i = game.Rules.For(Owner.Empire).MinorCharacters(game.Settings.GalaxySize); i > 0; i--)
+        {
+            PlaceRandomMinor(game, Owner.Empire);
+        }
 
         Place(game, game.Known.Mothma!, game.HeadquartersSystem!);
         foreach (uint sdRef in new uint[] { Refs.Luke, Refs.Leia, Refs.Han, Refs.Chewbacca, Refs.Dodonna, Refs.Wedge })
+        {
             Place(game, Find(game, sdRef), yavin);
-        for (int i = game.Rules.For(Owner.Alliance).MinorCharacters(game.Settings.GalaxySize); i > 0; i--) PlaceRandomMinor(game, Owner.Alliance);
+        }
+
+        for (int i = game.Rules.For(Owner.Alliance).MinorCharacters(game.Settings.GalaxySize); i > 0; i--)
+        {
+            PlaceRandomMinor(game, Owner.Alliance);
+        }
     }
 
     static Character Find(GameState game, uint sdRef) => game.Characters.First(c => c.Type == sdRef);
@@ -407,7 +552,11 @@ public static class NewGame
         var systems = game.SystemsOf(side).ToList();
         var fleets = game.FleetsOf(side).Where(f => f.Usable).ToList();
         int r = game.Random.Roll(systems.Count + fleets.Count - 1, DrawSite.Location);
-        if (r < systems.Count) return systems[r];
+        if (r < systems.Count)
+        {
+            return systems[r];
+        }
+
         var ships = fleets[r - systems.Count].Contents.Where(o => Family.IsCapitalShip(o.Type)).ToList();
         return ships[game.Random.Roll(ships.Count - 1, DrawSite.Location)];
     }
@@ -417,9 +566,16 @@ public static class NewGame
     {
         var location = RandomLocation(game, side);
         var unplaced = game.Characters.Where(c => c.Owner == side && !c.Placed && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList();
-        if (unplaced.Count == 0) return;
+        if (unplaced.Count == 0)
+        {
+            return;
+        }
+
         Place(game, unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)], location);
-        if (unplaced.Count == 1) game.Sides[side].RecruitmentDone = true; // last minor placed
+        if (unplaced.Count == 1)
+        {
+            game.Sides[side].RecruitmentDone = true; // last minor placed
+        }
     }
 
     // Places a character in a location and runs its setup.
@@ -451,7 +607,10 @@ public static class NewGame
     static void RollSkills(GameState game, Agent agent, Skills skills)
     {
         Skill[] all = [skills.Diplomacy, skills.Espionage, skills.ShipDesign, skills.TroopTraining, skills.FacilityDesign, skills.Combat, skills.Leadership, skills.Loyalty];
-        for (int i = 0; i < all.Length; i++) agent.Skills[i] = (int)all[i].Base + game.Random.Roll((int)all[i].Variance, DrawSite.Skills);
+        for (int i = 0; i < all.Length; i++)
+        {
+            agent.Skills[i] = (int)all[i].Base + game.Random.Roll((int)all[i].Variance, DrawSite.Skills);
+        }
     }
 
     /// <summary>
@@ -460,7 +619,10 @@ public static class NewGame
     /// </summary>
     static void RegisterFacilities(GameState game)
     {
-        foreach (var f in game.Facilities.OrderBy(f => f.Key)) Economy.OnStateChanged(game, f, f.State);
+        foreach (var f in game.Facilities.OrderBy(f => f.Key))
+        {
+            Economy.OnStateChanged(game, f, f.State);
+        }
     }
 
     /// <summary>

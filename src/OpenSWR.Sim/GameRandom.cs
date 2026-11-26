@@ -18,7 +18,11 @@ public sealed class GameRandom
 
     public GameRandom(int seed)
     {
-        if (seed < 1 || seed > 2147483646) throw new ArgumentOutOfRangeException(nameof(seed), "Seed must be in [1, 2147483646].");
+        if (seed < 1 || seed > 2147483646)
+        {
+            throw new ArgumentOutOfRangeException(nameof(seed), "Seed must be in [1, 2147483646].");
+        }
+
         State = seed;
     }
 

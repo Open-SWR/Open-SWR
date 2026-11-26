@@ -143,11 +143,22 @@ public sealed partial class TacticalBattle
         Ui = new TacticalUi(this);
         Ui.DeathStarPanel = Local == 1 && Sides[1].Scene is not null; // shown with the main window
         Ui.PanelValue = (int)(Sides[1].Scene?.Charge ?? 0); // Inferred: the panel starts from the charge
-        foreach (var u in Sides[0].Battle) _byUnit[u] = new TacticalUnit(u);
+        foreach (var u in Sides[0].Battle)
+        {
+            _byUnit[u] = new TacticalUnit(u);
+        }
+
         _units.AddRange(Sides[0].Battle.Select(u => _byUnit[u]));
-        foreach (var t in _units.Where(t => t.State != TacticalUnitState.Docked)) AddToWorld(t); // every unit not docked
+        foreach (var t in _units.Where(t => t.State != TacticalUnitState.Docked))
+        {
+            AddToWorld(t); // every unit not docked
+        }
+
         SetupDocks(); // the setup docks run in the engine add, before the placement
-        foreach (var t in _units) Kinematics(game, t);
+        foreach (var t in _units)
+        {
+            Kinematics(game, t);
+        }
         // W = 100 + 3 * max(n0, n1) over the undocked units (state != 1)
         Size = 100 + 3 * Math.Max(Sides[0].Battle.Count(u => u.Side == 0 && u.State != TacticalUnitState.Docked), Sides[0].Battle.Count(u => u.Side == 1 && u.State != TacticalUnitState.Docked));
         foreach (var side in Sides)
@@ -158,21 +169,42 @@ public sealed partial class TacticalBattle
             MakeGroups(side);
         }
         foreach (var u in Sides[0].Pending) // docked fighters: at their carrier (Inferred; hidden while docked)
-            if (u.Carrier is { } c && _byUnit.TryGetValue(c, out var carrier)) (_byUnit[u].Position, _byUnit[u].Previous) = (carrier.Position, carrier.Position);
-        foreach (var g in _groups) Found(g); // navigators, nav point at the founding unit's position
+        {
+            if (u.Carrier is { } c && _byUnit.TryGetValue(c, out var carrier))
+            {
+                (_byUnit[u].Position, _byUnit[u].Previous) = (carrier.Position, carrier.Position);
+            }
+        }
+
+        foreach (var g in _groups)
+        {
+            Found(g); // navigators, nav point at the founding unit's position
+        }
         // the placement ends by facing every unit of the battle list (docked and pending fighters, the scene hangar's
         // too) along its simulation group's heading, else its side's forward; launch writes no facing
-        foreach (var t in _units) t.Facing = t.Group?.Nav is { } nav ? nav.Heading : new V3(0, 0, t.U.Side == 0 ? 1 : -1);
+        foreach (var t in _units)
+        {
+            t.Facing = t.Group?.Nav is { } nav ? nav.Heading : new V3(0, 0, t.U.Side == 0 ? 1 : -1);
+        }
+
         SetComputer(1 - Local, true); // world init: the non-local side is computer-controlled
         BuildNavGrid(); // after the placement
         // an arc with capacity > 0 (and WeaponCH < 4 for a capital ship) starts ready with full energy, else queued for recharge
         foreach (var u in Sides[0].Battle)
+        {
             for (int a = 0; a < 4; a++)
             {
                 double cap = u.ArcCapacity(a);
-                if (cap > 0 && (u.Type == TacticalUnitType.Fighter || u.WeaponCh < 4)) (u.Energy[a], u.Ready[a]) = (cap, true);
-                else if (cap > 0) u.Queue.Add(a);
+                if (cap > 0 && (u.Type == TacticalUnitType.Fighter || u.WeaponCh < 4))
+                {
+                    (u.Energy[a], u.Ready[a]) = (cap, true);
+                }
+                else if (cap > 0)
+                {
+                    u.Queue.Add(a);
+                }
             }
+        }
     }
 
     // ---- placement and groups ----
@@ -201,21 +233,47 @@ public sealed partial class TacticalBattle
         // openswr deviation: the HUD and the groups have four fighter slots; a fifth and later type of a modded side joins slot i % 4
         // (left out it would have no group and sit idle, while the automatic battle fights with it)
         var slotUnits = new List<BattleEngine.Unit>?[4];
-        for (int i = 0; i < fighters.Count; i++) (slotUnits[i % 4] ??= []).AddRange(fighters[i]);
+        for (int i = 0; i < fighters.Count; i++)
+        {
+            (slotUnits[i % 4] ??= []).AddRange(fighters[i]);
+        }
+
         for (int i = 0; i < 4; i++)
-            if (slotUnits[i] is { } units) slots[i] = NewGroup(side, true, i, units);
+        {
+            if (slotUnits[i] is { } units)
+            {
+                slots[i] = NewGroup(side, true, i, units);
+            }
+        }
+
         for (int slot = 0; slot < 4; slot++)
         {
-            if (slots[slot] is not null) continue;
+            if (slots[slot] is not null)
+            {
+                continue;
+            }
+
             var big = slots.Where(g => g is not null).MaxBy(g => g!.Members.Count);
-            if (big is null || big.Members.Count <= 7) continue;
+            if (big is null || big.Members.Count <= 7)
+            {
+                continue;
+            }
+
             var moved = big.Members.Skip(1).Take(big.Members.Count / 2).ToList();
-            foreach (var u in moved) { big.Members.Remove(u); big.G.Members.Remove(u.U); }
-            foreach (var u in moved) { big.UiMemberList.Remove(u); u.UiGroup = null; }
+            foreach (var u in moved)
+            { big.Members.Remove(u); big.G.Members.Remove(u.U); }
+            foreach (var u in moved)
+            { big.UiMemberList.Remove(u); u.UiGroup = null; }
             slots[slot] = NewGroup(side, true, slot, moved.Select(u => u.U));
         }
         if (side.Index == Local)
-            for (int c = 0; c < 4; c++) Ui.Fighters[c] = slots[c];
+        {
+            for (int c = 0; c < 4; c++)
+            {
+                Ui.Fighters[c] = slots[c];
+            }
+        }
+
         SetupTaskForces(side);
     }
 
@@ -235,7 +293,11 @@ public sealed partial class TacticalBattle
         int Make(List<BattleEngine.Unit> list, int lo, int hi)
         {
             int n = list.Count;
-            if (n == 0) return 0;
+            if (n == 0)
+            {
+                return 0;
+            }
+
             int g = BattleEngine.GroupCount(n, lo, hi), stride = n / g, made = 0, k = lo;
             TacticalGroup? current = null;
             for (int j = 0; j < n; j++)
@@ -246,7 +308,11 @@ public sealed partial class TacticalBattle
                     t.Position = t.Previous = new V3(0, k == 0 ? 0 : k >= 7 ? 32 : (k + 1) / 2 * 8 * (k % 2 == 1 ? 1 : -1), t.Position.Z);
                     current = Wrap(BattleEngine.AddGroup(side, false, [list[j]]), side.Index, -1);
                     Found(current);
-                    if (side.Index == Local && k < 8) Ui.TaskForces[k] = current;
+                    if (side.Index == Local && k < 8)
+                    {
+                        Ui.TaskForces[k] = current;
+                    }
+
                     made++;
                     k++;
                 }
@@ -278,7 +344,11 @@ public sealed partial class TacticalBattle
             t.UiMemberList.Add(_byUnit[u]);
             _byUnit[u].Group = _byUnit[u].UiGroup = t;
         }
-        if (g.Members.Count > 0) t.SimLeader = t.UiLeader = _byUnit[g.Members[0]]; // the founder (constructor leader)
+        if (g.Members.Count > 0)
+        {
+            t.SimLeader = t.UiLeader = _byUnit[g.Members[0]]; // the founder (constructor leader)
+        }
+
         _byGroup[g] = t;
         _groups.Add(t);
         return t;
@@ -297,13 +367,22 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void Advance(double ms)
     {
-        if (Done || Paused) return;
-        if (InIntro) { IntroStep(ms); return; } // world state 2 (the intro): no turns
+        if (Done || Paused)
+        {
+            return;
+        }
+
+        if (InIntro)
+        { IntroStep(ms); return; } // world state 2 (the intro): no turns
         _clock += ms;
         if (Ending)
         {
             _end -= ms;
-            if (_end <= 0) Done = true;
+            if (_end <= 0)
+            {
+                Done = true;
+            }
+
             return;
         }
         while (!Ending && !Done && !Paused) // a pause set inside a step (Death Star outcome movie) stops this advance too
@@ -311,7 +390,11 @@ public sealed partial class TacticalBattle
             if (_frameAt + FrameMs <= _clock && _frameAt + FrameMs <= _next)
             {
                 _frameAt += FrameMs;
-                if (Turn >= Latency) Frame(FrameMs);
+                if (Turn >= Latency)
+                {
+                    Frame(FrameMs);
+                }
+
                 Centroids();
             }
             else if (_clock >= _next)
@@ -319,7 +402,11 @@ public sealed partial class TacticalBattle
                 Step();
                 _next += TurnMs;
             }
-            else break;
+            else
+            {
+                break;
+            }
+
             EndTest();
         }
         EndTest();
@@ -339,28 +426,46 @@ public sealed partial class TacticalBattle
             int due = Turn - 1;
             var run = _queue.Where(m => m.Stamp <= due).ToList(); // Inferred: one queue for both sides' messages, in post order
             _queue.RemoveAll(m => m.Stamp <= due);
-            foreach (var m in run.Where(m => m.Stamp == due)) m.Run();
+            foreach (var m in run.Where(m => m.Stamp == due))
+            {
+                m.Run();
+            }
         }
         SideTurn(Local);
         SideTurn(1 - Local);
         foreach (var g in GroupsInOrder())
         {
             UpdateBand(g);
-            if (g.Nav is not null) NavTurn(g);
+            if (g.Nav is not null)
+            {
+                NavTurn(g);
+            }
+
             GroupStep(g);
         }
         // unit update over the battle units; before the walk the Death Star scene's scheduler, only for a local
         // Empire with a live scene
-        if (Local == 1 && SceneAlive && FindHangar(Scene!) is { } sh) Schedule(sh);
+        if (Local == 1 && SceneAlive && FindHangar(Scene!) is { } sh)
+        {
+            Schedule(sh);
+        }
+
         foreach (var t in _part.ToList())
         {
             var u = t.U;
-            if (!t.Active) continue;
+            if (!t.Active)
+            {
+                continue;
+            }
+
             Recharge(u);
             if (u.Type == TacticalUnitType.CapitalShip)
             {
                 ShipTimers(t); // ion timers and damage control
-                if (FindHangar(u) is { } h) Schedule(h); // the hangar's schedule
+                if (FindHangar(u) is { } h)
+                {
+                    Schedule(h); // the hangar's schedule
+                }
             }
             Fire(t);
         }
@@ -373,7 +478,11 @@ public sealed partial class TacticalBattle
     /// <summary>Insert with an explicit stamp: dropped when a message with that key is queued (Inferred: key = kind and its object).</summary>
     void Insert(int stamp, TacticalMessage kind, object key, Action run)
     {
-        if (_queue.Any(m => m.Kind == kind && Equals(m.Key, key))) return;
+        if (_queue.Any(m => m.Kind == kind && Equals(m.Key, key)))
+        {
+            return;
+        }
+
         _queue.Add(new Message(stamp, kind, run, key));
     }
 
@@ -392,7 +501,8 @@ public sealed partial class TacticalBattle
         {
             int a = u.Queue[0];
             double need = u.ArcCapacity(a) - u.Energy[a];
-            if (e < need) { u.Energy[a] += e; break; }
+            if (e < need)
+            { u.Energy[a] += e; break; }
             (u.Energy[a], u.Ready[a]) = (u.ArcCapacity(a), true);
             u.Queue.RemoveAt(0); // Inferred: a full arc leaves the queue
             e -= need;
@@ -401,7 +511,10 @@ public sealed partial class TacticalBattle
 
     static void Enqueue(BattleEngine.Unit u, int a)
     {
-        if (!u.Queue.Contains(a)) u.Queue.Add(a); // Inferred: an arc is queued once
+        if (!u.Queue.Contains(a))
+        {
+            u.Queue.Add(a); // Inferred: an arc is queued once
+        }
     }
 
     // ---- side turn ----
@@ -424,25 +537,50 @@ public sealed partial class TacticalBattle
             if (_countdown[i] <= 0)
             {
                 _state[i] = TacticalSideState.Jumping;
-                if (i == 1 && SceneAlive) SceneWithdraw(); // the scene is withdrawn
+                if (i == 1 && SceneAlive)
+                {
+                    SceneWithdraw(); // the scene is withdrawn
+                }
             }
         }
         BuildCandidates(i); // resets the side's candidate field (Inferred throughout)
-        if (i == 1) Charge(); // superlaser charge
-        if (_state[i] == TacticalSideState.Jumping) Jump(side);
+        if (i == 1)
+        {
+            Charge(); // superlaser charge
+        }
+
+        if (_state[i] == TacticalSideState.Jumping)
+        {
+            Jump(side);
+        }
+
         if (_state[i] == TacticalSideState.Fighting && Computer[i])
         {
             _targeting[i] -= 1.0;
             if (_targeting[i] <= 0)
             {
-                if (_rebuildDue[i]) Rebuild(i);
+                if (_rebuildDue[i])
+                {
+                    Rebuild(i);
+                }
+
                 _rebuildDue[i] = false;
                 _targeting[i] = 6.0;
                 Targeting(i);
                 double own = Strength(side), e = Strength(other);
-                if (BattleEngine.Outmatched(own, e, side.Threshold) && RetreatPossible(i) && i != Local && !DeathStarRun) Withdraw(i);
-                if (i == 1) ComputerSuperlaser(); // Death Star cases
-                else ComputerRun();
+                if (BattleEngine.Outmatched(own, e, side.Threshold) && RetreatPossible(i) && i != Local && !DeathStarRun)
+                {
+                    Withdraw(i);
+                }
+
+                if (i == 1)
+                {
+                    ComputerSuperlaser(); // Death Star cases
+                }
+                else
+                {
+                    ComputerRun();
+                }
             }
         }
     }
@@ -458,10 +596,18 @@ public sealed partial class TacticalBattle
         double sum = 0;
         foreach (var u in side.Ships)
         {
-            if (other.Groups.Any(g => g.Target == u && BattleEngine.GroupRate(g, u, Sides) >= BattleEngine.ShieldRate(u))) continue;
+            if (other.Groups.Any(g => g.Target == u && BattleEngine.GroupRate(g, u, Sides) >= BattleEngine.ShieldRate(u)))
+            {
+                continue;
+            }
+
             sum += BattleEngine.Rate(u, true, 1, false);
         }
-        foreach (var u in side.Index == 1 ? side.Pending.Concat(side.Fighters) : side.Fighters) sum += BattleEngine.Rate(u, true, 1, false);
+        foreach (var u in side.Index == 1 ? side.Pending.Concat(side.Fighters) : side.Fighters)
+        {
+            sum += BattleEngine.Rate(u, true, 1, false);
+        }
+
         return SceneBonus(side.Index) ? sum + 20000000.0 : sum;
     }
 
@@ -479,29 +625,72 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void Withdraw(int side)
     {
-        if (_state[side] != TacticalSideState.Fighting) return; // Inferred: once
+        if (_state[side] != TacticalSideState.Fighting)
+        {
+            return; // Inferred: once
+        }
+
         _state[side] = TacticalSideState.WithdrawOrdered;
-        if (side == Local) Ui.Voices.Add(side == 0 ? TacticalVoice.WithdrawOrdered : TacticalVoice.WithdrawOrderedEmpire);
+        if (side == Local)
+        {
+            Ui.Voices.Add(side == 0 ? TacticalVoice.WithdrawOrdered : TacticalVoice.WithdrawOrderedEmpire);
+        }
+
         foreach (var bg in Sides[side].Groups.ToList())
         {
-            if (!_byGroup.TryGetValue(bg, out var g)) continue;
+            if (!_byGroup.TryGetValue(bg, out var g))
+            {
+                continue;
+            }
+
             if (g.Fighters)
             {
-                if (side == Local) for (int c = 0; c < 4; c++) if (Ui.Fighters[c] == g) Ui.Fighters[c] = null;
-                if (g.Members.FirstOrDefault() is not { } fm) continue;
-                if (g.Mission == TacticalMissionNumber.AttackDeathStar) PostRun(g, TacticalRunState.Abort); // a plain post, no pending flag (Inferred)
+                if (side == Local)
+                {
+                    for (int c = 0; c < 4; c++)
+                    {
+                        if (Ui.Fighters[c] == g)
+                        {
+                            Ui.Fighters[c] = null;
+                        }
+                    }
+                }
+
+                if (g.Members.FirstOrDefault() is not { } fm)
+                {
+                    continue;
+                }
+
+                if (g.Mission == TacticalMissionNumber.AttackDeathStar)
+                {
+                    PostRun(g, TacticalRunState.Abort); // a plain post, no pending flag (Inferred)
+                }
+
                 SetMission(g, fm.U.Hyperdrives - fm.U.HyperCh > 0 ? TacticalMissionNumber.Withdraw : TacticalMissionNumber.Recover); // working hyperdrives
             }
-            else SetMission(g, TacticalMissionNumber.Withdraw);
+            else
+            {
+                SetMission(g, TacticalMissionNumber.Withdraw);
+            }
         }
         foreach (var u in Sides[side].Ships.ToList())
         {
             var t = _byUnit[u];
             if (t.Group is { } g)
             {
-                if (Ui.Unassigned(t) is null && g.Side == Local) for (int i = 0; i < 8; i++) if (Ui.TaskForces[i] == g) Ui.TaskForces[i] = null;
+                if (Ui.Unassigned(t) is null && g.Side == Local)
+                {
+                    for (int i = 0; i < 8; i++)
+                    {
+                        if (Ui.TaskForces[i] == g)
+                        {
+                            Ui.TaskForces[i] = null;
+                        }
+                    }
+                }
+
                 UiLeave(g, t); // UI remove, then the task-force leave message
-                Post(Stamp, TacticalMessage.TaskForceLeave, () => { if (t.Group == g) Leave(t); });
+                Post(Stamp, TacticalMessage.TaskForceLeave, () => { if (t.Group == g) { Leave(t); } });
             }
             SetMission(CreateTaskForce(t), TacticalMissionNumber.Withdraw); // no button
         }
@@ -516,7 +705,11 @@ public sealed partial class TacticalBattle
     void Jump(BattleEngine.Side side)
     {
         bool CanJump(BattleEngine.Unit u) => this.CanJump(_byUnit[u]);
-        if (side.Ships.Concat(side.Fighters).Any(u => CanJump(u) && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace)) return;
+        if (side.Ships.Concat(side.Fighters).Any(u => CanJump(u) && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace))
+        {
+            return;
+        }
+
         _state[side.Index] = TacticalSideState.JumpFinished;
         foreach (var u in side.Ships.Concat(side.Fighters).Where(u => !CanJump(u)).ToList())
         {
@@ -543,7 +736,11 @@ public sealed partial class TacticalBattle
     /// <summary>Arc of a target: horizontal plane, the heading turned by +/- 45 deg; a fighter shooter (Inferred) gives arc 0.</summary>
     internal static int ArcOf(TacticalUnit a, TacticalUnit t)
     {
-        if (a.Fighter) return 0;
+        if (a.Fighter)
+        {
+            return 0;
+        }
+
         double dx = t.Position.X - a.Position.X, dz = t.Position.Z - a.Position.Z;
         var (fx, fz) = a.Heading;
         double c = Math.Cos(Math.PI / 4), s = Math.Sin(Math.PI / 4);
@@ -562,43 +759,90 @@ public sealed partial class TacticalBattle
     void Fire(TacticalUnit t)
     {
         var u = t.U;
-        if (!t.Active || u.State == TacticalUnitState.JumpOrdered || !u.Ready.Any(r => r)) return;
-        if (_between(0, 2) != 0) return;
+        if (!t.Active || u.State == TacticalUnitState.JumpOrdered || !u.Ready.Any(r => r))
+        {
+            return;
+        }
+
+        if (_between(0, 2) != 0)
+        {
+            return;
+        }
+
         int r = 2;
         var g = t.Group;
         if (g is not null)
         {
-            if (g.Mission == TacticalMissionNumber.Escort) return;
+            if (g.Mission == TacticalMissionNumber.Escort)
+            {
+                return;
+            }
+
             if (Current(g) is { } p)
             {
-                if (BattleEngine.Arc(u, p.U.Type != TacticalUnitType.Fighter) == BattleEngine.NoArc) return;
+                if (BattleEngine.Arc(u, p.U.Type != TacticalUnitType.Fighter) == BattleEngine.NoArc)
+                {
+                    return;
+                }
+
                 r = Aimed(t, p);
             }
             foreach (var next in g.NearestList)
             {
-                if (r != 2) break;
+                if (r != 2)
+                {
+                    break;
+                }
+
                 r = Aimed(t, next);
             }
         }
         Tractor(t, g is null ? null : Current(g)); // tractor beam handling
-        if (g is { Mission: TacticalMissionNumber.AttackFighters } || BattleEngine.HasLaser(u) && r == 2) Opportunistic(t);
+        if (g is { Mission: TacticalMissionNumber.AttackFighters } || BattleEngine.HasLaser(u) && r == 2)
+        {
+            Opportunistic(t);
+        }
     }
 
     /// <summary>Aimed shot at P, giving r: 1 arc not ready, 2 out of range, 3 nothing fired, 4 fired.</summary>
     int Aimed(TacticalUnit t, TacticalUnit p)
     {
         var u = t.U;
-        if (p.Fighter && !u.Ready[0]) return 1;
+        if (p.Fighter && !u.Ready[0])
+        {
+            return 1;
+        }
+
         double d = Distance(t, p);
-        if (d > BattleEngine.MaxRange(u)) return 2;
+        if (d > BattleEngine.MaxRange(u))
+        {
+            return 2;
+        }
+
         var slots = new Slots();
         int a = ArcOf(t, p);
-        if (!u.Ready[a]) return 1;
+        if (!u.Ready[a])
+        {
+            return 1;
+        }
+
         bool ship = !p.Fighter;
         double laser = u.Arcs[a, 0], ion = u.Arcs[a, 1], tl = u.Arcs[a, 2];
-        if (ion > 0 && d <= u.IonRange && p.U.Type == TacticalUnitType.CapitalShip) (slots.Ion[a], slots.IonT[a]) = (ion * Base * 1.0, p);
-        if (tl > 0 && d <= u.TlRange) (slots.Tl[a], slots.TlT[a]) = (tl * Base * (ship ? 1.0 : 0.5), p);
-        if (laser > 0 && d <= u.LaserRange) (slots.Laser[a], slots.LaserT[a]) = (laser * (ship ? LaserVsShip : 1.0) * Base, p);
+        if (ion > 0 && d <= u.IonRange && p.U.Type == TacticalUnitType.CapitalShip)
+        {
+            (slots.Ion[a], slots.IonT[a]) = (ion * Base * 1.0, p);
+        }
+
+        if (tl > 0 && d <= u.TlRange)
+        {
+            (slots.Tl[a], slots.TlT[a]) = (tl * Base * (ship ? 1.0 : 0.5), p);
+        }
+
+        if (laser > 0 && d <= u.LaserRange)
+        {
+            (slots.Laser[a], slots.LaserT[a]) = (laser * (ship ? LaserVsShip : 1.0) * Base, p);
+        }
+
         return Execute(t, slots) ? 4 : 3;
     }
 
@@ -616,10 +860,21 @@ public sealed partial class TacticalBattle
         foreach (var c in candidates)
         {
             int a = ArcOf(t, c);
-            if (!u.Ready[a]) continue;
+            if (!u.Ready[a])
+            {
+                continue;
+            }
+
             double d = Distance(t, c), tl = u.Arcs[a, 2] * Base * 0.5, laser = u.Arcs[a, 0] * 1.0 * Base;
-            if (u.Arcs[a, 2] > 0 && d <= u.TlRange && slots.Tl[a] < tl) (slots.Tl[a], slots.TlT[a]) = (hf * tl, c);
-            if (u.Arcs[a, 0] > 0 && d <= u.LaserRange && slots.Laser[a] < laser) (slots.Laser[a], slots.LaserT[a]) = (hf * laser, c);
+            if (u.Arcs[a, 2] > 0 && d <= u.TlRange && slots.Tl[a] < tl)
+            {
+                (slots.Tl[a], slots.TlT[a]) = (hf * tl, c);
+            }
+
+            if (u.Arcs[a, 0] > 0 && d <= u.LaserRange && slots.Laser[a] < laser)
+            {
+                (slots.Laser[a], slots.LaserT[a]) = (hf * laser, c);
+            }
         }
         Execute(t, slots);
     }
@@ -650,29 +905,36 @@ public sealed partial class TacticalBattle
             for (int a = 0; a < 4; a++)
             {
                 double total = s.Tl[a] + s.Laser[a] + s.Ion[a];
-                if (total > top) (best, top) = (a, total);
+                if (total > top)
+                {
+                    (best, top) = (a, total);
+                }
             }
-            if (best < 0) return fired;
+            if (best < 0)
+            {
+                return fired;
+            }
+
             int arc = best, T = Stamp;
             bool Ok(TacticalUnit? x) => x is { Active: true } && u.State != TacticalUnitState.JumpOrdered;
             if (s.Ion[arc] != 0 && Ok(s.IonT[arc]))
             {
                 var (p, v) = (s.IonT[arc]!, s.Ion[arc]);
                 Post(T + 1, TacticalMessage.IonShot, () => Show(TacticalMessage.IonShot, t, p, v));
-                Post(T + 2, TacticalMessage.IonHit, () => { if (p.Active) IonHit(p, v, t); });
+                Post(T + 2, TacticalMessage.IonHit, () => { if (p.Active) { IonHit(p, v, t); } });
                 Spend(arc, u.Arcs[arc, 1]);
             }
             if (s.Laser[arc] != 0 && Ok(s.LaserT[arc]))
             {
                 var (p, v) = (s.LaserT[arc]!, s.Laser[arc]);
                 Post(T, TacticalMessage.LaserShot, () => Show(TacticalMessage.LaserShot, t, p, v));
-                Post(T + 1, TacticalMessage.LaserHit, () => { if (p.Active) Hit(p, v, t, ratio: true, TacticalWeapon.Laser); });
+                Post(T + 1, TacticalMessage.LaserHit, () => { if (p.Active) { Hit(p, v, t, ratio: true, TacticalWeapon.Laser); } });
                 double sf = p.ShieldMax > 0 ? p.Shield / p.ShieldMax : 0;
                 if (t.Fighter && !p.Fighter && sf == 0 && Distance(t, p) <= u.TorpedoRange)
                 {
                     double hf = u.HullMax > 0 ? u.Hull / u.HullMax : 0, torpedo = hf * u.Torpedo * Torpedo;
                     Post(T, TacticalMessage.TorpedoShot, () => Show(TacticalMessage.TorpedoShot, t, p, torpedo));
-                    Post(T + 2, TacticalMessage.TorpedoHit, () => { if (p.Active) Hit(p, torpedo, t, ratio: false, TacticalWeapon.Torpedo); });
+                    Post(T + 2, TacticalMessage.TorpedoHit, () => { if (p.Active) { Hit(p, torpedo, t, ratio: false, TacticalWeapon.Torpedo); } });
                 }
                 Spend(arc, u.Arcs[arc, 0]);
             }
@@ -680,7 +942,7 @@ public sealed partial class TacticalBattle
             {
                 var (p, v) = (s.TlT[arc]!, s.Tl[arc]);
                 Post(T, TacticalMessage.TurbolaserShot, () => Show(TacticalMessage.TurbolaserShot, t, p, v));
-                Post(T + 1, TacticalMessage.TurbolaserHit, () => { if (p.Active) Hit(p, v, t, ratio: true, TacticalWeapon.Turbolaser); });
+                Post(T + 1, TacticalMessage.TurbolaserHit, () => { if (p.Active) { Hit(p, v, t, ratio: true, TacticalWeapon.Turbolaser); } });
                 Spend(arc, u.Arcs[arc, 2]);
             }
             (s.Tl[arc], s.Laser[arc], s.Ion[arc]) = (0, 0, 0);
@@ -702,7 +964,11 @@ public sealed partial class TacticalBattle
     /// </summary>
     void Show(TacticalMessage kind, TacticalUnit from, TacticalUnit to, double value)
     {
-        if (!from.Active || !to.Active) return;
+        if (!from.Active || !to.Active)
+        {
+            return;
+        }
+
         Sounds.Add(kind switch
         {
             TacticalMessage.LaserShot => from.Fighter ? TacticalEffectSound.LaserFighter + from.Side : TacticalEffectSound.LaserCapital,
@@ -718,7 +984,11 @@ public sealed partial class TacticalBattle
     double Ratio(TacticalUnit p, TacticalUnit shooter)
     {
         double ta = Maneuverability(p);
-        if (shooter.State is TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed) return ta;
+        if (shooter.State is TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed)
+        {
+            return ta;
+        }
+
         return Math.Max(0.1, ta / Maneuverability(shooter));
     }
 
@@ -733,15 +1003,24 @@ public sealed partial class TacticalBattle
     {
         var u = p.U;
         double s0 = u.Shield, h0 = u.Hull;
-        if (h0 <= 0) { u.Hull = 0; return; }
-        if (ratio && p.Fighter) d /= Ratio(p, shooter);
+        if (h0 <= 0)
+        { u.Hull = 0; return; }
+        if (ratio && p.Fighter)
+        {
+            d /= Ratio(p, shooter);
+        }
+
         d = Math.Max(d, 1.0);
         u.Shield = s0 - d;
         if (u.Shield >= 0)
         {
             Sounds.Add(w == TacticalWeapon.Laser ? TacticalEffectSound.LaserShieldHit : TacticalEffectSound.OtherShieldHit);
             Effect(p, w, TacticalEffectKind.Spark);
-            if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0)) CritMessage(p, 0);
+            if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0))
+            {
+                CritMessage(p, 0);
+            }
+
             return;
         }
         u.Shield = 0;
@@ -756,11 +1035,18 @@ public sealed partial class TacticalBattle
             return;
         }
         Effect(p, w, TacticalEffectKind.HullExplosion);
-        if (u.Type != TacticalUnitType.CapitalShip) return;
+        if (u.Type != TacticalUnitType.CapitalShip)
+        {
+            return;
+        }
+
         double x = 100 * (u.Hull - h0) / h0 + _between(0, 100);
         CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80 ? CriticalKind.Tractor
             : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
-        if (k is { } crit) CritMessage(p, crit);
+        if (k is { } crit)
+        {
+            CritMessage(p, crit);
+        }
     }
 
     /// <summary>
@@ -772,8 +1058,13 @@ public sealed partial class TacticalBattle
     internal void IonHit(TacticalUnit p, double d, TacticalUnit shooter)
     {
         var u = p.U;
-        if (u.Hull <= 0) { u.Hull = 0; return; }
-        if (p.Fighter) d /= Ratio(p, shooter);
+        if (u.Hull <= 0)
+        { u.Hull = 0; return; }
+        if (p.Fighter)
+        {
+            d /= Ratio(p, shooter);
+        }
+
         d = Math.Max(d, 1.0);
         double s0 = u.Shield;
         u.Shield = s0 - d;
@@ -781,22 +1072,40 @@ public sealed partial class TacticalBattle
         {
             Sounds.Add(TacticalEffectSound.IonShieldHit);
             Effect(p, TacticalWeapon.Ion, TacticalEffectKind.Spark);
-            if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0)) CritMessage(p, 0);
+            if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0))
+            {
+                CritMessage(p, 0);
+            }
+
             return;
         }
         Sounds.Add(TacticalEffectSound.IonOverflowHit);
         Effect(p, TacticalWeapon.Ion, TacticalEffectKind.HullExplosion);
         double x = -u.Shield;
         u.Shield = 0;
-        if (p.Fighter) return;
+        if (p.Fighter)
+        {
+            return;
+        }
+
         double a = 0, b = 0;
         var arcs = new bool[4];
         while (x > 0)
         {
             int k = _between(1, 10);
-            if (k == 1) a += _between(30, 50);
-            else if (k == 2) b += _between(30, 50);
-            else arcs[(k - 3) / 2] = true;
+            if (k == 1)
+            {
+                a += _between(30, 50);
+            }
+            else if (k == 2)
+            {
+                b += _between(30, 50);
+            }
+            else
+            {
+                arcs[(k - 3) / 2] = true;
+            }
+
             x -= 1.0;
         }
         Post(Stamp, TacticalMessage.ShieldOverflow, () =>
@@ -804,9 +1113,20 @@ public sealed partial class TacticalBattle
             u.EngineDown += b;
             u.TractorDown += a;
             for (int i = 0; i < 4; i++)
-                if (arcs[i]) (u.Ready[i], u.Energy[i]) = (false, 0);
+            {
+                if (arcs[i])
+                {
+                    (u.Ready[i], u.Energy[i]) = (false, 0);
+                }
+            }
+
             for (int i = 0; i < 4; i++)
-                if (arcs[i]) Enqueue(u, i);
+            {
+                if (arcs[i])
+                {
+                    Enqueue(u, i);
+                }
+            }
         });
     }
 
@@ -845,17 +1165,29 @@ public sealed partial class TacticalBattle
     /// </summary>
     void EndTest()
     {
-        if (Ending || Done) return;
+        if (Ending || Done)
+        {
+            return;
+        }
+
         int Count(int side) => _units.Count(u => u.Side == side && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.DeathStarRun);
         bool scene = BattleEngine.Alive(Sides[1].Scene);
         int n0 = Count(0), n1 = Count(1);
-        if (n0 > 0 && (n1 > 0 || scene)) return;
-        bool Gone(int side) => _state[side] is TacticalSideState.Jumping or TacticalSideState.JumpFinished or TacticalSideState.Withdrawn &&!_units.Any(u => u.Side == side && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace);
+        if (n0 > 0 && (n1 > 0 || scene))
+        {
+            return;
+        }
+
+        bool Gone(int side) => _state[side] is TacticalSideState.Jumping or TacticalSideState.JumpFinished or TacticalSideState.Withdrawn && !_units.Any(u => u.Side == side && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace);
         S[0] = Gone(0) && _units.Any(u => u.Side == 0 && u.State == TacticalUnitState.Withdrawn) ? 1 : 0;
         S[2] = Gone(1) && (_units.Any(u => u.Side == 1 && u.State == TacticalUnitState.Withdrawn) || Sides[1].Scene?.Withdrawn == true) ? 1 : 0;
         S[1] = n1 == 0 && !scene ? 1 : 0;
         S[3] = n0 == 0 ? 1 : 0;
-        if (S[1] != 0 && S[3] != 0) S[1] = S[3] = 0;
+        if (S[1] != 0 && S[3] != 0)
+        {
+            S[1] = S[3] = 0;
+        }
+
         (S[4], S[5]) = (0, 0);
         EndVoice();
         Finish();
@@ -875,8 +1207,14 @@ public sealed partial class TacticalBattle
         foreach (var f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.Recovered or TacticalUnitState.JumpOrdered or TacticalUnitState.Withdrawn).ToList())
         {
             var t = _byUnit[f];
-            if (battle.FirstOrDefault(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn && BattleEngine.Dock(f, x)) is { } c) HangarOf(c).Landed.Add(t);
-            else if (f.Side == 1 && Sides[1].Scene is { } sc && (BattleEngine.Alive(sc) || sc.Withdrawn) && BattleEngine.Dock(f, sc)) HangarOf(sc).Landed.Add(t);
+            if (battle.FirstOrDefault(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn && BattleEngine.Dock(f, x)) is { } c)
+            {
+                HangarOf(c).Landed.Add(t);
+            }
+            else if (f.Side == 1 && Sides[1].Scene is { } sc && (BattleEngine.Alive(sc) || sc.Withdrawn) && BattleEngine.Dock(f, sc))
+            {
+                HangarOf(sc).Landed.Add(t);
+            }
         }
     }
 
@@ -886,7 +1224,11 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void Abort()
     {
-        if (Done) return;
+        if (Done)
+        {
+            return;
+        }
+
         Array.Clear(S);
         S[6] = 1;
         Done = true;

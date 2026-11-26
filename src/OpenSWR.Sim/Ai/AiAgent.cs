@@ -72,7 +72,11 @@ public sealed class AiAgent(Agent agent)
     /// <summary>Zeroes the update's fields.</summary>
     internal void ClearSkills()
     {
-        for (int k = 0; k < 8; k++) Skill(k) = 0;
+        for (int k = 0; k < 8; k++)
+        {
+            Skill(k) = 0;
+        }
+
         (Force, Maintenance) = (0, 0);
     }
 }

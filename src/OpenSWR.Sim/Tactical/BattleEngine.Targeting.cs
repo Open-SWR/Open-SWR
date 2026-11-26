@@ -7,7 +7,11 @@ public static partial class BattleEngine
     /// <summary>Retreat: state 9 and out of the lists and its group; skips retreated / destroyed units.</summary>
     static void Retreat(Unit u, Side[] sides)
     {
-        if (u.State is TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed) return;
+        if (u.State is TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed)
+        {
+            return;
+        }
+
         u.State = TacticalUnitState.Withdrawn;
         sides[0].Undocked.Remove(u);
         Remove(u, sides);
@@ -20,9 +24,13 @@ public static partial class BattleEngine
         if (u.Group is { } g)
         {
             g.Members.Remove(u);
-            if (g.Members.Count == 0) sides[u.Side].Groups.Remove(g);
+            if (g.Members.Count == 0)
+            {
+                sides[u.Side].Groups.Remove(g);
+            }
         }
-        foreach (var side in sides) { side.Ships.Remove(u); side.Fighters.Remove(u); } // an activated unit sits in side index 1's list
+        foreach (var side in sides)
+        { side.Ships.Remove(u); side.Fighters.Remove(u); } // an activated unit sits in side index 1's list
     }
 
     /// <summary>Scene alive: finished, hull != 0, not withdrawn.</summary>
@@ -53,7 +61,13 @@ public static partial class BattleEngine
     {
         double acc = 0;
         foreach (var u in g.Members)
-            if (u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered) acc = F(acc + Rate(u, t, sides));
+        {
+            if (u.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)
+            {
+                acc = F(acc + Rate(u, t, sides));
+            }
+        }
+
         return acc;
     }
 
@@ -83,12 +97,22 @@ public static partial class BattleEngine
     /// </summary>
     internal static void Targeting(List<Unit> c, IEnumerable<Group> groups, Scorer s, Side[] sides)
     {
-        if (c.Count == 0) return;
+        if (c.Count == 0)
+        {
+            return;
+        }
+
         var l = c.Where(u => u.Type == TacticalUnitType.Fighter).Concat(c.Where(u => u.Type != TacticalUnitType.Fighter)).ToList();
         c = [.. c.Where(u => u.Type != TacticalUnitType.Fighter), .. l];
         List<Group> s1 = [], s2 = [];
         foreach (var g in groups.ToList())
-            if (!s.Skip(g)) (g.Leader is { } leader && HasLaser(leader) ? s2 : s1).Add(g); // no leader gives S1
+        {
+            if (!s.Skip(g))
+            {
+                (g.Leader is { } leader && HasLaser(leader) ? s2 : s1).Add(g); // no leader gives S1
+            }
+        }
+
         Evaluate(s1, c, s, sides);
         Evaluate(s2, l, s, sides);
     }
@@ -99,11 +123,27 @@ public static partial class BattleEngine
     /// </summary>
     internal static bool SkipRule(Group g, IEnumerable<Group> sideGroups, Func<Unit, bool> wanted, TtkFn ttk)
     {
-        if (g.Formation && g.Members.Any(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Launching)) return true;
-        if (g.Target is not { } t || !wanted(t)) return false;
+        if (g.Formation && g.Members.Any(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Launching))
+        {
+            return true;
+        }
+
+        if (g.Target is not { } t || !wanted(t))
+        {
+            return false;
+        }
+
         double acc = 0, v = ttk(t, g, ref acc);
-        if (v < 300 && v != -1) return true;
-        foreach (var o in sideGroups.Where(o => o != g && o.Target == t)) v = ttk(t, o, ref acc);
+        if (v < 300 && v != -1)
+        {
+            return true;
+        }
+
+        foreach (var o in sideGroups.Where(o => o != g && o.Target == t))
+        {
+            v = ttk(t, o, ref acc);
+        }
+
         return v < 300 && v != -1;
     }
 
@@ -137,7 +177,11 @@ public static partial class BattleEngine
         static bool InRange(double x) => x >= 0 && x <= Horizon;
         foreach (var t in targets.Where(s.Wanted))
         {
-            if (pool.Count == 0) return;
+            if (pool.Count == 0)
+            {
+                return;
+            }
+
             var k = pool.Select(g =>
             {
                 double acc = 0, ttk = s.Ttk(t, g, ref acc);
@@ -150,13 +194,21 @@ public static partial class BattleEngine
             }
             double sum = GroupRate(k[0], t, sides);
             for (int e = k.Count - 1; e > 0; e--)
+            {
                 if (InRange(s.Ttk(t, k[e], ref sum)))
                 {
-                    for (int i = k.Count - 1; i >= e; i--) { s.Assign(k[i], t); pool.Remove(k[i]); }
+                    for (int i = k.Count - 1; i >= e; i--)
+                    { s.Assign(k[i], t); pool.Remove(k[i]); }
                     break;
                 }
+            }
         }
         if ((targets.FirstOrDefault(s.Wanted) ?? targets.FirstOrDefault()) is { } first)
-            foreach (var g in pool) s.Assign(g, first);
+        {
+            foreach (var g in pool)
+            {
+                s.Assign(g, first);
+            }
+        }
     }
 }

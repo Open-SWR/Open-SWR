@@ -71,17 +71,28 @@ public sealed partial class TacticalUi
     internal void Free(TacticalGroup g)
     {
         for (int i = 0; i < 8; i++)
+        {
             if (TaskForces[i] == g)
             {
                 TaskForces[i] = null;
-                if (_mode is TaskForceMode tf && tf.Slot == i) Switch(new IdleMode(this));
+                if (_mode is TaskForceMode tf && tf.Slot == i)
+                {
+                    Switch(new IdleMode(this));
+                }
             }
+        }
+
         for (int c = 0; c < 4; c++)
+        {
             if (Fighters[c] == g)
             {
                 Fighters[c] = null;
-                if (_mode is FighterMode fm && fm.Colour == c) Switch(new IdleMode(this));
+                if (_mode is FighterMode fm && fm.Colour == c)
+                {
+                    Switch(new IdleMode(this));
+                }
             }
+        }
     }
 
     /// <summary>The first free task-force slot, -1 when none.</summary>
@@ -107,36 +118,87 @@ public sealed partial class TacticalUi
     static readonly Dictionary<int, int> OfficerIcons = new()
     {
         // major characters
-        [OfficerPicture.Mothma] = OfficerIconBitmap.Mothma, [OfficerPicture.Leia] = OfficerIconBitmap.Leia, [OfficerPicture.Luke] = OfficerIconBitmap.Luke,
-        [OfficerPicture.Han] = OfficerIconBitmap.Han, [OfficerPicture.UnnamedMajorCharacter] = OfficerIconBitmap.UnnamedMajorCharacter, [OfficerPicture.Palpatine] = OfficerIconBitmap.Palpatine,
+        [OfficerPicture.Mothma] = OfficerIconBitmap.Mothma,
+        [OfficerPicture.Leia] = OfficerIconBitmap.Leia,
+        [OfficerPicture.Luke] = OfficerIconBitmap.Luke,
+        [OfficerPicture.Han] = OfficerIconBitmap.Han,
+        [OfficerPicture.UnnamedMajorCharacter] = OfficerIconBitmap.UnnamedMajorCharacter,
+        [OfficerPicture.Palpatine] = OfficerIconBitmap.Palpatine,
         [OfficerPicture.Vader] = OfficerIconBitmap.Vader,
         // minor characters
-        [OfficerPicture.Ackbar] = OfficerIconBitmap.Ackbar, [OfficerPicture.WedgeAntilles] = OfficerIconBitmap.WedgeAntilles, [OfficerPicture.LandoCalrissian] = OfficerIconBitmap.LandoCalrissian,
-        [OfficerPicture.Chewbacca] = OfficerIconBitmap.Chewbacca, [OfficerPicture.JanDodonna] = OfficerIconBitmap.JanDodonna, [OfficerPicture.CrixMadine] = OfficerIconBitmap.CrixMadine,
-        [OfficerPicture.CarlistRieekan] = OfficerIconBitmap.CarlistRieekan, [OfficerPicture.Afyon] = OfficerIconBitmap.Afyon, [OfficerPicture.Drayson] = OfficerIconBitmap.Drayson,
-        [OfficerPicture.BorskFeylya] = OfficerIconBitmap.BorskFeylya, [OfficerPicture.TuraRaftican] = OfficerIconBitmap.TuraRaftican, [OfficerPicture.BrenDerlin] = OfficerIconBitmap.BrenDerlin,
-        [OfficerPicture.GarmBelIblis] = OfficerIconBitmap.GarmBelIblis, [OfficerPicture.TalonKarrde] = OfficerIconBitmap.TalonKarrde, [OfficerPicture.Narra] = OfficerIconBitmap.Narra,
-        [OfficerPicture.HuobaNeva] = OfficerIconBitmap.HuobaNeva, [OfficerPicture.Page] = OfficerIconBitmap.Page, [OfficerPicture.SyubSnunb] = OfficerIconBitmap.SyubSnunb,
-        [OfficerPicture.AdarTallon] = OfficerIconBitmap.AdarTallon, [OfficerPicture.SarinVirgilio] = OfficerIconBitmap.SarinVirgilio, [OfficerPicture.VandenWillard] = OfficerIconBitmap.VandenWillard,
-        [OfficerPicture.RogetJiriss] = OfficerIconBitmap.RogetJiriss, [OfficerPicture.KaiyaAndrimetrum] = OfficerIconBitmap.KaiyaAndrimetrum, [OfficerPicture.MazerRackus] = OfficerIconBitmap.MazerRackus,
-        [OfficerPicture.Orrimaarko] = OfficerIconBitmap.Orrimaarko, [OfficerPicture.Mawshiye] = OfficerIconBitmap.Mawshiye, [OfficerPicture.Jerjerrod] = OfficerIconBitmap.Jerjerrod,
-        [OfficerPicture.Ozzel] = OfficerIconBitmap.Ozzel, [OfficerPicture.Piett] = OfficerIconBitmap.Piett, [OfficerPicture.Veers] = OfficerIconBitmap.Veers,
-        [OfficerPicture.Brandei] = OfficerIconBitmap.Brandei, [OfficerPicture.Covell] = OfficerIconBitmap.Covell, [OfficerPicture.Dorja] = OfficerIconBitmap.Dorja,
-        [OfficerPicture.BinEssada] = OfficerIconBitmap.BinEssada, [OfficerPicture.NilesFerrier] = OfficerIconBitmap.NilesFerrier, [OfficerPicture.Grammel] = OfficerIconBitmap.Grammel,
-        [OfficerPicture.Griff] = OfficerIconBitmap.Griff, [OfficerPicture.Klev] = OfficerIconBitmap.Klev, [OfficerPicture.Needa] = OfficerIconBitmap.Needa,
-        [OfficerPicture.BaneNothos] = OfficerIconBitmap.BaneNothos, [OfficerPicture.Orlok] = OfficerIconBitmap.Orlok, [OfficerPicture.Pellaeon] = OfficerIconBitmap.Pellaeon,
-        [OfficerPicture.Screed] = OfficerIconBitmap.Screed, [OfficerPicture.Thrawn] = OfficerIconBitmap.Thrawn, [OfficerPicture.Zuggs] = OfficerIconBitmap.Zuggs,
-        [OfficerPicture.Daala] = OfficerIconBitmap.Daala, [OfficerPicture.PterThanas] = OfficerIconBitmap.PterThanas, [OfficerPicture.BevelLemelisk] = OfficerIconBitmap.BevelLemelisk,
-        [OfficerPicture.ShenirRix] = OfficerIconBitmap.ShenirRix, [OfficerPicture.NovalGaraint] = OfficerIconBitmap.NovalGaraint, [OfficerPicture.Garindan] = OfficerIconBitmap.Garindan,
-        [OfficerPicture.Menndo] = OfficerIconBitmap.Menndo, [OfficerPicture.Labansat] = OfficerIconBitmap.Labansat, [OfficerPicture.Villar] = OfficerIconBitmap.Villar,
+        [OfficerPicture.Ackbar] = OfficerIconBitmap.Ackbar,
+        [OfficerPicture.WedgeAntilles] = OfficerIconBitmap.WedgeAntilles,
+        [OfficerPicture.LandoCalrissian] = OfficerIconBitmap.LandoCalrissian,
+        [OfficerPicture.Chewbacca] = OfficerIconBitmap.Chewbacca,
+        [OfficerPicture.JanDodonna] = OfficerIconBitmap.JanDodonna,
+        [OfficerPicture.CrixMadine] = OfficerIconBitmap.CrixMadine,
+        [OfficerPicture.CarlistRieekan] = OfficerIconBitmap.CarlistRieekan,
+        [OfficerPicture.Afyon] = OfficerIconBitmap.Afyon,
+        [OfficerPicture.Drayson] = OfficerIconBitmap.Drayson,
+        [OfficerPicture.BorskFeylya] = OfficerIconBitmap.BorskFeylya,
+        [OfficerPicture.TuraRaftican] = OfficerIconBitmap.TuraRaftican,
+        [OfficerPicture.BrenDerlin] = OfficerIconBitmap.BrenDerlin,
+        [OfficerPicture.GarmBelIblis] = OfficerIconBitmap.GarmBelIblis,
+        [OfficerPicture.TalonKarrde] = OfficerIconBitmap.TalonKarrde,
+        [OfficerPicture.Narra] = OfficerIconBitmap.Narra,
+        [OfficerPicture.HuobaNeva] = OfficerIconBitmap.HuobaNeva,
+        [OfficerPicture.Page] = OfficerIconBitmap.Page,
+        [OfficerPicture.SyubSnunb] = OfficerIconBitmap.SyubSnunb,
+        [OfficerPicture.AdarTallon] = OfficerIconBitmap.AdarTallon,
+        [OfficerPicture.SarinVirgilio] = OfficerIconBitmap.SarinVirgilio,
+        [OfficerPicture.VandenWillard] = OfficerIconBitmap.VandenWillard,
+        [OfficerPicture.RogetJiriss] = OfficerIconBitmap.RogetJiriss,
+        [OfficerPicture.KaiyaAndrimetrum] = OfficerIconBitmap.KaiyaAndrimetrum,
+        [OfficerPicture.MazerRackus] = OfficerIconBitmap.MazerRackus,
+        [OfficerPicture.Orrimaarko] = OfficerIconBitmap.Orrimaarko,
+        [OfficerPicture.Mawshiye] = OfficerIconBitmap.Mawshiye,
+        [OfficerPicture.Jerjerrod] = OfficerIconBitmap.Jerjerrod,
+        [OfficerPicture.Ozzel] = OfficerIconBitmap.Ozzel,
+        [OfficerPicture.Piett] = OfficerIconBitmap.Piett,
+        [OfficerPicture.Veers] = OfficerIconBitmap.Veers,
+        [OfficerPicture.Brandei] = OfficerIconBitmap.Brandei,
+        [OfficerPicture.Covell] = OfficerIconBitmap.Covell,
+        [OfficerPicture.Dorja] = OfficerIconBitmap.Dorja,
+        [OfficerPicture.BinEssada] = OfficerIconBitmap.BinEssada,
+        [OfficerPicture.NilesFerrier] = OfficerIconBitmap.NilesFerrier,
+        [OfficerPicture.Grammel] = OfficerIconBitmap.Grammel,
+        [OfficerPicture.Griff] = OfficerIconBitmap.Griff,
+        [OfficerPicture.Klev] = OfficerIconBitmap.Klev,
+        [OfficerPicture.Needa] = OfficerIconBitmap.Needa,
+        [OfficerPicture.BaneNothos] = OfficerIconBitmap.BaneNothos,
+        [OfficerPicture.Orlok] = OfficerIconBitmap.Orlok,
+        [OfficerPicture.Pellaeon] = OfficerIconBitmap.Pellaeon,
+        [OfficerPicture.Screed] = OfficerIconBitmap.Screed,
+        [OfficerPicture.Thrawn] = OfficerIconBitmap.Thrawn,
+        [OfficerPicture.Zuggs] = OfficerIconBitmap.Zuggs,
+        [OfficerPicture.Daala] = OfficerIconBitmap.Daala,
+        [OfficerPicture.PterThanas] = OfficerIconBitmap.PterThanas,
+        [OfficerPicture.BevelLemelisk] = OfficerIconBitmap.BevelLemelisk,
+        [OfficerPicture.ShenirRix] = OfficerIconBitmap.ShenirRix,
+        [OfficerPicture.NovalGaraint] = OfficerIconBitmap.NovalGaraint,
+        [OfficerPicture.Garindan] = OfficerIconBitmap.Garindan,
+        [OfficerPicture.Menndo] = OfficerIconBitmap.Menndo,
+        [OfficerPicture.Labansat] = OfficerIconBitmap.Labansat,
+        [OfficerPicture.Villar] = OfficerIconBitmap.Villar,
         // special forces
-        [OfficerPicture.Guerrillas] = OfficerIconBitmap.Guerrillas, [OfficerPicture.Infiltrators] = OfficerIconBitmap.Infiltrators, [OfficerPicture.LongprobeRecon] = OfficerIconBitmap.LongprobeRecon,
-        [OfficerPicture.BothanSpies] = OfficerIconBitmap.BothanSpies, [OfficerPicture.ProbeDroids] = OfficerIconBitmap.ProbeDroids, [OfficerPicture.EspionageDroids] = OfficerIconBitmap.EspionageDroids,
-        [OfficerPicture.ImperialCommandos] = OfficerIconBitmap.ImperialCommandos, [OfficerPicture.NoghriCommandos] = OfficerIconBitmap.NoghriCommandos,
+        [OfficerPicture.Guerrillas] = OfficerIconBitmap.Guerrillas,
+        [OfficerPicture.Infiltrators] = OfficerIconBitmap.Infiltrators,
+        [OfficerPicture.LongprobeRecon] = OfficerIconBitmap.LongprobeRecon,
+        [OfficerPicture.BothanSpies] = OfficerIconBitmap.BothanSpies,
+        [OfficerPicture.ProbeDroids] = OfficerIconBitmap.ProbeDroids,
+        [OfficerPicture.EspionageDroids] = OfficerIconBitmap.EspionageDroids,
+        [OfficerPicture.ImperialCommandos] = OfficerIconBitmap.ImperialCommandos,
+        [OfficerPicture.NoghriCommandos] = OfficerIconBitmap.NoghriCommandos,
         // troops
-        [OfficerPicture.AllianceFleetRegiment] = OfficerIconBitmap.AllianceFleetRegiment, [OfficerPicture.AllianceArmyRegiment] = OfficerIconBitmap.AllianceArmyRegiment, [OfficerPicture.SullustanRegiment] = OfficerIconBitmap.SullustanRegiment,
-        [OfficerPicture.WookieeRegiment] = OfficerIconBitmap.WookieeRegiment, [OfficerPicture.MonCalamariRegiment] = OfficerIconBitmap.MonCalamariRegiment, [OfficerPicture.StormtrooperRegiment] = OfficerIconBitmap.StormtrooperRegiment,
-        [OfficerPicture.ImperialFleetRegiment] = OfficerIconBitmap.ImperialFleetRegiment, [OfficerPicture.ImperialArmyRegiment] = OfficerIconBitmap.ImperialArmyRegiment, [OfficerPicture.WarDroidRegiment] = OfficerIconBitmap.WarDroidRegiment,
+        [OfficerPicture.AllianceFleetRegiment] = OfficerIconBitmap.AllianceFleetRegiment,
+        [OfficerPicture.AllianceArmyRegiment] = OfficerIconBitmap.AllianceArmyRegiment,
+        [OfficerPicture.SullustanRegiment] = OfficerIconBitmap.SullustanRegiment,
+        [OfficerPicture.WookieeRegiment] = OfficerIconBitmap.WookieeRegiment,
+        [OfficerPicture.MonCalamariRegiment] = OfficerIconBitmap.MonCalamariRegiment,
+        [OfficerPicture.StormtrooperRegiment] = OfficerIconBitmap.StormtrooperRegiment,
+        [OfficerPicture.ImperialFleetRegiment] = OfficerIconBitmap.ImperialFleetRegiment,
+        [OfficerPicture.ImperialArmyRegiment] = OfficerIconBitmap.ImperialArmyRegiment,
+        [OfficerPicture.WarDroidRegiment] = OfficerIconBitmap.WarDroidRegiment,
         [OfficerPicture.DarkTrooperRegiment] = OfficerIconBitmap.DarkTrooperRegiment,
     };
 

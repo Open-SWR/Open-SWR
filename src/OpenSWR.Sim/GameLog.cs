@@ -196,9 +196,19 @@ public sealed class GameLog : IDisposable
         {
             Header = new LogHeader
             {
-                Format = Format, FormatVersion = FormatVersion, GameVersion = GameVersion, Seed = settings.Seed, PlayerSide = settings.PlayerSide,
-                GalaxySize = settings.GalaxySize, Difficulty = settings.Difficulty, VictoryFlag = settings.VictoryFlag, HeadToHead = settings.HeadToHead,
-                Opponent = settings.Opponent, StartDay = game.Day, Loaded = loaded, AiRandomState = UiRandom.Shared.State,
+                Format = Format,
+                FormatVersion = FormatVersion,
+                GameVersion = GameVersion,
+                Seed = settings.Seed,
+                PlayerSide = settings.PlayerSide,
+                GalaxySize = settings.GalaxySize,
+                Difficulty = settings.Difficulty,
+                VictoryFlag = settings.VictoryFlag,
+                HeadToHead = settings.HeadToHead,
+                Opponent = settings.Opponent,
+                StartDay = game.Day,
+                Loaded = loaded,
+                AiRandomState = UiRandom.Shared.State,
                 Mods = [.. game.Definitions.Mods.Select(m => new LogMod { Id = m.Id, Version = m.Version })],
                 Controllers = [.. game.Controllers.Values.Select(c => Describe(game, c))],
             },
@@ -212,24 +222,46 @@ public sealed class GameLog : IDisposable
     static LogController Describe(GameState game, Controller c)
     {
         var d = new LogController { Side = c.Side, Speed = game.Sides[c.Side].Speed, Kind = c is OpenSWRController ? LogControllerKind.OpenSWR : c is ComputerController ? LogControllerKind.Original : LogControllerKind.Human };
-        if (c is OpenSWRController ai) (d.Features, d.HuntGate) = ([.. ai.Features.Select(f => f.ToString()).Order()], ai.HuntGate);
+        if (c is OpenSWRController ai)
+        {
+            (d.Features, d.HuntGate) = ([.. ai.Features.Select(f => f.ToString()).Order()], ai.HuntGate);
+        }
+
         return d;
     }
 
     /// <summary>The checksum line of the game as it is now.</summary>
     public static LogDay Checksum(GameState game) => new()
     {
-        Day = game.Day, Tick = game.Clock.Tick, RandomState = game.Random.State, RandomDraws = game.Random.Draws, Serial = game.Clock.Serial,
-        Objects = game.Created.Count, AllianceSystems = game.Systems.Count(s => s.Owner == Owner.Alliance), EmpireSystems = game.Systems.Count(s => s.Owner == Owner.Empire),
+        Day = game.Day,
+        Tick = game.Clock.Tick,
+        RandomState = game.Random.State,
+        RandomDraws = game.Random.Draws,
+        Serial = game.Clock.Serial,
+        Objects = game.Created.Count,
+        AllianceSystems = game.Systems.Count(s => s.Owner == Owner.Alliance),
+        EmpireSystems = game.Systems.Count(s => s.Owner == Owner.Empire),
         AiRandomState = UiRandom.Shared.State,
     };
 
     internal static LogCommand Describe(GameState game, Command c, OrderResult result) => new()
     {
-        Day = game.Day, Tick = game.Clock.Tick, BetweenSteps = !game.Clock.Stepping, Side = c.Side, Type = c.Type, Sequence = c.Sequence,
-        Targets = [.. c.Targets.Select(t => t.Target.Ref)], Modes = [.. c.Targets.Select(t => t.Mode)], ArgRef = c.ArgRef?.Ref, ArgInt = c.ArgInt,
-        Fields = c.Fields, Decoys = [.. c.Decoys.Select(o => o.Ref)], Text = c.Text,
-        Ok = result.Success, RefusalCategory = result.Success ? 0 : result.Category, RefusalCode = result.Success ? 0 : result.Code,
+        Day = game.Day,
+        Tick = game.Clock.Tick,
+        BetweenSteps = !game.Clock.Stepping,
+        Side = c.Side,
+        Type = c.Type,
+        Sequence = c.Sequence,
+        Targets = [.. c.Targets.Select(t => t.Target.Ref)],
+        Modes = [.. c.Targets.Select(t => t.Mode)],
+        ArgRef = c.ArgRef?.Ref,
+        ArgInt = c.ArgInt,
+        Fields = c.Fields,
+        Decoys = [.. c.Decoys.Select(o => o.Ref)],
+        Text = c.Text,
+        Ok = result.Success,
+        RefusalCategory = result.Success ? 0 : result.Category,
+        RefusalCode = result.Success ? 0 : result.Code,
     };
 
     void Executed(Command c, OrderResult result)
@@ -240,7 +272,10 @@ public sealed class GameLog : IDisposable
             Write(new LogLine { Day = Checksum(_game) });
             _writer.Flush(); // a crash keeps the log up to the day before
         }
-        if (c.Type != CommandType.TickToken) Write(new LogLine { Command = Describe(_game, c, result) });
+        if (c.Type != CommandType.TickToken)
+        {
+            Write(new LogLine { Command = Describe(_game, c, result) });
+        }
     }
 
     /// <summary>A battle setup read a side's decision float.</summary>
@@ -253,8 +288,14 @@ public sealed class GameLog : IDisposable
         {
             Battle = new LogBattle
             {
-                Day = _game.Day, Tick = _game.Clock.Tick, System = s.Ref, Tactical = tactical is not null, Won = s.BattleWon, Floats = [.. _floats],
-                AllianceLost = units.Count(u => u.Destroyed && u.Owner == Owner.Alliance), EmpireLost = units.Count(u => u.Destroyed && u.Owner == Owner.Empire),
+                Day = _game.Day,
+                Tick = _game.Clock.Tick,
+                System = s.Ref,
+                Tactical = tactical is not null,
+                Won = s.BattleWon,
+                Floats = [.. _floats],
+                AllianceLost = units.Count(u => u.Destroyed && u.Owner == Owner.Alliance),
+                EmpireLost = units.Count(u => u.Destroyed && u.Owner == Owner.Empire),
                 Result = tactical is null ? null : new LogBattleResult
                 {
                     Summary = tactical.S,
@@ -273,7 +314,11 @@ public sealed class GameLog : IDisposable
     public void Dispose()
     {
         _game.Clock.Executed -= Executed;
-        if (_game.DebugLog == this) _game.DebugLog = null;
+        if (_game.DebugLog == this)
+        {
+            _game.DebugLog = null;
+        }
+
         _writer.Dispose();
     }
 }

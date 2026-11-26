@@ -64,52 +64,94 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { Done = true; return null; }
+        if (Status != PlannerStatus.Active)
+        { Done = true; return null; }
         var m = controller.Model;
         var side = controller.Side;
-        if (CurrentPhase == PlannerPhase.Start) (Phase, State) = ((int)PlannerPhase.TroopMove, (int)TroopMoveStep.Defence);
-        if (CurrentPhase == PlannerPhase.Facility) return Facility(m, side);
+        if (CurrentPhase == PlannerPhase.Start)
+        {
+            (Phase, State) = ((int)PlannerPhase.TroopMove, (int)TroopMoveStep.Defence);
+        }
+
+        if (CurrentPhase == PlannerPhase.Facility)
+        {
+            return Facility(m, side);
+        }
+
         if (CurrentPhase == PlannerPhase.TroopMove)
         {
             var move = Move(m, side, (TroopMoveStep)State);
             // a move, or a state from the Garrison step on (with or without a move), ends the run without priority
-            if (move is not null || State >= (int)TroopMoveStep.Garrison) (Phase, State, Done) = ((int)PlannerPhase.TroopProduction, (int)TroopProductionState.Site, true);
-            else State++; // the move steps run in declaration order
+            if (move is not null || State >= (int)TroopMoveStep.Garrison)
+            {
+                (Phase, State, Done) = ((int)PlannerPhase.TroopProduction, (int)TroopProductionState.Site, true);
+            }
+            else
+            {
+                State++; // the move steps run in declaration order
+            }
+
             return move;
         }
         switch ((TroopProductionState)State)
         {
             case TroopProductionState.Site: // training site
-                if (Recheck(m) is { } r) (_manager, _facilities, State) = (ManagerOf(r.System, ManufacturingKind.Training), r.TrainingFacilities, (int)TroopProductionState.Target);
-                else EnterFacility();
+                if (Recheck(m) is { } r)
+                {
+                    (_manager, _facilities, State) = (ManagerOf(r.System, ManufacturingKind.Training), r.TrainingFacilities, (int)TroopProductionState.Target);
+                }
+                else
+                {
+                    EnterFacility();
+                }
+
                 return null;
             case TroopProductionState.Target:
-                if (Target(m)) State = (int)TroopProductionState.Count;
-                else EnterFacility();
+                if (Target(m))
+                {
+                    State = (int)TroopProductionState.Count;
+                }
+                else
+                {
+                    EnterFacility();
+                }
+
                 return null;
             case TroopProductionState.Count:
-            {
-                int b = Budget(m);
-                if (m.Dominant && b <= 0)
-                    foreach (var (k, floor) in new[] { (ModelConstant.KeyGarrison, 9), (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0) })
-                        if (m.Constant(k) > floor) m.Constant(k)--;
-                if (b < 0) { State = (int)TroopProductionState.OverBudget; return null; }
-                // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
-                // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
-                if (b == 0 || m.PickProduct(Families.TrainingFacility, _filter, _criterion, _dir) is not ({ } product, var cost)) { EndProduction(); return null; }
-                _count = Math.Min(cost * _want > b && cost > 0 ? b / cost : _want, _facilities);
-                if (_count <= 0) { EndProduction(); return null; }
-                (_product, State) = (product.Type, (int)TroopProductionState.SetTarget);
-                return null;
-            }
+                {
+                    int b = Budget(m);
+                    if (m.Dominant && b <= 0)
+                    {
+                        foreach (var (k, floor) in new[] { (ModelConstant.KeyGarrison, 9), (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0) })
+                        {
+                            if (m.Constant(k) > floor)
+                            {
+                                m.Constant(k)--;
+                            }
+                        }
+                    }
+
+                    if (b < 0)
+                    { State = (int)TroopProductionState.OverBudget; return null; }
+                    // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
+                    // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
+                    if (b == 0 || m.PickProduct(Families.TrainingFacility, _filter, _criterion, _dir) is not ({ } product, var cost))
+                    { EndProduction(); return null; }
+                    _count = Math.Min(cost * _want > b && cost > 0 ? b / cost : _want, _facilities);
+                    if (_count <= 0)
+                    { EndProduction(); return null; }
+                    (_product, State) = (product.Type, (int)TroopProductionState.SetTarget);
+                    return null;
+                }
             case TroopProductionState.OverBudget: // over budget: a troop of the excess system
-            {
-                EndProduction();
-                var s = SectorThenSystem(() => [m.SectorList(x => x.GarrisonSurplus, x => x.TroopSurplus, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonSurplus && r.Own, r => r.TroopSurplus, RankOrder.Descending)]);
-                return s is not null && Troops(m, s.System, 0).FirstOrDefault() is { } t ? Scrap(side, [t]) : null;
-            }
+                {
+                    EndProduction();
+                    var s = SectorThenSystem(() => [m.SectorList(x => x.GarrisonSurplus, x => x.TroopSurplus, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonSurplus && r.Own, r => r.TroopSurplus, RankOrder.Descending)]);
+                    return s is not null && Troops(m, s.System, 0).FirstOrDefault() is { } t ? Scrap(side, [t]) : null;
+                }
             case TroopProductionState.SetTarget:
-                if (_manager is null) { EndProduction(); return null; }
+                if (_manager is null)
+                { EndProduction(); return null; }
                 State = (int)TroopProductionState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget, side) { Targets = [(_manager, GroupMode.Object)], ArgRef = _target });
             default: // TroopProductionState.Produce
@@ -135,7 +177,11 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
 
     Command? Move(WorldModel m, Owner side, TroopMoveStep step)
     {
-        if (step == TroopMoveStep.Defence && !m.DefenseBase || step == TroopMoveStep.Assault && !m.AssaultBase) return null;
+        if (step == TroopMoveStep.Defence && !m.DefenseBase || step == TroopMoveStep.Assault && !m.AssaultBase)
+        {
+            return null;
+        }
+
         var (dest, sector, sectorDir, system, systemExcl, fallbackSector, fallbackSystem) = step switch
         {
             TroopMoveStep.Defence => (SectorThenSystem(() => [m.SectorDefaultList(x => x.DefenseBase, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own && r.DefenseBase && !r.Blockade, r => r.Troops, RankOrder.Descending)]),
@@ -157,13 +203,28 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                 (Func<AiSector, bool>?)(x => x.DefenseGarrisonSurplus && x.GarrisonSurplus),
                 (Func<AiSystem, bool>?)(r => r.DefenseGarrison && r.GarrisonSurplus && r.Own)),
         };
-        if (dest is null) return null;
+        if (dest is null)
+        {
+            return null;
+        }
+
         int need = step is TroopMoveStep.Defence or TroopMoveStep.Assault ? m.FleetOps.Values.FirstOrDefault(o => o.Base == dest.System) is { } op ? FleetOps.TroopNeed(m, op) : 0 : dest.TroopShortfall;
-        if (need <= 0) return null;
+        if (need <= 0)
+        {
+            return null;
+        }
+
         var source = SectorThenSystem(() => [m.SectorDistanceList(dest.System, sector, sectorDir)], x => [m.SystemList(x, r => system(r) && !systemExcl(r), r => r.TroopSurplus, RankOrder.Descending)]);
         if (source is null && fallbackSector is not null)
+        {
             source = SectorThenSystem(() => [m.SectorDistanceList(dest.System, fallbackSector, sectorDir)], x => [m.SystemList(x, r => fallbackSystem!(r) && !systemExcl(r), r => r.TroopSurplus, RankOrder.Descending)]);
-        if (source is null) return null;
+        }
+
+        if (source is null)
+        {
+            return null;
+        }
+
         var troops = Troops(m, source.System, step switch { TroopMoveStep.Assault => ProductFilter.AttackTroop, TroopMoveStep.Uprising => ProductFilter.None, _ => ProductFilter.DefenseTroop }).Take(Math.Min(need, source.TroopSurplus)).ToList();
         return troops.Count == 0 ? null : new Command(CommandType.Move, side) { Targets = [.. troops.Select(t => (t, GroupMode.Object))], ArgRef = dest.System };
     }
@@ -189,17 +250,35 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         _failed.Clear();
         (_want, _filter, _criterion, _dir) = (0, 0, 0, default);
         foreach (var selector in Orders[_rotation - 1])
-            if (_target is null) Select(m, selector);
+        {
+            if (_target is null)
+            {
+                Select(m, selector);
+            }
+        }
+
         _rotation = _rotation % 4 + 1;
         if (_failed.Count == 4 && m.Outgunned && Budget(m) > 0)
+        {
             foreach (var (k, limit) in new[] { (ModelConstant.KeyGarrison, 12), (ModelConstant.RoleGarrison, 6), (ModelConstant.Garrison, 4) })
-                if (m.Constant(k) < limit) m.RaiseConstant(k);
+            {
+                if (m.Constant(k) < limit)
+                {
+                    m.RaiseConstant(k);
+                }
+            }
+        }
+
         return _target is not null;
     }
 
     void Select(WorldModel m, TroopTarget selector)
     {
-        if (_manager is null) return;
+        if (_manager is null)
+        {
+            return;
+        }
+
         AiSystem? s = selector switch
         {
             TroopTarget.GarrisonTroops => SectorThenSystem(() => [m.SectorDistanceList(_manager, x => x.GarrisonTroopsShort, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonTroopsShort && r.Own && !r.Unrest, r => r.TroopShortfall, RankOrder.Descending)]),
@@ -208,7 +287,8 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
             TroopTarget.Garrison => SectorThenSystem(() => [m.SectorDistanceList(_manager, x => x.GarrisonShort, RankOrder.Descending)], x => [m.SystemList(x, r => r.GarrisonShort && r.Own && !r.Unrest, r => r.TroopShortfall, RankOrder.Descending)]),
             _ => m.Record(_manager.System),
         };
-        if (s is null) { if (selector != TroopTarget.Facility) _failed.Add(selector); return; }
+        if (s is null)
+        { if (selector != TroopTarget.Facility) { _failed.Add(selector); } return; }
         _target = s.System;
         (_want, _filter, _criterion, _dir) = selector switch
         {

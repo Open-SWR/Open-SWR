@@ -55,9 +55,18 @@ public sealed class GameReplay
         Header = header;
         foreach (var line in lines)
         {
-            if (line.Command is { } c) _commands.Add(c);
-            else if (line.Battle is { } b) _battles.Add(b);
-            else if (line.Day is { } d) _days[d.Day] = d;
+            if (line.Command is { } c)
+            {
+                _commands.Add(c);
+            }
+            else if (line.Battle is { } b)
+            {
+                _battles.Add(b);
+            }
+            else if (line.Day is { } d)
+            {
+                _days[d.Day] = d;
+            }
         }
         LastDay = Math.Max(_commands.Count == 0 ? 0 : _commands[^1].Day, _days.Count == 0 ? 0 : _days.Keys.Max());
         LastTick = _commands.Select(c => c.Tick).Concat(_battles.Select(b => b.Tick)).Concat(_days.Values.Select(d => d.Tick)).DefaultIfEmpty(0).Max();
@@ -73,7 +82,10 @@ public sealed class GameReplay
             string? next = reader.ReadLine();
             try
             {
-                if (text.Length > 0) lines.Add(JsonSerializer.Deserialize<LogLine>(text, GameLog.Options) ?? throw new JsonException("empty line"));
+                if (text.Length > 0)
+                {
+                    lines.Add(JsonSerializer.Deserialize<LogLine>(text, GameLog.Options) ?? throw new JsonException("empty line"));
+                }
             }
             catch (JsonException e) when (next is not null || lines.Count == 0)
             {
@@ -83,9 +95,15 @@ public sealed class GameReplay
             text = next;
         }
         if (lines.Count == 0 || lines[0].Header is not { } header || header.Format != GameLog.Format)
+        {
             throw new InvalidDataException("Not a game log: the first line is not a game log header.");
+        }
+
         if (header.FormatVersion != GameLog.FormatVersion)
+        {
             throw new InvalidDataException($"Game log format version {header.FormatVersion} is not supported (this build reads version {GameLog.FormatVersion}).");
+        }
+
         return new GameReplay(header, lines.Skip(1));
     }
 
@@ -97,17 +115,27 @@ public sealed class GameReplay
     public GameState Create(GameDefinitions definitions, Func<LogController, Controller?>? live = null)
     {
         if (Header.Loaded)
+        {
             throw new InvalidDataException($"The log starts from a save loaded on day {Header.StartDay}. Only a log that starts with a new game can be replayed.");
+        }
+
         var logged = Header.Mods.Select(m => (m.Id, m.Version)).ToList();
         if (!logged.SequenceEqual(definitions.Mods))
+        {
             throw new InvalidDataException($"The logged game used the mods [{string.Join(", ", logged)}]; the definitions have [{string.Join(", ", definitions.Mods)}].");
+        }
+
         var h = Header;
         var game = NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed, h.HeadToHead, h.Opponent), definitions);
         foreach (var c in h.Controllers)
         {
             game.Sides[c.Side].Speed = c.Speed;
             var controller = c.Kind == LogControllerKind.Human ? null : live?.Invoke(c);
-            if (controller is not null) _liveExpected[c.Side] = new(_commands.Where(x => x.Side == c.Side));
+            if (controller is not null)
+            {
+                _liveExpected[c.Side] = new(_commands.Where(x => x.Side == c.Side));
+            }
+
             game.Controllers[c.Side] = controller ?? new ReplayController(c.Side, c.Kind == LogControllerKind.Human ? 1 : 3);
         }
         game.BattleResults = NextBattle;
@@ -127,8 +155,17 @@ public sealed class GameReplay
         }
         var features = new List<OpenSWRController.V7>();
         foreach (string name in c.Features ?? [])
-            if (Enum.TryParse<OpenSWRController.V7>(name, out var f)) features.Add(f);
-            else Differ($"the logged OpenSWR AI feature {name} does not exist in this build");
+        {
+            if (Enum.TryParse<OpenSWRController.V7>(name, out var f))
+            {
+                features.Add(f);
+            }
+            else
+            {
+                Differ($"the logged OpenSWR AI feature {name} does not exist in this build");
+            }
+        }
+
         return new OpenSWRController(c.Side) { Features = [.. features], HuntGate = c.HuntGate };
     }
 
@@ -143,8 +180,16 @@ public sealed class GameReplay
         for (; _nextCommand < _commands.Count; _nextCommand++)
         {
             var c = _commands[_nextCommand];
-            if (c.Tick > (c.BetweenSteps ? game.Clock.Tick : game.Clock.Tick + 1)) break;
-            if (_liveExpected.ContainsKey(c.Side)) continue;
+            if (c.Tick > (c.BetweenSteps ? game.Clock.Tick : game.Clock.Tick + 1))
+            {
+                break;
+            }
+
+            if (_liveExpected.ContainsKey(c.Side))
+            {
+                continue;
+            }
+
             if (Build(c) is not { } command)
             {
                 Differ($"day {c.Day}: the logged {c.Side} {c.Type} names an object this game does not have");
@@ -154,10 +199,15 @@ public sealed class GameReplay
             game.Clock.Submit(command, result =>
             {
                 if (result.Success != c.Ok || !c.Ok && (result.Category, result.Code) != (c.RefusalCategory, c.RefusalCode))
+                {
                     Differ($"day {game.Day}: {c.Side} {c.Type} gave {Text(result)}; the log has {(c.Ok ? "ok" : $"refusal ({c.RefusalCategory}, {c.RefusalCode})")}");
+                }
             });
             if (c.BetweenSteps)
-                while (game.Clock.DispatchOne(game)) { }
+            {
+                while (game.Clock.DispatchOne(game))
+                { }
+            }
         }
     }
 
@@ -168,28 +218,51 @@ public sealed class GameReplay
         var targets = c.Targets.Select(Find).ToList();
         var decoys = c.Decoys.Select(Find).ToList();
         var arg = c.ArgRef is { } r ? Find(r) : null;
-        if (targets.Contains(null) || decoys.Contains(null) || c.ArgRef is not null && arg is null) return null;
+        if (targets.Contains(null) || decoys.Contains(null) || c.ArgRef is not null && arg is null)
+        {
+            return null;
+        }
+
         return new Command(c.Type, c.Side)
         {
-            Targets = [.. targets.Select((t, i) => (t!, c.Modes[i]))], ArgRef = arg, ArgInt = c.ArgInt, Fields = c.Fields,
-            Decoys = [.. decoys.Select(d => d!)], Sequence = c.Sequence, Text = c.Text,
+            Targets = [.. targets.Select((t, i) => (t!, c.Modes[i]))],
+            ArgRef = arg,
+            ArgInt = c.ArgInt,
+            Fields = c.Fields,
+            Decoys = [.. decoys.Select(d => d!)],
+            Sequence = c.Sequence,
+            Text = c.Text,
         };
     }
 
     /// <summary>The object with this reference; the index is rebuilt when a reference is new.</summary>
     GameObject? Find(uint reference)
     {
-        if (_objects.TryGetValue(reference, out var found)) return found;
+        if (_objects.TryGetValue(reference, out var found))
+        {
+            return found;
+        }
+
         var game = _game!;
         _objects.Clear();
         void Add(GameObject o)
         {
-            if (!_objects.TryAdd(o.Ref, o)) return;
-            foreach (var inside in o.Contents) Add(inside);
+            if (!_objects.TryAdd(o.Ref, o))
+            {
+                return;
+            }
+
+            foreach (var inside in o.Contents)
+            {
+                Add(inside);
+            }
         }
         foreach (var o in game.Systems.Concat<GameObject>(game.Systems.SelectMany(s => s.Managers)).Concat(game.Created).Concat(game.Characters).Concat(game.Fleets).Concat(game.Facilities).Concat(game.Missions)
                      .Append(game.Staging).Append(game.MissionManager))
+        {
             Add(o);
+        }
+
         return _objects.GetValueOrDefault(reference);
     }
 
@@ -204,14 +277,26 @@ public sealed class GameReplay
                 DaysCompared++;
                 var now = GameLog.Checksum(game);
                 if (!logged.SameGame(now))
+                {
                     Differ($"day {_day}: the game differs from the log (tick {now.Tick} / {logged.Tick}, generator draws {now.RandomDraws} / {logged.RandomDraws}, serial {now.Serial} / {logged.Serial}, "
                         + $"objects {now.Objects} / {logged.Objects}, Alliance systems {now.AllianceSystems} / {logged.AllianceSystems}, Empire systems {now.EmpireSystems} / {logged.EmpireSystems})");
+                }
             }
         }
-        if (command.Type == CommandType.TickToken || !_liveExpected.TryGetValue(command.Side, out var expected)) return;
+        if (command.Type == CommandType.TickToken || !_liveExpected.TryGetValue(command.Side, out var expected))
+        {
+            return;
+        }
+
         string made = JsonSerializer.Serialize(GameLog.Describe(game, command, result), GameLog.Options);
-        if (!expected.TryDequeue(out var want)) Differ($"day {game.Day}: the live {command.Side} side made a command after the log's last: {made}");
-        else if (JsonSerializer.Serialize(want, GameLog.Options) is var wanted && wanted != made) Differ($"day {game.Day}: the live {command.Side} side made {made}; the log has {wanted}");
+        if (!expected.TryDequeue(out var want))
+        {
+            Differ($"day {game.Day}: the live {command.Side} side made a command after the log's last: {made}");
+        }
+        else if (JsonSerializer.Serialize(want, GameLog.Options) is var wanted && wanted != made)
+        {
+            Differ($"day {game.Day}: the live {command.Side} side made {made}; the log has {wanted}");
+        }
     }
 
     /// <summary>The battle start asks for a recorded result: sets the logged floats and gives the logged result of a commanded battle.</summary>
@@ -219,9 +304,16 @@ public sealed class GameReplay
     {
         var game = _game!;
         var stands = game.Controllers.Values.OfType<ReplayController>().ToList();
-        foreach (var c in stands) c.Float = 0.0;
+        foreach (var c in stands)
+        {
+            c.Float = 0.0;
+        }
         // the logged game was left at this battle's request (the log ends before its result): nothing to feed or compare
-        if (_nextBattle >= _battles.Count && game.Clock.Tick >= LastTick) return null;
+        if (_nextBattle >= _battles.Count && game.Clock.Tick >= LastTick)
+        {
+            return null;
+        }
+
         if (_nextBattle >= _battles.Count || _battles[_nextBattle].System != s.Ref)
         {
             Differ($"day {game.Day}: the battle at system {s.Ref} is not the log's next battle");
@@ -231,9 +323,16 @@ public sealed class GameReplay
         foreach (var c in stands)
         {
             // a commanded battle that ended in a withdraw read the floats twice: the replay only makes the second read
-            if (b.Floats.LastOrDefault(f => f.Side == c.Side) is { } last) c.Float = last.Value;
+            if (b.Floats.LastOrDefault(f => f.Side == c.Side) is { } last)
+            {
+                c.Float = last.Value;
+            }
         }
-        if (b.Result is not { } r) return null;
+        if (b.Result is not { } r)
+        {
+            return null;
+        }
+
         GameObject Unit(uint reference) => Find(reference) ?? throw new InvalidDataException($"day {game.Day}: the logged battle result names unit {reference}, which this game does not have");
         return new BattleResult(false, r.Summary,
             r.Fighters.ToDictionary(f => Unit(f.Unit), f => new FighterResult(f.Left, f.Carrier is { } carrier ? Unit(carrier) : null)),
@@ -249,15 +348,20 @@ public sealed class GameReplay
         {
             var (now, logged) = (reports[_battlesCompared], _battles[_battlesCompared]);
             if ((now.System.Ref, now.Won, now.AllianceLost, now.EmpireLost) != (logged.System, logged.Won, logged.AllianceLost, logged.EmpireLost))
+            {
                 Differ($"day {now.Day}: the battle at system {now.System.Ref} was won by {now.Won} with {now.AllianceLost} Alliance and {now.EmpireLost} Empire units lost; "
                     + $"the log has system {logged.System}, {logged.Won}, {logged.AllianceLost} and {logged.EmpireLost}");
+            }
         }
     }
 
     void Differ(string what)
     {
         DifferenceCount++;
-        if (_differences.Count < MaxListed) _differences.Add(what);
+        if (_differences.Count < MaxListed)
+        {
+            _differences.Add(what);
+        }
     }
 
     /// <summary>The comparison in words: the days compared and the first differences.</summary>

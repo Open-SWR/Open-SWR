@@ -21,7 +21,10 @@ public static partial class BattleEngine
                 double p = 100 / s0 * (s0 - (s0 - d)); // the unrounded s0 - d
                 p = F(p < 1 ? 1 : p);
                 draws++;
-                if (rand.Rand(100, site + "s") <= p) Hit(CriticalKind.Shield);
+                if (rand.Rand(100, site + "s") <= p)
+                {
+                    Hit(CriticalKind.Shield);
+                }
             }
             if (t.Shield < 0)
             {
@@ -32,7 +35,10 @@ public static partial class BattleEngine
                 double x = F((t.Hull - old) * 100 / old + rand.Rand(100, site + "h"));
                 CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80 ? CriticalKind.Tractor
                     : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
-                if (k is { } crit) Hit(crit);
+                if (k is { } crit)
+                {
+                    Hit(crit);
+                }
             }
         }
         DamageTrace?.Add(new Application(t.Object, t.State, d, s0, h0, t.Shield, t.Hull, draws, crits));
@@ -50,11 +56,22 @@ public static partial class BattleEngine
         CritTrace?.Add((stepNo, t.Object, (int)k));
         switch (k)
         {
-            case CriticalKind.Shield: t.ShieldCh = Math.Min(4, t.ShieldCh + 1); break;
-            case CriticalKind.Weapon: t.WeaponCh = Math.Min(4, t.WeaponCh + 1); break;
-            case CriticalKind.Tractor: t.TractorCh = Math.Min(4, t.TractorCh + 1); break;
-            case CriticalKind.Speed: t.SpeedCh = Math.Min(4, t.SpeedCh + 1); break;
-            case CriticalKind.Hyperdrive: default: t.HyperCh = Math.Min(t.Hyperdrives, t.HyperCh + 1); break;
+            case CriticalKind.Shield:
+                t.ShieldCh = Math.Min(4, t.ShieldCh + 1);
+                break;
+            case CriticalKind.Weapon:
+                t.WeaponCh = Math.Min(4, t.WeaponCh + 1);
+                break;
+            case CriticalKind.Tractor:
+                t.TractorCh = Math.Min(4, t.TractorCh + 1);
+                break;
+            case CriticalKind.Speed:
+                t.SpeedCh = Math.Min(4, t.SpeedCh + 1);
+                break;
+            case CriticalKind.Hyperdrive:
+            default:
+                t.HyperCh = Math.Min(t.Hyperdrives, t.HyperCh + 1);
+                break;
         }
     }
 
@@ -65,7 +82,11 @@ public static partial class BattleEngine
     /// </summary>
     static void Kill(Unit u, Side[] sides, GameRandom rand)
     {
-        if (u.State == TacticalUnitState.Destroyed) return;
+        if (u.State == TacticalUnitState.Destroyed)
+        {
+            return;
+        }
+
         u.State = TacticalUnitState.Destroyed;
         sides[0].Undocked.Remove(u);
         Damage(u, Destroy, rand);

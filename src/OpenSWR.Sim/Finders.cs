@@ -27,7 +27,11 @@ public static class Finders
             var v = Knowledge.See(game, s, side);
             return filter switch
             {
-                2 => v.Owner == Owner.Alliance, 3 => v.Owner == Owner.Empire, 4 => v.Owner == Owner.Neutral && v.Explored, 5 => !v.Explored, _ => true,
+                2 => v.Owner == Owner.Alliance,
+                3 => v.Owner == Owner.Empire,
+                4 => v.Owner == Owner.Neutral && v.Explored,
+                5 => !v.Explored,
+                _ => true,
             };
         }).Select(s => new FinderRow(s, name(s))));
 
@@ -67,18 +71,29 @@ public static class Finders
         FinderRow? Row(GameObject key, List<ViewObject> units)
         {
             units = [.. units.Where(u => u.In(lo, hi) && u.Owner == s)];
-            if (units.Count == 0) return null;
+            if (units.Count == 0)
+            {
+                return null;
+            }
+
             return new FinderRow(key, name(key), [.. types.Select(t => units.Count(u => u.Object.Type == t))],
                 [.. types.Select(t => units.Where(u => u.Object.Type == t).All(u => u.Usable))]);
         }
         foreach (var system in game.Systems.OrderBy(x => x.Key))
         {
             var contents = ScreenViews.Existing(game, system, side);
-            if (Row(system, contents) is { } here) rows.Add(here);
+            if (Row(system, contents) is { } here)
+            {
+                rows.Add(here);
+            }
+
             foreach (var fleet in contents.Where(c => c.In(Families.Fleet, Families.Troop) && c.Owner == s))
             {
                 var aboard = ScreenViews.Ships(game, fleet.Object, side).SelectMany(x => ScreenViews.Existing(game, x.Object, side)).ToList();
-                if (Row(fleet.Object, aboard) is { } row) rows.Add(row);
+                if (Row(fleet.Object, aboard) is { } row)
+                {
+                    rows.Add(row);
+                }
             }
         }
         return Sorted(rows);
@@ -104,14 +119,29 @@ public static class Finders
     {
         var v = ScreenViews.View(game, c, side);
         string location;
-        if (v.Destroyed) location = text(c.DestroyedReason is DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap or DestroyedReason.ProductionCancelled ? 34712 : 34713);
-        else location = ViewParent(game, c, side) is { } p && (p is StarSystem || Family.IsCapitalShip(p.Type) || Family.Of(p.Type) is >= Families.Abode and < Families.ConstructionManager)
+        if (v.Destroyed)
+        {
+            location = text(c.DestroyedReason is DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap or DestroyedReason.ProductionCancelled ? 34712 : 34713);
+        }
+        else
+        {
+            location = ViewParent(game, c, side) is { } p && (p is StarSystem || Family.IsCapitalShip(p.Type) || Family.Of(p.Type) is >= Families.Abode and < Families.ConstructionManager)
             ? name(p) : text(6293);
+        }
+
         string result = name(c) + text(6295) + location;
         bool captured = Knowledge.See(game, c, side).Captured;
         int status = captured ? 34630 : v.Mission is { Kind: >= MissionKind.Diplomacy and <= MissionKind.Pickup } ? 34629 : c.Injury != 0 ? 34631 : v.Enroute ? 34628 : 0;
-        if (status != 0) result += " ( " + text(status) + " ) ";
-        if (c.CommandKind is >= 1 and <= 3) result += " ( " + text(34819 - c.CommandKind) + " ) ";
+        if (status != 0)
+        {
+            result += " ( " + text(status) + " ) ";
+        }
+
+        if (c.CommandKind is >= 1 and <= 3)
+        {
+            result += " ( " + text(34819 - c.CommandKind) + " ) ";
+        }
+
         return result;
     }
 
@@ -124,17 +154,35 @@ public static class Finders
     /// </summary>
     public static int TypeAhead(IReadOnlyList<FinderRow> rows, string typed)
     {
-        if (typed.Length == 0 || rows.Count == 0) return -1;
+        if (typed.Length == 0 || rows.Count == 0)
+        {
+            return -1;
+        }
+
         static char Fold(char c) => char.ToUpperInvariant(c);
         int best = 0, length = 0;
         for (int i = 0; i < rows.Count; i++)
         {
             string t = rows[i].Text;
             int n = 0;
-            while (n < typed.Length && n < t.Length && Fold(typed[n]) == Fold(t[n])) n++;
-            if (n == 0) continue;
-            if (n > length) (best, length) = (i, n);
-            else if (n < length) break;
+            while (n < typed.Length && n < t.Length && Fold(typed[n]) == Fold(t[n]))
+            {
+                n++;
+            }
+
+            if (n == 0)
+            {
+                continue;
+            }
+
+            if (n > length)
+            {
+                (best, length) = (i, n);
+            }
+            else if (n < length)
+            {
+                break;
+            }
         }
         return best;
     }
@@ -142,7 +190,11 @@ public static class Finders
     /// <summary>Troop Finder go-to: the first Existing regiment directly at a system, or aboard the first capital ship of a fleet that holds one.</summary>
     public static GameObject? FirstUnit(GameState game, GameObject location, Owner side, uint lo, uint hi)
     {
-        if (location is StarSystem s) return ScreenViews.Existing(game, s, side).FirstOrDefault(u => u.In(lo, hi)).Object;
+        if (location is StarSystem s)
+        {
+            return ScreenViews.Existing(game, s, side).FirstOrDefault(u => u.In(lo, hi)).Object;
+        }
+
         return ScreenViews.Ships(game, location, side).Select(x => ScreenViews.Existing(game, x.Object, side).FirstOrDefault(u => u.In(lo, hi)).Object)
             .FirstOrDefault(o => o is not null);
     }

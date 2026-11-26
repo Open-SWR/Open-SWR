@@ -52,29 +52,68 @@ public sealed class TacticalCamera
         {
             switch (op)
             {
-                case TacticalCameraOperation.ZoomIn: f.Field = Math.Max(0.005, f.Field * 0.9); return;
-                case TacticalCameraOperation.ZoomOut: f.Field = Math.Min(0.2, f.Field * 1.1); return;
-                case TacticalCameraOperation.ResetView: break;
-                case TacticalCameraOperation.ResetSubject: Operate(TacticalCameraOperation.ResetView); break;
-                default: return;
+                case TacticalCameraOperation.ZoomIn:
+                    f.Field = Math.Max(0.005, f.Field * 0.9);
+                    return;
+                case TacticalCameraOperation.ZoomOut:
+                    f.Field = Math.Min(0.2, f.Field * 1.1);
+                    return;
+                case TacticalCameraOperation.ResetView:
+                    break;
+                case TacticalCameraOperation.ResetSubject:
+                    Operate(TacticalCameraOperation.ResetView);
+                    break;
+                default:
+                    return;
             }
         }
         int step = Math.Clamp(Zoom, 1, 5);
         switch (op)
         {
-            case TacticalCameraOperation.ZoomIn: (Field, Zoom) = (Math.Max(0.005, Field * 0.9), Zoom - 1); break;
-            case TacticalCameraOperation.ZoomOut: (Field, Zoom) = (Math.Min(1.5, Field * 1.1), Zoom + 1); break;
-            case TacticalCameraOperation.RotateLeft: Yaw = Wrap(Yaw - step); break;
-            case TacticalCameraOperation.RotateRight: Yaw = Wrap(Yaw + step); break;
-            case TacticalCameraOperation.TiltUp: if (Pitch < 90) Pitch += step; break;
-            case TacticalCameraOperation.TiltDown: if (Pitch > -90) Pitch -= step; break;
+            case TacticalCameraOperation.ZoomIn:
+                (Field, Zoom) = (Math.Max(0.005, Field * 0.9), Zoom - 1);
+                break;
+            case TacticalCameraOperation.ZoomOut:
+                (Field, Zoom) = (Math.Min(1.5, Field * 1.1), Zoom + 1);
+                break;
+            case TacticalCameraOperation.RotateLeft:
+                Yaw = Wrap(Yaw - step);
+                break;
+            case TacticalCameraOperation.RotateRight:
+                Yaw = Wrap(Yaw + step);
+                break;
+            case TacticalCameraOperation.TiltUp:
+                if (Pitch < 90)
+                {
+                    Pitch += step;
+                }
+
+                break;
+            case TacticalCameraOperation.TiltDown:
+                if (Pitch > -90)
+                {
+                    Pitch -= step;
+                }
+
+                break;
             case TacticalCameraOperation.ResetView:
                 Follow = null;
-                if (_remembered is { } r) (Yaw, Pitch, Field, Zoom, Subject) = r;
-                else Reset();
+                if (_remembered is { } r)
+                {
+                    (Yaw, Pitch, Field, Zoom, Subject) = r;
+                }
+                else
+                {
+                    Reset();
+                }
+
                 break;
-            case TacticalCameraOperation.Remember: _remembered = (Yaw, Pitch, Field, Zoom, Subject); break;
-            case TacticalCameraOperation.ResetSubject: Subject = modeSubject; break;
+            case TacticalCameraOperation.Remember:
+                _remembered = (Yaw, Pitch, Field, Zoom, Subject);
+                break;
+            case TacticalCameraOperation.ResetSubject:
+                Subject = modeSubject;
+                break;
         }
     }
 
@@ -88,9 +127,17 @@ public sealed class TacticalCamera
     public void FollowGroup(int index, TacticalUi ui)
     {
         var g = index < 8 ? ui.TaskForces[index] : ui.Fighters[index - 8];
-        if (g is null) return;
+        if (g is null)
+        {
+            return;
+        }
+
         var k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index && ui.Info is { } info ? info : g.UiLeader; // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can differ from it.
-        if (k1 is null) return;
+        if (k1 is null)
+        {
+            return;
+        }
+
         Follow = new FollowCamera(k1, LookAt(g));
     }
 
@@ -100,9 +147,17 @@ public sealed class TacticalCamera
     /// <summary>Per frame: when k1 is gone (not active, Inferred) the orbit camera returns; k2 follows the group's current target.</summary>
     internal void Frame()
     {
-        if (Follow is not { } f) return;
-        if (!f.Subject.Active) { Follow = null; return; }
-        if (f.Subject.Group is { } g) f.LookAt = LookAt(g);
+        if (Follow is not { } f)
+        {
+            return;
+        }
+
+        if (!f.Subject.Active)
+        { Follow = null; return; }
+        if (f.Subject.Group is { } g)
+        {
+            f.LookAt = LookAt(g);
+        }
     }
 
     /// <summary>

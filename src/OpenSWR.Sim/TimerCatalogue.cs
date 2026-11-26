@@ -42,7 +42,10 @@ public static class TimerCatalogue
     public static TimerSlot Slot(GameState game, TimerType type, uint target, object? subject)
     {
         if (!game.Timers.TryGetValue((type, target), out var slot))
+        {
             game.Timers[(type, target)] = slot = new TimerSlot(type, target, subject, Act);
+        }
+
         return slot;
     }
 
@@ -81,49 +84,99 @@ public static class TimerCatalogue
     public static void RecomputeForceActive(GameState game, Character c)
     {
         bool active = c.Definition.IsJediTrainer != 0 && c.ForceRank + c.ForceBonus >= game.Rules.ForceDiscoveryMinForce && !c.OnMission && c.Usable && !c.Captured;
-        if (active == c.ForceActive) return;
+        if (active == c.ForceActive)
+        {
+            return;
+        }
+
         c.ForceActive = active;
         var slot = Slot(game, TimerType.ForceDiscovery, c.Ref, c);
-        if (active) slot.Start(game, game.Rules.ForceDiscoveryDays, game.Rules.ForceDiscoveryVariance);
-        else slot.SetActive(game, false);
+        if (active)
+        {
+            slot.Start(game, game.Rules.ForceDiscoveryDays, game.Rules.ForceDiscoveryVariance);
+        }
+        else
+        {
+            slot.SetActive(game, false);
+        }
     }
 
     static void Act(GameState game, TimerSlot slot)
     {
         switch (slot.Type)
         {
-            case TimerType.Repair: Repair.Step(game, (GameObject)slot.Subject!); break;
-            case TimerType.Research: Research.Accrue(game, (SideState)slot.Subject!); break;
-            case TimerType.Maintenance: Economy.Autoscrap(game, (SideState)slot.Subject!); break;
-            case TimerType.Suppress: Systems.SuppressTimer(game, (StarSystem)slot.Subject!); break;
-            case TimerType.UprisingSupport: Systems.UprisingSupport(game, (StarSystem)slot.Subject!); break;
-            case TimerType.UprisingIncident: Systems.Incident(game, (StarSystem)slot.Subject!); break; // UprisingIncident pulse leads to an incident.
-            case TimerType.GarrisonSupport: break; // Garrison support change parameter is 0 in shipped data. Loyalty is not done here. No draw.
-            case TimerType.BlockadeSupport: Combat.BlockadeSupport(game, (StarSystem)slot.Subject!); break;
+            case TimerType.Repair:
+                Repair.Step(game, (GameObject)slot.Subject!);
+                break;
+            case TimerType.Research:
+                Research.Accrue(game, (SideState)slot.Subject!);
+                break;
+            case TimerType.Maintenance:
+                Economy.Autoscrap(game, (SideState)slot.Subject!);
+                break;
+            case TimerType.Suppress:
+                Systems.SuppressTimer(game, (StarSystem)slot.Subject!);
+                break;
+            case TimerType.UprisingSupport:
+                Systems.UprisingSupport(game, (StarSystem)slot.Subject!);
+                break;
+            case TimerType.UprisingIncident:
+                Systems.Incident(game, (StarSystem)slot.Subject!);
+                break; // UprisingIncident pulse leads to an incident.
+            case TimerType.GarrisonSupport:
+                break; // Garrison support change parameter is 0 in shipped data. Loyalty is not done here. No draw.
+            case TimerType.BlockadeSupport:
+                Combat.BlockadeSupport(game, (StarSystem)slot.Subject!);
+                break;
             case TimerType.Travel:
                 // If HyperdriveActive: HyperdriveActive := 0 (hook: slot inactive), ETA := 0.
-                if (slot.Subject is GameObject o && o.HyperdriveActive) { Objects.SetHyperdriveActive(game, o, false); o.Eta = 0; }
+                if (slot.Subject is GameObject o && o.HyperdriveActive)
+                { Objects.SetHyperdriveActive(game, o, false); o.Eta = 0; }
                 break;
-            case TimerType.Heal: Prisoners.Heal(game, (Character)slot.Subject!); break;
-            case TimerType.Escape: Prisoners.EscapeTimer(game, (Character)slot.Subject!); break;
-            case TimerType.ForceDiscovery: Jedi.Discover(game, (Character)slot.Subject!); break; // Force user discovery
-            case TimerType.MissionPhase: Missions.PhaseTimer(game, (Mission)slot.Subject!); break; // mission phase timer
-            case TimerType.MissionCompletion: Missions.CompletionTimer(game, (Mission)slot.Subject!); break; // mission completion timer
+            case TimerType.Heal:
+                Prisoners.Heal(game, (Character)slot.Subject!);
+                break;
+            case TimerType.Escape:
+                Prisoners.EscapeTimer(game, (Character)slot.Subject!);
+                break;
+            case TimerType.ForceDiscovery:
+                Jedi.Discover(game, (Character)slot.Subject!);
+                break; // Force user discovery
+            case TimerType.MissionPhase:
+                Missions.PhaseTimer(game, (Mission)slot.Subject!);
+                break; // mission phase timer
+            case TimerType.MissionCompletion:
+                Missions.CompletionTimer(game, (Mission)slot.Subject!);
+                break; // mission completion timer
             case TimerType.Informant:
                 // Owner != 3: chance(s), where s is the owner's support share. Failure gives an InformantIncident pulse.
                 if (slot.Subject is StarSystem system && system.Owner != Owner.Neutral
                     && !game.Random.Chance(system.SupportFor(system.Owner), DrawSite.Incident))
+                {
                     Systems.Informant(game, system);
+                }
+
                 break;
-            case TimerType.Disaster: Systems.DisasterEvent(game); break;
-            case TimerType.ResourceEvent: Systems.ResourceEvent(game); break;
+            case TimerType.Disaster:
+                Systems.DisasterEvent(game);
+                break;
+            case TimerType.ResourceEvent:
+                Systems.ResourceEvent(game);
+                break;
             // One-shot: LukeDagobahRequired := 1 (Dagobah check, slot inactive). The
             // firing still draws its reschedule, and the event dies stale.
-            case TimerType.Dagobah: Story.DagobahTimer(game); break;
-            case TimerType.BountyHunters: Story.BountyTimer(game); break;
+            case TimerType.Dagobah:
+                Story.DagobahTimer(game);
+                break;
+            case TimerType.BountyHunters:
+                Story.BountyTimer(game);
+                break;
 
-            case TimerType.FacilityCycle: Economy.FacilityTimer(game, (Facility)slot.Subject!); break;
-            default: throw new InvalidOperationException($"Timer type {slot.Type} has no action.");
+            case TimerType.FacilityCycle:
+                Economy.FacilityTimer(game, (Facility)slot.Subject!);
+                break;
+            default:
+                throw new InvalidOperationException($"Timer type {slot.Type} has no action.");
         }
     }
 }

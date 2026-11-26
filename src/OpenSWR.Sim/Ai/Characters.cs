@@ -109,7 +109,8 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
 
     public override Command? Step(GameState game, ComputerController controller)
     {
-        if (Status != PlannerStatus.Active) { Done = true; return null; }
+        if (Status != PlannerStatus.Active)
+        { Done = true; return null; }
         var m = controller.Model;
         switch ((CharacterPlannerState)State)
         {
@@ -117,25 +118,38 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 State = (int)CharacterPlannerState.Counts;
                 return null;
             case CharacterPlannerState.Counts:
-                if (m.CharacterRetireKey != OpCodes.NoOp && m.CharacterOps.TryGetValue(m.CharacterRetireKey, out var old)) Retire(m, old);
+                if (m.CharacterRetireKey != OpCodes.NoOp && m.CharacterOps.TryGetValue(m.CharacterRetireKey, out var old))
+                {
+                    Retire(m, old);
+                }
+
                 m.CharacterRetireKey = OpCodes.NoOp;
-                if (m.CharacterRequestType is CharacterOpType.GeneralAtSystem or CharacterOpType.PalpatineToCoruscant) Create(m, m.CharacterRequestType);
+                if (m.CharacterRequestType is CharacterOpType.GeneralAtSystem or CharacterOpType.PalpatineToCoruscant)
+                {
+                    Create(m, m.CharacterRequestType);
+                }
+
                 m.CharacterRequestType = CharacterOpType.None;
                 State = (int)CharacterPlannerState.FleetRequest;
                 return null;
             case CharacterPlannerState.FleetRequest: // the first fleet op from the cursor with a request (no wrap)
-            {
-                var fo = m.FleetOps.Values.FirstOrDefault(o => (_fleetNext == 0 || o.Key >= _fleetNext) && (o.CharacterRequest != CharacterOpType.None || o.RetireRequest is not null));
-                if (fo is null) { (State, _fleetNext) = ((int)CharacterPlannerState.NextOp, 0); return null; }
-                _fleet = fo.Key;
-                _fleetNext = m.FleetOps.Keys.FirstOrDefault(k => k > fo.Key);
-                State = (int)CharacterPlannerState.FleetAttach;
-                return null;
-            }
+                {
+                    var fo = m.FleetOps.Values.FirstOrDefault(o => (_fleetNext == 0 || o.Key >= _fleetNext) && (o.CharacterRequest != CharacterOpType.None || o.RetireRequest is not null));
+                    if (fo is null)
+                    { (State, _fleetNext) = ((int)CharacterPlannerState.NextOp, 0); return null; }
+                    _fleet = fo.Key;
+                    _fleetNext = m.FleetOps.Keys.FirstOrDefault(k => k > fo.Key);
+                    State = (int)CharacterPlannerState.FleetAttach;
+                    return null;
+                }
             case CharacterPlannerState.FleetAttach: // retire, create and attach it
                 if (m.FleetOps.TryGetValue(_fleet, out var owner))
                 {
-                    if (owner.RetireRequest is { } gone) Retire(m, gone);
+                    if (owner.RetireRequest is { } gone)
+                    {
+                        Retire(m, gone);
+                    }
+
                     owner.RetireRequest = null;
                     if (owner.CharacterRequest is CharacterOpType.FleetAdmiral or CharacterOpType.FleetGeneral or CharacterOpType.FleetCommander)
                     {
@@ -149,22 +163,29 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 State = (int)CharacterPlannerState.NextOp;
                 return null;
             case CharacterPlannerState.NextOp:
-            {
-                var op = m.CharacterOps.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && Selectable(m, o));
-                if (op is null) { (State, Done, _next) = ((int)CharacterPlannerState.Start, true, 0); return null; }
-                _current = op.Key;
-                _next = m.CharacterOps.Keys.FirstOrDefault(k => k > op.Key);
-                State = (int)CharacterPlannerState.Produce;
-                return null;
-            }
+                {
+                    var op = m.CharacterOps.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && Selectable(m, o));
+                    if (op is null)
+                    { (State, Done, _next) = ((int)CharacterPlannerState.Start, true, 0); return null; }
+                    _current = op.Key;
+                    _next = m.CharacterOps.Keys.FirstOrDefault(k => k > op.Key);
+                    State = (int)CharacterPlannerState.Produce;
+                    return null;
+                }
             default: // Produce
-            {
-                if (!m.CharacterOps.TryGetValue(_current, out var op)) { (State, Done) = ((int)CharacterPlannerState.Start, true); return null; }
-                var (c, finished) = Produce(m, op, controller.Side);
-                if (c is not null && !finished) { Priority++; Done = true; }
-                else if (finished) (State, Done) = ((int)CharacterPlannerState.Start, true);
-                return c;
-            }
+                {
+                    if (!m.CharacterOps.TryGetValue(_current, out var op))
+                    { (State, Done) = ((int)CharacterPlannerState.Start, true); return null; }
+                    var (c, finished) = Produce(m, op, controller.Side);
+                    if (c is not null && !finished)
+                    { Priority++; Done = true; }
+                    else if (finished)
+                    {
+                        (State, Done) = ((int)CharacterPlannerState.Start, true);
+                    }
+
+                    return c;
+                }
         }
     }
 
@@ -182,7 +203,14 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     {
         var op = new CharacterOp(m.NextCharacterOpKey++, type);
         m.CharacterOps[op.Key] = op;
-        if (type == CharacterOpType.GeneralAtSystem) m.Type1CharacterOps++; else m.Type6CharacterOps++;
+        if (type == CharacterOpType.GeneralAtSystem)
+        {
+            m.Type1CharacterOps++;
+        }
+        else
+        {
+            m.Type6CharacterOps++;
+        }
     }
 
     /// <summary>
@@ -198,7 +226,10 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
             owner.CharacterOps.Remove(op);
             op.Owner = null;
             op.Priority = 0;
-            if (Record(m, op) is { } a && a.CharacterOpKey == op.Key) a.Priority = 0;
+            if (Record(m, op) is { } a && a.CharacterOpKey == op.Key)
+            {
+                a.Priority = 0;
+            }
         }
         op.Retired = true;
     }
@@ -220,15 +251,27 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// </summary>
     internal static bool KeepCheck(WorldModel m, CharacterOp op)
     {
-        if (op.Character is null) return false;
-        if (Record(m, op) is not { } a) { op.Assigned = false; return false; }
+        if (op.Character is null)
+        {
+            return false;
+        }
+
+        if (Record(m, op) is not { } a)
+        { op.Assigned = false; return false; }
         op.Character = a; // the key's current record
         if (a.CharacterOpKey == op.Key)
         {
-            if (!(a.Captured || a.Injured) && (op.Type != CharacterOpType.PalpatineToCoruscant || a.Palpatine)) return true;
+            if (!(a.Captured || a.Injured) && (op.Type != CharacterOpType.PalpatineToCoruscant || a.Palpatine))
+            {
+                return true;
+            }
+
             a.Unassigned = true;
             (a.MissionOpKey, a.CharacterOpKey, a.Priority) = (0, 0, 0);
-            if (op.Type == CharacterOpType.GeneralAtSystem && m.Record(op.Target) is { } claimed) claimed.CharacterClaim = false;
+            if (op.Type == CharacterOpType.GeneralAtSystem && m.Record(op.Target) is { } claimed)
+            {
+                claimed.CharacterClaim = false;
+            }
         }
         op.Character = null;
         op.Assigned = false;
@@ -238,14 +281,19 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// <summary>Produce (types 1 / 6): start, check (retired gives cleanup), target, team, command; types 3-5 as below.</summary>
     static (Command?, bool) Produce(WorldModel m, CharacterOp op, Owner side)
     {
-        if (op.Type is CharacterOpType.FleetAdmiral or CharacterOpType.FleetGeneral or CharacterOpType.FleetCommander) return FleetProduce(m, op, side);
+        if (op.Type is CharacterOpType.FleetAdmiral or CharacterOpType.FleetGeneral or CharacterOpType.FleetCommander)
+        {
+            return FleetProduce(m, op, side);
+        }
+
         switch ((CharacterOpState)op.State)
         {
             case CharacterOpState.Start:
                 op.State = (int)CharacterOpState.Check;
                 return (null, false);
             case CharacterOpState.Check:
-                if (op.Retired) { op.State = (int)CharacterOpState.Start; return (Cleanup(m, op, side), true); }
+                if (op.Retired)
+                { op.State = (int)CharacterOpState.Start; return (Cleanup(m, op, side), true); }
                 op.State = (int)CharacterOpState.Target;
                 return (null, false);
             case CharacterOpState.Target:
@@ -253,7 +301,8 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 op.State = (int)CharacterOpState.Team;
                 return (null, false);
             case CharacterOpState.Team:
-                if (Team(m, op)) { op.State = (int)CharacterOpState.Command; return (null, false); }
+                if (Team(m, op))
+                { op.State = (int)CharacterOpState.Command; return (null, false); }
                 op.State = (int)CharacterOpState.Start;
                 return (null, true);
             default: // Command
@@ -270,21 +319,35 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     static Command? Cleanup(WorldModel m, CharacterOp op, Owner side)
     {
         m.CharacterOps.Remove(op.Key);
-        if (op.Type == CharacterOpType.GeneralAtSystem) m.Type1CharacterOps--;
-        else if (op.Type == CharacterOpType.PalpatineToCoruscant) m.Type6CharacterOps--;
+        if (op.Type == CharacterOpType.GeneralAtSystem)
+        {
+            m.Type1CharacterOps--;
+        }
+        else if (op.Type == CharacterOpType.PalpatineToCoruscant)
+        {
+            m.Type6CharacterOps--;
+        }
+
         m.Dirty = true; // retire move
         Command? c = null;
         if (Record(m, op) is { } a && a.CharacterOpKey == op.Key) // detached record: nothing (Inferred from op holds a key)
         {
             a.Unassigned = true;
             a.Priority = 0;
-            if (a.HasCommandKind && !(a.OnMission || a.Enroute)) c = new Command(CommandType.ClearCommand, side) { Targets = [(a.Agent, GroupMode.Object)] };
+            if (a.HasCommandKind && !(a.OnMission || a.Enroute))
+            {
+                c = new Command(CommandType.ClearCommand, side) { Targets = [(a.Agent, GroupMode.Object)] };
+            }
         }
         op.Character = null;
         op.Assigned = false;
         if (op.Type is CharacterOpType.GeneralAtSystem or CharacterOpType.PalpatineToCoruscant)
         {
-            if (m.Record(op.Target) is { } claimed) claimed.CharacterClaim = false;
+            if (m.Record(op.Target) is { } claimed)
+            {
+                claimed.CharacterClaim = false;
+            }
+
             op.Target = null;
         }
         return c;
@@ -297,17 +360,31 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// </summary>
     static void Target(WorldModel m, CharacterOp op)
     {
-        if (op.Type == CharacterOpType.PalpatineToCoruscant) { Target6(m, op); return; }
-        if (op.Type != CharacterOpType.GeneralAtSystem) return;
+        if (op.Type == CharacterOpType.PalpatineToCoruscant)
+        { Target6(m, op); return; }
+        if (op.Type != CharacterOpType.GeneralAtSystem)
+        {
+            return;
+        }
+
         op.TargetValid = false; // set again only by the keep or a found system
-        if (m.Record(op.Target) is { } kept && kept.Hub) { op.TargetValid = true; return; }
-        if (m.Record(op.Target) is { } claimed) claimed.CharacterClaim = false;
+        if (m.Record(op.Target) is { } kept && kept.Hub)
+        { op.TargetValid = true; return; }
+        if (m.Record(op.Target) is { } claimed)
+        {
+            claimed.CharacterClaim = false;
+        }
+
         op.Target = null;
         AiSystem? Search(Func<AiSector, bool> sectorReq, Func<AiSystem, bool> systemReq)
         {
             var sectors = new ListStack();
             sectors.Push(m.SectorList(x => sectorReq(x), x => x.ProducerMaintenance, RankOrder.Ascending));
-            if (sectors.Pick() is not AiSector s) return null;
+            if (sectors.Pick() is not AiSector s)
+            {
+                return null;
+            }
+
             var systems = new ListStack();
             systems.Push(m.SystemList(s, r => systemReq(r) && !r.CharacterClaim, r => r.ProducerMaintenance, RankOrder.Ascending));
             return systems.Pick() as AiSystem;
@@ -315,7 +392,10 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
         var found = Search(x => x.KeySystem && x.Hub, r => r.KeySystem && r.Hub)
             ?? Search(x => x.Hub, r => r.Hub);
         op.Target = found?.System;
-        if (found is not null) op.TargetValid = true;
+        if (found is not null)
+        {
+            op.TargetValid = true;
+        }
     }
 
     /// <summary>
@@ -325,14 +405,20 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     static void Target6(WorldModel m, CharacterOp op)
     {
         op.TargetValid = false;
-        if (m.Record(op.Target) is { } kept && (kept.Own && kept.Coruscant)) { op.TargetValid = true; return; }
+        if (m.Record(op.Target) is { } kept && (kept.Own && kept.Coruscant))
+        { op.TargetValid = true; return; }
         op.Target = null;
         var sectors = new ListStack();
         sectors.Push(m.SectorRandomList(x => x.KeySystem && x.Coruscant, RankOrder.Ascending));
-        if (sectors.Pick() is not AiSector s) return;
+        if (sectors.Pick() is not AiSector s)
+        {
+            return;
+        }
+
         var systems = new ListStack();
         systems.Push(m.SystemRandomList(s, r => r.KeySystem && r.Coruscant, RankOrder.Ascending));
-        if (systems.Pick() is AiSystem found) { op.Target = found.System; op.TargetValid = true; }
+        if (systems.Pick() is AiSystem found)
+        { op.Target = found.System; op.TargetValid = true; }
     }
 
     /// <summary>Blockade test: at a system (not Enroute) whose record has the Blockade flag.</summary>
@@ -345,17 +431,33 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// </summary>
     static bool Team(WorldModel m, CharacterOp op)
     {
-        if (op.Type == CharacterOpType.PalpatineToCoruscant) return Team6(m, op);
-        if (KeepCheck(m, op)) return true;
-        if (op.Target is not { } target) return false;
+        if (op.Type == CharacterOpType.PalpatineToCoruscant)
+        {
+            return Team6(m, op);
+        }
+
+        if (KeepCheck(m, op))
+        {
+            return true;
+        }
+
+        if (op.Target is not { } target)
+        {
+            return false;
+        }
         // no record, or claimed by another op gives target := none; no claim release, no dirty, target valid kept.
-        if (m.Record(target) is not { } tr || tr.CharacterClaim) { op.Target = null; return false; }
+        if (m.Record(target) is not { } tr || tr.CharacterClaim)
+        { op.Target = null; return false; }
         var stack = new ListStack();
         stack.Push(m.AgentList(a => OwnAgent(a) && a.Can.General && !NotFree(a), Leadership, 50, 10000, RankOrder.Ascending));
         stack.Push(m.AgentDistanceList(target, a => OwnAgent(a) && a.Can.General && !NotFree(a), RankOrder.Descending));
         while (stack.Pick() is AiAgent pick)
         {
-            if (Blocked(m, pick)) continue;
+            if (Blocked(m, pick))
+            {
+                continue;
+            }
+
             Assign(m, op, pick);
             tr.CharacterClaim = true;
             return true;
@@ -369,11 +471,20 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// </summary>
     static bool Team6(WorldModel m, CharacterOp op)
     {
-        if (KeepCheck(m, op)) return true;
-        if (m.Record(op.Target) is not { } tr || !tr.Own) { op.Target = null; return false; }
+        if (KeepCheck(m, op))
+        {
+            return true;
+        }
+
+        if (m.Record(op.Target) is not { } tr || !tr.Own)
+        { op.Target = null; return false; }
         var stack = new ListStack();
         stack.Push(m.AgentList(a => a.Own && a.Palpatine && !MissionOps.Moving(a), Leadership, 0, 10000, RankOrder.Ascending));
-        if (stack.Pick() is not AiAgent pick || Blocked(m, pick)) return false;
+        if (stack.Pick() is not AiAgent pick || Blocked(m, pick))
+        {
+            return false;
+        }
+
         Assign(m, op, pick);
         return true;
     }
@@ -381,8 +492,16 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// <summary>A usable character at the target (the agent's location) without a command kind gives a Make command (MakeCommander, MakeAdmiral or MakeGeneral); not there gives Move gives the target.</summary>
     static Command? CommandFor(CharacterOp op, Owner side)
     {
-        if (op.Character is not { } a || MissionOps.Moving(a) || op.Target is null) return null;
-        if (a.Location == op.Target) return !a.HasCommandKind && op.Command != 0 ? new Command(op.Command, side) { Targets = [(a.Agent, GroupMode.Object)] } : null;
+        if (op.Character is not { } a || MissionOps.Moving(a) || op.Target is null)
+        {
+            return null;
+        }
+
+        if (a.Location == op.Target)
+        {
+            return !a.HasCommandKind && op.Command != 0 ? new Command(op.Command, side) { Targets = [(a.Agent, GroupMode.Object)] } : null;
+        }
+
         return new Command(CommandType.Move, side) { Targets = [(a.Agent, GroupMode.Object)], ArgRef = op.Target };
     }
 
@@ -396,7 +515,8 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 op.State = (int)CharacterOpState.Check;
                 return (null, false);
             case CharacterOpState.Check: // retired gives release, ClearCommand as for types 1 / 6
-                if (op.Retired) { op.State = (int)CharacterOpState.Start; return (Cleanup(m, op, side), true); }
+                if (op.Retired)
+                { op.State = (int)CharacterOpState.Start; return (Cleanup(m, op, side), true); }
                 op.State = (int)CharacterOpState.Target;
                 return (null, false);
             case CharacterOpState.Target:
@@ -405,7 +525,8 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
                 op.State = (int)CharacterOpState.Team;
                 return (null, false);
             case CharacterOpState.Team:
-                if (FleetTeam(m, op)) { op.State = (int)CharacterOpState.Command; return (null, false); }
+                if (FleetTeam(m, op))
+                { op.State = (int)CharacterOpState.Command; return (null, false); }
                 op.State = (int)CharacterOpState.Start;
                 return (null, true);
             default: // Command
@@ -428,7 +549,10 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
             if (op.Flagship is { } fs && kept.Location == fs.Ship)
             {
                 op.AtShip = true;
-                if (kept.HasCommandKind) op.KindIssued = true;
+                if (kept.HasCommandKind)
+                {
+                    op.KindIssued = true;
+                }
             }
             return true;
         }
@@ -437,8 +561,16 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
             : a => OwnAgent(a) && op.CanBe(a) && !NotFree(a);
         var stack = new ListStack();
         stack.Push(m.AgentList(pass, Leadership, 50, 10000, RankOrder.Ascending));
-        if (reference is not null) stack.Push(m.AgentDistanceList(reference, pass, RankOrder.Descending));
-        if (stack.Pick() is not AiAgent pick) return false;
+        if (reference is not null)
+        {
+            stack.Push(m.AgentDistanceList(reference, pass, RankOrder.Descending));
+        }
+
+        if (stack.Pick() is not AiAgent pick)
+        {
+            return false;
+        }
+
         Assign(m, op, pick);
         return true;
     }
@@ -450,17 +582,30 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// </summary>
     static Command? FleetCommand(WorldModel m, CharacterOp op, Owner side)
     {
-        if (op.Character is not { } a || MissionOps.Moving(a)) return null;
+        if (op.Character is not { } a || MissionOps.Moving(a))
+        {
+            return null;
+        }
+
         if (op.Flagship is not { } fs) // no flagship: to the gather system, at it waiting, no gather nothing
         {
-            if (op.Gather is not { } gather) return null;
-            if (a.Location == gather) { op.Waiting = true; return null; }
+            if (op.Gather is not { } gather)
+            {
+                return null;
+            }
+
+            if (a.Location == gather)
+            { op.Waiting = true; return null; }
             return new Command(CommandType.Move, side) { Targets = [(a.Agent, GroupMode.Object)], ArgRef = gather };
         }
         bool ready = !fs.Enroute;
         if (a.Location == fs.Ship)
         {
-            if (a.HasCommandKind) return null;
+            if (a.HasCommandKind)
+            {
+                return null;
+            }
+
             op.KindIssued = true;
             return new Command(op.Command, side) { Targets = [(a.Agent, GroupMode.Object)] };
         }
@@ -477,7 +622,8 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
         {
             if (here != m.Where(fs.Ship))
             {
-                if (here == op.Gather) { op.Waiting = true; return null; }
+                if (here == op.Gather)
+                { op.Waiting = true; return null; }
                 return op.Gather is { } g ? new Command(CommandType.Move, side) { Targets = [(a.Agent, GroupMode.Object)], ArgRef = g } : null;
             }
             if (ready)

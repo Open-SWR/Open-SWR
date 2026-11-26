@@ -38,11 +38,19 @@ public sealed partial class Advisor
             var keep = saved.ToHashSet();
             _topics = [.. TopicSource().Where(t => keep.Contains(t.N)).OrderBy(t => t.Key)];
         }
-        if (TopicsBuilt) return [];
+        if (TopicsBuilt)
+        {
+            return [];
+        }
+
         TopicsBuilt = true;
         _topics = [.. TopicSource().OrderBy(t => t.Key)];
         var posted = new List<GameMessage>();
-        foreach (var t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key).ToList()) posted.Add(PostTopic(game, t));
+        foreach (var t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key).ToList())
+        {
+            posted.Add(PostTopic(game, t));
+        }
+
         return posted;
     }
 
@@ -54,25 +62,41 @@ public sealed partial class Advisor
 
     static int KindOf(AdvisorTip tip) => tip switch
     {
-        AdvisorTip.GoTo => AdviceKind.GoTo, AdvisorTip.Manufacturing => AdviceKind.Manufacturing, AdvisorTip.Fleet => AdviceKind.Fleet,
-        AdvisorTip.Planet => AdviceKind.Planet, _ => AdviceKind.Missions,
+        AdvisorTip.GoTo => AdviceKind.GoTo,
+        AdvisorTip.Manufacturing => AdviceKind.Manufacturing,
+        AdvisorTip.Fleet => AdviceKind.Fleet,
+        AdvisorTip.Planet => AdviceKind.Planet,
+        _ => AdviceKind.Missions,
     };
 
     bool Used(AdvisorTip tip) => tip switch
     {
-        AdvisorTip.GoTo => GoToTipUsed, AdvisorTip.Manufacturing => ManufacturingTipUsed, AdvisorTip.Fleet => FleetTipUsed,
-        AdvisorTip.Planet => PlanetTipUsed, _ => MissionsTipUsed,
+        AdvisorTip.GoTo => GoToTipUsed,
+        AdvisorTip.Manufacturing => ManufacturingTipUsed,
+        AdvisorTip.Fleet => FleetTipUsed,
+        AdvisorTip.Planet => PlanetTipUsed,
+        _ => MissionsTipUsed,
     };
 
     void Use(AdvisorTip tip)
     {
         switch (tip)
         {
-            case AdvisorTip.GoTo: GoToTipUsed = true; break;
-            case AdvisorTip.Manufacturing: ManufacturingTipUsed = true; break;
-            case AdvisorTip.Fleet: FleetTipUsed = true; break;
-            case AdvisorTip.Planet: PlanetTipUsed = true; break;
-            default: MissionsTipUsed = true; break;
+            case AdvisorTip.GoTo:
+                GoToTipUsed = true;
+                break;
+            case AdvisorTip.Manufacturing:
+                ManufacturingTipUsed = true;
+                break;
+            case AdvisorTip.Fleet:
+                FleetTipUsed = true;
+                break;
+            case AdvisorTip.Planet:
+                PlanetTipUsed = true;
+                break;
+            default:
+                MissionsTipUsed = true;
+                break;
         }
     }
 
@@ -83,11 +107,19 @@ public sealed partial class Advisor
     /// </summary>
     public List<GameMessage> TipTrigger(GameState game, AdvisorTip tip)
     {
-        if (!TipsOn || Used(tip)) return [];
+        if (!TipsOn || Used(tip))
+        {
+            return [];
+        }
+
         Use(tip);
         var posted = BuildTopics(game);
         int kind = KindOf(tip);
-        if (_topics.FirstOrDefault(t => t.Kind == kind) is { N: > 0 } topic) posted.Add(PostTopic(game, topic));
+        if (_topics.FirstOrDefault(t => t.Kind == kind) is { N: > 0 } topic)
+        {
+            posted.Add(PostTopic(game, topic));
+        }
+
         LastTip = Now();
         return posted;
     }
@@ -99,10 +131,18 @@ public sealed partial class Advisor
     public List<GameMessage> TipTimer(GameState game)
     {
         int now = Now();
-        if (!TipsOn || now < LastTip + TipInterval) return [];
+        if (!TipsOn || now < LastTip + TipInterval)
+        {
+            return [];
+        }
+
         var posted = BuildTopics(game);
         bool Available(AdviceTopic t) => t.Kind is < AdviceKind.Manufacturing or > AdviceKind.GoTo || Enum.GetValues<AdvisorTip>().Any(x => KindOf(x) == t.Kind && Used(x));
-        if (_topics.FirstOrDefault(Available) is { N: > 0 } topic) posted.Add(PostTopic(game, topic));
+        if (_topics.FirstOrDefault(Available) is { N: > 0 } topic)
+        {
+            posted.Add(PostTopic(game, topic));
+        }
+
         LastTip = now;
         return posted;
     }

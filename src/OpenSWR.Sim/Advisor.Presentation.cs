@@ -15,7 +15,11 @@ public sealed partial class Advisor
     public static int Voice(IReadOnlyList<ushort> list, Func<int, int> rand)
     {
         int n = list.Count > 0 ? list[0] : 0;
-        if (n <= 0) return 0;
+        if (n <= 0)
+        {
+            return 0;
+        }
+
         int r = n == 1 ? 0 : rand(n);
         return r < n && r + 1 < list.Count ? list[r + 1] : 0;
     }
@@ -41,8 +45,13 @@ public sealed partial class Advisor
             MusicCounter = MusicRepeat;
             t = Mood switch
             {
-                AdvisorMood.Ahead => 4, AdvisorMood.SlightlyAhead => 5, AdvisorMood.Strong => 6, AdvisorMood.Weak => 7,
-                AdvisorMood.SlightlyBehind => 8, AdvisorMood.Behind => 9, _ => Rand(MoodDraw) + 1,
+                AdvisorMood.Ahead => 4,
+                AdvisorMood.SlightlyAhead => 5,
+                AdvisorMood.Strong => 6,
+                AdvisorMood.Weak => 7,
+                AdvisorMood.SlightlyBehind => 8,
+                AdvisorMood.Behind => 9,
+                _ => Rand(MoodDraw) + 1,
             };
         }
         return Tracks[Math.Min(t, Tracks.Length - 1)];

@@ -52,8 +52,11 @@ public static class ScreenViews
     public static ViewObject View(GameState game, GameObject o, Owner side)
     {
         if (Sees(o, side))
+        {
             return new(o, o.Owner, o.Existing, o.Usable, o.Enroute, o.Destroyed, o.Completed, o.Damaged,
                 o is Agent { OnMission: true } a ? a.Mission : null);
+        }
+
         game.Views.TryGetValue((o, side), out var v);
         return new(o, v?.Owner ?? Owner.Neutral, v is { Created: true, Destroyed: false }, v?.Usable ?? false, v?.Enroute ?? false, v?.Destroyed ?? false,
             v?.Completed ?? false, v?.Damaged ?? false, v?.RoleMission);
@@ -67,7 +70,13 @@ public static class ScreenViews
     {
         var list = container.Contents.Where(o => Sees(o, side)).Select(o => View(game, o, side)).ToList();
         foreach (var o in game.Views.ParentedTo(container, side))
-            if (!Sees(o, side)) list.Add(View(game, o, side));
+        {
+            if (!Sees(o, side))
+            {
+                list.Add(View(game, o, side));
+            }
+        }
+
         return [.. list.OrderBy(x => x.Object.Key)];
     }
 
@@ -160,7 +169,11 @@ public static class ScreenViews
     {
         // a selected fleet gives its capital ships, a selected ship row itself; an object already listed is not added twice
         var ships = fleets.SelectMany(f => f is Fleet ? Ships(game, f, side) : [View(game, f, side)]).DistinctBy(x => x.Object).ToList();
-        if (tab == 102) return ships;
+        if (tab == 102)
+        {
+            return ships;
+        }
+
         var (lo, hi) = tab switch { 103 => (Families.Fighter, Families.Headquarters), 104 => (Families.Troop, Families.CapitalShip), _ => (Families.MajorCharacter, Families.Mission) };
         return [.. ships.SelectMany(x => Of(Existing(game, x.Object, side), lo, hi)).DistinctBy(x => x.Object)];
     }
@@ -173,7 +186,11 @@ public static class ScreenViews
     /// </summary>
     public static Presence PresenceMask(GameState game, GameObject o, Owner side)
     {
-        if (o is Fleet) return Ships(game, o, side).Aggregate(Presence.None, (m, s) => m.Or(PresenceMask(game, s.Object, side)));
+        if (o is Fleet)
+        {
+            return Ships(game, o, side).Aggregate(Presence.None, (m, s) => m.Or(PresenceMask(game, s.Object, side)));
+        }
+
         var aboard = Existing(game, o, side);
         return new(Fighters: aboard.Any(c => c.In(Families.Fighter, Families.Headquarters)), Troops: aboard.Any(c => c.In(Families.Troop, Families.CapitalShip)),
             Characters: aboard.Any(c => c.In(Families.MajorCharacter, Families.Mission)), Immobile: Sees(o, side) && Orders.Speed(game, o) == 0);
@@ -184,10 +201,26 @@ public static class ScreenViews
     {
         int e = owner == Owner.Alliance ? 0 : 50;
         var icons = new List<(int, int)>();
-        if (mask.Fighters) icons.Add((10404 + e, 25));
-        if (mask.Troops) icons.Add((10405 + e, 41));
-        if (mask.Characters) icons.Add((10406 + e, 57));
-        if (mask.Immobile) icons.Add((10430 + e, 9));
+        if (mask.Fighters)
+        {
+            icons.Add((10404 + e, 25));
+        }
+
+        if (mask.Troops)
+        {
+            icons.Add((10405 + e, 41));
+        }
+
+        if (mask.Characters)
+        {
+            icons.Add((10406 + e, 57));
+        }
+
+        if (mask.Immobile)
+        {
+            icons.Add((10430 + e, 9));
+        }
+
         return icons;
     }
 
@@ -273,8 +306,16 @@ public static class ScreenViews
         PictureLayer @base = f is >= Families.Mission and < Families.Sector ? new(true, (one ? 0 : 4096) + (small ? p : p + 16384), PictureRole.Base)
             : f is >= Families.Fleet and < Families.Troop ? new(false, (one ? 10400 : 10450) + 25 * s, PictureRole.Base)
             : new(true, small ? p : p + 16384, PictureRole.Base);
-        if (!small && f is >= Families.MajorCharacter and < Families.Mission) layers.Add(new(false, 11500, PictureRole.Frame));
-        if (f is >= Families.Troop and < Families.CapitalShip) layers.Add(new(false, 11513 + s, PictureRole.Frame));
+        if (!small && f is >= Families.MajorCharacter and < Families.Mission)
+        {
+            layers.Add(new(false, 11500, PictureRole.Frame));
+        }
+
+        if (f is >= Families.Troop and < Families.CapitalShip)
+        {
+            layers.Add(new(false, 11513 + s, PictureRole.Frame));
+        }
+
         if (!overlays)
         {
             layers.Add(@base);
@@ -283,23 +324,65 @@ public static class ScreenViews
         if (v.Enroute && !v.Destroyed)
         {
             // Special forces (family 60, index 3 and 5) and troops (family 16, index 2 and 8) have no own Enroute overlay. They take the generic GOKRES overlay (the last branch).
-            if (f is >= Families.MajorCharacter and < Families.SpecialForce) { if (!small) layers.Add(new(false, 11501)); }
-            else if (f is >= Families.SpecialForce and < Families.Mission && v.Object.Type is not (Refs.LongprobeRecon or Refs.ProbeDroids)) layers.Add(new(false, small ? 11520 : 11501));
-            else if (f is >= Families.IonCannon and < Families.Shipyard) layers.Add(new(false, 11509 + s));
-            else if (f is >= Families.Headquarters and < Families.MajorCharacter) layers.Add(new(false, 11505 + s));
-            else if (f is >= Families.Troop and < Families.CapitalShip && v.Object.Type is not (Refs.AllianceArmy or Refs.EmpireArmy)) layers.Add(new(false, 11515 + s));
-            else if (f is >= Families.Fleet and < Families.Troop) layers.Add(new(false, (one ? 10423 : 10473) + 3 * s));
-            else layers.Add(new(true, small ? p + 4096 : p + 20480)); // overlay matches its base size (GOKRES p, p + 4096 122 x 50; p + 16384, p + 20480 61 x 25)
+            if (f is >= Families.MajorCharacter and < Families.SpecialForce)
+            { if (!small)
+                {
+                    layers.Add(new(false, 11501));
+                }
+            }
+            else if (f is >= Families.SpecialForce and < Families.Mission && v.Object.Type is not (Refs.LongprobeRecon or Refs.ProbeDroids))
+            {
+                layers.Add(new(false, small ? 11520 : 11501));
+            }
+            else if (f is >= Families.IonCannon and < Families.Shipyard)
+            {
+                layers.Add(new(false, 11509 + s));
+            }
+            else if (f is >= Families.Headquarters and < Families.MajorCharacter)
+            {
+                layers.Add(new(false, 11505 + s));
+            }
+            else if (f is >= Families.Troop and < Families.CapitalShip && v.Object.Type is not (Refs.AllianceArmy or Refs.EmpireArmy))
+            {
+                layers.Add(new(false, 11515 + s));
+            }
+            else if (f is >= Families.Fleet and < Families.Troop)
+            {
+                layers.Add(new(false, (one ? 10423 : 10473) + 3 * s));
+            }
+            else
+            {
+                layers.Add(new(true, small ? p + 4096 : p + 20480)); // overlay matches its base size (GOKRES p, p + 4096 122 x 50; p + 16384, p + 20480 61 x 25)
+            }
         }
         if (v.Damaged)
         {
-            if (f is >= Families.MajorCharacter and < Families.Mission) { if (!small) layers.Add(new(false, 11502)); }
-            else if (f is >= Families.Fleet and < Families.Troop) layers.Add(new(false, (one ? 10424 : 10474) + 3 * s));
-            else layers.Add(new(true, small ? p + 8192 : p + 24576));
+            if (f is >= Families.MajorCharacter and < Families.Mission)
+            { if (!small)
+                {
+                    layers.Add(new(false, 11502));
+                }
+            }
+            else if (f is >= Families.Fleet and < Families.Troop)
+            {
+                layers.Add(new(false, (one ? 10424 : 10474) + 3 * s));
+            }
+            else
+            {
+                layers.Add(new(true, small ? p + 8192 : p + 24576));
+            }
         }
-        if (!v.Completed) layers.Add(new(false, (one ? 11570 : 11572) + s));
+        if (!v.Completed)
+        {
+            layers.Add(new(false, (one ? 11570 : 11572) + s));
+        }
+
         layers.Add(@base);
-        if (!small && f is >= Families.MajorCharacter and < Families.SpecialForce && Knowledge.See(game, v.Object, side).Captured) layers.Add(new(true, p + 28672));
+        if (!small && f is >= Families.MajorCharacter and < Families.SpecialForce && Knowledge.See(game, v.Object, side).Captured)
+        {
+            layers.Add(new(true, p + 28672));
+        }
+
         return layers;
     }
 
@@ -313,15 +396,27 @@ public static class ScreenViews
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, GameObject? dest, GameObject? move, bool ctrl)
     {
         var commands = new List<(CommandType, List<(GameObject, GroupMode)>, GameObject)>();
-        if (move is null || selection.Count == 0) return commands;
+        if (move is null || selection.Count == 0)
+        {
+            return commands;
+        }
+
         var m = ctrl ? CommandType.MoveVariant : CommandType.Move;
         switch (sourceKind)
         {
             case WindowKind.Sector:
                 var moves = selection.Where(e => e.Mode is not (GroupMode.Object or GroupMode.Facilities)).Select(e => (e.Object, e.Mode)).ToList();
                 var managers = selection.Where(e => e.Mode == GroupMode.Facilities).Select(e => (e.Object, GroupMode.Facilities)).ToList();
-                if (moves.Count > 0) commands.Add((m, moves, move));
-                if (managers.Count > 0 && dest is not null) commands.Add((CommandType.SetProductionTarget, managers, dest));
+                if (moves.Count > 0)
+                {
+                    commands.Add((m, moves, move));
+                }
+
+                if (managers.Count > 0 && dest is not null)
+                {
+                    commands.Add((CommandType.SetProductionTarget, managers, dest));
+                }
+
                 break;
             case WindowKind.SystemFleet or WindowKind.SystemPlanet:
                 commands.Add((m, [.. selection], move));
@@ -346,11 +441,16 @@ public static class ScreenViews
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, GameObject? dest, GameObject? move, bool ctrl)
     {
         var commands = Drop(sourceKind, selection, dest, move, ctrl);
-        if (move is not Fleet fleet || fleet.Owner != side) return commands;
+        if (move is not Fleet fleet || fleet.Owner != side)
+        {
+            return commands;
+        }
+
         var result = new List<(CommandType, List<(GameObject, GroupMode)>, GameObject)>();
         foreach (var (id, entries, target) in commands)
         {
-            if (id is not (CommandType.Move or CommandType.MoveVariant)) { result.Add((id, entries, target)); continue; }
+            if (id is not (CommandType.Move or CommandType.MoveVariant))
+            { result.Add((id, entries, target)); continue; }
             var units = Orders.Targets(ObjectCommands.Build(id, side, entries, fleet))
                 .SelectMany(u => u is Fleet f ? f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing && x.Owner == f.Owner) : [u])
                 .Where(u => u != fleet && u.Container != fleet).Distinct().OrderBy(u => u.Ref).ToList();
@@ -359,10 +459,19 @@ public static class ScreenViews
             foreach (var u in units)
             {
                 List<(GameObject, GroupMode)> trial = [.. kept, (u, GroupMode.Object)];
-                if (Orders.Validate(game, ObjectCommands.Build(id, side, trial, fleet)).Success) kept = trial;
-                else result.Add((id, trial, fleet));
+                if (Orders.Validate(game, ObjectCommands.Build(id, side, trial, fleet)).Success)
+                {
+                    kept = trial;
+                }
+                else
+                {
+                    result.Add((id, trial, fleet));
+                }
             }
-            if (kept.Count > 0) result.Add((id, kept, fleet));
+            if (kept.Count > 0)
+            {
+                result.Add((id, kept, fleet));
+            }
         }
         return result;
     }
@@ -382,24 +491,68 @@ public static class ScreenViews
     public static (StarSystem System, WindowKind Kind, GameObject Container)? GoTo(GameState game, GameObject o, Owner side)
     {
         GameObject? Parent(GameObject x) => Sees(x, side) ? x.Container : game.Views.TryGetValue((x, side), out var v) ? v.Parent : null;
-        if (o is StarSystem s) return (s, WindowKind.None, s);
+        if (o is StarSystem s)
+        {
+            return (s, WindowKind.None, s);
+        }
+
         var parent = o is ManufacturingManager mm ? mm.System : Parent(o);
-        if (parent is null || parent == game.Staging || Family.Of(parent.Type) is >= Families.Abode and < Families.ConstructionManager) return null;
+        if (parent is null || parent == game.Staging || Family.Of(parent.Type) is >= Families.Abode and < Families.ConstructionManager)
+        {
+            return null;
+        }
+
         uint f = Family.Of(o.Type);
         var system = parent as StarSystem ?? Knowledge.See(game, o, side).Location as StarSystem;
-        if (system is null) return null;
-        if (o is ManufacturingManager) return (system, WindowKind.SystemManufacturing, system);
-        if (f is >= Families.Fleet and < Families.Troop) return (system, WindowKind.SystemFleet, system);
-        if (f is >= Families.CapitalShip and < Families.Fighter) return (system, WindowKind.SystemFleet, parent);
+        if (system is null)
+        {
+            return null;
+        }
+
+        if (o is ManufacturingManager)
+        {
+            return (system, WindowKind.SystemManufacturing, system);
+        }
+
+        if (f is >= Families.Fleet and < Families.Troop)
+        {
+            return (system, WindowKind.SystemFleet, system);
+        }
+
+        if (f is >= Families.CapitalShip and < Families.Fighter)
+        {
+            return (system, WindowKind.SystemFleet, parent);
+        }
+
         if (f is >= Families.Troop and < Families.CapitalShip or >= Families.Fighter and < Families.Headquarters or >= Families.MajorCharacter and < Families.Mission)
         {
-            if (parent is not StarSystem) return (system, WindowKind.SystemFleet, parent);
-            if (f >= Families.MajorCharacter && Listed(View(game, o, side).Mission)) return (system, WindowKind.SystemMissions, system); // Inferred: an agent on a mission opens the missions window
+            if (parent is not StarSystem)
+            {
+                return (system, WindowKind.SystemFleet, parent);
+            }
+
+            if (f >= Families.MajorCharacter && Listed(View(game, o, side).Mission))
+            {
+                return (system, WindowKind.SystemMissions, system); // Inferred: an agent on a mission opens the missions window
+            }
+
             return (system, WindowKind.SystemPlanet, system);
         }
-        if (f is >= Families.IonCannon and < Families.Shipyard) return (system, WindowKind.SystemPlanet, system);
-        if (f is >= Families.Shipyard and < Families.MajorCharacter) return (system, WindowKind.SystemManufacturing, system);
-        if (f is >= Families.Mission and < Families.Sector) return (system, WindowKind.SystemMissions, system);
+        if (f is >= Families.IonCannon and < Families.Shipyard)
+        {
+            return (system, WindowKind.SystemPlanet, system);
+        }
+
+        if (f is >= Families.Shipyard and < Families.MajorCharacter)
+        {
+            return (system, WindowKind.SystemManufacturing, system);
+        }
+
+        if (f is >= Families.Mission and < Families.Sector)
+        {
+            return (system, WindowKind.SystemMissions, system);
+        }
+
         return (system, WindowKind.None, system);
     }
 
@@ -413,15 +566,22 @@ public static class ScreenViews
     public static List<(GameObject Object, int Days)> Transit(GameState game, Command c)
     {
         var list = new SortedDictionary<uint, (GameObject, int)>();
-        if (!Orders.Validate(game, c).Success) return [];
+        if (!Orders.Validate(game, c).Success)
+        {
+            return [];
+        }
+
         var to = c.ArgRef is null ? null : OpenSWR.Sim.Missions.Location(c.ArgRef);
         foreach (var sub in Orders.Expand(c).Subs)
+        {
             foreach (var (o, _) in sub.Targets)
             {
                 var from = OpenSWR.Sim.Missions.Location(o);
                 list[o.Ref] = (o, from is StarSystem a && to is StarSystem b ? Orders.TravelDays(game, a, b, Orders.Speed(game, o))
                     : sub.Type == CommandType.CreateMoveMission && from is not null && to is not null && from != to ? 1 : 0);
             }
+        }
+
         return [.. list.Values];
     }
 
@@ -459,7 +619,9 @@ public static class ScreenViews
         {
             var usable = contents.Where(x => x.Usable).ToList();
             foreach (var c in classes)
+            {
                 rows.AddRange(usable.Where(c).Select(x => new BattleStartRow(x, 0, 4, false, indent, indent == 0 ? 70 : 90)));
+            }
         }
         if (tab == 3)
         {
@@ -505,8 +667,13 @@ public static class ScreenViews
             : [(operational, none ? 34086 : 6464), (captured, 34086), (destroyed, 6465)];
         int rows = Math.Max(1, Math.Max(operational.Count, destroyed.Count));
         for (int r = 0; r < rows; r++)
+        {
             foreach (var (list, empty) in columns)
+            {
                 cells.Add(r < list.Count ? (list[r], 0) : (null, r == 0 && list.Count == 0 ? empty : 0));
+            }
+        }
+
         return cells;
     }
 }

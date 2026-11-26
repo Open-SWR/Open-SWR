@@ -10,9 +10,18 @@ public sealed partial class WorldModel
         var c = P(o.Type);
         return new(o)
         {
-            Key = (int)o.Ref, Side = (int)Side, Free = true,
-            Armed = c.Armed, AntiFighter = c.AntiFighter, TroopCarrier = c.TroopCarrier, ArmedTroopCarrier = c.ArmedTroopCarrier, SmallHull = c.SmallHull,
-            MediumHull = c.MediumHull, LargeHull = c.LargeHull, DeathStar = c.DeathStar, Interdictor = c.Interdictor,
+            Key = (int)o.Ref,
+            Side = (int)Side,
+            Free = true,
+            Armed = c.Armed,
+            AntiFighter = c.AntiFighter,
+            TroopCarrier = c.TroopCarrier,
+            ArmedTroopCarrier = c.ArmedTroopCarrier,
+            SmallHull = c.SmallHull,
+            MediumHull = c.MediumHull,
+            LargeHull = c.LargeHull,
+            DeathStar = c.DeathStar,
+            Interdictor = c.Interdictor,
         };
     }
 
@@ -27,36 +36,74 @@ public sealed partial class WorldModel
         r.Dirty = false;
         r.ClearUnkept();
         r.ClearCounters();
-        if (!HasView(r.Ship)) return;
+        if (!HasView(r.Ship))
+        {
+            return;
+        }
+
         var v = See(r.Ship);
-        if (v.Destroyed) return;
-        if (v.Owner == Side) r.Own = true;
-        if (v.Enroute) r.Enroute = true;
-        if (!v.Completed) (r.Named, r.NotCompleted) = (false, true);
+        if (v.Destroyed)
+        {
+            return;
+        }
+
+        if (v.Owner == Side)
+        {
+            r.Own = true;
+        }
+
+        if (v.Enroute)
+        {
+            r.Enroute = true;
+        }
+
+        if (!v.Completed)
+        {
+            (r.Named, r.NotCompleted) = (false, true);
+        }
+
         r.Fleet = ViewParent(r.Ship) as Fleet;
         // Damaged with the view's speed != 0 / = 0
         var (damaged, speed) = Knowledge.Damage(_game, r.Ship, Side);
-        if (damaged && speed != 0) r.DamagedMoving = true;
-        else if (damaged) r.DamagedStopped = true;
+        if (damaged && speed != 0)
+        {
+            r.DamagedMoving = true;
+        }
+        else if (damaged)
+        {
+            r.DamagedStopped = true;
+        }
+
         var q = P(r.Ship.Type);
         int w = q.WeaponRechargeRate, w2 = q.ShieldRechargeRate;
         r.Hull = q.Hull;
         r.Bombardment = r.DamagedMoving ? 0 : q.Bombardment;
-        if (q.ShieldRechargeRate != 0) r.ShieldRecharge = q.Shields * w2 / q.ShieldRechargeRate;
+        if (q.ShieldRechargeRate != 0)
+        {
+            r.ShieldRecharge = q.Shields * w2 / q.ShieldRechargeRate;
+        }
+
         r.FighterCapacity = q.FighterCapacity;
         r.TroopCapacity = q.TroopCapacity;
         r.Maintenance = q.MaintenanceCost;
         if (q.WeaponRechargeRate != 0)
         {
             r.Firepower = r.FirepowerAllFighters = q.Firepower * w / q.WeaponRechargeRate;
-            if (r.AntiFighter) r.AntiFighterFirepower = r.AntiFighterFirepowerAllFighters = q.AntiFighterFirepower * w / q.WeaponRechargeRate;
+            if (r.AntiFighter)
+            {
+                r.AntiFighterFirepower = r.AntiFighterFirepowerAllFighters = q.AntiFighterFirepower * w / q.WeaponRechargeRate;
+            }
         }
         r.Units = 1;
         foreach (var x in Contents(r.Ship))
         {
             var s = See(x);
             bool usable = s.Completed && !s.EnrouteActive; // EnrouteActive, not Enroute
-            if (s.EnrouteActive) r.AboardEnroute = true;
+            if (s.EnrouteActive)
+            {
+                r.AboardEnroute = true;
+            }
+
             uint f = Family.Of(x.Type);
             if (f is >= Families.Fighter and < Families.Headquarters)
             {
@@ -64,7 +111,11 @@ public sealed partial class WorldModel
                 r.HasFighters = true;
                 r.Fighters++;
                 r.FighterMaintenance += p.MaintenanceCost;
-                if (!s.Completed) r.AboardNotReady = true;
+                if (!s.Completed)
+                {
+                    r.AboardNotReady = true;
+                }
+
                 int squad = p.SquadronSize, left = squad - x.SquadSizeDamage;
                 int Damaged(int strength) => squad > 0 ? strength * left / squad : 0;
                 if (s.Completed)
@@ -73,7 +124,11 @@ public sealed partial class WorldModel
                     r.FirepowerAllFighters += Damaged(p.Firepower);
                     r.AntiFighterFirepowerAllFighters += Damaged(p.AntiFighterFirepower);
                 }
-                if (!usable) continue;
+                if (!usable)
+                {
+                    continue;
+                }
+
                 r.UsableFighters++;
                 r.Units++;
                 r.Bombardment += p.Bombardment;
@@ -86,8 +141,16 @@ public sealed partial class WorldModel
                 r.HasTroops = true;
                 r.Troops++;
                 r.TroopMaintenance += P(x.Type).MaintenanceCost;
-                if (!s.Completed || s.EnrouteActive) r.AboardNotReady = true;
-                if (!usable) continue;
+                if (!s.Completed || s.EnrouteActive)
+                {
+                    r.AboardNotReady = true;
+                }
+
+                if (!usable)
+                {
+                    continue;
+                }
+
                 r.UsableTroops++;
                 r.Units++;
                 r.TroopAttack += P(x.Type).Firepower;
@@ -95,17 +158,43 @@ public sealed partial class WorldModel
             else if (f is >= Families.MajorCharacter and < Families.SpecialForce && Agents.TryGetValue(x.Ref, out var a))
             {
                 bool own = a.Own, captured = a.Captured;
-                if (own && captured) r.OwnCaptured = true;
-                else if (own) r.OwnCharacter = true;
-                else if (captured) r.EnemyCaptured = true;
+                if (own && captured)
+                {
+                    r.OwnCaptured = true;
+                }
+                else if (own)
+                {
+                    r.OwnCharacter = true;
+                }
+                else if (captured)
+                {
+                    r.EnemyCaptured = true;
+                }
                 else if (!s.Enroute)
                 {
-                    if (a.Major) r.EnemyMajor = true;
-                    else r.EnemyMinor = true;
-                    if (a.VictoryCharacter && _game.Settings.VictoryFlag != 1) r.VictoryCharacters++;
+                    if (a.Major)
+                    {
+                        r.EnemyMajor = true;
+                    }
+                    else
+                    {
+                        r.EnemyMinor = true;
+                    }
+
+                    if (a.VictoryCharacter && _game.Settings.VictoryFlag != 1)
+                    {
+                        r.VictoryCharacters++;
+                    }
                 }
-                if (!own && a.HasCommandKind) r.EnemyCommander = true;
-                if (a.CommandKind3) r.CommandKind3 = true;
+                if (!own && a.HasCommandKind)
+                {
+                    r.EnemyCommander = true;
+                }
+
+                if (a.CommandKind3)
+                {
+                    r.CommandKind3 = true;
+                }
             }
         }
     }
@@ -118,9 +207,21 @@ public sealed partial class WorldModel
     {
         r.ClearUnkept();
         r.ClearSums();
-        if (!HasView(r.Fleet) || See(r.Fleet).Destroyed) return;
-        if (r.Owner == (int)Side) r.Own = true;
-        if (See(r.Fleet).Enroute) r.Enroute = true;
+        if (!HasView(r.Fleet) || See(r.Fleet).Destroyed)
+        {
+            return;
+        }
+
+        if (r.Owner == (int)Side)
+        {
+            r.Own = true;
+        }
+
+        if (See(r.Fleet).Enroute)
+        {
+            r.Enroute = true;
+        }
+
         r.Location = Where(r.Fleet);
         foreach (var s in ShipsOf(r))
         {
@@ -151,42 +252,147 @@ public sealed partial class WorldModel
             r.Maintenance += s.Maintenance;
             r.TroopMaintenance += s.TroopMaintenance;
             r.FighterMaintenance += s.FighterMaintenance;
-            if (!b.Named) r.Unnamed++;
+            if (!b.Named)
+            {
+                r.Unnamed++;
+            }
+
             if (undamaged)
             {
-                if (b.Armed) r.Armed++;
-                if (b.AntiFighter) r.AntiFighter++;
-                if (b.TroopCarrier) r.TroopCarriers++;
+                if (b.Armed)
+                {
+                    r.Armed++;
+                }
+
+                if (b.AntiFighter)
+                {
+                    r.AntiFighter++;
+                }
+
+                if (b.TroopCarrier)
+                {
+                    r.TroopCarriers++;
+                }
             }
-            if (b.EnemyMajor) r.VictoryCharacters += s.VictoryCharacters;
-            if (b.TroopCarrier) r.CarrierTroopCapacity += s.TroopCapacity;
+            if (b.EnemyMajor)
+            {
+                r.VictoryCharacters += s.VictoryCharacters;
+            }
+
+            if (b.TroopCarrier)
+            {
+                r.CarrierTroopCapacity += s.TroopCapacity;
+            }
+
             if (ready)
             {
                 r.TroopRoom += s.TroopCapacity - s.Troops;
                 r.FighterRoom += s.FighterCapacity - s.Fighters;
             }
-            if (b.DeathStar) r.DeathStar = true;
-            if (b.Interdictor) r.Interdictor = true;
-            if (b.AboardNotReady) r.AboardNotReady = true;
-            if (b.AboardEnroute) r.AboardEnroute = true;
-            if (b.NotCompleted) r.NotCompletedShip = true;
-            if (b.Enroute) r.EnrouteShip = true;
-            if (b.DamagedMoving) r.DamagedMoving = true;
-            if (b.DamagedStopped) r.DamagedStopped = true;
-            if (b.HasFighters) r.HasFighters = true;
-            if (b.HasTroops) r.HasTroops = true;
-            if (b.EnemyMajor) r.EnemyMajor = true;
-            if (b.EnemyMinor) r.EnemyMinor = true;
-            if (b.EnemyCaptured) r.EnemyCaptured = true;
-            if (b.OwnCaptured) r.OwnCaptured = true;
-            if (b.EnemyCommander) r.EnemyCommander = true;
-            if (b.OwnCharacter) r.OwnCharacter = true;
-            if (b.CommandKind3) r.CommandKind3 = true;
-            if (ready) r.ReadyShip = true;
-            if (undamaged) r.UndamagedShip = true;
+            if (b.DeathStar)
+            {
+                r.DeathStar = true;
+            }
+
+            if (b.Interdictor)
+            {
+                r.Interdictor = true;
+            }
+
+            if (b.AboardNotReady)
+            {
+                r.AboardNotReady = true;
+            }
+
+            if (b.AboardEnroute)
+            {
+                r.AboardEnroute = true;
+            }
+
+            if (b.NotCompleted)
+            {
+                r.NotCompletedShip = true;
+            }
+
+            if (b.Enroute)
+            {
+                r.EnrouteShip = true;
+            }
+
+            if (b.DamagedMoving)
+            {
+                r.DamagedMoving = true;
+            }
+
+            if (b.DamagedStopped)
+            {
+                r.DamagedStopped = true;
+            }
+
+            if (b.HasFighters)
+            {
+                r.HasFighters = true;
+            }
+
+            if (b.HasTroops)
+            {
+                r.HasTroops = true;
+            }
+
+            if (b.EnemyMajor)
+            {
+                r.EnemyMajor = true;
+            }
+
+            if (b.EnemyMinor)
+            {
+                r.EnemyMinor = true;
+            }
+
+            if (b.EnemyCaptured)
+            {
+                r.EnemyCaptured = true;
+            }
+
+            if (b.OwnCaptured)
+            {
+                r.OwnCaptured = true;
+            }
+
+            if (b.EnemyCommander)
+            {
+                r.EnemyCommander = true;
+            }
+
+            if (b.OwnCharacter)
+            {
+                r.OwnCharacter = true;
+            }
+
+            if (b.CommandKind3)
+            {
+                r.CommandKind3 = true;
+            }
+
+            if (ready)
+            {
+                r.ReadyShip = true;
+            }
+
+            if (undamaged)
+            {
+                r.UndamagedShip = true;
+            }
         }
-        if (r.TroopRoom > 0) r.HasTroopRoom = true;
-        if (r.FighterRoom > 0) r.HasFighterRoom = true;
+        if (r.TroopRoom > 0)
+        {
+            r.HasTroopRoom = true;
+        }
+
+        if (r.FighterRoom > 0)
+        {
+            r.HasFighterRoom = true;
+        }
     }
 
     /// <summary>The fleet record's ship records (the capital ships in the fleet's view contents with a record, key order).</summary>
@@ -217,8 +423,16 @@ public sealed partial class WorldModel
                 FleetTroops += f.Troops;
                 CarrierTroopCapacity += f.CarrierTroopCapacity;
                 UnnamedShips += f.Unnamed;
-                if (f.DeathStar) OwnDeathStar = true;
-                if (f.Interdictor) OwnInterdictor = true;
+                if (f.DeathStar)
+                {
+                    OwnDeathStar = true;
+                }
+
+                if (f.Interdictor)
+                {
+                    OwnInterdictor = true;
+                }
+
                 if (f.Free)
                 {
                     FreeArmed += f.Armed;
@@ -236,9 +450,15 @@ public sealed partial class WorldModel
                 OtherFirepower += f.FirepowerAllFighters;
                 OtherFighterCapacity += f.FighterCapacity;
                 OtherAntiFighterFirepower += f.AntiFighterFirepowerAllFighters;
-                if (strongest is null || f.FirepowerAllFighters > strongest.FirepowerAllFighters) strongest = f;
+                if (strongest is null || f.FirepowerAllFighters > strongest.FirepowerAllFighters)
+                {
+                    strongest = f;
+                }
             }
         }
-        if (strongest is not null) (StrongestFirepower, StrongestAntiFighterFirepower, StrongestFighterCapacity) = (strongest.FirepowerAllFighters, strongest.AntiFighterFirepowerAllFighters, strongest.FighterCapacity);
+        if (strongest is not null)
+        {
+            (StrongestFirepower, StrongestAntiFighterFirepower, StrongestFighterCapacity) = (strongest.FirepowerAllFighters, strongest.AntiFighterFirepowerAllFighters, strongest.FighterCapacity);
+        }
     }
 }

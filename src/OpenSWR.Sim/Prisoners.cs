@@ -32,12 +32,20 @@ public static class Prisoners
     /// </summary>
     public static void SetState(GameState game, Character c, PrisonerState state)
     {
-        if (c.State == state) return;
+        if (c.State == state)
+        {
+            return;
+        }
+
         c.State = state;
         SetCaptured(game, c, state == PrisonerState.Captured);
         c.Captor = null;
         Objects.SetAutorouting(game, c);
-        if (c.Mission is not null) SetRemoveRequest(game, c);
+        if (c.Mission is not null)
+        {
+            SetRemoveRequest(game, c);
+        }
+
         Objects.Notify(game, g => OnStateChanged(g, c, state));
     }
 
@@ -49,7 +57,11 @@ public static class Prisoners
     /// </summary>
     static void SetCaptured(GameState game, Character c, bool captured)
     {
-        if (c.Captured == captured) return;
+        if (c.Captured == captured)
+        {
+            return;
+        }
+
         c.Captured = captured;
         SetCanEscape(game, c, captured);
         c.EscapeRequest = false;
@@ -63,17 +75,30 @@ public static class Prisoners
     /// <summary>CommandKind check: clears CommandKind when it is set and the character is injured, captured, not Existing, or on a mission [80, 128).</summary>
     static void CommandKindCheck(Character c)
     {
-        if (c.CommandKind != 0 && (c.Injury != 0 || c.Captured || !c.Existing || c.Mission?.Kind is >= MissionKind.Diplomacy and <= MissionKind.Pickup)) c.CommandKind = 0;
+        if (c.CommandKind != 0 && (c.Injury != 0 || c.Captured || !c.Existing || c.Mission?.Kind is >= MissionKind.Diplomacy and <= MissionKind.Pickup))
+        {
+            c.CommandKind = 0;
+        }
     }
 
     /// <summary>CanEscape setter. Its hook sets escape timer active to CanEscape.</summary>
     internal static void SetCanEscape(GameState game, Character c, bool value)
     {
-        if (c.CanEscape == value) return;
+        if (c.CanEscape == value)
+        {
+            return;
+        }
+
         c.CanEscape = value;
         var slot = TimerCatalogue.Slot(game, TimerType.Escape, c.Ref, c);
-        if (value) slot.Start(game, game.Rules.EscapeDays, game.Rules.EscapeVariance);
-        else slot.SetActive(game, false);
+        if (value)
+        {
+            slot.Start(game, game.Rules.EscapeDays, game.Rules.EscapeVariance);
+        }
+        else
+        {
+            slot.SetActive(game, false);
+        }
     }
 
     // ---- healing ----
@@ -84,9 +109,17 @@ public static class Prisoners
     /// </summary>
     internal static void RecomputeCanHeal(GameState game, Character c)
     {
-        if (c.Container is not { } parent) return;
+        if (c.Container is not { } parent)
+        {
+            return;
+        }
+
         bool value = parent.Owner == c.Owner && !c.Captured && !c.Destroyed;
-        if (value == c.CanHeal) return;
+        if (value == c.CanHeal)
+        {
+            return;
+        }
+
         c.CanHeal = value;
         RecomputeHealing(game, c);
     }
@@ -98,17 +131,30 @@ public static class Prisoners
     internal static void RecomputeHealing(GameState game, Character c)
     {
         bool healing = c.CanHeal && !c.Enroute && c.Injury != 0;
-        if (healing == c.Healing) return;
+        if (healing == c.Healing)
+        {
+            return;
+        }
+
         c.Healing = healing;
         var slot = TimerCatalogue.Slot(game, TimerType.Heal, c.Ref, c);
-        if (healing) slot.Start(game, (c.FastHeal ? game.Rules.FastHealDays : game.Rules.HealDays), 0);
-        else slot.SetActive(game, false);
+        if (healing)
+        {
+            slot.Start(game, (c.FastHeal ? game.Rules.FastHealDays : game.Rules.HealDays), 0);
+        }
+        else
+        {
+            slot.SetActive(game, false);
+        }
     }
 
     /// <summary>Heal timer action: lowers Injury by FastHealAmount (fast heal) or HealAmount, not below 0, when Injury is not 0.</summary>
     internal static void Heal(GameState game, Character c)
     {
-        if (c.Injury != 0) SetInjury(game, c, Math.Max(0, c.Injury - (c.FastHeal ? game.Rules.FastHealAmount : game.Rules.HealAmount)));
+        if (c.Injury != 0)
+        {
+            SetInjury(game, c, Math.Max(0, c.Injury - (c.FastHeal ? game.Rules.FastHealAmount : game.Rules.HealAmount)));
+        }
     }
 
     /// <summary>
@@ -119,11 +165,18 @@ public static class Prisoners
     public static void SetInjury(GameState game, Character c, int value)
     {
         value = Math.Clamp(value, 0, 32767);
-        if (value == c.Injury) return;
+        if (value == c.Injury)
+        {
+            return;
+        }
+
         c.Injury = value;
         RecomputeHealing(game, c);
         CommandKindCheck(c);
-        if (value != 0 && c.ResignOnInjury && c.Mission is not null) c.ResignRequest = true;
+        if (value != 0 && c.ResignOnInjury && c.Mission is not null)
+        {
+            c.ResignRequest = true;
+        }
     }
 
     /// <summary>
@@ -132,11 +185,22 @@ public static class Prisoners
     /// </summary>
     internal static void ForceChanged(GameState game, Character c)
     {
-        if (c.Force == 0) return;
+        if (c.Force == 0)
+        {
+            return;
+        }
+
         bool fast = c.Force >= game.Rules.FastHealForce;
-        if (fast == c.FastHeal) return;
+        if (fast == c.FastHeal)
+        {
+            return;
+        }
+
         c.FastHeal = fast;
-        if (game.Timers.TryGetValue((TimerType.Heal, c.Ref), out var slot)) slot.SetBase(game, (fast ? game.Rules.FastHealDays : game.Rules.HealDays));
+        if (game.Timers.TryGetValue((TimerType.Heal, c.Ref), out var slot))
+        {
+            slot.SetBase(game, (fast ? game.Rules.FastHealDays : game.Rules.HealDays));
+        }
     }
 
     /// <summary>Second part of the Destroyed hook: CommandKind check, CanHeal, CanEscape cleared, Captor cleared.</summary>
@@ -157,12 +221,20 @@ public static class Prisoners
     /// </summary>
     internal static void SetRemoveRequest(GameState game, Agent a)
     {
-        if (a.RemoveRequest) return;
+        if (a.RemoveRequest)
+        {
+            return;
+        }
+
         a.RemoveRequest = true;
         a.ResignRequest = false;
         Objects.Notify(game, g =>
         {
-            if (a.Mission is not { } m || !a.Destroyed || !a.RemoveRequest) return;
+            if (a.Mission is not { } m || !a.Destroyed || !a.RemoveRequest)
+            {
+                return;
+            }
+
             Missions.Leave(g, m, a);
             Missions.PhaseCheck(g, m);
         }, 336);
@@ -175,15 +247,30 @@ public static class Prisoners
     /// </summary>
     internal static void SetAdrift(GameState game, Agent a, bool value)
     {
-        if (a.Adrift == value) return;
+        if (a.Adrift == value)
+        {
+            return;
+        }
+
         a.Adrift = value;
         Objects.Notify(game, g =>
         {
-            if (a.Destroyed) return;
-            if (value) Autoroute(g, a);
+            if (a.Destroyed)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                Autoroute(g, a);
+            }
+
             Story.Notified(g, a);
         }, Objects.AdriftPriority);
-        if (value && a is Character { Captured: true } c) Release(game, c);
+        if (value && a is Character { Captured: true } c)
+        {
+            Release(game, c);
+        }
     }
 
     // ---- capture and release ----
@@ -194,9 +281,18 @@ public static class Prisoners
     /// </summary>
     public static void Capture(GameState game, Agent a, GameObject? captor)
     {
-        if (a is not Character c) { Objects.Destroy(game, a, DestroyedReason.SpecialForceCaptured); return; }
-        if (!c.Destroyed) Missions.InjuryCheck(game, c);
-        if (c.Destroyed) return;
+        if (a is not Character c)
+        { Objects.Destroy(game, a, DestroyedReason.SpecialForceCaptured); return; }
+        if (!c.Destroyed)
+        {
+            Missions.InjuryCheck(game, c);
+        }
+
+        if (c.Destroyed)
+        {
+            return;
+        }
+
         SetState(game, c, PrisonerState.Captured);
         c.Captor = captor;
     }
@@ -216,9 +312,20 @@ public static class Prisoners
     /// </summary>
     internal static void OwnerCheck(GameState game, Character c)
     {
-        if (c.OnMission || c.Destroyed || c.Container is not { } parent || parent.Owner == c.Owner) return;
-        if (c.Captured) Release(game, c);
-        if (parent.Owner != c.Owner) Objects.SetAutorouting(game, c);
+        if (c.OnMission || c.Destroyed || c.Container is not { } parent || parent.Owner == c.Owner)
+        {
+            return;
+        }
+
+        if (c.Captured)
+        {
+            Release(game, c);
+        }
+
+        if (parent.Owner != c.Owner)
+        {
+            Objects.SetAutorouting(game, c);
+        }
     }
 
     /// <summary>
@@ -227,9 +334,19 @@ public static class Prisoners
     /// </summary>
     internal static void ParentDestroyed(GameState game, Character c)
     {
-        if (c.OnMission || c.Destroyed) return;
-        if (c.Container?.DestroyedReason == DestroyedReason.Scrapped) Objects.SetAutorouting(game, c);
-        else SetAdrift(game, c, true);
+        if (c.OnMission || c.Destroyed)
+        {
+            return;
+        }
+
+        if (c.Container?.DestroyedReason == DestroyedReason.Scrapped)
+        {
+            Objects.SetAutorouting(game, c);
+        }
+        else
+        {
+            SetAdrift(game, c, true);
+        }
     }
 
     /// <summary>
@@ -243,17 +360,31 @@ public static class Prisoners
     {
         if (!a.Destroyed)
         {
-            if (a is Character { Captured: true } c) Release(game, c);
-            else Capture(game, a, null);
+            if (a is Character { Captured: true } c)
+            {
+                Release(game, c);
+            }
+            else
+            {
+                Capture(game, a, null);
+            }
         }
         var destination = Missions.Fallback(game, a, flag: false);
         if (destination is null)
         {
-            if (a is not Character { Captured: true }) Capture(game, a, null);
+            if (a is not Character { Captured: true })
+            {
+                Capture(game, a, null);
+            }
+
             destination = game.Abode(a.Owner == Owner.Alliance ? AllianceJail : EmpireJail);
         }
         Objects.ClearAutorouting(game, a);
-        if (!a.Destroyed) Missions.CreateAutorouting(game, adrift: false, a.Owner, destination, [a], a is Character { Captured: true });
+        if (!a.Destroyed)
+        {
+            Missions.CreateAutorouting(game, adrift: false, a.Owner, destination, [a], a is Character { Captured: true });
+        }
+
         return destination;
     }
 
@@ -265,7 +396,10 @@ public static class Prisoners
     /// </summary>
     internal static void Autoroute(GameState game, Agent a)
     {
-        if ((a.Autorouting || a.Adrift) && a.System is { } x) Regroup(game, x);
+        if ((a.Autorouting || a.Adrift) && a.System is { } x)
+        {
+            Regroup(game, x);
+        }
     }
 
     /// <summary>
@@ -276,11 +410,22 @@ public static class Prisoners
     internal static void Regroup(GameState game, StarSystem x)
     {
         var containers = new List<GameObject> { x };
-        foreach (var f in x.Contents.OfType<Fleet>()) containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
+        foreach (var f in x.Contents.OfType<Fleet>())
+        {
+            containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
+        }
+
         foreach (var a in containers.SelectMany(c => c.Contents.OfType<Agent>())
             .Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission && a.Existing && a.Adrift).OrderBy(a => a.Ref).ToList())
+        {
             Objects.SetParent(game, a, x);
-        if (!x.BattlePending) while (Group(game, x)) { }
+        }
+
+        if (!x.BattlePending)
+        {
+            while (Group(game, x))
+        { }
+        }
     }
 
     /// <summary>
@@ -298,25 +443,65 @@ public static class Prisoners
         var group = new List<Agent>();
         (Owner Owner, bool Adrift, GameObject? D) key = default;
         var containers = new List<GameObject> { x };
-        foreach (var f in x.Contents.OfType<Fleet>()) containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
+        foreach (var f in x.Contents.OfType<Fleet>())
+        {
+            containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
+        }
+
         foreach (var container in containers)
+        {
             foreach (var a in container.Contents.OfType<Agent>().Where(a => a.Existing && (a.Autorouting || a.Adrift)).ToList())
             {
-                if (a is Character { Captor: not null } && Family.Of(a.Type) < Families.SpecialForce) continue;
+                if (a is Character { Captor: not null } && Family.Of(a.Type) < Families.SpecialForce)
+                {
+                    continue;
+                }
+
                 if (a.Container is { } p && !a.Destroyed && (p.Destroyed || p.Owner != a.Owner))
                 {
                     var triple = (a.Owner, a.Adrift, Missions.Fallback(game, a, flag: false));
-                    if (group.Count == 0) key = triple;
-                    else if (triple != key) continue;
+                    if (group.Count == 0)
+                    {
+                        key = triple;
+                    }
+                    else if (triple != key)
+                    {
+                        continue;
+                    }
+
                     group.Add(a);
                 }
                 Objects.ClearAutorouting(game, a);
                 SetAdrift(game, a, false);
             }
-        if (group.Count == 0) return false;
-        if (key.D is not { } d) foreach (var a in group) NoDestination(game, a);
-        else if (group.All(a => a is Character { Captured: true })) { foreach (var a in group) if (a is Character { Captured: true, Destroyed: false } c) Release(game, c); }
-        else Missions.CreateAutorouting(game, key.Adrift, key.Owner, d, group, impliedTeam: false);
+        }
+
+        if (group.Count == 0)
+        {
+            return false;
+        }
+
+        if (key.D is not { } d)
+        {
+            foreach (var a in group)
+            {
+                NoDestination(game, a);
+            }
+        }
+        else if (group.All(a => a is Character { Captured: true }))
+        { foreach (var a in group)
+            {
+                if (a is Character { Captured: true, Destroyed: false } c)
+                {
+                    Release(game, c);
+                }
+            }
+        }
+        else
+        {
+            Missions.CreateAutorouting(game, key.Adrift, key.Owner, d, group, impliedTeam: false);
+        }
+
         return true;
     }
 
@@ -330,12 +515,22 @@ public static class Prisoners
     static void OnStateChanged(GameState game, Character c, PrisonerState state)
     {
         Story.Notified(game, c); // 248 hook, first step
-        if (!c.Destroyed && c.State == state && c.Autorouting) Hold(game, c);
+        if (!c.Destroyed && c.State == state && c.Autorouting)
+        {
+            Hold(game, c);
+        }
+
         OwnerCheck(game, c);
         // manager 248's usable missions [96, 104), in ascending SdRef
         foreach (var m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && m.Objective == c).OrderBy(m => m.Key).ToList())
+        {
             Missions.PhaseCheck(game, m);
-        if (Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter) Victory.Recompute(game); // majors
+        }
+
+        if (Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter)
+        {
+            Victory.Recompute(game); // majors
+        }
     }
 
     /// <summary>
@@ -353,7 +548,11 @@ public static class Prisoners
         Objects.ClearAutorouting(game, c);
         c.Captor = null;
         var m = c.Mission;
-        if (m is not null && (c.Captured ? m.Captured.Contains(c) : m.Team.Contains(c) || m.Decoys.Contains(c))) return;
+        if (m is not null && (c.Captured ? m.Captured.Contains(c) : m.Team.Contains(c) || m.Decoys.Contains(c)))
+        {
+            return;
+        }
+
         var captor = k is { Destroyed: false, System: not null } ? k : null;
         var cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter and < Families.Mission && captor is not Character { Captured: true } ? x : null;
         var d = captor is null ? null : Family.Of(captor.Type) switch
@@ -364,13 +563,32 @@ public static class Prisoners
         };
         var copy = (captor as Agent)?.ParentAtMission; // step 3
         bool move = d is not null && d != c.Container;
-        if (move && cm is null) Fleets.Move(game, c, d!);
-        if (m is not null) Missions.Leave(game, m, c, moving: cm is not null);
-        if (cm is null) return;
+        if (move && cm is null)
+        {
+            Fleets.Move(game, c, d!);
+        }
+
+        if (m is not null)
+        {
+            Missions.Leave(game, m, c, moving: cm is not null);
+        }
+
+        if (cm is null)
+        {
+            return;
+        }
+
         Missions.Join(game, cm, c, decoy: false);
         (c.ParentAtMission, c.LocationAtMission) = (copy, copy?.System); // step 6
-        if (move) Fleets.Move(game, c, d!);
-        if (k is not null && c.Captured && c.Container?.Owner == c.Owner && !(cm.Kind == MissionKind.Abduction && cm.Objective == c)) Missions.Leave(game, cm, c);
+        if (move)
+        {
+            Fleets.Move(game, c, d!);
+        }
+
+        if (k is not null && c.Captured && c.Container?.Owner == c.Owner && !(cm.Kind == MissionKind.Abduction && cm.Objective == c))
+        {
+            Missions.Leave(game, cm, c);
+        }
     }
 
     // ---- escape ----
@@ -378,7 +596,10 @@ public static class Prisoners
     /// <summary>Escape timer action: if CanEscape, EscapeAttempt is set to 1, then to 0, posting the escape notification each time (only the 1 runs the check).</summary>
     internal static void EscapeTimer(GameState game, Character c)
     {
-        if (c.CanEscape) Objects.Notify(game, g => EscapeCheck(g, c));
+        if (c.CanEscape)
+        {
+            Objects.Notify(game, g => EscapeCheck(g, c));
+        }
     }
 
     /// <summary>
@@ -404,7 +625,11 @@ public static class Prisoners
     /// <summary>Escape notification with new value 1: manager 250 draws the escape chance (ESCAPETB table at the key); on success EscapeRequest is set.</summary>
     internal static void EscapeCheck(GameState game, Character c)
     {
-        if (!game.Random.Chance(EscapeChance(game, EscapeKey(game, c)), DrawSite.Escape)) return;
+        if (!game.Random.Chance(EscapeChance(game, EscapeKey(game, c)), DrawSite.Escape))
+        {
+            return;
+        }
+
         c.EscapeRequest = true;
         EscapeGate(game, c);
     }
@@ -415,6 +640,9 @@ public static class Prisoners
     /// </summary>
     internal static void EscapeGate(GameState game, Character c)
     {
-        if (c.EscapeRequest && c.Captured && c.Usable && !c.OnMission) Escape(game, c);
+        if (c.EscapeRequest && c.Captured && c.Usable && !c.OnMission)
+        {
+            Escape(game, c);
+        }
     }
 }

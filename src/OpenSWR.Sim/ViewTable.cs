@@ -18,7 +18,11 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
         get => _views[key];
         set
         {
-            if (_views.TryGetValue(key, out var old)) Detach(old);
+            if (_views.TryGetValue(key, out var old))
+            {
+                Detach(old);
+            }
+
             _views[key] = value;
             Attach(value, key);
         }
@@ -26,7 +30,11 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 
     public bool Remove((GameObject, Owner) key)
     {
-        if (!_views.Remove(key, out var old)) return false;
+        if (!_views.Remove(key, out var old))
+        {
+            return false;
+        }
+
         Detach(old);
         return true;
     }
@@ -45,27 +53,49 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 
     void Attach(View view, (GameObject Object, Owner Side) key)
     {
-        if (view.Table is not null) throw new InvalidOperationException("A view belongs to one table entry only.");
+        if (view.Table is not null)
+        {
+            throw new InvalidOperationException("A view belongs to one table entry only.");
+        }
+
         (view.Table, view.Entry) = (this, key);
-        if (view.Parent is { } parent) Add(parent, key);
+        if (view.Parent is { } parent)
+        {
+            Add(parent, key);
+        }
     }
 
     void Detach(View view)
     {
-        if (view.Parent is { } parent) Take(parent, view.Entry);
+        if (view.Parent is { } parent)
+        {
+            Take(parent, view.Entry);
+        }
+
         view.Table = null;
     }
 
     /// <summary>A held view's parent changed (called by its Parent setter).</summary>
     internal void Moved(View view, GameObject? old)
     {
-        if (old is not null) Take(old, view.Entry);
-        if (view.Parent is { } parent) Add(parent, view.Entry);
+        if (old is not null)
+        {
+            Take(old, view.Entry);
+        }
+
+        if (view.Parent is { } parent)
+        {
+            Add(parent, view.Entry);
+        }
     }
 
     void Add(GameObject parent, (GameObject Object, Owner Side) key)
     {
-        if (!_byParent.TryGetValue((parent, key.Side), out var list)) _byParent[(parent, key.Side)] = list = [];
+        if (!_byParent.TryGetValue((parent, key.Side), out var list))
+        {
+            _byParent[(parent, key.Side)] = list = [];
+        }
+
         list.Add(key.Object);
     }
 
@@ -73,7 +103,10 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
     {
         var list = _byParent[(parent, key.Side)];
         list.Remove(key.Object);
-        if (list.Count == 0) _byParent.Remove((parent, key.Side));
+        if (list.Count == 0)
+        {
+            _byParent.Remove((parent, key.Side));
+        }
     }
 
     /// <summary>
@@ -86,20 +119,43 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
         var errors = new List<string>();
         var scan = new Dictionary<(GameObject, Owner), List<GameObject>>();
         foreach (var ((o, side), v) in _views)
+        {
             if (v.Parent is { } p)
             {
-                if (!scan.TryGetValue((p, side), out var list)) scan[(p, side)] = list = [];
+                if (!scan.TryGetValue((p, side), out var list))
+                {
+                    scan[(p, side)] = list = [];
+                }
+
                 list.Add(o);
-                if (o.LiveSides is null && o is not ManufacturingManager) errors.Add($"{side} view of {o.Ref}: live state not set");
+                if (o.LiveSides is null && o is not ManufacturingManager)
+                {
+                    errors.Add($"{side} view of {o.Ref}: live state not set");
+                }
             }
+        }
+
         foreach (var ((p, side), list) in scan)
         {
             var indexed = ParentedTo(p, side);
-            if (indexed.Count != list.Count || !list.ToHashSet().SetEquals(indexed)) errors.Add($"{side} views parented to {p.Ref}: index {indexed.Count}, scan {list.Count}");
-            if (list.Select(o => o.Key).Distinct().Count() != list.Count) errors.Add($"{side} views parented to {p.Ref}: repeated key");
+            if (indexed.Count != list.Count || !list.ToHashSet().SetEquals(indexed))
+            {
+                errors.Add($"{side} views parented to {p.Ref}: index {indexed.Count}, scan {list.Count}");
+            }
+
+            if (list.Select(o => o.Key).Distinct().Count() != list.Count)
+            {
+                errors.Add($"{side} views parented to {p.Ref}: repeated key");
+            }
         }
         foreach (var ((p, side), list) in _byParent)
-            if (!scan.ContainsKey((p, side))) errors.Add($"{side} views parented to {p.Ref}: {list.Count} in the index, none in the table");
+        {
+            if (!scan.ContainsKey((p, side)))
+            {
+                errors.Add($"{side} views parented to {p.Ref}: {list.Count} in the index, none in the table");
+            }
+        }
+
         return errors;
     }
 }

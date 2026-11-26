@@ -130,13 +130,31 @@ public static partial class BattleEngine
     public static BattleResult Run(GameState game, StarSystem s)
     {
         var rand = new GameRandom(12345678);
-        for (int i = 0; i < 16; i++) rand.Rand(2); // the original steps the generator 16 times first
+        for (int i = 0; i < 16; i++)
+        {
+            rand.Rand(2); // the original steps the generator 16 times first
+        }
+
         rand.Trace = Trace;
         var sides = Build(game, s);
-        foreach (var side in sides) Deploy(side);
-        foreach (var side in sides) side.Lowest = side.Strength = Strength(side, sides); // deploy baselines
+        foreach (var side in sides)
+        {
+            Deploy(side);
+        }
+
+        foreach (var side in sides)
+        {
+            side.Lowest = side.Strength = Strength(side, sides); // deploy baselines
+        }
+
         for (stepNo = 1; !Step(sides, rand); stepNo++)
-            if (stepNo > 10_000_000) throw new InvalidOperationException("battle did not end");
+        {
+            if (stepNo > 10_000_000)
+            {
+                throw new InvalidOperationException("battle did not end");
+            }
+        }
+
         Finish(sides);
         return Result(sides);
     }
@@ -157,10 +175,24 @@ public static partial class BattleEngine
             List<Unit> pending = [], battle = [], b64 = [];
             var sides = new[] { new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 }, new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } };
             Setup(game, sandbox, sides);
-            foreach (var side in sides) Deploy(side);
-            foreach (var side in sides) side.Lowest = side.Strength = Strength(side, sides);
+            foreach (var side in sides)
+            {
+                Deploy(side);
+            }
+
+            foreach (var side in sides)
+            {
+                side.Lowest = side.Strength = Strength(side, sides);
+            }
+
             for (stepNo = 1; !Step(sides, rand); stepNo++)
-                if (stepNo > 10_000_000) throw new InvalidOperationException("battle did not end");
+            {
+                if (stepNo > 10_000_000)
+                {
+                    throw new InvalidOperationException("battle did not end");
+                }
+            }
+
             Finish(sides);
             return Result(sides);
         }

@@ -32,7 +32,11 @@ public sealed record OpClass(MissionKind Family, int Subtype, int Index, uint Mi
 
     public static OpClass? Of(MissionKind family, int subtype) => All.FirstOrDefault(c => c.Family == family && c.Subtype == subtype) ?? family switch
     {
-        MissionKind.Espionage => Espionage, MissionKind.Reconnaissance => Recon, MissionKind.Assassination => Assassination, MissionKind.Sabotage => Sabotage,
-        MissionKind.Abduction when subtype == (int)OpSubtype.Abduction => Abduction, _ => null,
+        MissionKind.Espionage => Espionage,
+        MissionKind.Reconnaissance => Recon,
+        MissionKind.Assassination => Assassination,
+        MissionKind.Sabotage => Sabotage,
+        MissionKind.Abduction when subtype == (int)OpSubtype.Abduction => Abduction,
+        _ => null,
     };
 }

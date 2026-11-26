@@ -30,9 +30,19 @@ sealed class EventQueue(Func<GameEvent, int>? key)
 
     public void Insert(GameEvent e)
     {
-        if (key is null) { _events.Add(e); return; }
+        if (key is null)
+        { _events.Add(e); return; }
         int k = key(e), lo = 0, hi = _events.Count;
-        while (lo < hi) { int mid = (lo + hi) / 2; if (key(_events[mid]) <= k) lo = mid + 1; else hi = mid; }
+        while (lo < hi)
+        { int mid = (lo + hi) / 2; if (key(_events[mid]) <= k)
+            {
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
         _events.Insert(lo, e);
     }
 
@@ -108,7 +118,8 @@ public sealed class Clock
     public void Step(GameState game)
     {
         Stepping = true;
-        try { StepStages(game); }
+        try
+        { StepStages(game); }
         finally { Stepping = false; }
     }
 
@@ -123,34 +134,70 @@ public sealed class Clock
             Combat.HostBattles(game);
             return;
         }
-        if (!game.GameOver) Advance(game); // no tick / day increment after game over
+        if (!game.GameOver)
+        {
+            Advance(game); // no tick / day increment after game over
+        }
+
         var controllers = game.Controllers.Values;
-        foreach (var c in controllers) c.MakeToken();
-        foreach (var c in controllers) c.SubmitOutbox(game);
-        while (DispatchOne(game)) { }
+        foreach (var c in controllers)
+        {
+            c.MakeToken();
+        }
+
+        foreach (var c in controllers)
+        {
+            c.SubmitOutbox(game);
+        }
+
+        while (DispatchOne(game))
+        { }
         Ai.Controller.Deliver(game);
-        foreach (var c in controllers) c.Think(game);
-        if (game.BattleRequired) Combat.HostBattles(game);
-        if (DayDue) foreach (var c in controllers) c.DayDue();
+        foreach (var c in controllers)
+        {
+            c.Think(game);
+        }
+
+        if (game.BattleRequired)
+        {
+            Combat.HostBattles(game);
+        }
+
+        if (DayDue)
+        {
+            foreach (var c in controllers)
+            {
+                c.DayDue();
+            }
+        }
     }
 
     /// <summary>Runs the queued events, not the pending commands (Inferred: notification flush).</summary>
     public void Flush(GameState game)
     {
-        while (DispatchOne(game, commands: false)) { }
+        while (DispatchOne(game, commands: false))
+        { }
     }
 
     /// <summary>Steps until Day has advanced to <paramref name="day"/> and its events have run.</summary>
     public void RunUntilDay(GameState game, int day)
     {
-        while (Day < day && !game.GameOver && game.HostedBattle is null) Step(game);
+        while (Day < day && !game.GameOver && game.HostedBattle is null)
+        {
+            Step(game);
+        }
     }
 
     void Advance(GameState game)
     {
         Tick++;
-        if (DayDue) { DayDue = false; SubTick = 0; Day++; }
-        else SubTick++;
+        if (DayDue)
+        { DayDue = false; SubTick = 0; Day++; }
+        else
+        {
+            SubTick++;
+        }
+
         TicksPerDay = Math.Max(game.Sides[Owner.Alliance].Speed, game.Sides[Owner.Empire].Speed);
         DayDue = SubTick >= TicksPerDay;
     }
@@ -166,7 +213,11 @@ public sealed class Clock
             : _fifo.Count > 0 ? _fifo : null;
         if (queue is null)
         {
-            if (!commands || _commands.Count == 0) return false;
+            if (!commands || _commands.Count == 0)
+            {
+                return false;
+            }
+
             var (command, done) = _commands[0];
             _commands.RemoveAt(0);
             CommandTrace?.Add(command);
@@ -179,7 +230,11 @@ public sealed class Clock
             return true;
         }
         var e = queue.Pop();
-        if (e.Run(game)) queue.Insert(e);
+        if (e.Run(game))
+        {
+            queue.Insert(e);
+        }
+
         return true;
     }
 }
@@ -206,23 +261,36 @@ public sealed class TimerSlot(TimerType type, uint target, object? subject, Acti
     /// <summary>Start/restart: Variance, then Base, then Active (order Inferred; trace serial counts agree).</summary>
     public void Start(GameState game, int @base, int variance)
     {
-        if (variance != Variance) { Variance = variance; Serial++; }
+        if (variance != Variance)
+        { Variance = variance; Serial++; }
         SetBase(game, @base);
         SetActive(game, true);
     }
 
     public void SetBase(GameState game, int @base)
     {
-        if (@base == Base) return;
+        if (@base == Base)
+        {
+            return;
+        }
+
         Base = @base;
         Serial++;
-        if (@base < 0) Active = false; // a negative Base clears Active
+        if (@base < 0)
+        {
+            Active = false; // a negative Base clears Active
+        }
+
         ScheduleIfActive(game);
     }
 
     public void SetActive(GameState game, bool active)
     {
-        if (active == Active) return;
+        if (active == Active)
+        {
+            return;
+        }
+
         Active = active;
         Serial++;
         ScheduleIfActive(game);
@@ -230,11 +298,18 @@ public sealed class TimerSlot(TimerType type, uint target, object? subject, Acti
 
     void ScheduleIfActive(GameState game)
     {
-        if (!Active) return;
+        if (!Active)
+        {
+            return;
+        }
+
         var e = new TimerEvent(this);
         game.Clock.Schedule(e, Base + game.Random.Roll(Variance, DrawSite.Timer));
         game.Clock.TimerTrace?.Add(new(game.Day, false, Type, Target, Base, Variance, e.FireDay, Serial, false));
-        if (Type == TimerType.Travel) game.Record(FactKind.TravelStart, Target, Base, e.FireDay);
+        if (Type == TimerType.Travel)
+        {
+            game.Record(FactKind.TravelStart, Target, Base, e.FireDay);
+        }
     }
 
     internal void Act(GameState game) => action(game, this);
@@ -269,7 +344,10 @@ sealed class TimerEvent(TimerSlot slot, uint serial, int @base, int variance) : 
         // the delete handling kept this slot for its queued event (Objects.Delete); dropped now, it can never fire again
         if (!current && slot.Subject is GameObject { Deleted: true } && game.Timers.GetValueOrDefault((slot.Type, slot.Target)) == slot
             && !game.Clock.TimedEvents.OfType<TimerEvent>().Any(e => e != this && e.Slot == slot))
+        {
             game.Timers.Remove((slot.Type, slot.Target));
+        }
+
         return current;
     }
 }

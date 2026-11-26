@@ -20,8 +20,16 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
         get => _taskStatus;
         set
         {
-            if (value == _taskStatus) return;
-            if (value != 0) Snapshot();
+            if (value == _taskStatus)
+            {
+                return;
+            }
+
+            if (value != 0)
+            {
+                Snapshot();
+            }
+
             FactSink?.Record(FactKind.TaskStatus, Ref, (int)_taskStatus, (int)value);
             _taskStatus = value;
             FactSink?.ViewMessage(ViewMessageType.TaskStatus, this); // the views' TaskStatus message
@@ -36,8 +44,16 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
         get => _completionStatus;
         set
         {
-            if (value == _completionStatus) return;
-            if (value != 0) Snapshot();
+            if (value == _completionStatus)
+            {
+                return;
+            }
+
+            if (value != 0)
+            {
+                Snapshot();
+            }
+
             _completionStatus = value;
             FactSink?.ViewMessage(ViewMessageType.CompletionStatus, this); // the views' CompletionStatus message
         }
@@ -57,7 +73,7 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
     {
         (ReportLeader, ReportMember) = (Leader, Team.FirstOrDefault());
         ReportPlace = Members.Where(x => !x.Destroyed && x is not Character { Captured: true }).OrderBy(x => x.Key)
-            .Select(x => { var p = x.Container; while (p is not null and not (StarSystem or Fleet)) p = p.Container; return p; })
+            .Select(x => { var p = x.Container; while (p is not null and not (StarSystem or Fleet)) { p = p.Container; } return p; })
             .FirstOrDefault(p => p is not null);
     }
     /// <summary>Phase 0..11, plus the ReadyForNextPhase and Mandatory flags.</summary>

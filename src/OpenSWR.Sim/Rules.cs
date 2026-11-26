@@ -576,17 +576,37 @@ public static class TableLookup
     /// <summary>The entry before the first one with Key &gt; x (clamped to the first / last entry); null for an empty table.</summary>
     public static T? Threshold<T>(IReadOnlyList<T> entries, Func<T, int> key, int x) where T : class
     {
-        if (entries.Count == 0) return null;
+        if (entries.Count == 0)
+        {
+            return null;
+        }
+
         for (int i = 0; i < entries.Count; i++)
-            if (key(entries[i]) > x) return entries[Math.Max(0, i - 1)];
+        {
+            if (key(entries[i]) > x)
+            {
+                return entries[Math.Max(0, i - 1)];
+            }
+        }
+
         return entries[^1];
     }
 
     public static TableEntry? Threshold(IReadOnlyList<TableEntry> entries, int x)
     {
-        if (entries.Count == 0) return null;
+        if (entries.Count == 0)
+        {
+            return null;
+        }
+
         for (int i = 0; i < entries.Count; i++)
-            if (entries[i].Key > x) return entries[Math.Max(0, i - 1)];
+        {
+            if (entries[i].Key > x)
+            {
+                return entries[Math.Max(0, i - 1)];
+            }
+        }
+
         return entries[^1];
     }
 }
