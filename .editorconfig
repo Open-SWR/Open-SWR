@@ -1,8 +1,7 @@
-# Coding style for the OpenSWR computer opponent (Microsoft C# coding conventions).
-# Only the OpenSWR AI files are covered so far; the rest of the repository keeps its own style.
+# Coding style for all C# code (Microsoft C# coding conventions).
 root = true
 
-[{src/OpenSWR.Sim/Ai/OpenSWRAi*.cs,src/OpenSWR.Sim/Ai/OpenSWRTaunts.cs,src/OpenSWR.Sim/Ai/Claims.cs,src/OpenSWR.Sim/Ai/IAiRecorder.cs,src/OpenSWR.Sim/Ai/OpenSWR/**.cs}]
+[*.cs]
 indent_style = space
 indent_size = 4
 charset = utf-8
@@ -38,3 +37,16 @@ dotnet_diagnostic.IDE0065.severity = warning
 # Short-circuit operators, parentheses that make clauses apparent.
 dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
 dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
+
+# Object initializers, collection expressions for literals, using declarations.
+dotnet_style_object_initializer = true:warning
+dotnet_diagnostic.IDE0017.severity = warning
+dotnet_style_prefer_collection_expression = when_types_loosely_match:warning
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0305.severity = none
+csharp_prefer_simple_using_statement = true:warning
+dotnet_diagnostic.IDE0063.severity = warning
+csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
+dotnet_diagnostic.IDE0090.severity = warning
