@@ -169,20 +169,42 @@ public sealed partial class OpenSWRController : Controller
 
         public IReadOnlyList<ViewObject> Contents(GameObject container)
         {
-            if (!_contents.TryGetValue(container, out var seen)) _contents[container] = seen = Collect(container);
+            if (!_contents.TryGetValue(container, out List<ViewObject>? seen))
+            {
+                _contents[container] = seen = Collect(container);
+            }
+
             return seen;
         }
 
         List<ViewObject> Collect(GameObject container)
         {
             var objects = new List<GameObject>();
-            foreach (var o in container.Contents)
-                if (ScreenViews.Sees(o, _side)) objects.Add(o);
-            foreach (var o in _game.Views.ParentedTo(container, _side))
-                if (!ScreenViews.Sees(o, _side) && !objects.Contains(o)) objects.Add(o);
+            foreach (GameObject o in container.Contents)
+            {
+                if (ScreenViews.Sees(o, _side))
+                {
+                    objects.Add(o);
+                }
+            }
+
+            foreach (GameObject o in _game.Views.ParentedTo(container, _side))
+            {
+                if (!ScreenViews.Sees(o, _side) && !objects.Contains(o))
+                {
+                    objects.Add(o);
+                }
+            }
+
             var seen = new List<ViewObject>(objects.Count);
-            foreach (var o in objects)
-                if (ScreenViews.View(_game, o, _side) is { Existing: true, Destroyed: false } v) seen.Add(v);
+            foreach (GameObject o in objects)
+            {
+                if (ScreenViews.View(_game, o, _side) is { Existing: true, Destroyed: false } v)
+                {
+                    seen.Add(v);
+                }
+            }
+
             return [.. seen.OrderBy(v => v.Object.Key)];
         }
 
@@ -193,10 +215,13 @@ public sealed partial class OpenSWRController : Controller
         public int Strength(GameObject container, Owner owner)
         {
             int sum = 0;
-            foreach (var v in Contents(container).Where(v => v.Owner == owner))
+            foreach (ViewObject v in Contents(container).Where(v => v.Owner == owner))
             {
                 sum += Value(v.Object.Type);
-                if (v.Object is Fleet || Family.IsCapitalShip(v.Object.Type)) sum += Strength(v.Object, owner);
+                if (v.Object is Fleet || Family.IsCapitalShip(v.Object.Type))
+                {
+                    sum += Strength(v.Object, owner);
+                }
             }
             return sum;
         }
@@ -207,8 +232,12 @@ public sealed partial class OpenSWRController : Controller
         /// </summary>
         public int Value(uint type)
         {
-            if (_values.TryGetValue(type, out int v)) return v;
-            var d = _game.Definitions;
+            if (_values.TryGetValue(type, out int v))
+            {
+                return v;
+            }
+
+            GameDefinitions d = _game.Definitions;
             v = Family.Of(type) switch
             {
                 >= Families.CapitalShip and < Families.Fighter => d.CapitalShips.FirstOrDefault(r => r.Common.Ref == type) is { } c ? (int)(c.TotalAttackStrength + c.ShieldStrength + c.Hull) : 0,

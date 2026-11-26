@@ -28,8 +28,12 @@ internal sealed partial class MissionStep
     /// </summary>
     internal int TargetCombat(GameState game, Character c)
     {
-        if (ScreenViews.Sees(c, ai.Side)) return Missions.Enhanced(game, c, SkillIndex.Combat);
-        var d = c.Definition;
+        if (ScreenViews.Sees(c, ai.Side))
+        {
+            return Missions.Enhanced(game, c, SkillIndex.Combat);
+        }
+
+        CharacterRecord d = c.Definition;
         int b = (int)(d.Skills.Combat.Base + d.Skills.Combat.Variance / 2);
         return d.IsKnownJedi != 0 ? b + GameMath.Pct(b, (int)(d.JediLevel.Base + d.JediLevel.Variance / 2)) : b;
     }
@@ -44,25 +48,45 @@ internal sealed partial class MissionStep
     internal List<Covert> HuntAbductions(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, Claims used)
     {
         var result = new List<Covert>();
-        if (TypeOf(game, MissionKind.Abduction) is not { } type) return result;
-        var median = MedianSystem(game, k);
-        var forces = FreeSpecialForces(game, used);
-        foreach (var c in game.Characters.Where(EnemyObjective).OrderBy(c => c.Key))
+        if (TypeOf(game, MissionKind.Abduction) is not { } type)
         {
-            var seen = Knowledge.See(game, c, ai.Side);
-            if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || game.Day - Knowledge.UpdatedDay(game, c, ai.Side) > HuntAgeDays) continue;
+            return result;
+        }
+
+        StarSystem? median = MedianSystem(game, k);
+        List<Agent> forces = FreeSpecialForces(game, used);
+        foreach (Character? c in game.Characters.Where(EnemyObjective).OrderBy(c => c.Key))
+        {
+            Seen seen = Knowledge.See(game, c, ai.Side);
+            if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || game.Day - Knowledge.UpdatedDay(game, c, ai.Side) > HuntAgeDays)
+            {
+                continue;
+            }
+
             if (_huntWait.TryGetValue(c.Ref, out uint waitAt))
             {
-                if (waitAt == at.Ref) continue;
+                if (waitAt == at.Ref)
+                {
+                    continue;
+                }
+
                 _huntWait.Remove(c.Ref);
             }
-            var known = Assume(game, k, at, KnownAt(game, k, at, Knowledge.ViewParent(game, c, ai.Side) is StarSystem, median), median);
+            CovertKnown known = Assume(game, k, at, KnownAt(game, k, at, Knowledge.ViewParent(game, c, ai.Side) is StarSystem, median), median);
             var pool = free.Cast<Agent>().Concat(forces).Where(a => !used.Contains(a) && result.All(x => !x.Team.Contains(a) && !(x.Decoys ?? []).Contains(a))).ToList();
             bool Valid(List<Agent> team, List<Agent> decoys) => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [.. decoys], c) is null;
-            var agent = pool.Where(a => Valid([a], [])).OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Combat)).ThenBy(a => a.Key).FirstOrDefault();
-            if (agent is null) continue;
+            Agent? agent = pool.Where(a => Valid([a], [])).OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Combat)).ThenBy(a => a.Key).FirstOrDefault();
+            if (agent is null)
+            {
+                continue;
+            }
+
             List<Agent> team = [agent], decoys = [];
-            if (AgentDecoys(game, MissionKind.Abduction, c, known, team, [], pool.Where(a => a != agent), Valid, out _, k) is { } planned) (team, decoys) = planned;
+            if (AgentDecoys(game, MissionKind.Abduction, c, known, team, [], pool.Where(a => a != agent), Valid, out _, k) is { } planned)
+            {
+                (team, decoys) = planned;
+            }
+
             double estimate = HuntEstimate(game, k, team, decoys, c, known);
             if (estimate < ai.HuntGate)
             {
@@ -80,7 +104,11 @@ internal sealed partial class MissionStep
     void HuntMothma(GameState game, Known k, List<Character> free, List<Mission> running, ISet<GameObject?> targeted, Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
-        if (running.Any(m => m.Kind == MissionKind.Abduction && m.Objective is Character { Ref: MonMothma })) return;
+        if (running.Any(m => m.Kind == MissionKind.Abduction && m.Objective is Character { Ref: MonMothma }))
+        {
+            return;
+        }
+
         sendCovert(HuntAbductions(game, k, free, targeted, used).Where(x => x.Target.Ref == MonMothma).Take(1));
     }
 
@@ -92,22 +120,42 @@ internal sealed partial class MissionStep
     /// </summary>
     void VaderAbduct(GameState game, Known k, List<Character> free, ISet<GameObject?> targeted, Claims used, Action<IEnumerable<Covert>> sendCovert)
     {
-        if (free.FirstOrDefault(c => c.Ref == Refs.Vader) is not { } vader || used.Contains(vader) || TypeOf(game, MissionKind.Abduction) is not { } type) return;
-        var median = MedianSystem(game, k);
-        var forces = FreeSpecialForces(game, used);
+        if (free.FirstOrDefault(c => c.Ref == Refs.Vader) is not { } vader || used.Contains(vader) || TypeOf(game, MissionKind.Abduction) is not { } type)
+        {
+            return;
+        }
+
+        StarSystem? median = MedianSystem(game, k);
+        List<Agent> forces = FreeSpecialForces(game, used);
         Covert? best = null;
         double bestValue = 0;
-        foreach (var c in game.Characters.Where(c => VaderTargets.Contains(c.Ref)).OrderBy(c => c.Key))
+        foreach (Character? c in game.Characters.Where(c => VaderTargets.Contains(c.Ref)).OrderBy(c => c.Key))
         {
-            var seen = Knowledge.See(game, c, ai.Side);
-            if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || game.Day - Knowledge.UpdatedDay(game, c, ai.Side) > HuntAgeDays) continue;
-            if (Knowledge.ViewParent(game, c, ai.Side) != at || HuntDays(game, [vader], at) > MaxVaderDays) continue;
-            if (c.Ref == Refs.Luke && !(ScreenViews.Sees(c, ai.Side) && c.Force < game.Rules.ForceEncounterMinForce)) continue;
+            Seen seen = Knowledge.See(game, c, ai.Side);
+            if (targeted.Contains(c) || seen.Captured || seen.Destroyed || seen.Location is not StarSystem at || game.Day - Knowledge.UpdatedDay(game, c, ai.Side) > HuntAgeDays)
+            {
+                continue;
+            }
+
+            if (Knowledge.ViewParent(game, c, ai.Side) != at || HuntDays(game, [vader], at) > MaxVaderDays)
+            {
+                continue;
+            }
+
+            if (c.Ref == Refs.Luke && !(ScreenViews.Sees(c, ai.Side) && c.Force < game.Rules.ForceEncounterMinForce))
+            {
+                continue;
+            }
+
             bool Valid(List<Agent> team, List<Agent> decoys) => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [.. decoys], c) is null;
-            if (!Valid([vader], [])) continue;
-            var known = Assume(game, k, at, KnownAt(game, k, at, true, median), median);
-            var pool = free.Cast<Agent>().Concat(forces).Where(a => a != vader && !used.Contains(a));
-            var (team, decoys) = AgentDecoys(game, MissionKind.Abduction, c, known, [vader], [], pool, Valid, out _, k) is { } planned ? planned : ([vader], []);
+            if (!Valid([vader], []))
+            {
+                continue;
+            }
+
+            CovertKnown known = Assume(game, k, at, KnownAt(game, k, at, true, median), median);
+            IEnumerable<Agent> pool = free.Cast<Agent>().Concat(forces).Where(a => a != vader && !used.Contains(a));
+            (List<Agent>? team, List<Agent>? decoys) = AgentDecoys(game, MissionKind.Abduction, c, known, [vader], [], pool, Valid, out _, k) is { } planned ? planned : ([vader], []);
             double estimate = HuntEstimate(game, k, team, decoys, c, known);
             if (estimate >= MinVaderSuccess && (best is null || estimate > bestValue))
             {
@@ -115,19 +163,31 @@ internal sealed partial class MissionStep
                 bestValue = estimate;
             }
         }
-        if (best is { } order) sendCovert([order]);
+        if (best is { } order)
+        {
+            sendCovert([order]);
+        }
     }
 
     /// <summary>Saves the hunt waits ("huntWait").</summary>
     internal void SaveHuntWait(JsonObject j)
     {
-        if (_huntWait.Count > 0) j["huntWait"] = new JsonArray([.. _huntWait.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        if (_huntWait.Count > 0)
+        {
+            j["huntWait"] = new JsonArray([.. _huntWait.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
     }
 
     /// <summary>Loads the hunt waits.</summary>
     internal void LoadHuntWait(JsonObject j)
     {
-        if (j["huntWait"] is JsonArray w) foreach (var e in w) _huntWait[(uint)e![0]!] = (uint)e[1]!;
+        if (j["huntWait"] is JsonArray w)
+        {
+            foreach (JsonNode? e in w)
+            {
+                _huntWait[(uint)e![0]!] = (uint)e[1]!;
+            }
+        }
     }
 
     const uint MonMothma = Refs.Mothma;

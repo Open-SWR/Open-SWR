@@ -32,27 +32,43 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     void PostIdleGenerals(GameState game, Claims used)
     {
         _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r) is not { Existing: true, CommandKind: CommandKind.General });
-        var idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used) && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
+        IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used) && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
             && c.Container is StarSystem at && at.Owner == ai.Side && Combat.Commander(null, at, CommandKind.General) is null
             // only in systems that hold enemy prisoners (rescue teams meet the general's foil there)
             && at.Contents.OfType<Character>().Any(p => p.Captured && p.Owner == ai.Side));
-        foreach (var group in idle.GroupBy(c => (StarSystem)c.Container!).OrderBy(g => g.Key.Key))
+        foreach (IGrouping<StarSystem, Character>? group in idle.GroupBy(c => (StarSystem)c.Container!).OrderBy(g => g.Key.Key))
         {
-            if (!ai.Desk.Room) return;
-            var best = group.OrderByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership)).ThenBy(c => c.Key).First();
-            if (ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(best, GroupMode.Object)] }, used)) _idleGenerals.Add(best.Ref);
+            if (!ai.Desk.Room)
+            {
+                return;
+            }
+
+            Character best = group.OrderByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership)).ThenBy(c => c.Key).First();
+            if (ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(best, GroupMode.Object)] }, used))
+            {
+                _idleGenerals.Add(best.Ref);
+            }
         }
     }
 
     /// <inheritdoc/>
     public void Save(JsonObject j)
     {
-        if (_idleGenerals.Count > 0) j["idleGenerals"] = new JsonArray([.. _idleGenerals.Select(r => (JsonNode)r)]);
+        if (_idleGenerals.Count > 0)
+        {
+            j["idleGenerals"] = new JsonArray([.. _idleGenerals.Select(r => (JsonNode)r)]);
+        }
     }
 
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["idleGenerals"] is JsonArray a) foreach (var e in a) _idleGenerals.Add((uint)e!);
+        if (j["idleGenerals"] is JsonArray a)
+        {
+            foreach (JsonNode? e in a)
+            {
+                _idleGenerals.Add((uint)e!);
+            }
+        }
     }
 }

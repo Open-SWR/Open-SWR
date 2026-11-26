@@ -26,14 +26,17 @@ public sealed partial class OpenSWRController
     /// <summary>Measurement (aimatch only): records a decision against a system with the side's view age there.</summary>
     internal void RecordAge(GameState game, string decision, StarSystem? s)
     {
-        if (Recorder?.IntelAges is { } ages && s is not null) ages.Add(new(game.Day, decision, ViewAge(game, s)));
+        if (Recorder?.IntelAges is { } ages && s is not null)
+        {
+            ages.Add(new(game.Day, decision, ViewAge(game, s)));
+        }
     }
 
     /// <summary>Measurement (aimatch): the side's known enemy systems in reach and how many of them have a fresh view.</summary>
     public static (int Fresh, int Total) FreshShare(GameState game, Owner side)
     {
         var c = new OpenSWRController(side);
-        var reach = c.CharacterMissions.IntelReach(game, c.Queries.Sectors(game));
+        List<StarSystem> reach = c.CharacterMissions.IntelReach(game, c.Queries.Sectors(game));
         return (reach.Count(s => c.Fresh(game, s)), reach.Count);
     }
 }

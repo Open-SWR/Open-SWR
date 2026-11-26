@@ -36,7 +36,11 @@ public sealed partial class OpenSWRController
     internal void Load(GameState game, int issued, JsonObject? j)
     {
         Issued = issued;
-        if (j is null) return;
+        if (j is null)
+        {
+            return;
+        }
+
         Decided = (int)j["decided"]!;
         Attacks.Load(game, j);
         Defences.Load(game, j);

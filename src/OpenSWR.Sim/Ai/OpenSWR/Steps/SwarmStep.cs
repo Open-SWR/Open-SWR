@@ -67,7 +67,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             .Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
         // late in the game the Empire's target takes only its attack troops, so a load can take two bare systems (with known enemy
         // troops there the attack troops already cover them)
-        if (ai.IsEmpire && ai.Queries.LateGame(game)) return ai.Queries.AttackTroopsFor(k, target);
+        if (ai.IsEmpire && ai.Queries.LateGame(game))
+        {
+            return ai.Queries.AttackTroopsFor(k, target);
+        }
+
         return Math.Max(ai.Queries.AttackTroopsFor(k, target), Math.Min(SwarmTroops, room));
     }
 
@@ -80,19 +84,33 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     {
         // rule 2's memory
         _enemyStrengths[game.Day] = [.. game.Systems.SelectMany(s => k.Fleets(s, ai.Enemy)).Distinct().Select(f => k.Strength(f, ai.Enemy)).Where(x => x > 0)];
-        foreach (int d in _enemyStrengths.Keys.Where(d => game.Day - d >= SwarmMemoryDays).ToList()) _enemyStrengths.Remove(d);
+        foreach (int d in _enemyStrengths.Keys.Where(d => game.Day - d >= SwarmMemoryDays).ToList())
+        {
+            _enemyStrengths.Remove(d);
+        }
         // rule 1: idle days (not held by the defence: the defence steps put their fleets in used)
         var fleets = ai.Queries.Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        foreach (var r in _idleSince.Keys.Where(r => fleets.All(f => f.Ref != r || !(ai.Queries.Idle(game, f, used) && f.Container is StarSystem { } at && at.Owner == ai.Side))).ToList()) _idleSince.Remove(r);
-        foreach (var f in fleets.Where(f => ai.Queries.Idle(game, f, used) && f.Container is StarSystem { } at && at.Owner == ai.Side)) _idleSince.TryAdd(f.Ref, game.Day);
+        foreach (var r in _idleSince.Keys.Where(r => fleets.All(f => f.Ref != r || !(ai.Queries.Idle(game, f, used) && f.Container is StarSystem { } at && at.Owner == ai.Side))).ToList())
+        {
+            _idleSince.Remove(r);
+        }
+
+        foreach (Fleet? f in fleets.Where(f => ai.Queries.Idle(game, f, used) && f.Container is StarSystem { } at && at.Owner == ai.Side))
+        {
+            _idleSince.TryAdd(f.Ref, game.Day);
+        }
         // groups whose fleet is gone end; a won assault moves the group on from the taken system (rule 4)
         _groups.RemoveAll(g => g.Fleet is not { } r || fleets.All(f => f.Ref != r));
-        foreach (var g in _groups.Where(g => !enemies.Contains(g.Target)).ToList())
+        foreach (AttackGroup? g in _groups.Where(g => !enemies.Contains(g.Target)).ToList())
         {
-            if (g.Target.Owner == ai.Side) (g.Staging, g.HeldSince) = (g.Target, null);
+            if (g.Target.Owner == ai.Side)
+            {
+                (g.Staging, g.HeldSince) = (g.Target, null);
+            }
+
             g.Target = null!;
         }
-        var home = HomeSector(game, ai.Side);
+        Sector? home = HomeSector(game, ai.Side);
         // the Empire's sweep: late in the game, with at most SweepSystems enemy systems left and none of them defended, the last
         // targets take up to SweepGroups groups and are never passed over
         _lastReload = ai.IsEmpire && enemies.Count <= LastReloadSystems;
@@ -103,9 +121,21 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         _siege = ai.IsEmpire ? SiegeTarget(game) : null;
         // with no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there
-        if (_siege is null && _lastReload && enemies.Count == 1) _siege = enemies[0];
-        if (_siege is not null && ai.Recorder is not null) ai.Recorder.SiegeDays++; // measurement
-        if (ai.IsEmpire) FollowSiege(_groups); // the groups follow the siege target
+        if (_siege is null && _lastReload && enemies.Count == 1)
+        {
+            _siege = enemies[0];
+        }
+
+        if (_siege is not null && ai.Recorder is not null)
+        {
+            ai.Recorder.SiegeDays++; // measurement
+        }
+
+        if (ai.IsEmpire)
+        {
+            FollowSiege(_groups); // the groups follow the siege target
+        }
+
         StarSystem? Nearest(StarSystem from, Fleet f) => SiegeReach(game, from) ? _siege : (candidates.Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? SweepGroups : 1) && (!_lastReload || FitsRoom(game, k, f, c)))
             .OrderBy(c => Orders.Distance(from, c)).ThenByDescending(c => ai.SystemValues.Value(game, c, home)).ThenBy(c => c.Key).FirstOrDefault()
             ?? (ai.IsEmpire ? Shared(from, f) : null));
@@ -116,25 +146,45 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             .OrderBy(c => Orders.Distance(from, c)).ThenBy(c => c.Key).FirstOrDefault();
         // a group not yet at or on the way to its target, in reach of the siege target, takes it
         if (_siege is { } siege)
-            foreach (var g in _groups.Where(g => g.Target is not null && g.Target != siege))
-                if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from != g.Target && SiegeReach(game, from)) g.Target = siege;
+        {
+            foreach (AttackGroup? g in _groups.Where(g => g.Target is not null && g.Target != siege))
+            {
+                if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from != g.Target && SiegeReach(game, from))
+                {
+                    g.Target = siege;
+                }
+            }
+        }
         // Empire side: a group whose fleet's troop room can never carry its target's attack troops, with no own fleet at or bound for it,
         // takes the nearest free target its fleet fits that has no known enemy troops (a landing on no defenders always takes it)
         if (ai.IsEmpire)
-            foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege).ToList())
+        {
+            foreach (AttackGroup? g in _groups.Where(g => g.Target is not null && g.Target != _siege).ToList())
+            {
                 if (fleets.First(x => x.Ref == g.Fleet) is { Enroute: false, Container: StarSystem from } f && from == g.Staging && !FitsRoom(game, k, f, g.Target)
                     && fleets.All(x => x.Container != g.Target)
                     && candidates.Where(c => c != g.Target && _groups.All(o => o.Target != c) && ai.Queries.EnemyTroops(k, c) == 0 && FitsRoom(game, k, f, c))
                         .OrderBy(c => Orders.Distance(from, c)).ThenBy(c => c.Key).FirstOrDefault() is { } empty)
+                {
                     (g.Target, g.HeldSince) = (empty, null);
-        foreach (var g in _groups.Where(g => g.Target is null).ToList())
+                }
+            }
+        }
+
+        foreach (AttackGroup? g in _groups.Where(g => g.Target is null).ToList())
         {
-            var f = fleets.First(x => x.Ref == g.Fleet);
-            if ((f.Container as StarSystem ?? g.Staging) is { } from && Nearest(from, f) is { } next) g.Target = next;
-            else _groups.Remove(g);
+            Fleet f = fleets.First(x => x.Ref == g.Fleet);
+            if ((f.Container as StarSystem ?? g.Staging) is { } from && Nearest(from, f) is { } next)
+            {
+                g.Target = next;
+            }
+            else
+            {
+                _groups.Remove(g);
+            }
         }
         // rule 1: new groups for the fleets idle past IdleDays
-        foreach (var f in fleets.Where(f => _idleSince.TryGetValue(f.Ref, out int since) && game.Day - since > IdleDays && _groups.All(g => g.Fleet != f.Ref)).OrderBy(f => f.Key))
+        foreach (Fleet? f in fleets.Where(f => _idleSince.TryGetValue(f.Ref, out int since) && game.Day - since > IdleDays && _groups.All(g => g.Fleet != f.Ref)).OrderBy(f => f.Key))
         {
             if (Nearest((StarSystem)f.Container!, f) is not { } target)
             {
@@ -149,36 +199,59 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         AssignGenerals(game, used, [.. _groups.Where(g => g.Target is { } t && ai.Queries.EnemyTroops(k, t) > 0)
             .Select(g => fleets.First(f => f.Ref == g.Fleet))]);
         // rule 4: a group without troops aboard and none spare at its base returns to the nearest own base
-        foreach (var g in _groups)
+        foreach (AttackGroup g in _groups)
         {
-            var f = fleets.First(x => x.Ref == g.Fleet);
+            Fleet f = fleets.First(x => x.Ref == g.Fleet);
             // with the enemy down to its last systems, a short group with no spare at its base reloads where the spare troops are
-            if (_lastReload && f.Container == g.Staging && ReloadBase(game, k, g, f, used) is { } reload) g.Staging = reload;
-            else if (f.Container == g.Staging && !ai.Queries.Carrying(f) && g.Staging is { } s && SwarmSpare(game, s, used).Count == 0 && stage(g.Target) is { } back && back != s) g.Staging = back;
+            if (_lastReload && f.Container == g.Staging && ReloadBase(game, k, g, f, used) is { } reload)
+            {
+                g.Staging = reload;
+            }
+            else if (f.Container == g.Staging && !ai.Queries.Carrying(f) && g.Staging is { } s && SwarmSpare(game, s, used).Count == 0 && stage(g.Target) is { } back && back != s)
+            {
+                g.Staging = back;
+            }
         }
         // the siege groups share one staging system and gather there
         if (_siege is { } sieged && stage(sieged) is { } common)
-            foreach (var g in _groups.Where(g => g.Target == sieged))
+        {
+            foreach (AttackGroup? g in _groups.Where(g => g.Target == sieged))
             {
                 g.Staging = common;
                 // with the enemy down to its last systems, a siege group short of troops with none spare at the common staging system reloads where the spare troops are
                 if (_lastReload && fleets.FirstOrDefault(f => f.Ref == g.Fleet) is { Enroute: false } waiting && waiting.Container == common && ReloadBase(game, k, g, waiting, used) is { } reload)
+                {
                     g.Staging = reload;
-                if (g.Fleet is { } joined) ai.Recorder?.SiegeJoined?.Add((joined, sieged.Ref)); // measurement
+                }
+
+                if (g.Fleet is { } joined)
+                {
+                    ai.Recorder?.SiegeJoined?.Add((joined, sieged.Ref)); // measurement
+                }
             }
+        }
         // Empire side: late in the game a group waiting at its staging system whose fleet lacks the troop room for its target takes the
         // ships, fighters and troops of other idle own fleets there that lead no group, until the room fits; the same before the late
         // game, from EarlyMergeDay, but only fleets already idle past IdleDays give their cargo
         bool earlyMerge = ai.IsEmpire && !ai.Queries.LateGame(game) && game.Day >= EarlyMergeDay;
         if ((ai.IsEmpire && ai.Queries.LateGame(game)) || earlyMerge)
-            foreach (var g in _groups.Where(g => g.Target is not null && g.Target != _siege))
+        {
+            foreach (AttackGroup? g in _groups.Where(g => g.Target is not null && g.Target != _siege))
             {
-                if (fleets.First(x => x.Ref == g.Fleet) is not { Enroute: false } host || host.Container != g.Staging || FitsRoom(game, k, host, g.Target)) continue;
+                if (fleets.First(x => x.Ref == g.Fleet) is not { Enroute: false } host || host.Container != g.Staging || FitsRoom(game, k, host, g.Target))
+                {
+                    continue;
+                }
+
                 int room = FleetRoom(game, host), need = ai.Queries.AttackTroopsFor(k, g.Target);
-                foreach (var donor in fleets.Where(d => d != host && d.Container == host.Container && ai.Queries.Idle(game, d, used) && _groups.All(o => o.Fleet != d.Ref)
+                foreach (Fleet? donor in fleets.Where(d => d != host && d.Container == host.Container && ai.Queries.Idle(game, d, used) && _groups.All(o => o.Fleet != d.Ref)
                              && (!earlyMerge || (_idleSince.TryGetValue(d.Ref, out int idleFrom) && game.Day - idleFrom > IdleDays))).OrderBy(d => d.Key).ToList())
                 {
-                    if (room >= need) break;
+                    if (room >= need)
+                    {
+                        break;
+                    }
+
                     var cargo = donor.Contents.Where(x => x is not Character && x.Existing && !x.Enroute).ToList();
                     if (cargo.Count > 0 && ai.Desk.Issue(game, new Command(CommandType.Move, ai.Side) { Targets = [.. cargo.Select(x => (x, GroupMode.Object))], ArgRef = host }, used))
                     {
@@ -186,9 +259,15 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     }
                 }
             }
-        foreach (var g in _groups.ToList())
+        }
+
+        foreach (AttackGroup? g in _groups.ToList())
         {
-            if (!ai.Desk.Room) break;
+            if (!ai.Desk.Room)
+            {
+                break;
+            }
+
             ai.Attacks.Run(game, k, used, g, (_siege is { } at && g.Target == at) ? [.. _groups.Where(x => x.Target == g.Target).Select(x => fleets.First(f => f.Ref == x.Fleet))]
                 : [fleets.First(x => x.Ref == g.Fleet)]);
         }
@@ -197,7 +276,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>Rule 4: the own troops at a swarm base beyond <see cref="SwarmGarrison"/> (and the system's own keep).</summary>
     internal List<GameObject> SwarmSpare(GameState game, StarSystem s, Claims used)
     {
-        var ready = ai.Queries.Leaving(game, s.Contents.Where(x => AiQueries.OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
+        List<GameObject> ready = ai.Queries.Leaving(game, s.Contents.Where(x => AiQueries.OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
         int extra = ai.Queries.Extra(s, used, Math.Max(ai.Queries.Keep(s), SwarmGarrison));
         return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
     }
@@ -211,9 +290,17 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal StarSystem? ReloadBase(GameState game, Known k, AttackGroup g, Fleet f, Claims used)
     {
-        if (g.Staging is not { } s || SwarmSpare(game, s, used).Count > 0) return null;
+        if (g.Staging is not { } s || SwarmSpare(game, s, used).Count > 0)
+        {
+            return null;
+        }
+
         int lack = SwarmTroopsFor(game, k, f, g.Target) - ai.Queries.TroopsAboard([f]);
-        if (lack <= 0) return null;
+        if (lack <= 0)
+        {
+            return null;
+        }
+
         return ai.Queries.Own(game).Where(x => x != s && SwarmSpare(game, x, used).Count >= lack).OrderBy(x => Orders.Distance(s, x)).ThenBy(x => x.Key).FirstOrDefault();
     }
 
@@ -227,7 +314,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>A free minor character that can be a general and whose leadership is not below its diplomacy and espionage.</summary>
     bool GeneralCandidate(GameState game, Character c, Claims used)
     {
-        if (!ai.Queries.Free(c, used) || c.Definition.CanBeGeneral == 0 || Family.Of(c.Type) < Families.MinorCharacter) return false;
+        if (!ai.Queries.Free(c, used) || c.Definition.CanBeGeneral == 0 || Family.Of(c.Type) < Families.MinorCharacter)
+        {
+            return false;
+        }
+
         int lead = Missions.Enhanced(game, c, SkillIndex.Leadership);
         return lead >= Missions.Enhanced(game, c, SkillIndex.Diplomacy) && lead >= Missions.Enhanced(game, c, SkillIndex.Espionage);
     }
@@ -235,38 +326,75 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>Each attack group fleet at a system without a general takes the nearest free general candidate, made general once aboard.</summary>
     internal void AssignGenerals(GameState game, Claims used, List<Fleet> fleets)
     {
-        foreach (var f in fleets.Where(f => !f.Enroute && f.Container is StarSystem && !HasGeneral(f)).Distinct().OrderBy(f => f.Key))
+        foreach (Fleet? f in fleets.Where(f => !f.Enroute && f.Container is StarSystem && !HasGeneral(f)).Distinct().OrderBy(f => f.Key))
         {
-            if (!ai.Desk.Room) return;
+            if (!ai.Desk.Room)
+            {
+                return;
+            }
+
             var at = (StarSystem)f.Container!;
-            if (f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key).FirstOrDefault() is not { } ship) continue;
+            if (f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key).FirstOrDefault() is not { } ship)
+            {
+                continue;
+            }
             // a general candidate already aboard (arrived, or still on its way) becomes the fleet's general
             var aboard = f.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents).OfType<Character>()
                 .Where(c => c.Owner == ai.Side && c.Existing && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter).ToList();
             if (aboard.Count > 0)
             {
                 if (aboard.FirstOrDefault(c => !c.Enroute && GeneralCandidate(game, c, used)) is { } ready)
+                {
                     ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(ready, GroupMode.Object)] }, used);
+                }
+
                 continue;
             }
-            var pick = game.Characters.Where(c => GeneralCandidate(game, c, used))
+            Character? pick = game.Characters.Where(c => GeneralCandidate(game, c, used))
                 .OrderBy(c => Orders.Distance((StarSystem)Missions.Location(c)!, at)).ThenByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership)).ThenBy(c => c.Key).FirstOrDefault();
-            if (pick is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, pick, ship), used)) continue;
-            if (Missions.Location(pick) == at) ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(pick, GroupMode.Object)] }, used);
+            if (pick is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, pick, ship), used))
+            {
+                continue;
+            }
+
+            if (Missions.Location(pick) == at)
+            {
+                ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(pick, GroupMode.Object)] }, used);
+            }
         }
     }
 
     /// <summary>Writes the idle days and the enemy fleet strengths ("idleSince", "enemyStrengths").</summary>
     public void Save(JsonObject j)
     {
-        if (_idleSince.Count > 0) j["idleSince"] = new JsonArray([.. _idleSince.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
-        if (_enemyStrengths.Count > 0) j["enemyStrengths"] = new JsonArray([.. _enemyStrengths.Select(e => (JsonNode)new JsonArray([e.Key, .. e.Value.Select(v => (JsonNode)v)]))]);
+        if (_idleSince.Count > 0)
+        {
+            j["idleSince"] = new JsonArray([.. _idleSince.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
+
+        if (_enemyStrengths.Count > 0)
+        {
+            j["enemyStrengths"] = new JsonArray([.. _enemyStrengths.Select(e => (JsonNode)new JsonArray([e.Key, .. e.Value.Select(v => (JsonNode)v)]))]);
+        }
     }
 
     /// <summary>Restores <see cref="Save"/>.</summary>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["idleSince"] is JsonArray a) foreach (var e in a) _idleSince[(uint)e![0]!] = (int)e[1]!;
-        if (j["enemyStrengths"] is JsonArray b) foreach (var e in b) _enemyStrengths[(int)e![0]!] = [.. e.AsArray().Skip(1).Select(v => (int)v!)];
+        if (j["idleSince"] is JsonArray a)
+        {
+            foreach (JsonNode? e in a)
+            {
+                _idleSince[(uint)e![0]!] = (int)e[1]!;
+            }
+        }
+
+        if (j["enemyStrengths"] is JsonArray b)
+        {
+            foreach (JsonNode? e in b)
+            {
+                _enemyStrengths[(int)e![0]!] = [.. e.AsArray().Skip(1).Select(v => (int)v!)];
+            }
+        }
     }
 }

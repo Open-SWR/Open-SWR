@@ -45,7 +45,7 @@ public sealed partial class OpenSWRController
     public static int CharacterValue(Character c, bool live)
     {
         bool major = Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
-        var d = c.Definition.Skills;
+        Skills d = c.Definition.Skills;
         int best = live ? c.Skills.Take(SkillIndex.Loyalty).Max()
             : (int)new[] { d.Diplomacy, d.Espionage, d.ShipDesign, d.TroopTraining, d.FacilityDesign, d.Combat, d.Leadership }.Max(s => s.Base + s.Variance / 2);
         bool jedi = live ? c.Force > 0 : c.Definition.IsKnownJedi != 0;
@@ -68,8 +68,11 @@ public sealed partial class OpenSWRController
         int a1 = team.Sum(a => Missions.Enhanced(game, a, SkillIndex.Espionage)) / team.Count, a5 = team.Count(a => Family.IsSpecialForce(a.Type));
         double through = 1;
         int i = 0;
-        foreach (var d in known.Phase7.Concat(known.Phase9))
+        foreach (Detector d in known.Phase7.Concat(known.Phase9))
+        {
             through *= 1 - active[i++] * Math.Clamp(Missions.FoilChance(game, a1, d.DefenderEspionage, d.Value, a5), 0, 100) / 100.0;
+        }
+
         return Math.Max(1 - through, known.MinFoil); // a foil mark of the system is the floor
     }
 
@@ -86,7 +89,7 @@ public sealed partial class OpenSWRController
         double death = 0;
         if (Family.Of(a.Type) is >= Families.MinorCharacter and < Families.SpecialForce)
         {
-            var g = game.Rules;
+            RuleSettings g = game.Rules;
             death = Math.Max(g.MissionInjuryMinChance, 100 - combat) / 100.0 * g.MinorDeathChance / 100.0;
         }
         return 1 - evade + evade * Math.Clamp(death, 0, 1);
@@ -114,7 +117,7 @@ public sealed partial class OpenSWRController
     {
         memberLoss ??= a => MemberLoss(game, a, known);
         // the decoy stage comes first: a decoyed unit drops out of the foil pass
-        var decoyPass = DecoyPass(game, decoys, known, memberLoss);
+        (double[] Active, double Loss) decoyPass = DecoyPass(game, decoys, known, memberLoss);
         double foil = team.Count == 0 ? 1 : FoilChanceAfterDecoys(game, team, known, decoyPass.Active);
         double none = attempts.Aggregate(1.0, (x, p) => x * (1 - Math.Clamp(p, 0, 100) / 100.0));
         double success = Math.Min((1 - foil) * (1 - none), cap ?? 1);
@@ -157,7 +160,11 @@ public sealed partial class OpenSWRController
     {
         var units = known.Phase7.Concat(known.Phase9).ToList();
         var active = Enumerable.Repeat(1.0, units.Count).ToArray();
-        if (decoys.Count == 0) return (active, 0);
+        if (decoys.Count == 0)
+        {
+            return (active, 0);
+        }
+
         double lossEach = decoys.Average(memberLoss ?? (x => MemberLoss(game, x, known)));
         var left = new double[decoys.Count + 1];
         left[decoys.Count] = 1;

@@ -17,11 +17,24 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static ImmutableHashSet<V7>? ParseFeatures(string list)
     {
-        if (list.Equals("none", StringComparison.OrdinalIgnoreCase)) return [];
-        var set = ImmutableHashSet<V7>.Empty;
+        if (list.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        ImmutableHashSet<V7> set = ImmutableHashSet<V7>.Empty;
         foreach (var name in list.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0))
-            if (Enum.TryParse(name, ignoreCase: true, out V7 f) && Enum.IsDefined(f) && !int.TryParse(name, out _)) set = set.Add(f);
-            else return null;
+        {
+            if (Enum.TryParse(name, ignoreCase: true, out V7 f) && Enum.IsDefined(f) && !int.TryParse(name, out _))
+            {
+                set = set.Add(f);
+            }
+            else
+            {
+                return null;
+            }
+        }
+
         return set;
     }
 

@@ -24,18 +24,44 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Espionage or MissionKind.Reconnaissance, TaskStatus: MissionTaskStatus.Succeeded, Objective: StarSystem s } m && m.Owner == Side) Memory.Seen[s.Ref] = game.Day;
-        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission seen && seen.Owner == Side) Memory.ObserveMission(seen); // the covert experience counts
-        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission retried && retried.Owner == Side) CharacterMissions.ObserveRetry(retried); // measurement
-        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded } recruited && recruited.Owner == Side) CharacterMissions.Recruited++; // counts against the characters left to recruit
-        if (type == ViewMessageType.EspionageExtraSystem && o is Mission x && x.Owner == Side && a is StarSystem extra) Memory.Seen[extra.Ref] = game.Day;
+        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Espionage or MissionKind.Reconnaissance, TaskStatus: MissionTaskStatus.Succeeded, Objective: StarSystem s } m && m.Owner == Side)
+        {
+            Memory.Seen[s.Ref] = game.Day;
+        }
+
+        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission seen && seen.Owner == Side)
+        {
+            Memory.ObserveMission(seen); // the covert experience counts
+        }
+
+        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission retried && retried.Owner == Side)
+        {
+            CharacterMissions.ObserveRetry(retried); // measurement
+        }
+
+        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded } recruited && recruited.Owner == Side)
+        {
+            CharacterMissions.Recruited++; // counts against the characters left to recruit
+        }
+
+        if (type == ViewMessageType.EspionageExtraSystem && o is Mission x && x.Owner == Side && a is StarSystem extra)
+        {
+            Memory.Seen[extra.Ref] = game.Day;
+        }
         // rule 4: every foiled own mission (espionage too) marks its objective
-        if (type == ViewMessageType.CompletionStatus && o is Mission { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled, Objective: { } foiledAt } any && any.Owner == Side) CharacterMissions.MarkFoiledTarget(foiledAt);
+        if (type == ViewMessageType.CompletionStatus && o is Mission { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled, Objective: { } foiledAt } any && any.Owner == Side)
+        {
+            CharacterMissions.MarkFoiledTarget(foiledAt);
+        }
         // a covert mission foiled (CompletionStatus 3 / 4 in the CompletionStatus message): its kind and objective wait CovertRetryDays
         if (type == ViewMessageType.CompletionStatus && o is Mission { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled, Objective: { } objective } f && f.Owner == Side && CovertKinds.Contains(f.Kind))
         {
             Memory.Foiled[(f.Kind, objective.Ref)] = game.Day;
-            if ((f.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at) Memory.MarkFoil(at, game.Day);
+            if ((f.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at)
+            {
+                Memory.MarkFoil(at, game.Day);
+            }
+
             Memory.KindFoiled(f.Kind, game.Day);
         }
         base.Receive(game, type, o, a, b);
@@ -80,7 +106,11 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal static HashSet<uint> ReconTypes(GameState game, Owner side)
     {
-        if (TypeOf(game, MissionKind.Reconnaissance) is not { } recon) return [];
+        if (TypeOf(game, MissionKind.Reconnaissance) is not { } recon)
+        {
+            return [];
+        }
+
         return [.. game.Definitions.SpecialForces.Where(f => f.MissionMask != 0 && recon.AllowsSpecialForce(f.MissionMask)
             && (side == Owner.Alliance ? f.Alliance : f.Empire) != 0).Select(f => f.Common.Ref)];
     }

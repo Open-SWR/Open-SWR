@@ -41,14 +41,29 @@ internal sealed class SystemValues(OpenSWRController ai)
         int v = 0;
         var mine = s.Contents.Where(x => x.Owner == side && x.Existing).ToList();
         bool hq = side == Owner.Empire ? s.Type == Refs.Coruscant : mine.Any(x => Family.Of(x.Type) is Families.Headquarters or Families.SecondHeadquarters);
-        if (hq) v += 100;
-        foreach (var x in mine)
+        if (hq)
+        {
+            v += 100;
+        }
+
+        foreach (GameObject? x in mine)
+        {
             v += Family.Of(x.Type) switch { Families.Shipyard or Families.TrainingFacility or Families.ConstructionYard => 20, Families.Mine or Families.Refinery => 5, >= Families.IonCannon and < Families.Shipyard => 5, _ => 0 };
+        }
+
         v += Math.Min(10, Math.Max(0, s.Energy - s.UsedEnergy) + Math.Max(0, s.RawMaterials - s.UsedRaw)); // free slots: 1 each, at most 10
-        if (s.Sector == home) v += 10;
+        if (s.Sector == home)
+        {
+            v += 10;
+        }
+
         var sector = game.Systems.Where(x => x.Sector == s.Sector).Select(x => x == s ? (Owner: side, s.Populated) : see(x)).Where(x => x.Populated).ToList();
         int owned = sector.Count(x => x.Owner == side);
-        if (s.Populated && 2 * owned > sector.Count && 2 * (owned - 1) <= sector.Count) v += 10;
+        if (s.Populated && 2 * owned > sector.Count && 2 * (owned - 1) <= sector.Count)
+        {
+            v += 10;
+        }
+
         return v;
     }
 
@@ -59,14 +74,25 @@ internal sealed class SystemValues(OpenSWRController ai)
     /// <summary>The values and the top third of the own systems by value (ties: the lower Key), at the start of each decision.</summary>
     internal void RefreshValues(GameState game)
     {
-        var home = HomeSector(game, ai.Side);
+        Sector? home = HomeSector(game, ai.Side);
         _previousValues.Clear();
-        foreach (var (r, v) in _values) _previousValues[r] = v;
+        foreach ((uint r, int v) in _values)
+        {
+            _previousValues[r] = v;
+        }
+
         _values.Clear();
         _high.Clear();
-        var own = ai.Queries.Own(game);
-        foreach (var s in own) _values[s.Ref] = Value(game, s, home);
-        foreach (var s in own.OrderByDescending(s => _values[s.Ref]).ThenBy(s => s.Key).Take((own.Count + 2) / 3)) _high.Add(s.Ref);
+        List<StarSystem> own = ai.Queries.Own(game);
+        foreach (StarSystem s in own)
+        {
+            _values[s.Ref] = Value(game, s, home);
+        }
+
+        foreach (StarSystem? s in own.OrderByDescending(s => _values[s.Ref]).ThenBy(s => s.Key).Take((own.Count + 2) / 3))
+        {
+            _high.Add(s.Ref);
+        }
     }
 
     /// <summary>A high-value own system: in the top third by value.</summary>
@@ -80,13 +106,17 @@ internal sealed class SystemValues(OpenSWRController ai)
     internal double Threat(GameState game, Known k, StarSystem s, List<StarSystem> enemyPlaces)
     {
         double threat = 0;
-        foreach (var e in enemyPlaces)
+        foreach (StarSystem e in enemyPlaces)
         {
             int days = Orders.TravelDays(game, e, s, 100);
-            if (days > OpenSWRController.ReachDays) continue;
+            if (days > OpenSWRController.ReachDays)
+            {
+                continue;
+            }
+
             double near = 1 - (double)days / OpenSWRController.ReachDays;
             threat += ai.Queries.EnemyTroops(k, e) * near;
-            foreach (var f in k.Fleets(e, ai.Enemy))
+            foreach (GameObject f in k.Fleets(e, ai.Enemy))
             {
                 var ships = k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
                 int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0));

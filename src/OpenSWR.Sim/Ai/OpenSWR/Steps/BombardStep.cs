@@ -36,19 +36,39 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     /// </summary>
     internal void Bombard(GameState game, Known k, Claims used)
     {
-        foreach (var r in _bombarded.Where(e => game.Day - e.Value >= BombardDays).Select(e => e.Key).ToList()) _bombarded.Remove(r);
-        foreach (var s in game.Systems.Where(s => !_bombarded.ContainsKey(s.Ref) && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } v && o == ai.Enemy
+        foreach (var r in _bombarded.Where(e => game.Day - e.Value >= BombardDays).Select(e => e.Key).ToList())
+        {
+            _bombarded.Remove(r);
+        }
+
+        foreach (StarSystem? s in game.Systems.Where(s => !_bombarded.ContainsKey(s.Ref) && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } v && o == ai.Enemy
                      && (ai.Side == Owner.Alliance ? v.Support : 100 - v.Support) < 50).OrderBy(s => s.Key))
         {
             var there = ai.Queries.Fleets(game).Where(f => f.Container == s && f.Usable && !f.Enroute && !used.Contains(f) && Combat.FleetBombard(game, f) > 0).OrderBy(f => f.Key).ToList();
             if (there.Count == 0 || !ai.EnemyGarrisonSeen(k, s)
-                || k.Fleets(s, ai.Enemy).Sum(f => k.Strength(f, ai.Enemy)) > there.Sum(f => k.Strength(f, ai.Side))) continue;
-            if (!IssueBombard(game, s, there, used, CommandType.Bombard)) { if (!ai.Desk.Room) return; continue; }
+                || k.Fleets(s, ai.Enemy).Sum(f => k.Strength(f, ai.Enemy)) > there.Sum(f => k.Strength(f, ai.Side)))
+            {
+                continue;
+            }
+
+            if (!IssueBombard(game, s, there, used, CommandType.Bombard))
+            { if (!ai.Desk.Room) { return; } continue; }
             _bombarded[s.Ref] = game.Day;
-            if (ai.Recorder is not null) ai.Recorder.Bombards++;
-            if (ai.IsEmpire) ai.Recorder?.TailBombardLog?.Add((game.Day, s.Ref)); // measurement
+            if (ai.Recorder is not null)
+            {
+                ai.Recorder.Bombards++;
+            }
+
+            if (ai.IsEmpire)
+            {
+                ai.Recorder?.TailBombardLog?.Add((game.Day, s.Ref)); // measurement
+            }
+
             var carrying = there.Where(ai.Queries.Carrying).ToList();
-            if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(k, s)) used.Release(carrying);
+            if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(k, s))
+            {
+                used.Release(carrying);
+            }
         }
     }
 
@@ -62,12 +82,21 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     /// <inheritdoc/>
     public void Save(JsonObject j)
     {
-        if (_bombarded.Count > 0) j["bombarded"] = new JsonArray([.. _bombarded.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        if (_bombarded.Count > 0)
+        {
+            j["bombarded"] = new JsonArray([.. _bombarded.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
     }
 
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["bombarded"] is JsonArray a) foreach (var e in a) _bombarded[(uint)e![0]!] = (int)e[1]!;
+        if (j["bombarded"] is JsonArray a)
+        {
+            foreach (JsonNode? e in a)
+            {
+                _bombarded[(uint)e![0]!] = (int)e[1]!;
+            }
+        }
     }
 }

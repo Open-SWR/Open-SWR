@@ -19,14 +19,25 @@ internal sealed partial class SwarmStep
         // once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for at
         // most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it
         bool hqDown = HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
-        if (!hqDown && s is not null) { _ruinsAt = s.Ref; _ruinsFellDay = null; }
+        if (!hqDown && s is not null)
+        { _ruinsAt = s.Ref; _ruinsFellDay = null; }
         else if (s is null && hqDown && _ruinsAt is { } ruinsRef && game.Systems.FirstOrDefault(x => x.Ref == ruinsRef) is { } ruins)
         {
             _ruinsFellDay ??= game.Day;
-            if (game.Day - _ruinsFellDay <= HqRuinsDays && Knowledge.See(game, ruins, ai.Side).Owner == ai.Enemy) s = ruins;
-            else _ruinsAt = null;
+            if (game.Day - _ruinsFellDay <= HqRuinsDays && Knowledge.See(game, ruins, ai.Side).Owner == ai.Enemy)
+            {
+                s = ruins;
+            }
+            else
+            {
+                _ruinsAt = null;
+            }
         }
-        if (s is null || Knowledge.See(game, s, ai.Side) is not { Owner: var o, Destroyed: false } || o != ai.Enemy) return null;
+        if (s is null || Knowledge.See(game, s, ai.Side) is not { Owner: var o, Destroyed: false } || o != ai.Enemy)
+        {
+            return null;
+        }
+
         return s;
     }
 
@@ -67,7 +78,13 @@ internal sealed partial class SwarmStep
     void FollowSiege(IEnumerable<AttackGroup> groups)
     {
         if (_lastSiege is { } old && old != _siege?.Ref)
-            foreach (var g in groups.Where(g => g.Target?.Ref == old)) g.Target = _siege!;
+        {
+            foreach (AttackGroup? g in groups.Where(g => g.Target?.Ref == old))
+            {
+                g.Target = _siege!;
+            }
+        }
+
         _lastSiege = _siege?.Ref;
     }
 
@@ -89,27 +106,60 @@ internal sealed partial class SwarmStep
     internal bool SiegeBombard(GameState game, Known k, StarSystem target, Claims used)
     {
         var there = ai.Queries.Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f)).OrderBy(f => f.Key).ToList();
-        if (there.Count == 0 || EnemyFleetBars(k, target) || !ai.EnemyGarrisonSeen(k, target)) return false;
-        if (ai.Recorder is not null) ai.Recorder.SiegeBombardTries++;
+        if (there.Count == 0 || EnemyFleetBars(k, target) || !ai.EnemyGarrisonSeen(k, target))
+        {
+            return false;
+        }
+
+        if (ai.Recorder is not null)
+        {
+            ai.Recorder.SiegeBombardTries++;
+        }
         // the military bombard aims at troops, defences and the HQ, not at the production facilities and slots
         bool ok = ai.Bombards.IssueBombard(game, target, there, used, CommandType.Bombard);
-        if (ok && ai.Recorder is not null) ai.Recorder.SiegeBombards++;
+        if (ok && ai.Recorder is not null)
+        {
+            ai.Recorder.SiegeBombards++;
+        }
+
         return ok;
     }
 
     /// <summary>Writes the siege state ("lastSiege", "ruinsAt", "ruinsFellDay").</summary>
     internal void SaveSiege(JsonObject j)
     {
-        if (_lastSiege is { } siege) j["lastSiege"] = siege;
-        if (_ruinsAt is { } ruinsAt) j["ruinsAt"] = ruinsAt;
-        if (_ruinsFellDay is { } ruinsFellDay) j["ruinsFellDay"] = ruinsFellDay;
+        if (_lastSiege is { } siege)
+        {
+            j["lastSiege"] = siege;
+        }
+
+        if (_ruinsAt is { } ruinsAt)
+        {
+            j["ruinsAt"] = ruinsAt;
+        }
+
+        if (_ruinsFellDay is { } ruinsFellDay)
+        {
+            j["ruinsFellDay"] = ruinsFellDay;
+        }
     }
 
     /// <summary>Restores <see cref="SaveSiege"/>.</summary>
     internal void LoadSiege(JsonObject j)
     {
-        if (j["lastSiege"] is { } siege) _lastSiege = (uint)siege;
-        if (j["ruinsAt"] is { } ruinsAt) _ruinsAt = (uint)ruinsAt;
-        if (j["ruinsFellDay"] is { } ruinsFellDay) _ruinsFellDay = (int)ruinsFellDay;
+        if (j["lastSiege"] is { } siege)
+        {
+            _lastSiege = (uint)siege;
+        }
+
+        if (j["ruinsAt"] is { } ruinsAt)
+        {
+            _ruinsAt = (uint)ruinsAt;
+        }
+
+        if (j["ruinsFellDay"] is { } ruinsFellDay)
+        {
+            _ruinsFellDay = (int)ruinsFellDay;
+        }
     }
 }

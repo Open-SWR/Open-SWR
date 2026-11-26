@@ -40,60 +40,96 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void BlockadeFleets(GameState game, Known k, Claims used, List<StarSystem> bases)
     {
-        if (!ai.IsEmpire) return;
-        var all = ai.Queries.Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        foreach (var r in _blockades.Keys.Where(r => all.All(f => f.Ref != r)).ToList()) _blockades.Remove(r);
-
-        foreach (var f in all.Where(f => _blockades.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
+        if (!ai.IsEmpire)
         {
-            var at = _blockades[f.Ref];
+            return;
+        }
+
+        var all = ai.Queries.Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
+        foreach (var r in _blockades.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
+        {
+            _blockades.Remove(r);
+        }
+
+        foreach (Fleet? f in all.Where(f => _blockades.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
+        {
+            StarSystem at = _blockades[f.Ref];
             bool held = Knowledge.See(game, at, ai.Side).Owner == ai.Enemy && ai.Hunt.SpaceStrength(k, at) <= k.Strength(f, ai.Side);
             if (held)
             {
                 // still at a base (the first order did not go through): ordered again
-                if (f.Container is StarSystem { } home && home.Owner == ai.Side && ai.Queries.Idle(game, f, used)) ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, at), used);
+                if (f.Container is StarSystem { } home && home.Owner == ai.Side && ai.Queries.Idle(game, f, used))
+                {
+                    ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, at), used);
+                }
+
                 used.Claim(f);
                 continue;
             }
-            if (f.Container is StarSystem { } own && own.Owner == ai.Side && !f.Enroute) { _blockades.Remove(f.Ref); continue; }
+            if (f.Container is StarSystem { } own && own.Owner == ai.Side && !f.Enroute)
+            { _blockades.Remove(f.Ref); continue; }
             if (ai.Queries.Idle(game, f, used) && bases.OrderBy(b => Orders.Distance(b, (StarSystem)f.Container!)).ThenBy(b => b.Key).FirstOrDefault() is { } back
-                && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, back), used)) _blockades.Remove(f.Ref);
+                && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, back), used))
+            {
+                _blockades.Remove(f.Ref);
+            }
+
             used.Claim(f);
         }
 
         bool early = EarlyBlockading(game);
         int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShareWide);
         // early on, not the system the view places the enemy HQ in (fleets in its orbit make it relocate)
-        var hqAt = EarlyBlockading(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed ? Knowledge.Location(game, hq, ai.Side) : null;
+        GameObject? hqAt = EarlyBlockading(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed ? Knowledge.Location(game, hq, ai.Side) : null;
         var targets = game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy && !_blockades.ContainsValue(s)
                 && !ai.Unscouted(game, s) && BlockadeValue(game, k, s) > 0 && s != hqAt)
             .OrderByDescending(s => BlockadeValue(game, k, s)).ThenBy(s => s.Key).ToList();
-        foreach (var target in targets)
+        foreach (StarSystem? target in targets)
         {
-            if (!ai.Desk.Room || _blockades.Count >= limit) break;
+            if (!ai.Desk.Room || _blockades.Count >= limit)
+            {
+                break;
+            }
+
             double needed = HuntFactor * ai.Hunt.SpaceStrength(k, target);
-            var fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref) && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
+            Fleet? fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref) && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
                     && f.Container is StarSystem { } at && at.Owner == ai.Side && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
                     && k.Strength(f, ai.Side) >= Math.Max(1, needed))
                 .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => AiQueries.OwnTroop(t, ai.Side)))).ThenBy(f => k.Strength(f, ai.Side)).ThenBy(f => f.Key)
                 .FirstOrDefault();
-            if (fleet is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, target), used)) continue;
+            if (fleet is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, target), used))
+            {
+                continue;
+            }
+
             _blockades[fleet.Ref] = target;
             ai.Board.Groups.RemoveAll(g => g.Fleet == fleet.Ref); // it leaves its swarm group
             used.Claim(fleet);
-            if (ai.Recorder is not null) ai.Recorder.BlockadesSent++;
+            if (ai.Recorder is not null)
+            {
+                ai.Recorder.BlockadesSent++;
+            }
         }
     }
 
     /// <inheritdoc/>
     public void Save(JsonObject j)
     {
-        if (_blockades.Count > 0) j["blockades"] = new JsonArray([.. _blockades.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+        if (_blockades.Count > 0)
+        {
+            j["blockades"] = new JsonArray([.. _blockades.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+        }
     }
 
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["blockades"] is JsonArray a) foreach (var e in a) _blockades[(uint)e![0]!] = game.Systems.First(s => s.Ref == (uint)e[1]!);
+        if (j["blockades"] is JsonArray a)
+        {
+            foreach (JsonNode? e in a)
+            {
+                _blockades[(uint)e![0]!] = game.Systems.First(s => s.Ref == (uint)e[1]!);
+            }
+        }
     }
 }

@@ -29,15 +29,17 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(GameState game, Known k)
     {
-        var places = EnemyPlaces(game, k);
+        List<StarSystem> places = EnemyPlaces(game, k);
         var targets = new Dictionary<StarSystem, int>();
         // a held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target
-        foreach (var x in Incomings.Values.Where(x => x.Hold && x.System.Populated).OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
+        foreach (Incoming? x in Incomings.Values.Where(x => x.Hold && x.System.Populated).OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
+        {
             targets[x.System] = x.Troops + 1;
+        }
         // threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons)
         bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
-        foreach (var (s, threat) in Queries.Own(game).Where(s => !lean && s.Populated && SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
+        foreach ((StarSystem? s, double threat) in Queries.Own(game).Where(s => !lean && s.Populated && SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
                      .Select(s => (s, threat: SystemValues.Threat(game, k, s, places)))
                      .Where(x => x.threat > 0)
                      .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
@@ -47,12 +49,15 @@ public sealed partial class OpenSWRController
         }
         int available = Queries.OwnTroops(game) - Queries.Own(game).Where(Queries.AtRisk).Sum(Queries.Garrison);
         var covered = new Dictionary<StarSystem, int>();
-        foreach (var (s, target) in targets)
+        foreach ((StarSystem? s, int target) in targets)
+        {
             if (available >= target)
             {
                 covered[s] = target;
                 available -= target;
             }
+        }
+
         return (targets, covered);
     }
 
@@ -70,17 +75,28 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> DefenceSites(GameState game, Known k)
     {
-        var places = EnemyPlaces(game, k);
-        var buildable = Research.Buildable(game, Side, Families.ConstructionYard);
+        List<StarSystem> places = EnemyPlaces(game, k);
+        List<SdRecord> buildable = Research.Buildable(game, Side, Families.ConstructionYard);
         var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
-        foreach (var (s, _) in Queries.Own(game).Select(s => (s, threat: SystemValues.Threat(game, k, s, places))).Where(x => x.threat > 0)
+        foreach ((StarSystem? s, double _) in Queries.Own(game).Select(s => (s, threat: SystemValues.Threat(game, k, s, places))).Where(x => x.threat > 0)
                      .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key).Take(3))
+        {
             foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
             {
-                if (s.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family)) continue;
-                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product && s.Energy > s.UsedEnergy) result.Add((s, product));
+                if (s.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family))
+                {
+                    continue;
+                }
+
+                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product && s.Energy > s.UsedEnergy)
+                {
+                    result.Add((s, product));
+                }
+
                 break;
             }
+        }
+
         return result;
     }
 

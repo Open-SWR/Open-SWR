@@ -32,16 +32,28 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> RimDefenceSites(GameState game)
     {
-        var buildable = Research.Buildable(game, Side, Families.ConstructionYard);
+        List<SdRecord> buildable = Research.Buildable(game, Side, Families.ConstructionYard);
         var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
-        foreach (var s in Queries.Own(game).Where(s => !s.Populated && !s.Sector.IsCore))
+        foreach (StarSystem? s in Queries.Own(game).Where(s => !s.Populated && !s.Sector.IsCore))
         {
             int room = s.Energy - s.UsedEnergy;
             foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
             {
-                if (room <= 0) break;
-                if (s.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family)) continue;
-                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is not { } product) continue;
+                if (room <= 0)
+                {
+                    break;
+                }
+
+                if (s.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family))
+                {
+                    continue;
+                }
+
+                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is not { } product)
+                {
+                    continue;
+                }
+
                 result.Add((s, product));
                 room--;
             }

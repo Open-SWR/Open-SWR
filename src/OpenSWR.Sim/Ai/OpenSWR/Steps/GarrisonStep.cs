@@ -14,7 +14,11 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
     /// <inheritdoc/>
     public void Run(DecisionContext c)
     {
-        if (ai.Recorder is not null) ai.Recorder.Step = "garrison";
+        if (ai.Recorder is not null)
+        {
+            ai.Recorder.Step = "garrison";
+        }
+
         c.Used.Current = "garrison";
         c.Deficit = Garrisons(c.Game, c.Used);
     }
@@ -27,31 +31,50 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
     /// </summary>
     int Garrisons(GameState game, Claims used)
     {
-        var own = ai.Queries.Own(game);
+        List<StarSystem> own = ai.Queries.Own(game);
         int missing = 0;
-        foreach (var s in own.Where(ai.Queries.AtRisk))
+        foreach (StarSystem? s in own.Where(ai.Queries.AtRisk))
         {
             int have = s.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             int need = ai.Queries.Keep(s);
-            foreach (var from in own.Where(x => x != s && !ai.Queries.AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key))
-                foreach (var troop in ai.Queries.Spare(from, used))
+            foreach (StarSystem? from in own.Where(x => x != s && !ai.Queries.AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key))
+            {
+                foreach (GameObject troop in ai.Queries.Spare(from, used))
                 {
-                    if (have >= need || !ai.Desk.Room) break;
-                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, s), used)) have++;
+                    if (have >= need || !ai.Desk.Room)
+                    {
+                        break;
+                    }
+
+                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, s), used))
+                    {
+                        have++;
+                    }
                 }
+            }
+
             missing += Math.Max(0, need - have);
         }
-        foreach (var s in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && own.Contains(x)))
+        foreach (StarSystem? s in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && own.Contains(x)))
         {
             int have = s.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             // the spare troops of the other own systems not at risk, nearest first
             var sources = own.Where(x => x != s && !ai.Queries.AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).Select(x => (At: x, Troops: ai.Queries.Spare(x, used))).ToList();
-            foreach (var (_, troops) in sources)
-                foreach (var troop in troops)
+            foreach ((StarSystem _, List<GameObject>? troops) in sources)
+            {
+                foreach (GameObject? troop in troops)
                 {
-                    if (have >= ai.Queries.Keep(s) || !ai.Desk.Room) break;
-                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, s), used)) have++;
+                    if (have >= ai.Queries.Keep(s) || !ai.Desk.Room)
+                    {
+                        break;
+                    }
+
+                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, s), used))
+                    {
+                        have++;
+                    }
                 }
+            }
         }
         return missing;
     }

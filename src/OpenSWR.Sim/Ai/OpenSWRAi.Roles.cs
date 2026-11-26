@@ -70,7 +70,10 @@ public static class Roles
     /// <summary>The roles a kind compares in.</summary>
     public static IReadOnlyList<UnitRole> Of(UnitKind kind) => kind switch
     {
-        UnitKind.CapitalShip => ShipRoles, UnitKind.Fighter => FighterRoles, UnitKind.Troop => TroopRoles, _ => DefenceRoles,
+        UnitKind.CapitalShip => ShipRoles,
+        UnitKind.Fighter => FighterRoles,
+        UnitKind.Troop => TroopRoles,
+        _ => DefenceRoles,
     };
 
     /// <summary>The kind of a unit type: capital ships (families 20 to 23) (the Death-Star class, families 24 to 27, has its own rules: none), fighters, troops, defence facilities (families 34 to 39) except the Death Star shield (family 37).</summary>
@@ -104,10 +107,13 @@ public static class Roles
     {
         (SdField, SdField, SdField)? best = null;
         double top = 0;
-        foreach (var a in Arcs)
+        foreach ((SdField Turbolaser, SdField Ion, SdField Laser) a in Arcs)
         {
             double sum = laser * (uint)r.Get(a.Laser) + ion * (uint)r.Get(a.Ion) + turbo * (uint)r.Get(a.Turbolaser);
-            if (sum > top) (best, top) = (a, sum);
+            if (sum > top)
+            {
+                (best, top) = (a, sum);
+            }
         }
         return best is { } b ? Share(r, b, laser, ion, turbo) : 0;
     }
@@ -115,7 +121,11 @@ public static class Roles
     /// <summary>The raw role scores of a type (not per maintenance), or null for a type without roles.</summary>
     public static Dictionary<UnitRole, double>? RawScores(GameState game, uint type)
     {
-        if (KindOf(type) is not { } kind || game.Definitions.Resolve(type) is not { } r) return null;
+        if (KindOf(type) is not { } kind || game.Definitions.Resolve(type) is not { } r)
+        {
+            return null;
+        }
+
         int Sd(SdField field) => r.GetOrZero(field);
         var s = new Dictionary<UnitRole, double>();
         switch (kind)
@@ -160,16 +170,27 @@ public static class Roles
         var raw = new Dictionary<uint, (UnitKind Kind, int Maintenance, Dictionary<UnitRole, double> Scores, bool Interdictor, bool NeedsCarrier)>();
         foreach (uint t in types.Distinct().Order())
         {
-            if (RawScores(game, t) is not { } s || game.Definitions.Resolve(t) is not { } r) continue;
-            var kind = KindOf(t)!.Value;
+            if (RawScores(game, t) is not { } s || game.Definitions.Resolve(t) is not { } r)
+            {
+                continue;
+            }
+
+            UnitKind kind = KindOf(t)!.Value;
             int m = game.MaintenanceCost(t);
-            foreach (var role in s.Keys.ToList()) if (role is not (UnitRole.Speed or UnitRole.Assault)) s[role] /= Math.Max(1, m);
+            foreach (UnitRole role in s.Keys.ToList())
+            {
+                if (role is not (UnitRole.Speed or UnitRole.Assault))
+                {
+                    s[role] /= Math.Max(1, m);
+                }
+            }
+
             bool interdictor = kind == UnitKind.CapitalShip && r.Get(SdField.InterdictionStrength) > 0;
             bool needsCarrier = kind == UnitKind.Fighter && r.Get(SdField.Hyperdrive) == 0;
             raw[t] = (kind, m, s, interdictor, needsCarrier);
         }
         var result = new Dictionary<uint, UnitRoles>();
-        foreach (var (t, x) in raw)
+        foreach ((uint t, (UnitKind Kind, int Maintenance, Dictionary<UnitRole, double> Scores, bool Interdictor, bool NeedsCarrier) x) in raw)
         {
             var mates = raw.Where(e => e.Value.Kind == x.Kind).ToList();
             // relative to the best of the other units of the kind (a unit that leads two roles is placed by its larger lead)
@@ -185,13 +206,16 @@ public static class Roles
                     .Select(e => e.Value.Scores[role]).Order().ToList();
                 return band.Count == 0 ? 0 : band.Count % 2 == 1 ? band[band.Count / 2] : (band[band.Count / 2 - 1] + band[band.Count / 2]) / 2;
             }
-            var candidates = MainRoles(x.Kind);
+            IReadOnlyList<UnitRole> candidates = MainRoles(x.Kind);
             if (x.Kind == UnitKind.CapitalShip)
+            {
                 candidates = x.Scores[UnitRole.Line] < CapacityRoleBelow * Median(UnitRole.Line) && x.Scores[UnitRole.Screen] < CapacityRoleBelow * Median(UnitRole.Screen)
                     && (x.Scores[UnitRole.Carrier] > 0 || x.Scores[UnitRole.Transport] > 0)
                     ? [UnitRole.Carrier, UnitRole.Transport] : [UnitRole.Line, UnitRole.Screen];
-            var main = candidates.OrderByDescending(Rel).First();
-            var compared = x.Kind == UnitKind.CapitalShip ? ShipDominance : Of(x.Kind);
+            }
+
+            UnitRole main = candidates.OrderByDescending(Rel).First();
+            IReadOnlyList<UnitRole> compared = x.Kind == UnitKind.CapitalShip ? ShipDominance : Of(x.Kind);
             bool dominated = mates.Any(e => e.Key != t && e.Value.Maintenance <= x.Maintenance // never by a dearer unit (it may not fit)
                 && compared.All(role => e.Value.Scores[role] >= x.Scores[role]) && compared.Any(role => e.Value.Scores[role] > x.Scores[role])
                 && (!x.Interdictor || e.Value.Interdictor)
@@ -204,7 +228,7 @@ public static class Roles
     /// <summary>Every type of the side's definitions (Alliance / Empire field set) of the kinds with roles.</summary>
     public static IEnumerable<uint> SideTypes(GameState game, Owner side)
     {
-        var d = game.Definitions;
+        GameDefinitions d = game.Definitions;
         bool Mine(uint alliance, uint empire) => side == Owner.Alliance ? alliance != 0 : empire != 0;
         return d.CapitalShips.Where(r => Mine(r.Alliance, r.Empire)).Select(r => r.Common.Ref)
             .Concat(d.Fighters.Where(r => Mine(r.Alliance, r.Empire)).Select(r => r.Common.Ref))

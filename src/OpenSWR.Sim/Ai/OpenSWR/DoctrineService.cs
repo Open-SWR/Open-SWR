@@ -36,26 +36,38 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>The roles of the side's buildable units, recomputed when the buildable set changes (research, captured yards).</summary>
     internal IReadOnlyDictionary<uint, UnitRoles> BuildableRoles(GameState game)
     {
-        if (_deciding && _decisionRoles is not null) return _decisionRoles;
+        if (_deciding && _decisionRoles is not null)
+        {
+            return _decisionRoles;
+        }
+
         var types = new[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard }.SelectMany(m => Research.Buildable(game, ai.Side, m)).Select(r => r.Common.Ref)
             .Where(t => Roles.KindOf(t) is not null).Distinct().Order().ToList();
         string key = string.Join(",", types);
-        if (_roles is null || key != _rolesKey) (_roles, _rolesKey) = (Roles.Compute(game, types), key);
-        if (_deciding) _decisionRoles = _roles;
+        if (_roles is null || key != _rolesKey)
+        {
+            (_roles, _rolesKey) = (Roles.Compute(game, types), key);
+        }
+
+        if (_deciding)
+        {
+            _decisionRoles = _roles;
+        }
+
         return _roles;
     }
 
     /// <summary>The buildable, non-dominated unit of a kind with the best score in a role (the maintenance within <paramref name="free"/>; ties: less maintenance, lower ref).</summary>
     internal SdRecord? BestFor(GameState game, UnitKind kind, UnitRole role, int free, Func<UnitRoles, bool>? filter = null)
     {
-        var roles = BuildableRoles(game);
-        var pick = roles.Values.Where(r => r.Kind == kind && !r.Dominated && r[role] > 0 && r.Maintenance <= free && (filter?.Invoke(r) ?? true))
+        IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
+        UnitRoles? pick = roles.Values.Where(r => r.Kind == kind && !r.Dominated && r[role] > 0 && r.Maintenance <= free && (filter?.Invoke(r) ?? true))
             .OrderByDescending(r => r[role]).ThenBy(r => r.Maintenance).ThenBy(r => r.Type).FirstOrDefault();
         return pick is null ? null : game.Definitions.Resolve(pick.Type);
     }
 
     /// <summary>The roles of a unit type: from the buildable roles, else computed among the side's types.</summary>
-    internal UnitRoles? RolesOf(GameState game, uint type) => BuildableRoles(game).TryGetValue(type, out var r) ? r
+    internal UnitRoles? RolesOf(GameState game, uint type) => BuildableRoles(game).TryGetValue(type, out UnitRoles? r) ? r
         : Roles.Compute(game, Roles.SideTypes(game, ai.Side).Append(type)).GetValueOrDefault(type);
 
     /// <summary>
@@ -82,21 +94,28 @@ internal sealed class DoctrineService(OpenSWRController ai)
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
         int screenMaintenance = allShips.Where(x => RolesOf(game, x.Type)?.Main == UnitRole.Screen).Sum(x => game.MaintenanceCost(x.Type));
         bool screensFull = screenMaintenance > 0 && screenMaintenance >= OpenSWRController.MaxScreenShare * fleetMaintenance;
-        foreach (var g in _groups)
+        foreach (AttackGroup g in _groups)
         {
             var fleets = ai.Queries.Fleets(game).Where(f => f.Container == g.Staging || f.Container == g.Target).ToList();
             var ships = fleets.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
             var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
             double need = 1.5 * k.Strength(g.Target, ai.Enemy), have = fleets.Sum(f => k.Strength(f, ai.Side));
             Max(UnitRole.Line, need <= 0 ? 0 : (need - have) / need);
-            var seen = k.Contents(g.Target).Where(v => v.Owner == ai.Enemy).SelectMany(v => v.Object is Fleet f ? k.Contents(f).SelectMany(c => k.Contents(c.Object).Prepend(c)) : [v]);
+            IEnumerable<ViewObject> seen = k.Contents(g.Target).Where(v => v.Owner == ai.Enemy).SelectMany(v => v.Object is Fleet f ? k.Contents(f).SelectMany(c => k.Contents(c.Object).Prepend(c)) : [v]);
             int squadrons = seen.Count(v => v.In(Families.Fighter, Families.Headquarters));
             int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / OpenSWRController.SquadronsPerScreen));
             if (!screensFull)
+            {
                 Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen)) / screens);
+            }
+
             int troops = ai.Queries.AttackTroopsFor(k, g.Target), places = ships.Sum(x => OpenSWRController.TroopRoom(game, x) + x.Contents.Count(y => Family.IsTroop(y.Type)));
             Max(UnitRole.Transport, (double)(troops - places) / troops);
-            if (interdictorBuildable && !roles.Any(r => r.Interdictor)) Max(UnitRole.Durability, 1); // Durability stands for the interdictor slot
+            if (interdictorBuildable && !roles.Any(r => r.Interdictor))
+            {
+                Max(UnitRole.Durability, 1); // Durability stands for the interdictor slot
+            }
+
             bool fortified = k.Contents(g.Target).Any(v => v.Owner == ai.Enemy && v.In(Families.IonCannon, Families.Shipyard)) || ai.Queries.EnemyTroops(k, g.Target) > 4;
             if (fortified)
             {
@@ -105,7 +124,11 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 _bombardGap = Math.Max(_bombardGap, bombardNeed - bombard);
             }
         }
-        if (_deciding) _decisionShortfall = (new(result), _bombardGap);
+        if (_deciding)
+        {
+            _decisionShortfall = (new(result), _bombardGap);
+        }
+
         return result;
     }
 
@@ -119,13 +142,16 @@ internal sealed class DoctrineService(OpenSWRController ai)
         // bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most bombardment
         var shortfall = RoleShortfall(game, k).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
-        foreach (var role in shortfall.Append(UnitRole.Line))
+        foreach (UnitRole role in shortfall.Append(UnitRole.Line))
         {
-            var pick = role == UnitRole.Durability ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
+            SdRecord? pick = role == UnitRole.Durability ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
                 : role == UnitRole.Bombard ? BestFor(game, UnitKind.CapitalShip, UnitRole.Line, free, r => Bombardment(game, r.Type) >= _bombardGap)
                     ?? BestFor(game, UnitKind.CapitalShip, UnitRole.Bombard, free)
                 : BestFor(game, UnitKind.CapitalShip, role, free, r => r.Main == role) ?? BestFor(game, UnitKind.CapitalShip, role, free);
-            if (pick is not null) return pick;
+            if (pick is not null)
+            {
+                return pick;
+            }
         }
         return null;
     }
@@ -140,7 +166,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         var enemy = game.Systems.SelectMany(s => k.Fleets(s, ai.Enemy)).SelectMany(f => k.Contents(f)).ToList();
         int ships = enemy.Count(v => Family.IsCapitalShip(v.Object.Type));
         int fighters = enemy.Count(v => v.In(Families.Fighter, Families.Headquarters)) + enemy.Sum(v => k.Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
-        var role = ships > 2 * fighters ? UnitRole.Bomber : fighters > 2 * ships ? UnitRole.Interceptor : UnitRole.Superiority;
+        UnitRole role = ships > 2 * fighters ? UnitRole.Bomber : fighters > 2 * ships ? UnitRole.Interceptor : UnitRole.Superiority;
         return BestFor(game, UnitKind.Fighter, role, free, r => r.Main == role && (!jumping || !r.NeedsCarrier))
             ?? BestFor(game, UnitKind.Fighter, role, free, r => !jumping || !r.NeedsCarrier);
     }
@@ -151,10 +177,18 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal int AssaultShortfall(GameState game, int deficit)
     {
-        if (deficit > 0) return 0;
-        if (!AssaultTroopGarrisons(game)) return 0;
-        var roles = BuildableRoles(game);
-        int assaultTroops = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side) && (roles.TryGetValue(o.Type, out var r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
+        if (deficit > 0)
+        {
+            return 0;
+        }
+
+        if (!AssaultTroopGarrisons(game))
+        {
+            return 0;
+        }
+
+        IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
+        int assaultTroops = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side) && (roles.TryGetValue(o.Type, out UnitRoles? r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, ai.Need.Attack.Values.Sum() - assaultTroops);
     }
 
@@ -179,20 +213,30 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k)
     {
-        var places = ai.EnemyPlaces(game, k);
+        List<StarSystem> places = ai.EnemyPlaces(game, k);
         var enemies = game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy).ToList();
-        var gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
-        var shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
+        SdRecord? gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
+        SdRecord? shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
         var result = new List<(StarSystem?, SdRecord?)>();
         bool Has(StarSystem s, UnitRole role) => s.Contents.Any(x => x.Owner == ai.Side && x.Existing && Roles.KindOf(x.Type) == UnitKind.Defence
             && Roles.RawScores(game, x.Type)![role] > 0);
-        foreach (var (s, _) in ai.Queries.Own(game).Where(s => ai.SystemValues.HighValue(s)).Select(s => (s, threat: ai.SystemValues.Threat(game, k, s, places)))
+        foreach ((StarSystem? s, double _) in ai.Queries.Own(game).Where(s => ai.SystemValues.HighValue(s)).Select(s => (s, threat: ai.SystemValues.Threat(game, k, s, places)))
                      .Where(x => x.threat > 0 || enemies.Any(e => Orders.TravelDays(game, x.s, e, 100) <= OpenSWRController.ReachDays))
                      .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
-            if (s.Energy <= s.UsedEnergy) continue;
-            if (gun is not null && !Has(s, UnitRole.Gun)) result.Add((s, gun));
-            else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places)) result.Add((s, shield));
+            if (s.Energy <= s.UsedEnergy)
+            {
+                continue;
+            }
+
+            if (gun is not null && !Has(s, UnitRole.Gun))
+            {
+                result.Add((s, gun));
+            }
+            else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places))
+            {
+                result.Add((s, shield));
+            }
         }
         return result;
     }
@@ -260,10 +304,17 @@ internal sealed class DoctrineService(OpenSWRController ai)
     internal SdRecord? ProductionFacility(GameState game, int free)
     {
         var managers = ai.Queries.Own(game).SelectMany(s => ScreenViews.Managers(s, ai.Side)).Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
-        foreach (var (kind, family) in new[] { (ManufacturingKind.Ship, Families.Shipyard), (ManufacturingKind.Training, Families.TrainingFacility), (ManufacturingKind.Construction, Families.ConstructionYard) })
+        foreach ((ManufacturingKind kind, uint family) in new[] { (ManufacturingKind.Ship, Families.Shipyard), (ManufacturingKind.Training, Families.TrainingFacility), (ManufacturingKind.Construction, Families.ConstructionYard) })
         {
-            if (managers.Any(m => m.Kind == kind && m.Orders.Count == 0)) continue;
-            if (ai.Productions.Pick(game, Families.ConstructionYard, family) is { } facility && game.MaintenanceCost(facility.Common.Ref) <= free) return facility;
+            if (managers.Any(m => m.Kind == kind && m.Orders.Count == 0))
+            {
+                continue;
+            }
+
+            if (ai.Productions.Pick(game, Families.ConstructionYard, family) is { } facility && game.MaintenanceCost(facility.Common.Ref) <= free)
+            {
+                return facility;
+            }
         }
         return null;
     }

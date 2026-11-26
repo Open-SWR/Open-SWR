@@ -40,10 +40,14 @@ public sealed partial class OpenSWRController
         var result = new Dictionary<StarSystem, Incoming>();
         var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         var used = new Claims();
-        foreach (var s in Queries.Own(game))
+        foreach (StarSystem s in Queries.Own(game))
         {
             var fleets = k.Contents(s).Where(v => v.Object is Fleet && v.Owner == Enemy && v.Enroute).Select(v => v.Object).ToList();
-            if (fleets.Count == 0) continue;
+            if (fleets.Count == 0)
+            {
+                continue;
+            }
+
             int troops = fleets.Sum(f => k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).Sum(v => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0)));
             int force = fleets.Sum(f => k.Strength(f, Enemy)) + troops;
             int days = Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, s, 100)).DefaultIfEmpty(1).Min());

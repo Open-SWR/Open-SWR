@@ -1,0 +1,41 @@
+# Coding style for the OpenSWR computer opponent (Microsoft C# coding conventions).
+# Only the OpenSWR AI files are covered so far; the rest of the repository keeps its own style.
+root = true
+
+[{src/OpenSWR.Sim/Ai/OpenSWRAi*.cs,src/OpenSWR.Sim/Ai/OpenSWRTaunts.cs,src/OpenSWR.Sim/Ai/Claims.cs,src/OpenSWR.Sim/Ai/IAiRecorder.cs,src/OpenSWR.Sim/Ai/OpenSWR/**.cs}]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Allman braces, one statement per line, braces on every block.
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = true
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning
+
+# var only where the type is apparent from the right side.
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = false:warning
+dotnet_diagnostic.IDE0007.severity = warning
+dotnet_diagnostic.IDE0008.severity = warning
+
+# Language keywords for types, file-scoped namespaces, usings outside the namespace.
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+dotnet_style_predefined_type_for_member_access = true:warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_diagnostic.IDE0049.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE0065.severity = warning
+
+# Short-circuit operators, parentheses that make clauses apparent.
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion

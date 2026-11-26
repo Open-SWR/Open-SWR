@@ -22,7 +22,11 @@ public sealed class Claims
     /// </summary>
     public bool Claim(GameObject unit)
     {
-        if (!_claimed.Add(unit)) return false;
+        if (!_claimed.Add(unit))
+        {
+            return false;
+        }
+
         _claimedBy[unit] = Current;
         return true;
     }

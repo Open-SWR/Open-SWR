@@ -35,8 +35,12 @@ public sealed class OpenSWRTaunts
         }
         using (doc)
         {
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Taunt file must hold a JSON object.");
-            var lines = Keys.Select(key => doc.RootElement.TryGetProperty(key, out var list) && list.ValueKind == JsonValueKind.Array
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("Taunt file must hold a JSON object.");
+            }
+
+            var lines = Keys.Select(key => doc.RootElement.TryGetProperty(key, out JsonElement list) && list.ValueKind == JsonValueKind.Array
                 ? list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Where(s => s.Length > 0).ToArray()
                 : []).ToArray();
             return new OpenSWRTaunts(lines);

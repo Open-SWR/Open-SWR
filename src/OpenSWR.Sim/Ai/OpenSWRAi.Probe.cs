@@ -32,20 +32,23 @@ public sealed partial class OpenSWRController
     /// <summary>Measurement: counts a special-force training order placed while more than half of the pool was idle.</summary>
     internal void NoteTrained(GameState game)
     {
-        if (CharacterMissions.IdleShare(game) > 0.5 && Recorder is not null) Recorder.TrainedWhileIdle++;
+        if (CharacterMissions.IdleShare(game) > 0.5 && Recorder is not null)
+        {
+            Recorder.TrainedWhileIdle++;
+        }
     }
 
     /// <summary>The first reason for each idle own special force after Assign.</summary>
     internal void ClassifyIdle(GameState game, Claims used)
     {
-        var p = Recorder!.Probe!;
+        IdleProbe p = Recorder!.Probe!;
         p.Day = game.Day;
         int capacity = game.Sides[Side].MaintenanceCapacity;
         p.PoolMaintenance = CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type));
         p.PoolTarget = AgentPool * capacity;
-        foreach (var a in CharacterMissions.SpecialForces(game).Where(a => a.Completed && !a.OnMission && !used.Contains(a)))
+        foreach (Agent? a in CharacterMissions.SpecialForces(game).Where(a => a.Completed && !a.OnMission && !used.Contains(a)))
         {
-            var (reason, detail) = Why(game, a);
+            (string? reason, string? detail) = Why(game, a);
             p.Idle.Add((a.Type, (Missions.Location(a) as StarSystem)?.Ref ?? 0, reason, detail));
         }
         Recorder.Probe = null;
@@ -53,24 +56,47 @@ public sealed partial class OpenSWRController
 
     (string, string) Why(GameState game, Agent a)
     {
-        var p = Recorder!.Probe!;
-        if (a.Enroute || Missions.Location(a) is not StarSystem) return ("i", "travelling or not at a system");
-        if (CharacterMissions.Reserved.ContainsKey(a)) return ("h", "reserved for a pivot");
-        var record = game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == a.Type);
-        var kinds = record is null ? [] : KindsFor(game, Side, record);
-        if (kinds.Count == 0) return ("a", "type serves no mission kind");
+        IdleProbe p = Recorder!.Probe!;
+        if (a.Enroute || Missions.Location(a) is not StarSystem)
+        {
+            return ("i", "travelling or not at a system");
+        }
+
+        if (CharacterMissions.Reserved.ContainsKey(a))
+        {
+            return ("h", "reserved for a pivot");
+        }
+
+        SpecialForceRecord? record = game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == a.Type);
+        List<MissionKind> kinds = record is null ? [] : KindsFor(game, Side, record);
+        if (kinds.Count == 0)
+        {
+            return ("a", "type serves no mission kind");
+        }
+
         bool Valid(MissionKind kind, GameObject target, List<Agent> team, List<Agent> decoys) =>
             TypeOf(game, kind) is { } t && MissionEligibility.Validate(game, CommandType.CreateMission, Side, t.Common.Ref, team, decoys, target) is null;
 
         // espionage (enemy systems: the scouting step), then reconnaissance (unexplored systems)
-        foreach (var (kind, list) in new[] { (MissionKind.Espionage, p.Espionage), (MissionKind.Reconnaissance, p.Recon) })
+        foreach ((MissionKind kind, List<(StarSystem Target, string Outcome)>? list) in new[] { (MissionKind.Espionage, p.Espionage), (MissionKind.Reconnaissance, p.Recon) })
         {
-            if (!kinds.Contains(kind) || list.Count == 0) continue;
-            if (!list.Any(x => Valid(kind, x.Target, [a], []))) return ("b", $"{Name(kind)}: mask rejected at every target");
+            if (!kinds.Contains(kind) || list.Count == 0)
+            {
+                continue;
+            }
+
+            if (!list.Any(x => Valid(kind, x.Target, [a], [])))
+            {
+                return ("b", $"{Name(kind)}: mask rejected at every target");
+            }
+
             var open = list.Where(x => x.Outcome is not ("sent" or "running")).ToList();
             if (open.Count == 0)
+            {
                 return kind == MissionKind.Espionage && CharacterMissions.IdleShare(game) <= IdleReserve ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
                     : ("e", $"{Name(kind)}: every target covered; decoy target met");
+            }
+
             string o = open[0].Outcome;
             return o switch
             {
@@ -87,28 +113,49 @@ public sealed partial class OpenSWRController
         var covertKinds = kinds.Where(k => k is not (MissionKind.Espionage or MissionKind.Reconnaissance)).ToList();
         var considered = p.Considered.Where(x => covertKinds.Contains(x.Kind)).ToList();
         if (considered.Count == 0)
+        {
             return p.CovertSkipped is { } skipped ? (skipped.StartsWith("MaxCovert") ? "d" : "i", $"covert step not run: {skipped}") : ("a", "no candidate for any kind its mask allows");
+        }
+
         var candidates = p.Final.Where(x => covertKinds.Contains(x.Kind)).ToList();
         var dropped = p.Dropped.Where(e => covertKinds.Contains(e.Key.Kind)).ToList();
         if (candidates.Count == 0 && dropped.Count == 0)
         {
-            var top = considered.GroupBy(x => x.Outcome).OrderByDescending(g => g.Count()).First();
+            IGrouping<string, (MissionKind Kind, GameObject Target, string Outcome)> top = considered.GroupBy(x => x.Outcome).OrderByDescending(g => g.Count()).First();
             return ("i", $"covert: targets considered, none a candidate (mostly: {top.Key})");
         }
         var all = candidates.Select(x => (x.Kind, x.Target, x.Team, Decoys: x.Decoys ?? [])).ToList();
         bool AsAgent(MissionKind kind, GameObject t) => Valid(kind, t, [a], []);
         bool AsDecoy(MissionKind kind, GameObject t, List<Agent> team) => team.Count > 0 && Valid(kind, t, team, [a]);
         var usable = all.Where(x => AsAgent(x.Kind, x.Target) || AsDecoy(x.Kind, x.Target, x.Team)).ToList();
-        if (usable.Count == 0 && dropped.Count == 0) return ("b", "covert: mask rejected as agent and decoy on every candidate");
+        if (usable.Count == 0 && dropped.Count == 0)
+        {
+            return ("b", "covert: mask rejected as agent and decoy on every candidate");
+        }
+
         if (dropped.Count > 0 && usable.All(x => p.Dropped.ContainsKey((x.Kind, x.Target.Ref))))
+        {
             return ("d", $"covert cap: {dropped.GroupBy(e => e.Value).OrderByDescending(g => g.Count()).First().Key}");
-        if (p.SuccessSkipped.Contains(a)) return ("f", "decoy would lower estimated success");
-        foreach (var x in usable.Where(x => !p.Dropped.ContainsKey((x.Kind, x.Target.Ref))))
+        }
+
+        if (p.SuccessSkipped.Contains(a))
+        {
+            return ("f", "decoy would lower estimated success");
+        }
+
+        foreach ((MissionKind Kind, GameObject Target, List<Agent> Team, List<Agent> Decoys) x in usable.Where(x => !p.Dropped.ContainsKey((x.Kind, x.Target.Ref))))
         {
             int room = TeamCap(x.Kind, x.Target) - x.Team.Count - x.Decoys.Count;
             int target = x.Team.Any(m => m is Character) ? CharacterTarget(x.Kind, x.Target) : 0;
-            if (room > 0 && x.Decoys.Count < target) return ("i", "decoy target not met though free (not chosen: lower-worth order or mask)");
-            if (room > 0 && target == 0) return ("f", "not added: MinJoinGain (worth gain below 1 % of the value)");
+            if (room > 0 && x.Decoys.Count < target)
+            {
+                return ("i", "decoy target not met though free (not chosen: lower-worth order or mask)");
+            }
+
+            if (room > 0 && target == 0)
+            {
+                return ("f", "not added: MinJoinGain (worth gain below 1 % of the value)");
+            }
         }
         return ("e", "team cap or decoy target met on every candidate");
     }

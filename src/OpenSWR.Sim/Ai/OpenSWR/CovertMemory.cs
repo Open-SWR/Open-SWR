@@ -45,53 +45,107 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// <summary>Stamps every system whose view is live for the side with the day.</summary>
     internal void RecordSeen(GameState game)
     {
-        foreach (var s in game.Systems.Where(s => Knowledge.IsLive(s, ai.Side))) _seen[s.Ref] = game.Day;
+        foreach (StarSystem? s in game.Systems.Where(s => Knowledge.IsLive(s, ai.Side)))
+        {
+            _seen[s.Ref] = game.Day;
+        }
     }
 
     /// <summary>The observed success rate of a kind (the prior until <see cref="ExperienceSeen"/> have ended).</summary>
     internal double ObservedRate(MissionKind kind) =>
-        _experience.TryGetValue(kind, out var e) && e.Ended >= OpenSWRController.ExperienceSeen ? (double)e.Succeeded / e.Ended : OpenSWRController.ExperiencePrior;
+        _experience.TryGetValue(kind, out (int Succeeded, int Ended) e) && e.Ended >= OpenSWRController.ExperienceSeen ? (double)e.Succeeded / e.Ended : OpenSWRController.ExperiencePrior;
 
     /// <summary>Test hook: one ended mission of the kind.</summary>
     internal void RecordExperience(MissionKind kind, bool succeeded)
     {
-        var (s, n) = _experience.GetValueOrDefault(kind);
+        (int s, int n) = _experience.GetValueOrDefault(kind);
         _experience[kind] = (s + (succeeded ? 1 : 0), n + 1);
     }
 
     /// <summary>An own mission's TaskStatus 3 (success seen) or end (CompletionStatus != 0): the experience counts.</summary>
     internal void ObserveMission(Mission m)
     {
-        if (!OpenSWRController.ExperienceKinds.Contains(m.Kind) || m.Owner != ai.Side) return;
-        if (m.TaskStatus == MissionTaskStatus.Succeeded) _succeeding.Add(m.Ref);
-        if (m.CompletionStatus == MissionCompletion.None || !_counted.Add(m.Ref)) return;
-        var (s, n) = _experience.GetValueOrDefault(m.Kind);
+        if (!OpenSWRController.ExperienceKinds.Contains(m.Kind) || m.Owner != ai.Side)
+        {
+            return;
+        }
+
+        if (m.TaskStatus == MissionTaskStatus.Succeeded)
+        {
+            _succeeding.Add(m.Ref);
+        }
+
+        if (m.CompletionStatus == MissionCompletion.None || !_counted.Add(m.Ref))
+        {
+            return;
+        }
+
+        (int s, int n) = _experience.GetValueOrDefault(m.Kind);
         _experience[m.Kind] = (s + (_succeeding.Remove(m.Ref) ? 1 : 0), n + 1);
     }
 
     /// <summary>Writes "covertSeen", "covertSucceeding" and "covertCounted".</summary>
     internal void SaveExperience(JsonObject j)
     {
-        if (_experience.Count > 0) j["covertSeen"] = new JsonArray([.. _experience.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Succeeded, e.Value.Ended))]);
-        if (_succeeding.Count > 0) j["covertSucceeding"] = new JsonArray([.. _succeeding.Select(r => (JsonNode)r)]);
-        if (_counted.Count > 0) j["covertCounted"] = new JsonArray([.. _counted.Select(r => (JsonNode)r)]);
+        if (_experience.Count > 0)
+        {
+            j["covertSeen"] = new JsonArray([.. _experience.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Succeeded, e.Value.Ended))]);
+        }
+
+        if (_succeeding.Count > 0)
+        {
+            j["covertSucceeding"] = new JsonArray([.. _succeeding.Select(r => (JsonNode)r)]);
+        }
+
+        if (_counted.Count > 0)
+        {
+            j["covertCounted"] = new JsonArray([.. _counted.Select(r => (JsonNode)r)]);
+        }
     }
 
     /// <summary>Restores <see cref="SaveExperience"/>.</summary>
     internal void LoadExperience(JsonObject j)
     {
-        if (j["covertSeen"] is JsonArray seen) foreach (var e in seen) _experience[(MissionKind)(uint)e![0]!] = ((int)e[1]!, (int)e[2]!);
-        if (j["covertSucceeding"] is JsonArray s) foreach (var r in s) _succeeding.Add((uint)r!);
-        if (j["covertCounted"] is JsonArray c) foreach (var r in c) _counted.Add((uint)r!);
+        if (j["covertSeen"] is JsonArray seen)
+        {
+            foreach (JsonNode? e in seen)
+            {
+                _experience[(MissionKind)(uint)e![0]!] = ((int)e[1]!, (int)e[2]!);
+            }
+        }
+
+        if (j["covertSucceeding"] is JsonArray s)
+        {
+            foreach (JsonNode? r in s)
+            {
+                _succeeding.Add((uint)r!);
+            }
+        }
+
+        if (j["covertCounted"] is JsonArray c)
+        {
+            foreach (JsonNode? r in c)
+            {
+                _counted.Add((uint)r!);
+            }
+        }
     }
 
     /// <summary>A foil of an own covert mission of this kind: counted; the third within <see cref="PauseDays"/> pauses the kind.</summary>
     internal void KindFoiled(MissionKind kind, int day)
     {
-        if (!_kindFoils.TryGetValue(kind, out var days)) _kindFoils[kind] = days = [];
+        if (!_kindFoils.TryGetValue(kind, out List<int>? days))
+        {
+            _kindFoils[kind] = days = [];
+        }
+
         days.RemoveAll(d => day - d >= OpenSWRController.PauseDays);
         days.Add(day);
-        if (days.Count < OpenSWRController.PauseFoils) return;
+        if (days.Count < OpenSWRController.PauseFoils)
+        {
+            return;
+        }
+
         _paused[kind] = day + OpenSWRController.PauseDays;
         days.Clear();
     }
@@ -103,25 +157,54 @@ internal sealed class CovertMemory(OpenSWRController ai)
     internal void SaveGate(JsonObject j)
     {
         if (_kindFoils.Any(e => e.Value.Count > 0))
+        {
             j["kindFoils"] = new JsonArray([.. _kindFoils.Where(e => e.Value.Count > 0)
                 .Select(e => (JsonNode)new JsonArray([(uint)e.Key, .. e.Value.Select(d => (JsonNode)d)]))]);
-        if (_paused.Count > 0) j["paused"] = new JsonArray([.. _paused.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
+
+        if (_paused.Count > 0)
+        {
+            j["paused"] = new JsonArray([.. _paused.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
     }
 
     /// <summary>Restores <see cref="SaveGate"/>.</summary>
     internal void LoadGate(JsonObject j)
     {
         if (j["kindFoils"] is JsonArray foils)
-            foreach (var e in foils) _kindFoils[(MissionKind)(uint)e![0]!] = [.. e.AsArray().Skip(1).Select(d => (int)d!)];
-        if (j["paused"] is JsonArray paused) foreach (var e in paused) _paused[(MissionKind)(uint)e![0]!] = (int)e[1]!;
+        {
+            foreach (JsonNode? e in foils)
+            {
+                _kindFoils[(MissionKind)(uint)e![0]!] = [.. e.AsArray().Skip(1).Select(d => (int)d!)];
+            }
+        }
+
+        if (j["paused"] is JsonArray paused)
+        {
+            foreach (JsonNode? e in paused)
+            {
+                _paused[(MissionKind)(uint)e![0]!] = (int)e[1]!;
+            }
+        }
     }
 
     /// <summary>Pauses that ended are dropped at the decision.</summary>
     internal void PruneGate(int day)
     {
-        foreach (var kind in _paused.Where(e => e.Value <= day).Select(e => e.Key).ToList()) _paused.Remove(kind);
-        foreach (var days in _kindFoils.Values) days.RemoveAll(d => day - d >= OpenSWRController.PauseDays);
-        foreach (var kind in _kindFoils.Where(e => e.Value.Count == 0).Select(e => e.Key).ToList()) _kindFoils.Remove(kind);
+        foreach (MissionKind kind in _paused.Where(e => e.Value <= day).Select(e => e.Key).ToList())
+        {
+            _paused.Remove(kind);
+        }
+
+        foreach (List<int> days in _kindFoils.Values)
+        {
+            days.RemoveAll(d => day - d >= OpenSWRController.PauseDays);
+        }
+
+        foreach (MissionKind kind in _kindFoils.Where(e => e.Value.Count == 0).Select(e => e.Key).ToList())
+        {
+            _kindFoils.Remove(kind);
+        }
     }
 
     /// <summary>A system not seen within <see cref="ScoutAgainDays"/> (its view not live, not stamped since).</summary>
@@ -129,11 +212,11 @@ internal sealed class CovertMemory(OpenSWRController ai)
 
     /// <summary>A foil at the system: a new mark, or one more foil on a running one (its 60 days start again).</summary>
     internal void MarkFoil(StarSystem s, int day) =>
-        _foilMarks[s.Ref] = _foilMarks.TryGetValue(s.Ref, out var m) && day - m.Day < OpenSWRController.FoilMarkDays ? (day, m.Count + 1) : (day, 1);
+        _foilMarks[s.Ref] = _foilMarks.TryGetValue(s.Ref, out (int Day, int Count) m) && day - m.Day < OpenSWRController.FoilMarkDays ? (day, m.Count + 1) : (day, 1);
 
     /// <summary>The mark's foil chance on a day: 0.5, + 0.15 per further foil while marked, at most 0.9; 0 without a running mark.</summary>
     internal double FoilMark(StarSystem s, int day) =>
-        _foilMarks.TryGetValue(s.Ref, out var m) && day - m.Day < OpenSWRController.FoilMarkDays ? Math.Min(0.9, 0.5 + 0.15 * (m.Count - 1)) : 0;
+        _foilMarks.TryGetValue(s.Ref, out (int Day, int Count) m) && day - m.Day < OpenSWRController.FoilMarkDays ? Math.Min(0.9, 0.5 + 0.15 * (m.Count - 1)) : 0;
 
     /// <summary>Test hook: the side saw the system on that day.</summary>
     internal void MarkSeen(StarSystem s, int day) => _seen[s.Ref] = day;
@@ -141,23 +224,61 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// <summary>Foils older than <see cref="OpenSWRController.CovertRetryDays"/> and foil marks older than <see cref="OpenSWRController.FoilMarkDays"/> are dropped at the start of a decision.</summary>
     internal void PruneFoils(GameState game)
     {
-        foreach (var key in _foiled.Where(e => game.Day - e.Value >= OpenSWRController.CovertRetryDays).Select(e => e.Key).ToList()) _foiled.Remove(key);
-        foreach (var key in _foilMarks.Where(e => game.Day - e.Value.Day >= OpenSWRController.FoilMarkDays).Select(e => e.Key).ToList()) _foilMarks.Remove(key);
+        foreach ((MissionKind Kind, uint Target) key in _foiled.Where(e => game.Day - e.Value >= OpenSWRController.CovertRetryDays).Select(e => e.Key).ToList())
+        {
+            _foiled.Remove(key);
+        }
+
+        foreach (var key in _foilMarks.Where(e => game.Day - e.Value.Day >= OpenSWRController.FoilMarkDays).Select(e => e.Key).ToList())
+        {
+            _foilMarks.Remove(key);
+        }
     }
 
     /// <summary>Writes "seen", "foiled" and "foilMarks", in that order.</summary>
     internal void SaveSeen(JsonObject j)
     {
-        if (_seen.Count > 0) j["seen"] = new JsonArray([.. _seen.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
-        if (_foiled.Count > 0) j["foiled"] = new JsonArray([.. _foiled.Select(e => (JsonNode)new JsonArray((uint)e.Key.Kind, e.Key.Target, e.Value))]);
-        if (_foilMarks.Count > 0) j["foilMarks"] = new JsonArray([.. _foilMarks.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Count))]);
+        if (_seen.Count > 0)
+        {
+            j["seen"] = new JsonArray([.. _seen.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
+
+        if (_foiled.Count > 0)
+        {
+            j["foiled"] = new JsonArray([.. _foiled.Select(e => (JsonNode)new JsonArray((uint)e.Key.Kind, e.Key.Target, e.Value))]);
+        }
+
+        if (_foilMarks.Count > 0)
+        {
+            j["foilMarks"] = new JsonArray([.. _foilMarks.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Count))]);
+        }
     }
 
     /// <summary>Restores <see cref="SaveSeen"/>.</summary>
     internal void LoadSeen(JsonObject j)
     {
-        if (j["seen"] is JsonArray seen) foreach (var e in seen) _seen[(uint)e![0]!] = (int)e[1]!;
-        if (j["foiled"] is JsonArray foiled) foreach (var e in foiled) _foiled[((MissionKind)(uint)e![0]!, (uint)e[1]!)] = (int)e[2]!;
-        if (j["foilMarks"] is JsonArray marks) foreach (var e in marks) _foilMarks[(uint)e![0]!] = ((int)e[1]!, (int)e[2]!);
+        if (j["seen"] is JsonArray seen)
+        {
+            foreach (JsonNode? e in seen)
+            {
+                _seen[(uint)e![0]!] = (int)e[1]!;
+            }
+        }
+
+        if (j["foiled"] is JsonArray foiled)
+        {
+            foreach (JsonNode? e in foiled)
+            {
+                _foiled[((MissionKind)(uint)e![0]!, (uint)e[1]!)] = (int)e[2]!;
+            }
+        }
+
+        if (j["foilMarks"] is JsonArray marks)
+        {
+            foreach (JsonNode? e in marks)
+            {
+                _foilMarks[(uint)e![0]!] = ((int)e[1]!, (int)e[2]!);
+            }
+        }
     }
 }

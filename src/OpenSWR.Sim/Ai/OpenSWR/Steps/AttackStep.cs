@@ -28,10 +28,17 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// <inheritdoc/>
     public void Run(DecisionContext c)
     {
-        if (ai.Recorder is not null) ai.Recorder.Step = "attack loading";
+        if (ai.Recorder is not null)
+        {
+            ai.Recorder.Step = "attack loading";
+        }
+
         c.Used.Current = "attack loading";
         Attack(c.Game, c.K, c.Used, c.Threatened, c.Map);
-        if (ai.Recorder is not null) ai.Recorder.Step = "other";
+        if (ai.Recorder is not null)
+        {
+            ai.Recorder.Step = "other";
+        }
     }
 
     /// <summary>A loss to the enemy (from the owner changes of the decision): the system becomes a counter-attack target.</summary>
@@ -49,14 +56,22 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     {
         var bases = ai.Queries.Own(game).Where(s => !threatened.Contains(s)).ToList();
         ResolveLandings(game); // measurement only
-        foreach (var r in _passed.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList()) _passed.Remove(r);
-        foreach (var r in _lost.Where(e => game.Day - e.Value.Day >= CounterDays).Select(e => e.Key).ToList()) _lost.Remove(r);
+        foreach (var r in _passed.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList())
+        {
+            _passed.Remove(r);
+        }
+
+        foreach (var r in _lost.Where(e => game.Day - e.Value.Day >= CounterDays).Select(e => e.Key).ToList())
+        {
+            _lost.Remove(r);
+        }
+
         var enemies = game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy).OrderBy(s => s.Key).ToList();
         int Counter(StarSystem s) => _lost.ContainsKey(s.Ref) ? 0 : 1;
         int Group(StarSystem s) => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2;
         int From(StarSystem s) => bases.Count == 0 ? int.MaxValue : bases.Min(b => Orders.Distance(b, s));
         var candidates = enemies.Where(s => !_passed.ContainsKey(s.Ref) && bases.Any(b => Orders.TravelDays(game, b, s, 100) <= ReachDays))
-            .OrderBy(Counter).ThenByDescending(s => _lost.TryGetValue(s.Ref, out var l) ? l.Value : 0).ThenBy(Group).ThenBy(s => k.Strength(s, ai.Enemy)).ThenBy(From).ThenBy(s => s.Key).ToList();
+            .OrderBy(Counter).ThenByDescending(s => _lost.TryGetValue(s.Ref, out (int Day, int Value) l) ? l.Value : 0).ThenBy(Group).ThenBy(s => k.Strength(s, ai.Enemy)).ThenBy(From).ThenBy(s => s.Key).ToList();
 
         StarSystem? Stage(StarSystem target) =>
             // the power base is preferred only among the systems within reach of the target
@@ -72,25 +87,43 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     public void Save(JsonObject j)
     {
         ai.Board.Save(j);
-        if (_lost.Count > 0) j["lost"] = new JsonArray([.. _lost.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Value))]);
+        if (_lost.Count > 0)
+        {
+            j["lost"] = new JsonArray([.. _lost.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Value))]);
+        }
     }
 
     /// <summary>Restores <see cref="Save"/>; a save from before the multi-group format holds one group as "target" / "staging" / "heldSince".</summary>
     public void Load(GameState game, JsonObject j)
     {
         ai.Board.Load(game, j);
-        if (j["lost"] is JsonArray lost) foreach (var e in lost) _lost[(uint)e![0]!] = ((int)e[1]!, e.AsArray().Count > 2 ? (int)e[2]! : 0);
+        if (j["lost"] is JsonArray lost)
+        {
+            foreach (JsonNode? e in lost)
+            {
+                _lost[(uint)e![0]!] = ((int)e[1]!, e.AsArray().Count > 2 ? (int)e[2]! : 0);
+            }
+        }
     }
 
     /// <summary>Writes the targets passed over ("passed": [system, first day they count again]).</summary>
     internal void SavePassed(JsonObject j)
     {
-        if (_passed.Count > 0) j["passed"] = new JsonArray([.. _passed.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        if (_passed.Count > 0)
+        {
+            j["passed"] = new JsonArray([.. _passed.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+        }
     }
 
     /// <summary>Restores <see cref="SavePassed"/>.</summary>
     internal void LoadPassed(JsonObject j)
     {
-        if (j["passed"] is JsonArray passed) foreach (var e in passed) _passed[(uint)e![0]!] = (int)e[1]!;
+        if (j["passed"] is JsonArray passed)
+        {
+            foreach (JsonNode? e in passed)
+            {
+                _passed[(uint)e![0]!] = (int)e[1]!;
+            }
+        }
     }
 }

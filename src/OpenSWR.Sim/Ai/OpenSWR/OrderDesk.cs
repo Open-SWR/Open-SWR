@@ -32,10 +32,18 @@ internal sealed class OrderDesk(OpenSWRController ai)
     /// <summary>Validation only, with the refusal remembered as by <see cref="Issue"/>; nothing goes to the outbox.</summary>
     internal bool Valid(GameState game, Command c)
     {
-        var key = KeyOf(c);
-        if (_refused.ContainsKey(key)) return false;
-        var result = Orders.Validate(game, c);
-        if (result.Success) return true;
+        (CommandType, uint, uint, uint) key = KeyOf(c);
+        if (_refused.ContainsKey(key))
+        {
+            return false;
+        }
+
+        OrderResult result = Orders.Validate(game, c);
+        if (result.Success)
+        {
+            return true;
+        }
+
         ai.Recorder?.IssueTrace?.Add((c, result)); // refusals here; an issued command is traced by Issue
         _refused[key] = game.Day + OpenSWRController.RefusalDays;
         return false;
@@ -47,15 +55,35 @@ internal sealed class OrderDesk(OpenSWRController ai)
     /// <summary>Validate, then the outbox (counted); a refusal is remembered for <see cref="RefusalDays"/>.</summary>
     internal bool Issue(GameState game, Command c, Claims used)
     {
-        if (!Room || !Valid(game, c)) return false;
+        if (!Room || !Valid(game, c))
+        {
+            return false;
+        }
+
         ai.Recorder?.IssueTrace?.Add((c, OrderResult.Ok));
         if (ai.Recorder is { TroopMoveLog: { } moves } recorder && c.Type == CommandType.Move) // measurement only: own troop moves by step
-            foreach (var (t, _) in c.Targets)
-                if (Family.IsTroop(t.Type) && Missions.Location(t) is StarSystem from) moves.Add(new(game.Day, t.Ref, from.Ref, recorder.Step));
+        {
+            foreach ((GameObject? t, GroupMode _) in c.Targets)
+            {
+                if (Family.IsTroop(t.Type) && Missions.Location(t) is StarSystem from)
+                {
+                    moves.Add(new(game.Day, t.Ref, from.Ref, recorder.Step));
+                }
+            }
+        }
+
         ai.Append(c);
         Issued++;
-        foreach (var (t, _) in c.Targets) used.Claim(t);
-        foreach (var d in c.Decoys) used.Claim(d);
+        foreach ((GameObject? t, GroupMode _) in c.Targets)
+        {
+            used.Claim(t);
+        }
+
+        foreach (GameObject d in c.Decoys)
+        {
+            used.Claim(d);
+        }
+
         return true;
     }
 
@@ -65,20 +93,30 @@ internal sealed class OrderDesk(OpenSWRController ai)
     /// <summary>Refusals whose wait is over are dropped at the start of a decision.</summary>
     internal void PruneRefusals(GameState game)
     {
-        foreach (var key in _refused.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList()) _refused.Remove(key);
+        foreach ((CommandType Type, uint Target, uint Arg, uint Field) key in _refused.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList())
+        {
+            _refused.Remove(key);
+        }
     }
 
     /// <summary>Writes the refusal memory: "refused" [type, target, argument, first day again, field] (always written).</summary>
     internal void Save(JsonObject j)
     {
         var refused = new JsonArray();
-        foreach (var ((type, target, arg, field), day) in _refused) refused.Add(new JsonArray((int)type, target, arg, day, field));
+        foreach (((CommandType type, uint target, uint arg, uint field), int day) in _refused)
+        {
+            refused.Add(new JsonArray((int)type, target, arg, day, field));
+        }
+
         j["refused"] = refused;
     }
 
     /// <summary>Restores <see cref="Save"/>.</summary>
     internal void Load(JsonObject j)
     {
-        foreach (var e in j["refused"]!.AsArray()) _refused[((CommandType)(int)e![0]!, (uint)e[1]!, (uint)e[2]!, e.AsArray().Count > 4 ? (uint)e[4]! : 0)] = (int)e[3]!;
+        foreach (JsonNode? e in j["refused"]!.AsArray())
+        {
+            _refused[((CommandType)(int)e![0]!, (uint)e[1]!, (uint)e[2]!, e.AsArray().Count > 4 ? (uint)e[4]! : 0)] = (int)e[3]!;
+        }
     }
 }

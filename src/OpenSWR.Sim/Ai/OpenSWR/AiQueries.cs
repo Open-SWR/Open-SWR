@@ -58,7 +58,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     internal List<GameObject> Spare(StarSystem s, Claims used, GameState? assault = null)
     {
-        var ready = Leaving(assault, s.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
+        List<GameObject> ready = Leaving(assault, s.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
         int extra = Extra(s, used, Keep(s));
         return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
     }
@@ -71,7 +71,11 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal int Extra(StarSystem s, Claims used, int keep)
     {
         int all = s.Contents.Count(x => OwnTroop(x, ai.Side) && !used.Contains(x)) - keep;
-        if (!ai.IsEmpire) return all;
+        if (!ai.IsEmpire)
+        {
+            return all;
+        }
+
         int sitting = s.Contents.Count(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x));
         int floor = s.Control.Support == ai.Side ? 0 : 1;
         return Math.Min(all, sitting - Math.Max(keep, floor));
@@ -121,26 +125,37 @@ internal sealed class AiQueries(OpenSWRController ai)
             {
                 while (queue.Count > 0)
                 {
-                    var a = queue.Dequeue();
-                    foreach (var b in all.Where(b => !ring.ContainsKey(b) && Next(a, b)))
+                    Sector a = queue.Dequeue();
+                    foreach (Sector? b in all.Where(b => !ring.ContainsKey(b) && Next(a, b)))
                     {
                         ring[b] = ring[a] + 1;
                         queue.Enqueue(b);
                     }
                 }
                 var missed = all.Where(b => !ring.ContainsKey(b)).ToList();
-                if (missed.Count == 0) break;
-                var (from, to) = missed.SelectMany(b => ring.Keys.Select(a => (a, b))).OrderBy(p => D(p.a, p.b)).ThenBy(p => p.a.Ref).ThenBy(p => p.b.Ref).First();
+                if (missed.Count == 0)
+                {
+                    break;
+                }
+
+                (Sector? from, Sector? to) = missed.SelectMany(b => ring.Keys.Select(a => (a, b))).OrderBy(p => D(p.a, p.b)).ThenBy(p => p.a.Ref).ThenBy(p => p.b.Ref).First();
                 ring[to] = ring[from] + 1;
                 queue.Enqueue(to);
             }
         }
         var power = new HashSet<Sector>();
-        if (home is not null) power.Add(home);
-        foreach (var sector in all)
+        if (home is not null)
+        {
+            power.Add(home);
+        }
+
+        foreach (Sector? sector in all)
         {
             var known = game.Systems.Where(s => s.Sector == sector).Select(s => Knowledge.See(game, s, ai.Side)).Where(v => v.Populated && !v.Destroyed).ToList();
-            if (known.Count > 0 && 2 * known.Count(v => v.Owner == ai.Side) > known.Count) power.Add(sector);
+            if (known.Count > 0 && 2 * known.Count(v => v.Owner == ai.Side) > known.Count)
+            {
+                power.Add(sector);
+            }
         }
         var frontier = all.Where(x => !power.Contains(x) && power.Any(p => Next(p, x))).ToHashSet();
         return new(home, ring, power, frontier);
@@ -150,16 +165,38 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool Free(Character c, Claims used)
     {
         if (c.Owner != ai.Side || !c.Existing || !c.Completed || c.Enroute || c.OnMission || c.Captured || c.Injury != 0
-            || c.CommandKind != 0 && !ai.IdleGenerals.IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem) return false;
-        for (var p = c.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
+            || c.CommandKind != 0 && !ai.IdleGenerals.IdleGeneral(c) || used.Contains(c) || Missions.Location(c) is not StarSystem)
+        {
+            return false;
+        }
+
+        for (GameObject? p = c.Container; p is not null and not StarSystem; p = p.Container)
+        {
+            if (used.Contains(p))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 
     /// <summary>An own unit free for a mission: Completed, not Enroute, not on a mission, at a system, not aboard something ordered this decision.</summary>
     internal bool FreeUnit(Agent a, Claims used)
     {
-        if (!a.Completed || a.Enroute || a.OnMission || used.Contains(a) || Missions.Location(a) is not StarSystem) return false;
-        for (var p = a.Container; p is not null and not StarSystem; p = p.Container) if (used.Contains(p)) return false;
+        if (!a.Completed || a.Enroute || a.OnMission || used.Contains(a) || Missions.Location(a) is not StarSystem)
+        {
+            return false;
+        }
+
+        for (GameObject? p = a.Container; p is not null and not StarSystem; p = p.Container)
+        {
+            if (used.Contains(p))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 }

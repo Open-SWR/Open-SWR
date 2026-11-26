@@ -51,8 +51,10 @@ internal sealed class AttackBoard
     internal void Save(JsonObject j)
     {
         if (_groups.Count > 0)
+        {
             j["groups"] = new JsonArray([.. _groups.Select(g => (JsonNode)(g.Fleet is { } f ? new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1, f)
                 : new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1)))]);
+        }
     }
 
     /// <summary>Restores <see cref="Save"/>; a save from before the multi-group format holds one group as "target" / "staging" / "heldSince".</summary>
@@ -60,10 +62,20 @@ internal sealed class AttackBoard
     {
         StarSystem? System(uint r) => r == 0 ? null : game.Systems.First(s => s.Ref == r);
         if (j["groups"] is JsonArray groups)
-            foreach (var e in groups)
-                _groups.Add(new(System((uint)e![0]!)!) { Staging = System((uint)e[1]!), HeldSince = (int)e[2]! is var h && h >= 0 ? h : null,
-                    Fleet = e.AsArray().Count > 3 ? (uint)e[3]! : null });
+        {
+            foreach (JsonNode? e in groups)
+            {
+                _groups.Add(new(System((uint)e![0]!)!)
+                {
+                    Staging = System((uint)e[1]!),
+                    HeldSince = (int)e[2]! is var h && h >= 0 ? h : null,
+                    Fleet = e.AsArray().Count > 3 ? (uint)e[3]! : null
+                });
+            }
+        }
         else if (j["target"] is { } t)
+        {
             _groups.Add(new(System((uint)t)!) { Staging = j["staging"] is { } st ? System((uint)st) : null, HeldSince = (int?)j["heldSince"] });
+        }
     }
 }

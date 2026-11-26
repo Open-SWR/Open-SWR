@@ -43,16 +43,32 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void HuntScouts(GameState game, List<Mission> running, ISet<GameObject?> targeted, Claims used)
     {
-        if (!ai.IsEmpire || TypeOf(game, MissionKind.Reconnaissance) is not { } type) return;
+        if (!ai.IsEmpire || TypeOf(game, MissionKind.Reconnaissance) is not { } type)
+        {
+            return;
+        }
+
         int left = HuntScoutsMax - running.Count(m => m.Kind == MissionKind.Reconnaissance && m.TargetLocation is StarSystem at && Knowledge.See(game, at, ai.Side).Owner == ai.Enemy);
-        foreach (var s in game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy && !Knowledge.IsLive(s, ai.Side)
+        foreach (StarSystem? s in game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy && !Knowledge.IsLive(s, ai.Side)
                      && ai.ViewAge(game, s) > HuntScoutDays && !targeted.Contains(s)).OrderByDescending(s => ai.ViewAge(game, s)).ThenBy(s => s.Key))
         {
-            if (left <= 0 || !ai.Desk.Room) break;
-            var scout = ai.CharacterMissions.FreeSpecialForces(game, used).Where(a => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, [a], [], s) is null)
+            if (left <= 0 || !ai.Desk.Room)
+            {
+                break;
+            }
+
+            Agent? scout = ai.CharacterMissions.FreeSpecialForces(game, used).Where(a => MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref, [a], [], s) is null)
                 .OrderBy(a => game.MaintenanceCost(a.Type)).ThenBy(a => a.Key).FirstOrDefault();
-            if (scout is null) break;
-            if (!ai.Desk.Issue(game, new Command(CommandType.CreateMission, ai.Side) { Targets = [(scout, GroupMode.Object)], ArgRef = s, Fields = [0, 0, type.Common.Ref] }, used)) continue;
+            if (scout is null)
+            {
+                break;
+            }
+
+            if (!ai.Desk.Issue(game, new Command(CommandType.CreateMission, ai.Side) { Targets = [(scout, GroupMode.Object)], ArgRef = s, Fields = [0, 0, type.Common.Ref] }, used))
+            {
+                continue;
+            }
+
             targeted.Add(s);
             left--;
         }
@@ -68,19 +84,40 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void HuntFleets(GameState game, Known k, Claims used, List<StarSystem> bases)
     {
-        if (!ai.IsEmpire) return;
+        if (!ai.IsEmpire)
+        {
+            return;
+        }
+
         var all = ai.Queries.Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        foreach (var r in _hunters.Keys.Where(r => all.All(f => f.Ref != r)).ToList()) _hunters.Remove(r);
-        foreach (var r in _huntArrived.Keys.Where(r => !_hunters.ContainsKey(r)).ToList()) _huntArrived.Remove(r);
-        foreach (var r in _huntBusy.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList()) _huntBusy.Remove(r);
+        foreach (var r in _hunters.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
+        {
+            _hunters.Remove(r);
+        }
+
+        foreach (var r in _huntArrived.Keys.Where(r => !_hunters.ContainsKey(r)).ToList())
+        {
+            _huntArrived.Remove(r);
+        }
+
+        foreach (var r in _huntBusy.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList())
+        {
+            _huntBusy.Remove(r);
+        }
 
         // after the strike: home to the nearest base, then back to the swarm
-        foreach (var f in all.Where(f => _hunters.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
+        foreach (Fleet? f in all.Where(f => _hunters.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
         {
-            if (f.Enroute) { used.Claim(f); continue; }
-            if (f.Container is StarSystem { } at && at.Owner == ai.Side) { _hunters.Remove(f.Ref); continue; }
+            if (f.Enroute)
+            { used.Claim(f); continue; }
+            if (f.Container is StarSystem { } at && at.Owner == ai.Side)
+            { _hunters.Remove(f.Ref); continue; }
             _huntArrived.TryAdd(f.Ref, game.Day);
-            if (game.Day - _huntArrived[f.Ref] >= HuntStayDays && ai.Queries.Idle(game, f, used) && bases.OrderBy(b => Orders.Distance(b, (StarSystem)f.Container!)).ThenBy(b => b.Key).FirstOrDefault() is { } back) ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, back), used);
+            if (game.Day - _huntArrived[f.Ref] >= HuntStayDays && ai.Queries.Idle(game, f, used) && bases.OrderBy(b => Orders.Distance(b, (StarSystem)f.Container!)).ThenBy(b => b.Key).FirstOrDefault() is { } back)
+            {
+                ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, back), used);
+            }
+
             used.Claim(f);
         }
 
@@ -88,7 +125,11 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         // the strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it holds
         bool CapitalThreat(GameState game, Known k, StarSystem s)
         {
-            if (game.Known.Coruscant is not { } cor || cor.Owner != ai.Side || Orders.TravelDays(game, s, cor, 100) > ReachDays) return false;
+            if (game.Known.Coruscant is not { } cor || cor.Owner != ai.Side || Orders.TravelDays(game, s, cor, 100) > ReachDays)
+            {
+                return false;
+            }
+
             int held = cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == ai.Side);
             return k.Fleets(s, ai.Enemy).Any(f =>
             {
@@ -102,46 +143,72 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         var targets = game.Systems.Where(s => !_huntBusy.ContainsKey(s.Ref) && !ai.Unscouted(game, s) && ai.ViewAge(game, s) <= HuntSeenDays && StrongestEnemyFleet(k, s) > 0)
             .OrderBy(s => CapitalThreat(game, k, s) ? 0 : 1).ThenBy(s => CapitalThreat(game, k, s) && game.Known.Coruscant is { } cor ? Orders.TravelDays(game, s, cor, 100) : 0)
             .ThenByDescending(s => StrongestEnemyFleet(k, s)).ThenBy(s => s.Key).ToList();
-        foreach (var target in targets)
+        foreach (StarSystem? target in targets)
         {
-            if (!ai.Desk.Room) break;
+            if (!ai.Desk.Room)
+            {
+                break;
+            }
+
             double needed = HuntFactor * SpaceStrength(k, target);
-            var wave = bases.Where(b => b != target).SelectMany(b => all
+            (int Days, List<Fleet> Fleets) wave = bases.Where(b => b != target).SelectMany(b => all
                     .Where(f => f.Container == b && !_hunters.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used))
                     .GroupBy(f => Orders.TravelDays(game, b, target, Orders.Speed(game, f)))
                     .Where(g => g.Key <= HuntTravelDays).Select(g => (Days: g.Key, Fleets: g.OrderBy(f => f.Key).ToList())))
                 .Where(w => Strength(w.Fleets) >= needed)
                 .OrderBy(w => w.Days).ThenByDescending(w => Strength(w.Fleets)).FirstOrDefault();
-            if (wave.Fleets is null) continue;
+            if (wave.Fleets is null)
+            {
+                continue;
+            }
             // no more fleets than the strike needs, the strongest first
             var strike = new List<Fleet>();
-            foreach (var f in wave.Fleets.OrderByDescending(f => k.Strength(f, ai.Side)).ThenBy(f => f.Key))
+            foreach (Fleet? f in wave.Fleets.OrderByDescending(f => k.Strength(f, ai.Side)).ThenBy(f => f.Key))
             {
-                if (Strength(strike) >= needed) break;
+                if (Strength(strike) >= needed)
+                {
+                    break;
+                }
+
                 strike.Add(f);
             }
-            if (_hunters.Count + strike.Count > limit) continue;
-            if (!ai.Desk.Issue(game, new Command(CommandType.Move, ai.Side) { Targets = [.. strike.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used)) continue;
-            foreach (var f in strike)
+            if (_hunters.Count + strike.Count > limit)
+            {
+                continue;
+            }
+
+            if (!ai.Desk.Issue(game, new Command(CommandType.Move, ai.Side) { Targets = [.. strike.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used))
+            {
+                continue;
+            }
+
+            foreach (Fleet f in strike)
             {
                 _hunters[f.Ref] = target;
                 ai.Board.Groups.RemoveAll(g => g.Fleet == f.Ref); // it leaves its swarm group
                 used.Claim(f);
             }
             _huntBusy[target.Ref] = game.Day + wave.Days + HuntSeenDays;
-            if (ai.Recorder is not null) ai.Recorder.FleetHuntLaunches++;
+            if (ai.Recorder is not null)
+            {
+                ai.Recorder.FleetHuntLaunches++;
+            }
         }
 
         // the rally: no base can strike the strongest target alone, so idle fleets of other bases are called to the base
         // near it that already holds the most strength; they wait there and stay out of the swarm until the strike or the end of the wait
-        foreach (var r in _rallied.Where(e => e.Value <= game.Day || _hunters.ContainsKey(e.Key) || all.All(f => f.Ref != e.Key)).Select(e => e.Key).ToList()) _rallied.Remove(r);
+        foreach (var r in _rallied.Where(e => e.Value <= game.Day || _hunters.ContainsKey(e.Key) || all.All(f => f.Ref != e.Key)).Select(e => e.Key).ToList())
+        {
+            _rallied.Remove(r);
+        }
+
         var waiting = all.Where(f => _rallied.ContainsKey(f.Ref)).ToList();
         if (targets.FirstOrDefault() is { } first && ai.Desk.Room)
         {
             double needed = HuntFactor * SpaceStrength(k, first);
             bool Free(Fleet f) => !_hunters.ContainsKey(f.Ref) && (_rallied.ContainsKey(f.Ref) || ai.Queries.Idle(game, f, used)) && f.Container is StarSystem { } at && at.Owner == ai.Side;
             var near = bases.Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays).ToList();
-            var rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
+            StarSystem? rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
                 ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f)))).ThenBy(b => Orders.Distance(b, first)).ThenBy(b => b.Key).FirstOrDefault();
             // only when the strike can be made at all: the free fleets together are strong enough
             var free = all.Where(Free).ToList();
@@ -149,37 +216,78 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             {
                 var there = all.Where(f => f.Container == rally && Free(f)).ToList();
                 int speed = there.Where(f => !f.Enroute).GroupBy(f => Orders.Speed(game, f)).OrderByDescending(g => Strength(g)).Select(g => g.Key).FirstOrDefault();
-                foreach (var f in all.Where(f => f.Container != rally && Free(f) && !_rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used))
+                foreach (Fleet? f in all.Where(f => f.Container != rally && Free(f) && !_rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used))
                              .OrderBy(f => speed == 0 || Orders.Speed(game, f) == speed ? 0 : 1)
                              .ThenBy(f => Orders.Distance((StarSystem)f.Container!, rally)).ThenBy(f => f.Key).ToList())
                 {
-                    if (!ai.Desk.Room || _hunters.Count + _rallied.Count >= limit || Strength(there) >= needed) break;
+                    if (!ai.Desk.Room || _hunters.Count + _rallied.Count >= limit || Strength(there) >= needed)
+                    {
+                        break;
+                    }
+
                     int days = Orders.TravelDays(game, (StarSystem)f.Container!, rally, Orders.Speed(game, f));
-                    if (!ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, rally), used)) continue;
+                    if (!ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, rally), used))
+                    {
+                        continue;
+                    }
+
                     _rallied[f.Ref] = game.Day + days + HuntRallyDays;
                     ai.Board.Groups.RemoveAll(g => g.Fleet == f.Ref); // it leaves its swarm group
                     there.Add(f);
                 }
             }
         }
-        foreach (var f in all.Where(f => _rallied.ContainsKey(f.Ref))) used.Claim(f);
+        foreach (Fleet? f in all.Where(f => _rallied.ContainsKey(f.Ref)))
+        {
+            used.Claim(f);
+        }
     }
 
     /// <inheritdoc/>
     public void Save(JsonObject j)
     {
         static JsonArray Days(SortedDictionary<uint, int> map) => new([.. map.Select(e => (JsonNode)new JsonArray(e.Key, e.Value))]);
-        if (_hunters.Count > 0) j["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
-        if (_huntBusy.Count > 0) j["huntBusy"] = Days(_huntBusy);
-        if (_huntArrived.Count > 0) j["huntArrived"] = Days(_huntArrived);
-        if (_rallied.Count > 0) j["rallied"] = Days(_rallied);
+        if (_hunters.Count > 0)
+        {
+            j["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+        }
+
+        if (_huntBusy.Count > 0)
+        {
+            j["huntBusy"] = Days(_huntBusy);
+        }
+
+        if (_huntArrived.Count > 0)
+        {
+            j["huntArrived"] = Days(_huntArrived);
+        }
+
+        if (_rallied.Count > 0)
+        {
+            j["rallied"] = Days(_rallied);
+        }
     }
 
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        static void Days(JsonNode? node, SortedDictionary<uint, int> map) { if (node is JsonArray a) foreach (var e in a) map[(uint)e![0]!] = (int)e[1]!; }
-        if (j["hunters"] is JsonArray hunters) foreach (var e in hunters) _hunters[(uint)e![0]!] = game.Systems.First(s => s.Ref == (uint)e[1]!);
+        static void Days(JsonNode? node, SortedDictionary<uint, int> map)
+        { if (node is JsonArray a)
+            {
+                foreach (JsonNode? e in a)
+                {
+                    map[(uint)e![0]!] = (int)e[1]!;
+                }
+            }
+        }
+        if (j["hunters"] is JsonArray hunters)
+        {
+            foreach (JsonNode? e in hunters)
+            {
+                _hunters[(uint)e![0]!] = game.Systems.First(s => s.Ref == (uint)e[1]!);
+            }
+        }
+
         Days(j["huntBusy"], _huntBusy);
         Days(j["huntArrived"], _huntArrived);
         Days(j["rallied"], _rallied);

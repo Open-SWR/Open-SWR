@@ -13,7 +13,11 @@ public sealed partial class OpenSWRController
 
     internal override void Think(GameState game)
     {
-        if (game.Day == Decided || game.GameOver) return;
+        if (game.Day == Decided || game.GameOver)
+        {
+            return;
+        }
+
         Decided = game.Day;
         var c = new DecisionContext(game);
         string? part = null;
@@ -25,7 +29,10 @@ public sealed partial class OpenSWRController
                 part = step.Part;
                 Recorder?.Part(part);
             }
-            if (step.ShouldRun(c)) step.Run(c);
+            if (step.ShouldRun(c))
+            {
+                step.Run(c);
+            }
         }
         Recorder?.Part(null);
     }
@@ -41,12 +48,23 @@ public sealed partial class OpenSWRController
     {
         var k = new Known(game, Side);
         int own = k.Strength(s, Side);
-        if (own > 0 || s.Owner == Side) Chat.Battle = (game, s); // taking part: the result is read when the battle is done
+        if (own > 0 || s.Owner == Side)
+        {
+            Chat.Battle = (game, s); // taking part: the result is read when the battle is done
+        }
         // the fighter rule: the Empire side only, before the late game
         bool fighterRule = IsEmpire && !Queries.LateGame(game);
-        if (!fighterRule) return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
-        if (own >= k.Strength(s, Enemy)) return 0.0; // the strength test first, then the fighter rule below
-        var p = Predictor.PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
+        if (!fighterRule)
+        {
+            return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
+        }
+
+        if (own >= k.Strength(s, Enemy))
+        {
+            return 0.0; // the strength test first, then the fighter rule below
+        }
+
+        SpacePrediction p = Predictor.PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
         // a fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25, trading ships for squadrons
         bool fightFighters = fighterRule && p.Win >= FighterFightWin
             && Queries.TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
