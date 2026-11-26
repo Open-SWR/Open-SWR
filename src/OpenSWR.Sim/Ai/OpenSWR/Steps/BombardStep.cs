@@ -5,8 +5,9 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Own fleets with bombardment in an enemy-held system bombard its garrison
-/// (military-only Bombard command: no support cost unless its one extra shot hits a production facility) at most once every <see cref="BombardDays"/> per system. Commands only, no draws.
+/// Own fleets with bombardment in an enemy-held system bombard its garrison (military-only Bombard command: no support
+/// cost unless its one extra shot hits a production facility) at most once every <see cref="BombardDays"/> per system.
+/// Commands only, no draws.
 /// Empire side, once the view shows the enemy HQ gone, before the landings.
 /// </summary>
 internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
@@ -28,32 +29,46 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     }
 
     /// <summary>
-    /// Rule 1-3: per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard &gt; 0, unless its
-    /// known enemy fleets are stronger than those fleets, the side's support there is at least 50 % (the bombarder loses support
-    /// under the combat rules), the view shows no enemy troops or defence facilities, or it was bombarded less than
-    /// <see cref="BombardDays"/> ago. The bombarding fleets stay used for this decision, except carriers whose troops already
-    /// reach the attack troops: those may still land after the bombardment.
+    /// Rule 1-3: per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard
+    /// &gt; 0, unless its known enemy fleets are stronger than those fleets, the side's support there is at least 50 %
+    /// (the bombarder loses support under the combat rules), the view shows no enemy troops or defence facilities, or
+    /// it was bombarded less than <see cref="BombardDays"/> ago. The bombarding fleets stay used for this decision,
+    /// except carriers whose troops already reach the attack troops: those may still land after the bombardment.
     /// </summary>
-    internal void Bombard(GameState game, Known k, Claims used)
+    internal void Bombard(GameState game, Known known, Claims used)
     {
-        foreach (var r in _bombarded.Where(e => game.Day - e.Value >= BombardDays).Select(e => e.Key).ToList())
+        foreach (uint stale in _bombarded.Where(e => game.Day - e.Value >= BombardDays).Select(e => e.Key).ToList())
         {
-            _bombarded.Remove(r);
+            _bombarded.Remove(stale);
         }
 
-        foreach (StarSystem? s in game.Systems.Where(s => !_bombarded.ContainsKey(s.Ref) && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } v && o == ai.Enemy
-                     && (ai.Side == Owner.Alliance ? v.Support : 100 - v.Support) < 50).OrderBy(s => s.Key))
+        foreach (StarSystem? system in game.Systems
+            .Where(s => !_bombarded.ContainsKey(s.Ref)
+                && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } v && o == ai.Enemy
+                && (ai.Side == Owner.Alliance ? v.Support : 100 - v.Support) < 50)
+            .OrderBy(s => s.Key))
         {
-            var there = ai.Queries.Fleets(game).Where(f => f.Container == s && f.Usable && !f.Enroute && !used.Contains(f) && Combat.FleetBombard(game, f) > 0).OrderBy(f => f.Key).ToList();
-            if (there.Count == 0 || !ai.EnemyGarrisonSeen(k, s)
-                || k.Fleets(s, ai.Enemy).Sum(f => k.Strength(f, ai.Enemy)) > there.Sum(f => k.Strength(f, ai.Side)))
+            List<Fleet> there = ai.Queries.Fleets(game)
+                .Where(f => f.Container == system && f.Usable && !f.Enroute && !used.Contains(f)
+                    && Combat.FleetBombard(game, f) > 0)
+                .OrderBy(f => f.Key).ToList();
+            if (there.Count == 0 || !ai.EnemyGarrisonSeen(known, system)
+                || known.Fleets(system, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy))
+                    > there.Sum(f => known.Strength(f, ai.Side)))
             {
                 continue;
             }
 
-            if (!IssueBombard(game, s, there, used, CommandType.Bombard))
-            { if (!ai.Desk.Room) { return; } continue; }
-            _bombarded[s.Ref] = game.Day;
+            if (!IssueBombard(game, system, there, used, CommandType.Bombard))
+            {
+                if (!ai.Desk.Room)
+                {
+                    return;
+                }
+
+                continue;
+            }
+            _bombarded[system.Ref] = game.Day;
             if (ai.Recorder is not null)
             {
                 ai.Recorder.Bombards++;
@@ -61,11 +76,12 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
 
             if (ai.IsEmpire)
             {
-                ai.Recorder?.TailBombardLog?.Add((game.Day, s.Ref)); // measurement
+                // Measurement.
+                ai.Recorder?.TailBombardLog?.Add((game.Day, system.Ref));
             }
 
-            var carrying = there.Where(ai.Queries.Carrying).ToList();
-            if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(k, s))
+            List<Fleet> carrying = there.Where(ai.Queries.Carrying).ToList();
+            if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(known, system))
             {
                 used.Release(carrying);
             }
@@ -74,10 +90,18 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
 
     /// <summary>
     /// A bombardment order by these fleets: Bombard = troops, defence, HQ, one extra shot at a production facility;
-    /// BombardVariant2 = those, production facilities and energy / raw materials. Only production / energy / raw-material hits cost support.
+    /// BombardVariant2 = those, production facilities and energy / raw materials. Only production / energy /
+    /// raw-material hits cost support.
     /// </summary>
-    internal bool IssueBombard(GameState game, StarSystem s, List<Fleet> fleets, Claims used, CommandType type) =>
-        ai.Desk.Issue(game, new Command(type, ai.Side) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = s }, used);
+    internal bool IssueBombard(GameState game, StarSystem system, List<Fleet> fleets, Claims used, CommandType type) =>
+        ai.Desk.Issue(
+            game,
+            new Command(type, ai.Side)
+            {
+                Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))],
+                ArgRef = system,
+            },
+            used);
 
     /// <inheritdoc/>
     public void Save(JsonObject j)
@@ -91,11 +115,11 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["bombarded"] is JsonArray a)
+        if (j["bombarded"] is JsonArray bombarded)
         {
-            foreach (JsonNode? e in a)
+            foreach (JsonNode? entry in bombarded)
             {
-                _bombarded[(uint)e![0]!] = (int)e[1]!;
+                _bombarded[(uint)entry![0]!] = (int)entry[1]!;
             }
         }
     }

@@ -6,17 +6,17 @@ using ProductionPlan = OpenSWR.Sim.Ai.OpenSWRController.ProductionPlan;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Doctrine of one OpenSWR controller: production by role shortfall, fighters by the known enemy composition, troops by garrison /
-/// assault role, planetary guns and shields by role, the production plan, dominated units never built. Roles come from
-/// <see cref="Roles"/> (definition stats only). The buildable roles are cached while the buildable set stays the same, and the
-/// roles and role shortfall once per decision.
+/// Doctrine of one OpenSWR controller: production by role shortfall, fighters by the known enemy composition, troops by
+/// garrison / assault role, planetary guns and shields by role, the production plan, dominated units never built. Roles
+/// come from <see cref="Roles"/> (definition stats only). The buildable roles are cached while the buildable set stays
+/// the same, and the roles and role shortfall once per decision.
 /// </summary>
 internal sealed class DoctrineService(OpenSWRController ai)
 {
     Dictionary<uint, UnitRoles>? _roles;
     string _rolesKey = "";
-    // while the side decides the state does not change (its orders run after the decision), so the buildable roles and the
-    // role shortfall are worked out once per decision
+    // While the side decides the state does not change (its orders run after the decision), so the buildable roles and
+    // the role shortfall are worked out once per decision.
     bool _deciding;
     IReadOnlyDictionary<uint, UnitRoles>? _decisionRoles;
     (Dictionary<UnitRole, double> Shortfall, double BombardGap)? _decisionShortfall;
@@ -33,7 +33,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>Starts or ends a decision: the per-decision results are dropped either way.</summary>
     internal void Deciding(bool on) => (_deciding, _decisionRoles, _decisionShortfall) = (on, null, null);
 
-    /// <summary>The roles of the side's buildable units, recomputed when the buildable set changes (research, captured yards).</summary>
+    /// <summary>
+    /// The roles of the side's buildable units, recomputed when the buildable set changes (research, captured yards).
+    /// </summary>
     internal IReadOnlyDictionary<uint, UnitRoles> BuildableRoles(GameState game)
     {
         if (_deciding && _decisionRoles is not null)
@@ -41,7 +43,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
             return _decisionRoles;
         }
 
-        var types = new[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard }.SelectMany(m => Research.Buildable(game, ai.Side, m)).Select(r => r.Common.Ref)
+        List<uint> types = new[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard }
+            .SelectMany(m => Research.Buildable(game, ai.Side, m)).Select(r => r.Common.Ref)
             .Where(t => Roles.KindOf(t) is not null).Distinct().Order().ToList();
         string key = string.Join(",", types);
         if (_roles is null || key != _rolesKey)
@@ -57,28 +60,37 @@ internal sealed class DoctrineService(OpenSWRController ai)
         return _roles;
     }
 
-    /// <summary>The buildable, non-dominated unit of a kind with the best score in a role (the maintenance within <paramref name="free"/>; ties: less maintenance, lower ref).</summary>
-    internal SdRecord? BestFor(GameState game, UnitKind kind, UnitRole role, int free, Func<UnitRoles, bool>? filter = null)
+    /// <summary>
+    /// The buildable, non-dominated unit of a kind with the best score in a role (the maintenance within
+    /// <paramref name="free"/>; ties: less maintenance, lower ref).
+    /// </summary>
+    internal SdRecord? BestFor(
+        GameState game, UnitKind kind, UnitRole role, int free, Func<UnitRoles, bool>? filter = null)
     {
         IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
-        UnitRoles? pick = roles.Values.Where(r => r.Kind == kind && !r.Dominated && r[role] > 0 && r.Maintenance <= free && (filter?.Invoke(r) ?? true))
+        UnitRoles? pick = roles.Values
+            .Where(r => r.Kind == kind && !r.Dominated && r[role] > 0 && r.Maintenance <= free
+                && (filter?.Invoke(r) ?? true))
             .OrderByDescending(r => r[role]).ThenBy(r => r.Maintenance).ThenBy(r => r.Type).FirstOrDefault();
         return pick is null ? null : game.Definitions.Resolve(pick.Type);
     }
 
     /// <summary>The roles of a unit type: from the buildable roles, else computed among the side's types.</summary>
-    internal UnitRoles? RolesOf(GameState game, uint type) => BuildableRoles(game).TryGetValue(type, out UnitRoles? r) ? r
-        : Roles.Compute(game, Roles.SideTypes(game, ai.Side).Append(type)).GetValueOrDefault(type);
+    internal UnitRoles? RolesOf(GameState game, uint type) =>
+        BuildableRoles(game).TryGetValue(type, out UnitRoles? roles)
+            ? roles
+            : Roles.Compute(game, Roles.SideTypes(game, ai.Side).Append(type)).GetValueOrDefault(type);
 
     /// <summary>
-    /// The role shortfalls of the attack groups, each 0-1, the largest over the groups: line
-    /// (1.5 x the target's known strength against the group's), screen (at least one ship with main role screen, one per
-    /// <see cref="SquadronsPerScreen"/> known enemy squadrons), transport (the target's attack troops against the group's troop
-    /// places), interdictor (one per group when one is buildable), bombard (the target holds known defence facilities or more than 4
-    /// known troops: the group's bombardment against the known planetary shields + 1, Inferred: shots = bombardment - shields). The
-    /// screen share is capped at <see cref="MaxScreenShare"/> of the whole fleet's maintenance.
+    /// The role shortfalls of the attack groups, each 0-1, the largest over the groups: line (1.5 x the target's known
+    /// strength against the group's), screen (at least one ship with main role screen, one per
+    /// <see cref="SquadronsPerScreen"/> known enemy squadrons), transport (the target's attack troops against the
+    /// group's troop places), interdictor (one per group when one is buildable), bombard (the target holds known
+    /// defence facilities or more than 4 known troops: the group's bombardment against the known planetary shields + 1,
+    /// Inferred: shots = bombardment - shields). The screen share is capped at <see cref="MaxScreenShare"/> of the
+    /// whole fleet's maintenance.
     /// </summary>
-    internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known k)
+    internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known known)
     {
         if (_deciding && _decisionShortfall is { } cached)
         {
@@ -87,21 +99,31 @@ internal sealed class DoctrineService(OpenSWRController ai)
         }
         var result = new Dictionary<UnitRole, double>();
         _bombardGap = 0;
-        void Max(UnitRole r, double v) => result[r] = Math.Max(result.GetValueOrDefault(r), Math.Clamp(v, 0, 1));
+        void Max(UnitRole role, double value) =>
+            result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
-        // the screen cap over the whole fleet
-        var allShips = ai.Queries.Fleets(game).SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
+        // The screen cap over the whole fleet.
+        List<GameObject> allShips = ai.Queries.Fleets(game).SelectMany(f => f.Contents)
+            .Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
-        int screenMaintenance = allShips.Where(x => RolesOf(game, x.Type)?.Main == UnitRole.Screen).Sum(x => game.MaintenanceCost(x.Type));
-        bool screensFull = screenMaintenance > 0 && screenMaintenance >= OpenSWRController.MaxScreenShare * fleetMaintenance;
-        foreach (AttackGroup g in _groups)
+        int screenMaintenance = allShips.Where(x => RolesOf(game, x.Type)?.Main == UnitRole.Screen)
+            .Sum(x => game.MaintenanceCost(x.Type));
+        bool screensFull = screenMaintenance > 0
+            && screenMaintenance >= OpenSWRController.MaxScreenShare * fleetMaintenance;
+        foreach (AttackGroup group in _groups)
         {
-            var fleets = ai.Queries.Fleets(game).Where(f => f.Container == g.Staging || f.Container == g.Target).ToList();
-            var ships = fleets.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-            var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
-            double need = 1.5 * k.Strength(g.Target, ai.Enemy), have = fleets.Sum(f => k.Strength(f, ai.Side));
+            List<Fleet> fleets = ai.Queries.Fleets(game)
+                .Where(f => f.Container == group.Staging || f.Container == group.Target).ToList();
+            List<GameObject> ships = fleets
+                .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
+            List<UnitRoles> roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
+            double need = 1.5 * known.Strength(group.Target, ai.Enemy),
+                have = fleets.Sum(f => known.Strength(f, ai.Side));
             Max(UnitRole.Line, need <= 0 ? 0 : (need - have) / need);
-            IEnumerable<ViewObject> seen = k.Contents(g.Target).Where(v => v.Owner == ai.Enemy).SelectMany(v => v.Object is Fleet f ? k.Contents(f).SelectMany(c => k.Contents(c.Object).Prepend(c)) : [v]);
+            IEnumerable<ViewObject> seen = known.Contents(group.Target).Where(v => v.Owner == ai.Enemy)
+                .SelectMany(v => v.Object is Fleet f
+                    ? known.Contents(f).SelectMany(c => known.Contents(c.Object).Prepend(c))
+                    : [v]);
             int squadrons = seen.Count(v => v.In(Families.Fighter, Families.Headquarters));
             int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / OpenSWRController.SquadronsPerScreen));
             if (!screensFull)
@@ -109,17 +131,23 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen)) / screens);
             }
 
-            int troops = ai.Queries.AttackTroopsFor(k, g.Target), places = ships.Sum(x => OpenSWRController.TroopRoom(game, x) + x.Contents.Count(y => Family.IsTroop(y.Type)));
+            int troops = ai.Queries.AttackTroopsFor(known, group.Target),
+                places = ships.Sum(x => OpenSWRController.TroopRoom(game, x)
+                    + x.Contents.Count(y => Family.IsTroop(y.Type)));
             Max(UnitRole.Transport, (double)(troops - places) / troops);
             if (interdictorBuildable && !roles.Any(r => r.Interdictor))
             {
-                Max(UnitRole.Durability, 1); // Durability stands for the interdictor slot
+                // Durability stands for the interdictor slot.
+                Max(UnitRole.Durability, 1);
             }
 
-            bool fortified = k.Contents(g.Target).Any(v => v.Owner == ai.Enemy && v.In(Families.IonCannon, Families.Shipyard)) || ai.Queries.EnemyTroops(k, g.Target) > 4;
+            bool fortified = known.Contents(group.Target)
+                    .Any(v => v.Owner == ai.Enemy && v.In(Families.IonCannon, Families.Shipyard))
+                || ai.Queries.EnemyTroops(known, group.Target) > 4;
             if (fortified)
             {
-                double bombardNeed = BombardNeed(game, k, g.Target), bombard = ships.Sum(x => Bombardment(game, x.Type));
+                double bombardNeed = BombardNeed(game, known, group.Target),
+                    bombard = ships.Sum(x => Bombardment(game, x.Type));
                 Max(UnitRole.Bombard, (bombardNeed - bombard) / bombardNeed);
                 _bombardGap = Math.Max(_bombardGap, bombardNeed - bombard);
             }
@@ -133,21 +161,26 @@ internal sealed class DoctrineService(OpenSWRController ai)
     }
 
     /// <summary>
-    /// The capital ship to build (doctrine): the role with the largest shortfall (<see cref="RoleShortfall"/>; ties in role order;
-    /// the interdictor slot first among equals), then the best buildable non-dominated ship in it per maintenance that fits; with no
-    /// shortfall, the best line ship. Null: none fits.
+    /// The capital ship to build (doctrine): the role with the largest shortfall (<see cref="RoleShortfall"/>; ties in
+    /// role order; the interdictor slot first among equals), then the best buildable non-dominated ship in it per
+    /// maintenance that fits; with no shortfall, the best line ship. Null: none fits.
     /// </summary>
-    internal SdRecord? DoctrineShip(GameState game, Known k, int free)
+    internal SdRecord? DoctrineShip(GameState game, Known known, int free)
     {
-        // bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most bombardment
-        var shortfall = RoleShortfall(game, k).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
+        // Bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most
+        // bombardment.
+        List<UnitRole> shortfall = RoleShortfall(game, known).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
         foreach (UnitRole role in shortfall.Append(UnitRole.Line))
         {
-            SdRecord? pick = role == UnitRole.Durability ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
-                : role == UnitRole.Bombard ? BestFor(game, UnitKind.CapitalShip, UnitRole.Line, free, r => Bombardment(game, r.Type) >= _bombardGap)
-                    ?? BestFor(game, UnitKind.CapitalShip, UnitRole.Bombard, free)
-                : BestFor(game, UnitKind.CapitalShip, role, free, r => r.Main == role) ?? BestFor(game, UnitKind.CapitalShip, role, free);
+            SdRecord? pick = role == UnitRole.Durability
+                ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
+                : role == UnitRole.Bombard
+                    ? BestFor(
+                        game, UnitKind.CapitalShip, UnitRole.Line, free, r => Bombardment(game, r.Type) >= _bombardGap)
+                        ?? BestFor(game, UnitKind.CapitalShip, UnitRole.Bombard, free)
+                    : BestFor(game, UnitKind.CapitalShip, role, free, r => r.Main == role)
+                        ?? BestFor(game, UnitKind.CapitalShip, role, free);
             if (pick is not null)
             {
                 return pick;
@@ -157,23 +190,27 @@ internal sealed class DoctrineService(OpenSWRController ai)
     }
 
     /// <summary>
-    /// The fighter role the known enemy calls for: bombers when its known units are mostly capital ships (by count, over 2 : 1),
-    /// interceptors when mostly fighters, superiority otherwise; the best non-dominated fighter of that role (hyperdrive-less ones
-    /// only go into a carrier: the caller's context).
+    /// The fighter role the known enemy calls for: bombers when its known units are mostly capital ships (by count,
+    /// over 2 : 1), interceptors when mostly fighters, superiority otherwise; the best non-dominated fighter of that
+    /// role (hyperdrive-less ones only go into a carrier: the caller's context).
     /// </summary>
-    internal SdRecord? DoctrineFighter(GameState game, Known k, int free, bool jumping = false)
+    internal SdRecord? DoctrineFighter(GameState game, Known known, int free, bool jumping = false)
     {
-        var enemy = game.Systems.SelectMany(s => k.Fleets(s, ai.Enemy)).SelectMany(f => k.Contents(f)).ToList();
+        List<ViewObject> enemy = game.Systems.SelectMany(s => known.Fleets(s, ai.Enemy))
+            .SelectMany(f => known.Contents(f)).ToList();
         int ships = enemy.Count(v => Family.IsCapitalShip(v.Object.Type));
-        int fighters = enemy.Count(v => v.In(Families.Fighter, Families.Headquarters)) + enemy.Sum(v => k.Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
-        UnitRole role = ships > 2 * fighters ? UnitRole.Bomber : fighters > 2 * ships ? UnitRole.Interceptor : UnitRole.Superiority;
+        int fighters = enemy.Count(v => v.In(Families.Fighter, Families.Headquarters))
+            + enemy.Sum(v => known.Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
+        UnitRole role = ships > 2 * fighters ? UnitRole.Bomber
+            : fighters > 2 * ships ? UnitRole.Interceptor
+            : UnitRole.Superiority;
         return BestFor(game, UnitKind.Fighter, role, free, r => r.Main == role && (!jumping || !r.NeedsCarrier))
             ?? BestFor(game, UnitKind.Fighter, role, free, r => !jumping || !r.NeedsCarrier);
     }
 
     /// <summary>
-    /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the attack troops
-    /// of every current target; 0 while a garrison at risk is short.
+    /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the
+    /// attack troops of every current target; 0 while a garrison at risk is short.
     /// </summary>
     internal int AssaultShortfall(GameState game, int deficit)
     {
@@ -188,130 +225,168 @@ internal sealed class DoctrineService(OpenSWRController ai)
         }
 
         IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
-        int assaultTroops = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side) && (roles.TryGetValue(o.Type, out UnitRoles? r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
+        int assaultTroops = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side)
+            && (roles.TryGetValue(o.Type, out UnitRoles? r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, ai.Need.Attack.Values.Sum() - assaultTroops);
     }
 
     /// <summary>
-    /// The best assault troop also garrisons well, its defence per maintenance at least half the best garrison
-    /// troop's; else training it trades good defenders for attack strength the side rarely uses, and the assault troop training rule stays
-    /// off. From the unit stats of the side's buildable troops.
+    /// The best assault troop also garrisons well, its defence per maintenance at least half the best garrison troop's;
+    /// else training it trades good defenders for attack strength the side rarely uses, and the assault troop training
+    /// rule stays off. From the unit stats of the side's buildable troops.
     /// </summary>
     internal bool AssaultTroopGarrisons(GameState game)
     {
-        double DefencePerMaintenance(SdRecord? r) => r is null ? 0 : (double)r.GetOrZero(SdField.TroopDefenseStrength) / Math.Max(1, game.MaintenanceCost(r.Common.Ref));
+        double DefencePerMaintenance(SdRecord? unit) => unit is null
+            ? 0
+            : (double)unit.GetOrZero(SdField.TroopDefenseStrength) / Math.Max(1, game.MaintenanceCost(unit.Common.Ref));
         double assault = DefencePerMaintenance(BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue));
         double garrison = DefencePerMaintenance(BestFor(game, UnitKind.Troop, UnitRole.Garrison, int.MaxValue));
         return assault > 0 && 2 * assault >= garrison;
     }
 
     /// <summary>
-    /// Planetary defence sites (doctrine): every high-value own system that is threatened or on the border, by priority (the yards
-    /// and the free maintenance limit how many are built):
-    /// the best gun per maintenance where the system has no own gun; else the best shield where it has none and the known enemy
-    /// ships in reach have bombardment.
+    /// Planetary defence sites (doctrine): every high-value own system that is threatened or on the border, by priority
+    /// (the yards and the free maintenance limit how many are built):
+    /// the best gun per maintenance where the system has no own gun; else the best shield where it has none and the
+    /// known enemy ships in reach have bombardment.
     /// </summary>
-    internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known k)
+    internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known known)
     {
-        List<StarSystem> places = ai.EnemyPlaces(game, k);
-        var enemies = game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy).ToList();
+        List<StarSystem> places = ai.EnemyPlaces(game, known);
+        List<StarSystem> enemies = game.Systems
+            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
+            .ToList();
         SdRecord? gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
-        SdRecord? shield = BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
+        SdRecord? shield =
+            BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);
         var result = new List<(StarSystem?, SdRecord?)>();
-        bool Has(StarSystem s, UnitRole role) => s.Contents.Any(x => x.Owner == ai.Side && x.Existing && Roles.KindOf(x.Type) == UnitKind.Defence
+        bool Has(StarSystem system, UnitRole role) => system.Contents.Any(x => x.Owner == ai.Side && x.Existing
+            && Roles.KindOf(x.Type) == UnitKind.Defence
             && Roles.RawScores(game, x.Type)![role] > 0);
-        foreach ((StarSystem? s, double _) in ai.Queries.Own(game).Where(s => ai.SystemValues.HighValue(s)).Select(s => (s, threat: ai.SystemValues.Threat(game, k, s, places)))
-                     .Where(x => x.threat > 0 || enemies.Any(e => Orders.TravelDays(game, x.s, e, 100) <= OpenSWRController.ReachDays))
-                     .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
+        foreach ((StarSystem? site, double _) in ai.Queries.Own(game).Where(s => ai.SystemValues.HighValue(s))
+            .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
+            .Where(x => x.threat > 0
+                || enemies.Any(e => Orders.TravelDays(game, x.s, e, 100) <= OpenSWRController.ReachDays))
+            .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
-            if (s.Energy <= s.UsedEnergy)
+            if (site.Energy <= site.UsedEnergy)
             {
                 continue;
             }
 
-            if (gun is not null && !Has(s, UnitRole.Gun))
+            if (gun is not null && !Has(site, UnitRole.Gun))
             {
-                result.Add((s, gun));
+                result.Add((site, gun));
             }
-            else if (shield is not null && !Has(s, UnitRole.Shield) && EnemyBombardInReach(game, k, s, places))
+            else if (shield is not null && !Has(site, UnitRole.Shield)
+                && EnemyBombardInReach(game, known, site, places))
             {
-                result.Add((s, shield));
+                result.Add((site, shield));
             }
         }
         return result;
     }
 
     /// <summary>A capital ship type's bombardment.</summary>
-    internal static int Bombardment(GameState game, uint type) => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == type)?.Bombardment ?? 0);
+    internal static int Bombardment(GameState game, uint type) =>
+        (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == type)?.Bombardment ?? 0);
 
     /// <summary>Bombardment a fortified target wants: its known planetary shields + 1.</summary>
-    internal int BombardNeed(GameState game, Known k, StarSystem target) =>
-        1 + k.Contents(target).Where(v => v.Owner == ai.Enemy && v.In(Families.PlanetaryShield, Families.DeathStarShield)).Sum(v => (int)(game.Definitions.DefenseFacilities.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.ShieldStrength ?? 0));
+    internal int BombardNeed(GameState game, Known known, StarSystem target) =>
+        1 + known.Contents(target)
+            .Where(v => v.Owner == ai.Enemy && v.In(Families.PlanetaryShield, Families.DeathStarShield))
+            .Sum(v => (int)(game.Definitions.DefenseFacilities
+                .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.ShieldStrength ?? 0));
 
     /// <summary>
-    /// The shipyard's fighter target away from its system: its current target fleet if it still has room, else the nearest own
-    /// carrier fleet with room (Completed, not Enroute); <paramref name="room"/> = the fleet's room left this decision.
+    /// The shipyard's fighter target away from its system: its current target fleet if it still has room, else the
+    /// nearest own carrier fleet with room (Completed, not Enroute); <paramref name="room"/> = the fleet's room left
+    /// this decision.
     /// </summary>
-    internal Fleet? RemoteCarrier(GameState game, ManufacturingManager m, StarSystem s, Func<Fleet, int> room) =>
-        m.TargetKey is Fleet { Enroute: false } t && t.Owner == ai.Side && room(t) > 0 ? t
-        : ai.Queries.Fleets(game).Where(f => f.Container is StarSystem x && x != s && f.Completed && !f.Enroute && room(f) > 0)
-            .OrderBy(f => Orders.Distance((StarSystem)f.Container!, s)).ThenBy(f => f.Key).FirstOrDefault();
+    internal Fleet? RemoteCarrier(
+        GameState game, ManufacturingManager manager, StarSystem system, Func<Fleet, int> room) =>
+        manager.TargetKey is Fleet { Enroute: false } current && current.Owner == ai.Side && room(current) > 0
+            ? current
+            : ai.Queries.Fleets(game)
+                .Where(f => f.Container is StarSystem x && x != system && f.Completed && !f.Enroute && room(f) > 0)
+                .OrderBy(f => Orders.Distance((StarSystem)f.Container!, system)).ThenBy(f => f.Key).FirstOrDefault();
 
     /// <summary>Known enemy capital ships with bombardment in reach of the system.</summary>
-    internal bool EnemyBombardInReach(GameState game, Known k, StarSystem s, List<StarSystem> places) =>
-        places.Where(e => Orders.TravelDays(game, e, s, 100) <= OpenSWRController.ReachDays).SelectMany(e => k.Fleets(e, ai.Enemy)).SelectMany(f => k.Contents(f))
-            .Any(v => Family.IsCapitalShip(v.Object.Type) && game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.Bombardment > 0);
+    internal bool EnemyBombardInReach(GameState game, Known known, StarSystem system, List<StarSystem> places) =>
+        places.Where(e => Orders.TravelDays(game, e, system, 100) <= OpenSWRController.ReachDays)
+            .SelectMany(e => known.Fleets(e, ai.Enemy)).SelectMany(f => known.Contents(f))
+            .Any(v => Family.IsCapitalShip(v.Object.Type)
+                && game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.Bombardment > 0);
 
     /// <summary>
-    /// The plan: per category the shortfall (need - have) / need (0 when nothing is needed) x the
-    /// phase's weight. Needs: troops the troop need (<see cref="TroopNeed"/>); capital ships a fleet value of max(1.2 x the known enemy
-    /// fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the fighter room of own
-    /// capital ships; special forces their maintenance against <see cref="AgentPool"/> x the maintenance capacity; defence
-    /// facilities the systems that want one (<see cref="DefenceSites"/>). Phases: expansion (day &lt; 150, or under 30 % of the known
-    /// populated systems own): special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else hold:
-    /// troops 1.5, defence facilities 1.2.
+    /// The plan: per category the shortfall (need - have) / need (0 when nothing is needed) x the phase's weight.
+    /// Needs: troops the troop need (<see cref="TroopNeed"/>); capital ships a fleet value of max(1.2 x the known enemy
+    /// fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the fighter room
+    /// of own capital ships; special forces their maintenance against <see cref="AgentPool"/> x the maintenance
+    /// capacity; defence facilities the systems that want one (<see cref="DefenceSites"/>). Phases: expansion (day
+    /// &lt; 150, or under 30 % of the known populated systems own): special forces 1.5; build-up (own fleet value below
+    /// the known enemy's): capital ships 1.5; else hold: troops 1.5, defence facilities 1.2.
     /// </summary>
-    internal ProductionPlan Plan(GameState game, Known k, SectorMap map)
+    internal ProductionPlan Plan(GameState game, Known known, SectorMap map)
     {
         double Short(double need, double have) => need <= 0 ? 0 : Math.Clamp((need - have) / need, 0, 1);
-        var fleets = ai.Queries.Fleets(game).ToList();
-        int own = fleets.Sum(f => k.Strength(f, ai.Side));
-        var powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
-        var enemyFleets = game.Systems.Where(s => powerBase.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays))
-            .Sum(s => k.Fleets(s, ai.Enemy).Sum(f => k.Strength(f, ai.Enemy)));
-        int allEnemy = game.Systems.Sum(s => k.Fleets(s, ai.Enemy).Sum(f => k.Strength(f, ai.Enemy)));
-        double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * k.Strength(g.Target, ai.Enemy)));
-        var ships = fleets.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        int fighterRoom = ships.Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
-        int fighters = ships.Sum(x => x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
-        var known = game.Systems.Select(s => Knowledge.See(game, s, ai.Side)).Where(v => v.Populated && !v.Destroyed).ToList();
-        bool expansion = game.Day < 150 || known.Count > 0 && known.Count(v => v.Owner == ai.Side) < 0.3 * known.Count;
+        List<Fleet> fleets = ai.Queries.Fleets(game).ToList();
+        int own = fleets.Sum(f => known.Strength(f, ai.Side));
+        List<StarSystem> powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
+        int enemyFleets = game.Systems
+            .Where(s => powerBase.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays))
+            .Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
+        int allEnemy = game.Systems.Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
+        double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * known.Strength(g.Target, ai.Enemy)));
+        List<GameObject> ships = fleets
+            .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
+        int fighterRoom = ships.Sum(x =>
+            (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
+        int fighters = ships.Sum(x =>
+            x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
+        List<Seen> knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))
+            .Where(v => v.Populated && !v.Destroyed).ToList();
+        bool expansion = game.Day < 150
+            || (knownSystems.Count > 0 && knownSystems.Count(v => v.Owner == ai.Side) < 0.3 * knownSystems.Count);
         bool buildUp = !expansion && own < allEnemy;
         string phase = expansion ? "expansion" : buildUp ? "build-up" : "hold";
-        return new(phase,
+        return new(
+            phase,
             Short(ai.Need.Total, ai.Queries.OwnTroops(game)) * (phase == "hold" ? 1.5 : 1),
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
-            Short(OpenSWRController.AgentPool * game.Sides[ai.Side].MaintenanceCapacity, ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type))) * (expansion ? 1.5 : 1),
-            (ai.DefenceSites(game, k).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
+            Short(
+                OpenSWRController.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
+                ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
+                * (expansion ? 1.5 : 1),
+            (ai.DefenceSites(game, known).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
     }
 
     /// <summary>
-    /// The production facility kind a construction yard orders: shipyard (family 40), then
-    /// training facility (family 41), then construction yard (family 42); a kind with an idle manager (a non-suspended member, empty queue) is
+    /// The production facility kind a construction yard orders: shipyard (family 40), then training facility (family
+    /// 41), then construction yard (family 42); a kind with an idle manager (a non-suspended member, empty queue) is
     /// skipped; the facility must be buildable with its maintenance within <paramref name="free"/>. Null: none.
     /// </summary>
     internal SdRecord? ProductionFacility(GameState game, int free)
     {
-        var managers = ai.Queries.Own(game).SelectMany(s => ScreenViews.Managers(s, ai.Side)).Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
-        foreach ((ManufacturingKind kind, uint family) in new[] { (ManufacturingKind.Ship, Families.Shipyard), (ManufacturingKind.Training, Families.TrainingFacility), (ManufacturingKind.Construction, Families.ConstructionYard) })
+        List<ManufacturingManager> managers = ai.Queries.Own(game).SelectMany(s => ScreenViews.Managers(s, ai.Side))
+            .Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
+        var kinds = new[]
+        {
+            (ManufacturingKind.Ship, Families.Shipyard),
+            (ManufacturingKind.Training, Families.TrainingFacility),
+            (ManufacturingKind.Construction, Families.ConstructionYard),
+        };
+        foreach ((ManufacturingKind kind, uint family) in kinds)
         {
             if (managers.Any(m => m.Kind == kind && m.Orders.Count == 0))
             {
                 continue;
             }
 
-            if (ai.Productions.Pick(game, Families.ConstructionYard, family) is { } facility && game.MaintenanceCost(facility.Common.Ref) <= free)
+            if (ai.Productions.Pick(game, Families.ConstructionYard, family) is { } facility
+                && game.MaintenanceCost(facility.Common.Ref) <= free)
             {
                 return facility;
             }

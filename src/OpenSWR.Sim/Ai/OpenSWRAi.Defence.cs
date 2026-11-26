@@ -13,47 +13,64 @@ public sealed partial class OpenSWRController
     public static Sector? HomeSector(GameState game, Owner side) => Ai.SystemValues.HomeSector(game, side);
 
     /// <summary>The value of an own system (forwards to <see cref="Ai.SystemValues.SystemValue"/>).</summary>
-    public static int SystemValue(GameState game, Owner side, StarSystem s, Sector? home, Func<StarSystem, (Owner Owner, bool Populated)> see) =>
-        Ai.SystemValues.SystemValue(game, side, s, home, see);
+    public static int SystemValue(
+        GameState game,
+        Owner side,
+        StarSystem system,
+        Sector? home,
+        Func<StarSystem, (Owner Owner, bool Populated)> see) =>
+        Ai.SystemValues.SystemValue(game, side, system, home, see);
 
-    // ---- defence by value ----
-
-    /// <summary>The places of known enemy troops and fleets: systems the views show an enemy system or an enemy fleet at.</summary>
-    internal List<StarSystem> EnemyPlaces(GameState game, Known k) =>
-        [.. game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy || k.Fleets(s, Enemy).Count > 0)];
+    // Defence by value.
 
     /// <summary>
-    /// Defence by value: every high-value own system with threat &gt; 0 gets a target garrison of ceil(threat x 1.2 + 1), in priority
-    /// order (value x (1 + threat)); the side's troops cover them in that order after the uprising garrisons of rule 1 (a system they
+    /// The places of known enemy troops and fleets: systems the views show an enemy system or an enemy fleet at.
+    /// </summary>
+    internal List<StarSystem> EnemyPlaces(GameState game, Known known) =>
+        [.. game.Systems.Where(s =>
+            (Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy)
+            || known.Fleets(s, Enemy).Count > 0)];
+
+    /// <summary>
+    /// Defence by value: every high-value own system with threat &gt; 0 gets a target garrison of ceil(threat x 1.2 +
+    /// 1), in priority
+    /// order (value x (1 + threat)); the side's troops cover them in that order after the uprising garrisons of rule 1
+    /// (a system they
     /// cannot cover is skipped, the next one tried). Returns all targets and the covered ones (both in priority order).
     /// </summary>
-    internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(GameState game, Known k)
+    internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(
+        GameState game, Known known)
     {
-        List<StarSystem> places = EnemyPlaces(game, k);
+        List<StarSystem> places = EnemyPlaces(game, known);
         var targets = new Dictionary<StarSystem, int>();
-        // a held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target
-        foreach (Incoming? x in Incomings.Values.Where(x => x.Hold && x.System.Populated).OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
+        // A held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target.
+        foreach (Incoming? incoming in Incomings.Values
+                     .Where(x => x.Hold && x.System.Populated)
+                     .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.System.Ref))
+                     .ThenBy(x => x.System.Key))
         {
-            targets[x.System] = x.Troops + 1;
+            targets[incoming.System] = incoming.Troops + 1;
         }
-        // threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
-        // more as attack troops than as garrisons)
+        // Threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
+        // more as attack troops than as garrisons).
         bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
-        foreach ((StarSystem? s, double threat) in Queries.Own(game).Where(s => !lean && s.Populated && SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
-                     .Select(s => (s, threat: SystemValues.Threat(game, k, s, places)))
+        foreach ((StarSystem? system, double threat) in Queries.Own(game)
+                     .Where(s => !lean && s.Populated && SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
+                     .Select(s => (s, threat: SystemValues.Threat(game, known, s, places)))
                      .Where(x => x.threat > 0)
-                     .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
+                     .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
+                     .ThenBy(x => x.s.Key))
         {
             int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
-            targets[s] = target;
+            targets[system] = target;
         }
         int available = Queries.OwnTroops(game) - Queries.Own(game).Where(Queries.AtRisk).Sum(Queries.Garrison);
         var covered = new Dictionary<StarSystem, int>();
-        foreach ((StarSystem? s, int target) in targets)
+        foreach ((StarSystem? system, int target) in targets)
         {
             if (available >= target)
             {
-                covered[s] = target;
+                covered[system] = target;
                 available -= target;
             }
         }
@@ -66,31 +83,41 @@ public sealed partial class OpenSWRController
 
     /// <summary>The maintenance of the side's cheapest buildable troop (int.MaxValue when none is buildable).</summary>
     internal int CheapestTroopMaintenance(GameState game) =>
-        Research.Buildable(game, Side, Families.TrainingFacility).Where(r => Family.IsTroop(r.Common.Ref)).Select(r => game.MaintenanceCost(r.Common.Ref)).DefaultIfEmpty(int.MaxValue).Min();
+        Research.Buildable(game, Side, Families.TrainingFacility)
+            .Where(r => Family.IsTroop(r.Common.Ref))
+            .Select(r => game.MaintenanceCost(r.Common.Ref))
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
 
     /// <summary>
     /// The systems that want a shield or battery: of the top 3 own systems by priority with
-    /// threat &gt; 0, each without an own shield (family 36) gets one, else each without an own battery (family 35) one, when the
+    /// threat &gt; 0, each without an own shield (family 36) gets one, else each without an own battery (family 35)
+    /// one, when the
     /// construction yards can build it. In priority order.
     /// </summary>
-    internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> DefenceSites(GameState game, Known k)
+    internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> DefenceSites(GameState game, Known known)
     {
-        List<StarSystem> places = EnemyPlaces(game, k);
+        List<StarSystem> places = EnemyPlaces(game, known);
         List<SdRecord> buildable = Research.Buildable(game, Side, Families.ConstructionYard);
         var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
-        foreach ((StarSystem? s, double _) in Queries.Own(game).Select(s => (s, threat: SystemValues.Threat(game, k, s, places))).Where(x => x.threat > 0)
-                     .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key).Take(3))
+        foreach ((StarSystem? system, double _) in Queries.Own(game)
+                     .Select(s => (s, threat: SystemValues.Threat(game, known, s, places)))
+                     .Where(x => x.threat > 0)
+                     .OrderByDescending(x => SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
+                     .ThenBy(x => x.s.Key)
+                     .Take(3))
         {
             foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
             {
-                if (s.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family))
+                if (system.Contents.Any(x => x.Owner == Side && x.Existing && Family.Of(x.Type) == family))
                 {
                     continue;
                 }
 
-                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product && s.Energy > s.UsedEnergy)
+                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product
+                    && system.Energy > system.UsedEnergy)
                 {
-                    result.Add((s, product));
+                    result.Add((system, product));
                 }
 
                 break;
@@ -101,8 +128,11 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>A high-value own system (forwards to <see cref="Ai.SystemValues.HighValue"/>).</summary>
-    internal bool HighValue(StarSystem s) => SystemValues.HighValue(s);
+    internal bool HighValue(StarSystem system) => SystemValues.HighValue(system);
 
-    /// <summary>Refreshes the own system values at the start of a decision (forwards to <see cref="Ai.SystemValues.RefreshValues"/>).</summary>
+    /// <summary>
+    /// Refreshes the own system values at the start of a decision (forwards to
+    /// <see cref="Ai.SystemValues.RefreshValues"/>).
+    /// </summary>
     internal void RefreshValues(GameState game) => SystemValues.RefreshValues(game);
 }

@@ -4,9 +4,10 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Idle generals (Empire side): a defending troop's duel subtracts the system general's leadership, and a general in the system also
-/// raises the foil chance against enemy missions there. After the missions are assigned, each own minor character left idle directly
-/// in an own system without a general becomes its general. Such a general stays free for missions: a mission team may hold a general.
+/// Idle generals (Empire side): a defending troop's duel subtracts the system general's leadership, and a general in
+/// the system also raises the foil chance against enemy missions there. After the missions are assigned, each own
+/// minor character left idle directly in an own system without a general becomes its general. Such a general stays
+/// free for missions: a mission team may hold a general.
 /// </summary>
 internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
@@ -26,25 +27,37 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     }
 
     /// <summary>A system general made by this step (Empire side), still free for missions.</summary>
-    internal bool IdleGeneral(Character c) => ai.IsEmpire && c.CommandKind == CommandKind.General && _idleGenerals.Contains(c.Ref);
+    internal bool IdleGeneral(Character character) =>
+        ai.IsEmpire && character.CommandKind == CommandKind.General && _idleGenerals.Contains(character.Ref);
 
-    /// <summary>After the missions: each own system without a general gets the idle minor character there with the best leadership.</summary>
+    /// <summary>
+    /// After the missions: each own system without a general gets the idle minor character there with the best
+    /// leadership.
+    /// </summary>
     void PostIdleGenerals(GameState game, Claims used)
     {
-        _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r) is not { Existing: true, CommandKind: CommandKind.General });
-        IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used) && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
-            && c.Container is StarSystem at && at.Owner == ai.Side && Combat.Commander(null, at, CommandKind.General) is null
-            // only in systems that hold enemy prisoners (rescue teams meet the general's foil there)
+        _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r)
+            is not { Existing: true, CommandKind: CommandKind.General });
+        IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used)
+            && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
+            && c.Container is StarSystem at && at.Owner == ai.Side
+            && Combat.Commander(null, at, CommandKind.General) is null
+            // Only in systems that hold enemy prisoners (rescue teams meet the general's foil there).
             && at.Contents.OfType<Character>().Any(p => p.Captured && p.Owner == ai.Side));
-        foreach (IGrouping<StarSystem, Character>? group in idle.GroupBy(c => (StarSystem)c.Container!).OrderBy(g => g.Key.Key))
+        foreach (IGrouping<StarSystem, Character>? group in idle.GroupBy(c => (StarSystem)c.Container!)
+            .OrderBy(g => g.Key.Key))
         {
             if (!ai.Desk.Room)
             {
                 return;
             }
 
-            Character best = group.OrderByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership)).ThenBy(c => c.Key).First();
-            if (ai.Desk.Issue(game, new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(best, GroupMode.Object)] }, used))
+            Character best = group.OrderByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership))
+                .ThenBy(c => c.Key).First();
+            if (ai.Desk.Issue(
+                game,
+                new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(best, GroupMode.Object)] },
+                used))
             {
                 _idleGenerals.Add(best.Ref);
             }
@@ -63,11 +76,11 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     /// <inheritdoc/>
     public void Load(GameState game, JsonObject j)
     {
-        if (j["idleGenerals"] is JsonArray a)
+        if (j["idleGenerals"] is JsonArray generals)
         {
-            foreach (JsonNode? e in a)
+            foreach (JsonNode? entry in generals)
             {
-                _idleGenerals.Add((uint)e!);
+                _idleGenerals.Add((uint)entry!);
             }
         }
     }

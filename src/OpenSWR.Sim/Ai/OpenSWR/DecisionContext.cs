@@ -6,8 +6,8 @@ using Incoming = OpenSWR.Sim.Ai.OpenSWRController.Incoming;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// One decision of the OpenSWR computer opponent: the game, the side's views, the claims, and the values earlier steps hand to
-/// later ones. Each value is filled by the step that computes it, at the point the decision computes it.
+/// One decision of the OpenSWR computer opponent: the game, the side's views, the claims, and the values earlier steps
+/// hand to later ones. Each value is filled by the step that computes it, at the point the decision computes it.
 /// </summary>
 internal sealed class DecisionContext(GameState game)
 {
@@ -29,7 +29,9 @@ internal sealed class DecisionContext(GameState game)
     /// <summary>The garrison deficit the production step makes up (set by the garrison step).</summary>
     internal int Deficit { get; set; }
 
-    /// <summary>The threatened own systems the attack and carrier steps leave defended (set by the defence step).</summary>
+    /// <summary>
+    /// The threatened own systems the attack and carrier steps leave defended (set by the defence step).
+    /// </summary>
     internal List<StarSystem> Threatened { get; set; } = [];
 
     /// <summary>The sector map (set by the production step).</summary>

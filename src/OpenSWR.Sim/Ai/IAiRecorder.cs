@@ -1,19 +1,28 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Measurement of the OpenSWR computer opponent: logs and counters the controller fills while it decides, read only by the
-/// benchmark tool and by tests. Recording never changes a decision: the controller plays the same with or without a recorder.
+/// Measurement of the OpenSWR computer opponent: logs and counters the controller fills while it decides, read only by
+/// the
+/// benchmark tool and by tests. Recording never changes a decision: the controller plays the same with or without a
+/// recorder.
 /// A null list or dictionary is off (nothing recorded, and the measurement work behind it skipped).
 /// </summary>
 public interface IAiRecorder
 {
-    /// <summary>Ends the running part of the decision and starts the part <paramref name="name"/> (null: none), for part timings.</summary>
+    /// <summary>
+    /// Ends the running part of the decision and starts the part <paramref name="name"/> (null: none), for part
+    /// timings.
+    /// </summary>
     void Part(string? name);
 
-    /// <summary>The step whose orders are being issued, written to <see cref="TroopMoveLog"/> ("other" between steps).</summary>
+    /// <summary>
+    /// The step whose orders are being issued, written to <see cref="TroopMoveLog"/> ("other" between steps).
+    /// </summary>
     string Step { get; set; }
 
-    /// <summary>The probe of the next decision (null = off); the controller fills it and sets it back to null.</summary>
+    /// <summary>
+    /// The probe of the next decision (null = off); the controller fills it and sets it back to null.
+    /// </summary>
     OpenSWRController.IdleProbe? Probe { get; set; }
 
     /// <summary>Special-force training orders placed while more than half of the pool was idle.</summary>
@@ -25,10 +34,14 @@ public interface IAiRecorder
     /// <summary>The own troop move orders, with the step that issued them.</summary>
     List<OpenSWRController.TroopMove>? TroopMoveLog { get; }
 
-    /// <summary>For every own manager at the last production decision, why it placed no order (or "ordered" / "busy").</summary>
+    /// <summary>
+    /// For every own manager at the last production decision, why it placed no order (or "ordered" / "busy").
+    /// </summary>
     Dictionary<ManufacturingManager, string>? IdleReasons { get; }
 
-    /// <summary>Every production order turned down by the estimate (recorded only while <see cref="IdleReasons"/> is on too).</summary>
+    /// <summary>
+    /// Every production order turned down by the estimate (recorded only while <see cref="IdleReasons"/> is on too).
+    /// </summary>
     List<OpenSWRController.RefusedEstimate>? RefusedEstimates { get; }
 
     /// <summary>The starts and ends of pivots.</summary>
@@ -49,7 +62,9 @@ public interface IAiRecorder
     /// <summary>The swarm group decisions; also switches on the landing records.</summary>
     List<OpenSWRController.SwarmTroopDecision>? TroopRoomLog { get; }
 
-    /// <summary>The own troop landings with their outcome (filled only while <see cref="TroopRoomLog"/> is on).</summary>
+    /// <summary>
+    /// The own troop landings with their outcome (filled only while <see cref="TroopRoomLog"/> is on).
+    /// </summary>
     List<OpenSWRController.AssaultLanding>? OwnLandings { get; }
 
     /// <summary>The own systems lost to a troop assault, with what the side saw coming.</summary>

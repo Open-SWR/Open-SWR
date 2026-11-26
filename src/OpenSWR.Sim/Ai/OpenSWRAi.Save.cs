@@ -6,60 +6,61 @@ namespace OpenSWR.Sim.Ai;
 
 public sealed partial class OpenSWRController
 {
-
+    /// <summary>The controller's state for a saved game.</summary>
     internal JsonObject Save()
     {
-        var j = new JsonObject { ["decided"] = Decided };
-        Desk.Save(j);
-        Chat.SaveLastTaunt(j);
-        Attacks.SavePassed(j);
-        Chat.Save(j);
-        Memory.SaveSeen(j);
-        CharacterMissions.SaveLowSince(j);
-        Attacks.Save(j);
-        Defences.Save(j);
-        Memory.SaveExperience(j);
-        CharacterMissions.SaveAgents(j);
-        Swarm.Save(j);
-        CharacterMissions.SaveHuntWait(j);
-        Swarm.SaveSiege(j);
-        Bombards.Save(j);
-        IdleGenerals.Save(j);
-        Hunt.Save(j);
-        Blockades.Save(j);
-        CharacterMissions.SaveRecruits(j);
-        Productions.Save(j);
-        Memory.SaveGate(j);
-        return j;
+        var json = new JsonObject { ["decided"] = Decided };
+        Desk.Save(json);
+        Chat.SaveLastTaunt(json);
+        Attacks.SavePassed(json);
+        Chat.Save(json);
+        Memory.SaveSeen(json);
+        CharacterMissions.SaveLowSince(json);
+        Attacks.Save(json);
+        Defences.Save(json);
+        Memory.SaveExperience(json);
+        CharacterMissions.SaveAgents(json);
+        Swarm.Save(json);
+        CharacterMissions.SaveHuntWait(json);
+        Swarm.SaveSiege(json);
+        Bombards.Save(json);
+        IdleGenerals.Save(json);
+        Hunt.Save(json);
+        Blockades.Save(json);
+        CharacterMissions.SaveRecruits(json);
+        Productions.Save(json);
+        Memory.SaveGate(json);
+        return json;
     }
 
-    internal void Load(GameState game, int issued, JsonObject? j)
+    /// <summary>Restores the controller's state from a saved game; without saved state only the issued count.</summary>
+    internal void Load(GameState game, int issued, JsonObject? json)
     {
         Issued = issued;
-        if (j is null)
+        if (json is null)
         {
             return;
         }
 
-        Decided = (int)j["decided"]!;
-        Attacks.Load(game, j);
-        Defences.Load(game, j);
-        Memory.LoadExperience(j);
-        CharacterMissions.LoadAgents(j);
-        Swarm.Load(game, j);
-        CharacterMissions.LoadHuntWait(j);
-        Swarm.LoadSiege(j);
-        Bombards.Load(game, j);
-        IdleGenerals.Load(game, j);
-        Hunt.Load(game, j);
-        Blockades.Load(game, j);
-        CharacterMissions.LoadRecruits(j);
-        Productions.Load(game, j);
-        Memory.LoadGate(j);
-        Desk.Load(j);
-        Chat.Load(j);
-        Attacks.LoadPassed(j);
-        Memory.LoadSeen(j);
-        CharacterMissions.LoadLowSince(j);
+        Decided = (int)json["decided"]!;
+        Attacks.Load(game, json);
+        Defences.Load(game, json);
+        Memory.LoadExperience(json);
+        CharacterMissions.LoadAgents(json);
+        Swarm.Load(game, json);
+        CharacterMissions.LoadHuntWait(json);
+        Swarm.LoadSiege(json);
+        Bombards.Load(game, json);
+        IdleGenerals.Load(game, json);
+        Hunt.Load(game, json);
+        Blockades.Load(game, json);
+        CharacterMissions.LoadRecruits(json);
+        Productions.Load(game, json);
+        Memory.LoadGate(json);
+        Desk.Load(json);
+        Chat.Load(json);
+        Attacks.LoadPassed(json);
+        Memory.LoadSeen(json);
+        CharacterMissions.LoadLowSince(json);
     }
 }

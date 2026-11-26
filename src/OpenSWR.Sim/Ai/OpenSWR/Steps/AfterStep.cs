@@ -1,6 +1,8 @@
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>Closes the decision: owner changes and arrivals (chat lines), then ends the doctrine's decision caches.</summary>
+/// <summary>
+/// Closes the decision: owner changes and arrivals (chat lines), then ends the doctrine's decision caches.
+/// </summary>
 internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 {
     /// <inheritdoc/>

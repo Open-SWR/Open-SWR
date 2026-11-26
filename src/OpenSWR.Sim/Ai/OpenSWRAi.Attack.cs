@@ -1,7 +1,8 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 4's tuning and the attack board as aimatch and the tests read it (the attack itself: <see cref="AttackStep"/>, the swarm:
+/// Rule 4's tuning and the attack board as aimatch and the tests read it (the attack itself: <see cref="AttackStep"/>,
+/// the swarm:
 /// <see cref="SwarmStep"/>), with the landing measurement records.
 /// </summary>
 public sealed partial class OpenSWRController
@@ -24,16 +25,31 @@ public sealed partial class OpenSWRController
     /// <summary>Forwards to <see cref="AttackBoard.AttackTargets"/>.</summary>
     public IEnumerable<StarSystem> AttackTargets => Board.AttackTargets;
 
-    /// <summary>One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c), and whether it holds the siege target.</summary>
-    public sealed record SwarmTroopDecision(int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
+    /// <summary>
+    /// One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c),
+    /// and whether it holds the siege target.
+    /// </summary>
+    public sealed record SwarmTroopDecision(
+        int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
 
-    /// <summary>One own troop landing: troops landed against the target's need, and the outcome (null while open).</summary>
+    /// <summary>
+    /// One own troop landing: troops landed against the target's need, and the outcome (null while open).
+    /// </summary>
     public sealed class AssaultLanding(int day, uint target, int landed, int need)
     {
+        /// <summary>The landing day.</summary>
         public int Day { get; } = day;
+
+        /// <summary>The target system's ref.</summary>
         public uint Target { get; } = target;
+
+        /// <summary>The troops landed.</summary>
         public int Landed { get; } = landed;
+
+        /// <summary>The troops the target needed.</summary>
         public int Need { get; } = need;
+
+        /// <summary>The assault won; null while it is open.</summary>
         public bool? Won { get; set; }
     }
 

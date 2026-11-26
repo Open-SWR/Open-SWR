@@ -2,7 +2,10 @@ using System.Text.Json.Nodes;
 
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>One attack group: its target, its staging system (the own system nearest the target), the first day it was held back.</summary>
+/// <summary>
+/// One attack group: its target, its staging system (the own system nearest the target), the first day it was held
+/// back.
+/// </summary>
 internal sealed class AttackGroup(StarSystem target)
 {
     /// <summary>The target system.</summary>
@@ -16,8 +19,8 @@ internal sealed class AttackGroup(StarSystem target)
 }
 
 /// <summary>
-/// The attack board of one OpenSWR controller: the attack groups, written by the attack, swarm, hunt and blockade steps and read by
-/// doctrine, the plan, the agents, the troops, the carriers and the rim drops; saved as "groups".
+/// The attack board of one OpenSWR controller: the attack groups, written by the attack, swarm, hunt and blockade steps
+/// and read by doctrine, the plan, the agents, the troops, the carriers and the rim drops; saved as "groups".
 /// </summary>
 internal sealed class AttackBoard
 {
@@ -44,38 +47,46 @@ internal sealed class AttackBoard
     /// <summary>The attack targets (for the aimatch fleet-shape measurement).</summary>
     public IEnumerable<StarSystem> AttackTargets => _groups.Select(g => g.Target);
 
-    /// <summary>The current attack targets.</summary>
-    internal IEnumerable<StarSystem> Targets() => _groups.Select(g => g.Target).Distinct(); // (several groups may share the siege target)
+    /// <summary>The current attack targets (several groups may share the siege target).</summary>
+    internal IEnumerable<StarSystem> Targets() => _groups.Select(g => g.Target).Distinct();
 
     /// <summary>Writes the groups: "groups" [target, staging (0 none), held since (-1 none)(, fleet)].</summary>
-    internal void Save(JsonObject j)
+    internal void Save(JsonObject json)
     {
         if (_groups.Count > 0)
         {
-            j["groups"] = new JsonArray([.. _groups.Select(g => (JsonNode)(g.Fleet is { } f ? new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1, f)
+            json["groups"] = new JsonArray([.. _groups.Select(g => (JsonNode)(g.Fleet is { } fleetRef
+                ? new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1, fleetRef)
                 : new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1)))]);
         }
     }
 
-    /// <summary>Restores <see cref="Save"/>; a save from before the multi-group format holds one group as "target" / "staging" / "heldSince".</summary>
-    internal void Load(GameState game, JsonObject j)
+    /// <summary>
+    /// Restores <see cref="Save"/>; a save from before the multi-group format holds one group as "target" / "staging" /
+    /// "heldSince".
+    /// </summary>
+    internal void Load(GameState game, JsonObject json)
     {
-        StarSystem? System(uint r) => r == 0 ? null : game.Systems.First(s => s.Ref == r);
-        if (j["groups"] is JsonArray groups)
+        StarSystem? System(uint systemRef) => systemRef == 0 ? null : game.Systems.First(s => s.Ref == systemRef);
+        if (json["groups"] is JsonArray groups)
         {
-            foreach (JsonNode? e in groups)
+            foreach (JsonNode? entry in groups)
             {
-                _groups.Add(new(System((uint)e![0]!)!)
+                _groups.Add(new(System((uint)entry![0]!)!)
                 {
-                    Staging = System((uint)e[1]!),
-                    HeldSince = (int)e[2]! is var h && h >= 0 ? h : null,
-                    Fleet = e.AsArray().Count > 3 ? (uint)e[3]! : null
+                    Staging = System((uint)entry[1]!),
+                    HeldSince = (int)entry[2]! is var held && held >= 0 ? held : null,
+                    Fleet = entry.AsArray().Count > 3 ? (uint)entry[3]! : null
                 });
             }
         }
-        else if (j["target"] is { } t)
+        else if (json["target"] is { } target)
         {
-            _groups.Add(new(System((uint)t)!) { Staging = j["staging"] is { } st ? System((uint)st) : null, HeldSince = (int?)j["heldSince"] });
+            _groups.Add(new(System((uint)target)!)
+            {
+                Staging = json["staging"] is { } staging ? System((uint)staging) : null,
+                HeldSince = (int?)json["heldSince"],
+            });
         }
     }
 }

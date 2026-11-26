@@ -1,8 +1,10 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// The units one decision of the OpenSWR computer opponent has taken: a unit claimed by one step is left alone by the later
-/// steps of the same decision. Each claim keeps the name of the step that made it first. Play code only asks whether a unit
+/// The units one decision of the OpenSWR computer opponent has taken: a unit claimed by one step is left alone by the
+/// later
+/// steps of the same decision. Each claim keeps the name of the step that made it first. Play code only asks whether a
+/// unit
 /// is claimed; it never walks the claims, so their order cannot affect play.
 /// </summary>
 public sealed class Claims
@@ -17,7 +19,8 @@ public sealed class Claims
     public bool Contains(GameObject unit) => _claimed.Contains(unit);
 
     /// <summary>
-    /// Claims the unit. True when it was not claimed yet (then the current step name is recorded); false when it already was
+    /// Claims the unit. True when it was not claimed yet (then the current step name is recorded); false when it
+    /// already was
     /// (the first step name stays).
     /// </summary>
     public bool Claim(GameObject unit)

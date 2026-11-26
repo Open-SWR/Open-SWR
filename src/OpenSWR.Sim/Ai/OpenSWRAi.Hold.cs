@@ -6,5 +6,5 @@ namespace OpenSWR.Sim.Ai;
 public sealed partial class OpenSWRController
 {
     /// <summary>Test hook: the troops the system keeps by the garrison rules (<see cref="AiQueries.Keep"/>).</summary>
-    internal int KeepOf(StarSystem s) => Queries.Keep(s);
+    internal int KeepOf(StarSystem system) => Queries.Keep(system);
 }

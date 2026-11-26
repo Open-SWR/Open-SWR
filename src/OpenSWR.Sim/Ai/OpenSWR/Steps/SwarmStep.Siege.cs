@@ -4,41 +4,52 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// The siege (Empire side): the known enemy HQ open to every swarm group, bombardment before the landing, and the HQ's last
-/// system for <see cref="HqRuinsDays"/> after it is gone. Views and own data only; the military Bombard and Assault commands; no draws.
+/// The siege (Empire side): the known enemy HQ open to every swarm group, bombardment before the landing, and the HQ's
+/// last system for <see cref="HqRuinsDays"/> after it is gone. Views and own data only; the military Bombard and
+/// Assault commands; no draws.
 /// </summary>
 internal sealed partial class SwarmStep
 {
     /// <summary>
-    /// The siege target (Empire side): the known enemy HQ system (the HQ's view location while not Destroyed), when the view shows it
-    /// enemy-held.
+    /// The siege target (Empire side): the known enemy HQ system (the HQ's view location while not Destroyed), when the
+    /// view shows it enemy-held.
     /// </summary>
     internal StarSystem? SiegeTarget(GameState game)
     {
-        StarSystem? s = HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed ? Knowledge.Location(game, hq, ai.Side) as StarSystem : null;
-        // once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for at
-        // most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it
+        StarSystem? target = HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
+            ? Knowledge.Location(game, hq, ai.Side) as StarSystem
+            : null;
+        // Once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for
+        // at most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it.
         bool hqDown = HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
-        if (!hqDown && s is not null)
-        { _ruinsAt = s.Ref; _ruinsFellDay = null; }
-        else if (s is null && hqDown && _ruinsAt is { } ruinsRef && game.Systems.FirstOrDefault(x => x.Ref == ruinsRef) is { } ruins)
+        if (!hqDown && target is not null)
+        {
+            _ruinsAt = target.Ref;
+            _ruinsFellDay = null;
+        }
+        else if (target is null
+            && hqDown
+            && _ruinsAt is { } ruinsRef
+            && game.Systems.FirstOrDefault(x => x.Ref == ruinsRef) is { } ruins)
         {
             _ruinsFellDay ??= game.Day;
             if (game.Day - _ruinsFellDay <= HqRuinsDays && Knowledge.See(game, ruins, ai.Side).Owner == ai.Enemy)
             {
-                s = ruins;
+                target = ruins;
             }
             else
             {
                 _ruinsAt = null;
             }
         }
-        if (s is null || Knowledge.See(game, s, ai.Side) is not { Owner: var o, Destroyed: false } || o != ai.Enemy)
+        if (target is null
+            || Knowledge.See(game, target, ai.Side) is not { Owner: var owner, Destroyed: false }
+            || owner != ai.Enemy)
         {
             return null;
         }
 
-        return s;
+        return target;
     }
 
     /// <summary>This decision's siege target.</summary>
@@ -50,7 +61,7 @@ internal sealed partial class SwarmStep
     /// <summary>
     /// A known enemy fleet at the target holds back a landing or a siege bombard.
     /// </summary>
-    internal bool EnemyFleetBars(Known k, StarSystem target) => k.Fleets(target, ai.Enemy).Count > 0;
+    internal bool EnemyFleetBars(Known known, StarSystem target) => known.Fleets(target, ai.Enemy).Count > 0;
 
     /// <summary>The previous decision's siege target (the siege follows the HQ). Saved.</summary>
     uint? _lastSiege;
@@ -62,34 +73,40 @@ internal sealed partial class SwarmStep
     int? _ruinsFellDay;
 
     /// <summary>
-    /// Siege rule 1 (Empire side, the HQ system): the troops a siege group carries at launch: the target's attack troops plus
-    /// the garrison requirement the side would have there (Systems.BaseRequirement at the side's share in its view of the system).
+    /// Siege rule 1 (Empire side, the HQ system): the troops a siege group carries at launch: the target's attack
+    /// troops plus the garrison requirement the side would have there (Systems.BaseRequirement at the side's share in
+    /// its view of the system).
     /// </summary>
-    internal int SiegeTroopsFor(GameState game, Known k, StarSystem target)
+    internal int SiegeTroopsFor(GameState game, Known known, StarSystem target)
     {
         int support = Knowledge.See(game, target, ai.Side).Support;
-        return ai.Queries.AttackTroopsFor(k, target) + Systems.BaseRequirement(game, ai.Side == Owner.Alliance ? support : 100 - support);
+        return ai.Queries.AttackTroopsFor(known, target)
+            + Systems.BaseRequirement(game, ai.Side == Owner.Alliance ? support : 100 - support);
     }
 
     /// <summary>
-    /// Siege rule 2: when the siege target changes (the HQ moved and the view knows the new system), the groups on the old
-    /// one take the new one; with no new one they choose again.
+    /// Siege rule 2: when the siege target changes (the HQ moved and the view knows the new system), the groups on the
+    /// old one take the new one; with no new one they choose again.
     /// </summary>
     void FollowSiege(IEnumerable<AttackGroup> groups)
     {
         if (_lastSiege is { } old && old != _siege?.Ref)
         {
-            foreach (AttackGroup? g in groups.Where(g => g.Target?.Ref == old))
+            foreach (AttackGroup? group in groups.Where(g => g.Target?.Ref == old))
             {
-                g.Target = _siege!;
+                group.Target = _siege!;
             }
         }
 
         _lastSiege = _siege?.Ref;
     }
 
-    /// <summary>A swarm group's fleet within <see cref="ReachDays"/> (speed 100) of the siege target takes it, whatever other groups hold.</summary>
-    bool SiegeReach(GameState game, StarSystem from) => _siege is { } s && Orders.TravelDays(game, from, s, 100) <= ReachDays;
+    /// <summary>
+    /// A swarm group's fleet within <see cref="ReachDays"/> (speed 100) of the siege target takes it, whatever other
+    /// groups hold.
+    /// </summary>
+    bool SiegeReach(GameState game, StarSystem from) =>
+        _siege is { } siege && Orders.TravelDays(game, from, siege, 100) <= ReachDays;
 
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
@@ -99,14 +116,17 @@ internal sealed partial class SwarmStep
     }
 
     /// <summary>
-    /// Siege at the target: while own fleets hold the orbit with no known enemy fleet and the view shows enemy troops or defence
-    /// facilities (families 34 to 39) there, they bombard.
+    /// Siege at the target: while own fleets hold the orbit with no known enemy fleet and the view shows enemy troops
+    /// or defence facilities (families 34 to 39) there, they bombard.
     /// True when a bombardment went out (no landing this decision).
     /// </summary>
-    internal bool SiegeBombard(GameState game, Known k, StarSystem target, Claims used)
+    internal bool SiegeBombard(GameState game, Known known, StarSystem target, Claims used)
     {
-        var there = ai.Queries.Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f)).OrderBy(f => f.Key).ToList();
-        if (there.Count == 0 || EnemyFleetBars(k, target) || !ai.EnemyGarrisonSeen(k, target))
+        List<Fleet> there = ai.Queries.Fleets(game)
+            .Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f))
+            .OrderBy(f => f.Key)
+            .ToList();
+        if (there.Count == 0 || EnemyFleetBars(known, target) || !ai.EnemyGarrisonSeen(known, target))
         {
             return false;
         }
@@ -115,7 +135,7 @@ internal sealed partial class SwarmStep
         {
             ai.Recorder.SiegeBombardTries++;
         }
-        // the military bombard aims at troops, defences and the HQ, not at the production facilities and slots
+        // The military bombard aims at troops, defences and the HQ, not at the production facilities and slots.
         bool ok = ai.Bombards.IssueBombard(game, target, there, used, CommandType.Bombard);
         if (ok && ai.Recorder is not null)
         {

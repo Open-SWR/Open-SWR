@@ -8,7 +8,10 @@ public sealed partial class OpenSWRController
     /// <summary>The first day the merge acts before the late game.</summary>
     public const int EarlyMergeDay = 250;
 
-    /// <summary>Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps, and the days enemy fleet strengths are remembered.</summary>
+    /// <summary>
+    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
+    /// and the days enemy fleet strengths are remembered.
+    /// </summary>
     public const int IdleDays = 10, SwarmTroops = 4, SwarmGarrison = 2, SwarmMemoryDays = 60;
 
     /// <summary>One decision's first reason a group or an idle fleet launched no assault (measurement).</summary>
