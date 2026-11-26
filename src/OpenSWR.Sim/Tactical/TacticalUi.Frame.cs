@@ -1,5 +1,6 @@
 namespace OpenSWR.Sim;
 
+/// <summary>Tactical UI part: mode switch and frame update.</summary>
 public sealed partial class TacticalUi
 {
     void Switch(Mode? next)
@@ -9,13 +10,14 @@ public sealed partial class TacticalUi
             return;
         }
 
-        _mode = next; // the new mode replaces and deletes the current one
+        // The new mode replaces and deletes the current one.
+        _mode = next;
         next.Enter();
     }
 
     /// <summary>
-    /// Once per frame: the three queues in order (cycling, commands, picks), then the mode's refresh step until it returns
-    /// no new mode.
+    /// Once per frame: the three queues in order (cycling, commands, picks), then the mode's refresh step until it
+    /// returns no new mode.
     /// </summary>
     public void Frame()
     {
@@ -28,7 +30,10 @@ public sealed partial class TacticalUi
         Camera.Frame();
     }
 
-    /// <summary>The three queues drained in order (cycling, commands, picks), then the mode refresh until it returns no new mode.</summary>
+    /// <summary>
+    /// The three queues drained in order (cycling, commands, picks), then the mode refresh until it returns no new
+    /// mode.
+    /// </summary>
     internal void Drain()
     {
         foreach (bool next in _cycle.ToList())
@@ -56,8 +61,9 @@ public sealed partial class TacticalUi
     }
 
     /// <summary>
-    /// Pick routing: none goes to the mode's empty-click handler (ctrl 0 only); a unit goes to the mode's unit handler when in
-    /// command, else to own-ship or enemy mode; a nav point goes to the mode's nav handler when in command, else to nav-point mode.
+    /// Pick routing: none goes to the mode's empty-click handler (ctrl 0 only); a unit goes to the mode's unit handler
+    /// when in command, else to own-ship or enemy mode; a nav point goes to the mode's nav handler when in command,
+    /// else to nav-point mode.
     /// </summary>
     void Route(object? key, bool ctrl)
     {
@@ -71,7 +77,8 @@ public sealed partial class TacticalUi
 
                 break;
             case TacticalUnit u:
-                Switch(InCommand ? _mode.Unit(u, ctrl) : u.Side == _b.Local ? new OwnShipMode(this, u) : new EnemyMode(this, u));
+                Switch(InCommand ? _mode.Unit(u, ctrl) : u.Side == _b.Local ? new OwnShipMode(this, u)
+                    : new EnemyMode(this, u));
                 break;
             case TacticalNavPoint n when !n.Hidden:
                 Switch(InCommand ? _mode.Nav(n, ctrl) : new NavMode(this, n));
@@ -82,7 +89,8 @@ public sealed partial class TacticalUi
     /// <summary>Command dispatcher.</summary>
     void Dispatch(TacticalCommand id)
     {
-        int i = Array.IndexOf(TaskForceCommands, id), c = Array.IndexOf(FighterGroupCommands, id), nav = Array.IndexOf(NavListCommands, id);
+        int i = Array.IndexOf(TaskForceCommands, id), c = Array.IndexOf(FighterGroupCommands, id),
+            nav = Array.IndexOf(NavListCommands, id);
         if (i >= 0)
         {
             if (TaskForces[i] is not null)
@@ -107,7 +115,8 @@ public sealed partial class TacticalUi
         }
         if (nav >= 0)
         {
-            int list = 3 - nav; // the four buttons toggle lists 3 to 0
+            // The four buttons toggle lists 3 to 0.
+            int list = 3 - nav;
             NavShown[list] = !NavShown[list];
             foreach (TacticalNavPoint p in _b.NavPoints.Where(p => p.Set == list + 1))
             {
@@ -153,13 +162,15 @@ public sealed partial class TacticalUi
                 break;
             case TacticalCommand.ComputerControl:
                 bool computer = !_b.Computer[_b.Local];
-                _b.SetComputer(_b.Local, computer); // switching to computer control re-arms the rebuild
+                // Switching to computer control re-arms the rebuild.
+                _b.SetComputer(_b.Local, computer);
                 InCommand = !computer;
                 break;
             case TacticalCommand.Abort:
                 if ((InCommand || _b.Computer[_b.Local]) && _b.SideState(1 - _b.Local) == TacticalSideState.Fighting)
                 {
-                    _b.Abort(); // single-player world
+                    // Single-player world.
+                    _b.Abort();
                 }
 
                 break;

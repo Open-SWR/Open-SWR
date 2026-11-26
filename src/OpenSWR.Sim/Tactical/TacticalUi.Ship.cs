@@ -1,11 +1,13 @@
 namespace OpenSWR.Sim;
 
+/// <summary>Tactical UI part: ship page values.</summary>
 public sealed partial class TacticalUi
 {
     /// <summary>
-    /// The five system icon levels of the ship page: v = trunc(100 * fraction), fraction 0 when the base is 0. The fractions are
-    /// shield recharge against base shield recharge rate, weapon rate against 3.75 times the base weapon rate, tractor power
-    /// against its base, speed against base speed (above 100 with a bonus), and working hyperdrives against the full count.
+    /// The five system icon levels of the ship page: v = trunc(100 * fraction), fraction 0 when the base is 0. The
+    /// fractions are shield recharge against base shield recharge rate, weapon rate against 3.75 times the base weapon
+    /// rate, tractor power against its base, speed against base speed (above 100 with a bonus), and working hyperdrives
+    /// against the full count.
     /// Level v &gt; 74 is 4, &gt; 49 is 3, &gt; 24 is 2, v != 0 is 1, else 0.
     /// </summary>
     public int[] SystemLevels(TacticalUnit t)

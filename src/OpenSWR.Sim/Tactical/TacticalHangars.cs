@@ -2,8 +2,8 @@ namespace OpenSWR.Sim;
 
 /// <summary>
 /// A hangar for one carrier, either a capital ship or the Death Star scene. The aboard count is the shared
-/// <see cref="BattleEngine.Unit.Docked"/> and the capacity is the shared <see cref="BattleEngine.Unit.Capacity"/> (SD FighterCapacity,
-/// Inferred: the traced battle fits it), so the automatic finish reads the same counts.
+/// <see cref="BattleEngine.Unit.Docked"/> and the capacity is the shared <see cref="BattleEngine.Unit.Capacity"/> (SD
+/// FighterCapacity, Inferred: the traced battle fits it), so the automatic finish reads the same counts.
 /// </summary>
 internal sealed class Hangar(BattleEngine.Unit owner)
 {
@@ -13,10 +13,14 @@ internal sealed class Hangar(BattleEngine.Unit owner)
     public int Places;
     /// <summary>Next launch time (0.0 = not scheduled), compared with the world stamp.</summary>
     public double Next;
-    /// <summary>Launchable (docked at setup, not launched yet), landed (never launched again) and in flight (holding a reservation).</summary>
+    /// <summary>
+    /// Launchable (docked at setup, not launched yet), landed (never launched again) and in flight (holding a
+    /// reservation).
+    /// </summary>
     public readonly List<TacticalUnit> Launchable = [], Landed = [], InFlight = [];
 }
 
+/// <summary>Tactical unit part: carrier, tractor beam and critical-hit state.</summary>
 public sealed partial class TacticalUnit
 {
     /// <summary>The carrier (a fighter's own or assigned hangar owner), none: null.</summary>
@@ -42,15 +46,19 @@ public sealed partial class TacticalUnit
 }
 
 /// <summary>
-/// Tactical fighters, hangars, withdraw helpers, tractor beams and damage control. The world lists of units taking part,
-/// recovered and withdrawn, the world remove, setup dock and launch, the Recover handlers (carrier-assignment and fighter-dock messages), carrier death and withdraw, the scuttle message,
-/// tractor requests and tractor hold and release messages, damage control with the repair messages (shield to hyperdrive). The Death Star scene's hangar sits at
-/// the point (-W/2, 0, 0); it launches only for a local Empire while the scene is alive, and docks while it is alive.
+/// Tactical fighters, hangars, withdraw helpers, tractor beams and damage control. The world lists of units taking
+/// part, recovered and withdrawn, the world remove, setup dock and launch, the Recover handlers (carrier-assignment and
+/// fighter-dock messages), carrier death and withdraw, the scuttle message, tractor requests and tractor hold and
+/// release messages, damage control with the repair messages (shield to hyperdrive). The Death Star scene's hangar sits
+/// at the point (-W/2, 0, 0); it launches only for a local Empire while the scene is alive, and docks while it is
+/// alive.
 /// </summary>
 public sealed partial class TacticalBattle
 {
-    readonly List<TacticalUnit> _part = []; // units taking part
-    readonly List<TacticalUnit> _recovered = [], _withdrawn = []; // recovered and withdrawn units
+    // Units taking part.
+    readonly List<TacticalUnit> _part = [];
+    // Recovered and withdrawn units.
+    readonly List<TacticalUnit> _recovered = [], _withdrawn = [];
     readonly Dictionary<BattleEngine.Unit, Hangar> _hangars = [];
 
     /// The units taking part, in insertion order (setup order, launches appended).
@@ -76,8 +84,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// World remove (destroy, recover, withdraw): out of the taking-part list and its spatial tree, out of its side's lists
-    /// and out of its group; sets its state to 0 (the caller then writes 5, 9 or 11). The pending list is left alone.
+    /// World remove (destroy, recover, withdraw): out of the taking-part list and its spatial tree, out of its side's
+    /// lists and out of its group; sets its state to 0 (the caller then writes 5, 9 or 11). The pending list is left
+    /// alone.
     /// </summary>
     void WorldRemove(TacticalUnit t)
     {
@@ -92,10 +101,11 @@ public sealed partial class TacticalBattle
     // ---- setup dock and launch ----
 
     /// <summary>
-    /// Setup dock for every fighter docked by the shared setup (the pending list, in setup order), whose capacity test and
-    /// docked count the shared setup already made: the places used go up by one, the fighter joins the launchable list, and the first launch time is 3 + rand(0, 8) + 5.0 when none is set (tactical
-    /// engine only). A full hangar docked nothing: that fighter stays hidden in state 1 and pending, keeps its carrier key
-    /// in the result (Inferred) and never launches.
+    /// Setup dock for every fighter docked by the shared setup (the pending list, in setup order), whose capacity test
+    /// and docked count the shared setup already made: the places used go up by one, the fighter joins the launchable
+    /// list, and the first launch time is 3 + rand(0, 8) + 5.0 when none is set (tactical engine only). A full hangar
+    /// docked nothing: that fighter stays hidden in state 1 and pending, keeps its carrier key in the result (Inferred)
+    /// and never launches.
     /// </summary>
     void SetupDocks()
     {
@@ -116,13 +126,17 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// <summary>Launch and docking point: (carrier x, carrier y - half height, carrier z); the scene's is (-W/2, 0, 0).</summary>
-    internal V3 LaunchPoint(Hangar h) => h.Owner.Type == TacticalUnitType.DeathStarScene ? ScenePoint : _byUnit.TryGetValue(h.Owner, out TacticalUnit? c) ? c.Position - new V3(0, c.HalfHeight, 0) : V3.Zero;
+    /// <summary>
+    /// Launch and docking point: (carrier x, carrier y - half height, carrier z); the scene's is (-W/2, 0, 0).
+    /// </summary>
+    internal V3 LaunchPoint(Hangar h) => h.Owner.Type == TacticalUnitType.DeathStarScene ? ScenePoint
+        : _byUnit.TryGetValue(h.Owner, out TacticalUnit? c) ? c.Position - new V3(0, c.HalfHeight, 0) : V3.Zero;
 
     /// <summary>
-    /// Launch scheduler (unit update, every active capital ship): empty launchable list means nothing; next time 0.0 means schedule
-    /// the stamp plus rand(0, 8) + 5.0 and nothing else; stamp below the next time means nothing; else insert the fighter-launch message (owner, first
-    /// launchable fighter) stamped with the world stamp and flag 1, then, while the docked count is not 0, the next launch time.
+    /// Launch scheduler (unit update, every active capital ship): empty launchable list means nothing; next time 0.0
+    /// means schedule the stamp plus rand(0, 8) + 5.0 and nothing else; stamp below the next time means nothing; else
+    /// insert the fighter-launch message (owner, first launchable fighter) stamped with the world stamp and flag 1,
+    /// then, while the docked count is not 0, the next launch time.
     /// </summary>
     void Schedule(Hangar h)
     {
@@ -150,9 +164,10 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Fighter-launch message: if the fighter's group is on simulation mission 2 (Recover), nothing happens (it stays first in the list, so a
-    /// Recover group never launches); else a ship's hangar launches while the ship is active, the scene's while it is alive. Inferred: a fighter
-    /// no longer in the launchable list (carried along, killed) does nothing.
+    /// Fighter-launch message: if the fighter's group is on simulation mission 2 (Recover), nothing happens (it stays
+    /// first in the list, so a Recover group never launches); else a ship's hangar launches while the ship is active,
+    /// the scene's while it is alive. Inferred: a fighter no longer in the launchable list (carried along, killed) does
+    /// nothing.
     /// </summary>
     void LaunchMessage(TacticalUnit f, Hangar h)
     {
@@ -161,7 +176,8 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        if (!(h.Owner.Type == TacticalUnitType.DeathStarScene ? SceneAlive : IsActive(h.Owner)) || !h.Launchable.Contains(f))
+        if (!(h.Owner.Type == TacticalUnitType.DeathStarScene ? SceneAlive : IsActive(h.Owner))
+            || !h.Launchable.Contains(f))
         {
             return;
         }
@@ -170,9 +186,10 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Launch: out of the launchable list; position set to the launch point; carrier set to the hangar owner; state 2; the docked count and places used each go down by one. Then
-    /// the fighter leaves the pending list, joins the taking-part list, its spatial tree and its side's list; the group's leader (Inferred: the
-    /// navigator's leader) resets the group's nav point to its position. Group membership and orders are kept.
+    /// Launch: out of the launchable list; position set to the launch point; carrier set to the hangar owner; state 2;
+    /// the docked count and places used each go down by one. Then the fighter leaves the pending list, joins the
+    /// taking-part list, its spatial tree and its side's list; the group's leader (Inferred: the navigator's leader)
+    /// resets the group's nav point to its position. Group membership and orders are kept.
     /// </summary>
     void Launch(TacticalUnit f, Hangar h)
     {
@@ -187,7 +204,8 @@ public sealed partial class TacticalBattle
         Sides[f.Side].Fighters.Add(f.U);
         if (f.Group is { Nav: { } n } lg && lg.SimLeader == f)
         {
-            n.Point = f.Position; // the simulation leader
+            // The simulation leader.
+            n.Point = f.Position;
         }
 
         Sounds.Add(TacticalEffectSound.FighterLaunch);
@@ -195,7 +213,8 @@ public sealed partial class TacticalBattle
 
     // ---- Recover internals ----
 
-    /// Reserve a place for fighter f in the hangar: if the places used are below capacity, add one, mark f as reserved, add f to the in-flight list, post the carrier-assignment message (f, owner); returns true on success.
+    /// Reserve a place for fighter f in the hangar: if the places used are below capacity, add one, mark f as reserved,
+    /// add f to the in-flight list, post the carrier-assignment message (f, owner); returns true on success.
     bool Reserve(BattleEngine.Unit owner, TacticalUnit f)
     {
         Hangar h = HangarOf(owner);
@@ -211,8 +230,10 @@ public sealed partial class TacticalBattle
         return true;
     }
 
-    /// Carrier-assignment message: marks the fighter as assigned and sets its carrier to the message's carrier (none possible: an orphan).
-    void Assigned(TacticalUnit f, BattleEngine.Unit? owner) => (f.Recovery, f.U.Carrier) = (TacticalRecovery.CarrierAssigned, owner);
+    /// Carrier-assignment message: marks the fighter as assigned and sets its carrier to the message's carrier (none
+    /// possible: an orphan).
+    void Assigned(TacticalUnit f, BattleEngine.Unit? owner)
+        => (f.Recovery, f.U.Carrier) = (TacticalRecovery.CarrierAssigned, owner);
 
     /// True when the places used equal capacity and the launchable list is empty.
     bool FullEmpty(BattleEngine.Unit owner)
@@ -222,10 +243,12 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Fighter-dock message: a ship's hangar docks while the ship is active, the scene's while it is alive. Docking adds the fighter to the landed list,
-    /// takes it out of the in-flight list, adds one to the docked count, marks it as docked, and the fighter leaves its group (UI and simulation; an emptied group is deleted).
-    /// It is then added to the recovered list, removed from the world and set to state 5. When the local side's last member docks, the
-    /// "recovered" voice (the fighter-group-recovered voice, Alliance or Empire, plus the group's colour) plays.
+    /// Fighter-dock message: a ship's hangar docks while the ship is active, the scene's while it is alive. Docking
+    /// adds the fighter to the landed list, takes it out of the in-flight list, adds one to the docked count, marks it
+    /// as docked, and the fighter leaves its group (UI and simulation; an emptied group is deleted).
+    /// It is then added to the recovered list, removed from the world and set to state 5. When the local side's last
+    /// member docks, the "recovered" voice (the fighter-group-recovered voice, Alliance or Empire, plus the group's
+    /// colour) plays.
     /// </summary>
     void DockMessage(TacticalUnit f, BattleEngine.Unit owner)
     {
@@ -245,7 +268,8 @@ public sealed partial class TacticalBattle
         f.U.State = TacticalUnitState.Recovered;
         if (f.Side == Local && g is not null && !_groups.Contains(g))
         {
-            Ui.Voices.Add((f.Side == 0 ? TacticalVoice.FighterGroupRecovered : TacticalVoice.FighterGroupRecoveredEmpire) + g.Colour);
+            Ui.Voices.Add((f.Side == 0 ? TacticalVoice.FighterGroupRecovered
+                : TacticalVoice.FighterGroupRecoveredEmpire) + g.Colour);
         }
     }
 
@@ -268,8 +292,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Called when a capital ship is destroyed: every fighter in flight to its hangar is unassigned (places used down by one,
-    /// removed from the list, the carrier-assignment message (f, none): an orphan); its tractor hold is released (tractor-release message).
+    /// Called when a capital ship is destroyed: every fighter in flight to its hangar is unassigned (places used down
+    /// by one, removed from the list, the carrier-assignment message (f, none): an orphan); its tractor hold is
+    /// released (tractor-release message).
     /// </summary>
     void ShipLost(TacticalUnit t)
     {
@@ -292,23 +317,27 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Destroy: only a unit in state 1, 2, 4, 5, 6 or 10; in order hull 0, the destroy hook
-    /// (fighter: carrier given up; capital ship: <see cref="ShipLost"/>), the group leave of every unit kind (UI leave on the
-    /// simulation group, then the simulation leave), world remove, a capital ship's launchable and landed fighters destroyed, state 11.
+    /// (fighter: carrier given up; capital ship: <see cref="ShipLost"/>), the group leave of every unit kind (UI leave
+    /// on the simulation group, then the simulation leave), world remove, a capital ship's launchable and landed
+    /// fighters destroyed, state 11.
     /// </summary>
     internal void Destroy(TacticalUnit t)
     {
         BattleEngine.Unit u = t.U;
         // States 0, 3, 7, 8, 9 and 11 only clear the
-        // box flags, which the UI recomputes every frame (TacticalUi.Box): nothing to do
-        if (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.Recovered or TacticalUnitState.JumpOrdered or TacticalUnitState.DeathStarRun))
+        // box flags, which the UI recomputes every frame (TacticalUi.Box): nothing to do.
+        if (u.State is not (TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovering
+            or TacticalUnitState.Recovered or TacticalUnitState.JumpOrdered or TacticalUnitState.DeathStarRun))
         {
             return;
         }
 
         u.Hull = 0;
-        if (u.Type == TacticalUnitType.Fighter && u.Carrier is { } c) // never remote here: single player
+        // Never remote here: single player.
+        if (u.Type == TacticalUnitType.Fighter && u.Carrier is { } c)
         {
-            // Unassign: remove from the in-flight list, one place less, the carrier-assignment message (f, none); reset the reservation and the carrier
+            // Unassign: remove from the in-flight list, one place less, the carrier-assignment message (f, none); reset
+            // the reservation and the carrier.
             if (FindHangar(c) is { } h && h.InFlight.Remove(t))
             {
                 h.Places--;
@@ -336,8 +365,9 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Destroy step 3, for the unit's simulation group: its UI leave (no target list touched,
-    /// no task-force leave message), then the leave from the simulation group (simulation leader handed to the lowest other member, navigator); a
-    /// group whose simulation leader became none is deleted (its HUD slot is freed, and a mode showing it goes idle).
+    /// no task-force leave message), then the leave from the simulation group (simulation leader handed to the lowest
+    /// other member, navigator); a group whose simulation leader became none is deleted (its HUD slot is freed, and a
+    /// mode showing it goes idle).
     /// </summary>
     void GroupLeave(TacticalUnit t)
     {
@@ -354,7 +384,8 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// Scuttle message: only an active unit with hull &gt; 0: state set to 2, the death effect (w = 4) and the explosion sound, destroy.
+    /// Scuttle message: only an active unit with hull &gt; 0: state set to 2, the death effect (w = 4) and the
+    /// explosion sound, destroy.
     internal void Scuttle(TacticalUnit t)
     {
         if (!t.Active || t.U.Hull <= 0)
@@ -368,8 +399,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Retreat message: an active unit, or one in state 7 or 8, is withdrawn: added to the withdrawn list, world remove, state 9; a capital ship
-    /// takes every launchable fighter not in state 3 along (into the landed list, state 5, counts unchanged).
+    /// Retreat message: an active unit, or one in state 7 or 8, is withdrawn: added to the withdrawn list, world
+    /// remove, state 9; a capital ship takes every launchable fighter not in state 3 along (into the landed list, state
+    /// 5, counts unchanged).
     /// </summary>
     internal void Retreat(TacticalUnit t)
     {
@@ -401,13 +433,14 @@ public sealed partial class TacticalBattle
     // ---- tractor beams ----
 
     /// Tractor power: P * hf - P * 0.25 * TractorCH, at least 0 (P = the tractor beam power).
-    internal static double TractorPowerOf(TacticalUnit h) => Math.Max(0, h.TractorPower * h.U.Hf - h.TractorPower * 0.25 * h.U.TractorCh);
+    internal static double TractorPowerOf(TacticalUnit h)
+        => Math.Max(0, h.TractorPower * h.U.Hf - h.TractorPower * 0.25 * h.U.TractorCh);
 
     /// <summary>
-    /// Tractor request for holder H and target P, from the fire decision (P = the group's current target, none without group or
-    /// target): nothing while a request is pending or without beam (P = 0); no target means release a hold; the held unit is kept while
-    /// active, powered and within range, else released; holding nothing: powered and within range means hold; holding another means
-    /// release first. Every post sets the pending flag.
+    /// Tractor request for holder H and target P, from the fire decision (P = the group's current target, none without
+    /// group or target): nothing while a request is pending or without beam (P = 0); no target means release a hold;
+    /// the held unit is kept while active, powered and within range, else released; holding nothing: powered and within
+    /// range means hold; holding another means release first. Every post sets the pending flag.
     /// </summary>
     internal void Tractor(TacticalUnit h, TacticalUnit? p)
     {
@@ -449,9 +482,11 @@ public sealed partial class TacticalBattle
         }
     }
 
-    void PostRelease(TacticalUnit h, TacticalUnit t) => Post(Stamp, TacticalMessage.TractorRelease, () => Release(h, t));
+    void PostRelease(TacticalUnit h, TacticalUnit t)
+        => Post(Stamp, TacticalMessage.TractorRelease, () => Release(h, t));
 
-    /// Tractor-hold message: if both are active, H holds T (T's holder list gains H; the list was empty: sound 6), pending cleared; otherwise nothing and H stays pending for good (as read).
+    /// Tractor-hold message: if both are active, H holds T (T's holder list gains H; the list was empty: sound 6),
+    /// pending cleared; otherwise nothing and H stays pending for good (as read).
     void Hold(TacticalUnit h, TacticalUnit t)
     {
         if (!h.Active || !t.Active)
@@ -486,8 +521,9 @@ public sealed partial class TacticalBattle
     // ---- damage control ----
 
     /// <summary>
-    /// Per-tick timers (step 1000 ms) of an active capital ship: engine-down and tractor-down -1.0 (floor 0); while the crit total
-    /// is not 0 the repair timer drops by 1000, and at 0 or below it is set to 50000 and damage control runs.
+    /// Per-tick timers (step 1000 ms) of an active capital ship: engine-down and tractor-down -1.0 (floor 0); while the
+    /// crit total is not 0 the repair timer drops by 1000, and at 0 or below it is set to 50000 and damage control
+    /// runs.
     /// </summary>
     void ShipTimers(TacticalUnit t)
     {
@@ -510,9 +546,10 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Damage control (DC = SD DamageControl): nothing without crits or DC; a roll of rand(1, 100) above DC does nothing; j = 1
-    /// (total &lt; 2) else rand(1, total); the first of SpeedCH, ShieldCH, hyperdrive crits, TractorCH, WeaponCH with j &lt;= its count gets
-    /// its repair message (speed, shield, hyperdrive, tractor, weapon), else j is reduced by the count; beyond the five: nothing.
+    /// Damage control (DC = SD DamageControl): nothing without crits or DC; a roll of rand(1, 100) above DC does
+    /// nothing; j = 1 (total &lt; 2) else rand(1, total); the first of SpeedCH, ShieldCH, hyperdrive crits, TractorCH,
+    /// WeaponCH with j &lt;= its count gets its repair message (speed, shield, hyperdrive, tractor, weapon), else j is
+    /// reduced by the count; beyond the five: nothing.
     /// </summary>
     void Repair(TacticalUnit t)
     {
@@ -528,7 +565,12 @@ public sealed partial class TacticalBattle
         }
 
         int j = t.CritTotal < 2 ? 1 : _between(1, t.CritTotal);
-        foreach ((int count, TacticalMessage kind, CriticalKind k) in new[] { (u.SpeedCh, TacticalMessage.RepairSpeed, CriticalKind.Speed), (u.ShieldCh, TacticalMessage.RepairShield, CriticalKind.Shield), (u.HyperCh, TacticalMessage.RepairHyperdrive, CriticalKind.Hyperdrive), (u.TractorCh, TacticalMessage.RepairTractor, CriticalKind.Tractor), (u.WeaponCh, TacticalMessage.RepairWeapon, CriticalKind.Weapon) })
+        foreach ((int count, TacticalMessage kind,
+            CriticalKind k) in new[] { (u.SpeedCh, TacticalMessage.RepairSpeed, CriticalKind.Speed),
+            (u.ShieldCh, TacticalMessage.RepairShield, CriticalKind.Shield),
+            (u.HyperCh, TacticalMessage.RepairHyperdrive, CriticalKind.Hyperdrive),
+            (u.TractorCh, TacticalMessage.RepairTractor, CriticalKind.Tractor),
+            (u.WeaponCh, TacticalMessage.RepairWeapon, CriticalKind.Weapon) })
         {
             if (j <= count)
             {
@@ -539,7 +581,8 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// Repair messages (k = 0 shield, 1 weapon, 2 tractor, 3 speed, 4 hyperdrive): while the total is not 0, the total and counter k go down by one. Hull and shields are not restored.
+    /// Repair messages (k = 0 shield, 1 weapon, 2 tractor, 3 speed, 4 hyperdrive): while the total is not 0, the total
+    /// and counter k go down by one. Hull and shields are not restored.
     void Fix(TacticalUnit t, CriticalKind k)
     {
         if (t.CritTotal == 0)

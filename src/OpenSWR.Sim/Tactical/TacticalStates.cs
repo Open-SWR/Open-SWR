@@ -7,7 +7,9 @@ public enum TacticalUnitState
 {
     /// <summary>No state set (the original's "none").</summary>
     None,
-    /// <summary>Docked in a hangar, hidden, not yet launched (also a pending fighter of the automatic battle).</summary>
+    /// <summary>
+    /// Docked in a hangar, hidden, not yet launched (also a pending fighter of the automatic battle).
+    /// </summary>
     Docked,
     /// <summary>In the fight: fires, moves and is a target.</summary>
     Active,
@@ -49,7 +51,9 @@ public enum TacticalSideState
     Withdrawn,
 }
 
-/// <summary>Kind of an engine unit (<see cref="BattleEngine.Unit.Type"/>): capital ship, fighter, or the Death Star scene.</summary>
+/// <summary>
+/// Kind of an engine unit (<see cref="BattleEngine.Unit.Type"/>): capital ship, fighter, or the Death Star scene.
+/// </summary>
 public enum TacticalUnitType
 {
     CapitalShip,
@@ -83,7 +87,10 @@ public enum TacticalRecovery
     Docked,
 }
 
-/// <summary>Weapon of a hit or an effect (<see cref="TacticalEffect.Weapon"/>): the shot's weapon, superlaser for the Death Star and scuttles.</summary>
+/// <summary>
+/// Weapon of a hit or an effect (<see cref="TacticalEffect.Weapon"/>): the shot's weapon, superlaser for the Death Star
+/// and scuttles.
+/// </summary>
 public enum TacticalWeapon
 {
     Laser,
@@ -94,7 +101,9 @@ public enum TacticalWeapon
     Superlaser,
 }
 
-/// <summary>Kind of an effect request (<see cref="TacticalEffect.Kind"/>): a spark, a hull explosion or a death.</summary>
+/// <summary>
+/// Kind of an effect request (<see cref="TacticalEffect.Kind"/>): a spark, a hull explosion or a death.
+/// </summary>
 public enum TacticalEffectKind
 {
     Spark,
@@ -120,7 +129,9 @@ public enum TacticalTactic
     StandOff,
 }
 
-/// <summary>Formation of a group's navigator (<see cref="TacticalGroup.Formation"/>): none, sphere, line, or fighter.</summary>
+/// <summary>
+/// Formation of a group's navigator (<see cref="TacticalGroup.Formation"/>): none, sphere, line, or fighter.
+/// </summary>
 public enum TacticalFormation
 {
     None,
@@ -130,8 +141,9 @@ public enum TacticalFormation
 }
 
 /// <summary>
-/// Step of the Death Star hint machine (<see cref="TacticalBattle.HintState"/>): the opening lines come first (battle start,
-/// Death Star present, Death Star shielded, too few fighters), then Monitor (attack-possible changes) and Waiting (the timer before the monitor starts).
+/// Step of the Death Star hint machine (<see cref="TacticalBattle.HintState"/>): the opening lines come first (battle
+/// start, Death Star present, Death Star shielded, too few fighters), then Monitor (attack-possible changes) and
+/// Waiting (the timer before the monitor starts).
 /// </summary>
 public enum TacticalHintStep
 {

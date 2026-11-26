@@ -1,16 +1,18 @@
 namespace OpenSWR.Sim;
 
-/// <summary>One camera operation: zoom in and out, rotate left and right, tilt up and down, reset view, remember, reset subject.</summary>
+/// <summary>
+/// One camera operation: zoom in and out, rotate left and right, tilt up and down, reset view, remember, reset subject.
+/// </summary>
 public enum TacticalCameraOperation
 {
     ZoomIn, ZoomOut, RotateLeft, RotateRight, TiltUp, TiltDown, ResetView, Remember, ResetSubject,
 }
 
 /// <summary>
-/// The tactical cameras, in world coordinates (y up, left-handed as the original; the front end converts). Orbit camera:
-/// distance 1.7 times W (Inferred: the scene-size argument is W), integer degrees, step clamp(z, 1, 5), field times 0.9 or
-/// times 1.1 within [0.005, 1.5]; Remember / Reset View / Reset Subject. Follow camera (F1-F12): subject k1 and look-at k2,
-/// field 0.1 at start within [0.005, 0.2].
+/// The tactical cameras, in world coordinates (y up, left-handed as the original; the front end converts). Orbit
+/// camera: distance 1.7 times W (Inferred: the scene-size argument is W), integer degrees, step clamp(z, 1, 5), field
+/// times 0.9 or times 1.1 within [0.005, 1.5]; Remember / Reset View / Reset Subject. Follow camera (F1-F12): subject
+/// k1 and look-at k2, field 0.1 at start within [0.005, 0.2].
 /// </summary>
 public sealed class TacticalCamera
 {
@@ -21,21 +23,32 @@ public sealed class TacticalCamera
         Reset();
     }
 
-    /// <summary>Orbit camera fields: yaw (integer degrees in [-180, 180]), pitch (integer degrees), field f, zoom level z (starts 5), subject (none = the origin).</summary>
+    /// <summary>
+    /// Orbit camera fields: yaw (integer degrees in [-180, 180]), pitch (integer degrees), field f, zoom level z
+    /// (starts 5), subject (none = the origin).
+    /// </summary>
     public int Yaw { get; private set; }
+    /// <summary>Orbit camera pitch in integer degrees.</summary>
     public int Pitch { get; private set; }
+    /// <summary>Orbit camera field factor.</summary>
     public double Field { get; private set; }
+    /// <summary>Orbit camera zoom level, 5 at the start.</summary>
     public int Zoom { get; private set; } = 5;
+    /// <summary>Orbit camera subject, none: the origin.</summary>
     public TacticalUnit? Subject { get; private set; }
     (int Yaw, int Pitch, double Field, int Zoom, TacticalUnit? Subject)? _remembered;
 
     /// <summary>The follow camera while active.</summary>
     public FollowCamera? Follow { get; private set; }
 
+    /// <summary>Follow camera: trails one unit and looks at another.</summary>
     public sealed class FollowCamera(TacticalUnit subject, TacticalUnit? lookAt)
     {
+        /// <summary>The unit the camera trails.</summary>
         public TacticalUnit Subject { get; } = subject;
+        /// <summary>The unit the camera looks at, none: null.</summary>
         public TacticalUnit? LookAt { get; internal set; } = lookAt;
+        /// <summary>Field factor of the follow camera, 0.1 at the start.</summary>
         public double Field { get; internal set; } = 0.1;
     }
 
@@ -45,7 +58,10 @@ public sealed class TacticalCamera
     /// <summary>Reset values: pitch 30, yaw -30 (local Alliance) / 150 (Empire), f = 0.2, no subject.</summary>
     void Reset() => (Pitch, Yaw, Field, Subject) = (30, _b.Local == 0 ? -30 : 150, 0.2, null);
 
-    /// <summary>One camera operation. While a follow camera is active only zoom works on it (others ignored), except ResetView (drops it) and ResetSubject (does ResetView first).</summary>
+    /// <summary>
+    /// One camera operation. While a follow camera is active only zoom works on it (others ignored), except ResetView
+    /// (drops it) and ResetSubject (does ResetView first).
+    /// </summary>
     public void Operate(TacticalCameraOperation op, TacticalUnit? modeSubject = null)
     {
         if (Follow is { } f)
@@ -120,9 +136,9 @@ public sealed class TacticalCamera
     static int Wrap(int deg) => deg > 180 ? deg - 360 : deg < -180 ? deg + 360 : deg;
 
     /// <summary>
-    /// Follow camera on F1-F12 (follow operation, index 0-11): task force i (used slots only): k1 = the info unit when the
-    /// TF mode of that slot is current and has one, else the leader; k2 = its current target; fighter group (index 8-11): k1 = the
-    /// leader, k2 = its target (on Recover the carrier, Inferred).
+    /// Follow camera on F1-F12 (follow operation, index 0-11): task force i (used slots only): k1 = the info unit when
+    /// the TF mode of that slot is current and has one, else the leader; k2 = its current target; fighter group (index
+    /// 8-11): k1 = the leader, k2 = its target (on Recover the carrier, Inferred).
     /// </summary>
     public void FollowGroup(int index, TacticalUi ui)
     {
@@ -132,7 +148,10 @@ public sealed class TacticalCamera
             return;
         }
 
-        TacticalUnit? k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index && ui.Info is { } info ? info : g.UiLeader; // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can differ from it.
+        // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can
+        // differ from it.
+        TacticalUnit? k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index
+            && ui.Info is { } info ? info : g.UiLeader;
         if (k1 is null)
         {
             return;
@@ -142,9 +161,13 @@ public sealed class TacticalCamera
     }
 
     TacticalUnit? LookAt(TacticalGroup g) =>
-        g.Fighters && g.Mission == TacticalMissionNumber.Recover && g.UiLeader?.U.Carrier is { } c ? _b.Units.FirstOrDefault(u => u.U == c) : _b.TargetList(g).FirstOrDefault();
+        g.Fighters && g.Mission == TacticalMissionNumber.Recover && g.UiLeader?.U.Carrier is { } c
+        ? _b.Units.FirstOrDefault(u => u.U == c) : _b.TargetList(g).FirstOrDefault();
 
-    /// <summary>Per frame: when k1 is gone (not active, Inferred) the orbit camera returns; k2 follows the group's current target.</summary>
+    /// <summary>
+    /// Per frame: when k1 is gone (not active, Inferred) the orbit camera returns; k2 follows the group's current
+    /// target.
+    /// </summary>
     internal void Frame()
     {
         if (Follow is not { } f)
@@ -162,10 +185,11 @@ public sealed class TacticalCamera
 
     /// <summary>
     /// The camera pose: eye, look-at point and field. Orbit: the view axis rotated by yaw about y and pitch about x,
-    /// the eye D back along it from the subject (none: the origin); rotation senses Inferred (a positive pitch looks down, yaw -30
-    /// looks toward +z from behind side 0). Follow: s = max(dx, dy) of k1's model box; with
-    /// k2 the eye at (x*s/L, y*s/L, 2s) in k1's frame, (x, y) = k2's position in k1's frame, L = sqrt(x^2 + y^2), looking at k2; without
-    /// k2 at (-s, s, 2s) looking along k1's nose. k1's frame is the unit's model frame: +x = normalise(-f.z, 0, f.x), +y up, +z = -f, so the nose points to -z.
+    /// the eye D back along it from the subject (none: the origin); rotation senses Inferred (a positive pitch looks
+    /// down, yaw -30 looks toward +z from behind side 0). Follow: s = max(dx, dy) of k1's model box; with
+    /// k2 the eye at (x*s/L, y*s/L, 2s) in k1's frame, (x, y) = k2's position in k1's frame, L = sqrt(x^2 + y^2),
+    /// looking at k2; without k2 at (-s, s, 2s) looking along k1's nose. k1's frame is the unit's model frame: +x =
+    /// normalise(-f.z, 0, f.x), +y up, +z = -f, so the nose points to -z.
     /// </summary>
     public (V3 Eye, V3 At, double Field) Pose()
     {

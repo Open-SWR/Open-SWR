@@ -2,6 +2,7 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Automatic battle engine part: damage application, critical hits and destruction.</summary>
 public static partial class BattleEngine
 {
     // ---- damage, crits, destruction ----
@@ -14,11 +15,13 @@ public static partial class BattleEngine
         List<int> crits = [];
         if (t.Hull > 0)
         {
-            string site = rand.Trace is null ? "" : $"{Family.Of(t.Object.Ref)}:{SdRef.IndexOf(t.Object.Ref)} {stepNo} ";
+            string site = rand.Trace is null ? ""
+                : $"{Family.Of(t.Object.Ref)}:{SdRef.IndexOf(t.Object.Ref)} {stepNo} ";
             t.Shield = F(s0 - d);
             if (s0 > 0)
             {
-                double p = 100 / s0 * (s0 - (s0 - d)); // the unrounded s0 - d
+                // The unrounded s0 - d.
+                double p = 100 / s0 * (s0 - (s0 - d));
                 p = F(p < 1 ? 1 : p);
                 draws++;
                 if (rand.Rand(100, site + "s") <= p)
@@ -33,7 +36,8 @@ public static partial class BattleEngine
                 t.Hull = h < 0 ? 0 : h;
                 draws++;
                 double x = F((t.Hull - old) * 100 / old + rand.Rand(100, site + "h"));
-                CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80 ? CriticalKind.Tractor
+                CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80
+                    ? CriticalKind.Tractor
                     : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
                 if (k is { } crit)
                 {
@@ -50,7 +54,10 @@ public static partial class BattleEngine
         }
     }
 
-    /// <summary>Critical hit k: ShieldCH / WeaponCH / TractorCH / SpeedCH + 1 (cap 4), k = 4 hyperdrive + 1 (cap the hyperdrive count).</summary>
+    /// <summary>
+    /// Critical hit k: ShieldCH / WeaponCH / TractorCH / SpeedCH + 1 (cap 4), k = 4 hyperdrive + 1 (cap the hyperdrive
+    /// count).
+    /// </summary>
     internal static void Crit(Unit t, CriticalKind k)
     {
         CritTrace?.Add((stepNo, t.Object, (int)k));
@@ -76,7 +83,7 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Destroy: skips only the destroyed state; state := destroyed, then 100000 damage (draws while hull != 
+    /// Destroy: skips only the destroyed state; state := destroyed, then 100000 damage (draws while hull !=
     /// 0). The recursion over a capital ship's own lists adds nothing (Inferred empty); docked fighters die with their
     /// carrier on the strategy side.
     /// </summary>

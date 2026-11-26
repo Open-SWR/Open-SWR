@@ -1,14 +1,15 @@
 namespace OpenSWR.Sim;
 
+/// <summary>Tactical UI part: selection boxes and list stepping.</summary>
 public sealed partial class TacticalUi
 {
     // ---- selection rendering ----
 
     /// <summary>
-    /// Box of a unit, from the flags the mode and the highlight buttons set each frame: selected (the own-ship mode's ship,
-    /// the TF / multi modes' info unit), primary (the first active UI target of the shown group), marked (members of the shown numbered
-    /// task force, the shown group's further UI targets, a highlighted side, the enemy-mode unit), else normal. Fighters, the follow
-    /// camera's subject and every unit once the battle ends have none.
+    /// Box of a unit, from the flags the mode and the highlight buttons set each frame: selected (the own-ship mode's
+    /// ship, the TF / multi modes' info unit), primary (the first active UI target of the shown group), marked (members
+    /// of the shown numbered task force, the shown group's further UI targets, a highlighted side, the enemy-mode
+    /// unit), else normal. Fighters, the follow camera's subject and every unit once the battle ends have none.
     /// </summary>
     public TacticalBox Box(TacticalUnit u)
     {
@@ -42,7 +43,10 @@ public sealed partial class TacticalUi
         return TacticalBox.Normal;
     }
 
-    /// <summary>Nav marker style: hidden; the shown group's first UI nav point; its further ones and the nav-point mode's point; else by layer.</summary>
+    /// <summary>
+    /// Nav marker style: hidden; the shown group's first UI nav point; its further ones and the nav-point mode's point;
+    /// else by layer.
+    /// </summary>
     public TacticalNavStyle NavStyle(TacticalNavPoint n)
     {
         if (n.Hidden)
@@ -68,20 +72,27 @@ public sealed partial class TacticalUi
 
     void Voice(int alliance, int empire) => Voices.Add(_b.Local == 0 ? alliance : empire);
 
-    /// <summary>May be escorted: the unit's simulation group is not on mission 1 and its UI mission is not 1. Inferred: no simulation group yet means it may be escorted.</summary>
-    static bool Escortable(TacticalUnit u) => u.Group is not { } g || g.Mission != TacticalMissionNumber.Escort && g.UiMission != TacticalMissionNumber.Escort;
+    /// <summary>
+    /// May be escorted: the unit's simulation group is not on mission 1 and its UI mission is not 1. Inferred: no
+    /// simulation group yet means it may be escorted.
+    /// </summary>
+    static bool Escortable(TacticalUnit u) => u.Group is not { } g
+        || g.Mission != TacticalMissionNumber.Escort && g.UiMission != TacticalMissionNumber.Escort;
 
     /// <summary>Attackable: active and not in state 6, 7, 8 or 10 (so state 2 or 4).</summary>
     static bool Attackable(TacticalUnit u) => u.State is TacticalUnitState.Active or TacticalUnitState.Recovering;
 
-    /// <summary>T := the ship's unassigned task force, else a new task force for it (it leaves a numbered one).</summary>
+    /// <summary>
+    /// T := the ship's unassigned task force, else a new task force for it (it leaves a numbered one).
+    /// </summary>
     TacticalGroup TaskForceOf(TacticalUnit s) => Unassigned(s) ?? _b.CreateTaskForce(s);
 
     /// <summary>
-    /// Inferred: a destroyed unit stays in the UI member list of its UI group when that group is not its simulation group, until the group is deleted; the
-    /// readers that pick or aim from the UI member list skip state 11.
+    /// Inferred: a destroyed unit stays in the UI member list of its UI group when that group is not its simulation
+    /// group, until the group is deleted; the readers that pick or aim from the UI member list skip state 11.
     /// </summary>
-    static IEnumerable<TacticalUnit> Alive(IEnumerable<TacticalUnit> units) => units.Where(u => u.State != TacticalUnitState.Destroyed);
+    static IEnumerable<TacticalUnit> Alive(IEnumerable<TacticalUnit> units)
+        => units.Where(u => u.State != TacticalUnitState.Destroyed);
 
     static V3 Centroid(IEnumerable<TacticalUnit> units)
     {
@@ -90,11 +101,13 @@ public sealed partial class TacticalUi
     }
 
     /// <summary>
-    /// Task-force mode created from a selection: create from the selection, bind to the slot, add each pending target to the
-    /// group's UI target list and each pending nav point to its UI nav list; the info unit is the first selected; the first
-    /// pending target, if an own ship, gives mission 1 through the task-force mode's mission handler (with its voice).
+    /// Task-force mode created from a selection: create from the selection, bind to the slot, add each pending target
+    /// to the group's UI target list and each pending nav point to its UI nav list; the info unit is the first
+    /// selected; the first pending target, if an own ship, gives mission 1 through the task-force mode's mission
+    /// handler (with its voice).
     /// </summary>
-    Mode FromSelection(IReadOnlyList<TacticalUnit> selection, IReadOnlyList<TacticalNavPoint> navs, IReadOnlyList<TacticalUnit> targets, int slot)
+    Mode FromSelection(IReadOnlyList<TacticalUnit> selection, IReadOnlyList<TacticalNavPoint> navs,
+        IReadOnlyList<TacticalUnit> targets, int slot)
     {
         TacticalGroup g = _b.CreateTaskForce(selection);
         Bind(slot, g);
@@ -118,9 +131,12 @@ public sealed partial class TacticalUi
     }
 
     /// <summary>The side's capital ships (its ship list, setup order).</summary>
-    List<TacticalUnit> Ships(int side) => [.. _b.Units.Where(u => u.Side == side && !u.Fighter && _b.Sides[side].Ships.Contains(u.U))];
+    List<TacticalUnit> Ships(int side)
+        => [.. _b.Units.Where(u => u.Side == side && !u.Fighter && _b.Sides[side].Ships.Contains(u.U))];
 
-    /// <summary>Next / previous of a list after <paramref name="from"/> (wraps; not in the list: the first / last, Inferred).</summary>
+    /// <summary>
+    /// Next / previous of a list after <paramref name="from"/> (wraps; not in the list: the first / last, Inferred).
+    /// </summary>
     static TacticalUnit? Step(List<TacticalUnit> list, TacticalUnit? from, bool next)
     {
         if (list.Count == 0)

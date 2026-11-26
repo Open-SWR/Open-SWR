@@ -2,15 +2,17 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Automatic battle engine part: strength, withdraw decision and recharge.</summary>
 public static partial class BattleEngine
 {
     // ---- strength, withdraw, recharge ----
 
     /// <summary>
     /// Strength: no state test; sum of the rate against a ship over the non-fighter list (a unit
-    /// left out while some group of the other side targets it with a rate >= its shield recharge), every unit of the fighter list and, for
-    /// side index 1, every pending unit of the shared pending list; while the scene is alive an f32 add of 20000000 for side index 1, and for
-    /// side index 0 under the exposure test (the group fields never equal 6, Inferred).
+    /// left out while some group of the other side targets it with a rate >= its shield recharge), every unit of the
+    /// fighter list and, for side index 1, every pending unit of the shared pending list; while the scene is alive an
+    /// f32 add of 20000000 for side index 1, and for side index 0 under the exposure test (the group fields never equal
+    /// 6, Inferred).
     /// </summary>
     internal static double Strength(Side side, Side[] sides)
     {
@@ -41,18 +43,27 @@ public static partial class BattleEngine
         return Alive(sides[1].Scene) && (side.Index == 1 || Exposed(sides)) ? F(sum + 20000000.0) : sum;
     }
 
-    /// <summary>Exposure test: the scene is attackable and side index 0's fighters in the shared undocked list outnumber side index 1's.</summary>
+    /// <summary>
+    /// Exposure test: the scene is attackable and side index 0's fighters in the shared undocked list outnumber side
+    /// index 1's.
+    /// </summary>
     static bool Exposed(Side[] sides) =>
-        Attackable(sides[1].Scene) && sides[0].Undocked.Count(u => u.Type == TacticalUnitType.Fighter && u.Side == 0) > sides[0].Undocked.Count(u => u.Type == TacticalUnitType.Fighter && u.Side == 1);
+        Attackable(sides[1].Scene)
+        && sides[0].Undocked.Count(u => u.Type == TacticalUnitType.Fighter && u.Side == 0)
+        > sides[0].Undocked.Count(u => u.Type == TacticalUnitType.Fighter && u.Side == 1);
 
     /// <summary>
-    /// Retreat possible: retreat allowed (v3), not withdrawn, no GravityWell blocker in the other side's non-fighter list (any
-    /// state), and a unit of the fighter list, then the non-fighter list, in any state can jump, or side index 1 has a scene alive or unfinished.
-    /// The original also zeroes one of the side's own fields here; that is not modelled, since every reader recomputes the strength first.
+    /// Retreat possible: retreat allowed (v3), not withdrawn, no GravityWell blocker in the other side's non-fighter
+    /// list (any state), and a unit of the fighter list, then the non-fighter list, in any state can jump, or side
+    /// index 1 has a scene alive or unfinished.
+    /// The original also zeroes one of the side's own fields here; that is not modelled, since every reader recomputes
+    /// the strength first.
     /// </summary>
     internal static bool RetreatPossible(Side side, Side[] sides) =>
-        side.RetreatAllowed && side.State == TacticalSideState.Fighting && !sides[1 - side.Index].Ships.Any(u => u.Blocker)
-        && (side.Fighters.Concat(side.Ships).Any(u => CanJump(u, side)) || side.Index == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Unfinished));
+        side.RetreatAllowed && side.State == TacticalSideState.Fighting
+        && !sides[1 - side.Index].Ships.Any(u => u.Blocker)
+        && (side.Fighters.Concat(side.Ships).Any(u => CanJump(u, side))
+        || side.Index == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Unfinished));
 
     /// <summary>Withdraw decision: both strengths recomputed at decision time (the other side's stored).</summary>
     static bool Withdraw(Side side, Side[] sides)
@@ -78,7 +89,10 @@ public static partial class BattleEngine
         return Outmatched(own, e, side.Threshold);
     }
 
-    /// <summary>Recharge (with float rounding): a fighter's shield max compounds by hull / hull max; then current += R * dt up to max.</summary>
+    /// <summary>
+    /// Recharge (with float rounding): a fighter's shield max compounds by hull / hull max; then current += R * dt up
+    /// to max.
+    /// </summary>
     internal static void Recharge(Unit u)
     {
         if (u.Type == TacticalUnitType.Fighter)
@@ -112,8 +126,8 @@ public static partial class BattleEngine
 
     /// <summary>
     /// Cannot jump, state 2 only: its own carrier (the Death Star scene while alive, else a capital ship in state
-    /// 2), else the first ship of the side's non-fighter list in state 2 with room, else (side index 1) the live Death Star scene. Docked:
-    /// state 5, out of its lists. Inferred: a full or gone own carrier falls through to the list.
+    /// 2), else the first ship of the side's non-fighter list in state 2 with room, else (side index 1) the live Death
+    /// Star scene. Docked: state 5, out of its lists. Inferred: a full or gone own carrier falls through to the list.
     /// </summary>
     static bool Land(Unit u, Side side, Side[] sides)
     {
@@ -123,7 +137,9 @@ public static partial class BattleEngine
         }
 
         Unit? scene = sides[1].Scene;
-        bool docked = u.Carrier is { } c && (c.Type == TacticalUnitType.DeathStarScene ? Alive(scene) && Dock(u, scene!) : c.State == TacticalUnitState.Active && Dock(u, c));
+        bool docked = u.Carrier is { } c
+            && (c.Type == TacticalUnitType.DeathStarScene ? Alive(scene) && Dock(u, scene!)
+            : c.State == TacticalUnitState.Active && Dock(u, c));
         docked = docked || side.Ships.Any(x => x.State == TacticalUnitState.Active && Dock(u, x));
         docked = docked || side.Index == 1 && Alive(scene) && Dock(u, scene!);
         if (!docked)
@@ -138,15 +154,17 @@ public static partial class BattleEngine
 
     /// <summary>
     /// Finish: per fighter of the battle list in state 1 / 2 / 5 / 9, the first capital ship of the list from
-    /// its start on the fighter's side in state 2 / 9 with room takes it (no old-carrier preference); else, side index 1, the Death
-    /// Star scene while alive or withdrawn; else it keeps its state and carrier.
+    /// its start on the fighter's side in state 2 / 9 with room takes it (no old-carrier preference); else, side index
+    /// 1, the Death Star scene while alive or withdrawn; else it keeps its state and carrier.
     /// </summary>
     static void Finish(Side[] sides)
     {
         List<Unit> battle = sides[0].Battle;
-        foreach (Unit f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked or TacticalUnitState.Active or TacticalUnitState.Recovered or TacticalUnitState.Withdrawn).ToList())
+        foreach (Unit f in battle.Where(u => u.Type == TacticalUnitType.Fighter && u.State is TacticalUnitState.Docked
+            or TacticalUnitState.Active or TacticalUnitState.Recovered or TacticalUnitState.Withdrawn).ToList())
         {
-            if (battle.Any(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side && x.State is TacticalUnitState.Active or TacticalUnitState.Withdrawn && Dock(f, x)))
+            if (battle.Any(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side
+                && x.State is TacticalUnitState.Active or TacticalUnitState.Withdrawn && Dock(f, x)))
             {
                 continue;
             }

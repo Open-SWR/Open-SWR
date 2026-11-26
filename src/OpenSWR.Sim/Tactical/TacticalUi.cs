@@ -4,8 +4,8 @@ namespace OpenSWR.Sim;
 /// The tactical UI controller: the current mode, the three event queues drained once per frame (ship cycling, commands,
 /// picks), the per-frame refresh (the mode's refresh step runs until it returns no new mode, then the box flags), the
 /// right-panel page switch and the cameras. Plain C#: the front end feeds mouse picks, buttons and keys and draws from
-/// <see cref="Box"/>, <see cref="NavStyle"/>, <see cref="Page"/> and <see cref="Camera"/>. Voices are recorded as request
-/// numbers; the front end plays them through <see cref="TacticalSounds"/>.
+/// <see cref="Box"/>, <see cref="NavStyle"/>, <see cref="Page"/> and <see cref="Camera"/>. Voices are recorded as
+/// request numbers; the front end plays them through <see cref="TacticalSounds"/>.
 /// </summary>
 public sealed partial class TacticalUi
 {
@@ -17,7 +17,8 @@ public sealed partial class TacticalUi
     ];
     /// <summary>The fighter-group buttons by colour (index 0 = Red).</summary>
     public static readonly TacticalCommand[] FighterGroupCommands =
-        [TacticalCommand.FighterGroup1, TacticalCommand.FighterGroup2, TacticalCommand.FighterGroup3, TacticalCommand.FighterGroup4];
+        [TacticalCommand.FighterGroup1, TacticalCommand.FighterGroup2, TacticalCommand.FighterGroup3,
+        TacticalCommand.FighterGroup4];
     /// <summary>The nav-point list buttons (index 0 toggles list 3, index 3 toggles list 0).</summary>
     public static readonly TacticalCommand[] NavListCommands =
         [TacticalCommand.NavList4, TacticalCommand.NavList3, TacticalCommand.NavList2, TacticalCommand.NavList1];
@@ -47,6 +48,7 @@ public sealed partial class TacticalUi
     Mode _mode;
     /// <summary>Voice requests in order (request numbers; played by the front end).</summary>
     public List<int> Voices { get; } = [];
+    /// <summary>The tactical camera.</summary>
     public TacticalCamera Camera { get; }
 
     readonly List<bool> _cycle = [];
@@ -58,7 +60,8 @@ public sealed partial class TacticalUi
 
     /// <summary>
     /// The unit's UI task force when that group is in no task-force slot (an "unassigned" task force), else none.
-    /// Inferred: only the task-force slots count, so a fighter's group (in a fighter slot) is its unassigned task force.
+    /// Inferred: only the task-force slots count, so a fighter's group (in a fighter slot) is its unassigned task
+    /// force.
     /// </summary>
     public TacticalGroup? Unassigned(TacticalUnit u) => u.UiGroup is { } g && SlotOf(g) < 0 ? g : null;
 
@@ -100,24 +103,30 @@ public sealed partial class TacticalUi
 
     // ---- right panel ----
 
-    /// <summary>The page shown (empty to withdraw confirmation page) and the object it shows (a unit or a group).</summary>
+    /// <summary>
+    /// The page shown (empty to withdraw confirmation page) and the object it shows (a unit or a group).
+    /// </summary>
     public TacticalPage Page { get; private set; } = TacticalPage.Empty;
+    /// <summary>The unit or group the page shows, none: null.</summary>
     public object? PageObject { get; private set; }
     TacticalPage _previous = TacticalPage.Empty;
     object? _previousObject;
     /// <summary>
     /// Panel lock: set by the show handlers of the missions, tactics and game options pages,
-    /// not the withdraw confirmation page; released by Assign / Cancel on the missions / tactics pages, Close on the options page, the hide slot of the missions / tactics pages (Inferred) and any
-    /// switch to the empty page.
+    /// not the withdraw confirmation page; released by Assign / Cancel on the missions / tactics pages, Close on the
+    /// options page, the hide slot of the missions / tactics pages (Inferred) and any switch to the empty page.
     /// </summary>
     public bool Locked { get; private set; }
 
-    /// <summary>The withdraw confirmation page, shown as a child window of the options page at (0, 0); the page and its lock stay the options page's.</summary>
+    /// <summary>
+    /// The withdraw confirmation page, shown as a child window of the options page at (0, 0); the page and its lock
+    /// stay the options page's.
+    /// </summary>
     public bool WithdrawShown { get; private set; }
 
     static readonly Dictionary<int, int> OfficerIcons = new()
     {
-        // major characters
+        // Major characters.
         [OfficerPicture.Mothma] = OfficerIconBitmap.Mothma,
         [OfficerPicture.Leia] = OfficerIconBitmap.Leia,
         [OfficerPicture.Luke] = OfficerIconBitmap.Luke,
@@ -125,7 +134,7 @@ public sealed partial class TacticalUi
         [OfficerPicture.UnnamedMajorCharacter] = OfficerIconBitmap.UnnamedMajorCharacter,
         [OfficerPicture.Palpatine] = OfficerIconBitmap.Palpatine,
         [OfficerPicture.Vader] = OfficerIconBitmap.Vader,
-        // minor characters
+        // Minor characters.
         [OfficerPicture.Ackbar] = OfficerIconBitmap.Ackbar,
         [OfficerPicture.WedgeAntilles] = OfficerIconBitmap.WedgeAntilles,
         [OfficerPicture.LandoCalrissian] = OfficerIconBitmap.LandoCalrissian,
@@ -180,7 +189,7 @@ public sealed partial class TacticalUi
         [OfficerPicture.Menndo] = OfficerIconBitmap.Menndo,
         [OfficerPicture.Labansat] = OfficerIconBitmap.Labansat,
         [OfficerPicture.Villar] = OfficerIconBitmap.Villar,
-        // special forces
+        // Special forces.
         [OfficerPicture.Guerrillas] = OfficerIconBitmap.Guerrillas,
         [OfficerPicture.Infiltrators] = OfficerIconBitmap.Infiltrators,
         [OfficerPicture.LongprobeRecon] = OfficerIconBitmap.LongprobeRecon,
@@ -189,7 +198,7 @@ public sealed partial class TacticalUi
         [OfficerPicture.EspionageDroids] = OfficerIconBitmap.EspionageDroids,
         [OfficerPicture.ImperialCommandos] = OfficerIconBitmap.ImperialCommandos,
         [OfficerPicture.NoghriCommandos] = OfficerIconBitmap.NoghriCommandos,
-        // troops
+        // Troops.
         [OfficerPicture.AllianceFleetRegiment] = OfficerIconBitmap.AllianceFleetRegiment,
         [OfficerPicture.AllianceArmyRegiment] = OfficerIconBitmap.AllianceArmyRegiment,
         [OfficerPicture.SullustanRegiment] = OfficerIconBitmap.SullustanRegiment,

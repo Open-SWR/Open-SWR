@@ -3,6 +3,7 @@ namespace OpenSWR.Sim;
 /// <summary>Tactical voice request numbers: Alliance and Empire (suffix Empire) number of each trigger.</summary>
 public static class TacticalVoice
 {
+    /// <summary>Battle start voice, Alliance and Empire.</summary>
     public const int BattleStart = 32, BattleStartEmpire = 154;
     /// <summary>Own ship ordered to a nav point.</summary>
     public const int ShipToNav = 33, ShipToNavEmpire = 155;
@@ -16,6 +17,7 @@ public static class TacticalVoice
     public const int TaskForceAtNav = 47, TaskForceAtNavEmpire = 169;
     /// <summary>+ colour.</summary>
     public const int FighterGroupAtNav = 55, FighterGroupAtNavEmpire = 177;
+    /// <summary>Ship attack voice, Alliance and Empire.</summary>
     public const int ShipAttack = 59, ShipAttackEmpire = 181;
     /// <summary>+ k.</summary>
     public const int TaskForceAttack = 60, TaskForceAttackEmpire = 182;
@@ -49,28 +51,45 @@ public static class TacticalVoice
     public const int FighterGroupMission = 128, FighterGroupMissionEmpire = 254;
     /// <summary>Multi-selection order without a free slot.</summary>
     public const int NoFreeSlot = 132, NoFreeSlotEmpire = 258;
+    /// <summary>Character aboard lost voice, Alliance and Empire.</summary>
     public const int CharacterAboardLost = 134, CharacterAboardLostEmpire = 260;
     /// <summary>+ colour.</summary>
     public const int FighterGroupRecovered = 135, FighterGroupRecoveredEmpire = 261;
     /// <summary>+ colour.</summary>
     public const int FighterGroupNoCarrier = 139, FighterGroupNoCarrierEmpire = 265;
+    /// <summary>Withdraw ordered, Alliance and Empire.</summary>
     public const int WithdrawOrdered = 143, WithdrawOrderedEmpire = 269;
+    /// <summary>Death Star attack possible, Alliance and Empire.</summary>
     public const int DeathStarAttackPossible = 146, DeathStarAttackPossibleEmpire = 284;
     /// <summary>Withdraw pressed while an own capital ship cannot jump.</summary>
     public const int CannotJump = 149, CannotJumpEmpire = 270;
     /// <summary>Battle end: + outcome (0 to 3).</summary>
-    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2] BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3;
-    /// Empire S[2] BattleEndEmpire, S[3] and S[0] BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is unknown beyond these uses.</summary>
+    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2]
+    /// BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3; Empire S[2] BattleEndEmpire, S[3] and S[0]
+    /// BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is
+    /// unknown beyond these uses.</summary>
     public const int BattleEnd = 150, BattleEndS1S2 = 151, BattleEndS1 = 152, BattleEndS3 = 153;
+    /// <summary>Battle end voices of the Empire.</summary>
     public const int BattleEndEmpire = 280, BattleEndEmpireS3S0 = 281, BattleEndEmpireS3 = 282, BattleEndEmpireS1 = 283;
-    public const int DeathStarPresent = 144, SuperlaserFiredAlliance = 145, DeathStarShielded = 147, TooFewFighters = 148;
-    public const int SuperlaserFired = 273, SuperlaserCharged = 275, RunStarted = 277, RunInProgress = 285, RunCommentary = 286;
+    /// <summary>
+    /// Death Star scene voices: present, superlaser fired by the Alliance, shielded, too few fighters.
+    /// </summary>
+    public const int DeathStarPresent = 144, SuperlaserFiredAlliance = 145, DeathStarShielded = 147,
+        TooFewFighters = 148;
+    /// <summary>Superlaser and run voices: fired, charged, started, in progress, commentary.</summary>
+    public const int SuperlaserFired = 273, SuperlaserCharged = 275, RunStarted = 277, RunInProgress = 285,
+        RunCommentary = 286;
 }
 
-/// <summary>Playback of the tactical sound manager (the front end's players): start one WAVE, test it, stop it.</summary>
+/// <summary>
+/// Playback of the tactical sound manager (the front end's players): start one WAVE, test it, stop it.
+/// </summary>
 public interface ITacticalSoundSink
 {
-    /// <summary>Starts WAVE <paramref name="wave"/> of <paramref name="module"/> once; null when the module has no such resource.</summary>
+    /// <summary>
+    /// Starts WAVE <paramref name="wave"/> of <paramref name="module"/> once; null when the module has no such
+    /// resource.
+    /// </summary>
     object? Start(string module, int wave);
     bool Playing(object handle);
     void Stop(object handle);
@@ -78,13 +97,15 @@ public interface ITacticalSoundSink
 
 /// <summary>
 /// The tactical sound manager. Request(n, q) takes a serial and the request time; n above 316 is dropped. The module is
-/// TACTICAL.DLL for n below BattleStart, else the local side's voice module (VOICEFXA.DLL for side index 0, VOICEFXE.DLL otherwise).
-/// Classes: effects 0 to 31 (2: at most 5 playing, a pending request dropped after 225 ms), voices BattleStart to RunInProgress (1: 1 playing,
-/// 8000 ms, or 32000 ms while paused), run commentary RunCommentary to 316 (3: 1 playing, 3000 ms), independent of each other. A request
-/// starts when its class has room; otherwise q = 0 drops it and q = 1 queues it. Every frame, and before each request, finished
-/// sounds leave the playing list and the pending queue is walked oldest first: stale requests are dropped, and the others start
-/// while their class has room. The variant is picked when a request tries to start (also on a retry), from the presentation
-/// generator, never the battle's. A request whose WAVE the loaded module lacks is dropped silently. No 3-D sound.
+/// TACTICAL.DLL for n below BattleStart, else the local side's voice module (VOICEFXA.DLL for side index 0,
+/// VOICEFXE.DLL otherwise).
+/// Classes: effects 0 to 31 (2: at most 5 playing, a pending request dropped after 225 ms), voices BattleStart to
+/// RunInProgress (1: 1 playing, 8000 ms, or 32000 ms while paused), run commentary RunCommentary to 316 (3: 1 playing,
+/// 3000 ms), independent of each other. A request starts when its class has room; otherwise q = 0 drops it and q = 1
+/// queues it. Every frame, and before each request, finished sounds leave the playing list and the pending queue is
+/// walked oldest first: stale requests are dropped, and the others start while their class has room. The variant is
+/// picked when a request tries to start (also on a retry), from the presentation generator, never the battle's. A
+/// request whose WAVE the loaded module lacks is dropped silently. No 3-D sound.
 /// </summary>
 public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int, int> pick)
 {
@@ -108,8 +129,9 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     public static int Variants(int n) => n switch { <= 2 => 4, <= 5 => 2, >= 9 and <= 19 => 3, _ => 1 };
 
     /// <summary>
-    /// Module and WAVE of request n, variant v: effects are TACTICAL 13000 plus the table base (ids in order, variants contiguous);
-    /// voices BattleStart to BattleEndS3 map to 14001 + (n - BattleStart), BattleStartEmpire to 316 map to 15001 + (n - BattleStartEmpire), in the local side's voice module.
+    /// Module and WAVE of request n, variant v: effects are TACTICAL 13000 plus the table base (ids in order, variants
+    /// contiguous); voices BattleStart to BattleEndS3 map to 14001 + (n - BattleStart), BattleStartEmpire to 316 map to
+    /// 15001 + (n - BattleStartEmpire), in the local side's voice module.
     /// </summary>
     public static (string Module, int Wave) Resource(int n, int v, int local)
     {
@@ -152,8 +174,8 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     }
 
     /// <summary>
-    /// Per frame: finished sounds leave the playing list; the pending queue oldest first: stale (now - request time &gt;
-    /// its class timeout) dropped, the others start while their class has room.
+    /// Per frame: finished sounds leave the playing list; the pending queue oldest first: stale (now - request time
+    /// &gt; its class timeout) dropped, the others start while their class has room.
     /// </summary>
     public void Update(double now)
     {
@@ -170,7 +192,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
         }
     }
 
-    /// <summary>true started, false no room in its class, null no resource (dropped).</summary>
+    /// <summary>True started, false no room in its class, null no resource (dropped).</summary>
     bool? TryStart(Request r)
     {
         int c = Class(r.N);
@@ -205,10 +227,12 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     }
 
     /// <summary>
-    /// One frame of a mode's selection sound. <paramref name="handle"/> is the mode's sound handle (null = 0). A playing sound
-    /// is kept, or stopped and cleared when paused. A sound that is not playing (never asked, dropped, or finished; a finished one
-    /// keeps its handle, so it is never repeated) is requested with q = 0 only while the handle is null, not paused and not
-    /// <paramref name="skip"/>. A request dropped for room returns null and is asked again next frame. Returns the new handle.
+    /// One frame of a mode's selection sound. <paramref name="handle"/> is the mode's sound handle (null = 0). A
+    /// playing sound is kept, or stopped and cleared when paused. A sound that is not playing (never asked, dropped, or
+    /// finished; a finished one keeps its handle, so it is never repeated) is requested with q = 0 only while the
+    /// handle is null, not paused and not
+    /// <paramref name="skip"/>. A request dropped for room returns null and is asked again next frame. Returns the new
+    /// handle.
     /// </summary>
     public int? Selection(int? handle, int n, bool paused, bool skip, double now)
     {
@@ -239,12 +263,14 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
 }
 
 /// <summary>
-/// Sound-effect request numbers (ids 0 to 31, <see cref="TacticalBattle.Sounds"/>). The numbers are the original's; the names are
-/// the sites that request them. Meaning in the original is unknown beyond these uses.
+/// Sound-effect request numbers (ids 0 to 31, <see cref="TacticalBattle.Sounds"/>). The numbers are the original's; the
+/// names are the sites that request them. Meaning in the original is unknown beyond these uses.
 /// </summary>
 public static class TacticalEffectSound
 {
-    /// <summary>Laser shot: a capital ship's sound; a fighter's is LaserFighter + side index (3 Alliance, 4 Empire).</summary>
+    /// <summary>
+    /// Laser shot: a capital ship's sound; a fighter's is LaserFighter + side index (3 Alliance, 4 Empire).
+    /// </summary>
     public const int LaserCapital = 0, LaserFighter = 3;
     /// <summary>Turbolaser and torpedo shots.</summary>
     public const int TurbolaserShot = 1;
@@ -264,9 +290,14 @@ public static class TacticalEffectSound
     public const int FighterLaunch = 27;
     /// <summary>Jump-in intro, for each unit of the local side at the start; the jump-out (hyperspace) start.</summary>
     public const int FighterJumpIn = 28, CapitalJumpIn = 30, FighterJumpOut = 29, CapitalJumpOut = 31;
-    /// <summary>Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.</summary>
+    /// <summary>
+    /// Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.
+    /// </summary>
     public const int ExplosionSmall = 9, ExplosionMedium = 10, ExplosionLarge = 11;
-    /// <summary>Selection of a unit: fighters by side, capital ships by hull maximum (2000 and above, 1100 and above, below).</summary>
+    /// <summary>
+    /// Selection of a unit: fighters by side, capital ships by hull maximum (2000 and above, 1100 and above, below).
+    /// </summary>
     public const int SelectionFighterEmpire = 21, SelectionFighterAlliance = 22;
+    /// <summary>Selection sounds of capital ships by size.</summary>
     public const int SelectionCapitalLarge = 23, SelectionCapitalMedium = 24, SelectionCapitalSmall = 25;
 }

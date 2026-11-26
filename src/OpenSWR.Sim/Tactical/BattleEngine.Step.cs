@@ -2,11 +2,15 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Automatic battle engine part: the battle step.</summary>
 public static partial class BattleEngine
 {
     // ---- step ----
 
-    /// <summary>The printed code of a side state in the state trace: the output code of the trace text, kept so the text does not change.</summary>
+    /// <summary>
+    /// The printed code of a side state in the state trace: the output code of the trace text, kept so the text does
+    /// not change.
+    /// </summary>
     static int TraceSideCode(TacticalSideState state) => state switch
     {
         TacticalSideState.Fighting => 0,
@@ -48,7 +52,7 @@ public static partial class BattleEngine
 
         if (sides.All(x => x.Stall >= Stalemate))
         {
-            // Step-end strengths (side index 0's is -1 while the scene is alive), side 2 first, then side 1
+            // Step-end strengths (side index 0's is -1 while the scene is alive), side 2 first, then side 1.
             double a = Alive(sides[1].Scene) ? -1 : sides[0].Strength, b = sides[1].Strength;
             if (b <= a)
             {
@@ -57,12 +61,14 @@ public static partial class BattleEngine
 
             if (a <= b)
             {
-                Lose(sides[0]); // side 1 withdrawing: the step returns at once
+                // Side 1 withdrawing: the step returns at once.
+                Lose(sides[0]);
             }
         }
         return false;
 
-        // a side whose retreat is possible is set withdrawing; else every unit of its non-fighter and fighter lists is destroyed
+        // A side whose retreat is possible is set withdrawing; else every unit of its non-fighter and fighter lists is
+        // destroyed.
         void Lose(Side loser)
         {
             if (RetreatPossible(loser, sides))
@@ -92,8 +98,9 @@ public static partial class BattleEngine
         {
             Superlaser(scene!, side, enemy, sides, rand);
         }
-        // Alliance attack: the scene is attackable and side index 1's fighter list is shorter than side index 0's
-        if (side.Index == 0 && Attackable(scene) && sides[1].Fighters.Count < side.Fighters.Count && side.Groups.FirstOrDefault(g => g.Formation) is { } fg)
+        // Alliance attack: the scene is attackable and side index 1's fighter list is shorter than side index 0's.
+        if (side.Index == 0 && Attackable(scene) && sides[1].Fighters.Count < side.Fighters.Count
+            && side.Groups.FirstOrDefault(g => g.Formation) is { } fg)
         {
             Attack(fg, scene!, sides, rand);
         }
@@ -105,10 +112,12 @@ public static partial class BattleEngine
                 u.State = TacticalUnitState.Active;
                 if (!u.Overflow && Resolve(u.Carrier, sides) is { Docked: > 0 } c)
                 {
-                    c.Docked--; // launch -1; an overflow fighter was never counted (Inferred)
+                    // Launch -1; an overflow fighter was never counted (Inferred).
+                    c.Docked--;
                 }
 
-                side.Fighters.Add(u); // the updating side's list, whatever the unit's side (Inferred harmless)
+                // The updating side's list, whatever the unit's side (Inferred harmless).
+                side.Fighters.Add(u);
             }
             side.Pending.Clear();
         }
@@ -142,7 +151,8 @@ public static partial class BattleEngine
 
             if (side.Index == 1 && Alive(scene))
             {
-                scene!.Withdrawn = true; // Between the fighter loop and the non-fighter loop
+                // Between the fighter loop and the non-fighter loop.
+                scene!.Withdrawn = true;
             }
 
             foreach (Unit u in side.Ships.ToList())
@@ -165,13 +175,14 @@ public static partial class BattleEngine
             active = active || u.State == TacticalUnitState.Active;
             Recharge(u);
         }
-        return !active && !(side.Index == 1 && Alive(scene)); // Side index 1 with a live scene is never done
+        // Side index 1 with a live scene is never done.
+        return !active && !(side.Index == 1 && Alive(scene));
     }
 
     /// <summary>
     /// Superlaser (head of side index 1's update): below 100 the charge grows by f32(dt * 0.33333334f * 0.001f) (only
-    /// with hull and finished), capped at 100; at exactly 100 the candidate list is rebuilt and its first capital ship (type 0) is
-    /// destroyed with its draws, charge := 0; none gives the charge stays 100.
+    /// with hull and finished), capped at 100; at exactly 100 the candidate list is rebuilt and its first capital ship
+    /// (type 0) is destroyed with its draws, charge := 0; none gives the charge stays 100.
     /// </summary>
     static void Superlaser(Unit scene, Side side, Side enemy, Side[] sides, GameRandom rand)
     {
@@ -184,7 +195,8 @@ public static partial class BattleEngine
                 scene.Charge = 100f;
             }
         }
-        if (scene.Charge != 100f || Candidates(side, enemy).FirstOrDefault(u => u.Type == TacticalUnitType.CapitalShip) is not { } t)
+        if (scene.Charge != 100f
+            || Candidates(side, enemy).FirstOrDefault(u => u.Type == TacticalUnitType.CapitalShip) is not { } t)
         {
             return;
         }
@@ -195,10 +207,11 @@ public static partial class BattleEngine
 
     /// <summary>
     /// Alliance attack: the formation's members by ascending key, walked circularly (next taken first);
-    /// visit 101 destroys every member left. Per visit a = trunc(agility), r1 = 1 + rand(9); r1 &gt; a: t = trunc(hull / 8), t <= 1
-    /// destroyed, else r2 = 1 + rand(t - 1) and f32(8*r2) damage. Not destroyed (hull &gt; 0): value = f32((b + hull * f32(torpedo *
-    /// 0.53333336f) / hull max) * 0.5), r3 = 1 + rand(99) <= trunc(value) gives the Death Star is destroyed (hull and charge 0, its hangar's
-    /// units destroyed) and the call ends. An empty (drained) formation does nothing (Inferred).
+    /// visit 101 destroys every member left. Per visit a = trunc(agility), r1 = 1 + rand(9); r1 &gt; a: t = trunc(hull
+    /// / 8), t <= 1 destroyed, else r2 = 1 + rand(t - 1) and f32(8*r2) damage. Not destroyed (hull &gt; 0): value =
+    /// f32((b + hull * f32(torpedo * 0.53333336f) / hull max) * 0.5), r3 = 1 + rand(99) <= trunc(value) gives the Death
+    /// Star is destroyed (hull and charge 0, its hangar's units destroyed) and the call ends. An empty (drained)
+    /// formation does nothing (Inferred).
     /// </summary>
     static void Attack(Group g, Unit scene, Side[] sides, GameRandom rand)
     {
@@ -245,8 +258,10 @@ public static partial class BattleEngine
                 if (1 + rand.Rand(99) <= Math.Truncate(value))
                 {
                     (scene.Hull, scene.Charge) = (0, 0);
-                    // the scene hangar's lists are empty whenever the attack runs (Inferred for the second)
-                    foreach (Unit u in sides.SelectMany(x => x.Units).Where(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Recovered && u.Carrier is { Type: TacticalUnitType.DeathStarScene } && !u.Overflow).ToList())
+                    // The scene hangar's lists are empty whenever the attack runs (Inferred for the second).
+                    foreach (Unit u in sides.SelectMany(x => x.Units)
+                        .Where(u => u.State is TacticalUnitState.Docked or TacticalUnitState.Recovered
+                        && u.Carrier is { Type: TacticalUnitType.DeathStarScene } && !u.Overflow).ToList())
                     {
                         Kill(u, sides, rand);
                     }
