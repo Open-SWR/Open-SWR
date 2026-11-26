@@ -13,15 +13,20 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
 
     internal static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    /// <summary>The OpenSWR AI on <paramref name="openswr"/>'s side, the original AI on the other; battles run by the engine.</summary>
+    /// <summary>
+    /// The OpenSWR AI on <paramref name="openswr"/>'s side, the original AI on the other; battles run by the engine.
+    /// </summary>
     internal static GameState NewGame(int seed, Owner openswr)
     {
-        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, seed,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int state = seed ^ (int)side;
             var ui = new UiRandom(() => state);
-            game.Controllers[side] = side == openswr ? new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } } : new ComputerController(side) { Rand = n => ui.Rand(n) };
+            game.Controllers[side] = side == openswr
+                ? new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } }
+                : new ComputerController(side) { Rand = n => ui.Rand(n) };
             game.Sides[side].Speed = 12;
         }
         game.BattleResults = _ => null;
@@ -41,7 +46,8 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         return SaveGame.Load(stream, Definitions, _ => _ => 0);
     }
 
-    internal static string Text(byte[] save) => Regex.Replace(System.Text.Encoding.UTF8.GetString(save), "\"uiRngState\":-?[0-9]+", "");
+    internal static string Text(byte[] save)
+        => Regex.Replace(System.Text.Encoding.UTF8.GetString(save), "\"uiRngState\":-?[0-9]+", "");
 
     /// <summary>The OpenSWR AI with the repo's lines against a human side (no advisor).</summary>
     internal static (GameState Game, OpenSWRController Ai) AgainstHuman(int seed, Owner openswr)
@@ -56,8 +62,11 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
 
     internal static Owner Other(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 
-    /// <summary>The openswr Empire's first 60 days: per day its mission commands (issue order) with the sector map of that day.</summary>
-    internal static List<(int Day, OpenSWRController.SectorMap Map, List<Command> Missions, int Scouting)> MissionDays(int seed, int days, Dictionary<Mission, (StarSystem Target, int Day)> seen)
+    /// <summary>
+    /// The openswr Empire's first 60 days: per day its mission commands (issue order) with the sector map of that day.
+    /// </summary>
+    internal static List<(int Day, OpenSWRController.SectorMap Map, List<Command> Missions,
+        int Scouting)> MissionDays(int seed, int days, Dictionary<Mission, (StarSystem Target, int Day)> seen)
     {
         GameState game = NewGame(seed, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
@@ -71,20 +80,32 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
                 game.Clock.Step(game);
             }
 
-            foreach (Mission m in game.Missions.Where(m => m.Owner == Owner.Empire && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.Objective is StarSystem))
+            foreach (Mission m in game.Missions.Where(m => m.Owner == Owner.Empire && m.Kind is MissionKind.Espionage
+                or MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded
+                && m.Objective is StarSystem))
             {
-                seen.TryAdd(m, ((StarSystem)m.Objective!, day)); // the day the scouting succeeded
+                // The day the scouting succeeded.
+                seen.TryAdd(m, ((StarSystem)m.Objective!, day));
             }
 
-            int scouting = game.Missions.Count(m => m.Owner == Owner.Empire && !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character)); // character scouts (special-force scouts come on top, version 3)
-            list.Add((day, map, [.. ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command)], scouting));
+            // Character scouts (special-force scouts come on top, version 3).
+            int scouting = game.Missions.Count(m => m.Owner == Owner.Empire && !m.Deleted
+                && m.CompletionStatus == MissionCompletion.None && m.Kind is MissionKind.Espionage
+                or MissionKind.Reconnaissance && m.Team.Any(a => a is Character));
+            list.Add((day, map,
+                [.. ai.Recorded().IssueTrace!.Skip(from)
+                .Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command)],
+                scouting));
         }
         return list;
     }
 
     internal static MissionKind Kind(Command c) => (MissionKind)Family.Of(c.Fields[2]);
 
-    /// <summary>Gives the side's frozen view of a system the values (a constructed knowledge state; the real system is unchanged).</summary>
+    /// <summary>
+    /// Gives the side's frozen view of a system the values (a constructed knowledge state; the real system is
+    /// unchanged).
+    /// </summary>
     internal static void View(GameState game, StarSystem s, Owner side, Owner owner, int share)
     {
         if (!game.Views.TryGetValue((s, side), out View? v))
@@ -96,13 +117,18 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         v.Support = side == Owner.Alliance ? share : 100 - share;
     }
 
-    /// <summary>The aimatch game of seed 532947196 (galaxy 2, Novice): the OpenSWR AI on <paramref name="side"/> (Alliance: home sector in the rim) against the original AI.</summary>
+    /// <summary>
+    /// The aimatch game of seed 532947196 (galaxy 2, Novice): the OpenSWR AI on <paramref name="side"/> (Alliance: home
+    /// sector in the rim) against the original AI.
+    /// </summary>
     internal const int DefaultSeed = 532947196;
 
-    internal static (GameState Game, OpenSWRController Ai) AllianceGame(Owner side = Owner.Alliance, int seed = DefaultSeed)
+    internal static (GameState Game, OpenSWRController Ai) AllianceGame(Owner side = Owner.Alliance,
+        int seed = DefaultSeed)
     {
         Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, seed,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         int state = seed ^ (int)other;
         var ui = new UiRandom(() => state);

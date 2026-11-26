@@ -13,7 +13,8 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game()
     {
-        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
@@ -27,9 +28,13 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         return (game, ai);
     }
 
-    static uint Troop(GameState game, Owner side) => game.Definitions.Troops.Where(t => (side == Owner.Alliance ? t.Alliance : t.Empire) != 0).OrderBy(t => t.MaintenanceCost).First().Common.Ref;
+    static uint Troop(GameState game, Owner side)
+        => game.Definitions.Troops.Where(t => (side == Owner.Alliance ? t.Alliance : t.Empire) != 0)
+        .OrderBy(t => t.MaintenanceCost).First().Common.Ref;
 
-    /// <summary>The known enemy troops at an Alliance system set to <paramref name="n"/> (real troops, view refreshed).</summary>
+    /// <summary>
+    /// The known enemy troops at an Alliance system set to <paramref name="n"/> (real troops, view refreshed).
+    /// </summary>
     static void EnemyTroops(GameState game, StarSystem s, int n)
     {
         foreach (GameObject t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
@@ -48,7 +53,8 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
 
     static Fleet FleetWithRoom(GameState game, StarSystem at, int room)
     {
-        uint ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity == room).OrderBy(r => r.Common.Ref).First().Common.Ref;
+        uint ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity == room)
+            .OrderBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
         Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
@@ -61,8 +67,10 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController? ai) = Game();
         var targets = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).Take(2).ToList();
-        EnemyTroops(game, targets[0], 3); // 1.5 x 3 gives 5, + 1 = 6
-        EnemyTroops(game, targets[1], 0); // at least 2
+        // 1.5 x 3 gives 5, + 1 = 6.
+        EnemyTroops(game, targets[0], 3);
+        // At least 2.
+        EnemyTroops(game, targets[1], 0);
         Fleet fleet = FleetWithRoom(game, game.Systems.First(s => s.Owner == Owner.Empire), 2);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Equal(6, ai.Queries.AttackTroopsFor(k, targets[0]));
@@ -88,7 +96,9 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
             Objects.Create(game, Troop(game, Owner.Empire), Owner.Empire, full, completed: true);
         }
 
-        Fleet fleet = FleetWithRoom(game, empty, game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4).Min(r => (int)r.TroopCapacity));
+        Fleet fleet = FleetWithRoom(game, empty,
+            game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4)
+            .Min(r => (int)r.TroopCapacity));
         StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
         ai.Swarm.AddSwarmGroup(target, empty, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);

@@ -58,7 +58,8 @@ internal sealed class AssaultSightings(OpenSWRController ai)
                 ? 1
                 : Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, system, 100)).DefaultIfEmpty(1).Min());
             var fleets = views.Select(v => v.Object).ToList();
-            result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, ai.Enemy)), fleets.Sum(Capacity), landing));
+            result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, ai.Enemy)), fleets.Sum(Capacity),
+                landing));
         }
         return result;
     }

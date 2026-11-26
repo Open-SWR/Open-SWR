@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>The computer opponent controller, the part that names the experimental steps under test.</summary>
 public sealed partial class OpenSWRController
 {
     /// <summary>

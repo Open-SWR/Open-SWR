@@ -9,10 +9,10 @@ namespace OpenSWR.Tests;
 public sealed class AiReferenceCollection;
 
 /// <summary>
-/// Reference games for behaviour-preserving refactors of the OpenSWR AI (env OPENSWR_AI_REFERENCE = a folder outside the repo).
-/// The AI plays each side against the original AI with no measurement hooks attached, as in the game; the whole save is
-/// written every 50 days. The first run writes the saves, later runs compare every save byte for byte, so a change in play,
-/// in the AI's saved state or in its key order fails.
+/// Reference games for behaviour-preserving refactors of the OpenSWR AI (env OPENSWR_AI_REFERENCE = a folder outside
+/// the repo). The AI plays each side against the original AI with no measurement hooks attached, as in the game; the
+/// whole save is written every 50 days. The first run writes the saves, later runs compare every save byte for byte, so
+/// a change in play, in the AI's saved state or in its key order fails.
 /// </summary>
 [Collection("AiReference")]
 public class OpenSWRAiReferenceTests
@@ -23,8 +23,9 @@ public class OpenSWRAiReferenceTests
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
     /// <summary>
-    /// A whole Empire game, played to its end (or day 4000) twice: with every measurement log on, as aimatch plays, and with
-    /// none, as the game plays. Every 100 days the saves must be equal, so measurement never changes play, late game included.
+    /// A whole Empire game, played to its end (or day 4000) twice: with every measurement log on, as aimatch plays, and
+    /// with none, as the game plays. Every 100 days the saves must be equal, so measurement never changes play, late
+    /// game included.
     /// </summary>
     [GameTheory]
     [InlineData(200001, Owner.Empire)]
@@ -76,6 +77,7 @@ public class OpenSWRAiReferenceTests
         }
     }
 
+    /// <summary>Saves of whole computer games match the reference folder byte for byte; skipped without the folder.</summary>
     [GameTheory]
     [InlineData(200001, 2, 0, Owner.Empire, 600)]
     [InlineData(200001, 2, 0, Owner.Alliance, 600)]
@@ -94,7 +96,8 @@ public class OpenSWRAiReferenceTests
         {
             int state = seed ^ (int)side;
             var ui = new UiRandom(() => state);
-            game.Controllers[side] = side == openswr ? new OpenSWRController(side) : new ComputerController(side) { Rand = n => ui.Rand(n) };
+            game.Controllers[side] = side == openswr ? new OpenSWRController(side)
+                : new ComputerController(side) { Rand = n => ui.Rand(n) };
             game.Sides[side].Speed = 12;
         }
         while (game.Day < days && !game.GameOver)
@@ -108,8 +111,11 @@ public class OpenSWRAiReferenceTests
 
             using var stream = new MemoryStream();
             SaveGame.Save(game, stream);
-            // The process-wide UI generator's state depends on the tests that ran before; neither side here draws from it.
-            string save = System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(stream.ToArray()), "\"uiRngState\":-?[0-9]+", "");
+            // The process-wide UI generator's state depends on the tests that ran before; neither side here draws from
+            // it.
+            string save =
+                System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(stream.ToArray()),
+                "\"uiRngState\":-?[0-9]+", "");
             string path = Path.Combine(folder, $"{seed}-{galaxy}-{difficulty}-{openswr}-{game.Day}.json");
             if (!File.Exists(path))
             {

@@ -10,80 +10,100 @@ namespace OpenSWR.Tests;
 public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests(output)
 {
     /// <summary>
-    /// A construction yard whose destination system has no energy left moves its destination first (the target command) and orders the Mine /
-    /// Refinery at the next decision, so the order is never validated against the old destination (no refusal for the old destination).
+    /// A construction yard whose destination system has no energy left moves its destination first (the target command)
+    /// and orders the Mine / Refinery at the next decision, so the order is never validated against the old destination
+    /// (no refusal for the old destination).
     /// </summary>
     [GameFact]
     public void ConstructionRetargetsThenBuilds()
     {
         GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
-        game.Clock.Step(game); // the day's own decision has run
-        ManufacturingManager yard = game.Systems.Where(x => x.Owner == Owner.Empire).SelectMany(x => ScreenViews.Managers(x, Owner.Empire))
-            .First(m => m.Kind == ManufacturingKind.Construction && m.Orders.Count == 0 && Economy.Members(m).Count > 0);
+        // The day's own decision has run.
+        game.Clock.Step(game);
+        ManufacturingManager yard = game.Systems.Where(x => x.Owner == Owner.Empire)
+            .SelectMany(x => ScreenViews.Managers(x, Owner.Empire))
+            .First(m => m.Kind == ManufacturingKind.Construction && m.Orders.Count == 0
+                && Economy.Members(m).Count > 0);
         var full = (StarSystem)yard.TargetKey;
         int facilities = full.Contents.Count(x => Family.IsFacility(x.Type) && x.Existing);
-        (full.Energy, full.UsedEnergy) = (facilities, facilities); // no room at the current destination
+        // No room at the current destination.
+        (full.Energy, full.UsedEnergy) = (facilities, facilities);
         Assert.Contains(game.Systems, x => x.Owner == Owner.Empire && x != full && x.Energy > x.UsedEnergy);
         void Decide()
         {
             SideState side = game.Sides[Owner.Empire];
-            side.MaintenanceAllocated = side.MaintenanceCapacity; // free 0: below the cheapest unit, so a Mine or Refinery is wanted
-            ai.DayDue(); // a fresh budget
-            ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0, ai.Queries.Sectors(game));
+            // Free 0: below the cheapest unit, so a Mine or Refinery is wanted.
+            side.MaintenanceAllocated = side.MaintenanceCapacity;
+            // A fresh budget.
+            ai.DayDue();
+            ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0,
+                ai.Queries.Sectors(game));
         }
         int from = ai.Recorded().IssueTrace!.Count;
         Decide();
-        Assert.Contains(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.SetProductionTarget && t.Command.Targets[0].Target == yard && t.Result.Success);
-        game.Clock.Step(game); // the destination command runs
+        Assert.Contains(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.SetProductionTarget
+            && t.Command.Targets[0].Target == yard && t.Result.Success);
+        // The destination command runs.
+        game.Clock.Step(game);
         Assert.NotEqual(full, yard.TargetKey);
         Decide();
-        var trace = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Command.Type == CommandType.ProduceFacility && t.Command.Targets[0].Target == yard).ToList();
-        Assert.Contains(trace, t => t.Result.Success && Family.Of(t.Command.Fields[0]) is Families.Mine or Families.Refinery);
+        var trace = ai.Recorded().IssueTrace!.Skip(from)
+            .Where(t => t.Command.Type == CommandType.ProduceFacility && t.Command.Targets[0].Target == yard).ToList();
+        Assert.Contains(trace, t => t.Result.Success && Family.Of(t.Command.Fields[0]) is Families.Mine
+            or Families.Refinery);
         Assert.DoesNotContain(trace, t => !t.Result.Success);
     }
 
     /// <summary>
-    /// The training facility only when its maintenance fits: the seed 532947196 Alliance (none) with free maintenance below it
-    /// orders a Mine or Refinery (or moves a yard for one) instead of nothing.
+    /// The training facility only when its maintenance fits: the seed 532947196 Alliance (none) with free maintenance
+    /// below it orders a Mine or Refinery (or moves a yard for one) instead of nothing.
     /// </summary>
     [GameFact]
     public void TrainingFacilityWaitsForMaintenance()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame();
         SideState side = game.Sides[Owner.Alliance];
-        SdRecord training = Research.Buildable(game, Owner.Alliance, Families.ConstructionYard).First(r => Family.Of(r.Common.Ref) == Families.TrainingFacility);
+        SdRecord training = Research.Buildable(game, Owner.Alliance, Families.ConstructionYard)
+            .First(r => Family.Of(r.Common.Ref) == Families.TrainingFacility);
         int cost = game.MaintenanceCost(training.Common.Ref);
         output.WriteLine($"training facility {Family.Of(training.Common.Ref)}:{SdRef.IndexOf(training.Common.Ref)} maintenance {cost}");
         Assert.True(cost > 0, "the training facility costs no maintenance: the condition cannot bind");
-        // the choice itself: not below its maintenance, not while manufacturing waits for refined material
+        // The choice itself: not below its maintenance, not while manufacturing waits for refined material.
         Assert.Null(ai.Productions.TrainingFacility(game, cost - 1));
         Assert.Equal(training.Common.Ref, ai.Productions.TrainingFacility(game, cost)?.Common.Ref);
         Facility waiting = game.Facilities.First(f => f.Owner == Owner.Alliance);
         side.ManufacturingWaitList.Add(new(waiting, 0));
         Assert.Null(ai.Productions.TrainingFacility(game, cost));
         side.ManufacturingWaitList.Clear();
-        // free below the facility's maintenance, and below the cheapest unit (so that a Mine or Refinery is wanted at all)
-        int cheapest = Research.Buildable(game, Owner.Alliance, Families.Shipyard).Where(r => Family.IsCapitalShip(r.Common.Ref))
-            .Concat(Research.Buildable(game, Owner.Alliance, Families.TrainingFacility).Where(r => Family.IsTroop(r.Common.Ref)))
+        // Free below the facility's maintenance, and below the cheapest unit (so that a Mine or Refinery is wanted at
+        // all).
+        int cheapest = Research.Buildable(game, Owner.Alliance, Families.Shipyard)
+            .Where(r => Family.IsCapitalShip(r.Common.Ref))
+            .Concat(Research.Buildable(game, Owner.Alliance, Families.TrainingFacility)
+                .Where(r => Family.IsTroop(r.Common.Ref)))
             .Select(r => game.MaintenanceCost(r.Common.Ref)).Where(c => c > 0).Min();
         side.MaintenanceAllocated = side.MaintenanceCapacity - (Math.Min(cost, cheapest) - 1);
         ai.DayDue();
-        ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Queries.Sectors(game));
+        ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0,
+            ai.Queries.Sectors(game));
         var issued = ai.Recorded().IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (Command c in issued)
         {
             output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         }
 
-        Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility);
-        Assert.Contains(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) is Families.Mine or Families.Refinery);
+        Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility
+            && Family.Of(c.Fields[0]) == Families.TrainingFacility);
+        Assert.Contains(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) is Families.Mine
+            or Families.Refinery);
     }
 
     /// <summary>
-    /// Version 6 production plan: the phase is expansion before day 150 and the weighted shortfalls lie within 0-1.5; production
-    /// facilities first: the chosen kind has no idle manager and every kind before it in the order (shipyard, training facility,
-    /// construction yard) has one; over 400 days the side adds shipyards (the unused maintenance after day 200 is logged).
+    /// Version 6 production plan: the phase is expansion before day 150 and the weighted shortfalls lie within 0-1.5;
+    /// production facilities first: the chosen kind has no idle manager and every kind before it in the order
+    /// (shipyard, training facility, construction yard) has one; over 400 days the side adds shipyards (the unused
+    /// maintenance after day 200 is logged).
     /// </summary>
     [GameFact]
     public void ProductionPlanAndFacilitiesFirst()
@@ -92,7 +112,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         game.Clock.Step(game);
         OpenSWRController.ProductionPlan plan = ai.Productions.CurrentPlan;
         Assert.Equal("expansion", plan.Phase);
-        int yardsAtStart = game.Facilities.Count(f => f.Owner == Owner.Empire && f.Usable && Family.Of(f.Type) == Families.Shipyard);
+        int yardsAtStart = game.Facilities.Count(f => f.Owner == Owner.Empire && f.Usable
+            && Family.Of(f.Type) == Families.Shipyard);
         var unused = new List<double>();
         while (game.Day < 400 && !game.GameOver)
         {
@@ -104,7 +125,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             }
 
             plan = ai.Productions.CurrentPlan;
-            Assert.All(new[] { plan.Troops, plan.CapitalShips, plan.Fighters, plan.SpecialForces, plan.Defence }, x => Assert.InRange(x, 0, 1.5));
+            Assert.All(new[] { plan.Troops, plan.CapitalShips, plan.Fighters, plan.SpecialForces, plan.Defence },
+                x => Assert.InRange(x, 0, 1.5));
             if (game.Day < 150)
             {
                 Assert.Equal("expansion", plan.Phase);
@@ -115,13 +137,15 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             {
                 unused.Add(1 - (double)side.MaintenanceAllocated / side.MaintenanceCapacity);
             }
-            // the facility order
-            var managers = game.Systems.Where(s => s.Owner == Owner.Empire).SelectMany(s => ScreenViews.Managers(s, Owner.Empire))
+            // The facility order.
+            var managers = game.Systems.Where(s => s.Owner == Owner.Empire)
+                .SelectMany(s => ScreenViews.Managers(s, Owner.Empire))
                 .Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
             bool Idle(ManufacturingKind kind) => managers.Any(m => m.Kind == kind && m.Orders.Count == 0);
             if (ai.Doctrine.ProductionFacility(game, 100000) is { } facility)
             {
-                ManufacturingKind kind = Family.Of(facility.Common.Ref) switch { Families.Shipyard => ManufacturingKind.Ship, Families.TrainingFacility => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
+                ManufacturingKind kind =
+                    Family.Of(facility.Common.Ref) switch { Families.Shipyard => ManufacturingKind.Ship, Families.TrainingFacility => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
                 Assert.False(Idle(kind));
                 foreach (ManufacturingKind before in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction }.TakeWhile(x => x != kind))
                 {
@@ -129,16 +153,18 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 }
             }
         }
-        int yards = game.Facilities.Count(f => f.Owner == Owner.Empire && f.Usable && Family.Of(f.Type) == Families.Shipyard);
+        int yards = game.Facilities.Count(f => f.Owner == Owner.Empire && f.Usable
+            && Family.Of(f.Type) == Families.Shipyard);
         output.WriteLine($"shipyards {yardsAtStart} → {yards}; unused maintenance after day 200 {unused.Average():P0}; phase {ai.Productions.CurrentPlan.Phase}");
         Assert.True(yards > yardsAtStart);
     }
 
     /// <summary>
-    /// Version 6 defence by value: every defence target is a high-value own system (the top third by value) with threat, its target
-    /// is at least 2 (this Empire keeps dear troops, so LeanCost leaves it no threat targets: see LeanCostThreatGarrisons); the covered ones are targets and fit the troops left after the at-risk garrisons; the defence sites are at most
-    /// 3 own systems, each wanting a shield or a battery it lacks; a lost entry keeps its value through save gives load gives save
-    /// byte-equal.
+    /// Version 6 defence by value: every defence target is a high-value own system (the top third by value) with
+    /// threat, its target is at least 2 (this Empire keeps dear troops, so LeanCost leaves it no threat targets: see
+    /// LeanCostThreatGarrisons); the covered ones are targets and fit the troops left after the at-risk garrisons; the
+    /// defence sites are at most 3 own systems, each wanting a shield or a battery it lacks; a lost entry keeps its
+    /// value through save gives load gives save byte-equal.
     /// </summary>
     [GameFact]
     public void DefenceByValue()
@@ -161,7 +187,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             (Dictionary<StarSystem, int> t, Dictionary<StarSystem, int>? c) = ai.Defences.Defence(game, k);
             foreach ((StarSystem s, int n) in t)
             {
-                Assert.True(ai.SystemValues.HighValue(s) && s.Owner == Owner.Empire, $"day {game.Day}: target {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} not high-value own");
+                Assert.True(ai.SystemValues.HighValue(s) && s.Owner == Owner.Empire,
+                    $"day {game.Day}: target {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} not high-value own");
                 Assert.True(n >= 2);
             }
             Assert.All(c, e => Assert.Equal(t[e.Key], e.Value));
@@ -171,7 +198,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 Assert.Equal(Owner.Empire, site!.Owner);
                 uint family = Family.Of(product!.Common.Ref);
                 Assert.True(family is Families.Gun or Families.PlanetaryShield);
-                Assert.DoesNotContain(site.Contents, x => x.Owner == Owner.Empire && x.Existing && Family.Of(x.Type) == family);
+                Assert.DoesNotContain(site.Contents, x => x.Owner == Owner.Empire && x.Existing
+                    && Family.Of(x.Type) == family);
                 sites++;
             }
             Assert.True(ai.Defences.DefenceSites(game, k).Count <= 3);
@@ -180,10 +208,12 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         }
         output.WriteLine($"defence targets {targets}, covered {covered}, defence sites {sites}");
         Assert.True(sites > 0);
-        // a lost enemy system in reach keeps its value at the loss through a save
+        // A lost enemy system in reach keeps its value at the loss through a save.
         var mine = game.Systems.Where(s => s.Owner == Owner.Empire).ToList();
-        var inReach = game.Systems.Where(s => Knowledge.See(game, s, Owner.Empire) is { Owner: Owner.Alliance, Destroyed: false }
-            && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays) && ai.Board.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
+        var inReach = game.Systems.Where(s => Knowledge.See(game, s,
+            Owner.Empire) is { Owner: Owner.Alliance, Destroyed: false }
+            && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays)
+                && ai.Board.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
         Assert.NotEmpty(inReach);
         ai.Attacks.MarkLost(inReach[^1], game.Day, 50);
         byte[] first = Save(game);
@@ -192,9 +222,9 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     }
 
     /// <summary>
-    /// LeanCost: a side whose cheapest buildable troop costs more than LeanTroopMaintenance keeps no threat garrisons (only the
-    /// watched held systems stay targets). In the install both sides start with dear troops; by day 300 the Alliance has researched
-    /// a cheap one and the Empire has not.
+    /// LeanCost: a side whose cheapest buildable troop costs more than LeanTroopMaintenance keeps no threat garrisons
+    /// (only the watched held systems stay targets). In the install both sides start with dear troops; by day 300 the
+    /// Alliance has researched a cheap one and the Empire has not.
     /// </summary>
     [GameFact]
     public void LeanCostThreatGarrisons()
@@ -215,11 +245,14 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
 
             var k = new OpenSWRController.Known(game, Owner.Empire);
             (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.Defence(game, k);
-            var held = ai.Defences.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System).ToHashSet();
+            var held = ai.Defences.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System)
+                .ToHashSet();
             Assert.True(ai.Defences.CheapestTroopMaintenance(game) > DefenceStep.LeanTroopMaintenance);
             Assert.All(targets.Keys, s => Assert.Contains(s, held));
-            // the defence sites are own systems with threat: a populated high-value one not held would be a threat target with cheap troops
-            threatened += ai.Defences.DefenceSites(game, k).Select(x => x.Site!).Distinct().Count(s => s.Populated && ai.SystemValues.HighValue(s) && !ai.Defences.Incomings.ContainsKey(s));
+            // The defence sites are own systems with threat: a populated high-value one not held would be a threat
+            // target with cheap troops.
+            threatened += ai.Defences.DefenceSites(game, k).Select(x => x.Site!).Distinct()
+                .Count(s => s.Populated && ai.SystemValues.HighValue(s) && !ai.Defences.Incomings.ContainsKey(s));
         }
         output.WriteLine($"day {game.Day}: high-value systems with threat left without a target {threatened}; cheapest troop maintenance Empire {ai.Defences.CheapestTroopMaintenance(game)}, Alliance {alliance.Defences.CheapestTroopMaintenance(game)}");
         Assert.True(threatened > 0);
@@ -227,9 +260,10 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     }
 
     /// <summary>
-    /// Version 7 late economy: while economy-only (set below 10 % free maintenance, cleared above 25 %) the construction yards order
-    /// only Mines and Refineries; every Mine / Refinery order goes to a site with a free slot for it; the flag survives save gives load gives
-    /// save byte-equal. Logs the destination retargets per construction build (the suspected churn).
+    /// Version 7 late economy: while economy-only (set below 10 % free maintenance, cleared above 25 %) the
+    /// construction yards order only Mines and Refineries; every Mine / Refinery order goes to a site with a free slot
+    /// for it; the flag survives save gives load gives save byte-equal. Logs the destination retargets per construction
+    /// build (the suspected churn).
     /// </summary>
     [GameFact]
     public void LateEconomy()
@@ -251,13 +285,17 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 economyOnlyDays++;
             }
 
-            foreach (ManufacturingManager m in game.Systems.Where(x => x.Owner == Owner.Empire).SelectMany(x => ScreenViews.Managers(x, Owner.Empire)).Where(m => m.Kind == ManufacturingKind.Construction && Economy.Members(m).Any(f => !f.Suspended)))
+            foreach (ManufacturingManager m in game.Systems.Where(x => x.Owner == Owner.Empire)
+                .SelectMany(x => ScreenViews.Managers(x, Owner.Empire))
+                .Where(m => m.Kind == ManufacturingKind.Construction && Economy.Members(m).Any(f => !f.Suspended)))
             {
                 (yardDays, idleDays) = (yardDays + 1, idleDays + (m.Orders.Count == 0 ? 1 : 0));
             }
 
             SideState side = game.Sides[Owner.Empire];
-            foreach ((Command Command, OrderResult Result) t in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
+            foreach ((Command Command, OrderResult Result) t in ai.Recorded().IssueTrace!.Skip(from)
+                .Where(t => t.Result.Success
+                && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
                 if (t.Command.Type == CommandType.SetProductionTarget)
@@ -278,7 +316,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 uint family = Family.Of(t.Command.Fields[0]);
                 if (ai.Productions.EconomyOnly)
                 {
-                    Assert.True(family is Families.Mine or Families.Refinery, $"day {game.Day}: {t.Command.Fields[0]} while economy-only");
+                    Assert.True(family is Families.Mine or Families.Refinery,
+                        $"day {game.Day}: {t.Command.Fields[0]} while economy-only");
                 }
 
                 if (family is not (Families.Mine or Families.Refinery))
@@ -288,7 +327,9 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
 
                 economy++;
                 var site = (StarSystem)m.TargetKey!;
-                Assert.True(site.Energy > site.UsedEnergy - 1 && (family == Families.Refinery || site.RawMaterials > site.UsedRaw - 1), $"day {game.Day}: no room at {Family.Of(site.Ref)}:{SdRef.IndexOf(site.Ref)}");
+                Assert.True(site.Energy > site.UsedEnergy - 1
+                    && (family == Families.Refinery || site.RawMaterials > site.UsedRaw - 1),
+                    $"day {game.Day}: no room at {Family.Of(site.Ref)}:{SdRef.IndexOf(site.Ref)}");
             }
         }
         int flips = retargets.Values.Sum(l => l.Zip(l.Skip(2)).Count(x => x.First == x.Second));
@@ -297,14 +338,15 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Assert.True(economy > 0);
         output.WriteLine($"economy-only at the end {ai.Productions.EconomyOnly}; construction managers idle at {idleDays} of {yardDays} manager-decisions");
         byte[] first = Save(game);
-        Assert.Equal(ai.Productions.EconomyOnly, System.Text.Encoding.UTF8.GetString(first).Contains("\"economyOnly\":true"));
+        Assert.Equal(ai.Productions.EconomyOnly,
+            System.Text.Encoding.UTF8.GetString(first).Contains("\"economyOnly\":true"));
         Assert.Equal(Text(first), Text(Save(Load(first))));
     }
 
     /// <summary>
-    /// Version 7 fighters and carriers: fighters go into an own fleet (a carrier at the yard, or one elsewhere for fighters that can
-    /// jump) or into a threatened own system (its wing); own fleets with fighter room
-    /// gather at own shipyard systems (sampled every 50 days, the travelling ones aside); fighters are ordered. Logs the fighter
+    /// Version 7 fighters and carriers: fighters go into an own fleet (a carrier at the yard, or one elsewhere for
+    /// fighters that can jump) or into a threatened own system (its wing); own fleets with fighter room gather at own
+    /// shipyard systems (sampled every 50 days, the travelling ones aside); fighters are ordered. Logs the fighter
     /// orders per 100 days and the free maintenance (fighters need maintenance: a full economy blocks them).
     /// </summary>
     [GameFact]
@@ -320,20 +362,28 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             game.Clock.Step(game);
             if (ai.Decided != decided && game.Day % 50 == 0 && game.Day > 100)
             {
-                var yards = game.Systems.Where(x => x.Owner == Owner.Empire && x.Contents.Any(f => f.Owner == Owner.Empire && f.Usable && Family.Of(f.Type) == Families.Shipyard)).ToHashSet();
-                var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Existing && !f.Enroute).ToList();
+                var yards = game.Systems.Where(x => x.Owner == Owner.Empire
+                    && x.Contents.Any(f => f.Owner == Owner.Empire && f.Usable
+                    && Family.Of(f.Type) == Families.Shipyard)).ToHashSet();
+                var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>())
+                    .Where(f => f.Owner == Owner.Empire && f.Existing && !f.Enroute).ToList();
                 int Room(Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)
-                    .Sum(x => (int)game.Definitions.CapitalShips.First(r => r.Common.Ref == x.Type).FighterCapacity - x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
+                    .Sum(x => (int)game.Definitions.CapitalShips.First(r => r.Common.Ref == x.Type)
+                        .FighterCapacity - x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter
+                        and < Families.Headquarters));
                 withRoom += fleets.Count(f => Room(f) > 0);
                 atYards += fleets.Count(f => Room(f) > 0 && yards.Contains((StarSystem)f.Container!));
                 SideState side = game.Sides[Owner.Empire];
                 free.Add($"{game.Day}:{side.MaintenanceCapacity - side.MaintenanceAllocated}/{side.MaintenanceCapacity}");
             }
-            foreach ((Command Command, OrderResult Result) t in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters))
+            foreach ((Command Command, OrderResult Result) t in ai.Recorded().IssueTrace!.Skip(from)
+                .Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip
+                && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
                 periods[(game.Day - 1) / 100] += (int)t.Command.Fields[1];
-                Assert.True(m.TargetKey is Fleet { Owner: Owner.Empire } or StarSystem { Owner: Owner.Empire }, $"day {game.Day}: fighters not into an own fleet or system");
+                Assert.True(m.TargetKey is Fleet { Owner: Owner.Empire } or StarSystem { Owner: Owner.Empire },
+                    $"day {game.Day}: fighters not into an own fleet or system");
             }
         }
         output.WriteLine($"fighters ordered per 100 days {string.Join(",", periods)}; fleets with room at yards {atYards} of {withRoom}; free maintenance {string.Join(" ", free)}");
@@ -347,7 +397,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     {
         GameState game = NewGame(401859171, Owner.Alliance);
         var ai = (OpenSWRController)game.Controllers[Owner.Alliance];
-        // one decision per day, on the tick the day begins: count the issued commands between those ticks
+        // One decision per day, on the tick the day begins: count the issued commands between those ticks.
         int count = 0, decided = 0, total = 0;
         while (game.Day < 30)
         {

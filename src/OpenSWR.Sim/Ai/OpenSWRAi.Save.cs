@@ -4,6 +4,7 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>The computer opponent controller, the part that saves and loads its state.</summary>
 public sealed partial class OpenSWRController
 {
     /// <summary>The controller's state for a saved game.</summary>

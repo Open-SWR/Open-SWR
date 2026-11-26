@@ -9,6 +9,7 @@ namespace OpenSWR.Tests;
 /// <summary>Save and load of the controller, the controller kind switch and the save of marks and choices.</summary>
 public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(output)
 {
+    /// <summary>A save taken mid-game loads back into the same controller state and saves byte-equal again.</summary>
     [GameFact]
     public void SaveAndLoadKeepTheController()
     {
@@ -30,7 +31,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.Equal((ai.Issued, ai.Decided, ai.Staging?.Ref, ai.Target?.Ref, ai.Refusals, ai.Save().ToJsonString()),
             (b.Issued, b.Decided, b.Staging?.Ref, b.Target?.Ref, b.Refusals, b.Save().ToJsonString()));
         Assert.Equal(Text(first), Text(Save(loaded)));
-        // the loaded game goes on
+        // The loaded game goes on.
         while (loaded.Day < 70 && !loaded.GameOver)
         {
             loaded.Clock.Step(loaded);
@@ -39,7 +40,9 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 
-    /// <summary>The launcher's pairing: a human side (no advisor) against the OpenSWR AI; the save has no computer object.</summary>
+    /// <summary>
+    /// The launcher's pairing: a human side (no advisor) against the OpenSWR AI; the save has no computer object.
+    /// </summary>
     [GameFact]
     public void SaveAndLoadAgainstHuman()
     {
@@ -63,7 +66,10 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 
-    /// <summary>Foil marks appear in a real game (seed 532947196, openswr Alliance) and save gives load gives save stays byte-equal with them.</summary>
+    /// <summary>
+    /// Foil marks appear in a real game (seed 532947196, openswr Alliance) and save gives load gives save stays
+    /// byte-equal with them.
+    /// </summary>
     [GameFact]
     public void FoilMarksSaveByteEqual()
     {
@@ -78,7 +84,8 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         byte[] first = Save(game);
         GameState loaded = Load(first);
         Assert.Equal(Text(first), Text(Save(loaded)));
-        Assert.Equal(ai.Save().ToJsonString(), ((OpenSWRController)loaded.Controllers[Owner.Alliance]).Save().ToJsonString());
+        Assert.Equal(ai.Save().ToJsonString(),
+            ((OpenSWRController)loaded.Controllers[Owner.Alliance]).Save().ToJsonString());
     }
 
     /// <summary>A save from before the `seen` field (removed from the text) loads, and the AI goes on.</summary>
@@ -125,6 +132,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 
+    /// <summary>A game with the original computer opponent writes no opponent field into its save.</summary>
     [GameFact]
     public void OriginalChoiceIsNotSaved()
     {
@@ -132,6 +140,7 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.DoesNotContain("opponent", System.Text.Encoding.UTF8.GetString(Save(game)));
     }
 
+    /// <summary>A save naming an unknown controller kind is refused with an error.</summary>
     [GameFact]
     public void UnknownControllerKindIsAnError()
     {

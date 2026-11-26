@@ -285,7 +285,8 @@ internal sealed partial class AttackStep
 
     /// <summary>The view shows the enemy system bare: no troops, defence facilities, yards or shields.</summary>
     bool BareView(Known known, StarSystem system) =>
-        !ai.Queries.EnemyGarrisonSeen(known, system) && ViewShields(known, system) == 0 && ViewYards(known, system) == 0;
+        !ai.Queries.EnemyGarrisonSeen(known, system) && ViewShields(known, system) == 0
+            && ViewYards(known, system) == 0;
 
     /// <summary>
     /// The troops a landing at an enemy system needs: its attack troops, one for the Empire side where the need is two
