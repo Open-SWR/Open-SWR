@@ -83,7 +83,8 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         Objects.SetParent(game, enemy, target);
         Knowledge.RecomputeSystem(game, target);
         var k = new OpenSWRController.Known(game, Owner.Alliance);
-        output.WriteLine($"enemy fleet strength {k.Strength(enemy, Owner.Empire)}, own {k.Strength(fleet, Owner.Alliance)}");
+        output.WriteLine(
+            $"enemy fleet strength {k.Strength(enemy, Owner.Empire)}, own {k.Strength(fleet, Owner.Alliance)}");
         Assert.True(k.Strength(enemy, Owner.Empire) > k.Strength(fleet, Owner.Alliance));
         ai.Bombards.Bombard(game, k, new Claims());
         Assert.Empty(Bombards(ai));

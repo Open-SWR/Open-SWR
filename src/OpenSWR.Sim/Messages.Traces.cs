@@ -84,7 +84,8 @@ public sealed partial class Messages
                 picture = l[2].Count > 0 ? 11163 : l[3].Count > 0 ? 11164 : 11162;
             }
             bool mine = attacker == _side;
-            GameMessage m = Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
+            GameMessage m =
+                Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
             (m.Assault, m.Defender, m.Attacker, m.Strike) = (r.Assault, defender, attacker, l);
             if (!mine)
             {

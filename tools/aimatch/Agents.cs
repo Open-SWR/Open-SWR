@@ -58,7 +58,8 @@ public sealed class AgentRecorder
     /// <summary>Reads the state at the end of a game day and updates the counts.</summary>
     public void Day(GameState game, int length)
     {
-        foreach (Mission m in game.Missions.Where(m => !_runs.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire
+        foreach (Mission m in game.Missions
+            .Where(m => !_runs.ContainsKey(m) && m.Owner is Owner.Alliance or Owner.Empire
             && m.Kind >= MissionKind.Diplomacy && m.Team.Count + m.Decoys.Count > 0))
         {
             Run r = _runs[m] = new Run(m, m.Objective is { } o && _foiled.Contains((m.Owner, o.Ref)), game.Day);
@@ -120,7 +121,8 @@ public sealed class AgentRecorder
                     _lost.GetValueOrDefault((side, type)));
             }
             Dictionary<(uint Kind, bool Force), (int Missions, int Decoys)> created = Created[(game.Day, side)] = [];
-            foreach (IGrouping<(uint Kind, bool ForceAgent), Run> g in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day)
+            foreach (IGrouping<(uint Kind, bool ForceAgent), Run> g
+                in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day)
                 .GroupBy(r => (r.Kind, r.ForceAgent)))
             {
                 created[g.Key] = (g.Count(), g.Sum(r => r.Decoys));

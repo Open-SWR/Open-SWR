@@ -335,7 +335,8 @@ public static class Combat
             && Attackers().Any(x => Commander(x.Fleet, s, 3) is not null);
 
         // 2. defence fire: every Usable defence facility [34, 40), any owner, key order.
-        foreach (GameObject? f in s.Contents.Where(x => In(x, Families.IonCannon, Families.Shipyard) && x.Usable).ToList())
+        foreach (GameObject? f in s.Contents.Where(x => In(x, Families.IonCannon, Families.Shipyard) && x.Usable)
+            .ToList())
         {
             if (!game.Random.Chance(Sd(game, f, SdField.DefenseAttackStrength) / g.AssaultFireDivisor,
                 DrawSite.AssaultFire))
@@ -415,7 +416,8 @@ public static class Combat
         // GarrisonSupportPerTroop).
         if (a > 0 && d == 0)
         {
-            foreach ((GameObject? t, Fleet _) in Attackers().Take(CeilDiv(g.GarrisonSupportThreshold, -g.GarrisonSupportPerTroop)))
+            foreach ((GameObject? t, Fleet _) in Attackers()
+                .Take(CeilDiv(g.GarrisonSupportThreshold, -g.GarrisonSupportPerTroop)))
             {
                 Objects.SetParent(game, t, s);
             }
@@ -1275,13 +1277,15 @@ public static class Combat
         // 4. ships, walk B.
         foreach (Fleet? fleet in s.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
         {
-            foreach (GameObject? ship in fleet.Contents.Where(x => In(x, Families.CapitalShip, Families.DeathStar) && x.Usable)
+            foreach (GameObject? ship in fleet.Contents
+                .Where(x => In(x, Families.CapitalShip, Families.DeathStar) && x.Usable)
                 .ToList())
             {
                 ApplyShip(game, ship, Record(r.Ships, ship));
             }
 
-            foreach (GameObject? ds in fleet.Contents.Where(x => In(x, Families.DeathStar, Families.Fighter) && x.Usable)
+            foreach (GameObject? ds in fleet.Contents
+                .Where(x => In(x, Families.DeathStar, Families.Fighter) && x.Usable)
                 .ToList())
             {
                 DeathStarResult rec = Record(r.DeathStars, ds);
@@ -1389,7 +1393,8 @@ public static class Combat
 
         if (l != Owner.None)
         {
-            foreach (GameObject? o in s.Contents.Where(x => (x is Fleet || Fighter(x)) && x.Usable && x.Owner == l).ToList())
+            foreach (GameObject? o in s.Contents.Where(x => (x is Fleet || Fighter(x)) && x.Usable && x.Owner == l)
+                .ToList())
             {
                 Objects.SetAutorouting(game, o);
             }

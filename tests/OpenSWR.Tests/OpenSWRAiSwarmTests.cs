@@ -136,7 +136,8 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Empire);
         ai.Attacks.Attack(game, k, new Claims(), [], ai.Queries.Sectors(game));
         AttackGroup g = Assert.Single(ai.Board.Groups, x => x.Fleet == fleet.Ref);
-        output.WriteLine($"staging {g.Staging?.Ref}, next target {Family.Of(g.Target.Ref)}:{SdRef.IndexOf(g.Target.Ref)}");
+        output.WriteLine(
+            $"staging {g.Staging?.Ref}, next target {Family.Of(g.Target.Ref)}:{SdRef.IndexOf(g.Target.Ref)}");
         Assert.Same(taken, g.Staging);
         Assert.NotSame(taken, g.Target);
         Assert.Equal(Owner.Alliance, Knowledge.See(game, g.Target, Owner.Empire).Owner);

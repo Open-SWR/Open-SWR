@@ -166,7 +166,8 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                         RankOrder.Descending));
                     Producer = AdvisorModel.Pick(m.SystemsNear(game, Producer, to, r => r.IdleTraining && r.Own
                         && !r.ReservedTraining, RankOrder.Descending));
-                    if (System(Producer) is not { } s || m.Manager(game, s, ManufacturingKind.Training) is not { } manager)
+                    if (System(Producer) is not { } s
+                        || m.Manager(game, s, ManufacturingKind.Training) is not { } manager)
                     {
                         return Fail();
                     }

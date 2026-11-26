@@ -502,7 +502,8 @@ public static class ScreenViews
 
     /// <summary>
     /// OpenSWR deviation (product owner):
-    /// <see cref="Drop(WindowKind, IReadOnlyList{ValueTuple{GameObject, GroupMode}}, GameObject?, GameObject?, bool)"/>,
+    /// <see cref="Drop(WindowKind, IReadOnlyList{ValueTuple{GameObject, GroupMode}}, GameObject?, GameObject?,
+    /// bool)"/>,
     /// then a move onto an own fleet takes each unit on its own: the selection resolved (<see cref="Orders.Targets"/>;
     /// a fleet stands for its Existing capital ships; units already directly in the fleet left out), then in key order
     /// each unit joins the accepted set while the move of the set still validates (capital ships into the fleet; troops
@@ -515,7 +516,8 @@ public static class ScreenViews
         GameState game, Owner side, WindowKind sourceKind,
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, GameObject? dest, GameObject? move, bool ctrl)
     {
-        List<(CommandType Id, List<(GameObject Object, GroupMode Mode)> Selection, GameObject Target)> commands = Drop(sourceKind, selection, dest, move, ctrl);
+        List<(CommandType Id, List<(GameObject Object, GroupMode Mode)> Selection, GameObject Target)> commands =
+            Drop(sourceKind, selection, dest, move, ctrl);
         if (move is not Fleet fleet || fleet.Owner != side)
         {
             return commands;

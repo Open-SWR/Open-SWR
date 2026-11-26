@@ -443,7 +443,8 @@ public partial class MainScreen
             EmpireGuidedStep.VaderList => (FilterModes.AdvisorListEmpire, StrategyTexts.GuidedVader, Refs.Vader),
             _ => (0, 0, 0),
         };
-        (int Mode, int Title, uint Of) step = shared ?? (imp ? EmpireStep((EmpireGuidedStep)n) : AllianceStep((AllianceGuidedStep)n));
+        (int Mode, int Title, uint Of) step = shared
+            ?? (imp ? EmpireStep((EmpireGuidedStep)n) : AllianceStep((AllianceGuidedStep)n));
         if (n == GuidedStep.InstallInputHooks)
         {
             _hooks = true;
@@ -611,7 +612,8 @@ public partial class MainScreen
         _messageSound.Stop();
         _messageVoice!.Stop();
         foreach ((AudioStreamPlayer? player,
-            AudioStream? stream) in new[] { (_messageSound, m.Sound != 0 ? Assets.Wave((ushort)m.Sound, "STRATEGY.DLL") : null),
+            AudioStream? stream)
+            in new[] { (_messageSound, m.Sound != 0 ? Assets.Wave((ushort)m.Sound, "STRATEGY.DLL") : null),
             (_messageVoice, Voice(m.Voice)) })
         {
             if (stream is not null)

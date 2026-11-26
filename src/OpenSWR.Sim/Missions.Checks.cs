@@ -17,7 +17,9 @@ public static partial class Missions
             return;
         }
 
-        MissionCompletion code = !m.ImpliedTeam && m.Team.All(a => a.Removed) ? MissionCompletion.NoTeam : ClassCheck(game, m);
+        MissionCompletion code = !m.ImpliedTeam && m.Team.All(a => a.Removed)
+            ? MissionCompletion.NoTeam
+            : ClassCheck(game, m);
         if (code == 0 && m.Phase == 11)
         {
             code = MissionCompletion.Done;

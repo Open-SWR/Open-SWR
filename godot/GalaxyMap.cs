@@ -173,7 +173,9 @@ public partial class GalaxyMap : Node2D
         float radius = HoverRadius / GetGlobalTransformWithCanvas().Scale.X;
         SystemRecord? nearest = VisibleSystems.MinBy(s => WorldPos(s).DistanceTo(mouse));
         bool covered = Covered?.Invoke() == true;
-        SystemRecord? hovered = !covered && nearest is not null && WorldPos(nearest).DistanceTo(mouse) <= radius ? nearest : null;
+        SystemRecord? hovered = !covered && nearest is not null && WorldPos(nearest).DistanceTo(mouse) <= radius
+            ? nearest
+            : null;
         Sector? sector = covered ? null : _sectorBoxes.FirstOrDefault(b => b.Value.HasPoint(mouse)).Key;
         if (hovered == _hovered && sector == _hoveredSector)
         {

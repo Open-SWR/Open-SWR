@@ -268,7 +268,8 @@ public partial class MissionWindow : GameWindow
     public override void _Draw()
     {
         bool mission = _page == ControlIds.MissionPage;
-        Texture2D back = Bmp(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
+        Texture2D back =
+            Bmp(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         int strip = A ? StrategyBitmaps.ProductionTitleStripAlliance : StrategyBitmaps.ProductionTitleStripEmpire;

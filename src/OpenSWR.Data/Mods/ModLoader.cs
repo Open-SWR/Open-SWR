@@ -195,9 +195,11 @@ public static class ModLoader
                 using var doc = JsonDocument.Parse(File.ReadAllText(path),
                     new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
                 JsonElement root = doc.RootElement;
-                string? Str(string key) => root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String
+                string? Str(string key) => root.TryGetProperty(key, out JsonElement v)
+                    && v.ValueKind == JsonValueKind.String
                     ? v.GetString() : null;
-                string[] Arr(string key) => root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Array
+                string[] Arr(string key) => root.TryGetProperty(key, out JsonElement v)
+                    && v.ValueKind == JsonValueKind.Array
                     ? v.EnumerateArray().Select(x => x.GetString() ?? "").ToArray() : [];
                 if (Str("id") != id)
                 {

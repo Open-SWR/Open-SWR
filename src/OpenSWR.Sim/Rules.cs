@@ -33,7 +33,9 @@ public sealed class Params(GameDefinitions defs, int column)
     /// <summary>S id[side]: Values[2*col + side - 1], 0 when missing.</summary>
     internal int Side(SideParam id, Owner side) =>
         side is Owner.Alliance
-        or Owner.Empire && _side.TryGetValue((uint)id, out ParamTableEntry? p) ? p.Values[2 * column + (int)side - 1] : 0;
+        or Owner.Empire && _side.TryGetValue((uint)id, out ParamTableEntry? p)
+        ? p.Values[2 * column + (int)side - 1]
+        : 0;
 }
 
 /// <summary>GNPRTB values of one settings column, read once from a Params.</summary>

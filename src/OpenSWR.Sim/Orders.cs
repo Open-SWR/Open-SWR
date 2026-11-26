@@ -1028,7 +1028,8 @@ public static class Orders
                     return ([], Refusal.NotPlaceable);
                 }
 
-                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out OrderResult error, sandbox) is not { } parent)
+                if (Fleets.Place(game, m.TargetKey, product, c.Side, c.Type, out OrderResult error,
+                    sandbox) is not { } parent)
                 {
                     return ([], error);
                 }
@@ -1255,7 +1256,8 @@ public static class Orders
         if (f is >= Families.Fleet and < Families.Troop)
         {
             int? v = null;
-            foreach (GameObject ship in o.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive))
+            foreach (GameObject ship in o.Contents
+                .Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive))
             {
                 int s = Speed(game, ship);
                 if (v is null || (v != 0 && (s > v || s == 0)))
@@ -1277,7 +1279,8 @@ public static class Orders
     {
         if (kind != 0)
         {
-            IEnumerable<GameObject> post = ch.Container is { } ship && Family.IsCapitalShip(ship.Type) && ship.Container is Fleet f
+            IEnumerable<GameObject> post = ch.Container is { } ship && Family.IsCapitalShip(ship.Type)
+                && ship.Container is Fleet f
                 ? f.Contents.Where(x => Family.IsCapitalShip(x.Type)).SelectMany(x => x.Contents)
                 : ch.Container?.Contents ?? [];
             foreach (Character other in post.OfType<Character>()
@@ -1379,7 +1382,10 @@ public static class Orders
         // re-check creates nothing (no object, no CompletionStatus, no mission serial).
         return ([g =>
         {
-            if (MissionEligibility.Validate(g, c.Type, c.Side, type, team, decoys, objective) is null) { Missions.Create(g, type, c.Side, objective, team, decoys, userId, mandatory: false,
-                    targetKey: targetKey); } }], OrderResult.Ok);
+            if (MissionEligibility.Validate(g, c.Type, c.Side, type, team, decoys, objective) is null)
+            {
+                Missions.Create(g, type, c.Side, objective, team, decoys, userId, mandatory: false,
+                    targetKey: targetKey);
+            } }], OrderResult.Ok);
     }
 }

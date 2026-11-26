@@ -301,7 +301,8 @@ public static class Jedi
     {
         RuleSettings g = game.Rules;
         Character? Who(uint r) => a.Ref == r ? a : b.Ref == r ? b : null;
-        (Character? luke, Character? leia, Character? vader, Character? pal) = (Who(Refs.Luke), Who(Refs.Leia), Who(Refs.Vader), Who(Refs.Palpatine));
+        (Character? luke, Character? leia, Character? vader, Character? pal) =
+            (Who(Refs.Luke), Who(Refs.Leia), Who(Refs.Vader), Who(Refs.Palpatine));
         void Gain(Character c, Character other, int min, int pct)
         {
             int d = other.Force - c.Force;

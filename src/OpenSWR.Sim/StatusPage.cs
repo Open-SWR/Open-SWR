@@ -200,7 +200,9 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         bool live = ScreenViews.Sees(o, side);
         uint f = v.Family;
         SdRecord? record = o is StarSystem or Mission or ManufacturingManager ? null : game.Definitions.Resolve(o.Type);
-        GameObject? parent = live ? o.Container : game.Views.TryGetValue((o, side), out View? view) ? view.Parent : null;
+        GameObject? parent = live
+            ? o.Container
+            : game.Views.TryGetValue((o, side), out View? view) ? view.Parent : null;
         string Name(GameObject? x) => x is null ? "" : name(x);
         string Num(long n) => n.ToString();
         void Row(int label, string value = "", int text = 0,
@@ -577,7 +579,8 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         var items = new List<StatusItem>();
         foreach ((uint lo, uint hi) in Categories)
         {
-            foreach (IGrouping<uint, GameObject> g in all.Where(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi).GroupBy(o => o.Type))
+            foreach (IGrouping<uint, GameObject> g in all.Where(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi)
+                .GroupBy(o => o.Type))
             {
                 if (game.Definitions.Resolve(g.Key) is not { } r)
                 {

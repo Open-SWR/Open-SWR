@@ -50,7 +50,12 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 Assert.Null(MissionEligibility.Validate(game, CommandType.CreateMission, Owner.Empire, type.Common.Ref,
                     [spy], [], target));
                 Assert.True(Orders.Execute(game,
-                    new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(spy, GroupMode.Object)], ArgRef = target, Fields = [0, 0, type.Common.Ref] }).Success);
+                    new Command(CommandType.CreateMission, Owner.Empire)
+                    {
+                        Targets = [(spy, GroupMode.Object)],
+                        ArgRef = target,
+                        Fields = [0, 0, type.Common.Ref]
+                    }).Success);
             }
             int start = game.Day;
             int seen = -1;
@@ -285,7 +290,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 .Where(t => t.Result.Success && t.Command.Type == CommandType.MissionOrder).Select(t => t.Command))
             {
                 if (game.Missions.FirstOrDefault(m
-                    => m.Ref == c.ArgRef?.Ref) is { Kind: MissionKind.Diplomacy, Objective: StarSystem { Owner: Owner.Empire } s3 })
+                    => m.Ref == c.ArgRef?.Ref) is
+                    { Kind: MissionKind.Diplomacy, Objective: StarSystem { Owner: Owner.Empire } s3 })
                 {
                     Assert.False(ai.SystemValues.HighValue(s3) && s3.SupportFor(Owner.Empire) < AiQueries.SafeShare,
                         $"day {game.Day}: recall at {Family.Of(s3.Ref)}:{SdRef.IndexOf(s3.Ref)}");

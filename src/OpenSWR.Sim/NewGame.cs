@@ -503,7 +503,9 @@ public static class NewGame
         ApplySeedRange(game, "CMUNYVTB", p.YavinUnitsFirstKey, p.YavinUnitsLastKey, yavin);
         ApplySeedRange(game, "CMUNHQTB", p.HqUnitsFirstKey, p.HqUnitsLastKey, hq);
         ApplySeedRange(game, "CMUNCRTB", p.CoruscantUnitsFirstKey, p.CoruscantUnitsLastKey, coruscant);
-        StarSystem allianceFleetAt = game.Random.Chance(p.AllianceFleetAtYavinChance, DrawSite.AllianceFleet) ? yavin : hq;
+        StarSystem allianceFleetAt = game.Random.Chance(p.AllianceFleetAtYavinChance, DrawSite.AllianceFleet)
+            ? yavin
+            : hq;
         ApplySeedRange(game, "CMUNAFTB", p.AllianceFleetUnitsFirstKey, p.AllianceFleetUnitsLastKey,
             NewFleet(game, allianceFleetAt, Owner.Alliance));
         ApplySeedRange(game, "CMUNEFTB", p.EmpireFleetUnitsFirstKey, p.EmpireFleetUnitsLastKey,

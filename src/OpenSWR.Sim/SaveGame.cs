@@ -883,7 +883,8 @@ public static class SaveGame
         // A deleted object's slot left in the game is dead the same way
         // their slots go with them (Compactable).
         var omitted = omit.Select(o => o.Ref).ToHashSet();
-        foreach (TimerSlot? slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target)
+        foreach (TimerSlot? slot in game.Timers.Values
+            .Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target)
             && t.Subject is not GameObject { Deleted: true })
             && !omitted.Contains(t.Target)))
         {

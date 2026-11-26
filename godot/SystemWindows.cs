@@ -469,7 +469,8 @@ public partial class FleetWindow : SystemWindow
         }
         // Tab enabling: the OR of the selected rows' masks; a single selected ship row moves an active Ships tab to the
         // fighters tab.
-        Presence mask = _fleets.Selected.Where(i => i < _masks.Length).Aggregate(Presence.None, (m, i) => m.Or(_masks[i]));
+        Presence mask = _fleets.Selected.Where(i => i < _masks.Length)
+            .Aggregate(Presence.None, (m, i) => m.Or(_masks[i]));
         if (_tab == ControlIds.FleetShipsTab && _fleets.Selected.Count == 1 && _rows[_fleets.Selected.Min].Ship)
         {
             _tab = ControlIds.FleetFightersTab;
@@ -1123,7 +1124,8 @@ public partial class ManufacturingWindow : SystemWindow
             return;
         }
 
-        (int, int, int)[] kinds = [ (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
+        (int, int, int)[] kinds =
+            [ (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
             (StrategyTexts.TroopsInTraining, StrategyTexts.NoTroopsTraining, StrategyTexts.Training),
             (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building) ];
         // Left strip 10298 (46 x 226, colour-keyed: per kind facility picture 46 x 46 + count box 46 x 16 at y 48,

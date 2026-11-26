@@ -77,7 +77,8 @@ public class OpenSWRAiReferenceTests
         }
     }
 
-    /// <summary>Saves of whole computer games match the reference folder byte for byte; skipped without the folder.</summary>
+    /// <summary>Saves of whole computer games match the reference folder byte for byte; skipped without the
+    /// folder.</summary>
     [GameTheory]
     [InlineData(200001, 2, 0, Owner.Empire, 600)]
     [InlineData(200001, 2, 0, Owner.Alliance, 600)]

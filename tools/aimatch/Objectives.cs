@@ -420,7 +420,8 @@ public sealed class ObjectivesRecorder
                 }
             }
         }
-        Dictionary<uint, Character?> chars = Characters.ToDictionary(r => r, r => game.Characters.FirstOrDefault(c => c.Ref == r));
+        Dictionary<uint, Character?> chars =
+            Characters.ToDictionary(r => r, r => game.Characters.FirstOrDefault(c => c.Ref == r));
         if (LukeAtFall is null && game.SystemsOf(Owner.Alliance).Count() <= 1
             && chars.GetValueOrDefault(Refs.Luke) is { } fallLuke)
         {
@@ -494,7 +495,8 @@ public sealed class ObjectivesRecorder
         }
 
         var allianceSystems = game.SystemsOf(Owner.Alliance).ToList();
-        IReadOnlyCollection<uint> blockading = (game.Controllers.GetValueOrDefault(Owner.Empire) as OpenSWRController)?.BlockadeFleetRefs
+        IReadOnlyCollection<uint> blockading =
+            (game.Controllers.GetValueOrDefault(Owner.Empire) as OpenSWRController)?.BlockadeFleetRefs
             ?? [];
         if (allianceSystems.Count <= 2)
         {
@@ -688,7 +690,8 @@ public sealed class ObjectivesRecorder
                     and < Families.Shipyard && Family.Of(x.Type) != Families.PlanetaryShield && x.Usable);
                 CoruscantTroops += cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable
                     && x.Owner == Owner.Empire);
-                (int, int, int, int, bool Blockade) state = (cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable),
+                (int, int, int, int, bool Blockade) state =
+                    (cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable),
                     cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield),
                     cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Owner.Empire),
                     cor.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Alliance && f.Existing && !f.Enroute)
@@ -701,7 +704,8 @@ public sealed class ObjectivesRecorder
                 }
             }
             Events(Coruscant, cor, Owner.Alliance, newBattles, newStrikes, newAssaults, changes, game.Day);
-            foreach (BombardRecorder.AssaultStrike landing in newAssaults.Where(x => x.System == cor.Ref && x.Attacker == Owner.Alliance))
+            foreach (BombardRecorder.AssaultStrike landing
+                in newAssaults.Where(x => x.System == cor.Ref && x.Attacker == Owner.Alliance))
             {
                 CoruscantLandings.Add((landing.Day, landing.AttackerTroops, landing.DefenderTroops,
                     cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable),
@@ -725,7 +729,8 @@ public sealed class ObjectivesRecorder
         }
         Score(game, changes);
         bool C(uint r) => chars[r]?.Captured ?? false;
-        (bool, bool, bool, bool) road = (C(Refs.Vader), C(Refs.Palpatine), cor is not null && (cor.Owner == Owner.Alliance || cor.Destroyed),
+        (bool, bool, bool, bool) road =
+            (C(Refs.Vader), C(Refs.Palpatine), cor is not null && (cor.Owner == Owner.Alliance || cor.Destroyed),
             C(Refs.Luke));
         if (road != _allianceState)
         {
@@ -840,7 +845,8 @@ public sealed class ObjectivesRecorder
         string P(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("F0", CultureInfo.InvariantCulture) + "%";
         string Who(GameResult r, Owner side) => side == r.OpenSWR ? "openswr" : "original";
         IEnumerable<string> modes = runs.GroupBy(x => x.Recorder.Mode).OrderBy(g => g.Key)
-            .Select(g => $"{(g.Key == 0 ? "standard (0)" : g.Key == 1 ? "headquarters (1)" : $"{g.Key}")} {g.Count()} games");
+            .Select(g =>
+            $"{(g.Key == 0 ? "standard (0)" : g.Key == 1 ? "headquarters (1)" : $"{g.Key}")} {g.Count()} games");
         text.AppendLine($"victory objectives (measurement; aimatch victory mode: {string.Join(", ", modes)})");
         foreach ((Owner wanting, string? who) in new[] { (Owner.Empire, "openswr"), (Owner.Empire, "original"),
             (Owner.Alliance, "openswr"), (Owner.Alliance, "original") })
@@ -941,7 +947,8 @@ public sealed class ObjectivesRecorder
                 $"      takes under Luke: {key,-50} {F(E(x => x.LukeTakes.GetValueOrDefault(key)))} per game");
         }
 
-        foreach (IGrouping<string, (GameResult Result, ObjectivesRecorder Recorder)> key in asEmpire.Where(x => x.Recorder.LukeAtFall is not null).GroupBy(x => x.Recorder.LukeAtFall!)
+        foreach (IGrouping<string, (GameResult Result, ObjectivesRecorder Recorder)> key
+            in asEmpire.Where(x => x.Recorder.LukeAtFall is not null).GroupBy(x => x.Recorder.LukeAtFall!)
             .OrderBy(g => g.Key))
         {
             text.AppendLine(
@@ -1026,7 +1033,8 @@ public sealed class ObjectivesRecorder
         }
         text.AppendLine("  missions against the four characters (per game; ended: succeeded / foiled / failed)");
         var attempts = runs.SelectMany(x => x.Recorder.Attempts.Select(a => (Who: Who(x.Result, a.Side), a))).ToList();
-        foreach (IGrouping<(string Who, uint Target, string Kind), (string Who, Attempt a)> grp in attempts.GroupBy(x => (x.Who, x.a.Target,
+        foreach (IGrouping<(string Who, uint Target, string Kind), (string Who, Attempt a)> grp
+            in attempts.GroupBy(x => (x.Who, x.a.Target,
             Kind: x.a.Kind is 98 or 99 ? Match.MissionName(x.a.Kind)
             : "other")).OrderBy(x => x.Key.Who).ThenBy(x => Array.IndexOf(Characters, x.Key.Target))
             .ThenBy(x => x.Key.Kind))
@@ -1059,7 +1067,8 @@ public sealed class ObjectivesRecorder
             + "step 24: split by the target directly in a system at the order (truth), travel days order to target "
             + "system)");
         var abd = attempts.Where(x => x.a.Kind == 98).ToList();
-        foreach (IGrouping<(string Who, uint Target, bool Still), (string Who, Attempt a)> grp in abd.GroupBy(x => (x.Who, x.a.Target, Still: x.a.InSystemAtOrder)).OrderBy(x => x.Key.Who)
+        foreach (IGrouping<(string Who, uint Target, bool Still), (string Who, Attempt a)> grp
+            in abd.GroupBy(x => (x.Who, x.a.Target, Still: x.a.InSystemAtOrder)).OrderBy(x => x.Key.Who)
             .ThenBy(x => Array.IndexOf(Characters, x.Key.Target)).ThenByDescending(x => x.Key.Still))
         {
             var ended = grp.Select(x => x.a).Where(a => a.Result != "running").ToList();

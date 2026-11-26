@@ -122,7 +122,8 @@ public partial class MessageWindow : GameWindow
         {
             int tab = MessageTab.All + i;
             (int au, int ad, int eu, int ed) = TabImages[i];
-            FrontButton b = Btn(new Rect2(22 + TabX[i], 46, i == 9 ? 37 : 36, 41), A ? au : eu, A ? ad : ed, 0, TabTips[i],
+            FrontButton b =
+                Btn(new Rect2(22 + TabX[i], 46, i == 9 ? 37 : 36, 41), A ? au : eu, A ? ad : ed, 0, TabTips[i],
                 () => SelectTab(tab));
             b.CheckedImage = b.Down;
             _tabs.Add(b);
@@ -572,7 +573,8 @@ public partial class MessageWindow : GameWindow
         {
             DrawRect(new Rect2(12, 13, 400, 306), Colors.Black);
             DrawLog.Fill(this, new Rect2(12, 13, 400, 306), Colors.Black);
-            (Texture2D top, Texture2D? bottom) = (Bmp(StrategyBitmaps.MessageDisplayTop)!, Bmp(StrategyBitmaps.MessageDisplayBottom)!);
+            (Texture2D top, Texture2D? bottom) =
+                (Bmp(StrategyBitmaps.MessageDisplayTop)!, Bmp(StrategyBitmaps.MessageDisplayBottom)!);
             DrawTextureRect(top, new Rect2(12, 14, 400, 18), false);
             DrawLog.Bitmap(this, top, new Rect2(12, 14, 400, 18));
             DrawTextureRect(bottom, new Rect2(12, 232, 400, 87), false);
@@ -595,7 +597,8 @@ public partial class MessageWindow : GameWindow
                     TextFormat.Row);
             }
         }
-        (Texture2D frame, Texture2D? strip) = (Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
+        (Texture2D frame, Texture2D? strip) =
+            (Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
             Bmp(A ? StrategyBitmaps.PanelStripAlliance : StrategyBitmaps.PanelStripEmpire)!);
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));

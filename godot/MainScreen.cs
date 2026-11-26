@@ -663,7 +663,8 @@ public partial class MainScreen : Node2D
             }
             // Production: the first own shipyard (else any manager) with members orders one unit of its first product
             // (production window, Done); not with OPENSWR_DEMO_ADVISOR=build, whose helper refuses a busy shipyard.
-            ManufacturingManager? manager = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_ADVISOR") == "build" ? null
+            ManufacturingManager? manager = System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_ADVISOR") == "build"
+                ? null
                 : DemoProduction("order");
             // Env OPENSWR_DEMO_TARGET=1: move that queue to the fleet's destination (destination order over a non-empty
             // queue).

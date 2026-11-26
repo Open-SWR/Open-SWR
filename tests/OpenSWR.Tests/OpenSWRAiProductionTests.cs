@@ -90,7 +90,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         var issued = ai.Recorded().IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (Command c in issued)
         {
-            output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
+            output.WriteLine(
+                $"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         }
 
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility
@@ -144,10 +145,16 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             bool Idle(ManufacturingKind kind) => managers.Any(m => m.Kind == kind && m.Orders.Count == 0);
             if (ai.Doctrine.ProductionFacility(game, 100000) is { } facility)
             {
-                ManufacturingKind kind =
-                    Family.Of(facility.Common.Ref) switch { Families.Shipyard => ManufacturingKind.Ship, Families.TrainingFacility => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
+                ManufacturingKind kind = Family.Of(facility.Common.Ref) switch
+                {
+                    Families.Shipyard => ManufacturingKind.Ship,
+                    Families.TrainingFacility => ManufacturingKind.Training,
+                    _ => ManufacturingKind.Construction
+                };
                 Assert.False(Idle(kind));
-                foreach (ManufacturingKind before in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction }.TakeWhile(x => x != kind))
+                foreach (ManufacturingKind before
+                    in new[] { ManufacturingKind.Ship, ManufacturingKind.Training,
+                    ManufacturingKind.Construction }.TakeWhile(x => x != kind))
                 {
                     Assert.True(Idle(before));
                 }
@@ -395,7 +402,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                     $"day {game.Day}: fighters not into an own fleet or system");
             }
         }
-        output.WriteLine($"fighters ordered per 100 days {string.Join(",", periods)}; fleets with room at yards {atYards} of {withRoom}; free maintenance {string.Join(" ", free)}");
+        output.WriteLine(
+            $"fighters ordered per 100 days {string.Join(",", periods)}; fleets with room at yards {atYards} of {withRoom}; free maintenance {string.Join(" ", free)}");
         Assert.True(periods.Sum() > 0);
         Assert.True(2 * atYards >= withRoom);
     }

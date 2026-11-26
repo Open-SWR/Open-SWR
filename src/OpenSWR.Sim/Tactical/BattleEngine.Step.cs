@@ -44,7 +44,8 @@ public static partial class BattleEngine
         }
         StateTrace?.Add($"step {stepNo}: " + string.Join(" | ", sides.Select(x =>
             $"side {x.Index + 1} str {x.Strength:G6} low {x.Lowest:G6} stall {x.Stall} state {TraceSideCode(x.State)} retreat {RetreatPossible(x, sides)} groups ["
-            + string.Join(", ", x.Groups.Select(g => $"{string.Join("+", g.Members.Select(a => $"{Family.Of(a.Object.Ref)}:{SdRef.IndexOf(a.Object.Ref)}"))}->{g.Target?.Object.Ref}"))
+            + string.Join(", ", x.Groups.Select(g =>
+            $"{string.Join("+", g.Members.Select(a => $"{Family.Of(a.Object.Ref)}:{SdRef.IndexOf(a.Object.Ref)}"))}->{g.Target?.Object.Ref}"))
             + "] units " + string.Join(", ", x.Units.Select(u => $"{Family.Of(u.Object.Ref)}:{SdRef.IndexOf(u.Object.Ref)} st{(int)u.State} h{u.Hull:G6} s{u.Shield:G6} ch{u.ShieldCh}{u.WeaponCh}{u.TractorCh}{u.SpeedCh}{u.HyperCh}")))));
         if (done1 || done2)
         {

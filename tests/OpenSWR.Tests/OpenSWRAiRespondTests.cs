@@ -51,7 +51,8 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
         Knowledge.Update(game, target, 10, Owner.Empire);
         k = new OpenSWRController.Known(game, Owner.Empire);
         AssaultSightings.AssaultThreat threat = Assert.Single(ai.Sightings.Threats(game, k), t => t.System == target);
-        output.WriteLine($"threat: strength {threat.Strength}, troops {threat.Troops}, landing in {threat.LandingDays} days");
+        output.WriteLine(
+            $"threat: strength {threat.Strength}, troops {threat.Troops}, landing in {threat.LandingDays} days");
         Assert.Contains(fleet, threat.Fleets);
         Assert.True(threat.Troops > 0 && threat.LandingDays >= 1);
     }
@@ -80,7 +81,8 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
             {
                 if (c.Side == Owner.Empire && c.Type is not (CommandType.TickToken or CommandType.GameSpeed))
                 {
-                    orders.Add($"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
+                    orders.Add(
+                        $"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
                 }
             };
             while (game.Day < 120 && !game.GameOver)

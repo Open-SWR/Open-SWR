@@ -89,7 +89,8 @@ public sealed partial class Messages
     /// </summary>
     void Deployed(List<(int Day, GameObject Unit)> units)
     {
-        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, u.Unit.BuilderKey as GameObject ?? Where(u.Unit))))
+        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g
+            in units.GroupBy(u => (u.Day, u.Unit.BuilderKey as GameObject ?? Where(u.Unit))))
         {
             var list = g.Select(u => u.Unit).ToList();
             GameObject first = list[0];
@@ -154,7 +155,8 @@ public sealed partial class Messages
     /// </summary>
     void Arrived(List<(int Day, GameObject Unit)> units)
     {
-        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, Where(u.Unit))))
+        foreach (IGrouping<(int Day, GameObject?), (int Day, GameObject Unit)> g
+            in units.GroupBy(u => (u.Day, Where(u.Unit))))
         {
             GameObject? at = g.Key.Item2;
             // Type MessageType.Arrived: no S, or a pending battle there, gives none.
@@ -260,7 +262,8 @@ public sealed partial class Messages
     /// </summary>
     void Lost(List<(int Day, GameObject Unit)> units)
     {
-        foreach (IGrouping<(int Day, GameObject?, DestroyedReason DestroyedReason), (int Day, GameObject Unit)> g in units.GroupBy(u => (u.Day, Where(u.Unit) ?? u.Unit.Container, u.Unit.DestroyedReason)))
+        foreach (IGrouping<(int Day, GameObject?, DestroyedReason DestroyedReason), (int Day, GameObject Unit)> g
+            in units.GroupBy(u => (u.Day, Where(u.Unit) ?? u.Unit.Container, u.Unit.DestroyedReason)))
         {
             var list = g.Select(u => u.Unit).ToList();
             GameObject? at = g.Key.Item2;

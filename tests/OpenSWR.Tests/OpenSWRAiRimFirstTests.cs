@@ -79,7 +79,8 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
             game.Clock.Step(game);
         }
 
-        output.WriteLine($"day {game.Day}: contents {string.Join(",", s.Contents.Select(y => Family.Of(y.Type).ToString()))}");
+        output.WriteLine(
+            $"day {game.Day}: contents {string.Join(",", s.Contents.Select(y => Family.Of(y.Type).ToString()))}");
         // The troop stays (garrison 1), so Swarm does not take it away.
         Assert.Equal(Owner.Alliance, s.Owner);
         Assert.Contains(troop, s.Contents);

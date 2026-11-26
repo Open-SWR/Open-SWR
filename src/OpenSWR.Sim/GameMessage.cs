@@ -31,12 +31,14 @@ public sealed class GameMessage
     /// <summary>Sound of the message.</summary>
     public int Sound { get; set; }
     /// <summary>Voice: a WAVE of the player side's sprite DLL (module 9), picked at creation; 0 none.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [System.Text.Json.Serialization.JsonIgnore(Condition =
+        System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Voice { get; set; }
     /// <summary>
     /// Advisor code (0 none): fed to the advisor when the message is added (kinds 3, 4, 5, 8, alert on).
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [System.Text.Json.Serialization.JsonIgnore(Condition =
+        System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public AdvisorCode AdvisorCode { get; set; }
     /// <summary>Go To key of the message, a Ref.</summary>
     public uint Subject { get; set; }
@@ -45,12 +47,14 @@ public sealed class GameMessage
     /// <summary>Mission of a continue-question message.</summary>
     public uint Mission { get; set; }
     /// <summary>Strike assault flag (type MessageType.Strike): 1 = assault, 0 = bombardment. Saved.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [System.Text.Json.Serialization.JsonIgnore(Condition =
+        System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Assault { get; set; }
     /// <summary>
     /// Strike defender side (the system view's owner at the start; Neutral 3; None without the start pulse). Saved.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [System.Text.Json.Serialization.JsonIgnore(Condition =
+        System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public Owner Defender { get; set; }
     /// <summary>Strike attacker side (the fleet view's owner; None names side 2). Not saved.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

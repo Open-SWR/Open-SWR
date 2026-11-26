@@ -824,7 +824,8 @@ public static class Systems
         {
             if (x.Populated && !x.NeverBeenControlled && x.SupportFor(o2) < limit)
             {
-                Objects.Notify(game, g => { if (!x.Destroyed) { ChangeSupport(g, x, Owner.Alliance, d); } }, WavePriority);
+                Objects.Notify(game, g => { if (!x.Destroyed) { ChangeSupport(g, x, Owner.Alliance, d); } },
+                    WavePriority);
             }
         }
     }
@@ -946,7 +947,8 @@ public static class Systems
             foreach ((uint lo, uint hi) in new[] { (Families.Shipyard, Families.MajorCharacter),
                 (Families.IonCannon, Families.Shipyard) })
             {
-                foreach (GameObject? f in s.Contents.Where(f => Family.Of(f.Type) >= lo && Family.Of(f.Type) < hi && f.Existing
+                foreach (GameObject? f in s.Contents
+                    .Where(f => Family.Of(f.Type) >= lo && Family.Of(f.Type) < hi && f.Existing
                     && !f.Enroute).ToList())
                 {
                     if (game.Random.Chance(g.DisasterChance, DrawSite.Disaster))

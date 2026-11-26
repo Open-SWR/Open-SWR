@@ -59,7 +59,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
             .Select(t => t.Command).ToList();
         foreach (Command c in missions)
         {
-            output.WriteLine($"{(int)Kind(c)} by {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}");
+            output.WriteLine(
+                $"{(int)Kind(c)} by {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}");
         }
 
         int recruit = missions.FindIndex(c => Kind(c) == 85);
@@ -190,7 +191,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
-        uint forces = Definitions.SpecialForces.Where(f => f.Empire != 0).OrderByDescending(f => f.Skills.Espionage.Base)
+        uint forces = Definitions.SpecialForces.Where(f => f.Empire != 0)
+            .OrderByDescending(f => f.Skills.Espionage.Base)
             .First().Common.Ref;
         var sf = Enumerable.Range(0, 2)
             .Select(_ => (Agent)Objects.Create(game, forces, Owner.Empire, at, completed: true)).ToList();
@@ -229,7 +231,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
             new OpenSWRController.Detector(30, 50)], []);
         (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, two, null,
             chars[0], sf, Any);
-        output.WriteLine($"mixed: agents {string.Join(",", team.Select(a => a.Ref.ToString()))}, decoys {decoys.Count}");
+        output.WriteLine(
+            $"mixed: agents {string.Join(",", team.Select(a => a.Ref.ToString()))}, decoys {decoys.Count}");
         Assert.All(team, a => Assert.IsAssignableFrom<Character>(a));
         Assert.Equal(2, decoys.Count);
         Assert.All(decoys, a => Assert.True(Family.IsSpecialForce(a.Type)));
@@ -262,7 +265,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
                     50), n)], []);
                 (team, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Abduction, major, value, known,
                     null, chars[0], [.. chars.Skip(1), .. sf, .. more], Any);
-                output.WriteLine($"major abduction, {n} detectors, value {value}: agents {team.Count}, decoys {decoys.Count}");
+                output.WriteLine(
+                    $"major abduction, {n} detectors, value {value}: agents {team.Count}, decoys {decoys.Count}");
                 largest = Math.Max(largest, team.Count + decoys.Count);
             }
         }

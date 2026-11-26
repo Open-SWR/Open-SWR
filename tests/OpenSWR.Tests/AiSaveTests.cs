@@ -160,7 +160,8 @@ public class AiSaveTests(ITestOutputHelper output)
             g.Random.Trace = [];
             g.BattleResults = _ => null;
             g.Clock.Executed = (c, r) =>
-                list.Add($"{g.Clock.Tick} {c.Side} {(int)c.Type} {c.Sequence} [{string.Join(",", c.Targets.Select(t => t.Target.Ref.ToString()))}] {c.ArgRef?.Ref} {(int)r.Category}/{(int)r.Code}");
+                list.Add(
+                    $"{g.Clock.Tick} {c.Side} {(int)c.Type} {c.Sequence} [{string.Join(",", c.Targets.Select(t => t.Target.Ref.ToString()))}] {c.ArgRef?.Ref} {(int)r.Category}/{(int)r.Code}");
         }
         RunDays(a, 200);
         RunDays(b, 200);

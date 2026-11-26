@@ -68,7 +68,8 @@ public static class ShipTypes
                     g.First().GravityWell, g.First().Interdiction))
                     .OrderByDescending(x => x.Alive * x.Maintenance).ToList();
                 text.AppendLine($"  {(openswr ? "openswr" : "original")} as {side} ({games.Count} games)");
-                foreach ((uint Type, double Built, double Alive, int Maintenance, string Role, int GravityWell, int Interdiction) x in rows)
+                foreach ((uint Type, double Built, double Alive, int Maintenance, string Role, int GravityWell,
+                     int Interdiction) x in rows)
                 {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                         $"    {Family.Of(x.Type)}:{SdRef.IndexOf(x.Type),-4} m{x.Maintenance,-3} {x.Role,-18} well {x.GravityWell,-4} interdiction {x.Interdiction,-4} built {x.Built,6:F2}  alive {x.Alive,6:F2}  alive maintenance {x.Alive * x.Maintenance,7:F0}"));

@@ -93,7 +93,8 @@ public partial class MainScreen
     {
         bool a = _side == 0;
         _messageButtons.Clear();
-        foreach ((int Id, int Tip, MessageCategory Category, int AY, ushort AUp, ushort ADown, int EY, ushort EUp, ushort EDown) m in MessageButtons)
+        foreach ((int Id, int Tip, MessageCategory Category, int AY, ushort AUp, ushort ADown,
+             int EY, ushort EUp, ushort EDown) m in MessageButtons)
         {
             Texture2D lit = Assets.Strategy(a ? m.AUp : m.EUp);
             var button = new FrontButton

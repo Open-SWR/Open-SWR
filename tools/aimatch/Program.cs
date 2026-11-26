@@ -318,7 +318,8 @@ static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
         return $"{Family.Of(type)}:{SdRef.IndexOf(type)}";
     }
 
-    IEnumerable<string> kinds = d.Missions.Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask))
+    IEnumerable<string> kinds = d.Missions
+        .Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask))
         .Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
         .Select(k => Match.MissionName(k)[..3]);
     return $"{Family.Of(type)}:{SdRef.IndexOf(type)} {string.Join("+", kinds)} e{f.Skills.Espionage.Base}c{f.Skills.Combat.Base}m{f.MaintenanceCost}";

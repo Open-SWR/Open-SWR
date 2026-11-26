@@ -530,7 +530,8 @@ public static class Match
         static string Band(int v) => v < 20 ? "<20" : v <= 60 ? "20-60" : ">60";
         var rows = results.SelectMany(r => r.AssaultLosses.Select(a => (Who: a.Loser == r.OpenSWR ? "openswr"
             : "original", a))).ToList();
-        foreach (IGrouping<(string Who, string, bool Border, bool Orbit), (string Who, AssaultLoss a)> g in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
+        foreach (IGrouping<(string Who, string, bool Border, bool Orbit), (string Who, AssaultLoss a)> g
+            in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
                      .OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Item2).ThenBy(g => g.Key.Border)
                      .ThenBy(g => g.Key.Orbit))
         {
@@ -576,7 +577,8 @@ public static class Match
         text.AppendLine("facilities and unused maintenance (averages per game)");
         text.AppendLine(
             $"  {"day",5} {"openswr yards",14} {"prod fac",9} {"unused",7}   {"original yards",15} {"prod fac",9} {"unused",7}");
-        IOrderedEnumerable<int> days = results.SelectMany(r => r.Checkpoints.Select(c => c.Day)).Where(d => d % 100 == 0).Distinct()
+        IOrderedEnumerable<int> days = results.SelectMany(r => r.Checkpoints.Select(c => c.Day))
+            .Where(d => d % 100 == 0).Distinct()
             .Order();
         foreach (int day in days)
         {
@@ -690,7 +692,8 @@ public static class Match
             text.AppendLine($"  {who} (openswr {side})");
             text.AppendLine(
                 $"  {"day",5} {"line",6} {"screen",6} {"carr",6} {"trans",6} {"intd",6} {"bomb",6} | {"intc",5} {"bmbr",5} {"supr",5} | {"garr",5} {"asslt",5} | {"guns",5} {"shld",5} {"hv-gunned",10}");
-            foreach ((int day, List<SideStats> mine, List<SideStats>? theirs) in Hundreds([.. results.Where(r => r.OpenSWR == side)]))
+            foreach ((int day, List<SideStats> mine, List<SideStats>? theirs)
+                in Hundreds([.. results.Where(r => r.OpenSWR == side)]))
             {
                 var l = (who == "openswr" ? mine : theirs).Where(x => x.Roles is not null).Select(x => x.Roles!)
                     .ToList();

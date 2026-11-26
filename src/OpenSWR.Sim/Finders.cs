@@ -130,7 +130,8 @@ public static class Finders
         Sorted(game.Characters.Where(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.SpecialForce)
             .OrderBy(c => c.Key)
             .Where(c => DefinitionSide(c) == filter
-                && (ScreenViews.Sees(c, side) ? c.Created : game.Views.TryGetValue((c, side), out View? v) && v.Created))
+                && (ScreenViews.Sees(c, side) ? c.Created : game.Views.TryGetValue((c, side), out View? v)
+                && v.Created))
             .Select(c => new FinderRow(c, CharacterText(game, side, c, name, text))));
 
     /// <summary>Finder text of one character row.</summary>

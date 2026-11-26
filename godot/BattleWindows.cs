@@ -273,7 +273,8 @@ public partial class BattleStartWindow : BattleWindow
             : (StrategyBitmaps.SimulateEmpireUp, StrategyBitmaps.SimulateEmpireDown,
             StrategyBitmaps.SimulateEmpireDisabled);
         Button(146, 296, 134, 27, sim.Item1, sim.Item2, sim.Item3, StrategyTexts.SimulateResults, () => Answer(0.0));
-        (ushort, ushort, ushort) tac = A ? (StrategyBitmaps.TakeCommandAllianceUp, StrategyBitmaps.TakeCommandAllianceDown,
+        (ushort, ushort, ushort) tac = A
+            ? (StrategyBitmaps.TakeCommandAllianceUp, StrategyBitmaps.TakeCommandAllianceDown,
             StrategyBitmaps.TakeCommandAllianceDisabled)
             : (StrategyBitmaps.TakeCommandEmpireUp, StrategyBitmaps.TakeCommandEmpireDown,
             StrategyBitmaps.TakeCommandEmpireDisabled);
@@ -502,7 +503,8 @@ public partial class BattleReportWindow : BattleWindow
         for (int i = 0; i < 4; i++)
         {
             var filter = (UnitFilter)i;
-            FrontButton b = Button(130 + 49 * i, 59, A ? 49 : 44, A ? 42 : 41, filters[i][0], filters[i][1], 0, filterTips[i],
+            FrontButton b =
+                Button(130 + 49 * i, 59, A ? 49 : 44, A ? 42 : 41, filters[i][0], filters[i][1], 0, filterTips[i],
                 () => SelectFilter(filter));
             b.CheckedImage = b.Down;
             _filters.Add(b);
@@ -766,7 +768,8 @@ public partial class StrikeResultWindow : BattleWindow
         // Labels, white, vertically centred: the system button shows the player's view name of the subject system (6469
         // without a view), the fleets button 6466.
         bool seen = s is not null && (Knowledge.IsLive(s, viewer) || game.Views.ContainsKey((s, viewer)));
-        foreach ((FrontButton b, string? label) in new[] { (_system, seen ? Label(game, name, s!) : StrategyText.GoToSystem),
+        foreach ((FrontButton b, string? label)
+            in new[] { (_system, seen ? Label(game, name, s!) : StrategyText.GoToSystem),
             (_fleets, StrategyText.Fleet) })
         {
             // Over the button's image.
@@ -839,7 +842,9 @@ public partial class StrikeResultWindow : BattleWindow
             List<GameObject> F(List<GameObject> x) => [.. x.Where(o => Family.Of(o.Type) >= lo
                 && Family.Of(o.Type) < hi)];
             // List 1 operational / survivors, list 2 destroyed / killed, list 3 captured.
-            (List<GameObject> l1, List<GameObject> l2, List<GameObject>? l3) = Tab == 1 ? (F(l[1]), F(l[3]), F(l[4])) : (F(l[0]), F(l[2]), F(l[5]));
+            (List<GameObject> l1, List<GameObject> l2, List<GameObject>? l3) = Tab == 1
+                ? (F(l[1]), F(l[3]), F(l[4]))
+                : (F(l[0]), F(l[2]), F(l[5]));
             (List<GameObject> List, int Empty)[] columns = _filter == StrikeFilter.Personnel
                 ? [(l1, StrategyTexts.ReportNone), (l3, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)]
                 : [(l1, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)];

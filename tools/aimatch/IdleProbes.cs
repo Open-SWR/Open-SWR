@@ -85,7 +85,8 @@ public sealed class IdleProbeRecorder
         }
         text.AppendLine("  by type kind (all probe days, mean per game and probe day)");
         var all = runs.SelectMany(x => x.Recorder.Probes).ToList();
-        foreach (IGrouping<string, (uint Type, uint System, string Reason, string Detail)> g in all.SelectMany(p => p.Idle).GroupBy(x => KindOf(d, x.Type)).OrderBy(g => g.Key))
+        foreach (IGrouping<string, (uint Type, uint System, string Reason, string Detail)> g
+            in all.SelectMany(p => p.Idle).GroupBy(x => KindOf(d, x.Type)).OrderBy(g => g.Key))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"    {g.Key,-10} {(double)g.Count() / Math.Max(1, all.Count),6:F1} idle: ")
@@ -97,7 +98,8 @@ public sealed class IdleProbeRecorder
 
         text.AppendLine("  reasons in detail (share of idle special-force probes)");
         int n = Math.Max(1, all.Sum(p => p.Idle.Count));
-        foreach (IGrouping<(string Reason, string Detail), (uint Type, uint System, string Reason, string Detail)> g in all.SelectMany(p => p.Idle).GroupBy(x => (x.Reason, x.Detail))
+        foreach (IGrouping<(string Reason, string Detail), (uint Type, uint System, string Reason, string Detail)> g
+            in all.SelectMany(p => p.Idle).GroupBy(x => (x.Reason, x.Detail))
             .OrderByDescending(g => g.Count()).Take(20))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -105,7 +107,8 @@ public sealed class IdleProbeRecorder
         }
 
         text.AppendLine("  covert targets considered per kind and outcome (mean per game and probe day)");
-        foreach (IGrouping<(MissionKind Kind, string Outcome), (MissionKind Kind, GameObject Target, string Outcome)> g in all.SelectMany(p => p.Considered).GroupBy(x => (x.Kind, x.Outcome)).OrderBy(g => g.Key.Kind)
+        foreach (IGrouping<(MissionKind Kind, string Outcome), (MissionKind Kind, GameObject Target, string Outcome)> g
+            in all.SelectMany(p => p.Considered).GroupBy(x => (x.Kind, x.Outcome)).OrderBy(g => g.Key.Kind)
             .ThenByDescending(g => g.Count()))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,

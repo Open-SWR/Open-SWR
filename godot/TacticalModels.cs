@@ -274,7 +274,8 @@ public static class TacticalModels
             return cached;
         }
 
-        Dictionary<string, PeResource> named = _named ??= Assets.Module(Module).OfType(new ResId(ResourceTypes.TacticalImage))
+        Dictionary<string, PeResource> named = _named ??= Assets.Module(Module)
+            .OfType(new ResId(ResourceTypes.TacticalImage))
             .Where(e => e.Name.Name is not null)
             .GroupBy(e => e.Name.Name!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(),
                 StringComparer.OrdinalIgnoreCase);

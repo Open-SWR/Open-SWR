@@ -232,7 +232,8 @@ public partial class EncyclopediaWindow : GameWindow
 
     void Fill()
     {
-        (int Id, int Tip, uint Lo, uint Hi, int AUp, int ADown, int EUp, int EDown) t = Topics.First(x => x.Id == _topic);
+        (int Id, int Tip, uint Lo, uint Hi, int AUp, int ADown, int EUp, int EDown) t =
+            Topics.First(x => x.Id == _topic);
         _list = [.. _catalogue.Where(e => e.Family >= t.Lo && e.Family < t.Hi).OrderBy(e => e.Name,
             StringComparer.OrdinalIgnoreCase)];
         _rows.Count = _list.Count;

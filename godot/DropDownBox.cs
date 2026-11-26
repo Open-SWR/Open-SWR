@@ -72,7 +72,8 @@ public partial class DropDownBox : Control
         }
 
         Rect2 box = GetGlobalRect();
-        OpenSWR.Data.DropDownLayout.Popup p = OpenSWR.Data.DropDownLayout.Of(box.Position.X, box.Position.Y, Size.X, Size.Y, RowHeight > 0
+        OpenSWR.Data.DropDownLayout.Popup p = OpenSWR.Data.DropDownLayout
+            .Of(box.Position.X, box.Position.Y, Size.X, Size.Y, RowHeight > 0
             ? RowHeight : (int)Size.Y, VisibleRows, 0, PopupBottom);
         _popup = new Popup(this, p) { Size = new Vector2(p.Width, p.Height) };
         Node host = this;

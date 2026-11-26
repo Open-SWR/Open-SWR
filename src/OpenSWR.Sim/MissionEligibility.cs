@@ -55,7 +55,8 @@ public static class MissionEligibility
         {
             foreach (Agent? a in all)
             {
-                OrderResult? check = a.Owner is not (Owner.Alliance or Owner.Empire) || a.Owner != side ? Refusal.NotOwner
+                OrderResult? check = a.Owner is not (Owner.Alliance or Owner.Empire) || a.Owner != side
+                    ? Refusal.NotOwner
                     : !a.Completed && commandType != CommandType.CreateMoveMission ? Refusal.NotCompleted
                     : a.Destroyed ? Refusal.Missing : a.Enroute ? Refusal.Enroute : (OrderResult?)null;
                 if (check is not null)

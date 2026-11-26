@@ -150,7 +150,9 @@ public static class Strings
 
     /// <summary>An int property of a trace record, def when absent.</summary>
     public static int Num(JsonElement e, string name, int def = 0) =>
-        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.Number ? (int)Math.Round(p.GetDouble()) : def;
+        e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.Number
+            ? (int)Math.Round(p.GetDouble())
+            : def;
 
     /// <summary>A number property of a trace record, null when absent.</summary>
     public static double? Dbl(JsonElement e, string name) =>
@@ -703,7 +705,9 @@ public static class OpenSWRLogReader
         (int X, int Y) cur = (0, 0);
         foreach (JsonElement e in Strings.Records(lines))
         {
-            long t = e.TryGetProperty("t", out JsonElement tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
+            long t = e.TryGetProperty("t", out JsonElement tp) && tp.ValueKind == JsonValueKind.Number
+                ? tp.GetInt64()
+                : 0;
             t0 ??= t;
             t -= t0.Value;
             string node = Strings.Str(e, "node") ?? "";
@@ -875,7 +879,8 @@ public sealed class Report
         s.AppendLine(
             "unique records are compared; counts (xN) are how often each was drawn. Original positions (?) did not "
             + "resolve.");
-        foreach (IGrouping<string, Finding> g in Findings.GroupBy(f => f.Group).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (IGrouping<string, Finding> g in Findings.GroupBy(f => f.Group)
+            .OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             s.AppendLine().Append('[').Append(g.Key).Append(']');
             string? text = g.Select(f => f.Original?.Text ?? f.OpenSWR?.Text).FirstOrDefault(x => x is not null);

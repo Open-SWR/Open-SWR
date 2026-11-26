@@ -211,7 +211,8 @@ public sealed partial class Messages
             StoryVoice.HanAttacked);
             return;
         }
-        for (GameObject? p = Knowledge.ViewParent(_game, han, _side); p is not null; p = Knowledge.ViewParent(_game, p, _side))
+        for (GameObject? p = Knowledge.ViewParent(_game, han, _side); p is not null;
+            p = Knowledge.ViewParent(_game, p, _side))
         {
             if (p is StarSystem s)
             {

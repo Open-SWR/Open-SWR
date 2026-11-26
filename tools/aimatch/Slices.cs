@@ -148,12 +148,14 @@ public sealed class SliceRecorder(int length = 100)
         var pivots = runs.SelectMany(x => x.Recorder.PivotEvents).ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"openswr pivots (controller): started {pivots.Count(p => p.Started)} ({(double)pivots.Count(p => p.Started) / games:F2} per game), ended {pivots.Count(p => !p.Started)}"));
-        foreach (IGrouping<string, OpenSWRController.PivotEvent> g in pivots.Where(p => !p.Started).GroupBy(p => p.Reason).OrderByDescending(g => g.Count()))
+        foreach (IGrouping<string, OpenSWRController.PivotEvent> g in pivots.Where(p => !p.Started)
+            .GroupBy(p => p.Reason).OrderByDescending(g => g.Count()))
         {
             text.AppendLine($"  ended: {g.Key,-14} {g.Count(),6}");
         }
 
-        foreach (IGrouping<MissionKind, OpenSWRController.PivotEvent> g in pivots.Where(p => p.Started).GroupBy(p => p.Kind))
+        foreach (IGrouping<MissionKind, OpenSWRController.PivotEvent> g in pivots.Where(p => p.Started)
+            .GroupBy(p => p.Kind))
         {
             text.AppendLine($"  started: {Match.MissionName(g.Key),-14} {g.Count(),6}");
         }
@@ -163,7 +165,8 @@ public sealed class SliceRecorder(int length = 100)
         var retries = runs.SelectMany(x => x.Recorder.RetryRecords).ToList();
         text.AppendLine(
             $"openswr retries at foiled targets (controller): {retries.Count} ({(double)retries.Count / games:F2} per game)");
-        foreach ((string name, List<OpenSWRController.RetryRecord>? set) in new[] { ("with decoys", retries.Where(r => r.Decoys > 0).ToList()),
+        foreach ((string name, List<OpenSWRController.RetryRecord>? set)
+            in new[] { ("with decoys", retries.Where(r => r.Decoys > 0).ToList()),
             ("without decoys", retries.Where(r => r.Decoys == 0).ToList()) })
         {
             var ended = set.Where(r => r.Outcome is not null).ToList();
@@ -241,7 +244,8 @@ public sealed class SliceRecorder(int length = 100)
             : string.Create(CultureInfo.InvariantCulture, $"{100.0 * n / of:F1} %");
         text.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Swarm groups, \"not enough troops loaded\" decisions: {(double)shortOf.Count / games:F1} per game"));
-        foreach ((char k, string? name) in new[] { ('a', "(a) fleet room below the target's need (never launches there)"),
+        foreach ((char k, string? name)
+            in new[] { ('a', "(a) fleet room below the target's need (never launches there)"),
             ('b', "(b) room enough, no spare troops at the base"),
             ('c', "(c) other (troops on the way, room enough)") })
         {
@@ -262,7 +266,8 @@ public sealed class SliceRecorder(int length = 100)
         var l = runs.SelectMany(x => x.Recorder.OwnLandings).Where(x => x.Won is not null).ToList();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"own troop landings: {(double)l.Count / games:F2} per game, landed {(l.Count == 0 ? 0 : l.Average(x => x.Landed)):F2} against need {(l.Count == 0 ? 0 : l.Average(x => x.Need)):F2}; won {Pct(l.Count(x => x.Won == true), l.Count)}"));
-        foreach ((string name, List<OpenSWRController.AssaultLanding>? set) in new[] { ("landed >= need", l.Where(x => x.Landed >= x.Need).ToList()),
+        foreach ((string name, List<OpenSWRController.AssaultLanding>? set)
+            in new[] { ("landed >= need", l.Where(x => x.Landed >= x.Need).ToList()),
             ("landed < need", l.Where(x => x.Landed < x.Need).ToList()) })
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -286,7 +291,8 @@ public sealed class SliceRecorder(int length = 100)
         {
             foreach (OwnerChange c in r.Changes.Where(c => c.Cause == ChangeCause.Uprising && c.From == r.OpenSWR))
             {
-                OwnerChange? taken = r.Changes.LastOrDefault(x => x.System == c.System && x.To == r.OpenSWR && x.Day <= c.Day);
+                OwnerChange? taken = r.Changes
+                    .LastOrDefault(x => x.System == c.System && x.To == r.OpenSWR && x.Day <= c.Day);
                 string b = taken is null ? "never taken"
                     : (c.Day - taken.Day) switch
                     {
@@ -384,7 +390,8 @@ public sealed class SliceRecorder(int length = 100)
         }
         foreach (BattleReport b in (game.BattleTrace ?? []).Where(b => b.Day == game.Day))
         {
-            if (_wings.TryGetValue(b.System, out (Owner Owner, bool Fighters) w) && w.Fighters && b.Sides.Contains(w.Owner)
+            if (_wings.TryGetValue(b.System, out (Owner Owner, bool Fighters) w) && w.Fighters
+                && b.Sides.Contains(w.Owner)
                 && b.Won is Owner.Alliance or Owner.Empire)
             {
                 _wingBattles[(w.Owner, b.Won == w.Owner)] = _wingBattles.GetValueOrDefault((w.Owner, b.Won == w.Owner))
@@ -536,7 +543,8 @@ public sealed class SliceRecorder(int length = 100)
             bool exposed = false;
             if (c.Existing && !c.Captured)
             {
-                Mission? m = game.Missions.FirstOrDefault(m => !m.Deleted && m.CompletionStatus == MissionCompletion.None
+                Mission? m = game.Missions
+                    .FirstOrDefault(m => !m.Deleted && m.CompletionStatus == MissionCompletion.None
                     && (m.Team.Contains(c) || m.Decoys.Contains(c)));
                 if (m is not null || c.Enroute)
                 {
@@ -746,7 +754,8 @@ public sealed class SliceRecorder(int length = 100)
         text.AppendLine(
             $"refused estimates of the openswr side: {attempts.Count} order attempts, {days.Count} idle facility-days");
         text.AppendLine($"  {"code",-44} {"attempts",9} {"%",6} {"fac-days",9} {"%",6}");
-        foreach (IGrouping<string, OpenSWRController.RefusedEstimate> g in attempts.GroupBy(Code).OrderByDescending(g => g.Count()))
+        foreach (IGrouping<string, OpenSWRController.RefusedEstimate> g in attempts.GroupBy(Code)
+            .OrderByDescending(g => g.Count()))
         {
             int d = days.Count(x => Code(x) == g.Key);
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -762,7 +771,8 @@ public sealed class SliceRecorder(int length = 100)
         text.AppendLine(
             $"  same system as TargetKey {attempts.Count(x => x.SameSystem)} of {attempts.Count}; TargetKey owned by the side {attempts.Count(x => x.TargetOwner == x.Manager.Owner)}; queue non-empty {attempts.Count(x => x.QueueNonEmpty)}");
         text.AppendLine("  top 10 (product, code) by attempts:");
-        foreach (IGrouping<(uint Product, string Code), OpenSWRController.RefusedEstimate> g in attempts.GroupBy(x => (x.Product, Code: Code(x))).OrderByDescending(g => g.Count()).Take(10))
+        foreach (IGrouping<(uint Product, string Code), OpenSWRController.RefusedEstimate> g
+            in attempts.GroupBy(x => (x.Product, Code: Code(x))).OrderByDescending(g => g.Count()).Take(10))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"    {Family.Of(g.Key.Product)}:{SdRef.IndexOf(g.Key.Product)} {g.Key.Code,-44} {g.Count(),8}  count n {g.Min(x => x.Count)}–{g.Max(x => x.Count)}, AI free {g.Min(x => x.AiFree)}–{g.Max(x => x.AiFree)}"));
@@ -807,7 +817,8 @@ public sealed class SliceRecorder(int length = 100)
 
         var ages = runs.SelectMany(x => x.Recorder.IntelAges).ToList();
         text.AppendLine("openswr view age at its decisions (days)");
-        foreach (IGrouping<string, OpenSWRController.IntelDecision> g in ages.GroupBy(a => a.Decision).OrderBy(g => g.Key))
+        foreach (IGrouping<string, OpenSWRController.IntelDecision> g in ages.GroupBy(a => a.Decision)
+            .OrderBy(g => g.Key))
         {
             var v = g.Select(a => a.Age).Order().ToList();
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,

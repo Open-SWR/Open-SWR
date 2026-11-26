@@ -49,7 +49,8 @@ public sealed class SpriteDll(PeResources dll)
     /// <summary>The u16 words of RCDATA entry rcId; throws when the DLL has no such entry.</summary>
     public ushort[] Words(ushort rcId)
     {
-        ReadOnlySpan<byte> data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL."))
+        ReadOnlySpan<byte> data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException(
+            $"RCDATA {rcId} not in sprite DLL."))
             .Data.Span;
         ushort[] words = new ushort[data.Length / 2];
         for (int i = 0; i < words.Length; i++)

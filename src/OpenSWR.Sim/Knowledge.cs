@@ -274,7 +274,9 @@ public static class Knowledge
     /// Side s's view of o is Destroyed: live to the real flag, frozen to the view's; null = no view (fresh or deleted).
     /// </summary>
     internal static bool? ViewDestroyed(GameState game, GameObject o, Owner side) =>
-        IsLive(o, side) ? o.Destroyed : game.Views.TryGetValue((o, side), out global::OpenSWR.Sim.View? v) ? v.Destroyed : null;
+        IsLive(o, side)
+            ? o.Destroyed
+            : game.Views.TryGetValue((o, side), out global::OpenSWR.Sim.View? v) ? v.Destroyed : null;
 
     /// <summary>Side s's view of o has Created set (live: the real flag; fresh: clear).</summary>
     internal static bool ViewCreated(GameState game, GameObject o, Owner side) =>
@@ -983,7 +985,8 @@ public static class Knowledge
                 Refresh(game, o, side);
             }
 
-            foreach (GameObject x in ContentViews(game, container, side).Where(x => range(x) && x.Container != container))
+            foreach (GameObject x in ContentViews(game, container, side)
+                .Where(x => range(x) && x.Container != container))
             {
                 Drop(game, x, side, game.Views[(x, side)]);
                 Pass(game, x, side);
@@ -1177,12 +1180,14 @@ public static class Knowledge
             }
         }
 
-        foreach (StarSystem s in game.Systems.Where(s => Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem))
+        foreach (StarSystem s in game.Systems
+            .Where(s => Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem))
         {
             foreach (Owner side in Sides)
             {
                 Refresh(game, s, side);
-                foreach (GameObject f in s.Contents.Where(x => In(x, Families.Headquarters, Families.MajorCharacter)).ToList())
+                foreach (GameObject f in s.Contents.Where(x => In(x, Families.Headquarters, Families.MajorCharacter))
+                    .ToList())
                 {
                     Refresh(game, f, side);
                 }

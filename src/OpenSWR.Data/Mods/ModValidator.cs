@@ -207,7 +207,8 @@ public static class ModValidator
             }
         }
         // The AI's and the advisor's sector records hold 10 system records: an 11th system would never be seen.
-        foreach (IGrouping<uint, SystemRecord> g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex)).GroupBy(s => s.SectorIndex)
+        foreach (IGrouping<uint, SystemRecord> g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex))
+            .GroupBy(s => s.SectorIndex)
             .Where(g => g.Count() > 10))
         {
             err(sectors[g.Key].Common.Ref, "systems",
@@ -247,7 +248,8 @@ public static class ModValidator
         var minors = d.MinorCharacters.Where(c => c.Common.Family == Families.MinorCharacter).ToList();
         for (int size = 1; size <= 3; size++)
         {
-            var placed = d.Systems.Where(s => sectors.TryGetValue(s.SectorIndex, out SectorRecord? sec) && sec.GalaxySize <= size)
+            var placed = d.Systems
+                .Where(s => sectors.TryGetValue(s.SectorIndex, out SectorRecord? sec) && sec.GalaxySize <= size)
                 .ToList();
             int n = placed.Count(s => sectors[s.SectorIndex].Group == 1), rim = placed.Count - n;
             if (rim < 2)
@@ -332,7 +334,8 @@ public static class ModValidator
         {
             foreach (uint f in new uint[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard })
             {
-                foreach (IGrouping<uint, SdRecord> g in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
+                foreach (IGrouping<uint, SdRecord> g
+                    in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
                     && r.U32At(side == 1 ? 24 : 28) != 0 && r.U32At(40) >= 1)
                              .GroupBy(r => r.U32At(40)).Where(g => g.Count() > 1))
                 {
@@ -380,7 +383,8 @@ public static class ModValidator
                 "needs one bit of its own (missions open to it set that bit in their specialForceMask).");
             }
 
-            foreach (SpecialForceRecord o in forces.Where(o => o != s && o.SharesMissions(s) && o.Common.Index < s.Common.Index))
+            foreach (SpecialForceRecord o
+                in forces.Where(o => o != s && o.SharesMissions(s) && o.Common.Index < s.Common.Index))
             {
                 err(s.Common.Ref, "missionMask",
                     $"{s.MissionMask} shares bits with {FamilyNames.BaseId(o.Common.Ref)} ({o.MissionMask}); each force needs its own bit.");
@@ -501,7 +505,8 @@ public static class ModValidator
                         $"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not a unit type.");
                         continue;
                     }
-                    if (SeedSide.TryGetValue(name, out int side) && units.TryGetValue(r, out (uint Alliance, uint Empire, uint Maintenance) unit)
+                    if (SeedSide.TryGetValue(name, out int side)
+                        && units.TryGetValue(r, out (uint Alliance, uint Empire, uint Maintenance) unit)
                         && (side == 1 ? unit.Alliance : unit.Empire) == 0)
                     {
                         errors.Add(
@@ -511,7 +516,10 @@ public static class ModValidator
                 // The starting-unit budget loop subtracts each entry's cost and stops below zero.
                 if (name is "CMUNALTB" or "CMUNEMTB"
                     && e.Unk0C
-                    * e.Items.Sum(it => units.TryGetValue(it.Ref.Value, out (uint Alliance, uint Empire, uint Maintenance) unit) ? unit.Maintenance : 0) == 0)
+                    * e.Items.Sum(it =>
+                    units.TryGetValue(it.Ref.Value, out (uint Alliance, uint Empire, uint Maintenance) unit)
+                    ? unit.Maintenance
+                    : 0) == 0)
                 {
                     errors.Add($"{where}: costs no maintenance; the starting-unit budget loop would not end.");
                 }

@@ -252,7 +252,8 @@ public partial class SectorWindow : GameWindow
         foreach (SectorSystem s in _systems)
         {
             Rect2 pic = Picture(s);
-            (Texture2D texture, Vector2 size) = ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
+            (Texture2D texture, Vector2 size) =
+                ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
             CellList.Centred(this, texture, size, pic);
             if (s.Uprising && s.Owner is SimOwner.Alliance or SimOwner.Empire)
             {

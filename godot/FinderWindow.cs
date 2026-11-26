@@ -426,7 +426,8 @@ public partial class FinderWindow : GameWindow
         Texture2D frame = Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));
-        Texture2D strip = Bmp(Wide ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire)
+        Texture2D strip =
+            Bmp(Wide ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire)
             : (A ? StrategyBitmaps.FinderStripAlliance : StrategyBitmaps.FinderStripEmpire))!;
         DrawTextureRect(strip, new Rect2(412, 0, 58, 330), false);
         DrawLog.Bitmap(this, strip, new Rect2(412, 0, 58, 330));

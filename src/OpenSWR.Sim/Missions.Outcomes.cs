@@ -318,7 +318,9 @@ public static partial class Missions
         && x.Owner == Owner.Empire && x.Usable);
 
     internal static int? Table(GameState game, string name, int key) =>
-        game.Definitions.Tables.TryGetValue(name, out List<TableEntry>? t) && TableLookup.Threshold(t, key) is { } e ? e.Value : null;
+        game.Definitions.Tables.TryGetValue(name, out List<TableEntry>? t) && TableLookup.Threshold(t, key) is { } e
+            ? e.Value
+            : null;
 
     /// <summary>
     /// Enhanced skill (character getters): Diplomacy / Espionage + pct(*, Force); Combat max(0, * + pct(*, Force) -

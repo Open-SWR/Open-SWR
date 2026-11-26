@@ -86,7 +86,8 @@ public partial class ResearchPanel : Control
                 : "  nothing left to research");
             }
 
-            lines.Add($"  buildable: {string.Join(", ", Research.Buildable(game, _side, family).Select(r => _name(r.Common)))}");
+            lines.Add(
+                $"  buildable: {string.Join(", ", Research.Buildable(game, _side, family).Select(r => _name(r.Common)))}");
             lines.Add("");
         }
         lines.Add("RESEARCH MISSIONS");
@@ -99,7 +100,8 @@ public partial class ResearchPanel : Control
 
         foreach (Mission m in missions)
         {
-            lines.Add($"  {_name(m.Record.Common)}: {string.Join(", ", m.Members.Select(a => a is Character c ? _name(c.Definition.Common) : game.Definitions.Resolve(a.Type) is { } r ? _name(r.Common) : $"{Family.Of(a.Type)}:{SdRef.IndexOf(a.Type)}"))}   phase {m.Phase}");
+            lines.Add(
+                $"  {_name(m.Record.Common)}: {string.Join(", ", m.Members.Select(a => a is Character c ? _name(c.Definition.Common) : game.Definitions.Resolve(a.Type) is { } r ? _name(r.Common) : $"{Family.Of(a.Type)}:{SdRef.IndexOf(a.Type)}"))}   phase {m.Phase}");
         }
 
         lines.Add("");

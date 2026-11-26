@@ -145,13 +145,20 @@ public static class Objects
             // Managers are direct contents in the original (created Completed): destroyed with the system's reason
             // after the other contents (key order); their Existing hook cancels the queue (ProductionCancelled, no
             // refund).
-            foreach (ManufacturingManager mm in s.Managers.Where(x => x is { Existing: true, Destroyed: false }).ToList())
+            foreach (ManufacturingManager mm in s.Managers.Where(x => x is { Existing: true, Destroyed: false })
+                .ToList())
             {
                 Destroy(game, mm, reason);
             }
             // Knowledge update notification.
             Notify(game,
-                g => { foreach (Owner side in new[] { Owner.Alliance, Owner.Empire }) { Knowledge.Update(g, s, 11, side); } },
+                g =>
+                {
+                    foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
+                    {
+                        Knowledge.Update(g, s, 11, side);
+                    }
+                },
                 2049);
         }
         // Capital ships with reason 1 to 16: ship-loss injury check of the existing, not EnrouteActive characters
@@ -319,7 +326,8 @@ public static class Objects
         o.LiveSides = SideSet.None;
         o.Deleted = true;
         var named = game.Clock.TimedEvents.OfType<TimerEvent>().Select(e => e.Slot).ToHashSet();
-        foreach ((TimerType Type, uint Target) key in game.Timers.Where(e => e.Key.Target == o.Ref && !named.Contains(e.Value)).Select(e => e.Key)
+        foreach ((TimerType Type, uint Target) key in game.Timers
+            .Where(e => e.Key.Target == o.Ref && !named.Contains(e.Value)).Select(e => e.Key)
             .ToList())
         {
             game.Timers.Remove(key);
@@ -568,7 +576,8 @@ public static class Objects
             return;
         }
 
-        foreach (GameObject ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive)
+        foreach (GameObject ship in f.Contents
+            .Where(x => Family.IsCapitalShip(x.Type) && x.Completed && !x.EnrouteActive)
             .ToList())
         {
             if (Orders.Speed(game, ship) == 0)

@@ -188,7 +188,8 @@ public sealed class WindowManager(MainScreen screen, Control layer)
             w.Visible = false;
         }
         // Label: the location of the window's object (its system; a fleet's planet), observed in the original.
-        GameObject? place = w.System ?? (w.Subject is { } o && screen.Game is { } g ? Knowledge.Location(g, o, screen.Side)
+        GameObject? place = w.System
+            ?? (w.Subject is { } o && screen.Game is { } g ? Knowledge.Location(g, o, screen.Side)
             : null);
         var view = new WindowSlot(this, slot, w.Icon, place is null ? "" : screen.ObjectName(place));
         Rect2 r = SlotRect(slot);
@@ -287,7 +288,8 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     /// </summary>
     public List<SavedWindow> Snapshot()
     {
-        IEnumerable<GameWindow> shown = layer.GetChildren().OfType<GameWindow>().Where(w => _open.ContainsValue(w) && !IsMinimised(w));
+        IEnumerable<GameWindow> shown = layer.GetChildren().OfType<GameWindow>()
+            .Where(w => _open.ContainsValue(w) && !IsMinimised(w));
         return [.. shown.Select(w => new SavedWindow(w.Id.Kind, w.Id.Index, (int)w.Position.X, (int)w.Position.Y, -1)),
             .. _order.Where(_open.ContainsKey).Select(id => new SavedWindow(id.Kind, id.Index,
                 (int)_open[id].Position.X, (int)_open[id].Position.Y, Array.IndexOf(_slots, id)))];

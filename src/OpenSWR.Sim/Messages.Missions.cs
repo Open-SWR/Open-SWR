@@ -266,7 +266,8 @@ public sealed partial class Messages
                 continue;
             }
 
-            for (GameObject? p = Knowledge.ViewParent(_game, x, _side); p is not null; p = Knowledge.ViewParent(_game, p,
+            for (GameObject? p = Knowledge.ViewParent(_game, x, _side); p is not null;
+                p = Knowledge.ViewParent(_game, p,
                 _side))
             {
                 if (p is StarSystem or Fleet)

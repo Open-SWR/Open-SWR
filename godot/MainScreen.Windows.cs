@@ -276,7 +276,8 @@ public partial class MainScreen
         }
 
         Vector2 local = at - target.GetGlobalRect().Position;
-        foreach ((CommandType id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? to) in ScreenViews.Drop(_game, Side, source.Kind, source.Selection,
+        foreach ((CommandType id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? to)
+            in ScreenViews.Drop(_game, Side, source.Kind, source.Selection,
             target.DestAt(local), target.MoveAt(local), ctrl))
         {
             Dispatch((int)id, selection, to);
@@ -352,7 +353,8 @@ public partial class MainScreen
         }
 
         Only(null);
-        StarSystem s = game.Systems.SelectMany(OwnFleets).FirstOrDefault()?.System ?? game.Systems.First(x => x.Owner == Side);
+        StarSystem s = game.Systems.SelectMany(OwnFleets).FirstOrDefault()?.System
+            ?? game.Systems.First(x => x.Owner == Side);
         GameObject? demo = DemoRef is { } r ? game.Created.FirstOrDefault(o => o.Type == r && o.Existing) : null;
         if (DemoRef is { } dr)
         {
@@ -715,7 +717,9 @@ public partial class MainScreen
 
         _menu?.Close();
         Only(null);
-        EncyclopediaWindow.Entry? entry = o is null && definition == 0 ? null : EncyclopediaWindow.EntryOf(_game, o, definition, DisplayName);
+        EncyclopediaWindow.Entry? entry = o is null && definition == 0
+            ? null
+            : EncyclopediaWindow.EntryOf(_game, o, definition, DisplayName);
         Windows.Open(WindowKind.Encyclopedia, () => new EncyclopediaWindow(this, entry));
     }
 

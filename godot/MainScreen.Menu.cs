@@ -121,7 +121,8 @@ public partial class MainScreen
     internal void OpenObjectMenu(List<(GameObject Object, GroupMode Mode)> selection, Vector2 at)
     {
         List<CommandRow> rows = ObjectCommands.Rows(_game!, _map.Side, selection);
-        List<MenuRow> built = OpenSWR.Data.UiRcData.BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Assets.Menu);
+        List<MenuRow> built = OpenSWR.Data.UiRcData
+            .BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Assets.Menu);
         if (built.Count > 0)
         {
             OpenMenu(new GameMenu(built, at, _map.Side == SimOwner.Alliance, id => Dispatch(id, selection)));

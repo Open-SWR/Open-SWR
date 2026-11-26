@@ -18,7 +18,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [], PivotEvents = [], RetryRecords = [] } };
+        var ai = new OpenSWRController(side)
+        {
+            Recorder = new TestRecorder { IssueTrace = [], PivotEvents = [], RetryRecords = [] }
+        };
         Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = control ? ai : new HumanController(side);
         game.Controllers[other] = new HumanController(other);
@@ -44,7 +47,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         uint bit = Enumerable.Range(0, 32).Select(k => (uint)Math.Pow(2, k)).First(espionage.AllowsSpecialForce);
         SpecialForceRecord invented = Definitions.SpecialForces[0] with { MissionMask = bit, Alliance = 1, Empire = 0 };
         var expected =
-            new MissionKind[] { MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage }.Where(k => OpenSWRController.TypeOf(game, k) is { } m && m.AllowsSpecialForce(bit)).ToList();
+            new MissionKind[] { MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising,
+                MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination,
+                MissionKind.Sabotage }.Where(k => OpenSWRController.TypeOf(game, k) is { } m
+                && m.AllowsSpecialForce(bit)).ToList();
         List<MissionKind> kinds = OpenSWRController.KindsFor(game, Owner.Alliance, invented);
         output.WriteLine($"bit {bit}: kinds {string.Join(",", kinds.Select(k => ((uint)k).ToString()))}");
         Assert.Equal(expected, kinds);

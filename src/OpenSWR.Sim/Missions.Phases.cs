@@ -197,7 +197,9 @@ public static partial class Missions
             var group = pending.Where(p => p.D == first.D).Select(p => p.Agent).OrderBy(a => a.Ref).ToList();
             bool k = group.Any(a => m.Team.Contains(a) || m.Decoys.Contains(a));
             // Origin only when the group shares one location (a system, or an abode such as Dagobah).
-            GameObject? origin = Location(group[0]) is { } common && group.All(a => Location(a) == common) ? common : null;
+            GameObject? origin = Location(group[0]) is { } common && group.All(a => Location(a) == common)
+                ? common
+                : null;
             foreach (Agent a in group)
             {
                 Leave(game, m, a, moving: k);

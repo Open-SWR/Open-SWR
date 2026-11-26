@@ -145,11 +145,13 @@ public sealed class GameReplay
         var logged = Header.Mods.Select(m => (m.Id, m.Version)).ToList();
         if (!logged.SequenceEqual(definitions.Mods))
         {
-            throw new InvalidDataException($"The logged game used the mods [{string.Join(", ", logged)}]; the definitions have [{string.Join(", ", definitions.Mods)}].");
+            throw new InvalidDataException(
+                $"The logged game used the mods [{string.Join(", ", logged)}]; the definitions have [{string.Join(", ", definitions.Mods)}].");
         }
 
         LogHeader h = Header;
-        GameState game = NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed,
+        GameState game =
+            NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed,
             h.HeadToHead, h.Opponent), definitions);
         foreach (LogController c in h.Controllers)
         {
@@ -287,7 +289,8 @@ public sealed class GameReplay
                 Add(inside);
             }
         }
-        foreach (GameObject o in game.Systems.Concat<GameObject>(game.Systems.SelectMany(s => s.Managers)).Concat(game.Created)
+        foreach (GameObject o in game.Systems.Concat<GameObject>(game.Systems.SelectMany(s => s.Managers))
+            .Concat(game.Created)
             .Concat(game.Characters).Concat(game.Fleets).Concat(game.Facilities).Concat(game.Missions)
                      .Append(game.Staging).Append(game.MissionManager))
         {
@@ -314,7 +317,8 @@ public sealed class GameReplay
                 }
             }
         }
-        if (command.Type == CommandType.TickToken || !_liveExpected.TryGetValue(command.Side, out Queue<LogCommand>? expected))
+        if (command.Type == CommandType.TickToken
+            || !_liveExpected.TryGetValue(command.Side, out Queue<LogCommand>? expected))
         {
             return;
         }
@@ -369,7 +373,8 @@ public sealed class GameReplay
         }
 
         GameObject Unit(uint reference) => Find(reference)
-            ?? throw new InvalidDataException($"day {game.Day}: the logged battle result names unit {reference}, which this game does not have");
+            ?? throw new InvalidDataException(
+                $"day {game.Day}: the logged battle result names unit {reference}, which this game does not have");
         return new BattleResult(false, r.Summary,
             r.Fighters.ToDictionary(f => Unit(f.Unit),
             f => new FighterResult(f.Left, f.Carrier is { } carrier ? Unit(carrier) : null)),

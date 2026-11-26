@@ -198,7 +198,8 @@ public partial class TacticalPanel : Control
                     TacticalMissionNumber.AttackDeathStar, a && fighters && _s.Battle.AttackPossible,
                     TacticalBitmaps.AttackDeathStarDisabled);
                 Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
-                    TacticalTexts.AssignMission, () => { TacticalMissionNumber m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
+                    TacticalTexts.AssignMission,
+                    () => { TacticalMissionNumber m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
                 Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
                     Ui.ClosePage);
                 break;
@@ -316,7 +317,8 @@ public partial class TacticalPanel : Control
     /// <summary>A 0-100 bar (fill colour Inferred).</summary>
     void Bar(int x, int y, int w, int h, double value)
     {
-        (Rect2 r, Color c) = (new Rect2(x, y, (float)(w * Math.Clamp(value, 0, 100) / 100), h), new Color(0.2f, 0.85f, 0.2f));
+        (Rect2 r, Color c) =
+            (new Rect2(x, y, (float)(w * Math.Clamp(value, 0, 100) / 100), h), new Color(0.2f, 0.85f, 0.2f));
         DrawRect(r, c);
         DrawLog.Fill(this, r, c);
     }

@@ -35,11 +35,17 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         bool launched = ai.Attacks.Launch(game, fleets, target, 0, _ => 1, new Claims());
         var issued = ai.Outbox.Skip(before).ToList();
         output.WriteLine($"launched {launched}, issued {issued.Count}, carrying {fleets.Count(f => f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type))))}");
-        Assert.True(ai.Desk.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target })
+        Assert.True(
+            ai.Desk.Refused(new Command(CommandType.Move, Owner.Empire)
+            {
+                Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))],
+                ArgRef = target
+            })
             || !launched, "the group order is refused (Enroute fleet) or nothing launched");
         Assert.DoesNotContain(issued, c => c.Targets.Count > 1);
         Assert.DoesNotContain(issued, c => c.Targets.Any(t => t.Target == bad));
-        Assert.False(ai.Desk.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [(fleets[0], 0)], ArgRef = target }));
+        Assert.False(ai.Desk.Refused(
+            new Command(CommandType.Move, Owner.Empire) { Targets = [(fleets[0], 0)], ArgRef = target }));
         if (launched)
         {
             Assert.Equal(fleets.Take(fleets.Count - 1).Select(f => f.Ref), issued.Select(c => c.Targets[0].Target.Ref));
@@ -388,16 +394,32 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             .Common.Ref;
         // A character is no espionage target.
         var refused =
-            new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] };
+            new Command(CommandType.CreateMission, Owner.Empire)
+            {
+                Targets = [(c, GroupMode.Object)],
+                ArgRef = c,
+                Fields = [0, 0, espionage]
+            };
         ai.DayDue();
         Assert.False(ai.Desk.Issue(game, refused, new Claims()));
         int traced = ai.Recorded().IssueTrace!.Count;
         Assert.True(ai.Desk.Refused(refused));
         Assert.False(ai.Desk.Issue(game,
-            new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, new Claims()));
+            new Command(CommandType.CreateMission, Owner.Empire)
+            {
+                Targets = [(c, GroupMode.Object)],
+                ArgRef = c,
+                Fields = [0, 0, espionage]
+            }, new Claims()));
         // Not validated again.
         Assert.Equal(traced, ai.Recorded().IssueTrace!.Count);
-        Assert.False(ai.Desk.Refused(new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, diplomacy] }));
+        Assert.False(ai.Desk.Refused(
+            new Command(CommandType.CreateMission, Owner.Empire)
+            {
+                Targets = [(c, GroupMode.Object)],
+                ArgRef = c,
+                Fields = [0, 0, diplomacy]
+            }));
     }
 
     /// <summary>

@@ -212,7 +212,8 @@ public sealed class BombardRecorder
             .Select(a => (Who: a.Attacker == x.Result.OpenSWR ? "openswr" : "original", Played: x.Result.OpenSWR, a)))
             .ToList();
         static string Bin(int d) => d == 0 ? "0" : d <= 2 ? "1-2" : d <= 5 ? "3-5" : d <= 9 ? "6-9" : "10+";
-        foreach (IGrouping<(string Who, Owner Played), (string Who, Owner Played, AssaultStrike a)> g in rows.GroupBy(x => (x.Who, x.Played)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Played))
+        foreach (IGrouping<(string Who, Owner Played), (string Who, Owner Played, AssaultStrike a)> g
+            in rows.GroupBy(x => (x.Who, x.Played)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Played))
         {
             var l = g.ToList();
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -240,7 +241,8 @@ public sealed class BombardRecorder
         var rows = runs.SelectMany(x => x.Recorder.Details.Where(a => a.Defenders > 0)
             .Select(a => (Who: a.Attacker == x.Result.OpenSWR ? "openswr" : "original", Played: x.Result.OpenSWR, a)))
             .ToList();
-        foreach (IGrouping<(string Who, Owner Played), (string Who, Owner Played, AssaultDetail a)> g in rows.GroupBy(x => (x.Who, x.Played)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Played))
+        foreach (IGrouping<(string Who, Owner Played), (string Who, Owner Played, AssaultDetail a)> g
+            in rows.GroupBy(x => (x.Who, x.Played)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Played))
         {
             var l = g.Select(x => x.a).ToList();
             int duels = Math.Max(1, l.Sum(a => a.Duels));

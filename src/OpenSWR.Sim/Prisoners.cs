@@ -481,7 +481,8 @@ public static class Prisoners
 
                 if (a.Container is { } p && !a.Destroyed && (p.Destroyed || p.Owner != a.Owner))
                 {
-                    (Owner Owner, bool Adrift, GameObject?) triple = (a.Owner, a.Adrift, Missions.Fallback(game, a, flag: false));
+                    (Owner Owner, bool Adrift, GameObject?) triple =
+                        (a.Owner, a.Adrift, Missions.Fallback(game, a, flag: false));
                     if (group.Count == 0)
                     {
                         key = triple;

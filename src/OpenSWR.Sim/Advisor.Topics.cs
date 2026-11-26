@@ -52,7 +52,8 @@ public sealed partial class Advisor
         TopicsBuilt = true;
         _topics = [.. TopicSource().OrderBy(t => t.Key)];
         var posted = new List<GameMessage>();
-        foreach (AdviceTopic t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key).ToList())
+        foreach (AdviceTopic t in _topics.Where(t => t.Kind == AdviceKind.Immediate).OrderByDescending(t => t.Key)
+            .ToList())
         {
             posted.Add(PostTopic(game, t));
         }

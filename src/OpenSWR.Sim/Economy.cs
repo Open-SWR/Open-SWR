@@ -746,7 +746,8 @@ public static class Economy
         else
         {
             int x = active - need;
-            foreach (FacilityState state in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
+            foreach (FacilityState state
+                in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
             {
                 // First of equal maxima.
                 while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick)

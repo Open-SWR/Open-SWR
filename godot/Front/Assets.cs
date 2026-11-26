@@ -36,7 +36,9 @@ public static class Assets
 
     /// <summary>Resource reader for a DLL of the install, by file name.</summary>
     public static PeResources Module(string name) =>
-        Modules.TryGetValue(name, out PeResources? m) ? m : Modules[name] = PeResources.Load(Path.Combine(GameDir, name));
+        Modules.TryGetValue(name, out PeResources? m)
+            ? m
+            : Modules[name] = PeResources.Load(Path.Combine(GameDir, name));
 
     /// <summary>
     /// COMMON.DLL (or <paramref name="module"/>) bitmap; index 252 transparent unless the bitmap is one of COMMON's
@@ -368,7 +370,8 @@ public static class Assets
         Font f = Font(font);
         int size = FontSize(font);
         int ascent = Ascent(font);
-        foreach (TextLayout.Glyph g in TextLayout.Glyphs(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font,
+        foreach (TextLayout.Glyph g
+            in TextLayout.Glyphs(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font,
             format))
         {
             // The glyph centred in its GDI cell (Inferred: Godot's outlines are not x-hinted, so a hinted-wide GDI
@@ -391,7 +394,8 @@ public static class Assets
     public static void DrawTextItem(CanvasItem canvas, Rect2 rect, string text, int font, Color colour,
         TextFormat format, TextItemSize size)
     {
-        (float x, float y, float w, float h, TextFormat f) = TextLayout.TextItem(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text,
+        (float x, float y, float w, float h, TextFormat f) =
+            TextLayout.TextItem(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text,
             font, format, size);
         DrawText(canvas, new Rect2(x, y, w, h), text, font, colour, f);
     }
@@ -400,7 +404,8 @@ public static class Assets
     public static void DrawCellText(CanvasItem canvas, Rect2 rect, string text, int font, Color colour,
         TextFormat format, float offset = 1)
     {
-        (float x, float y, float w, float h, TextFormat f) = TextLayout.CellText(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, format,
+        (float x, float y, float w, float h, TextFormat f) =
+            TextLayout.CellText(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, format,
             offset);
         DrawText(canvas, new Rect2(x, y, w, h), text, font, colour, f);
     }
