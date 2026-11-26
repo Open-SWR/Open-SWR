@@ -1,8 +1,6 @@
-using OpenSWR.Data.Dat;
 using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;
-using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.AiMatch;
 

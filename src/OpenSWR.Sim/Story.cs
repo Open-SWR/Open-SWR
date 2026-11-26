@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 using static OpenSWR.Sim.GameMath;
 
 namespace OpenSWR.Sim;

@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Unit roles.</summary>

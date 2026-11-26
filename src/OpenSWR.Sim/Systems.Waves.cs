@@ -1,6 +1,3 @@
-using OpenSWR.Data.Dat;
-using static OpenSWR.Sim.GameMath;
-
 namespace OpenSWR.Sim;
 
 /// <summary>System rules part: control notification, sector waves and galaxy resource events.</summary>

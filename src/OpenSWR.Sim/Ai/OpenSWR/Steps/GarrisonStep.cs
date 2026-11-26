@@ -1,5 +1,3 @@
-using static OpenSWR.Sim.Ai.OpenSWRController;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Rule 1: the garrisons; hands the deficit to production.</summary>

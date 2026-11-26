@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Fleet rules part: autorouting.</summary>

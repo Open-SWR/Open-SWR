@@ -1,6 +1,3 @@
-using OpenSWR.Data.Dat;
-using static OpenSWR.Sim.Ai.OpenSWRController;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Carriers: fighters for the own carriers.</summary>

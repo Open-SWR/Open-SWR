@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;

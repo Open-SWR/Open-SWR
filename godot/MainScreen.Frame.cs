@@ -3,7 +3,6 @@ using System.Linq;
 using Godot;
 using OpenSWR.Data;
 using OpenSWR.Sim;
-using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>Frame buttons, top bar, game speed and keys of the strategy screen.</summary>
 public partial class MainScreen

@@ -1,5 +1,4 @@
 using OpenSWR.AiMatch;
-using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;

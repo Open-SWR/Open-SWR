@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Data.Mods;

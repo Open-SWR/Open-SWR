@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Fleet rules part: system hooks, Battle evaluation and placeholder fleets.</summary>

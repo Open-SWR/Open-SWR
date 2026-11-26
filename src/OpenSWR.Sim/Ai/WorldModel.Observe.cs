@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Computer world model, part: load effects and reactions to view messages.</summary>

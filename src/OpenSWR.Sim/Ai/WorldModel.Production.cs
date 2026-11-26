@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Computer world model, part: product picks and facility and unit budgets.</summary>

@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;

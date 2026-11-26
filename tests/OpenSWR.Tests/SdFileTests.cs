@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using OpenSWR.Data;
-using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Tests;
 

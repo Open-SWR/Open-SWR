@@ -1,8 +1,4 @@
-using System.IO.Compression;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim;
 

@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Message builder part: strike messages from the strike trace.</summary>

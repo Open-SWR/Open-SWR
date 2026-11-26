@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Automatic battle engine part: battle finish and result.</summary>

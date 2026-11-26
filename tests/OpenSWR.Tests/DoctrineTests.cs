@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 using OpenSWR.Data.Mods;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;

@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Planner 3: defences (surplus phase, shortfall phase, facility phase), role 33554432. p = 9.</summary>

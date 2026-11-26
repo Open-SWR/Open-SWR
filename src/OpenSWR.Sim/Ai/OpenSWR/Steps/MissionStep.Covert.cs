@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 using static OpenSWR.Sim.Ai.OpenSWRController;
 
 namespace OpenSWR.Sim.Ai;

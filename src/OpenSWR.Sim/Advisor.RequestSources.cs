@@ -1,7 +1,3 @@
-using OpenSWR.Data.Dat;
-using OpenSWR.Data;
-using OpenSWR.Sim.Ai;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Request sources part: turns game events, refusals and status rules into advisor requests.</summary>

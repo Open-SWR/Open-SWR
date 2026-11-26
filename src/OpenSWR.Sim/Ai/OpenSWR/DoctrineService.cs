@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
 using ProductionPlan = OpenSWR.Sim.Ai.OpenSWRController.ProductionPlan;

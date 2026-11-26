@@ -1,7 +1,3 @@
-using OpenSWR.Data.Dat;
-using OpenSWR.Data;
-using OpenSWR.Sim.Ai;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Delegation part: runs the delegated planners and works out the advisor mood and end-state words.</summary>

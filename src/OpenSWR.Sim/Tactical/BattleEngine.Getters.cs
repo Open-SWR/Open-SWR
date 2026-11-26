@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Automatic battle engine part: unit getters for speed, rates and arcs.</summary>

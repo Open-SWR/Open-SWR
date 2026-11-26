@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Automatic battle engine part: damage application, critical hits and destruction.</summary>

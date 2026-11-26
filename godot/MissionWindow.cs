@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Godot;
 using TextFormat = OpenSWR.Data.TextFormat;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
-using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>
 /// Mission window "Create Mission" (259 x 355, centred in the map rect): the end of the mission

@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Godot;
 using TextFormat = OpenSWR.Data.TextFormat;
 using TextItemSize = OpenSWR.Data.TextItemSize;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
-using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>
 /// Encyclopedia window (470 x 330 centred in the map rect; scope: layout and navigation): index page

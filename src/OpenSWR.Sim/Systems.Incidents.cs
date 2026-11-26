@@ -1,6 +1,3 @@
-using OpenSWR.Data.Dat;
-using static OpenSWR.Sim.GameMath;
-
 namespace OpenSWR.Sim;
 
 /// <summary>System rules part: incidents, production modifier and owner change.</summary>

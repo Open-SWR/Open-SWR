@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using OpenSWR.Data;
-using OpenSWR.Data.Dat;
 using OpenSWR.Data.Media;
 
 namespace OpenSWR.Tests;

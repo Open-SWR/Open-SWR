@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>The research lines, as indices of the side's ResearchOrder. Meaning in the original is unknown.</summary>

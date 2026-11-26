@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 // Production planners 2, 3, 5, 6, 7, 10, 11. State numbers follow the original's order within each phase; the facility

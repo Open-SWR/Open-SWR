@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
 /// <summary>One object-menu row before the RCDATA lookup: command id, enabled, checked.</summary>

@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using Godot;
 using TextFormat = OpenSWR.Data.TextFormat;
-using OpenSWR.Data;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using SimOwner = OpenSWR.Sim.Owner;

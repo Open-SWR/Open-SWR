@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using static OpenSWR.Sim.GameMath;
 

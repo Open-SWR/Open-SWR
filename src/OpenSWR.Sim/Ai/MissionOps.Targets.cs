@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Mission-op steps, part: target search.</summary>

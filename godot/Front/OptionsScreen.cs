@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using TextFormat = OpenSWR.Data.TextFormat;
-using OpenSWR.Sim;
 using SimOwner = OpenSWR.Sim.Owner;
 
 /// <summary>

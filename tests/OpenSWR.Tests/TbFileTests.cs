@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Tests;
 
 /// <summary>Tests for the TB file code.</summary>

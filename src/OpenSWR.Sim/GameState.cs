@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Object owner: side 1, side 2, or 3 = neutral / galaxy.</summary>

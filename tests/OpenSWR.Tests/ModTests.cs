@@ -1,5 +1,4 @@
 using System.Text.Json;
-using OpenSWR.Data.Dat;
 using OpenSWR.Data.Mods;
 using OpenSWR.Sim;
 using Xunit.Abstractions;

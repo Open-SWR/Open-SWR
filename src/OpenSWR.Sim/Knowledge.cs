@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
 /// <summary>Controller (view) message types: posted by a side's view when one of its fields changes.</summary>

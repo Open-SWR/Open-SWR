@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Planner 13's phases (the planner's phase field, an int in the save format).</summary>

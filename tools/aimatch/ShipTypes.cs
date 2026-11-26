@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 

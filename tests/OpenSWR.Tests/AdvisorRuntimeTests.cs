@@ -1,6 +1,4 @@
-using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
-using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Tests;
 

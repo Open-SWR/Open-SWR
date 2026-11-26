@@ -1,6 +1,3 @@
-using OpenSWR.Data.Dat;
-using static OpenSWR.Sim.GameMath;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Mission rules part: phase setter and phase work.</summary>

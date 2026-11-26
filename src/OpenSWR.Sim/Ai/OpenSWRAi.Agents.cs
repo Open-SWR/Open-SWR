@@ -1,6 +1,3 @@
-using System.Text.Json.Nodes;
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>

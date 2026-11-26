@@ -1,5 +1,4 @@
 using OpenSWR.Data;
-using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Tests;
 

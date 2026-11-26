@@ -1,7 +1,3 @@
-using OpenSWR.Data.Dat;
-using OpenSWR.Data;
-using OpenSWR.Sim.Ai;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Presentation part: voice and strategy music picks of the advisor.</summary>

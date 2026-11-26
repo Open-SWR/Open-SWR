@@ -1,5 +1,3 @@
-using OpenSWR.Data.Dat;
-
 namespace OpenSWR.Sim;
 
 /// <summary>Knowledge part: view copies, refresh, roles and ObservedBy.</summary>

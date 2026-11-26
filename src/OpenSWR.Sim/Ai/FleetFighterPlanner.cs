@@ -1,4 +1,3 @@
-using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Planner 10: fighters for fleets, facility phase (shipyards). p = 8.</summary>
