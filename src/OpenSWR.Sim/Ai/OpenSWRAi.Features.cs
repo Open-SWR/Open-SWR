@@ -18,8 +18,9 @@ public sealed partial class OpenSWRController
         GuardedRest,
 
         /// <summary>
-        /// Alliance: after Dagobah, Luke raids the system where the view shows Palpatine without Vader, to gain Force
-        /// from the duels he evades, then meets Vader for his heritage, so a capture sets up a final battle he wins.
+        /// Alliance: Luke goes alone on espionage to guarded Empire systems with no Empire character, to gain Force
+        /// from the foiled missions he evades, keeps away from Vader below the final battle win Force, then meets Vader
+        /// for his heritage, so a capture sets up a final battle he wins.
         /// </summary>
         JediPath,
 

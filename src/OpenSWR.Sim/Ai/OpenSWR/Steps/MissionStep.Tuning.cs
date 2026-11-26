@@ -78,6 +78,12 @@ internal sealed partial class MissionStep
     public const int HuntAgeDays = 30;
 
     /// <summary>
+    /// Jedi path foil trial: the least enemy detecting units a system's view shows, so that Luke's espionage there is
+    /// likely foiled and his evasion gains him Force.
+    /// </summary>
+    public const int TrialDetectors = 3;
+
+    /// <summary>
     /// Vader's abduction: the longest travel to the target's system (a target that sits still is still there when Vader
     /// arrives).
     /// </summary>

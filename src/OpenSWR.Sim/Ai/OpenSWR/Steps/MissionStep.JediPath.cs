@@ -3,22 +3,22 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// The Jedi path (Alliance, after Dagobah): Luke raids Palpatine's system to gain Force from the duels he evades, then
-/// seeks Vader for his heritage, so that a capture by the Empire leads to a final battle he wins. Below the winning
-/// Force he keeps away from Vader and Empire fleets on every other mission.
+/// The Jedi path (Alliance): Luke gains Force from the foiled missions he evades, alone on espionage at guarded Empire
+/// systems, then seeks Vader for his heritage, so that a capture by the Empire leads to a final battle he wins. Below
+/// the winning Force he keeps away from Vader and Empire fleets on every other mission.
 /// </summary>
 internal sealed partial class MissionStep
 {
-    /// <summary>True while the Jedi path sends its own raid, which the guard on Luke's other missions lets pass.</summary>
+    /// <summary>True while the Jedi path sends its own trial, which the guard on Luke's other missions lets pass.</summary>
     bool _lukeTrialSending;
 
     /// <summary>
-    /// Luke's trial, from his return from Dagobah until he knows his heritage: stage A (Force below the final battle win Force, heritage unknown) raids the system where a view
-    /// at most <see cref="HuntAgeDays"/> old shows Palpatine and the same views show Vader elsewhere; while no such
-    /// system is known, one special force spies on Palpatine's last known system once its view is older than
-    /// <see cref="FreshDays"/>. Stage B (win Force reached, heritage unknown) goes to the system where a fresh view shows
-    /// Vader, while the view shows Palpatine idle in an Empire system. The worth and success gates are skipped: the
-    /// encounter is the point of the mission.
+    /// Luke's trial while he does not know his heritage, from the start of the game. Stage A (Force below the final
+    /// battle win Force): Luke alone on espionage at the nearest system of <see cref="FoilTrialTargets"/>; the foil is
+    /// the point, since every evasion of a foiled member gains him Force, so no decoys and no worth gate. Stage B (win
+    /// Force reached, after Dagobah): the system where a fresh view shows Vader, while the view shows Palpatine idle in
+    /// an Empire system and the view of Vader's system shows no Empire fleet there, or Vader aboard one; the worth and
+    /// success gates are skipped, the encounter is the point of the mission.
     /// </summary>
     void LukeTrial(
         GameState game,
@@ -28,43 +28,142 @@ internal sealed partial class MissionStep
         Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
-        if (game.Known.Luke is not { DagobahCompleted: true, KnowsHeritage: false, Captured: false } luke
-            || game.Known.Vader is not { } vader
-            || game.Known.Palpatine is not { } palpatine)
+        if (game.Known.Luke is not { KnowsHeritage: false, Captured: false } luke
+            || !free.Contains(luke)
+            || used.Contains(luke)
+            || Missions.Location(luke) is not StarSystem at)
         {
             return;
         }
 
-        bool winForce = luke.Force >= game.Rules.FinalBattleWinForce;
-        StarSystem? palpatineAt = SeenSystem(game, palpatine, HuntAgeDays);
-        // Below the win Force any view of Vader keeps Luke away: a capture by him would end in a lost final battle.
-        StarSystem? target = winForce
-            ? (PalpatineIdleAtHome(game, palpatine) ? SeenSystem(game, vader, FreshDays) : null)
-            : (palpatineAt is not null && palpatineAt != SeenSystem(game, vader, int.MaxValue) ? palpatineAt : null);
-        // The spy goes while Luke is busy too, so the view is fresh by the time he is free.
-        if (target is null && !winForce)
-        {
-            SpyOnPalpatine(game, palpatine, targeted, used);
-        }
-
-        if (target is null || !free.Contains(luke) || used.Contains(luke))
-        {
-            return;
-        }
-
-        if (TrialMission(game, known, luke, target, free, used) is not { } raid || targeted.Contains(raid.Target))
+        Covert? trial = luke.Force < game.Rules.FinalBattleWinForce
+            ? FoilTrial(game, known, luke, at, targeted)
+            : HeritageTrial(game, known, luke, free, used) is { } raid && !targeted.Contains(raid.Target)
+                ? raid
+                : null;
+        if (trial is not { } covert)
         {
             return;
         }
 
         _lukeTrialSending = true;
-        sendCovert([raid]);
+        sendCovert([covert]);
         _lukeTrialSending = false;
         if (!free.Contains(luke) && ai.Recorder is not null)
         {
             // Measurement only.
-            ai.Recorder.LukeTrialRaids++;
+            ai.Recorder.LukeTrials++;
         }
+    }
+
+    /// <summary>
+    /// Stage A: Luke alone on espionage at the nearest system of <see cref="FoilTrialTargets"/> (ties: key) that
+    /// passes the eligibility check and is not targeted yet; null when none does.
+    /// </summary>
+    Covert? FoilTrial(GameState game, Known known, Character luke, StarSystem at, ISet<GameObject?> targeted)
+    {
+        if (TypeOf(game, MissionKind.Espionage) is not { } type)
+        {
+            return null;
+        }
+
+        foreach (StarSystem system in FoilTrialTargets(game, known)
+                     .OrderBy(s => Orders.TravelDays(game, at, s, 100))
+                     .ThenBy(s => s.Key))
+        {
+            if (!targeted.Contains(system)
+                && MissionEligibility.Validate(
+                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, [luke], [], system) is null)
+            {
+                return new(MissionKind.Espionage, system, [luke], 0, -1, []);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The systems for a foil trial: enemy systems a view at most <see cref="FreshDays"/> old shows with at least
+    /// <see cref="TrialDetectors"/> detecting units and no enemy character, not Coruscant and not the system of any
+    /// view of Vader. With no character there the evasion roll meets no defender's combat skill, so Luke nearly always
+    /// evades, and a capture by Vader would end in a lost final battle.
+    /// </summary>
+    IEnumerable<StarSystem> FoilTrialTargets(GameState game, Known known)
+    {
+        StarSystem? vaderAt = game.Known.Vader is { } vader ? SeenSystem(game, vader, int.MaxValue) : null;
+        foreach (StarSystem system in game.Systems)
+        {
+            if (system == game.Known.Coruscant
+                || system == vaderAt
+                || Knowledge.See(game, system, ai.Side) is not { Destroyed: false } view
+                || view.Owner != ai.Enemy
+                || game.Day - Knowledge.UpdatedDay(game, system, ai.Side) > FreshDays)
+            {
+                continue;
+            }
+
+            (int detectors, bool character) = Detectors(known, system);
+            if (!character && detectors >= TrialDetectors)
+            {
+                yield return system;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The enemy detecting units the side's view shows at a system, as the foil check walks them (fighters and troops
+    /// in the system; capital ships of its fleets with their fighters and troops), and whether the view shows an enemy
+    /// character there or aboard those fleets and ships.
+    /// </summary>
+    (int Detectors, bool Character) Detectors(Known known, StarSystem system)
+    {
+        int detectors = 0;
+        bool character = false;
+        bool Detector(ViewObject v) =>
+            v.Usable && (v.In(Families.Fighter, Families.Headquarters) || Family.IsTroop(v.Object.Type));
+        void Count(IEnumerable<ViewObject> views)
+        {
+            foreach (ViewObject v in views.Where(v => v.Owner == ai.Enemy))
+            {
+                character |= v.Object is Character;
+                detectors += Detector(v) ? 1 : 0;
+            }
+        }
+
+        IReadOnlyList<ViewObject> here = known.Contents(system);
+        Count(here);
+        foreach (ViewObject fleet in here.Where(v => v.Object is Fleet && v.Owner == ai.Enemy && v.Usable))
+        {
+            IReadOnlyList<ViewObject> ships = known.Contents(fleet.Object);
+            Count(ships);
+            foreach (ViewObject ship in ships.Where(v => Family.IsCapitalShip(v.Object.Type) && v.Owner == ai.Enemy))
+            {
+                detectors += ship.Usable ? 1 : 0;
+                Count(known.Contents(ship.Object));
+            }
+        }
+
+        return (detectors, character);
+    }
+
+    /// <summary>
+    /// Stage B: Luke's mission at the system where a fresh view shows Vader, while the view shows Palpatine idle in an
+    /// Empire system, and Vader's system shows no enemy fleet or Vader aboard one, so that Vader meets Luke before any
+    /// fleet unit foils him. Null when no such system or mission.
+    /// </summary>
+    Covert? HeritageTrial(GameState game, Known known, Character luke, List<Character> free, Claims used)
+    {
+        if (!luke.DagobahCompleted
+            || game.Known.Vader is not { } vader
+            || game.Known.Palpatine is not { } palpatine
+            || !PalpatineIdleAtHome(game, palpatine)
+            || SeenSystem(game, vader, FreshDays) is not { } target
+            || (known.Fleets(target, ai.Enemy).Count > 0 && Knowledge.ViewParent(game, vader, ai.Side) == target))
+        {
+            return null;
+        }
+
+        return TrialMission(game, known, luke, target, free, used);
     }
 
     /// <summary>
@@ -87,8 +186,8 @@ internal sealed partial class MissionStep
         && Knowledge.See(game, at, ai.Side).Owner == ai.Enemy;
 
     /// <summary>
-    /// Luke's mission at the trial system: sabotage of a planetary shield the view shows there, else of another enemy
-    /// defence facility, else espionage of the system; with decoys by the decoy rule when the free special forces
+    /// Luke's stage B mission at Vader's system: sabotage of a planetary shield the view shows there, else of another
+    /// enemy defence facility, else espionage of the system; with decoys by the decoy rule when the free special forces
     /// allow it. Null when no kind passes the eligibility check.
     /// </summary>
     Covert? TrialMission(
@@ -139,58 +238,13 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// While Luke waits for a trial target: one free special force spies on the system of Palpatine's last view when
-    /// that view is older than <see cref="FreshDays"/>.
-    /// </summary>
-    void SpyOnPalpatine(GameState game, Character palpatine, ISet<GameObject?> targeted, Claims used)
-    {
-        if (Knowledge.See(game, palpatine, ai.Side) is not { Captured: false, Destroyed: false, Location: StarSystem at }
-            || game.Day - Knowledge.UpdatedDay(game, palpatine, ai.Side) <= FreshDays
-            || targeted.Contains(at)
-            || !ai.Desk.Room
-            || TypeOf(game, MissionKind.Espionage) is not { } type)
-        {
-            return;
-        }
-
-        foreach (Agent force in FreeSpecialForces(game, used)
-                     .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage))
-                     .ThenBy(a => a.Key))
-        {
-            if (MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, [force], [], at) is not null)
-            {
-                continue;
-            }
-
-            var command = new Command(CommandType.CreateMission, ai.Side)
-            {
-                Targets = [(force, GroupMode.Object)],
-                ArgRef = at,
-                Fields = [0, 0, type.Common.Ref],
-            };
-            if (ai.Desk.Issue(game, command, used))
-            {
-                targeted.Add(at);
-                if (ai.Recorder is not null)
-                {
-                    // Measurement only.
-                    ai.Recorder.LukeTrialSpies++;
-                }
-
-                return;
-            }
-        }
-    }
-
-    /// <summary>
-    /// The guard on Luke's other missions (Jedi path on, after Dagobah, Force below the final battle win Force): none
+    /// The guard on Luke's other missions (Jedi path on, Force below the final battle win Force): none
     /// at a system where the views show Vader or an enemy fleet, since a capture there wastes the path.
     /// </summary>
     bool LukeHeldBack(GameState game, Known known, Agent agent, StarSystem? at) =>
         ai.On(V7.JediPath)
         && !_lukeTrialSending
-        && agent is Character { Ref: Refs.Luke, DagobahCompleted: true } luke
+        && agent is Character { Ref: Refs.Luke } luke
         && luke.Force < game.Rules.FinalBattleWinForce
         && at is not null
         && ((game.Known.Vader is { } vader && SeenSystem(game, vader, int.MaxValue) == at)

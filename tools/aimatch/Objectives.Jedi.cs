@@ -41,8 +41,21 @@ public sealed partial class ObjectivesRecorder
     /// <summary>Days Palpatine sat free in an own system: at Coruscant and elsewhere.</summary>
     public (int Coruscant, int Elsewhere) PalpatineHome;
 
-    /// <summary>The openswr side's Jedi path raids with Luke and spies on Palpatine's system.</summary>
-    public (int Raids, int Spies) LukeTrial;
+    /// <summary>The openswr side's Jedi path missions sent with Luke.</summary>
+    public int LukeTrials;
+
+    /// <summary>
+    /// Luke's evasions of foiled missions: his Force gains of the evasion size on days with no Force duel of his.
+    /// </summary>
+    public int LukeFoilEvasions;
+
+    /// <summary>
+    /// Luke's captures while trialling: captured on a day after he was on an espionage mission alone, below the final
+    /// battle win Force and without his heritage.
+    /// </summary>
+    public int LukeTrialCaptures;
+
+    bool _lukeTrialling;
 
     /// <summary>The install's final battle and Force detection values, as read at the first day.</summary>
     public string JediRules = "";
@@ -74,8 +87,30 @@ public sealed partial class ObjectivesRecorder
                 HeritageDay ??= game.Day;
             }
 
+            if (_lukeTrialling && luke.Captured)
+            {
+                LukeTrialCaptures++;
+            }
+
+            _lukeTrialling = !luke.Captured
+                && !luke.KnowsHeritage
+                && luke.Mission is { Kind: MissionKind.Espionage } m
+                && m.Team.Count == 1
+                && m.Decoys.Count == 0
+                && luke.Force < game.Rules.FinalBattleWinForce;
+            int gains = 0;
+            bool duel = false;
             foreach (StoryEvent e in (game.StoryTrace ?? []).Skip(_story))
             {
+                if (e.Kind == StoryPostKind.ForceChanged
+                    && e.Key == luke
+                    && e.New - e.Old == game.Rules.LukeEvasionForceGain)
+                {
+                    gains++;
+                }
+
+                duel |= e.Kind == StoryPostKind.ForceEncounter && (e.Key == luke || e.Other == luke);
+
                 // A pairing posts once per member; the one keyed on Luke names his opponent.
                 if (e.Kind != StoryPostKind.ForceEncounter || e.Old != 0 || e.New != 1 || e.Key != luke)
                 {
@@ -94,6 +129,11 @@ public sealed partial class ObjectivesRecorder
                         ? (PalpatineDuels.Evaded, PalpatineDuels.Captured + 1)
                         : (PalpatineDuels.Evaded + 1, PalpatineDuels.Captured);
                 }
+            }
+
+            if (!duel)
+            {
+                LukeFoilEvasions += gains;
             }
         }
 
@@ -143,7 +183,8 @@ public sealed partial class ObjectivesRecorder
             + $"final battles per game won {F(Mean(x => x.FinalBattles.Won))} lost {F(Mean(x => x.FinalBattles.Lost))}; "
             + $"days both leaders held {F(Mean(x => x.LeadersHeldDays))} (in {games.Count(x => x.Recorder.LeadersHeldDays > 0)} games)");
         text.AppendLine(
-            $"    JediPath orders per game: Luke raids {F(Mean(x => x.LukeTrial.Raids))}, spies on Palpatine {F(Mean(x => x.LukeTrial.Spies))}; "
+            $"    JediPath per game: LukeTrials orders {F(Mean(x => x.LukeTrials))}, Luke foil evasions {F(Mean(x => x.LukeFoilEvasions))}, "
+            + $"Luke captures while trialling {F(Mean(x => x.LukeTrialCaptures))}; "
             + $"days free in an own system: Vader at Coruscant {F(Mean(x => x.VaderHome.Coruscant))} elsewhere {F(Mean(x => x.VaderHome.Elsewhere))}, "
             + $"Palpatine at Coruscant {F(Mean(x => x.PalpatineHome.Coruscant))} elsewhere {F(Mean(x => x.PalpatineHome.Elsewhere))}");
     }

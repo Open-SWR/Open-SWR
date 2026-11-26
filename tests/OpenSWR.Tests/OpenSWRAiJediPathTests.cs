@@ -11,10 +11,12 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
     /// <summary>
-    /// A new game with Luke back from Dagobah and the Alliance view of Palpatine's system fresh, and the mission orders
-    /// of one decision of a controller for <paramref name="side"/> with or without the two steps.
+    /// A new game where every Empire system other than Coruscant with at least three detecting units has its
+    /// characters moved to Coruscant and a fresh Alliance view (the foil trial systems, returned in
+    /// <paramref name="trialSystems"/>, with the Espionage mission type in <paramref name="espionage"/>), and the mission
+    /// orders of one decision of a controller for <paramref name="side"/> with or without the two steps.
     /// </summary>
-    List<string> Orders(Owner side, bool stepsOn)
+    List<string> Orders(Owner side, bool stepsOn, out List<uint> trialSystems, out uint espionage)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
@@ -29,12 +31,28 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         Character luke = game.Known.Luke!;
-        luke.DagobahCompleted = true;
-        StarSystem palpatineAt = game.Known.Palpatine!.System!;
-        Knowledge.Update(game, palpatineAt, 10, Owner.Alliance);
+        static IEnumerable<GameObject> Tree(GameObject o) => o.Contents.SelectMany(c => Tree(c).Prepend(c));
+        static bool Detector(GameObject o) =>
+            Family.IsTroop(o.Type) || Family.IsCapitalShip(o.Type)
+            || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
+        // The Empire characters away from Coruscant go there, so the guarded Empire systems have none.
+        StarSystem coruscant = game.Known.Coruscant!;
+        List<StarSystem> trial = [.. game.Systems.Where(s => s.Owner == Owner.Empire && s != coruscant
+            && Tree(s).Count(Detector) >= 3)];
+        foreach (StarSystem system in trial)
+        {
+            foreach (Character character in Tree(system).OfType<Character>().ToList())
+            {
+                Objects.SetParent(game, character, coruscant);
+            }
+
+            Knowledge.Update(game, system, 10, Owner.Alliance);
+        }
+
         game.Clock.Flush(game);
-        output.WriteLine(
-            $"Luke Force {luke.Force} at {luke.System?.Ref}, Palpatine at {palpatineAt.Ref}, Vader at {game.Known.Vader!.System?.Ref}, win Force {game.Rules.FinalBattleWinForce}");
+        trialSystems = [.. trial.Select(s => s.Ref)];
+        espionage = OpenSWRController.TypeOf(game, MissionKind.Espionage)!.Common.Ref;
+        output.WriteLine($"Luke Force {luke.Force} at {luke.System?.Ref}, trial systems {trial.Count}");
         var known = new OpenSWRController.Known(game, side);
         ai.CharacterMissions.Assign(game, known, ai.Queries.Sectors(game), new Claims());
         return [.. ai.Recorded().IssueTrace!.Where(x => x.Result.Success)
@@ -43,19 +61,24 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
 
     /// <summary>
     /// The Jedi path acts only for the Alliance: an Empire controller with both steps on orders exactly what it orders
-    /// without them, while the Alliance controller sends Luke to Palpatine's system.
+    /// without them, while the Alliance controller sends Luke alone to a foil trial system before Dagobah.
     /// </summary>
     [GameFact]
     public void JediPathActsOnlyForTheAlliance()
     {
-        Assert.Equal(Orders(Owner.Empire, false), Orders(Owner.Empire, true));
-        // Without the steps Luke takes an ordinary mission; with them his order changes to the raid.
+        Assert.Equal(Orders(Owner.Empire, false, out _, out _), Orders(Owner.Empire, true, out _, out _));
         string? LukeOrder(List<string> orders) =>
             orders.FirstOrDefault(o => o.StartsWith($"CreateMission {Refs.Luke} ", StringComparison.Ordinal));
-        List<string> with = Orders(Owner.Alliance, true);
+        List<string> with = Orders(Owner.Alliance, true, out List<uint> trialSystems, out uint espionage);
         output.WriteLine(string.Join("\n", with));
-        Assert.NotNull(LukeOrder(with));
-        Assert.NotEqual(LukeOrder(Orders(Owner.Alliance, false)), LukeOrder(with));
+        Assert.NotEmpty(trialSystems);
+        // Luke alone (no "+" for another member), at one of the trial systems, on espionage.
+        string? order = LukeOrder(with);
+        Assert.NotNull(order);
+        Assert.Contains(
+            trialSystems, s => order!.StartsWith($"CreateMission {Refs.Luke} at {s} ", StringComparison.Ordinal));
+        Assert.EndsWith($",{espionage}", order, StringComparison.Ordinal);
+        Assert.NotEqual(LukeOrder(Orders(Owner.Alliance, false, out _, out _)), order);
     }
 
     /// <summary>

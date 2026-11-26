@@ -141,8 +141,5 @@ public sealed class MatchRecorder : IAiRecorder
     public int? GuardedRestFirstDay { get; set; }
 
     /// <inheritdoc/>
-    public int LukeTrialRaids { get; set; }
-
-    /// <inheritdoc/>
-    public int LukeTrialSpies { get; set; }
+    public int LukeTrials { get; set; }
 }
