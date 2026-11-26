@@ -18,7 +18,7 @@ public class NewGameTests
     [InlineData(3, 20, 200)]
     public void GalaxySizeSelectsSectors(int size, int sectors, int systems)
     {
-        var game = New(size);
+        GameState game = New(size);
         Assert.Equal(sectors, game.Sectors.Count);
         Assert.Equal(systems, game.Systems.Count);
         Assert.Equal(game.Systems.Where(s => s.Definition.Common.Family == Families.CoreSystem).OrderBy(s => s.Definition.Common.Index)
@@ -28,10 +28,10 @@ public class NewGameTests
     [GameFact]
     public void SpecialSystemsAndQuotas()
     {
-        var game = New();
-        var coruscant = game.Known.Coruscant!;
-        var yavin = game.Known.Yavin!;
-        var hq = game.HeadquartersSystem!;
+        GameState game = New();
+        StarSystem coruscant = game.Known.Coruscant!;
+        StarSystem yavin = game.Known.Yavin!;
+        StarSystem hq = game.HeadquartersSystem!;
         Assert.Equal((Owner.Empire, 0), (coruscant.Owner, coruscant.Support));
         Assert.Equal((Owner.Alliance, 100), (yavin.Owner, yavin.Support));
         Assert.False(hq.IsCore);
@@ -40,7 +40,7 @@ public class NewGameTests
         Assert.Contains(hq.Contents, o => o.Type == Refs.HeadquartersType); // Alliance Headquarters from FACLHQTB
 
         // Quotas: Alliance A + B, Empire C + D core systems (C includes Coruscant)
-        var p = game.Rules;
+        RuleSettings p = game.Rules;
         int n = game.Systems.Count(s => s.IsCore);
         Assert.Equal(GameMath.Pct(n, p.For(Owner.Alliance).SetupLoyalShare) + GameMath.Pct(n, p.For(Owner.Alliance).SetupDisloyalShare), game.Systems.Count(s => s.IsCore && s.Owner == Owner.Alliance));
         Assert.Equal(GameMath.Pct(n, p.For(Owner.Empire).SetupLoyalShare) + GameMath.Pct(n, p.For(Owner.Empire).SetupDisloyalShare), game.Systems.Count(s => s.IsCore && s.Owner == Owner.Empire));
@@ -50,8 +50,8 @@ public class NewGameTests
     [GameFact]
     public void SystemValuesWithinSpecRanges()
     {
-        var game = New(3, seed: 777);
-        foreach (var s in game.Systems)
+        GameState game = New(3, seed: 777);
+        foreach (StarSystem s in game.Systems)
         {
             Assert.InRange(s.Energy, 0, 15);
             Assert.InRange(s.RawMaterials, 0, s.Energy);
@@ -81,7 +81,7 @@ public class NewGameTests
             }
         }
         // Garrisons: disloyal systems with owner share < 60 hold ceil((60 - share) / 10) army regiments
-        foreach (var s in game.Systems.Where(s => s.Disloyal))
+        foreach (StarSystem s in game.Systems.Where(s => s.Disloyal))
         {
             uint army = s.Owner == Owner.Alliance ? Refs.AllianceArmy : Refs.EmpireArmy;
             int share = s.SupportFor(s.Owner);
@@ -92,12 +92,12 @@ public class NewGameTests
     [GameFact]
     public void CharactersPlacedAndRolled()
     {
-        var game = New(2);
+        GameState game = New(2);
         Character C(uint sdRef) => game.Characters.Single(c => c.Type == sdRef);
         Assert.Same(game.Known.Coruscant!, C(Refs.Palpatine).Container);
         Assert.Same(game.HeadquartersSystem, C(Refs.Mothma).Container);
         Assert.Same(game.Known.Yavin!, C(Refs.Luke).Container);
-        var luke = C(Refs.Luke);
+        Character luke = C(Refs.Luke);
         Assert.True(luke.KnownJedi);
         Assert.Equal(50, luke.ForceRank); // JediLevel 50 + roll(0), potential 100 %
         Assert.Equal(0, C(Refs.Leia).ForceRank); // Leia: not a known Jedi
@@ -106,9 +106,9 @@ public class NewGameTests
         int fixedAlliance = 3, fixedEmpire = 5; // Chewbacca, Dodonna, Wedge / Jerjerrod, Ozzel, Piett, Veers, Needa
         Assert.Equal(fixedAlliance + 2, game.Characters.Count(c => c.Placed && c.Owner == Owner.Alliance && Family.Of(c.Type) == Families.MinorCharacter));
         Assert.Equal(fixedEmpire + 2, game.Characters.Count(c => c.Placed && c.Owner == Owner.Empire && Family.Of(c.Type) == Families.MinorCharacter));
-        foreach (var c in game.Characters.Where(c => c.Placed))
+        foreach (Character c in game.Characters.Where(c => c.Placed))
         {
-            var d = c.Definition.Skills;
+            Skills d = c.Definition.Skills;
             Assert.InRange(c.Skills[0], (int)d.Diplomacy.Base, (int)(d.Diplomacy.Base + d.Diplomacy.Variance + 1));
         }
     }
@@ -116,7 +116,7 @@ public class NewGameTests
     [GameFact]
     public void BudgetBuysStartingUnits()
     {
-        var game = New(3, seed: 4242);
+        GameState game = New(3, seed: 4242);
         Assert.NotEmpty(game.FleetsOf(Owner.Alliance));
         Assert.NotEmpty(game.FleetsOf(Owner.Empire));
         Assert.All(game.Fleets.Where(f => f.Real), f => Assert.Contains(f.Contents, o => Family.IsCapitalShip(o.Type)));

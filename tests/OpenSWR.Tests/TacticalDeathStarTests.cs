@@ -17,16 +17,16 @@ public class TacticalDeathStarTests
         script ??= new Script([], []);
         var game = new GameState(new GameSettings(Owner.Empire, 1, 0, 0, 12345), Definitions);
         var sectors = Definitions.Sectors.ToDictionary(r => r.Common.Index, r => new Sector(r));
-        var r0 = Definitions.Systems[0];
+        SystemRecord r0 = Definitions.Systems[0];
         var x = new StarSystem(r0, sectors[r0.SectorIndex]) { Explored = true };
         game.Systems.Add(x);
-        var a = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId()));
+        Fleet a = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId()));
         foreach (var t in alliance)
         {
             a.Add(new GameObject(t, Owner.Alliance, game.NextId()));
         }
 
-        var e = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
+        Fleet e = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
         foreach (var t in empire)
         {
             e.Add(new GameObject(t, Owner.Empire, game.NextId()));
@@ -56,7 +56,9 @@ public class TacticalDeathStarTests
         }
     };
 
-    static void Steps(TacticalBattle b, int n) { for (int i = 0; i < n; i++)
+    static void Steps(TacticalBattle b, int n)
+    {
+        for (int i = 0; i < n; i++)
         {
             b.Step();
         }
@@ -75,9 +77,9 @@ public class TacticalDeathStarTests
         BattleEngine.RetreatAllowedOverride = (_, _) => true;
         try
         {
-            var (_, b, _) = Make(Owner.Empire, [Ship], [], (g, x) =>
+            (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [], (g, x) =>
             {
-                var mm = x.Managers[(int)ManufacturingKind.Ship] = new ManufacturingManager(x, ManufacturingKind.Ship, g.NextId());
+                ManufacturingManager mm = x.Managers[(int)ManufacturingKind.Ship] = new ManufacturingManager(x, ManufacturingKind.Ship, g.NextId());
                 var building = new GameObject(DeathStar, Owner.Empire, g.NextId());
                 (building.Completed, building.Usable) = (false, false);
                 mm.Orders.Add(building);
@@ -113,7 +115,7 @@ public class TacticalDeathStarTests
     {
         foreach (bool shield in new[] { false, true })
         {
-            var (_, b, _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(2, shield: shield));
+            (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(2, shield: shield));
             Assert.Equal(!shield, b.AttackPossible);
             b.Step();
             Assert.Equal(!shield, b.Sides[0].Strength > 20000000.0);
@@ -133,12 +135,12 @@ public class TacticalDeathStarTests
     [GameFact]
     public void ComputerSuperlaserKillsAtTurnFiveAndAgainAtTurn300()
     {
-        var (_, b, script) = Make(Owner.Alliance, [Ship, Ship], [DeathStar]);
+        (GameState _, TacticalBattle? b, Script? script) = Make(Owner.Alliance, [Ship, Ship], [DeathStar]);
         Assert.True(b.Computer[1]);
         int draws = script.Log.Count;
         b.Step(); // turn 0
-        var cands = b.Candidates(1);
-        var (a, second) = (cands[0], cands[1]);
+        IReadOnlyList<TacticalUnit> cands = b.Candidates(1);
+        (TacticalUnit? a, TacticalUnit? second) = (cands[0], cands[1]);
         Assert.Equal(0f, b.Scene!.Charge);
         Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserFire, 3));
         Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserHit, 4));
@@ -162,9 +164,9 @@ public class TacticalDeathStarTests
     [GameFact]
     public void InactiveTargetTakesNothing()
     {
-        var (_, b, _) = Make(Owner.Alliance, [Ship], [DeathStar]);
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [Ship], [DeathStar]);
         b.Step();
-        var a = b.Units.Single(u => u.Side == 0);
+        TacticalUnit a = b.Units.Single(u => u.Side == 0);
         double hull = a.Hull;
         a.U.State = TacticalUnitState.Withdrawn;
         Steps(b, 5);
@@ -181,10 +183,10 @@ public class TacticalDeathStarTests
     [GameFact]
     public void PlayerFiresAtAnyEnemyUnit()
     {
-        var (_, b, _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(1));
-        var ui = b.Ui;
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(1));
+        TacticalUi ui = b.Ui;
         Assert.True(ui.DeathStarPanel);
-        var (ship, wing) = (b.Units.Single(u => u.Side == 0 && !u.Fighter), b.Units.Single(u => u.Side == 0 && u.Fighter));
+        (TacticalUnit? ship, TacticalUnit? wing) = (b.Units.Single(u => u.Side == 0 && !u.Fighter), b.Units.Single(u => u.Side == 0 && u.Fighter));
         ui.Command(TacticalCommand.Superlaser);
         ui.Frame();
         Assert.IsType<TacticalUi.SuperlaserMode>(ui.Current);
@@ -218,10 +220,10 @@ public class TacticalDeathStarTests
     public void RunWorkedExample()
     {
         var script = new Script([], [4, 62, 9, 5, 5]);
-        var (_, b, _) = Make(Owner.Alliance, [], [DeathStar], XWings(1), script);
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1), script);
         b.Computer[1] = false;
-        var g = b.Ui.Fighters[0]!;
-        var w = Assert.Single(g.Units);
+        TacticalGroup g = b.Ui.Fighters[0]!;
+        TacticalUnit w = Assert.Single(g.Units);
         Assert.Equal(96, w.HullMax);
         Assert.Equal(48, w.U.Torpedo);
         Assert.Equal(6, b.Maneuverability(w));
@@ -229,7 +231,7 @@ public class TacticalDeathStarTests
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
         Assert.True(b.DeathStarRun);
         Assert.False(b.AttackPossible);
-        var run = Assert.IsType<TacticalRun>(g.Object);
+        TacticalRun run = Assert.IsType<TacticalRun>(g.Object);
         Assert.True(run.Pending);
         b.Step(); // turn 0: init
         Assert.Equal(TacticalRunState.Flying, run.State);
@@ -264,8 +266,8 @@ public class TacticalDeathStarTests
     public void SuccessLosesHalfTheSquadrons()
     {
         var script = new Script([], [0, 1, 1]); // setup dock rand(0, 8); visit 1: r1 = 1 (no hit), r3 = 1 (success)
-        var (_, b, _) = Make(Owner.Alliance, [], [DeathStar], XWings(5, ties: 2), script);
-        var g = b.Ui.Fighters[0]!;
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(5, ties: 2), script);
+        TacticalGroup g = b.Ui.Fighters[0]!;
         var members = g.Units.ToList();
         Assert.Equal(5, members.Count);
         var ties = b.Units.Where(u => u.Side == 1).ToList();
@@ -288,8 +290,8 @@ public class TacticalDeathStarTests
     [GameFact]
     public void FailureDestroysEveryMember()
     {
-        var (_, b, script) = Make(Owner.Alliance, [], [DeathStar], XWings(3));
-        var g = b.Ui.Fighters[0]!;
+        (GameState _, TacticalBattle? b, Script? script) = Make(Owner.Alliance, [], [DeathStar], XWings(3));
+        TacticalGroup g = b.Ui.Fighters[0]!;
         var members = g.Units.ToList();
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
         b.Step();
@@ -297,7 +299,7 @@ public class TacticalDeathStarTests
         Assert.Equal(TacticalRunState.FailurePending, ((TacticalRun)g.Object!).State);
         Assert.Equal(6, script.Log.Count);
         Assert.All(members, m => Assert.Equal(0, m.Hull));
-        var r = b.Result();
+        BattleResult r = b.Result();
         Assert.All(members, m => Assert.Equal(new FighterResult(1, null), r.Fighters[m.Object]));
         b.RunTo(g, TacticalRunState.Failure);
         Assert.All(members, m => Assert.Equal(TacticalUnitState.Destroyed, m.State));
@@ -314,16 +316,16 @@ public class TacticalDeathStarTests
     [GameFact]
     public void AbortRestoresEveryone()
     {
-        var (_, b, _) = Make(Owner.Alliance, [], [DeathStar], XWings(1), new Script([], [1, 1]));
-        var g = b.Ui.Fighters[0]!;
-        var w = g.Units.Single();
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1), new Script([], [1, 1]));
+        TacticalGroup g = b.Ui.Fighters[0]!;
+        TacticalUnit w = g.Units.Single();
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
         b.Step();
         b.RunQueued(); // the ctor's request 2
         b.RunTo(g, TacticalRunState.Run);
         Assert.Equal(TacticalRunState.SuccessPending, ((TacticalRun)g.Object!).State);
         b.Withdraw(0);
-        var kinds = b.QueuedKinds();
+        List<TacticalMessage> kinds = b.QueuedKinds();
         Assert.True(kinds.IndexOf(TacticalMessage.RunState) < kinds.IndexOf(TacticalMessage.SetMission));
         b.RunQueued();
         Assert.Equal(TacticalUnitState.Active, w.State);
@@ -337,8 +339,8 @@ public class TacticalDeathStarTests
     [GameFact]
     public void FlightArrivalRequestsTheRun()
     {
-        var (_, b, _) = Make(Owner.Alliance, [], [DeathStar], XWings(1));
-        var g = b.Ui.Fighters[0]!;
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Alliance, [], [DeathStar], XWings(1));
+        TacticalGroup g = b.Ui.Fighters[0]!;
         b.MissionMessage(g, TacticalMissionNumber.AttackDeathStar);
         b.Step(); // init: state 2
         g.Nav!.Point = b.ScenePoint + new V3(0.5, 0, 0);
@@ -364,9 +366,9 @@ public class TacticalDeathStarTests
     [GameFact]
     public void ComputerAllianceOrdersTheRunOrWithdraws()
     {
-        var (_, b, _) = Make(Owner.Empire, [], [DeathStar], XWings(2));
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [], [DeathStar], XWings(2));
         Assert.True(b.Computer[0]);
-        var g = b.Ui.Fighters.FirstOrDefault(x => x is not null) ?? b.Groups.First(x => x.Side == 0 && x.Fighters);
+        TacticalGroup g = b.Ui.Fighters.FirstOrDefault(x => x is not null) ?? b.Groups.First(x => x.Side == 0 && x.Fighters);
         b.Step();
         Assert.Equal(TacticalMissionNumber.AttackDeathStar, g.UiMission);
         Assert.False(b.DeathStarRun);
@@ -376,7 +378,7 @@ public class TacticalDeathStarTests
         BattleEngine.RetreatAllowedOverride = (_, _) => true;
         try
         {
-            var (_, b2, _) = Make(Owner.Empire, [Ship], [DeathStar]);
+            (GameState _, TacticalBattle? b2, Script _) = Make(Owner.Empire, [Ship], [DeathStar]);
             b2.Step();
             Assert.Equal(TacticalSideState.WithdrawOrdered, b2.SideState(0));
         }
@@ -392,10 +394,10 @@ public class TacticalDeathStarTests
     [GameFact]
     public void SceneWithdrawsAfter150Turns()
     {
-        foreach (var local in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner local in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (_, b, _) = Make(local, [Ship], [DeathStar], XWings(0, ties: 1));
-            var tie = b.Units.Single(u => u.Side == 1);
+            (GameState _, TacticalBattle? b, Script _) = Make(local, [Ship], [DeathStar], XWings(0, ties: 1));
+            TacticalUnit tie = b.Units.Single(u => u.Side == 1);
             b.Withdraw(1);
             Steps(b, 149);
             Assert.Equal(TacticalSideState.WithdrawOrdered, b.SideState(1));
@@ -421,15 +423,15 @@ public class TacticalDeathStarTests
     [GameFact]
     public void SceneHangarLaunchesOnlyForAnEmpirePlayer()
     {
-        var (_, alliance, _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
+        (GameState _, TacticalBattle? alliance, Script _) = Make(Owner.Alliance, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
         Steps(alliance, 40);
         Assert.All(alliance.Units.Where(u => u.Side == 1), t => Assert.Equal(TacticalUnitState.Docked, t.State));
 
-        var (_, b, _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
         Steps(b, 10); // first launch time 3 + 0 + 5 = 8: inserted at turn 5, launched at turn 9
-        var tie = b.Units.First(u => u.Side == 1 && u.State == TacticalUnitState.Active);
+        TacticalUnit tie = b.Units.First(u => u.Side == 1 && u.State == TacticalUnitState.Active);
         Assert.Equal(b.ScenePoint, tie.Position);
-        var g = tie.Group!;
+        TacticalGroup g = tie.Group!;
         Assert.True(b.SetMission(g, TacticalMissionNumber.Recover));
         b.RunQueued();
         Steps(b, 12); // reserve (the reserve message), assigned, within 2.0 gives dock message, docked
@@ -443,7 +445,7 @@ public class TacticalDeathStarTests
     [GameFact]
     public void SceneTiesLaunchWithTheirGroupHeading()
     {
-        var (_, b, _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
+        (GameState _, TacticalBattle? b, Script _) = Make(Owner.Empire, [Ship], [DeathStar], XWings(0, ties: 2), new Script([], [0]));
         var ties = b.Units.Where(u => u.Side == 1 && u.State == TacticalUnitState.Docked).ToList();
         Assert.Equal(2, ties.Count);
         Assert.All(ties, t => Assert.Equal((new V3(0, 0, -1), new V3(0, 0, -1)), (t.Facing, t.Group!.Nav!.Heading)));
@@ -457,7 +459,7 @@ public class TacticalDeathStarTests
     [GameFact]
     public void ImmediateResultRebuildsTheScene()
     {
-        var (game, b, _) = Make(Owner.Alliance, [Ship], [DeathStar]);
+        (GameState? game, TacticalBattle? b, Script _) = Make(Owner.Alliance, [Ship], [DeathStar]);
         b.Step();
         Assert.Equal(0f, b.Scene!.Charge);
         b.Abort();

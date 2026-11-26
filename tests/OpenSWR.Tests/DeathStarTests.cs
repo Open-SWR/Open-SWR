@@ -16,9 +16,9 @@ public class DeathStarTests
     /// <summary>A Usable Empire fleet moved (placed) into the system, with a completed Death Star aboard.</summary>
     static (Fleet Fleet, GameObject Ship) Arm(GameState game, StarSystem s)
     {
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
         s.Add(fleet);
-        var ship = Objects.Create(game, DeathStarType, Owner.Empire, fleet, completed: true);
+        GameObject ship = Objects.Create(game, DeathStarType, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
         return (fleet, ship);
     }
@@ -28,21 +28,21 @@ public class DeathStarTests
     [GameFact]
     public void NearbyAndOnePerSystem()
     {
-        var game = Game();
-        var s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Type != Refs.Yavin);
-        var (fleet, ship) = Arm(game, s);
+        GameState game = Game();
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Type != Refs.Yavin);
+        (Fleet fleet, GameObject? ship) = Arm(game, s);
         Assert.True(ship.Usable);
         Assert.All(game.Systems.Where(x => x.Usable), x => Assert.Equal(x.Sector == s.Sector, x.DeathStarNearby));
         // a Death Star into a fleet checks only the fleet; a fleet carrying one into the system meets the system's second record
         Assert.True(Fleets.CanPlace(game, fleet, DeathStarType, Owner.Empire, CommandType.MoveObject));
-        var other = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f != fleet);
+        Fleet other = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f != fleet);
         Objects.Create(game, DeathStarType, Owner.Empire, other, completed: true);
         game.Clock.Flush(game);
         s.Owner = Owner.Empire; // owner check out of the way
         Assert.False(Fleets.CanPlace(game, s, other.Type, Owner.Empire, CommandType.MoveObject, unit: other));
         Assert.True(Fleets.CanPlace(game, s, other.Type, Owner.Empire, CommandType.MoveObject, unit: game.Fleets.First(f => f.Owner == Owner.Empire && f != fleet && f != other)));
         s.Owner = Owner.Alliance;
-        foreach (var x in other.Contents.Where(x => DeathStar.IsDeathStar(x.Type)).ToList())
+        foreach (GameObject x in other.Contents.Where(x => DeathStar.IsDeathStar(x.Type)).ToList())
         {
             Objects.Destroy(game, x, DestroyedReason.Scrapped);
         }
@@ -58,19 +58,19 @@ public class DeathStarTests
     [GameFact]
     public void PlanetDestruction()
     {
-        var game = Game();
-        var s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Contents.Any(y => Family.IsTroop(y.Type))
+        GameState game = Game();
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Contents.Any(y => Family.IsTroop(y.Type))
             && x.Contents.Any(y => Family.IsFacility(y.Type)) && x.Type != Refs.Yavin);
-        var minor = game.Characters.First(c => c.Owner == Owner.Alliance && !c.Placed && Family.Of(c.Type) >= Families.MinorCharacter);
+        Character minor = game.Characters.First(c => c.Owner == Owner.Alliance && !c.Placed && Family.Of(c.Type) >= Families.MinorCharacter);
         s.Add(minor);
         minor.SetSetupFlags();
-        var major = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && Family.Of(c.Type) < Families.MinorCharacter && !c.OnMission);
+        Character major = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && Family.Of(c.Type) < Families.MinorCharacter && !c.OnMission);
         s.Add(major);
         var units = s.Contents.Where(x => (Family.IsTroop(x.Type) || Family.IsFacility(x.Type)) && x.Completed).ToList();
-        var (fleet, _) = Arm(game, s);
+        (Fleet fleet, GameObject _) = Arm(game, s);
         fleet.Bombard = true;
         int support = s.Support;
-        var draws = game.Random.Trace = [];
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
         Combat.Bombard(game, s, CommandType.BombardDestroy);
         Assert.True(s.Support > support || support == 100); // -20 for the attacker (Alliance share up), still Populated then
         Assert.Equal((true, DestroyedReason.Bombardment), (s.Destroyed, s.DestroyedReason)); // owned by the defender (OwnBombardment only for the attacker's own)

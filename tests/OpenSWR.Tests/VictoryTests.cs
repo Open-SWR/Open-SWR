@@ -15,8 +15,8 @@ public class VictoryTests
     [GameFact]
     public void HeadquartersLost()
     {
-        var game = Game(1);
-        var hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!;
+        GameState game = Game(1);
+        GameObject hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!;
         Objects.Destroy(game, hq, DestroyedReason.Scrapped);
         game.Clock.Flush(game);
         Assert.Equal((true, Owner.Empire), (game.GameOver, game.Winner));
@@ -31,8 +31,8 @@ public class VictoryTests
     [GameFact]
     public void StandardModeAndTie()
     {
-        var game = Game(0);
-        var yavin = game.Known.Yavin!; // held in Alliance territory (else the owner check releases them)
+        GameState game = Game(0);
+        StarSystem yavin = game.Known.Yavin!; // held in Alliance territory (else the owner check releases them)
         yavin.Add(game.Known.Vader!);
         yavin.Add(game.Known.Palpatine!);
         Prisoners.Capture(game, game.Known.Vader!, null);
@@ -43,7 +43,7 @@ public class VictoryTests
         Victory.Recompute(game);
         Assert.Equal(Owner.Alliance, game.Winner);
 
-        var coruscant = game.Known.Coruscant!;
+        StarSystem coruscant = game.Known.Coruscant!;
         coruscant.Owner = Owner.Empire; // Luke and Mon Mothma held in Empire territory
         coruscant.Add(game.Known.Luke!);
         coruscant.Add(game.Known.Mothma!);

@@ -13,7 +13,7 @@ public class StoryMessageTests
 
     static (GameState Game, Messages Log, List<int> Voices) New(Owner side = Owner.Alliance)
     {
-        var game = NewGame.Create(new GameSettings(side, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(side, 1, 0, 0, 532947196), Definitions);
         var voices = new List<int>();
         return (game, new Messages(game, side, Name, list => { voices.Add(list); return list; }), voices);
     }
@@ -34,11 +34,11 @@ public class StoryMessageTests
     [GameFact]
     public void BountyHunters()
     {
-        var (game, log, voices) = New();
-        var han = game.Known.Han!;
+        (GameState game, Messages log, List<int>? voices) = New();
+        Character han = game.Known.Han!;
         Post(game, StoryPostKind.BountyAttack, han, SideSet.Both, 0, 1); // the set post does not act
         Post(game, StoryPostKind.BountyAttack, han, SideSet.Both, 1, 0);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.BountyHunters, 3, MessageCategory.Mission, TextId.HanAttackedTitle, TextId.HanAttackedBody, 1052, 1141, AdvisorCode.HanMessage, han.Ref), (m.Type, m.Kind, m.Category, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
         Assert.Equal([288], voices);
 
@@ -47,10 +47,10 @@ public class StoryMessageTests
         m = Assert.Single(Stories(log));
         Assert.Equal((TextId.HanCapturedTitle, TextId.HanCapturedTakenTo, 1053, 1142, AdvisorCode.HanCaptured, 0u), (m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
 
-        var (eg, elog, evoices) = New(Owner.Empire);
-        var ehan = eg.Known.Han!;
+        (GameState eg, Messages elog, List<int>? evoices) = New(Owner.Empire);
+        Character ehan = eg.Known.Han!;
         ehan.LiveSides = SideSet.Only(Owner.Alliance);
-        var at = eg.Systems.First();
+        StarSystem at = eg.Systems.First();
         eg.Views[(ehan, Owner.Empire)] = new View { Owner = Owner.Alliance, Parent = at };
         Post(eg, StoryPostKind.BountyAttack, ehan, SideSet.Both, 1, 0);
         m = Assert.Single(Stories(elog));
@@ -67,14 +67,14 @@ public class StoryMessageTests
     [GameFact]
     public void ForceUserDiscovered()
     {
-        var (game, log, voices) = New();
-        var (luke, leia, vader) = (game.Known.Luke!, game.Known.Leia!, game.Known.Vader!);
+        (GameState game, Messages log, List<int>? voices) = New();
+        (Character luke, Character leia, Character? vader) = (game.Known.Luke!, game.Known.Leia!, game.Known.Vader!);
         Post(game, StoryPostKind.ForceUserDiscovered, luke, SideSet.Both, 0, 1, leia);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.ForceDiscovered, TextId.LeiaUsesForce, TextId.MyHeritageAsMember, leia.Ref, Pic(game, leia), 1042, 1148, AdvisorCode.LeiaMessage), (m.Type, m.Title!.Template, m.Body![0].Template, m.Subject, m.Overlay, m.Picture, m.Sound, m.AdvisorCode));
         Assert.Equal([292], voices);
 
-        var minor = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == Owner.Alliance);
+        Character minor = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == Owner.Alliance);
         luke.ForceRank = 0;
         Post(game, StoryPostKind.ForceUserDiscovered, luke, SideSet.Both, 0, 1, minor);
         m = Assert.Single(Stories(log));
@@ -93,14 +93,14 @@ public class StoryMessageTests
     [GameFact]
     public void ForceGrowth()
     {
-        var (game, log, voices) = New();
-        var luke = game.Known.Luke!;
+        (GameState game, Messages log, List<int>? voices) = New();
+        Character luke = game.Known.Luke!;
         Post(game, StoryPostKind.ForceChanged, luke, SideSet.Both, 0, 15);
         Assert.Empty(Stories(log));
         luke.ForceRank = 85;
         luke.ForceBonus = 0;
         Post(game, StoryPostKind.ForceChanged, luke, SideSet.Both, 15, 85);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.ForceGrowth, TextId.ForceGrowth, N(luke), TextId.MyRecentExperienceGiven, "#34641", luke.Ref, Pic(game, luke), AdvisorCode.LukeMessage), (m.Type, m.Title!.Template, m.Title.Args[0].Text, m.Body![0].Template, m.Body[0].Args[0].Text, m.Subject, m.Overlay, m.AdvisorCode));
         Assert.Equal([306], voices);
         luke.DagobahCompleted = true;
@@ -116,10 +116,10 @@ public class StoryMessageTests
     [GameFact]
     public void FinalBattle()
     {
-        var (game, log, voices) = New();
-        var luke = game.Known.Luke!;
+        (GameState game, Messages log, List<int>? voices) = New();
+        Character luke = game.Known.Luke!;
         Post(game, StoryPostKind.FinalBattle, null, SideSet.Both, 0, 1);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.ForceEncounter, TextId.FinalBattle, TextId.LukeBroughtBeforeEmperorVaderLuke, 1063, 1138, luke.Ref, AdvisorCode.LukeMessage), (m.Type, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.Subject, m.AdvisorCode));
         Assert.Equal([284], voices);
         luke.Captured = true;
@@ -135,8 +135,8 @@ public class StoryMessageTests
     [GameFact]
     public void Heritage()
     {
-        var (game, log, voices) = New();
-        var (luke, vader, pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+        (GameState game, Messages log, List<int>? voices) = New();
+        (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
         void Duel(int g)
         {
             Post(game, StoryPostKind.ForceEncounter, luke, SideSet.Both, 1, 0, group: g);
@@ -146,7 +146,7 @@ public class StoryMessageTests
         Duel(1);
         luke.Injury = vader.Injury = 0;
         vader.Injury = 5;
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.ForceEncounter, TextId.LukeDiscoversHisHeritage, 1058, 1133, luke.Ref, AdvisorCode.LukeMessage), (m.Type, m.Title!.Template, m.Picture, m.Sound, m.Subject, m.AdvisorCode));
         Assert.Equal([TextId.LukeLearnedVaderHis, TextId.LukeEscapedCaptureAfter, TextId.VaderInjuredDuringBattle], m.Body!.Select(b => b.Template));
         Assert.Equal([286], voices);
@@ -154,7 +154,7 @@ public class StoryMessageTests
         vader.Injury = 0;
         luke.Captured = true;
         luke.LiveSides = SideSet.Only(Owner.Alliance);
-        var toEmperor = NewMission(game, (uint)MissionKind.Move, Owner.Empire);
+        Mission toEmperor = NewMission(game, (uint)MissionKind.Move, Owner.Empire);
         toEmperor.TargetKey = pal.Container;
         game.Views[(luke, Owner.Empire)] = new View { Owner = Owner.Empire, RoleMission = toEmperor };
         vader.Mission = toEmperor;
@@ -169,8 +169,8 @@ public class StoryMessageTests
     [GameFact]
     public void Confrontation()
     {
-        var (game, log, voices) = New();
-        var (leia, luke, vader, pal) = (game.Known.Leia!, game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+        (GameState game, Messages log, List<int>? voices) = New();
+        (Character leia, Character luke, Character? vader, Character? pal) = (game.Known.Leia!, game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
         int g = 0;
         List<int> Body(Character a, Character e, out GameMessage m)
         {
@@ -180,7 +180,7 @@ public class StoryMessageTests
             m = Assert.Single(Stories(log));
             return [.. m.Body!.Select(b => b.Template)];
         }
-        Assert.Equal([TextId.Fought, TextId.BothCombatantsEscapedUninjured], Body(leia, vader, out var m));
+        Assert.Equal([TextId.Fought, TextId.BothCombatantsEscapedUninjured], Body(leia, vader, out GameMessage m));
         Assert.Equal((TextId.Confronts, N(leia), N(vader), 1055, 1130, leia.Ref, AdvisorCode.LeiaMessage), (m.Title!.Template, m.Title.Args[0].Text, m.Title.Args[1].Text, m.Picture, m.Sound, m.Subject, m.AdvisorCode));
         Assert.Equal(311, voices[^1]);
         leia.Captured = true;
@@ -201,14 +201,14 @@ public class StoryMessageTests
     [GameFact]
     public void Detection()
     {
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (game, log, voices) = New(side);
-            var own = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == side);
-            var other = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) is Owner.Alliance or Owner.Empire && Finders.DefinitionSide(c) != side);
+            (GameState game, Messages log, List<int>? voices) = New(side);
+            Character own = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == side);
+            Character other = game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) is Owner.Alliance or Owner.Empire && Finders.DefinitionSide(c) != side);
             Post(game, StoryPostKind.ForceEncounter, own, SideSet.Both, 0, 1, other, 1);
             Post(game, StoryPostKind.ForceEncounter, other, SideSet.Both, 0, 1, own, 1);
-            var m = Assert.Single(Stories(log));
+            GameMessage m = Assert.Single(Stories(log));
             Assert.Equal((MessageType.ForceEncounter, TextId.DetectsEnemy, N(own), N(other), TextId.DetectedBecauseDisturbanceForce, Pic(game, own), own.Ref, AdvisorCode.MinorCharacterMessage), (m.Type, m.Title!.Template, m.Title.Args[0].Text, m.Title.Args[1].Text, m.Body![0].Template, m.Overlay, m.Subject, m.AdvisorCode));
             Assert.Equal((side == Owner.Alliance ? 1042 : 1043, side == Owner.Alliance ? 1148 : 1149), (m.Picture, m.Sound));
             Assert.Empty(voices);
@@ -216,8 +216,8 @@ public class StoryMessageTests
             Post(game, StoryPostKind.ForceEncounter, other, SideSet.Both.With(side, false), 0, 1, own, 2); // the side has no live view of the enemy participant
             Assert.Empty(Stories(log));
         }
-        var (g2, log2, _) = New();
-        var luke = g2.Known.Luke!;
+        (GameState g2, Messages log2, List<int> _) = New();
+        Character luke = g2.Known.Luke!;
         Post(g2, StoryPostKind.ForceEncounter, luke, SideSet.Both, 0, 1, null, 1);
         Post(g2, StoryPostKind.ForceEncounter, g2.Known.Vader!, SideSet.Both, 0, 1, null, 1);
         Assert.Equal(TextId.Confronts, Assert.Single(Stories(log2)).Title!.Template); // Luke against Vader without heritage: confrontation, not detection
@@ -230,12 +230,12 @@ public class StoryMessageTests
     [GameFact]
     public void Dagobah()
     {
-        var (game, log, voices) = New();
-        var luke = game.Known.Luke!;
+        (GameState game, Messages log, List<int>? voices) = New();
+        Character luke = game.Known.Luke!;
         luke.Mission = NewMission(game, (uint)MissionKind.Dagobah, Owner.Alliance);
         Post(game, StoryPostKind.LukeDagobah, null, SideSet.Both, 0, 1);
         Post(game, StoryPostKind.LukeDagobah, null, SideSet.Both, 1, 0);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.Dagobah, 8, TextId.LukeGoesDagobah, TextId.LukeSentDagobahTrained, 1057, 1132, AdvisorCode.LukeMessage, 0u), (m.Type, m.Kind, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
         Assert.Equal([285], voices);
         luke.Mission = null;
@@ -245,7 +245,7 @@ public class StoryMessageTests
         m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.Dagobah, 8, TextId.LukeLeavesDagobah, 1042, 1148, Pic(game, luke), AdvisorCode.LukeMessage), (m.Type, m.Kind, m.Title!.Template, m.Picture, m.Sound, m.Overlay, m.AdvisorCode));
 
-        var (eg, elog, _) = New(Owner.Empire);
+        (GameState eg, Messages elog, List<int> _) = New(Owner.Empire);
         eg.Known.Luke!.Mission = NewMission(eg, (uint)MissionKind.Dagobah, Owner.Alliance);
         Post(eg, StoryPostKind.LukeDagobah, null, SideSet.Both, 0, 1);
         Post(eg, StoryPostKind.DagobahCompleted, eg.Known.Luke!, SideSet.Both, 0, 1);
@@ -256,20 +256,20 @@ public class StoryMessageTests
     [GameFact]
     public void SeatOfPower()
     {
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (game, log, voices) = New(side);
-            var pal = game.Known.Palpatine!;
+            (GameState game, Messages log, List<int>? voices) = New(side);
+            Character pal = game.Known.Palpatine!;
             bool at = game.EmperorAtCoruscant;
             pal.Captured = at; // flip it so the next update sees a change
             log.Update();
             Assert.False(game.EmperorAtCoruscant);
             pal.Captured = false;
             Assert.True(game.EmperorAtCoruscant);
-            var added = Stories(log);
+            List<GameMessage> added = Stories(log);
             if (side == Owner.Alliance)
             { Assert.Empty(added); continue; }
-            var m = Assert.Single(added);
+            GameMessage m = Assert.Single(added);
             Assert.Equal((MessageType.EmperorArrives, TextId.EmperorArrivesCoruscant, TextId.ReturnedToSeatOfPower, 1068, 1147, AdvisorCode.PalpatineMessage, pal.Ref), (m.Type, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
             Assert.Equal([304], voices);
         }
@@ -279,12 +279,12 @@ public class StoryMessageTests
     [GameFact]
     public void TraitorDiscovered()
     {
-        var (game, log, voices) = New();
-        var (leia, minor) = (game.Known.Leia!, game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == Owner.Alliance));
+        (GameState game, Messages log, List<int>? voices) = New();
+        (Character leia, Character? minor) = (game.Known.Leia!, game.Characters.First(c => Family.Of(c.Type) >= Families.MinorCharacter && Finders.DefinitionSide(c) == Owner.Alliance));
         Post(game, StoryPostKind.Traitor, leia, SideSet.Both, 0, 0, null);
         Assert.Empty(Stories(log));
         Post(game, StoryPostKind.Traitor, leia, SideSet.Both, 0, 1, minor);
-        var m = Assert.Single(Stories(log));
+        GameMessage m = Assert.Single(Stories(log));
         Assert.Equal((MessageType.Traitor, TextId.DiscoversTraitor, N(leia), N(minor), TextId.TraitorThroughForce, Owner.Empire, leia.Ref, AdvisorCode.LeiaMessage, Pic(game, leia)),
             (m.Type, m.Title!.Template, m.Title.Args[0].Text, m.Title.Args[1].Text, m.Body![0].Template, m.Body[0].Args[2].Side, m.Subject, m.AdvisorCode, m.Overlay));
         Assert.Equal([295], voices);
@@ -296,17 +296,17 @@ public class StoryMessageTests
     [GameFact]
     public void RescueAttempt()
     {
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (game, log, voices) = New(side);
-            var leia = game.Known.Leia!;
-            var palace = NewMission(game, (uint)MissionKind.Palace, Owner.Alliance);
+            (GameState game, Messages log, List<int>? voices) = New(side);
+            Character leia = game.Known.Leia!;
+            Mission palace = NewMission(game, (uint)MissionKind.Palace, Owner.Alliance);
             palace.Leader = leia;
             Post(game, StoryPostKind.PalaceAgentEnroute, leia, SideSet.Both, 0, 1, palace);
-            var added = Stories(log);
+            List<GameMessage> added = Stories(log);
             if (side == Owner.Empire)
             { Assert.Empty(added); continue; }
-            var m = Assert.Single(added);
+            GameMessage m = Assert.Single(added);
             Assert.Equal((MessageType.PalaceRescue, 8, MessageCategory.None, TextId.RescueAttempt, N(leia), TextId.HanTakenToJabbasPalace, 1042, 1148, Pic(game, leia), AdvisorCode.LeiaMessage, leia.Ref),
                 (m.Type, m.Kind, m.Category, m.Title!.Template, m.Title.Args[0].Text, m.Body![0].Template, m.Picture, m.Sound, m.Overlay, m.AdvisorCode, m.Subject));
             Assert.Equal([229], voices);
@@ -320,12 +320,12 @@ public class StoryMessageTests
     [GameFact]
     public void JabbaDelivers()
     {
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (game, log, voices) = New(side);
+            (GameState game, Messages log, List<int>? voices) = New(side);
             Post(game, StoryPostKind.PickupInProgress, null, SideSet.Both, 0, 1);
             Post(game, StoryPostKind.PickupInProgress, null, SideSet.Both, 1, 0);
-            var m = Assert.Single(Stories(log));
+            GameMessage m = Assert.Single(Stories(log));
             Assert.Equal((MessageType.JabbaPrisoners, TextId.JabbaDeliversPrisoners, TextId.JabbaDeliveredLukeHan, 1066, 1145, AdvisorCode.VaderMessage, game.Known.Vader!.Ref), (m.Type, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
             game.Known.Luke!.DagobahCompleted = true;
             Post(game, StoryPostKind.PickupInProgress, null, SideSet.Both, 0, 1);
@@ -340,9 +340,9 @@ public class StoryMessageTests
     [GameFact]
     public void SimPostsTheNotifications()
     {
-        var (game, log, _) = New();
-        var (luke, leia, vader) = (game.Known.Luke!, game.Known.Leia!, game.Known.Vader!);
-        var trace = game.StoryTrace!;
+        (GameState game, Messages log, List<int> _) = New();
+        (Character luke, Character leia, Character? vader) = (game.Known.Luke!, game.Known.Leia!, game.Known.Vader!);
+        List<StoryEvent> trace = game.StoryTrace!;
 
         Objects.SetParent(game, leia, luke.Container!);
         (leia.JediPotential, leia.KnownJedi, leia.ForceRank) = (true, false, 0);
@@ -351,7 +351,7 @@ public class StoryMessageTests
         game.Clock.Flush(game);
         trace.Clear();
         Jedi.Discover(game, luke);
-        var d = Assert.Single(trace, e => e.Kind == StoryPostKind.ForceUserDiscovered);
+        StoryEvent d = Assert.Single(trace, e => e.Kind == StoryPostKind.ForceUserDiscovered);
         Assert.Equal((luke, leia, true), (d.Key, d.Other, d.Live.Alliance));
         Assert.Contains(trace, e => e.Kind == StoryPostKind.ForceChanged && e.Key == leia && e.Old == 0 && e.New == leia.Force); // the rank roll
         Jedi.Discover(game, luke); // no new discovery, no post
@@ -380,17 +380,17 @@ public class StoryMessageTests
     [GameFact]
     public void SimPostsTheManagerAndPalacePosts()
     {
-        var (game, _, _) = New();
-        var trace = game.StoryTrace!;
+        (GameState game, Messages _, List<int> _) = New();
+        List<StoryEvent> trace = game.StoryTrace!;
         Story.Set(game, StoryFlag.FinalBattle, true);
-        var f = Assert.Single(trace);
+        StoryEvent f = Assert.Single(trace);
         Assert.Equal((StoryPostKind.FinalBattle, SideSet.Both, 1L), (f.Kind, f.Live, f.New));
         trace.Clear();
-        var leia = game.Known.Leia!;
-        var palace = NewMission(game, (uint)MissionKind.Palace, Owner.Alliance);
+        Character leia = game.Known.Leia!;
+        Mission palace = NewMission(game, (uint)MissionKind.Palace, Owner.Alliance);
         leia.Mission = palace;
         Objects.SetEnrouteActive(game, leia, true);
-        var e = Assert.Single(trace, x => x.Kind == StoryPostKind.PalaceAgentEnroute);
+        StoryEvent e = Assert.Single(trace, x => x.Kind == StoryPostKind.PalaceAgentEnroute);
         Assert.Equal((leia, palace, 1L), (e.Key, e.Other, e.New));
     }
 }

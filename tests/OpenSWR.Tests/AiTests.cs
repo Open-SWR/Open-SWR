@@ -16,7 +16,7 @@ public class AiTests
         int _n;
         public override Command? Step(GameState game, ComputerController controller)
         {
-            var c = script(game, _n++);
+            Command? c = script(game, _n++);
             Done = finish || c is null;
             return c;
         }
@@ -25,7 +25,7 @@ public class AiTests
     /// <summary>Player Alliance (human, side 1), computer Empire (side 2) with planner 1 replaced by <paramref name="planner"/>.</summary>
     static (GameState Game, ComputerController Ai, List<Command> Trace) Game(Func<PlannerType, Planner?> planner)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var ai = new ComputerController(Owner.Empire) { PlannerFactory = t => planner(t) ?? new Planner(t) };
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         game.Controllers[Owner.Empire] = ai;
@@ -42,8 +42,8 @@ public class AiTests
     [GameFact]
     public void TokensAndDecisionTiming()
     {
-        var (game, _, trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n == 0 ? Reserve(g) : null) : null);
-        var human = game.Controllers[Owner.Alliance];
+        (GameState game, ComputerController _, List<Command>? trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n == 0 ? Reserve(g) : null) : null);
+        Controller human = game.Controllers[Owner.Alliance];
         game.Clock.Step(game); // tick T: tokens only; the AI decides its SetReserved
         Assert.Equal([(CommandType.TickToken, 1u), (CommandType.TickToken, 2000000001u)], trace.Select(c => (c.Type, c.Sequence)));
         human.Append(new Command(CommandType.SetReserved, Owner.Alliance) { Targets = [(game.Systems.Where(s => s.Owner == Owner.Alliance).SelectMany(s => s.Managers).First(m => m.Completed && Economy.Members(m).Any(f => !f.Suspended)), 0)] });
@@ -58,7 +58,7 @@ public class AiTests
     [GameFact]
     public void BudgetPerDay()
     {
-        var (game, ai, trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n % 2 == 0 ? Reserve(g)
+        (GameState game, ComputerController ai, List<Command>? trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n % 2 == 0 ? Reserve(g)
             : new Command(CommandType.Rename, Owner.Empire) { Targets = [(g.Characters.First(c => c.Owner == Owner.Empire && c.Placed), 0)] }, finish: false) : null);
         game.Sides[Owner.Alliance].Speed = Clock.TicksForSpeed(4);
         var decided = new List<(int Day, int Counted, int Renames)>();
@@ -69,7 +69,7 @@ public class AiTests
             decided.Add((game.Day, issued.Count(c => c.Type == CommandType.SetReserved), issued.Count(c => c.Type == CommandType.Rename)));
             Assert.Equal(game.Clock.DayDue ? 0 : ai.Issued, ai.Issued); // reset on the DayDue tick
         }
-        foreach (var g in decided.GroupBy(d => d.Day).Where(g => g.Count() == 4))
+        foreach (IGrouping<int, (int Day, int Counted, int Renames)> g in decided.GroupBy(d => d.Day).Where(g => g.Count() == 4))
         {
             Assert.Equal(10, g.Sum(d => d.Counted));
         }
@@ -83,7 +83,7 @@ public class AiTests
     public void AcknowledgementBeforePlannerCommand()
     {
         GameObject? scrapped = null;
-        var (game, ai, trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n switch
+        (GameState game, ComputerController ai, List<Command>? trace) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n switch
         {
             0 => new Command(CommandType.Scrap, Owner.Empire) { Targets = [(scrapped = g.Created.First(o => o.Owner == Owner.Empire && Family.Of(o.Type) == Families.Mine && o.Usable), 0)] },
             1 => Reserve(g),
@@ -119,30 +119,30 @@ public class AiTests
     [GameFact]
     public void WorldModelOfNewGame()
     {
-        var (game, ai, _) = Game(_ => null);
+        (GameState game, ComputerController ai, List<Command> _) = Game(_ => null);
         game.Clock.Step(game);
-        var m = ai.Model;
+        WorldModel m = ai.Model;
         Assert.False(m.Dirty);
         Assert.Equal(game.Sectors.Count, m.Sectors.Count);
         Assert.All(m.Sectors, s => Assert.Equal(10, s.Systems.Count));
         Assert.Equal(10 * game.Sectors.Count, m.SystemSlots);
         Assert.Equal(game.Systems.Count(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Empire), m.OwnSystems);
-        var coruscant = m.Systems[game.Known.Coruscant!];
+        AiSystem coruscant = m.Systems[game.Known.Coruscant!];
         Assert.True(coruscant.KeySystem && coruscant.Coruscant && coruscant.Own);
         Assert.True(coruscant.GarrisonTarget >= 9);
         Assert.Equal(coruscant.Troops, game.Known.Coruscant!.Contents.Count(x => Family.IsTroop(x.Type) && x.Existing));
-        var luke = m.Agents[Refs.Luke];
+        AiAgent luke = m.Agents[Refs.Luke];
         Assert.True(luke.Enemy && luke.VictoryCharacter && luke.Major);
-        var vader = m.Agents[Refs.Vader];
+        AiAgent vader = m.Agents[Refs.Vader];
         Assert.True(vader.Own && vader.VictoryCharacter && vader.Character && !vader.Enemy);
-        var types = MissionEligibility.TypesForTeam(game, Owner.Empire, [game.Known.Vader!], []);
+        List<MissionRecord> types = MissionEligibility.TypesForTeam(game, Owner.Empire, [game.Known.Vader!], []);
         Assert.NotEmpty(types);
         Assert.Equal(types.Any(t => t.Common.Ref == Refs.DiplomacyMission), vader.Can.Diplomacy); // capability probe
         Assert.Equal(types.Any(t => t.Common.Ref == Refs.AssassinationMission), vader.Can.Assassination);
         Assert.All(game.Characters.Where(c => c.Placed), c => Assert.True(m.Agents.ContainsKey(c.Ref))); // every view gets a record
 
-        var mine = game.Created.First(o => o.Owner == Owner.Empire && Family.Of(o.Type) == Families.Mine);
-        var record = m.Systems[mine.System!];
+        GameObject mine = game.Created.First(o => o.Owner == Owner.Empire && Family.Of(o.Type) == Families.Mine);
+        AiSystem record = m.Systems[mine.System!];
         m.Changed(game, mine);
         Assert.True(record.Dirty && record.Sector!.Dirty && m.Dirty);
         m.Update(game);
@@ -153,9 +153,9 @@ public class AiTests
     [GameFact]
     public void ValidateDoesNotExecute()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
-        var to = game.Systems.First(s => s.Owner == Owner.Empire && s != fleet.System);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        StarSystem to = game.Systems.First(s => s.Owner == Owner.Empire && s != fleet.System);
         uint serial = game.Clock.Serial;
         Assert.True(Orders.Validate(game, new Command(CommandType.Move, Owner.Empire) { Targets = [(fleet, GroupMode.Object)], ArgRef = to }).Success);
         Assert.Equal(Refusal.NotOwner, Orders.Validate(game, new Command(CommandType.Move, Owner.Alliance) { Targets = [(fleet, GroupMode.Object)], ArgRef = to }));
@@ -168,14 +168,14 @@ public class AiTests
     [GameFact]
     public void ControllersSaved()
     {
-        var (game, _, _) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n == 0 ? Reserve(g) : null) : null);
+        (GameState game, ComputerController _, List<Command> _) = Game(t => t == PlannerType.Construction ? new Script(PlannerType.Construction, (g, n) => n == 0 ? Reserve(g) : null) : null);
         game.Clock.Step(game);
         using var stream = new MemoryStream();
         SaveGame.Save(game, stream);
         stream.Position = 0;
-        var loaded = SaveGame.Load(stream, Definitions);
+        GameState loaded = SaveGame.Load(stream, Definitions);
         Assert.IsType<HumanController>(loaded.Controllers[Owner.Alliance]);
-        var ai = Assert.IsType<ComputerController>(loaded.Controllers[Owner.Empire]);
+        ComputerController ai = Assert.IsType<ComputerController>(loaded.Controllers[Owner.Empire]);
         Assert.Equal(game.Controllers[Owner.Empire].NextSequence, ai.NextSequence);
         Assert.Equal([(CommandType.SetReserved, 2000000002u)], ai.Outbox.Select(c => (c.Type, c.Sequence)));
         Assert.Equal(((ComputerController)game.Controllers[Owner.Empire]).Issued, ai.Issued);
@@ -224,15 +224,15 @@ public class AiTests
     public void ProductCatalogue()
     {
         var c = new Catalogue(Definitions);
-        var yard = c[SdRef.Make(Families.ConstructionYard, 3)]!;
+        Product yard = c[SdRef.Make(Families.ConstructionYard, 3)]!;
         Assert.True(yard.ConstructionYard && !yard.Shipyard && !yard.TrainingFacility);
         Assert.Equal((int)Definitions.SdFiles.SelectMany(f => f.Records).First(r => r.Common.Ref == SdRef.Make(Families.ConstructionYard, 3)).U32At(36), yard.MaintenanceCost);
         Assert.Equal(yard.ProcessingRate, yard.Value(Criterion.ProcessingRate));
         Assert.Equal(1, c[Refs.ProbeDroids]!.SpecialForceKind);
         Assert.Equal(4, c[Refs.BothanSpies]!.SpecialForceKind);
-        foreach (var ship in Definitions.CapitalShips.Where(s => Family.Of(s.Common.Ref) < Families.DeathStar))
+        foreach (CapitalShipRecord ship in Definitions.CapitalShips.Where(s => Family.Of(s.Common.Ref) < Families.DeathStar))
         {
-            var p = c[ship.Common.Ref]!;
+            Product p = c[ship.Common.Ref]!;
             Assert.Equal((p.Hull < 1100, p.Hull is >= 1100 and < 2000, p.Hull >= 2000), (p.SmallHull, p.MediumHull, p.LargeHull));
         }
         Assert.Null(c[Refs.Mine]); // Mines have no record
@@ -244,12 +244,12 @@ public class AiTests
     [GameFact]
     public void GameStartDrawsInSideOrder()
     {
-        foreach (var human in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner human in new[] { Owner.Alliance, Owner.Empire })
         {
-            var game = NewGame.Create(new GameSettings(human, 1, 0, 0, 874334749), Definitions);
+            GameState game = NewGame.Create(new GameSettings(human, 1, 0, 0, 874334749), Definitions);
             var ui = new UiRandom(() => 12345);
             var draws = new List<(Owner Side, int N)>();
-            var computer = human == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+            Owner computer = human == Owner.Alliance ? Owner.Empire : Owner.Alliance;
             game.Controllers[human] = new HumanController(human) { Rand = n => { draws.Add((human, n)); return ui.Rand(n); } };
             game.Controllers[computer] = new ComputerController(computer) { Rand = n => { draws.Add((computer, n)); return ui.Rand(n); } };
             int tick = game.Clock.Tick;
@@ -267,13 +267,13 @@ public class AiTests
     [GameFact]
     public void FleetOperationBindsTheaterAndBase()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var ai = new ComputerController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         game.Controllers[Owner.Empire] = ai;
         game.Clock.RunUntilDay(game, 30);
-        var m = ai.Model;
-        var op = Assert.Single(m.FleetOps.Values); // created only while every op has the 67108864 field
+        WorldModel m = ai.Model;
+        FleetOp op = Assert.Single(m.FleetOps.Values); // created only while every op has the 67108864 field
         Assert.NotNull(op.Theater);
         Assert.Equal(op.Key, op.Theater!.FleetOpKey);
         Assert.Equal(op.Theater.TheaterKind, op.TaskKind);
@@ -299,7 +299,7 @@ public class AiTests
         var m = new WorldModel(Owner.Empire);
         var fo = new FleetOp(1) { Entry = 7 };
         fo.RequestKind = 105;
-        var op = MissionOps.Create(m, MissionKind.Sabotage, 0)!;
+        MissionOp op = MissionOps.Create(m, MissionKind.Sabotage, 0)!;
         Assert.Equal(0, m.SystemOps(op.Class.Index)); // object ops are not counted with the system ops
         MissionOps.Attach(m, fo, op);
         Assert.Equal((0, 1, 7), (fo.RequestKind, fo.ObjectOps(op.Class.Index), op.Priority));
@@ -313,8 +313,8 @@ public class AiTests
     [GameFact]
     public void UsedCountsAreStoredAtSetup()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        foreach (var s in game.Systems)
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        foreach (StarSystem s in game.Systems)
         {
             Assert.Equal(Math.Min(s.Contents.Count(x => Family.IsFacility(x.Type) && x.Existing && x.Owner == s.Owner), s.Energy), s.UsedEnergy);
             Assert.Equal(Math.Min(s.Contents.Count(x => Family.Of(x.Type) == Families.Mine && x.Existing && x.Owner == s.Owner), s.RawMaterials), s.UsedRaw);
@@ -326,10 +326,10 @@ public class AiTests
     [GameFact]
     public void DetachedCharacterOpIsSelectable()
     {
-        var (game, ai, _) = Game(_ => null);
+        (GameState game, ComputerController ai, List<Command> _) = Game(_ => null);
         game.Clock.Step(game);
-        var m = ai.Model;
-        var general = m.Agents.Values.First(a => a.Agent.Owner == Owner.Empire && Family.Of(a.Agent.Type) is >= Families.MajorCharacter and < Families.SpecialForce);
+        WorldModel m = ai.Model;
+        AiAgent general = m.Agents.Values.First(a => a.Agent.Owner == Owner.Empire && Family.Of(a.Agent.Type) is >= Families.MajorCharacter and < Families.SpecialForce);
         var op = new CharacterOp(1, CharacterOpType.GeneralAtSystem) { Character = general, Assigned = true };
         m.CharacterOps[op.Key] = op;
         general.CharacterOpKey = op.Key;
@@ -343,15 +343,15 @@ public class AiTests
     /// <summary>Three member fleets in key order, each with a bombard claim at its Death Star target (BombardDestroy every visit).</summary>
     static (WorldModel M, FleetOp Op, FleetTask Task, List<AiFleet> Fleets) StrikeSetup()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var m = new WorldModel(Owner.Empire);
-        var sys = game.Systems[0];
+        StarSystem sys = game.Systems[0];
         m.Systems[sys] = new AiSystem(sys, m) { VictoryCharacters = 1 };
         var op = new FleetOp(1);
         var task = new FleetTask(FleetTaskType.Strike) { State = (int)FleetTaskState.Strike };
         var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).OrderBy(f => f.Ref).Take(3)
             .Select(f => new AiFleet(f) { Location = sys, Target = sys }).ToList();
-        foreach (var f in fleets)
+        foreach (AiFleet f in fleets)
         {
             f.BombardClaim = f.DeathStar = true;
             m.FleetsById[f.Fleet.Ref] = f;
@@ -367,8 +367,8 @@ public class AiTests
     [GameFact]
     public void StrikeLastCommandComesDone()
     {
-        var (m, op, task, f) = StrikeSetup();
-        var (c, done) = FleetOps.Strike(m, op, task, Owner.Empire);
+        (WorldModel m, FleetOp op, FleetTask task, List<AiFleet>? f) = StrikeSetup();
+        (Command? c, bool done) = FleetOps.Strike(m, op, task, Owner.Empire);
         Assert.Equal((f[0].Fleet, false, f[1].Fleet.Ref), (StrikeFleet(c), done, task.Strike));
         (c, done) = FleetOps.Strike(m, op, task, Owner.Empire);
         Assert.Equal((f[1].Fleet, false, f[2].Fleet.Ref), (StrikeFleet(c), done, task.Strike));
@@ -380,10 +380,10 @@ public class AiTests
     [GameFact]
     public void StrikeRestartsWhenTheCursorFleetLeaves()
     {
-        var (m, op, task, f) = StrikeSetup();
+        (WorldModel m, FleetOp op, FleetTask task, List<AiFleet>? f) = StrikeSetup();
         FleetOps.Strike(m, op, task, Owner.Empire);
         op.Fleets.Remove(f[1]);
-        var (c, done) = FleetOps.Strike(m, op, task, Owner.Empire);
+        (Command? c, bool done) = FleetOps.Strike(m, op, task, Owner.Empire);
         Assert.Equal((f[0].Fleet, false, f[2].Fleet.Ref), (StrikeFleet(c), done, task.Strike));
     }
 
@@ -391,11 +391,11 @@ public class AiTests
     [GameFact]
     public void StrikeSkipsNoFleetWhenAnEarlierOneLeaves()
     {
-        var (m, op, task, f) = StrikeSetup();
+        (WorldModel m, FleetOp op, FleetTask task, List<AiFleet>? f) = StrikeSetup();
         FleetOps.Strike(m, op, task, Owner.Empire);
         FleetOps.Strike(m, op, task, Owner.Empire);
         op.Fleets.Remove(f[0]);
-        var (c, done) = FleetOps.Strike(m, op, task, Owner.Empire);
+        (Command? c, bool done) = FleetOps.Strike(m, op, task, Owner.Empire);
         Assert.Equal((f[2].Fleet, true), (StrikeFleet(c), done));
     }
 }

@@ -13,12 +13,12 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game(Owner side, bool control = true)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [], PivotEvents = [], RetryRecords = [] } };
-        var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = control ? ai : new HumanController(side);
         game.Controllers[other] = new HumanController(other);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -31,12 +31,12 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void CapabilitiesFromMasks()
     {
-        var (game, _) = Game(Owner.Alliance, control: false);
-        var espionage = OpenSWRController.TypeOf(game, MissionKind.Espionage)!;
+        (GameState game, OpenSWRController _) = Game(Owner.Alliance, control: false);
+        MissionRecord espionage = OpenSWRController.TypeOf(game, MissionKind.Espionage)!;
         uint bit = Enumerable.Range(0, 32).Select(k => (uint)Math.Pow(2, k)).First(espionage.AllowsSpecialForce); // its lowest mission bit
-        var invented = Definitions.SpecialForces[0] with { MissionMask = bit, Alliance = 1, Empire = 0 };
+        SpecialForceRecord invented = Definitions.SpecialForces[0] with { MissionMask = bit, Alliance = 1, Empire = 0 };
         var expected = new MissionKind[] { MissionKind.Espionage, MissionKind.Reconnaissance, MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination, MissionKind.Sabotage }.Where(k => OpenSWRController.TypeOf(game, k) is { } m && m.AllowsSpecialForce(bit)).ToList();
-        var kinds = OpenSWRController.KindsFor(game, Owner.Alliance, invented);
+        List<MissionKind> kinds = OpenSWRController.KindsFor(game, Owner.Alliance, invented);
         output.WriteLine($"bit {bit}: kinds {string.Join(",", kinds.Select(k => ((uint)k).ToString()))}");
         Assert.Equal(expected, kinds);
         Assert.Contains(MissionKind.Espionage, kinds);
@@ -48,10 +48,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void ShortPoolTrainsEveryTypeEspionageFirst()
     {
-        var (game, ai) = Game(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         game.Clock.Step(game);
-        var types = ai.CharacterMissions.AgentTypes(game);
-        var shortfall = ai.CharacterMissions.PoolShortfall(game);
+        List<OpenSWRController.AgentType> types = ai.CharacterMissions.AgentTypes(game);
+        List<(OpenSWRController.AgentType Type, int Missing)> shortfall = ai.CharacterMissions.PoolShortfall(game);
         output.WriteLine("shortfall " + string.Join(", ", shortfall.Select(x => $"{Family.Of(x.Type.Record.Common.Ref)}:{SdRef.IndexOf(x.Type.Record.Common.Ref)}{(x.Type.Espionage ? " esp" : "")} {x.Missing}")));
         Assert.Equal(types.Count, shortfall.Count);
         int lastEspionage = shortfall.FindLastIndex(x => x.Type.Espionage), firstOther = shortfall.FindIndex(x => !x.Type.Espionage);
@@ -62,7 +62,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             game.Clock.Step(game);
         }
 
-        var ordered = Ordered();
+        List<uint> ordered = Ordered();
         output.WriteLine($"day {game.Day}");
         output.WriteLine("ordered " + string.Join(", ", ordered.Select(r => r.ToString())));
         Assert.All(types, t => Assert.Contains(t.Record.Common.Ref, ordered));
@@ -72,10 +72,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void PivotStartsAndEnds()
     {
-        var (game, ai) = Game(Owner.Empire, control: false);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire, control: false);
         game.Clock.Step(game);
-        var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
+        Character major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
         var others = game.Systems.Where(s => s.Owner == Owner.Alliance).Take(4)
             .Select((s, i) => new OpenSWRController.Covert(MissionKind.Sabotage, s, [agent], 5 + i, 0.7)).ToList();
         var pivot = new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, MissionStep.MinChance / 100.0, []);
@@ -99,10 +99,10 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void RetryWaitsWithoutDecoys()
     {
-        var (game, ai) = Game(Owner.Empire, control: false);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire, control: false);
         game.Clock.Step(game);
-        var at = game.Systems.First(s => s.Owner == Owner.Empire);
-        var target = game.Systems.First(s => s.Owner == Owner.Alliance);
+        StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
         var type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
         var forces = Enumerable.Range(0, 3).Select(_ => (Agent)Objects.Create(game, type, Owner.Empire, at, completed: true)).ToList();
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50), new OpenSWRController.Detector(30, 50)], []);
@@ -112,7 +112,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         ai.CharacterMissions.MarkFoiledTarget(target);
         Assert.Null(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [], Any, out int shortBy));
         Assert.Equal(2, shortBy);
-        var go = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], forces.Skip(1), Any, out _);
+        (List<Agent> Team, List<Agent> Decoys)? go = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], forces.Skip(1), Any, out _);
         Assert.NotNull(go);
         Assert.Equal(2, go!.Value.Decoys.Count);
         // the cap: a team of 3 has no room, so no decoy is needed
@@ -123,7 +123,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void RankByChanceThenWorth()
     {
-        var (game, _) = Game(Owner.Empire, control: false);
+        (GameState game, OpenSWRController _) = Game(Owner.Empire, control: false);
         var s = game.Systems.Take(3).ToList();
         var low = new OpenSWRController.Covert(MissionKind.Sabotage, s[0], [], 100, 0.45);
         var high = new OpenSWRController.Covert(MissionKind.Sabotage, s[1], [], 10, 0.65);
@@ -135,19 +135,19 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void SabotageGoesToTheBetterCharacterWithADecoy()
     {
-        var (game, ai) = Game(Owner.Empire, control: false);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire, control: false);
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var at = game.Systems.First(s => s.Owner == Owner.Empire);
-        var target = game.Systems.First(s => s.Owner == Owner.Alliance);
+        StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
         var force = (Agent)Objects.Create(game, Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref, Owner.Empire, at, completed: true);
         force.Skills[SkillIndex.Espionage] = force.Skills[SkillIndex.Combat] = 1; // a weak special force
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(5, 0)], []);
         var characters = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).Cast<Agent>().ToList();
-        var pick = ai.CharacterMissions.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, characters, [force], _ => true);
+        OpenSWRController.Covert? pick = ai.CharacterMissions.FirstAgent(game, k, MissionKind.Sabotage, target, 200, known, null, characters, [force], _ => true);
         Assert.NotNull(pick);
-        var agent = Assert.IsAssignableFrom<Character>(pick!.Value.Team[0]);
-        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [force], (_, _) => true, out _);
+        Character agent = Assert.IsAssignableFrom<Character>(pick!.Value.Team[0]);
+        (List<Agent> Team, List<Agent> Decoys)? team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], [force], (_, _) => true, out _);
         Assert.NotNull(team);
         Assert.Contains(force, team!.Value.Decoys);
     }
@@ -156,7 +156,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     [GameFact]
     public void AgentsStateSurvivesSaveAndLoad()
     {
-        var (game, ai) = Game(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
         while ((game.Day < 200 || ai.CharacterMissions.PlannedAt.Count == 0) && game.Day < 800 && !game.GameOver)
         {
@@ -174,8 +174,8 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         ai.CharacterMissions.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance));
         if (ai.CharacterMissions.Pivots.Count == 0)
         {
-            var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
-            var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
+            Character major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
+            Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
             ai.CharacterMissions.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, 0.5, [])]);
         }
         Assert.NotEmpty(ai.CharacterMissions.Pivots);
@@ -198,7 +198,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             Assert.Contains($"\"{key}\":", text);
         }
 
-        var loaded = Load(save);
+        GameState loaded = Load(save);
         Assert.Equal(Text(save), Text(Save(loaded)));
         var back = (OpenSWRController)loaded.Controllers[Owner.Empire];
         Assert.Equal(ai.CharacterMissions.Pivots, back.CharacterMissions.Pivots);

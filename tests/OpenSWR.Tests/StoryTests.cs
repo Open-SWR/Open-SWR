@@ -26,12 +26,12 @@ public class StoryTests(ITestOutputHelper output)
     [GameFact]
     public void DagobahTraining()
     {
-        var game = Game();
-        var luke = game.Known.Luke!;
+        GameState game = Game();
+        Character luke = game.Known.Luke!;
         int f = luke.Force;
-        var home = luke.System;
+        StarSystem? home = luke.System;
         Story.DagobahTimer(game);
-        var m = game.Missions[^1];
+        Mission m = game.Missions[^1];
         Assert.Equal((Story.DagobahType, luke, game.Abode(Story.Dagobah)), (m.Type, m.Team[0], m.Objective));
         Assert.False(game.Timers[(TimerType.Dagobah, Refs.MissionManager)].Active);
         Assert.True(Story.Has(game, StoryFlag.LukeDagobahRequired));
@@ -55,12 +55,12 @@ public class StoryTests(ITestOutputHelper output)
     [GameFact]
     public void BountyHuntersTakeHanToThePalace()
     {
-        var game = Game();
-        var palace = game.Abode(Story.JabbasPalace);
-        var han = game.Known.Han!;
+        GameState game = Game();
+        GameObject palace = game.Abode(Story.JabbasPalace);
+        Character han = game.Known.Han!;
         Story.BountyTimer(game);
-        var hunter = palace.Contents.OfType<Agent>().Single(a => a.Type == Story.BountyHunter);
-        var m = game.Missions[^1];
+        Agent hunter = palace.Contents.OfType<Agent>().Single(a => a.Type == Story.BountyHunter);
+        Mission m = game.Missions[^1];
         Assert.Equal((Story.BountyType, (GameObject)han, han.System, Owner.Empire), (m.Type, m.Objective, (StarSystem?)m.TargetKey, hunter.Owner));
         Assert.Equal(100, Missions.Probability(game, m, hunter));
 
@@ -71,7 +71,7 @@ public class StoryTests(ITestOutputHelper output)
         Assert.Same(palace, Missions.Fallback(game, hunter, flag: false));
 
         // Abode legs take 1 day at any speed.
-        var luke = game.Known.Luke!;
+        Character luke = game.Known.Luke!;
         Fleets.Travel(game, luke, luke.Container, palace);
         Assert.Equal((true, 1, game.Day + 1, (GameObject)palace), (luke.HyperdriveActive, game.Timers[(TimerType.Travel, luke.Ref)].Base, luke.Eta, luke.Destination));
         Objects.SetHyperdriveActive(game, luke, false);
@@ -104,9 +104,9 @@ public class StoryTests(ITestOutputHelper output)
     [GameFact]
     public void PalaceFailureCapturesTheMembers()
     {
-        var game = Game();
-        var leia = game.Known.Leia!;
-        var m = Missions.Create(game, Story.PalaceType, Owner.Alliance, game.Known.Han!, [leia], [], 0, mandatory: true);
+        GameState game = Game();
+        Character leia = game.Known.Leia!;
+        Mission m = Missions.Create(game, Story.PalaceType, Owner.Alliance, game.Known.Han!, [leia], [], 0, mandatory: true);
         Story.PalaceFailed(game, m);
         Assert.Equal((MissionTaskStatus.Failed, true, false), (m.TaskStatus, leia.Captured, leia.CanEscape));
     }
@@ -117,10 +117,10 @@ public class StoryTests(ITestOutputHelper output)
     [GameFact]
     public void FinalBattle()
     {
-        var game = Game();
-        var (luke, vader, pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
-        var coruscant = game.Known.Coruscant!;
-        var yavin = game.Known.Yavin!;
+        GameState game = Game();
+        (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+        StarSystem coruscant = game.Known.Coruscant!;
+        StarSystem yavin = game.Known.Yavin!;
         yavin.Add(vader); // placed directly (a set-parent across systems would start a travel)
         coruscant.Add(pal);
         Jedi.SetForceRank(game, luke, game.Rules.FinalBattleWinForce);
@@ -129,7 +129,7 @@ public class StoryTests(ITestOutputHelper output)
         Prisoners.Capture(game, luke, null);
         game.Clock.Flush(game);
         Assert.Equal((true, coruscant), (luke.Captured, luke.Container));
-        var move = game.Missions.LastOrDefault(m => m.Type == Refs.MoveMission && m.Team.Contains(vader));
+        Mission? move = game.Missions.LastOrDefault(m => m.Type == Refs.MoveMission && m.Team.Contains(vader));
         Assert.NotNull(move);
         Assert.Same(coruscant, move.Objective);
 
@@ -153,10 +153,10 @@ public class StoryTests(ITestOutputHelper output)
     [GameFact]
     public void DeploymentCheckInAbodes()
     {
-        var game = Game();
-        var palace = game.Abode(Story.JabbasPalace);
-        var dagobah = game.Abode(Story.Dagobah);
-        var (han, luke) = (game.Known.Han!, game.Known.Luke!);
+        GameState game = Game();
+        GameObject palace = game.Abode(Story.JabbasPalace);
+        GameObject dagobah = game.Abode(Story.Dagobah);
+        (Character han, Character? luke) = (game.Known.Han!, game.Known.Luke!);
         dagobah.Add(luke);
         Fleets.DeploymentCheck(game, luke); // before Han is held (that sends Luke to the palace)
         Assert.Equal((dagobah, true), (luke.Container, luke.Autorouting));
@@ -165,7 +165,7 @@ public class StoryTests(ITestOutputHelper output)
         game.Clock.Flush(game);
         Assert.True(han.Captured);
         var hunter = (Agent)Objects.Create(game, Story.BountyHunter, Owner.Empire, palace, completed: true);
-        foreach (var o in new GameObject[] { han, hunter })
+        foreach (GameObject o in new GameObject[] { han, hunter })
         {
             Fleets.DeploymentCheck(game, o);
         }
@@ -187,30 +187,30 @@ public class StoryTests(ITestOutputHelper output)
         var runs = new (string Name, bool Vader, int Force, int Seeds)[] { ("vader, force 80", true, 80, 40), ("no vader, force 80", false, 80, 40), ("vader, force 110", true, 110, 20) };
         string[] steps = ["autorouting mission", "heritage", "captured", "aboard Vader's ship at a tick", "move with Vader", "final battle", "no escape"];
         var counts = new Dictionary<string, int[]>();
-        foreach (var run in runs)
+        foreach ((string Name, bool Vader, int Force, int Seeds) run in runs)
         {
             var n = new int[steps.Length];
             for (int seed = 1; seed <= run.Seeds; seed++)
             {
-                var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919), Definitions);
-                var (luke, vader, pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
-                var coruscant = game.Known.Coruscant!;
+                GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919), Definitions);
+                (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!, game.Known.Palpatine!);
+                StarSystem coruscant = game.Known.Coruscant!;
                 if (seed == 1 && run.Vader)
                 {
-                    var g = game.Rules;
+                    RuleSettings g = game.Rules;
                     output.WriteLine($"rules: ForceEncounterMinForce {g.ForceEncounterMinForce}, ForceDetectionOffset {g.ForceDetectionOffset}, FinalBattleMinForce {g.FinalBattleMinForce}, FinalBattleWinForce {g.FinalBattleWinForce}, HeritageWoundMaxForce {g.HeritageWoundMaxForce}; Vader Force {vader.Force}; Coruscant {coruscant.Ref}");
                 }
                 bool Military(GameObject o) => o is Fleet || Family.IsTroop(o.Type) || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
                 var alliance = game.Systems.Where(x => x.Owner == Owner.Alliance && x.Populated).ToList();
-                var s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
-                var elsewhere = alliance.First(x => x != s);
-                foreach (var o in s.Contents.Where(Military).ToList())
+                StarSystem s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
+                StarSystem elsewhere = alliance.First(x => x != s);
+                foreach (GameObject o in s.Contents.Where(Military).ToList())
                 {
                     elsewhere.Add(o); // the Alliance garrison and fleets leave first
                 }
 
-                var fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
-                var ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
+                Fleet fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+                GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
                 s.Add(fleet);
                 if (run.Vader)
                 {
@@ -227,19 +227,19 @@ public class StoryTests(ITestOutputHelper output)
                 game.Clock.Flush(game);
                 int before = game.Missions.Count;
                 game.StoryTrace = [];
-                var draws = game.Random.Trace = [];
+                List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
                 Systems.SetSupport(game, s, 0);
                 game.Clock.Flush(game);
                 Assert.Equal(Owner.Empire, s.Owner);
                 if (seed <= 4)
                 {
                     output.WriteLine($"  {run.Name} seed {seed} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
-                    foreach (var m in game.Missions.Skip(before))
+                    foreach (Mission m in game.Missions.Skip(before))
                     {
                         output.WriteLine($"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
                     }
 
-                    foreach (var e in game.StoryTrace)
+                    foreach (StoryEvent e in game.StoryTrace)
                     {
                         output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
                     }
@@ -283,7 +283,7 @@ public class StoryTests(ITestOutputHelper output)
             counts[run.Name] = n;
             output.WriteLine($"{run.Name} ({run.Seeds} seeds): {string.Join(", ", steps.Select((x, i) => $"{x} {n[i]}"))}");
         }
-        var (with, without) = (counts["vader, force 80"], counts["no vader, force 80"]);
+        (int[] with, int[]? without) = (counts["vader, force 80"], counts["no vader, force 80"]);
         var strong = counts["vader, force 110"];
         Assert.Equal(0, without[1]); // only a duel with Vader gives the heritage
         Assert.True(with[2] > without[2]);

@@ -32,8 +32,8 @@ public class DayTickTests
     [Fact]
     public void DispatchOrderPriorityThenDueTimedThenFifo()
     {
-        var game = Bare();
-        var clock = game.Clock;
+        GameState game = Bare();
+        Clock clock = game.Clock;
         var log = new List<string>();
         clock.PostFifo(Log(log, "fifo"));
         clock.Schedule(Log(log, "timed+1"), 1);
@@ -50,8 +50,8 @@ public class DayTickTests
     [Fact]
     public void NotificationsRunBeforeTheNextTimedEvent()
     {
-        var game = Bare();
-        var clock = game.Clock;
+        GameState game = Bare();
+        Clock clock = game.Clock;
         var log = new List<string>();
         clock.Schedule(new ActionEvent(0, g => { log.Add("A"); g.Clock.Post(Log(log, "A-note", 16)); }), 0);
         clock.Schedule(Log(log, "B"), 0);
@@ -66,7 +66,7 @@ public class DayTickTests
     [InlineData(60)]
     public void DayAdvancesEveryTPlusOneTicks(int ticksPerDay)
     {
-        var game = Bare();
+        GameState game = Bare();
         // With speed 1 the first tick sets DayDue, the second advances to Day 2
         game.Clock.Step(game);
         Assert.Equal((2, 1, 1, true), (game.Clock.Tick, game.Day, game.Clock.TicksPerDay, game.Clock.DayDue));
@@ -92,10 +92,10 @@ public class DayTickTests
     [Fact]
     public void TimerFiresWhileSerialMatchesAndStaleEventsDrop()
     {
-        var game = Bare();
+        GameState game = Bare();
         var units = game.Systems.SelectMany(Descendants).ToList();
-        var timers = game.Clock.TimerTrace = [];
-        var slot = TimerCatalogue.Slot(game, TimerType.Research, Refs.AllianceSide, game.Sides[Owner.Alliance]);
+        List<TimerRecord> timers = game.Clock.TimerTrace = [];
+        TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Research, Refs.AllianceSide, game.Sides[Owner.Alliance]);
         slot.Start(game, 3, 0);           // fires day 4, 7, ...
         game.Clock.RunUntilDay(game, 5);
         slot.Start(game, 2, 0);           // restart from today (day 5): new event day 7; old event (day 7) is now stale
@@ -111,8 +111,8 @@ public class DayTickTests
     [Fact]
     public void SlotSerialCountsOnlyChanges()
     {
-        var game = Bare();
-        var slot = TimerCatalogue.Slot(game, TimerType.Research, 1, null);
+        GameState game = Bare();
+        TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Research, 1, null);
         slot.Start(game, 5, 0);
         Assert.Equal(2u, slot.Serial);   // base, active (FacilityCycle first start serial 2)
         slot.SetActive(game, false);
@@ -134,7 +134,7 @@ public class DayTickTests
     [InlineData(4, 3, 100, 8)]    // pct(4, 20) = 0 gives d = 1
     public void CycleLength(int capacity, int allocated, int modifier, int expected)
     {
-        var game = Bare();
+        GameState game = Bare();
         var f = new Facility(Refs.Mine, Owner.Alliance, 1, 5) { Capacity = capacity, Allocated = allocated, Modifier = modifier };
         Economy.RecomputeCycle(game, f);
         Assert.Equal(expected, f.CycleLength);
@@ -144,8 +144,8 @@ public class DayTickTests
     [Fact]
     public void StartupCycleRollsOnce()
     {
-        var game = Bare();
-        var trace = game.Random.Trace = [];
+        GameState game = Bare();
+        List<(string Site, int N, int Result)> trace = game.Random.Trace = [];
         var f = new Facility(Refs.Mine, Owner.Alliance, 1, 5) { Capacity = 50, Allocated = 10 };
         Economy.SetState(game, f, FacilityState.Waiting); // IDLE gives WAITING sets OnStartupCycle: p = roll(6) + 3
         Assert.True(f.OnStartupCycle);
@@ -156,8 +156,8 @@ public class DayTickTests
     [Fact]
     public void CommandsRunOnlyWhenAllQueuesAreEmpty()
     {
-        var game = Bare();
-        var clock = game.Clock;
+        GameState game = Bare();
+        Clock clock = game.Clock;
         var log = new List<string>();
         // speed messages with ticks 0 (no effect); the result callback runs right after the command
         clock.Submit(new Command(CommandType.GameSpeed, Owner.Alliance), _ => { log.Add("cmd1"); clock.Post(Log(log, "cmd1-note", 16)); clock.PostFifo(Log(log, "cmd1-msg")); });
@@ -172,15 +172,15 @@ public class DayTickTests
     [Fact]
     public void OneShotTimerDrawsItsRescheduleThenDiesStale()
     {
-        var game = Bare();
+        GameState game = Bare();
         var units = game.Systems.SelectMany(Descendants).ToList();
-        var timers = game.Clock.TimerTrace = [];
-        var trace = game.Random.Trace = [];
+        List<TimerRecord> timers = game.Clock.TimerTrace = [];
+        List<(string Site, int N, int Result)> trace = game.Random.Trace = [];
         TimerCatalogue.Start(game, TimerType.Dagobah, Refs.MissionManager, null, 1, 100);
         trace.Clear();
         game.Clock.RunUntilDay(game, 2);
         Assert.Equal([(DrawSite.Timer, 101)], trace.Select(t => (t.Site, t.N)));
-        var refire = timers.Last();
+        TimerRecord refire = timers.Last();
         Assert.True(refire is { Fire: true, Reinserted: true });
         game.Clock.RunUntilDay(game, 103);
         Assert.Single(trace);                                         // the stale event draws nothing
@@ -190,9 +190,9 @@ public class DayTickTests
     [Fact]
     public void TimerOutsideItsFamilyRangeIsDropped()
     {
-        var game = Bare();
+        GameState game = Bare();
         var units = game.Systems.SelectMany(Descendants).ToList();
-        var timers = game.Clock.TimerTrace = [];
+        List<TimerRecord> timers = game.Clock.TimerTrace = [];
         TimerCatalogue.Start(game, TimerType.FacilityCycle, SdRef.Make(Families.CoreSystem, 1), null, 1, 0); // the FacilityCycle timer targets families 40-47
         game.Clock.RunUntilDay(game, 3);
         Assert.False(timers.Single(t => t.Fire).Reinserted);
@@ -203,11 +203,11 @@ public class DayTickTests
     [Fact]
     public void RefillsServeWaitersInOrderAndSkipStaleEntries()
     {
-        var game = Bare();
+        GameState game = Bare();
         game.Ready = true;
-        var side = game.Sides[Owner.Alliance];
-        var (a, b, c) = (Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance));
-        foreach (var f in new[] { a, b, c })
+        SideState side = game.Sides[Owner.Alliance];
+        (Facility a, Facility b, Facility? c) = (Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance));
+        foreach (Facility f in new[] { a, b, c })
         {
             Economy.SetState(game, f, FacilityState.Waiting);
         }
@@ -238,7 +238,7 @@ public class DayTickTests
     [Fact]
     public void IdledFacilityKeepsItsPointAndRestartsAFullCycle()
     {
-        var game = Bare();
+        GameState game = Bare();
         game.Ready = true;
         var f = new Facility(SdRef.Make(Families.ConstructionYard, 1), Owner.Alliance, game.NextId(), 4) { CycleLength = 4 };
         game.Sides[Owner.Alliance].RefinedStock = 1;
@@ -260,8 +260,8 @@ public class DayTickTests
     [GameFact]
     public void MaintenanceCapAndAutoscrap()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
-        var side = game.Sides[Owner.Alliance];
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        SideState side = game.Sides[Owner.Alliance];
         int mines = game.Facilities.Count(f => f.Owner == Owner.Alliance && Family.Of(f.Type) == Families.Mine);
         int refineries = game.Facilities.Count(f => f.Owner == Owner.Alliance && Family.Of(f.Type) == Families.Refinery);
         Assert.Equal(50 * Math.Min(mines, refineries), side.MaintenanceCapacity);
@@ -269,7 +269,7 @@ public class DayTickTests
 
         // Push demand over capacity: exceeded gives Maintenance timer every G MaintenanceEnforcementDays = 10 days, one autoscrap per
         // firing (the unit destroyed as a maintenance scrap, demand recomputed; the timer stops once demand fits).
-        var yavin = game.Known.Yavin!;
+        StarSystem yavin = game.Known.Yavin!;
         int cost = game.MaintenanceCost(Refs.AllianceArmy);
         for (int i = (side.MaintenanceCapacity - side.Demand) / cost + 1; i > 0; i--)
         {
@@ -280,7 +280,7 @@ public class DayTickTests
         Assert.True(side.Exceeded);
         Assert.Equal(side.MaintenanceCapacity, side.MaintenanceAllocated);
         var units = game.Systems.SelectMany(Descendants).ToList();
-        var timers = game.Clock.TimerTrace = [];
+        List<TimerRecord> timers = game.Clock.TimerTrace = [];
         game.Sides[Owner.Alliance].Speed = 4;
         game.Clock.RunUntilDay(game, 22); // past the day-21 firing
         var fires = timers.Where(t => t.Fire && t.Reinserted && t.Type == TimerType.Maintenance).Select(t => t.Day).ToList(); // a stale firing (timer stopped) acts on nothing
@@ -298,21 +298,21 @@ public class DayTickTests
     [GameFact]
     public void ConstructionYardsBuildAnOrder()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
-        var coruscant = game.Known.Coruscant!; // FACLCRTB: one Construction Yard
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        StarSystem coruscant = game.Known.Coruscant!; // FACLCRTB: one Construction Yard
         var yards = coruscant.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.ConstructionYard).ToList();
-        var yard = yards.MinBy(f => f.ProcessingRate)!; // balancing wakes the smallest rate first
-        var manager = coruscant.Managers[(int)ManufacturingKind.Construction];
+        Facility yard = yards.MinBy(f => f.ProcessingRate)!; // balancing wakes the smallest rate first
+        ManufacturingManager manager = coruscant.Managers[(int)ManufacturingKind.Construction];
         int cost = game.RefinedMaterialCost(Refs.Mine);
         Assert.True(cost > 0);
         game.Sides[Owner.Empire].RefinedStock = cost;
         // A production order creates the unit (Created, not Completed) in the manager's TargetKey (default
         // own system); its existing notification joins the queue and balancing wakes the yard, whose processing notification takes a refined point gives PROCESSING.
-        var result = Orders.Execute(game, new Command(CommandType.ProduceFacility, Owner.Empire) { Targets = [(manager, GroupMode.Object)], Fields = [Refs.Mine, 1] });
+        OrderResult result = Orders.Execute(game, new Command(CommandType.ProduceFacility, Owner.Empire) { Targets = [(manager, GroupMode.Object)], Fields = [Refs.Mine, 1] });
         Assert.True(result.Success);
         while (game.Clock.DispatchOne(game))
         { }
-        var unit = Assert.Single(manager.Orders);
+        GameObject unit = Assert.Single(manager.Orders);
         Assert.Same(coruscant, unit.Container);
         Assert.Equal(FacilityState.Processing, yard.State);
         Assert.Equal(game.Day + yard.ProcessingRate, yard.CompletionDay);
@@ -332,15 +332,15 @@ public class DayTickTests
     [GameFact]
     public void BuildEstimate()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
-        var m = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Ship]).First(x => x is not null && Economy.Members(x).Count == 1);
-        var f = Economy.Members(m)[0];
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
+        ManufacturingManager m = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Ship]).First(x => x is not null && Economy.Members(x).Count == 1);
+        Facility f = Economy.Members(m)[0];
         uint type = SdRef.Make(Families.Fighter, 1);
         int need = game.RefinedMaterialCost(type);
         int expected = Enumerable.Range(0, 10000).First(d => d / f.ProcessingRate >= need);
         Assert.Equal(expected, Economy.EstimateDays(game, m, type, 1, false));
         Assert.True(Economy.EstimateDays(game, m, type, 2, false) >= expected);
-        var empty = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Ship]).First(x => x is not null && Economy.Members(x).Count == 0);
+        ManufacturingManager empty = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Ship]).First(x => x is not null && Economy.Members(x).Count == 0);
         Assert.Null(Economy.EstimateDays(game, empty, type, 1, false));
     }
 }

@@ -12,11 +12,11 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
     static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -44,11 +44,11 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
     [GameFact]
     public void ThreatenedSystemGetsFightersUpToTheCap()
     {
-        var (game, ai) = AllianceAiGame();
+        (GameState game, OpenSWRController? ai) = AllianceAiGame();
         bool Fighter(GameObject x) => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters;
-        var s = game.Systems.Where(x => x.Owner == Owner.Alliance && ScreenViews.Managers(x, Owner.Alliance).Any(m => m.Kind == ManufacturingKind.Ship && Economy.Members(m).Any()))
+        StarSystem s = game.Systems.Where(x => x.Owner == Owner.Alliance && ScreenViews.Managers(x, Owner.Alliance).Any(m => m.Kind == ManufacturingKind.Ship && Economy.Members(m).Any()))
             .OrderBy(x => x.Key).First();
-        foreach (var f in s.Contents.Where(y => y.Owner == Owner.Alliance && Fighter(y)).ToList())
+        foreach (GameObject f in s.Contents.Where(y => y.Owner == Owner.Alliance && Fighter(y)).ToList())
         {
             Objects.Destroy(game, f, DestroyedReason.Scrapped);
         }
@@ -64,7 +64,7 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         ai.SystemValues.RefreshValues(game);
         ai.Recorded().IdleReasons = [];
         var k = new OpenSWRController.Known(game, Owner.Alliance);
-        var needs = ai.Productions.WingNeeds(game, k);
+        List<(StarSystem System, int Want)> needs = ai.Productions.WingNeeds(game, k);
         output.WriteLine(string.Join(", ", needs.Select(x => $"{Family.Of(x.System.Ref)}:{SdRef.IndexOf(x.System.Ref)} {x.Want}")));
         Assert.Contains(needs, x => x.System == s && x.Want == ProductionStep.WingsMax);
         Assert.All(needs, x => Assert.InRange(x.Want, 1, ProductionStep.WingsMax));
@@ -72,12 +72,12 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         int from = ai.Recorded().IssueTrace!.Count;
         ai.DayDue();
         ai.Productions.Production(game, k, new Claims(), 0, ai.Queries.Sectors(game));
-        foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from))
+        foreach ((Command c, OrderResult _) in ai.Recorded().IssueTrace!.Skip(from))
         {
             output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
         }
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
-        var order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
+        (Command Command, OrderResult Result) order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
             && t.Command.Targets[0].Target is ManufacturingManager { TargetKey: var target } && target == s);
         Assert.InRange((int)order.Command.Fields[1], 1, ProductionStep.WingsMax);
 

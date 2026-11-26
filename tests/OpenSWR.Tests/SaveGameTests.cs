@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 
@@ -19,11 +20,11 @@ public class SaveGameTests
     [GameFact]
     public void SaveLoadSaveIsByteEqual()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         game.Sides[Owner.Alliance].Speed = Clock.TicksForSpeed(4);
         game.Clock.RunUntilDay(game, 40);
         var first = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(first), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(first), Definitions);
         Assert.Equal(first, Save(loaded));
         Assert.Equal((game.Day, game.Random.State, game.Clock.Serial), (loaded.Day, loaded.Random.State, loaded.Clock.Serial));
     }
@@ -32,14 +33,14 @@ public class SaveGameTests
     [GameFact]
     public void EnumStatesSaveByName()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance);
         game.Controllers[Owner.Alliance] = human;
         human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         human.Advisor.HelperStart(AdvisorMenu.BuildShips);
-        var coruscant = game.Known.Coruscant!;
-        var ship = coruscant.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Usable).SelectMany(f => f.Contents).First(x => Family.IsCapitalShip(x.Type));
-        var captive = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && !c.OnMission && Family.Of(c.Type) < Families.MinorCharacter);
+        StarSystem coruscant = game.Known.Coruscant!;
+        GameObject ship = coruscant.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Usable).SelectMany(f => f.Contents).First(x => Family.IsCapitalShip(x.Type));
+        Character captive = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && !c.OnMission && Family.Of(c.Type) < Families.MinorCharacter);
         coruscant.Add(captive);
         game.Clock.Flush(game);
         Prisoners.Capture(game, captive, ship);
@@ -53,7 +54,7 @@ public class SaveGameTests
         Assert.True(text.Contains("\"Fleets\""), "group mode name");
         Assert.True(text.Contains("\"Ships\""), "helper kind name");
 
-        var loaded = SaveGame.Load(new MemoryStream(first), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(first), Definitions);
         Assert.Equal((PrisonerState.Captured, true), (loaded.Characters.First(c => c.Key == captive.Key).State, loaded.Characters.First(c => c.Key == captive.Key).Captured));
         Assert.Equal(GroupMode.Fleets, loaded.Clock.PendingCommands.Single().Targets[0].Mode);
         Assert.Equal(BuildHelperKind.Ships, ((OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Alliance]).Advisor!.HelperKind);
@@ -65,7 +66,7 @@ public class SaveGameTests
     [GameFact]
     public void LoadRefusesAnotherVersion()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var saved = System.Text.Encoding.UTF8.GetString(Save(game));
         InvalidDataException Refusal(int version) => Assert.Throws<InvalidDataException>(() => SaveGame.Load(
             new MemoryStream(System.Text.Encoding.UTF8.GetBytes(saved.Replace($"\"version\":{SaveGame.Version}", $"\"version\":{version}"))), Definitions));
@@ -80,7 +81,7 @@ public class SaveGameTests
     [GameFact]
     public void LoadReadsGzipSaves()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var plain = Save(game);
         var zipped = new MemoryStream();
         using (var z = new System.IO.Compression.GZipStream(zipped, System.IO.Compression.CompressionLevel.Optimal, true))
@@ -97,11 +98,11 @@ public class SaveGameTests
     [GameFact]
     public void LoadRefusesCorruptSaves()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var text = System.Text.Encoding.UTF8.GetString(Save(game));
         string Mutate(System.Action<System.Text.Json.Nodes.JsonObject> change)
         {
-            var root = System.Text.Json.Nodes.JsonNode.Parse(text)!.AsObject();
+            JsonObject root = System.Text.Json.Nodes.JsonNode.Parse(text)!.AsObject();
             change(root);
             return root.ToJsonString();
         }
@@ -115,7 +116,7 @@ public class SaveGameTests
             Mutate(r => r["systems"]![0] = r["fleets"]![0]!.GetValue<uint>()),
             Mutate(r => // a unit type the game data lacks (same family, so references still resolve)
             {
-                var o = r["objects"]!.AsArray().First(x => (string?)x!["kind"] == "object")!;
+                JsonNode o = r["objects"]!.AsArray().First(x => (string?)x!["kind"] == "object")!;
                 o["type"] = SdRef.Make(SdRef.FamilyOf(o["type"]!.GetValue<uint>()), 153);
             }),
         ];
@@ -129,7 +130,7 @@ public class SaveGameTests
     [GameFact]
     public void RefusedSaveWritesNothing()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         game.HostedBattle = game.Systems[0];
         var stream = new MemoryStream();
         Assert.Throws<InvalidOperationException>(() => SaveGame.Save(game, stream));

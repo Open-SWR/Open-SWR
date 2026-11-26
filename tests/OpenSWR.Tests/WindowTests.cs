@@ -23,16 +23,16 @@ public class WindowTests
     [GameFact]
     public void ProductionEstimate()
     {
-        var game = Game();
+        GameState game = Game();
         bool Plain(StarSystem s) => s.Type != Refs.Coruscant && s != game.HeadquartersSystem && !s.Blockade;
-        var home = game.SystemsOf(Owner.Empire).First(s => Plain(s) && Economy.Members(s.Managers[(int)ManufacturingKind.Ship]).Count > 0);
-        var other = game.SystemsOf(Owner.Empire).Where(s => s != home && Plain(s)).MaxBy(s => Orders.Distance(home, s))!;
-        var m = home.Managers[(int)ManufacturingKind.Ship];
-        var product = Research.Buildable(game, Owner.Empire, Families.Shipyard).First(r => Family.IsCapitalShip(r.Common.Ref));
+        StarSystem home = game.SystemsOf(Owner.Empire).First(s => Plain(s) && Economy.Members(s.Managers[(int)ManufacturingKind.Ship]).Count > 0);
+        StarSystem other = game.SystemsOf(Owner.Empire).Where(s => s != home && Plain(s)).MaxBy(s => Orders.Distance(home, s))!;
+        ManufacturingManager m = home.Managers[(int)ManufacturingKind.Ship];
+        SdRecord product = Research.Buildable(game, Owner.Empire, Families.Shipyard).First(r => Family.IsCapitalShip(r.Common.Ref));
         uint type = product.Common.Ref;
         Command Order(int count) => new(CommandType.ProduceShip, Owner.Empire) { Targets = [(m, GroupMode.Object)], Fields = [type, (uint)count] };
 
-        var e = Economy.ProductionEstimate(game, Order(2));
+        ProductionEstimate e = Economy.ProductionEstimate(game, Order(2));
         Assert.True(e.Valid);
         Assert.Equal((game.MaintenanceCost(type) * 2, game.RefinedMaterialCost(type) * 2), (e.Maintenance, e.Refined));
         Assert.Equal(Economy.EstimateDays(game, m, type, 2, false), e.BuildDays);
@@ -44,10 +44,10 @@ public class WindowTests
         Assert.True(Economy.ProductionEstimate(game, Order(2)).DeliveryDays > 0);
 
         // a count the side cannot maintain: (243, 1) gives invalid, the numbers still computed
-        var side = game.Sides[Owner.Empire];
+        SideState side = game.Sides[Owner.Empire];
         int over = (side.MaintenanceCapacity - side.MaintenanceAllocated) / Math.Max(1, game.MaintenanceCost(type)) + 1;
         Assert.Equal(Refusal.NoMaintenance, Orders.Validate(game, Order(over)));
-        var bad = Economy.ProductionEstimate(game, Order(over));
+        ProductionEstimate bad = Economy.ProductionEstimate(game, Order(over));
         Assert.False(bad.Valid);
         Assert.Equal(game.MaintenanceCost(type) * over, bad.Maintenance);
     }
@@ -64,11 +64,11 @@ public class WindowTests
         Assert.Equal(3, Definitions.Missions.Count(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Research && MissionEligibility.MissionRank(r) is >= 4 and <= 6));
         Assert.All(Definitions.Missions.Where(r => Family.Of(r.Common.Ref) is >= Families.Mission and < Families.AgentMission), r => Assert.Equal(65, MissionEligibility.MissionRank(r)));
 
-        var game = Game(Owner.Alliance, 532947196);
-        var a = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && !c.OnMission && c.Container is StarSystem);
-        var target = game.Systems.Where(s => s != a.Container && Knowledge.See(game, s, Owner.Alliance) is { Populated: true, Owner: Owner.Neutral })
+        GameState game = Game(Owner.Alliance, 532947196);
+        Character a = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Usable && !c.OnMission && c.Container is StarSystem);
+        StarSystem target = game.Systems.Where(s => s != a.Container && Knowledge.See(game, s, Owner.Alliance) is { Populated: true, Owner: Owner.Neutral })
             .MinBy(s => Orders.Distance((StarSystem)a.Container!, s))!;
-        var types = MissionEligibility.WindowTypes(game, Owner.Alliance, [a], [], target);
+        List<MissionRecord> types = MissionEligibility.WindowTypes(game, Owner.Alliance, [a], [], target);
         Assert.NotEmpty(types);
         Assert.Equal(types.Select(MissionEligibility.MissionRank).Order(), types.Select(MissionEligibility.MissionRank));
         Assert.All(types, t => Assert.Null(MissionEligibility.Validate(game, CommandType.CreateMission, Owner.Alliance, t.Common.Ref, [a], [], target)));
@@ -84,11 +84,11 @@ public class WindowTests
     [GameFact]
     public void StatusSystem()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var s = game.SystemsOf(Owner.Alliance).First(x => x.Contents.Any(o => Family.Of(o.Type) == Families.Mine));
+        GameState game = Game(Owner.Alliance, 532947196);
+        StarSystem s = game.SystemsOf(Owner.Alliance).First(x => x.Contents.Any(o => Family.Of(o.Type) == Families.Mine));
         var page = StatusPage.Build(game, Owner.Alliance, s, Name, Def);
         Assert.Equal(34432, page.Title);
-        var rows = Rows(page);
+        List<(int, string)> rows = Rows(page);
         Assert.Equal([34406, 34433, 34434, 34436, 34437, 34438, 34439, 34440, 34441, 34448, 34449, 34450, 34451, 34452, 34453, 34454, 34455, 34456, 34457], rows.Select(r => r.Item1));
         Assert.Equal("[34648]", rows[0].Item2);
         Assert.Equal((s.Support.ToString(), (100 - s.Support).ToString()), (rows[3].Item2, rows[4].Item2));
@@ -101,11 +101,11 @@ public class WindowTests
     [GameFact]
     public void StatusFleet()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Alliance && f.Existing && f.Container is StarSystem && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+        GameState game = Game(Owner.Alliance, 532947196);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Alliance && f.Existing && f.Container is StarSystem && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
         var page = StatusPage.Build(game, Owner.Alliance, fleet, Name, Def);
         Assert.Equal(34616, page.Title);
-        var rows = Rows(page);
+        List<(int, string)> rows = Rows(page);
         Assert.Equal((34406, "[34632]"), rows[0]); // awaiting orders, not en route: no ETA row
         Assert.Equal([12358, 12360, 12356], rows.Skip(1).Take(3).Select(r => r.Item1));
         Assert.All(page.Rows.Skip(1).Take(3), r => Assert.True(r.Colon));
@@ -121,13 +121,13 @@ public class WindowTests
     [GameFact]
     public void StatusCapitalShip()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var ship = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsCapitalShip(o.Type) && o.Existing && o.Container is Fleet);
-        var r = Definitions.CapitalShips.First(x => x.Common.Ref == ship.Type);
+        GameState game = Game(Owner.Alliance, 532947196);
+        GameObject ship = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsCapitalShip(o.Type) && o.Existing && o.Container is Fleet);
+        CapitalShipRecord r = Definitions.CapitalShips.First(x => x.Common.Ref == ship.Type);
         ship.HullDamage = 3;
         var page = StatusPage.Build(game, Owner.Alliance, ship, Name, Def);
         Assert.Equal(34562, page.Title);
-        var rows = Rows(page);
+        List<(int, string)> rows = Rows(page);
         Assert.Equal((34819, Def(r.Common)), rows[0]);
         Assert.Equal((34563, Name(ship.Container!)), rows[1]);
         Assert.Equal((34385, game.MaintenanceCost(ship.Type).ToString()), rows[3]);
@@ -141,11 +141,11 @@ public class WindowTests
     [GameFact]
     public void StatusCharacter()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var c = game.Characters.First(x => x.Owner == Owner.Alliance && x.Placed && x.Usable && x.Container is StarSystem);
+        GameState game = Game(Owner.Alliance, 532947196);
+        Character c = game.Characters.First(x => x.Owner == Owner.Alliance && x.Placed && x.Usable && x.Container is StarSystem);
         var page = StatusPage.Build(game, Owner.Alliance, c, Name, Def);
         Assert.Equal(34595, page.Title);
-        var rows = Rows(page);
+        List<(int, string)> rows = Rows(page);
         Assert.Equal((34596, "[34644]"), rows[0]);
         Assert.Equal((34736, Name(c.Container!)), rows[1]);
         Assert.Equal((34406, "[34632]"), rows[2]);
@@ -162,13 +162,13 @@ public class WindowTests
     [GameFact]
     public void StatusMission()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var home = game.SystemsOf(Owner.Alliance).MaxBy(s => s.Contents.OfType<Character>().Count(c => c.Owner == Owner.Alliance && c.Usable))!;
+        GameState game = Game(Owner.Alliance, 532947196);
+        StarSystem home = game.SystemsOf(Owner.Alliance).MaxBy(s => s.Contents.OfType<Character>().Count(c => c.Owner == Owner.Alliance && c.Usable))!;
         var agents = home.Contents.OfType<Character>().Where(c => c.Owner == Owner.Alliance && c.Usable && !c.OnMission).Take(2).ToList();
-        var target = game.Systems.Where(s => s != home && Knowledge.See(game, s, Owner.Alliance) is { Populated: true, Owner: Owner.Neutral }).MinBy(s => Orders.Distance(home, s))!;
+        StarSystem target = game.Systems.Where(s => s != home && Knowledge.See(game, s, Owner.Alliance) is { Populated: true, Owner: Owner.Neutral }).MinBy(s => Orders.Distance(home, s))!;
         uint diplomacy = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Diplomacy).Common.Ref;
         Run(game, new Command(CommandType.CreateMission, Owner.Alliance) { Targets = [(agents[0], 0)], Decoys = [.. agents.Skip(1)], ArgRef = target, Fields = [0, 0, diplomacy] });
-        var m = game.Missions.Last();
+        Mission m = game.Missions.Last();
         var page = StatusPage.Build(game, Owner.Alliance, m, Name, Def);
         Assert.Equal(34422, page.Title);
         var rows = Rows(page).Where(r => r.Item1 != 34662).ToList();
@@ -179,15 +179,15 @@ public class WindowTests
     [GameFact]
     public void StatusOverviewAndObjectives()
     {
-        var game = Game(Owner.Alliance, 532947196);
-        var items = StatusPage.Overview(game, Owner.Alliance, Def).Items;
+        GameState game = Game(Owner.Alliance, 532947196);
+        List<StatusItem> items = StatusPage.Overview(game, Owner.Alliance, Def).Items;
         Assert.NotEmpty(items);
         Assert.Equal(items.Select(i => i.Id).Order(), items.Select(i => i.Id));
-        var troops = game.Created.Where(o => o.Owner == Owner.Alliance && o.Existing && Family.IsTroop(o.Type)).GroupBy(o => o.Type).First();
+        IGrouping<uint, GameObject> troops = game.Created.Where(o => o.Owner == Owner.Alliance && o.Existing && Family.IsTroop(o.Type)).GroupBy(o => o.Type).First();
         string text = $"{troops.Count():D3}  {troops.Count() * game.MaintenanceCost(troops.Key):D4} {Def(Definitions.Resolve(troops.Key)!.Common)}";
         Assert.Contains(items, i => i.Value == text);
         Assert.Equal([34689, 34697, 34701, 34692, 34708, 34704], StatusPage.Objectives(game, Owner.Alliance).Items.Select(i => i.Text));
-        var hq = StatusPage.Objectives(NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 1, 532947196), Definitions), Owner.Empire).Items;
+        List<StatusItem> hq = StatusPage.Objectives(NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 1, 532947196), Definitions), Owner.Empire).Items;
         Assert.Equal([34693, 34688], hq.Select(i => i.Text));
         game.VictoryState = game.VictoryState with { HqGone = true };
         Assert.Equal(34695, StatusPage.Objectives(game, Owner.Alliance).Items[3].Text);
@@ -198,15 +198,15 @@ public class WindowTests
     [GameFact]
     public void BattleStartRows()
     {
-        var game = Game(Owner.Alliance);
+        GameState game = Game(Owner.Alliance);
         static bool Fighter(GameObject x) => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters;
         // the system's first Usable Alliance fleet whose first capital ship carries no fighter (fighters come first: the new one is row 3)
-        var (s, fleet, ship) = game.Systems.Select(x => (x, f: x.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == Owner.Alliance && f.Usable)))
+        (StarSystem s, Fleet fleet, GameObject? ship) = game.Systems.Select(x => (x, f: x.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == Owner.Alliance && f.Usable)))
             .Where(p => p.f is not null).Select(p => (p.x, p.f!, ship: p.f!.Contents.FirstOrDefault(y => Family.IsCapitalShip(y.Type) && y.Usable)))
             .First(p => p.ship is not null && !p.ship.Contents.Any(Fighter));
         var fighter = new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId());
         ship!.Add(fighter);
-        var rows = ScreenViews.BattleStartRows(s, 1);
+        List<ScreenViews.BattleStartRow> rows = ScreenViews.BattleStartRows(s, 1);
         Assert.Equal(new ScreenViews.BattleStartRow(null, 6435, 11, true, -1, 0), rows[0]);
         Assert.Equal(new ScreenViews.BattleStartRow(fleet, 0, 5, true, -1, 0), rows[1]);
         Assert.Equal(new ScreenViews.BattleStartRow(ship, 0, 5, false, 0, 70), rows[2]);
@@ -218,7 +218,7 @@ public class WindowTests
             Assert.All(rows.Skip(at + 1), r => Assert.Equal((4, 0, 70), (r.Font, r.PictureX, r.TextX)));
         }
         // tab 4: facilities, then troops, then special forces
-        var assets = ScreenViews.BattleStartRows(s, 3);
+        List<ScreenViews.BattleStartRow> assets = ScreenViews.BattleStartRows(s, 3);
         Assert.Equal(6437, assets[0].StringId);
         var classes = assets.Skip(1).Select(r => Family.IsFacility(r.Object!.Type) ? 0 : Family.IsTroop(r.Object.Type) ? 1 : 2).ToList();
         Assert.Equal(classes.Order(), classes);
@@ -229,7 +229,7 @@ public class WindowTests
     public void ReportEmptyTexts()
     {
         GameObject[] none = [], captured = [new(SdRef.Make(Families.MajorCharacter, 1), Owner.Alliance, 1), new(SdRef.Make(Families.MajorCharacter, 2), Owner.Alliance, 2)];
-        var cells = ScreenViews.ReportCells(none, captured, none);
+        List<(GameObject? Unit, int Text)> cells = ScreenViews.ReportCells(none, captured, none);
         Assert.Equal([(null, 6464), (captured[0], 0), (null, 6465)], cells);
         Assert.Equal([(null, 34086), (null, 34086), (null, 6465)], ScreenViews.ReportCells(none, none, none));
         Assert.Equal([(null, 34086), (null, 6465)], ScreenViews.ReportCells(none, null, none));

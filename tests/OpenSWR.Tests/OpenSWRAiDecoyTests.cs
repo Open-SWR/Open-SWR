@@ -13,11 +13,11 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai, OpenSWRController.Known K) Game()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { PivotEvents = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -29,7 +29,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
 
     static List<Agent> Forces(GameState game, int n, bool completed = true)
     {
-        var at = game.Systems.First(s => s.Owner == Owner.Empire);
+        StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
         var type = Definitions.SpecialForces.First(f => f.Empire != 0).Common.Ref;
         return [.. Enumerable.Range(0, n).Select(_ => (Agent)Objects.Create(game, type, Owner.Empire, at, completed: completed))];
     }
@@ -40,14 +40,14 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     [GameFact]
     public void CharacterSabotageTakesTwoDecoys()
     {
-        var (game, ai, k) = Game();
-        var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
-        var known = ai.CharacterMissions.Assume(game, k, target, OpenSWRController.CovertKnown.None, ai.CharacterMissions.MedianSystem(game, k));
+        (GameState game, OpenSWRController ai, OpenSWRController.Known? k) = Game();
+        StarSystem target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
+        OpenSWRController.CovertKnown known = ai.CharacterMissions.Assume(game, k, target, OpenSWRController.CovertKnown.None, ai.CharacterMissions.MedianSystem(game, k));
         output.WriteLine($"assumed detectors {known.Count}");
         Assert.True(known.Count >= MissionStep.AssumedDetectors);
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
-        var sf = Forces(game, 2);
-        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], sf, Any, out _, k, 200, null);
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
+        List<Agent> sf = Forces(game, 2);
+        (List<Agent> Team, List<Agent> Decoys)? team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], sf, Any, out _, k, 200, null);
         Assert.NotNull(team);
         Assert.Equal(2, team!.Value.Decoys.Count);
         // none free: the mission still goes
@@ -58,14 +58,14 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     [GameFact]
     public void AbductionDecoysByTarget()
     {
-        var (game, ai, k) = Game();
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
-        var sf = Forces(game, 4);
+        (GameState game, OpenSWRController ai, OpenSWRController.Known? k) = Game();
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
+        List<Agent> sf = Forces(game, 4);
         var known = new OpenSWRController.CovertKnown([], [new OpenSWRController.Detector(10)]);
-        var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
-        var minor = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter));
+        Character major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
+        Character minor = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter));
         Assert.Equal(3, ai.CharacterMissions.AgentDecoys(game, MissionKind.Abduction, major, known, [agent], [], sf, Any, out _, k, 120, null)!.Value.Decoys.Count);
-        var small = ai.CharacterMissions.AgentDecoys(game, MissionKind.Abduction, minor, known, [agent], [], sf, Any, out _, k, 30, null)!.Value;
+        (List<Agent> Team, List<Agent> Decoys) small = ai.CharacterMissions.AgentDecoys(game, MissionKind.Abduction, minor, known, [agent], [], sf, Any, out _, k, 30, null)!.Value;
         Assert.Equal(OpenSWRController.MaxTeamSmall, small.Team.Count + small.Decoys.Count);
         Assert.Equal(2, small.Decoys.Count);
     }
@@ -74,14 +74,14 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     [GameFact]
     public void SpecialForceEspionageDecoyFromTheIdlePool()
     {
-        var (game, ai, k) = Game();
-        var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
+        (GameState game, OpenSWRController ai, OpenSWRController.Known? k) = Game();
+        StarSystem target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
         var known = new OpenSWRController.CovertKnown([], [new OpenSWRController.Detector(10)]);
         int all = game.Created.Count(o => o.Owner == Owner.Empire && o.Existing && Family.IsSpecialForce(o.Type));
         // a pool mostly in training (not idle): idle share at most 25 %
         Forces(game, 4 * all + 8, completed: false);
-        var spy = Forces(game, 1)[0];
-        var decoy = Forces(game, 1);
+        Agent spy = Forces(game, 1)[0];
+        List<Agent> decoy = Forces(game, 1);
         int Decoys() => ai.CharacterMissions.AgentDecoys(game, MissionKind.Espionage, target, known, [spy], [], decoy, Any, out _)!.Value.Decoys.Count;
         int total = game.Created.Count(o => o.Owner == Owner.Empire && o.Existing && Family.IsSpecialForce(o.Type));
         int idle = game.Created.OfType<Agent>().Count(o => o.Owner == Owner.Empire && o.Existing && Family.IsSpecialForce(o.Type) && !o.OnMission && o.Completed);
@@ -97,23 +97,23 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
     [GameFact]
     public void PivotReservationIsNoDecoy()
     {
-        var (game, ai, k) = Game();
-        var major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
-        var sf = Forces(game, 4);
+        (GameState game, OpenSWRController ai, OpenSWRController.Known? k) = Game();
+        Character major = game.Characters.First(c => c.Owner == Owner.Alliance && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter && Knowledge.Location(game, c, Owner.Empire) is StarSystem);
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
+        List<Agent> sf = Forces(game, 4);
         ai.CharacterMissions.StartPivots(game, [new OpenSWRController.Covert(MissionKind.Assassination, major, [agent], 200, 0.5, [.. sf.Take(2)])]);
         Assert.Single(ai.CharacterMissions.Pivots);
         ai.CharacterMissions.ReserveForPivots(game, k, new Claims());
         output.WriteLine($"reserved {ai.CharacterMissions.Reserved.Count}");
         Assert.Equal(3, ai.CharacterMissions.Reserved.Count);
-        var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
+        StarSystem target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
         var free = game.Created.OfType<Agent>().Where(a => a.Owner == Owner.Empire && a.Existing && Family.IsSpecialForce(a.Type) && !a.OnMission).ToList();
         var known = new OpenSWRController.CovertKnown([], [new OpenSWRController.Detector(10)]);
-        var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], free, Any, out _, k, 200, null)!.Value;
+        (List<Agent> Team, List<Agent> Decoys) team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], free, Any, out _, k, 200, null)!.Value;
         output.WriteLine($"decoys {team.Decoys.Count} of {free.Count} free");
         Assert.DoesNotContain(team.Decoys, ai.CharacterMissions.Reserved.ContainsKey);
         // the pivot's own mission may use them
-        var own = ai.CharacterMissions.AgentDecoys(game, MissionKind.Assassination, major, known, [agent], [], [.. ai.CharacterMissions.Reserved.Keys], Any, out _, k, 120, null)!.Value;
+        (List<Agent> Team, List<Agent> Decoys) own = ai.CharacterMissions.AgentDecoys(game, MissionKind.Assassination, major, known, [agent], [], [.. ai.CharacterMissions.Reserved.Keys], Any, out _, k, 120, null)!.Value;
         Assert.NotEmpty(own.Decoys);
     }
 }

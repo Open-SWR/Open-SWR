@@ -18,9 +18,9 @@ public class AdvisorTests
             .SelectMany(a => a.Steps).Where(s => !s.Briefing).ToList(); // the briefing DLL is absent in this install
 
         int clips = 0, silent = 0;
-        foreach (var step in steps)
+        foreach (SptStep step in steps)
         {
-            var command = dll.Command(step.RcId);
+            SpriteCommand command = dll.Command(step.RcId);
             if (!Registered.Contains(command.Type))
             {
                 continue; // type 3: no prototype, plays nothing
@@ -29,8 +29,8 @@ public class AdvisorTests
             switch (command.Type)
             {
                 case SpriteCommand.Clip or SpriteCommand.VoiceClip:
-                    var clip = dll.Clip(command.ResId);
-                    var frames = dll.ClipFrames(clip);
+                    AdvisorClip clip = dll.Clip(command.ResId);
+                    IndexedFrames frames = dll.ClipFrames(clip);
                     Assert.Equal(clip.FrameCount, frames.Frames.Count);
                     Assert.Equal(9, clip.VoiceModule);
                     clips++;
@@ -58,7 +58,7 @@ public class AdvisorTests
     public void ClipFramesAddDeltasOntoBase()
     {
         var dll = new SpriteDll(PeResources.Load(GameDir.File("ALSPRITE.DLL")));
-        var frames = dll.ClipFrames(new AdvisorClip(0, 0, 9, 7, 2001));
+        IndexedFrames frames = dll.ClipFrames(new AdvisorClip(0, 0, 9, 7, 2001));
         Assert.Equal((67, 116, 7), (frames.Width, frames.Height, frames.Frames.Count));
         // same reference as RleImageTests.DeltaChainMatchesReference (base 2001 + deltas 2002-2007)
         Assert.Equal("223831342680543915035766949218346307024", Digest.Md5(frames.Frames[6]));

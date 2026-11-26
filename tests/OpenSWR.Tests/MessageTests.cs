@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 
@@ -14,7 +15,7 @@ public class MessageTests
 
     static (GameState Game, Messages Log) New(Owner side = Owner.Alliance)
     {
-        var game = NewGame.Create(new GameSettings(side, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(side, 1, 0, 0, 532947196), Definitions);
         return (game, new Messages(game, side, Name));
     }
 
@@ -28,25 +29,25 @@ public class MessageTests
     [GameFact]
     public void Losses()
     {
-        var (game, log) = New();
+        (GameState? game, Messages? log) = New();
         var ships = game.Created.Where(o => o.Owner == Owner.Alliance && Family.IsCapitalShip(o.Type) && o.Existing).Take(4).ToList();
         Objects.Destroy(game, ships[0], DestroyedReason.MaintenanceScrap);
         Objects.Destroy(game, ships[1], DestroyedReason.Battle);
         Objects.Destroy(game, ships[2], DestroyedReason.Scrapped);
         game.Clock.Flush(game);
-        var m = Assert.Single(log.Update());
+        GameMessage m = Assert.Single(log.Update());
         Assert.Equal((MessageType.MaintenanceScrap, MessageCategory.Manufacturing, 3, TextId.MaintenanceShortfall), (m.Type, m.Category, m.Kind, m.Title!.Template));
         Assert.Equal([TextId.FollowingUnitsDestroyedDue, TextId.FollowingUnitsDestroyedDueLine], m.Body!.Select(b => b.Template));
         Assert.Equal($"#{Definitions.Resolve(ships[0].Type)!.Common.StringId}", m.Body![1].Args[0].Text);
         Assert.True(m.New);
 
         Objects.Destroy(game, ships[3], DestroyedReason.Sabotage);
-        var minor = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && Family.Of(c.Type) >= Families.MinorCharacter);
+        Character minor = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && Family.Of(c.Type) >= Families.MinorCharacter);
         Objects.Destroy(game, minor, DestroyedReason.Assassination);
         game.Clock.Flush(game);
-        var added = log.Update();
+        List<GameMessage> added = log.Update();
         Assert.Contains(added, x => x.Type == MessageType.Sabotage && x.Category == MessageCategory.Conflict && x.Title!.Template == TextId.SaboteursStrike && x.Body![^1].Template == TextId.FollowingUnitsWereDestroyedLine);
-        var killed = Assert.Single(added, x => x.Type == MessageType.Assassination);
+        GameMessage killed = Assert.Single(added, x => x.Type == MessageType.Assassination);
         Assert.Equal((MessageCategory.Mission, 8, TextId.KilledImperialAssassinsTitle, $"#{minor.Definition.Common.StringId}"), (killed.Category, killed.Kind, killed.Title!.Template, killed.Title.Args[0].Text));
         Assert.DoesNotContain(added, x => x.Type == MessageType.InjuredOrHealed); // the assassination has its own message
         Assert.True(added.Select(x => x.Id).SequenceEqual(added.Select(x => x.Id).Order()) && added[0].Id > m.Id);
@@ -59,19 +60,19 @@ public class MessageTests
     {
         foreach (bool picker in new[] { false, true })
         {
-            var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
             var lists = new List<int>();
             var log = new Messages(game, Owner.Alliance, Name, picker ? list => { lists.Add(list); return 7; }
             : null);
-            var ship = OwnShip(game, Owner.Alliance);
-            var mothma = game.Known.Mothma!;
+            GameObject ship = OwnShip(game, Owner.Alliance);
+            Character mothma = game.Known.Mothma!;
             Fact(game, FactKind.Completed, ship, 0, 1);
             Fact(game, FactKind.HyperdriveChanged, ship.Container!, 1, 0);
             Fact(game, FactKind.HyperdriveChanged, mothma, 1, 0);
-            var added = log.Update();
+            List<GameMessage> added = log.Update();
             Assert.Equal(AdvisorCode.Deployed, Assert.Single(added, x => x.Type == MessageType.Deployed).AdvisorCode);
             Assert.Equal(AdvisorCode.ShipsArrived, Assert.Single(added, x => x.Type == MessageType.Arrived).AdvisorCode);
-            var arrives = Assert.Single(added, x => x.Type == MessageType.PersonnelArrived);
+            GameMessage arrives = Assert.Single(added, x => x.Type == MessageType.PersonnelArrived);
             Assert.Equal((AdvisorCode.MothmaMessage, picker ? 7 : 0), (arrives.AdvisorCode, arrives.Voice));
             Assert.Equal(picker ? [240] : [], lists);
         }
@@ -82,21 +83,21 @@ public class MessageTests
     [GameFact]
     public void AdvisorCodesPerBuilder()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var own = game.Systems.Where(s => s.Owner == Owner.Alliance && s.Populated).ToList();
         own[1].Uprising = true;
         var log = new Messages(game, Owner.Alliance, Name);
         own[0].Uprising = true;
         own[1].Uprising = false;
-        var minor = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce);
+        Character minor = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce);
         Fact(game, FactKind.HyperdriveChanged, minor, 1, 0);
-        var added = log.Update();
+        List<GameMessage> added = log.Update();
         Assert.Equal((AdvisorCode.BadNews, 1010), added.Where(x => x.Type == MessageType.Uprising && x.Title!.Template == TextId.UprisingBegins).Select(x => (x.AdvisorCode, x.Picture)).Single());
         Assert.Equal((AdvisorCode.GoodNews, 1011), added.Where(x => x.Type == MessageType.Uprising && x.Title!.Template == TextId.UprisingEnds).Select(x => (x.AdvisorCode, x.Picture)).Single());
-        var arrives = Assert.Single(added, x => x.Type == MessageType.PersonnelArrived);
+        GameMessage arrives = Assert.Single(added, x => x.Type == MessageType.PersonnelArrived);
         Assert.Equal((AdvisorCode.MinorCharacterMessage, 1042, 1148), (arrives.AdvisorCode, arrives.Picture, arrives.Sound));
-        var mothma = game.Known.Mothma!;
-        var other = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c != mothma && Missions.Location(c) == Missions.Location(mothma) && c.Ref > mothma.Ref);
+        Character mothma = game.Known.Mothma!;
+        Character other = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c != mothma && Missions.Location(c) == Missions.Location(mothma) && c.Ref > mothma.Ref);
         Fact(game, FactKind.HyperdriveChanged, mothma, 1, 0);
         Fact(game, FactKind.HyperdriveChanged, other, 1, 0);
         Assert.Equal(AdvisorCode.MothmaMessage, Assert.Single(log.Update(), x => x.Type == MessageType.PersonnelArrived).AdvisorCode);
@@ -107,21 +108,21 @@ public class MessageTests
     [GameFact]
     public void DeliveredShipArrives()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 401859171), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 401859171), Definitions);
         game.Sides[Owner.Empire].MaintenanceCapacity += 100_000;
-        var home = game.SystemsOf(Owner.Empire).First(s => s.Type != Refs.Coruscant && s != game.HeadquartersSystem && !s.Blockade
+        StarSystem home = game.SystemsOf(Owner.Empire).First(s => s.Type != Refs.Coruscant && s != game.HeadquartersSystem && !s.Blockade
             && Economy.Members(s.Managers[(int)ManufacturingKind.Ship]).Count > 0);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f.Container is StarSystem s && s != home && !s.Blockade);
-        var m = home.Managers[(int)ManufacturingKind.Ship];
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f.Container is StarSystem s && s != home && !s.Blockade);
+        ManufacturingManager m = home.Managers[(int)ManufacturingKind.Ship];
         var log = new Messages(game, Owner.Empire, Name);
         uint type = Definitions.CapitalShips.First(r => r.Empire != 0 && Family.Of(r.Common.Ref) < Families.DeathStar).Common.Ref;
-        foreach (var c in new[] { new Command(CommandType.SetProductionTarget, Owner.Empire) { Targets = [(m, GroupMode.Object)], ArgRef = fleet }, new Command(CommandType.ProduceShip, Owner.Empire) { Targets = [(m, GroupMode.Object)], Fields = [type, 1] } })
+        foreach (Command? c in new[] { new Command(CommandType.SetProductionTarget, Owner.Empire) { Targets = [(m, GroupMode.Object)], ArgRef = fleet }, new Command(CommandType.ProduceShip, Owner.Empire) { Targets = [(m, GroupMode.Object)], Fields = [type, 1] } })
         {
             Assert.True(Orders.Execute(game, c).Success);
             while (game.Clock.DispatchOne(game))
             { }
         }
-        var ship = Assert.Single(m.Orders);
+        GameObject ship = Assert.Single(m.Orders);
         var arrivals = new List<GameMessage>();
         for (int day = game.Day + 1; day < game.Day + 400 && arrivals.Count == 0; day++)
         {
@@ -129,7 +130,7 @@ public class MessageTests
             arrivals.AddRange(log.Update().Where(x => x.Type == MessageType.Arrived));
         }
         Assert.Same(fleet, ship.Container);
-        var a = Assert.Single(arrivals);
+        GameMessage a = Assert.Single(arrivals);
         Assert.Equal((TextId.ShipsArrive, MessageCategory.Fleet, 1019, 1114, AdvisorCode.ShipsArrived), (a.Title!.Template, a.Category, a.Picture, a.Sound, a.AdvisorCode));
         Assert.Equal([TextId.FollowingShipsArrived, TextId.FollowingUnitsArrivedLine], a.Body!.Select(b => b.Template));
         Assert.Equal(Name(Definitions.Resolve(ship.Type)!.Common), a.Body![1].Args[0].Text);
@@ -139,36 +140,36 @@ public class MessageTests
     [GameFact]
     public void DeployedAndArrived()
     {
-        var (game, log) = New();
-        var ship = OwnShip(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        GameObject ship = OwnShip(game, Owner.Alliance);
         var fleet = (Fleet)ship.Container!;
-        var squadron = game.Created.First(o => o.Owner == Owner.Alliance && Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters && o.Existing);
+        GameObject squadron = game.Created.First(o => o.Owner == Owner.Alliance && Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters && o.Existing);
         var troops = game.Created.Where(o => o.Owner == Owner.Alliance && Family.IsTroop(o.Type) && o.Existing && o.Container is StarSystem)
             .GroupBy(o => (o.Container, o.Type)).First(g => g.Count() >= 2).Take(2).ToList();
-        var yards = ((StarSystem)troops[0].Container!).Managers;
+        ManufacturingManager[] yards = ((StarSystem)troops[0].Container!).Managers;
         (ship.BuilderKey, squadron.BuilderKey) = (yards[0], yards[1]);
-        foreach (var t in troops)
+        foreach (GameObject? t in troops)
         {
             t.BuilderKey = yards[2];
         }
 
         Fact(game, FactKind.Completed, ship, 0, 1);
         Fact(game, FactKind.Completed, squadron, 0, 1);
-        foreach (var t in troops)
+        foreach (GameObject? t in troops)
         {
             Fact(game, FactKind.Completed, t, 0, 1);
         }
 
-        var agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem);
+        Character agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem);
         Fact(game, FactKind.HyperdriveChanged, fleet, 1, 0);
         Fact(game, FactKind.HyperdriveChanged, agent, 1, 0);
-        var added = log.Update();
+        List<GameMessage> added = log.Update();
         Assert.Contains(added, x => x.Type == MessageType.Deployed && x.Title!.Template == (Family.Of(ship.Type) < Families.DeathStar ? TextId.NewNamedUnitDeployedTitle : TextId.NewDeathStarDeployedTitle) && x.Subject == ship.Ref);
         Assert.Contains(added, x => x.Type == MessageType.Deployed && x.Title!.Template == TextId.SquadronDeployed && x.Body![0].Template == TextId.NewSquadronDeployed);
-        var several = Assert.Single(added, x => x.Type == MessageType.Deployed && x.Title!.Template == TextId.DeployedTo);
+        GameMessage several = Assert.Single(added, x => x.Type == MessageType.Deployed && x.Title!.Template == TextId.DeployedTo);
         Assert.Equal([TextId.FollowingUnitsDeployed, TextId.FollowingUnitsDeployedLine, TextId.FollowingUnitsDeployedLine], several.Body!.Select(b => b.Template));
         Assert.All(added.Where(x => x.Type == MessageType.Deployed), x => Assert.Equal(MessageCategory.Manufacturing, x.Category));
-        var arrival = Assert.Single(added, x => x.Type == MessageType.Arrived);
+        GameMessage arrival = Assert.Single(added, x => x.Type == MessageType.Arrived);
         Assert.Equal((MessageCategory.Fleet, TextId.FleetArrives, fleet.Ref), (arrival.Category, arrival.Title!.Template, arrival.Subject));
         Assert.Contains(added, x => x.Type == MessageType.PersonnelArrived && x.Category == MessageCategory.Mission && x.Title!.Template == TextId.Arrives);
         // Squadron deployed 1111 (A), other deployments none, fleet arrival 1114, units arriving 1115 (A).
@@ -181,7 +182,7 @@ public class MessageTests
         squadron.BuilderKey = yards[0];
         Fact(game, FactKind.Completed, ship, 0, 1);
         Fact(game, FactKind.Completed, squadron, 0, 1);
-        var one = Assert.Single(log.Update(), x => x.Type == MessageType.Deployed);
+        GameMessage one = Assert.Single(log.Update(), x => x.Type == MessageType.Deployed);
         Assert.Equal((TextId.DeployedTo, 3), (one.Title!.Template, one.Body!.Count));
     }
 
@@ -190,20 +191,20 @@ public class MessageTests
     [GameFact]
     public void SystemChanges()
     {
-        var (game, log) = New();
+        (GameState? game, Messages? log) = New();
         var own = game.Systems.Where(s => s.Owner == Owner.Alliance && s.Populated).ToList();
         own[0].Uprising = true;
         own[1].Blockade = true;
-        var enemy = game.Systems.First(s => s.Owner == Owner.Empire && !Knowledge.IsLive(s, Owner.Alliance));
+        StarSystem enemy = game.Systems.First(s => s.Owner == Owner.Empire && !Knowledge.IsLive(s, Owner.Alliance));
         enemy.Uprising = true; // not seen: no message
-        var added = log.Update();
+        List<GameMessage> added = log.Update();
         Assert.Equal([(MessageType.Uprising, MessageCategory.Support, TextId.UprisingBegins), (MessageType.Blockade, MessageCategory.Conflict, TextId.UnderBlockade)], added.Select(x => (x.Type, x.Category, x.Title!.Template)));
         Assert.Equal(Owner.Alliance, added[0].Body![0].Args[0].Side); // UprisingBegunControlledSystem text: the owner side's adjective
         own[0].Uprising = false;
         own[2].Owner = Owner.Empire; // the live view follows the real owner
         added = log.Update();
         Assert.Contains(added, x => x.Type == MessageType.Uprising && x.Title!.Template == TextId.UprisingEnds);
-        var joins = Assert.Single(added, x => x.Type == MessageType.SystemJoins);
+        GameMessage joins = Assert.Single(added, x => x.Type == MessageType.SystemJoins);
         Assert.Equal((TextId.JoinsEnemy, TextId.PopularDissentCausedWorld, Owner.Empire), (joins.Title!.Template, joins.Body![0].Template, joins.Body[0].Args[1].Side));
     }
 
@@ -212,26 +213,26 @@ public class MessageTests
     [GameFact]
     public void ResearchCharactersQueues()
     {
-        var (game, log) = New();
+        (GameState? game, Messages? log) = New();
         static uint YardFamily(ManufacturingManager x) => x.Kind switch { ManufacturingKind.Construction => Families.ConstructionYard, ManufacturingKind.Training => Families.TrainingFacility, _ => Families.Shipyard };
-        var m = game.Systems.Where(s => s.Owner == Owner.Alliance).SelectMany(s => s.Managers)
+        ManufacturingManager m = game.Systems.Where(s => s.Owner == Owner.Alliance).SelectMany(s => s.Managers)
             .First(x => x is not null && x.System.Contents.Any(y => y.Usable && Family.Of(y.Type) == YardFamily(x)));
         m.Orders.Add(new GameObject(SdRef.Make(Families.CapitalShip, 1), Owner.Alliance, game.NextId()));
         log = new Messages(game, Owner.Alliance, Name); // snapshot with the queue
         Research.SetPoints(game, game.Sides[Owner.Alliance], 0, 1000);
-        var leia = game.Known.Leia!;
+        Character leia = game.Known.Leia!;
         (leia.Captured, leia.Owner) = (true, Owner.Empire);
-        var luke = game.Known.Luke!;
+        Character luke = game.Known.Luke!;
         luke.Injury = 20;
         m.Orders.Clear();
-        var added = log.Update();
+        List<GameMessage> added = log.Update();
         var research = added.Where(x => x.Type == MessageType.ResearchComplete).ToList();
         Assert.NotEmpty(research);
         Assert.All(research, x => Assert.True(x.Kind == 4 && x.Encyclopedia != 0 && x.Title!.Template == TextId.ResearchComplete && x.Category == MessageCategory.Manufacturing));
         Assert.Contains(added, x => x.Type == MessageType.CapturedOrEscaped && x.Title!.Template == TextId.WasCapturedByTitle && x.Body![0].Args[2].Side == Owner.Empire && x.Picture == 1048 && x.Overlay == 0);
         Assert.Contains(added, x => x.Type == MessageType.InjuredOrHealed && x.Title!.Template == TextId.Injured);
-        var idle = Assert.Single(added, x => x.Type == MessageType.QueueEmpty);
-        var yard = m.System.Contents.First(x => x.Usable && Family.Of(x.Type) == YardFamily(m));
+        GameMessage idle = Assert.Single(added, x => x.Type == MessageType.QueueEmpty);
+        GameObject yard = m.System.Contents.First(x => x.Usable && Family.Of(x.Type) == YardFamily(m));
         int title = m.Kind switch { ManufacturingKind.Construction => TextId.ConstructionYardIdle, ManufacturingKind.Training => TextId.TrainingFacilityIdle, _ => TextId.ShipyardIdle };
         Assert.Equal((title, m.System.Ref, AdvisorCode.Deployed, 1101, Messages.Picture(game, yard)), (idle.Title!.Template, idle.Subject, idle.AdvisorCode, idle.Sound, idle.Picture));
         luke.Injury = 0;
@@ -243,12 +244,12 @@ public class MessageTests
     [GameFact]
     public void MissionReports()
     {
-        var (game, log) = New();
-        var agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
-        var target = game.Systems.First(s => s.Owner == Owner.Neutral && s.Populated);
-        var m = Missions.Create(game, Refs.DiplomacyMission, Owner.Alliance, target, [agent], [], 0, mandatory: false);
+        (GameState? game, Messages? log) = New();
+        Character agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Neutral && s.Populated);
+        Mission m = Missions.Create(game, Refs.DiplomacyMission, Owner.Alliance, target, [agent], [], 0, mandatory: false);
         m.TaskStatus = MissionTaskStatus.Succeeded;
-        var report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionReport);
+        GameMessage report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionReport);
         Assert.Equal((MessageCategory.Mission, 5, TextId.MyDiplomacyMissionIncreasedTitle, m.Ref), (report.Category, report.Kind, report.Title!.Template, report.Mission));
         Assert.Equal(TextId.MyDiplomacyMissionIncreased, report.Body![0].Template);
         Assert.Equal(TextId.DoYouWishMission, report.Body[^1].Template);
@@ -258,7 +259,7 @@ public class MessageTests
         m.Leader = agent;
         bool major = Family.Of(agent.Type) < Families.MinorCharacter;
         game.FactTrace!.Add(new(game.Day, FactKind.CompletionStatus, m.Ref, 0, 3));
-        var foiled = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
+        GameMessage foiled = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
         Assert.Equal((major ? TextId.MyMissionFoiledOpposingTitle : TextId.MissionFoiledOpposingForcesTitle, major ? TextId.MyMissionFoiledOpposing : TextId.MissionFoiledOpposingForces, 1046, 1152, target.Ref), (foiled.Title!.Template, foiled.Body![0].Template, foiled.Picture, foiled.Sound, foiled.Subject));
         Assert.Equal(TextId.PersonnelReturning, foiled.Body[^1].Template); // location line: the leader's system
         game.FactTrace!.Add(new(game.Day, FactKind.CompletionStatus, m.Ref, 3, 12));
@@ -270,15 +271,15 @@ public class MessageTests
     [GameFact]
     public void FailedRecruitmentAfterMembersLeft()
     {
-        var (game, log) = New(Owner.Empire);
-        var vader = game.Known.Vader!;
-        var target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
-        var m = Missions.Create(game, Refs.RecruitmentMission, Owner.Empire, target, [vader], [], 0, mandatory: false);
+        (GameState? game, Messages? log) = New(Owner.Empire);
+        Character vader = game.Known.Vader!;
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
+        Mission m = Missions.Create(game, Refs.RecruitmentMission, Owner.Empire, target, [vader], [], 0, mandatory: false);
         m.Leader = vader;
         m.TaskStatus = MissionTaskStatus.Failed;
         (m.Leader, m.CompletionStatus) = (null, MissionCompletion.Done);
         m.Team.Clear();
-        var report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionReport);
+        GameMessage report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionReport);
         Assert.Equal((TextId.MyRecruitmentMissionSuccessfulTitle, TextId.MyRecruitmentMissionComplete, Messages.Picture(game, vader)), (report.Title!.Template, report.Body![0].Template, report.Overlay));
         Assert.Equal(Name(vader.Definition.Common), report.Title.Args[0].Text);
     }
@@ -288,9 +289,9 @@ public class MessageTests
     [GameFact]
     public void MissionMemberArrivingAtItsTargetSendsNoArrival()
     {
-        var (game, log) = New();
-        var agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
-        var target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
+        (GameState? game, Messages? log) = New();
+        Character agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
         Missions.Create(game, game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref, Owner.Alliance, target, [agent], [], 0, mandatory: false);
         log.Update();
         Fact(game, FactKind.HyperdriveChanged, agent, 1, 0);
@@ -301,10 +302,10 @@ public class MessageTests
     [GameFact]
     public void ArrivingFacilityShowsItsPicture()
     {
-        var (game, log) = New();
-        var facility = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsFacility(o.Type) && o.Existing && o.Container is StarSystem);
+        (GameState? game, Messages? log) = New();
+        GameObject facility = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsFacility(o.Type) && o.Existing && o.Container is StarSystem);
         Fact(game, FactKind.HyperdriveChanged, facility, 1, 0);
-        var arrival = Assert.Single(log.Update(), x => x.Type == MessageType.Arrived);
+        GameMessage arrival = Assert.Single(log.Update(), x => x.Type == MessageType.Arrived);
         Assert.Equal((TextId.UnitsArrive, Messages.Picture(game, facility)), (arrival.Title!.Template, arrival.Picture));
     }
 
@@ -312,10 +313,10 @@ public class MessageTests
     [GameFact]
     public void ArrivingSpecialForceShowsItsPicture()
     {
-        var (game, log) = New();
-        var force = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsSpecialForce(o.Type) && o.Existing && o.Container is StarSystem);
+        (GameState? game, Messages? log) = New();
+        GameObject force = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsSpecialForce(o.Type) && o.Existing && o.Container is StarSystem);
         Fact(game, FactKind.HyperdriveChanged, force, 1, 0);
-        var arrival = Assert.Single(log.Update(), x => x.Type == MessageType.PersonnelArrived);
+        GameMessage arrival = Assert.Single(log.Update(), x => x.Type == MessageType.PersonnelArrived);
         Assert.NotEqual(0, arrival.Overlay);
         Assert.Equal(Messages.Picture(game, force), arrival.Overlay);
     }
@@ -325,16 +326,16 @@ public class MessageTests
     [GameFact]
     public void FoiledMissionAfterMembersLeftNamesTheirPlace()
     {
-        var (game, log) = New(Owner.Empire);
-        var vader = game.Known.Vader!;
-        var target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
-        var m = Missions.Create(game, Refs.RecruitmentMission, Owner.Empire, target, [vader], [], 0, mandatory: false);
+        (GameState? game, Messages? log) = New(Owner.Empire);
+        Character vader = game.Known.Vader!;
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Empire && s.Populated);
+        Mission m = Missions.Create(game, Refs.RecruitmentMission, Owner.Empire, target, [vader], [], 0, mandatory: false);
         m.Leader = vader;
         m.CompletionStatus = MissionCompletion.FoiledEnRoute;
         m.Leader = null;
         m.Team.Clear();
         game.FactTrace!.Add(new(game.Day, FactKind.CompletionStatus, m.Ref, 0, 3));
-        var report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
+        GameMessage report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
         Assert.NotNull(m.ReportPlace);
         Assert.Equal(TextId.PersonnelReturning, report.Body![1].Template);
     }
@@ -344,14 +345,14 @@ public class MessageTests
     [GameFact]
     public void EnemyMissionFoiled()
     {
-        var (game, log) = New();
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
-        var target = game.Systems.First(s => s.Owner == Owner.Alliance && s.Populated);
-        var m = Missions.Create(game, game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref, Owner.Empire, target, [agent], [], 0, mandatory: false);
+        (GameState? game, Messages? log) = New();
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Existing && c.Container is StarSystem && !c.OnMission);
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance && s.Populated);
+        Mission m = Missions.Create(game, game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref, Owner.Empire, target, [agent], [], 0, mandatory: false);
         Assert.DoesNotContain(log.Update(), x => x.Type == MessageType.MissionEnded);
         m.CompletionStatus = MissionCompletion.FoiledEnRoute;
         Knowledge.Refresh(game, m, Owner.Alliance);
-        var enemy = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
+        GameMessage enemy = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
         Assert.Equal((TextId.EnemyMissionFoiled, TextId.EnemyMissionFoiledForces, 1073, 1148, target.Ref), (enemy.Title!.Template, enemy.Body![0].Template, enemy.Picture, enemy.Sound, enemy.Subject));
         Assert.DoesNotContain(log.Update(), x => x.Type == MessageType.MissionEnded); // unchanged view: no repeat
     }
@@ -360,7 +361,7 @@ public class MessageTests
     [GameFact]
     public void StoreRules()
     {
-        var (game, log) = New();
+        (GameState? game, Messages? log) = New();
         game.Clock.RunUntilDay(game, 5);
         log.Update();
         game.Log.Clear();
@@ -388,24 +389,24 @@ public class MessageTests
     [GameFact]
     public void SaveRoundTrip()
     {
-        var (game, log) = New();
+        (GameState? game, Messages? log) = New();
         Objects.Destroy(game, OwnShip(game, Owner.Alliance), DestroyedReason.MaintenanceScrap);
         game.Clock.Flush(game);
         log.Update();
         using var stream = new MemoryStream();
         SaveGame.Save(game, stream);
         var bytes = stream.ToArray();
-        var loaded = SaveGame.Load(new MemoryStream(bytes), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(bytes), Definitions);
         var again = new MemoryStream();
         SaveGame.Save(loaded, again);
         Assert.Equal(bytes, again.ToArray());
         Assert.Equal(game.Log.Single().Body!.SelectMany(b => b.Args), loaded.Log.Single().Body!.SelectMany(b => b.Args));
         Assert.True(loaded.Log.Single().New);
 
-        var node = System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
+        JsonNode node = System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
         node["log"] = System.Text.Json.Nodes.JsonNode.Parse("[{\"day\":3,\"text\":\"fleet 7A9 arrived\",\"category\":\"Fleet\"}]");
         string old = node.ToJsonString();
-        var legacy = SaveGame.Load(new MemoryStream(Encoding.UTF8.GetBytes(old)), Definitions).Log.Single();
+        GameMessage legacy = SaveGame.Load(new MemoryStream(Encoding.UTF8.GetBytes(old)), Definitions).Log.Single();
         Assert.Equal((1, 3, MessageCategory.Fleet, "fleet 7A9 arrived", false, 3), (legacy.Id, legacy.Day, legacy.Category, legacy.Text, legacy.New, legacy.Kind));
 
         var fresh = new MemoryStream();
@@ -417,7 +418,7 @@ public class MessageTests
     [GameFact]
     public void DailyUpdates()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 401859171), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 401859171), Definitions);
         var trace = new List<Fact>();
         game.FactTrace = trace;
         var log = new Messages(game, Owner.Empire, Name);
@@ -437,17 +438,17 @@ public class MessageTests
     [GameFact]
     public void EventMovies()
     {
-        var (game, log) = New(Owner.Empire);
-        var s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Type != Refs.Yavin);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        (GameState? game, Messages? log) = New(Owner.Empire);
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Type != Refs.Yavin);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
         s.Add(fleet);
-        var deathStar = Objects.Create(game, Definitions.CapitalShips.First(r => DeathStar.IsDeathStar(r.Common.Ref)).Common.Ref, Owner.Empire, fleet, completed: true);
+        GameObject deathStar = Objects.Create(game, Definitions.CapitalShips.First(r => DeathStar.IsDeathStar(r.Common.Ref)).Common.Ref, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
         log.Update();
         fleet.Bombard = true;
         Combat.Bombard(game, s, CommandType.BombardDestroy);
         game.Clock.Flush(game);
-        var m = Assert.Single(log.Update(), x => x.Kind == 6);
+        GameMessage m = Assert.Single(log.Update(), x => x.Kind == 6);
         Assert.Equal((MessageType.PlanetDestroyed, MessageCategory.Event, 111u, TextId.Destroyed, TextId.DeathStarDestroyedSystem, Owner.Alliance), (m.Type, m.Category, m.Subject, m.Title!.Template, m.Body![0].Template, m.Body[0].Args[0].Side));
         Assert.Equal("MDATA.101", Messages.EventMovies[m.Subject]);
         Assert.False(m.New); // queued only: no lit category
@@ -458,7 +459,7 @@ public class MessageTests
         Assert.Equal((MessageType.DeathStarSabotaged, MessageCategory.Mission, 114u, TextId.DeathStarSabotaged, TextId.RebelAllianceSabotagedDeath), (m.Type, m.Category, m.Subject, m.Title!.Template, m.Body![0].Template));
         Assert.DoesNotContain(game.Log, x => x.Type == MessageType.Sabotage);
 
-        var cor = game.Known.Coruscant!;
+        StarSystem cor = game.Known.Coruscant!;
         cor.Owner = Owner.Alliance;
         Victory.Recompute(game);
         game.VictoryState = game.VictoryState with { HqGone = true };
@@ -473,12 +474,12 @@ public class MessageTests
     [GameFact]
     public void StrikeFromABombardment()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         game.StrikeTrace = []; // shared by both logs
         var alliance = new Messages(game, Owner.Alliance, Name);
         var empire = new Messages(game, Owner.Empire, Name);
-        var s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Type != Refs.Yavin);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated && x.Type != Refs.Yavin);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
         s.Add(fleet); // arrived (no travel)
         Knowledge.RecomputeSystem(game, s);
         Knowledge.RecomputeObserved(game, fleet);
@@ -489,10 +490,10 @@ public class MessageTests
         fleet.Bombard = true;
         Combat.Bombard(game, s, CommandType.Bombard);
         game.Clock.Flush(game);
-        var rec = Assert.Single(game.StrikeTrace);
+        StrikeReport rec = Assert.Single(game.StrikeTrace);
         Assert.Equal((SideSet.Both, SideSet.Both, SideSet.Both), (rec.StartLive, rec.EndLive, rec.Fleets.Single().Live));
-        var att = Assert.Single(empire.Update(), x => x.Type == MessageType.Strike);
-        var def = Assert.Single(alliance.Update(), x => x.Type == MessageType.Strike);
+        GameMessage att = Assert.Single(empire.Update(), x => x.Type == MessageType.Strike);
+        GameMessage def = Assert.Single(alliance.Update(), x => x.Type == MessageType.Strike);
         Assert.Equal((7, AdvisorCode.None, MessageCategory.Conflict, TextId.OrbitalBombardment, TextId.OrbitalStrikeSystem), (att.Kind, att.AdvisorCode, att.Category, att.Title!.Template, att.Body![0].Template));
         Assert.Equal((3, AdvisorCode.Bombardment, Owner.Alliance, Owner.Empire), (def.Kind, def.AdvisorCode, def.Defender, def.Attacker));
         Assert.Equal([Owner.Empire, Owner.Alliance], att.Body[0].Args.Take(2).Select(a => a.Side));
@@ -508,12 +509,12 @@ public class MessageTests
     [GameFact]
     public void StrikeFinishRules()
     {
-        var (game, log) = New();
-        var own = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated);
-        var enemy = game.Systems.First(x => x.Owner == Owner.Empire && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire);
-        var neutral = game.Systems.First(x => x.Owner == Owner.Neutral && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Neutral);
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Alliance);
-        var ship = OwnShip(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        StarSystem own = game.Systems.First(x => x.Owner == Owner.Alliance && x.Populated);
+        StarSystem enemy = game.Systems.First(x => x.Owner == Owner.Empire && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire);
+        StarSystem neutral = game.Systems.First(x => x.Owner == Owner.Neutral && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Neutral);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Alliance);
+        GameObject ship = OwnShip(game, Owner.Alliance);
         var a = SideSet.Only(Owner.Alliance);
         StrikeReport R(StarSystem s, bool assault, Owner attacker, Owner defender, params (GameObject, SideSet, bool)[] destroyed) =>
             new(game.Day, s, assault, attacker, defender, a, a, [new(fleet, a, [ship], [])], [], [.. destroyed]);
@@ -547,19 +548,19 @@ public class MessageTests
     [GameFact]
     public void StrikeReceiversAndPulses()
     {
-        var (game, log) = New();
-        var ship = OwnShip(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        GameObject ship = OwnShip(game, Owner.Alliance);
         game.StrikeDestroys = [];
         Objects.Destroy(game, ship, DestroyedReason.Battle);
-        var (unit, live, completed) = Assert.Single(game.StrikeDestroys);
+        (GameObject? unit, SideSet live, bool completed) = Assert.Single(game.StrikeDestroys);
         Assert.Equal((ship, Combat.LiveSides(ship), true), (unit, live, completed));
         Assert.True(live.Alliance);
         game.StrikeDestroys = null;
 
-        var enemy = game.Systems.First(x => x.Owner == Owner.Empire && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire);
-        var cor = game.Known.Coruscant!;
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Alliance);
-        var own = OwnShip(game, Owner.Alliance);
+        StarSystem enemy = game.Systems.First(x => x.Owner == Owner.Empire && Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire);
+        StarSystem cor = game.Known.Coruscant!;
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Alliance);
+        GameObject own = OwnShip(game, Owner.Alliance);
         var a = SideSet.Only(Owner.Alliance);
         game.StrikeTrace!.AddRange([
             new(game.Day, enemy, false, Owner.Alliance, Owner.Empire, SideSet.None, a, [new(fleet, a, [own], [])], [], []),
@@ -574,8 +575,8 @@ public class MessageTests
     [GameFact]
     public void ObjectPictures()
     {
-        var (game, log) = New();
-        var leia = game.Known.Leia!;
+        (GameState? game, Messages? log) = New();
+        Character leia = game.Known.Leia!;
         int id = Messages.Picture(game, leia);
         Assert.Equal(leia.Definition.Common.StringNumber + 4096, id);
         var strategy = OpenSWR.Data.PeResources.Load(GameDir.File("STRATEGY.DLL"));
@@ -586,9 +587,9 @@ public class MessageTests
         Assert.True(File.Exists(Path.Combine(GameDir.Path, "EData", names[ship])));
         Assert.Equal(0, Messages.Picture(game, null));
 
-        var luke = game.Known.Luke!;
+        Character luke = game.Known.Luke!;
         luke.Injury = 20;
-        var m = Assert.Single(log.Update(), x => x.Type == MessageType.InjuredOrHealed);
+        GameMessage m = Assert.Single(log.Update(), x => x.Type == MessageType.InjuredOrHealed);
         Assert.Equal((1050, Messages.Picture(game, luke)), (m.Picture, m.Overlay));
     }
 
@@ -602,12 +603,12 @@ public class MessageTests
     [GameFact]
     public void NearUprising()
     {
-        var (game, log) = New();
-        var s = OwnSystem(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        StarSystem s = OwnSystem(game, Owner.Alliance);
         (s.Garrisoned, s.GarrisonSurplus) = (true, 2);
         log.Update();
         s.GarrisonSurplus = 0;
-        var m = Assert.Single(log.Update(), x => x.Type == MessageType.NearUprising);
+        GameMessage m = Assert.Single(log.Update(), x => x.Type == MessageType.NearUprising);
         Assert.Equal((MessageCategory.Support, 3, TextId.NearUprising, TextId.UnrestPushedCloseUprising, 1008, 1106, AdvisorCode.BadNews, s.Ref), (m.Category, m.Kind, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
         Assert.Equal($"#{s.Definition.Common.StringId}", m.Title.Args[0].Text);
 
@@ -620,12 +621,12 @@ public class MessageTests
         (s.Uprising, s.GarrisonSurplus) = (false, 0); // the uprising ends and the halved requirement equals the garrison
         Assert.Single(log.Update(), x => x.Type == MessageType.NearUprising);
 
-        var (empire, elog) = New(Owner.Empire);
-        var e = OwnSystem(empire, Owner.Empire);
+        (GameState? empire, Messages? elog) = New(Owner.Empire);
+        StarSystem e = OwnSystem(empire, Owner.Empire);
         (e.Garrisoned, e.GarrisonSurplus) = (true, 1);
         elog.Update();
         e.GarrisonSurplus = 0;
-        var em = Assert.Single(elog.Update(), x => x.Type == MessageType.NearUprising);
+        GameMessage em = Assert.Single(elog.Update(), x => x.Type == MessageType.NearUprising);
         Assert.Equal((1009, 1107), (em.Picture, em.Sound));
     }
 
@@ -634,32 +635,32 @@ public class MessageTests
     [GameFact]
     public void Smuggling()
     {
-        var (game, log) = New();
-        var s = OwnSystem(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        StarSystem s = OwnSystem(game, Owner.Alliance);
         s.SmugglingPercent = 0;
         log.Update();
         s.SmugglingPercent = 10;
-        var begin = Assert.Single(log.Update(), x => x.Type == MessageType.Smuggling);
+        GameMessage begin = Assert.Single(log.Update(), x => x.Type == MessageType.Smuggling);
         Assert.Equal((MessageCategory.Support, 3, TextId.SmugglingLosses, 28772, 1004, 1103, AdvisorCode.None), (begin.Category, begin.Kind, begin.Title!.Template, begin.Body![0].Template, begin.Picture, begin.Sound, begin.AdvisorCode));
         s.SmugglingPercent = 20;
         Assert.DoesNotContain(log.Update(), x => x.Type == MessageType.Smuggling);
         s.SmugglingPercent = 0;
-        var end = Assert.Single(log.Update(), x => x.Type == MessageType.Smuggling);
+        GameMessage end = Assert.Single(log.Update(), x => x.Type == MessageType.Smuggling);
         Assert.Equal((28769, 28773, 0), (end.Title!.Template, end.Body![0].Template, end.Sound));
 
-        var (empire, elog) = New(Owner.Empire);
-        var x = empire.Systems.First(x => x.Owner == Owner.Alliance && x.Populated);
-        var fleet = empire.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        (GameState? empire, Messages? elog) = New(Owner.Empire);
+        StarSystem x = empire.Systems.First(x => x.Owner == Owner.Alliance && x.Populated);
+        Fleet fleet = empire.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
         x.Add(fleet);
         Knowledge.RecomputeSystem(empire, x);
         Assert.True(Knowledge.IsLive(x, Owner.Empire));
         x.SmugglingPercent = 0;
         elog.Update();
         x.SmugglingPercent = 15;
-        var benefits = Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
+        GameMessage benefits = Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
         Assert.Equal((TextId.SmugglingBenefits, 28774, 1103), (benefits.Title!.Template, benefits.Body![0].Template, benefits.Sound));
         x.SmugglingPercent = 0;
-        var ends = Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
+        GameMessage ends = Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
         Assert.Equal((28771, 28775, 0), (ends.Title!.Template, ends.Body![0].Template, ends.Sound));
         x.SmugglingPercent = -5; // a begin of the wrong sign for an Alliance-owned view: old 0 passes (old >= 0)
         Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
@@ -672,15 +673,15 @@ public class MessageTests
     [GameFact]
     public void Informants()
     {
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            var (game, log) = New(side);
-            var s = OwnSystem(game, Owner.Alliance);
+            (GameState? game, Messages? log) = New(side);
+            StarSystem s = OwnSystem(game, Owner.Alliance);
             Systems.Informant(game, s);
             var added = log.Update().Where(x => x.Type == MessageType.Informants).ToList();
             if (side == Owner.Alliance)
             { Assert.Empty(added); continue; }
-            var m = Assert.Single(added);
+            GameMessage m = Assert.Single(added);
             Assert.Equal((MessageCategory.Support, 3, TextId.InformantsProvideInformation, TextId.InformantsProvidedUsInformation, 1000, 1100, AdvisorCode.ResourceEvent, s.Ref), (m.Category, m.Kind, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
         }
     }
@@ -691,8 +692,8 @@ public class MessageTests
     [GameFact]
     public void DisasterAndResources()
     {
-        var (game, log) = New();
-        var s = OwnSystem(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        StarSystem s = OwnSystem(game, Owner.Alliance);
         var facilities = s.Contents.Where(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.MajorCharacter).Take(2).ToList();
         var a = SideSet.Only(Owner.Alliance);
         List<(GameObject, SideSet)> none = [];
@@ -724,7 +725,7 @@ public class MessageTests
             Systems.DisasterEvent(game);
         }
 
-        var r = Assert.Single(game.ResourceTrace);
+        ResourceReport r = Assert.Single(game.ResourceTrace);
         Assert.True(r.Disaster && (r.EnergyNew < r.EnergyOld || r.RawNew < r.RawOld));
         Assert.Equal((r.System.Energy, r.System.RawMaterials, r.System.Owner), (r.EnergyNew, r.RawNew, r.Owner));
     }
@@ -735,34 +736,34 @@ public class MessageTests
     [GameFact]
     public void Repaired()
     {
-        var (game, log) = New();
-        var ship = OwnShip(game, Owner.Alliance);
+        (GameState? game, Messages? log) = New();
+        GameObject ship = OwnShip(game, Owner.Alliance);
         var fighters = game.Created.Where(o => o.Owner == Owner.Alliance && Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters && o.Existing).Take(2).ToList();
-        var aboard = fighters[0];
+        GameObject aboard = fighters[0];
         ship.Add(aboard);
         var home = (StarSystem)ship.Container!.Container!;
         home.Add(fighters[1]);
-        foreach (var o in new[] { ship, aboard, fighters[1] })
+        foreach (GameObject? o in new[] { ship, aboard, fighters[1] })
         {
             o.Damaged = true;
         }
 
         log.Update();
-        foreach (var o in new[] { ship, aboard, fighters[1] })
+        foreach (GameObject? o in new[] { ship, aboard, fighters[1] })
         {
             o.Damaged = false;
         }
 
         var added = log.Update().Where(x => x.Type == MessageType.Repaired).ToList();
         string N(GameObject o) => $"#{Definitions.Resolve(o.Type)!.Common.StringId}";
-        var cap = Assert.Single(added, x => x.Subject == ship.Ref);
+        GameMessage cap = Assert.Single(added, x => x.Subject == ship.Ref);
         Assert.Equal((MessageCategory.Fleet, 3, TextId.CapitalShipRepaired, TextId.AttachedRepairedAllBattle, 1118, AdvisorCode.ShipRepaired, Messages.Picture(game, ship)), (cap.Category, cap.Kind, cap.Title!.Template, cap.Body![0].Template, cap.Sound, cap.AdvisorCode, cap.Picture));
         Assert.Equal(N(ship), cap.Title.Args[0].Text);
-        var sq = Assert.Single(added, x => x.Subject == aboard.Ref);
+        GameMessage sq = Assert.Single(added, x => x.Subject == aboard.Ref);
         Assert.Equal((MessageCategory.Fleet, TextId.SquadronFullStrength, TextId.SquadronAttachedReplacedAll, 1111, AdvisorCode.SquadronFull), (sq.Category, sq.Title!.Template, sq.Body![0].Template, sq.Sound, sq.AdvisorCode));
         Assert.Equal(sq.Body[0].Args[1].Text, cap.Body[0].Args[1].Text); // P = the ship's fleet for both
         Assert.EndsWith($" {ship.Container!.Id}", cap.Body[0].Args[1].Text);
-        var def = Assert.Single(added, x => x.Subject == fighters[1].Ref);
+        GameMessage def = Assert.Single(added, x => x.Subject == fighters[1].Ref);
         Assert.Equal(MessageCategory.Defense, def.Category);
         Assert.Equal($"#{home.Definition.Common.StringId}", def.Body![0].Args[1].Text);
         Assert.Contains(MessageCategory.Defense, Messages.LitCategories(game));

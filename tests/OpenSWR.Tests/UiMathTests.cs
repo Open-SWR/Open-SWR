@@ -13,7 +13,7 @@ public class UiMathTests
         int max = total - visible;
         foreach (int first in new[] { 0, max / 2, max })
         {
-            var (y, len) = UiMath.Thumb(top, bottom, min, first, visible, total);
+            (float y, float len) = UiMath.Thumb(top, bottom, min, first, visible, total);
             Assert.Equal(first, UiMath.FirstAt(top, bottom, min, y, visible, total));
             Assert.InRange(y, top, bottom);
             Assert.InRange(y + len, top, bottom + 1e-3f);

@@ -10,7 +10,7 @@ public class SptFileTests
     [InlineData("IMP22ACT.SPT", "EMSPRITE.DLL", 85)]
     public void ActionsParseAndReferenceSpriteData(string script, string spriteDll, int count)
     {
-        var actions = SptFile.Read(File.ReadAllBytes(GameDir.File(Path.Combine("GData", script))));
+        List<SptAction> actions = SptFile.Read(File.ReadAllBytes(GameDir.File(Path.Combine("GData", script))));
         Assert.Equal(count, actions.Count);
         Assert.Equal(Enumerable.Range(1, count).Select(i => (uint)i), actions.Select(a => a.Id));
         Assert.All(actions, a => Assert.Equal((1u, 0u), (a.Enabled, a.Cursor)));

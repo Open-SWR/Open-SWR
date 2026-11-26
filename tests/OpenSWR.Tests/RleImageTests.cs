@@ -11,7 +11,7 @@ public class RleImageTests
         Assert.Equal(227, entries.Count(e => RleImage.IsPalette(e.Data.Span)));
 
         var failed = new List<ResId>();
-        foreach (var e in entries.Where(e => !RleImage.IsPalette(e.Data.Span)))
+        foreach (PeResource e in entries.Where(e => !RleImage.IsPalette(e.Data.Span)))
         {
             try
             { RleImage.Decode(e.Data.Span); }

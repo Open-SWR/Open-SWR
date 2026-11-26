@@ -16,14 +16,14 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void GroupLaunchFallbackLeavesNoFleetStranded()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         game.Clock.Step(game);
         var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>())
             .Where(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).OrderBy(f => f.Key).ToList();
         Assert.True(fleets.Count >= 3, $"{fleets.Count} fleets");
-        var target = game.Systems.First(x => x.Owner == Owner.Alliance);
-        var bad = fleets[^1];
+        StarSystem target = game.Systems.First(x => x.Owner == Owner.Alliance);
+        Fleet bad = fleets[^1];
         bad.Enroute = true;
         int before = ai.Outbox.Count;
         ai.DayDue(); // a fresh budget: the day's decision has used some of it
@@ -50,13 +50,13 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void DefenceKeepsAHoldingFleet()
     {
-        var game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 3, 0, 0, 532947196), Definitions); // large galaxy: enough fleets
+        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 3, 0, 0, 532947196), Definitions); // large galaxy: enough fleets
         var ai = new OpenSWRController(Owner.Empire);
         game.Controllers[Owner.Empire] = ai;
         var k = new OpenSWRController.Known(game, Owner.Empire);
         static IEnumerable<Fleet> Of(GameState g, Owner o) => g.Systems.SelectMany(x => x.Contents.OfType<Fleet>())
             .Where(f => f.Owner == o && f.Usable && !f.Enroute && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing));
-        var holder = Of(game, Owner.Empire).OrderByDescending(f => k.Strength(f, Owner.Empire)).First();
+        Fleet holder = Of(game, Owner.Empire).OrderByDescending(f => k.Strength(f, Owner.Empire)).First();
         var ka = new OpenSWRController.Known(game, Owner.Alliance); // the enemy fleets' real values (their own side's view): picked by the test only
         var enemies = Of(game, Owner.Alliance).Where(f => ka.Strength(f, Owner.Alliance) > 0 && ka.Strength(f, Owner.Alliance) <= k.Strength(holder, Owner.Empire))
             .OrderBy(f => f.Key).Take(2).ToList();
@@ -66,7 +66,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         Objects.SetParent(game, holder, own[0]);
         Objects.SetParent(game, enemies[0], own[0]); // weaker than the holder: own[0] holds
         Objects.SetParent(game, enemies[1], own[1]); // own[1] has no fleet: the holder alone would win there
-        foreach (var x in own)
+        foreach (StarSystem x in own)
         {
             Knowledge.RecomputeSystem(game, x); // ObservedBy of the own systems (owner bit): the enemy fleets there turn live
         }
@@ -77,12 +77,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int before = ai.Outbox.Count;
         // every other own fleet busy: the holder is the only fleet that could help own[1]
         var busy = new Claims();
-        foreach (var f in Of(game, Owner.Empire).Where(f => f != holder))
+        foreach (Fleet f in Of(game, Owner.Empire).Where(f => f != holder))
         {
             busy.Claim(f);
         }
 
-        var threatened = ai.Defences.Defence(game, k, busy);
+        List<StarSystem> threatened = ai.Defences.Defence(game, k, busy);
         Assert.Contains(own[0], threatened);
         Assert.DoesNotContain(ai.Outbox.Skip(before), c => c.Targets.Any(t => t.Target == holder));
     }
@@ -92,10 +92,10 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     public void ScoutsByRingAndAtMostTwo()
     {
         var seen = new Dictionary<Mission, (StarSystem Target, int Day)>();
-        var days = MissionDays(874334749, 60, seen);
+        List<(int Day, OpenSWRController.SectorMap Map, List<Command> Missions, int Scouting)> days = MissionDays(874334749, 60, seen);
         // version 7: espionage on own systems is the watch, not scouting by ring
         var scouts = days.SelectMany(d => d.Missions.Where(c => Kind(c) is MissionKind.Espionage or MissionKind.Reconnaissance && ((StarSystem)c.ArgRef!).Owner != Owner.Empire).Select(c => (d.Day, d.Map, Target: (StarSystem)c.ArgRef!))).ToList();
-        foreach (var (day, map, target) in scouts)
+        foreach ((int day, OpenSWRController.SectorMap map, StarSystem? target) in scouts)
         {
             output.WriteLine($"day {day}: scout {Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)} ring {map.RingOf(target)} (home {map.Home?.Ref})");
         }
@@ -106,7 +106,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         Assert.All(days, d => Assert.InRange(d.Missions.Count(c => Kind(c) is MissionKind.Espionage or MissionKind.Reconnaissance && c.Targets[0].Target is Character), 0, MissionStep.MaxScouts));
         // a successful scouting counts as a sighting: no system is scouted again within ScoutAgainDays of it (a failed one, as
         // 90000104's day-1 espionage since the issue-1 fix, is no sighting)
-        foreach (var (day, _, target) in scouts)
+        foreach ((int day, OpenSWRController.SectorMap _, StarSystem? target) in scouts)
         {
             foreach (int success in seen.Values.Where(e => e.Target == target && e.Day <= day).Select(e => e.Day))
             {
@@ -129,25 +129,25 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     {
         // the Alliance: the Empire side puts early race targets near known enemy systems before the power base
         const Owner side = Owner.Alliance;
-        var game = NewGame(874334749, side);
+        GameState game = NewGame(874334749, side);
         var ai = (OpenSWRController)game.Controllers[side];
         game.Clock.Step(game);
-        var home = ai.Queries.Sectors(game).Home!;
+        Sector home = ai.Queries.Sectors(game).Home!;
         bool Unseen(StarSystem s) => s.Owner != side && !Knowledge.IsLive(s, side);
         var sectors = game.Systems.GroupBy(s => s.Sector).Where(g => g.Key != home && g.Count(Unseen) >= 3).Select(g => g.Key).OrderBy(x => x.Ref).ToList();
-        var p = sectors.First();
+        Sector p = sectors.First();
         var inP = game.Systems.Where(s => s.Sector == p && Unseen(s)).OrderBy(s => s.Key).Take(3).ToList();
         View(game, inP[0], side, side, 90);
         View(game, inP[1], side, side, 90);
         View(game, inP[2], side, Owner.Neutral, 40);
-        var map = ai.Queries.Sectors(game);
+        OpenSWRController.SectorMap map = ai.Queries.Sectors(game);
         Assert.Contains(p, map.PowerBase);
-        var f = map.Frontier.OrderBy(x => x.Ref).First(x => game.Systems.Any(s => s.Sector == x && Unseen(s)));
-        var inF = game.Systems.First(s => s.Sector == f && Unseen(s));
+        Sector f = map.Frontier.OrderBy(x => x.Ref).First(x => game.Systems.Any(s => s.Sector == x && Unseen(s)));
+        StarSystem inF = game.Systems.First(s => s.Sector == f && Unseen(s));
         View(game, inF, side, Owner.Neutral, 40);
         // the day's budget (10) reaches past the home sector: its neutral systems are seen at share 100 (no diplomacy there), so a
         // free character is left for the system beyond the frontier
-        foreach (var s in game.Systems.Where(s => s.Sector == home && Unseen(s) && Knowledge.See(game, s, side).Owner == Owner.Neutral).OrderBy(s => s.Key))
+        foreach (StarSystem s in game.Systems.Where(s => s.Sector == home && Unseen(s) && Knowledge.See(game, s, side).Owner == Owner.Neutral).OrderBy(s => s.Key))
         {
             View(game, s, side, Owner.Neutral, 100);
         }
@@ -155,23 +155,23 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         map = ai.Queries.Sectors(game);
         Assert.Contains(f, map.Frontier);
         // one known neutral system beyond the frontier (neither home, power base nor frontier)
-        var far = game.Systems.First(s => s.Sector != home && !map.PowerBase.Contains(s.Sector) && !map.Frontier.Contains(s.Sector) && Unseen(s) && s.Populated);
+        StarSystem far = game.Systems.First(s => s.Sector != home && !map.PowerBase.Contains(s.Sector) && !map.Frontier.Contains(s.Sector) && Unseen(s) && s.Populated);
         View(game, far, side, Owner.Neutral, 40);
         map = ai.Queries.Sectors(game);
         Assert.DoesNotContain(far.Sector, map.Frontier);
         // the other power-base and frontier neutrals at share 100 too, so the last free character is left for it
-        foreach (var s in game.Systems.Where(s => s != inP[2] && s != inF && s.Sector != home && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector))
+        foreach (StarSystem s in game.Systems.Where(s => s != inP[2] && s != inF && s.Sector != home && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector))
                      && Knowledge.See(game, s, side).Owner == Owner.Neutral))
         {
             View(game, s, side, Owner.Neutral, 100);
         }
         // only diplomacy: no scouting (every system counts as seen today), plenty of budget
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             ai.Memory.MarkSeen(s, game.Day);
         }
 
-        foreach (var s in game.Systems)
+        foreach (StarSystem s in game.Systems)
         {
             ai.Defences.MarkWatched(s, game.Day); // version 7: no watch either
         }
@@ -183,7 +183,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var targets = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy).Select(t => (StarSystem)t.Command.ArgRef!).ToList();
         // version 6: own systems below the safe share (any sector) come with the home sector
         int Rank(StarSystem s) => s.Sector == home || Knowledge.See(game, s, side).Owner == side ? 0 : map.PowerBase.Contains(s.Sector) ? 1 : map.Frontier.Contains(s.Sector) ? 2 : 3;
-        foreach (var s in targets)
+        foreach (StarSystem s in targets)
         {
             output.WriteLine($"diplomacy {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} rank {Rank(s)}");
         }
@@ -198,11 +198,11 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void CovertWorth()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         game.Clock.Step(game); // placed characters with rolled skills
         var placed = game.Characters.Where(c => c.Existing && c.Owner == Owner.Empire).ToList();
-        var minor = placed.Where(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).OrderByDescending(c => c.Skills[SkillIndex.Combat] + c.Skills[SkillIndex.Espionage]).First();
-        var major = placed.First(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
+        Character minor = placed.Where(c => Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).OrderByDescending(c => c.Skills[SkillIndex.Combat] + c.Skills[SkillIndex.Espionage]).First();
+        Character major = placed.First(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
         int minorValue = OpenSWRController.CharacterValue(minor, live: true), majorValue = OpenSWRController.CharacterValue(major, live: true);
         Assert.Equal(100, majorValue - (major.Force > 0 ? 20 : 0));
         Assert.InRange(minorValue, 10, 35 + 15 + 20);
@@ -232,24 +232,24 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void StaleTargetUsesTheMedianSystem()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         game.Clock.Step(game);
         var enemy = game.Systems.Where(s => s.Owner == Owner.Alliance && Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance).OrderBy(s => s.Key).ToList();
         Assert.True(enemy.Count >= 2);
-        var seen = enemy.OrderByDescending(s => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable)).First();
-        var stale = enemy.First(s => s != seen && !Knowledge.IsLive(s, Owner.Empire));
+        StarSystem seen = enemy.OrderByDescending(s => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable)).First();
+        StarSystem stale = enemy.First(s => s != seen && !Knowledge.IsLive(s, Owner.Empire));
         var k0 = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Null(ai.CharacterMissions.MedianSystem(game, k0)); // no enemy system seen yet
         Assert.Equal(OpenSWRController.CovertKnown.None, ai.CharacterMissions.KnownAt(game, k0, stale, true, null));
-        var fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).First(f => f.Owner == Owner.Empire && f.Existing && f.Usable && !f.Enroute);
+        Fleet fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).First(f => f.Owner == Owner.Empire && f.Existing && f.Usable && !f.Enroute);
         Objects.SetParent(game, fleet, seen);
         Knowledge.RecomputeSystem(game, seen); // the own fleet makes the system's view live
         Assert.True(Knowledge.IsLive(seen, Owner.Empire));
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Equal(seen, ai.CharacterMissions.MedianSystem(game, k));
-        var own = ai.CharacterMissions.KnownAt(game, k, seen, true, null);
-        var viaMedian = ai.CharacterMissions.KnownAt(game, k, stale, true, ai.CharacterMissions.MedianSystem(game, k));
+        OpenSWRController.CovertKnown own = ai.CharacterMissions.KnownAt(game, k, seen, true, null);
+        OpenSWRController.CovertKnown viaMedian = ai.CharacterMissions.KnownAt(game, k, stale, true, ai.CharacterMissions.MedianSystem(game, k));
         output.WriteLine($"median {Family.Of(seen.Ref)}:{SdRef.IndexOf(seen.Ref)}: phase 7 {own.Phase7.Count}, phase 9 {own.Phase9.Count}");
         Assert.True(own.Count > 0);
         Assert.Equal(own.Phase7, viaMedian.Phase7);
@@ -260,9 +260,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void CovertLimits()
     {
-        foreach (var side in new[] { Owner.Empire, Owner.Alliance })
+        foreach (Owner side in new[] { Owner.Empire, Owner.Alliance })
         {
-            var game = NewGame(401859171, side);
+            GameState game = NewGame(401859171, side);
             while (game.Day < 200 && !game.GameOver)
             {
                 game.Clock.Step(game);
@@ -277,7 +277,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void NoDoubleAssignmentOrTarget()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         while (game.Day < 120 && !game.GameOver)
         {
@@ -304,10 +304,10 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void NoReissueAfterARefusal()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         game.Clock.Step(game);
-        var c = game.Characters.First(x => x.Owner == Owner.Empire && x.Existing && !x.OnMission);
+        Character c = game.Characters.First(x => x.Owner == Owner.Empire && x.Existing && !x.OnMission);
         uint espionage = game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
         uint diplomacy = game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Diplomacy).Common.Ref;
         var refused = new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }; // a character is no espionage target
@@ -329,12 +329,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     public void ScoutingSpecialForces()
     {
         const Owner side = Owner.Empire;
-        var (game, ai) = AllianceGame(side);
+        (GameState game, OpenSWRController? ai) = AllianceGame(side);
         var recon = game.Definitions.SpecialForces.Where(f => f.Empire != 0 && game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Reconnaissance).AllowsSpecialForce(f.MissionMask))
             .Select(f => f.Common.Ref).ToHashSet();
         Assert.NotEmpty(recon);
         // the side starts with such units: remove them, so the AI has to build its own
-        foreach (var unit in game.Created.Where(o => o.Owner == side && o.Existing && recon.Contains(o.Type)).ToList())
+        foreach (GameObject unit in game.Created.Where(o => o.Owner == side && o.Existing && recon.Contains(o.Type)).ToList())
         {
             Objects.Destroy(game, unit, DestroyedReason.Scrapped);
         }
@@ -345,7 +345,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         while (game.Day < 150 && !game.GameOver)
         {
             int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
-            var map = ai.Queries.Sectors(game);
+            OpenSWRController.SectorMap map = ai.Queries.Sectors(game);
             var explored = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, side).Explored);
             while (game.Day == day && !game.GameOver)
             {
@@ -356,7 +356,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             built += issued.Where(c => c.Type == CommandType.ProduceTroop && recon.Contains(c.Fields[0])).Sum(c => (int)c.Fields[1]);
             var scouting = issued.Where(c => c.Type == CommandType.CreateMission && Kind(c) == MissionKind.Reconnaissance).Select(c => (StarSystem)c.ArgRef!).ToList();
             sent += scouting.Count;
-            foreach (var s in scouting)
+            foreach (StarSystem s in scouting)
             {
                 output.WriteLine($"day {day}: reconnaissance {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} ring {map.RingOf(s)}");
             }
@@ -377,12 +377,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void TrainingFacilityThenScouts()
     {
-        var (game, ai) = AllianceGame();
+        (GameState game, OpenSWRController? ai) = AllianceGame();
         Assert.DoesNotContain(game.Facilities, f => f.Owner == Owner.Alliance && f.Existing && Family.Of(f.Type) == Families.TrainingFacility);
         var recon = game.Definitions.SpecialForces.Where(f => f.Alliance != 0 && game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Reconnaissance).AllowsSpecialForce(f.MissionMask))
             .Select(f => f.Common.Ref).ToHashSet();
         // its starting scouting units are removed, so that it needs new ones
-        foreach (var unit in game.Created.Where(o => o.Owner == Owner.Alliance && o.Existing && recon.Contains(o.Type)).ToList())
+        foreach (GameObject unit in game.Created.Where(o => o.Owner == Owner.Alliance && o.Existing && recon.Contains(o.Type)).ToList())
         {
             Objects.Destroy(game, unit, DestroyedReason.Scrapped);
         }
@@ -394,7 +394,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         {
             int from = ai.Recorded().IssueTrace!.Count;
             game.Clock.Step(game);
-            foreach (var c in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command))
+            foreach (Command c in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command))
             {
                 // once one stands, more come from "production facilities first" (version 6), not from the version 4 rule
                 if (c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility && !game.Facilities.Any(f => f.Owner == Owner.Alliance && f.Usable && Family.Of(f.Type) == Families.TrainingFacility))
@@ -438,7 +438,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void TroopsByNeed()
     {
-        var (game, ai) = AllianceGame(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
         int troopOrders = 0, lowDecisions = 0;
         while (game.Day < 300 && !game.GameOver)
         {
@@ -449,7 +449,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
                 continue;
             }
 
-            var need = ai.Need;
+            OpenSWRController.TroopNeeds need = ai.Need;
             Assert.All(need.Defend.Values, n => Assert.True(n >= 2));
             Assert.All(need.Attack.Values, n => Assert.True(n >= 2));
             Assert.True(need.Total >= need.Defend.Values.Sum() + need.Attack.Values.Sum());
@@ -485,7 +485,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     [GameFact]
     public void StricterCovertGate()
     {
-        var (game, ai) = AllianceGame();
+        (GameState game, OpenSWRController? ai) = AllianceGame();
         int checkedCandidates = 0;
         while (game.Day < 300 && !game.GameOver)
         {
@@ -497,17 +497,17 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             }
 
             var k = new OpenSWRController.Known(game, Owner.Alliance);
-            var map = ai.Queries.Sectors(game);
+            OpenSWRController.SectorMap map = ai.Queries.Sectors(game);
             var free = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission && !c.Captured && c.Injury == 0 && c.CommandKind == 0).ToList();
-            foreach (var x in ai.CharacterMissions.CovertCandidates(game, k, map, free, new HashSet<GameObject?>(), rescueOnly: false))
+            foreach (OpenSWRController.Covert x in ai.CharacterMissions.CovertCandidates(game, k, map, free, new HashSet<GameObject?>(), rescueOnly: false))
             {
                 if (OpenSWRController.MinSuccess(x.Kind, x.Target) == 0)
                 {
                     continue;
                 }
 
-                var at = x.Target as StarSystem ?? (StarSystem)Knowledge.Location(game, x.Target, Owner.Alliance)!;
-                var known = ai.CharacterMissions.KnownAt(game, k, at, x.Target is StarSystem || Knowledge.ViewParent(game, x.Target, Owner.Alliance) is StarSystem, ai.CharacterMissions.MedianSystem(game, k));
+                StarSystem at = x.Target as StarSystem ?? (StarSystem)Knowledge.Location(game, x.Target, Owner.Alliance)!;
+                OpenSWRController.CovertKnown known = ai.CharacterMissions.KnownAt(game, k, at, x.Target is StarSystem || Knowledge.ViewParent(game, x.Target, Owner.Alliance) is StarSystem, ai.CharacterMissions.MedianSystem(game, k));
                 double success = OpenSWRController.Success(game, x.Team, ai.CharacterMissions.Attempt(game, k, x.Kind, x.Team[0], x.Target), known);
                 // the candidate's own success (the gated figure; a larger team is scored on the team, which the single-agent
                 // recomputation here does not model) passes the gate; the recomputation is printed for reference

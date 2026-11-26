@@ -16,11 +16,11 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     /// </summary>
     static (GameState Game, OpenSWRController Ai, Fleet Fleet, StarSystem Target) Setup()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -28,13 +28,13 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         var k0 = new OpenSWRController.Known(game, Owner.Alliance);
-        var fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Alliance && f.Usable && !f.Enroute && Combat.FleetBombard(game, f) > 0)
+        Fleet fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Alliance && f.Usable && !f.Enroute && Combat.FleetBombard(game, f) > 0)
             .OrderBy(f => k0.Strength(f, Owner.Alliance)).ThenBy(f => f.Key).First();
-        var target = game.Systems.Where(s => s.Owner == Owner.Empire && s.Support < 50
+        StarSystem target = game.Systems.Where(s => s.Owner == Owner.Empire && s.Support < 50
             && s.Contents.Any(x => Family.IsTroop(x.Type) && x.Owner == Owner.Empire && x.Existing)).OrderBy(s => s.Key).First();
         // the Empire's fleets there leave for another Empire system: a weak (empty) orbit
-        var elsewhere = game.Systems.Where(s => s.Owner == Owner.Empire && s != target).OrderBy(s => s.Key).First();
-        foreach (var f in target.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire).ToList())
+        StarSystem elsewhere = game.Systems.Where(s => s.Owner == Owner.Empire && s != target).OrderBy(s => s.Key).First();
+        foreach (Fleet f in target.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire).ToList())
         {
             Objects.SetParent(game, f, elsewhere);
         }
@@ -50,10 +50,10 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     [GameFact]
     public void WeakOrbitBombards()
     {
-        var (game, ai, fleet, target) = Setup();
+        (GameState game, OpenSWRController ai, Fleet? fleet, StarSystem? target) = Setup();
         ai.Bombards.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims());
         output.WriteLine($"fleet {Family.Of(fleet.Ref)}:{SdRef.IndexOf(fleet.Ref)} bombard {Combat.FleetBombard(game, fleet)} at {Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)}");
-        var c = Assert.Single(Bombards(ai));
+        Command c = Assert.Single(Bombards(ai));
         Assert.Equal(CommandType.Bombard, c.Type);
         Assert.Same(target, c.ArgRef);
         Assert.Contains(c.Targets, t => t.Target == fleet);
@@ -64,9 +64,9 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     [GameFact]
     public void StrongEnemyFleetBlocks()
     {
-        var (game, ai, fleet, target) = Setup();
+        (GameState game, OpenSWRController ai, Fleet? fleet, StarSystem? target) = Setup();
         var k0 = new OpenSWRController.Known(game, Owner.Empire);
-        var enemy = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute)
+        Fleet enemy = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute)
             .OrderByDescending(f => k0.Strength(f, Owner.Empire)).ThenBy(f => f.Key).First();
         Objects.SetParent(game, enemy, target);
         Knowledge.RecomputeSystem(game, target);
@@ -81,7 +81,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     [GameFact]
     public void CooldownHolds()
     {
-        var (game, ai, fleet, target) = Setup();
+        (GameState game, OpenSWRController ai, Fleet? fleet, StarSystem? target) = Setup();
         OpenSWRController.Known K() => new(game, Owner.Alliance);
         // the clock's arrival handling of a fleet set into the system by hand makes it Enroute: each check takes a fresh fleet
         var fresh = new Queue<Fleet>(game.Systems.SelectMany(s => s.Contents.OfType<Fleet>())
@@ -121,7 +121,7 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
     [GameFact]
     public void CooldownSaved()
     {
-        var (game, ai, _, _) = Setup();
+        (GameState game, OpenSWRController ai, Fleet _, StarSystem _) = Setup();
         ai.Bombards.Bombard(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims());
         var j = ai.Save().ToJsonString();
         Assert.Contains("\"bombarded\"", j);

@@ -18,19 +18,19 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
     [GameFact]
     public void EnrouteFleetWithTroopsIsAThreat()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire);
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
 
         game.BattleResults = _ => null;
         game.Clock.Step(game);
-        var target = game.Systems.Where(s => s.Owner == Owner.Empire && s.Populated).OrderBy(s => s.Key).First();
-        var fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Alliance && f.Usable && !f.Enroute
+        StarSystem target = game.Systems.Where(s => s.Owner == Owner.Empire && s.Populated).OrderBy(s => s.Key).First();
+        Fleet fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Alliance && f.Usable && !f.Enroute
             && Capacity(game, f) > 0 && Orders.Speed(game, f) > 0)
             .OrderByDescending(f => Orders.TravelDays(game, (StarSystem)f.Container!, target, Orders.Speed(game, f))).First();
         Fleets.Move(game, fleet, target);
@@ -40,7 +40,7 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
         Assert.DoesNotContain(ai.Sightings.Threats(game, k), t => t.System == target); // not seen yet
         Knowledge.Update(game, target, 10, Owner.Empire); // the watch's update (WatchEspionageShowsIncomingFleets runs the real mission)
         k = new OpenSWRController.Known(game, Owner.Empire);
-        var threat = Assert.Single(ai.Sightings.Threats(game, k), t => t.System == target);
+        AssaultSightings.AssaultThreat threat = Assert.Single(ai.Sightings.Threats(game, k), t => t.System == target);
         output.WriteLine($"threat: strength {threat.Strength}, troops {threat.Troops}, landing in {threat.LandingDays} days");
         Assert.Contains(fleet, threat.Fleets);
         Assert.True(threat.Troops > 0 && threat.LandingDays >= 1);
@@ -52,11 +52,11 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
     {
         List<string> Orders(bool measure)
         {
-            var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
             var ai = new OpenSWRController(Owner.Empire) { Recorder = measure ? TestRecorder.AllOn() : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-            foreach (var s in game.Sides.Values)
+            foreach (SideState s in game.Sides.Values)
             {
                 s.Speed = 12;
             }
@@ -77,7 +77,7 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
 
             return orders;
         }
-        var off = Orders(false);
+        List<string> off = Orders(false);
         Assert.NotEmpty(off);
         Assert.Equal(off, Orders(true));
     }

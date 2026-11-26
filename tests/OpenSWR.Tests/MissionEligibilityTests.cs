@@ -23,8 +23,8 @@ public class MissionEligibilityTests
     [GameFact]
     public void BaseOrderCheckCodes()
     {
-        var game = Game();
-        var a = Agent(game);
+        GameState game = Game();
+        Character a = Agent(game);
         var own = (StarSystem)a.Container!;
         Assert.Equal(Refusal.NotOwner, MissionEligibility.Validate(game, CommandType.CreateMission, Owner.Empire, TypeOf((uint)MissionKind.Diplomacy), [a], [], own));
         a.Completed = false;
@@ -38,14 +38,14 @@ public class MissionEligibilityTests
     [GameFact]
     public void RefusalCodes()
     {
-        var game = Game();
-        var a = Agent(game);
-        var coruscant = game.Known.Coruscant!;
+        GameState game = Game();
+        Character a = Agent(game);
+        StarSystem coruscant = game.Known.Coruscant!;
         var own = (StarSystem)a.Container!;
         Assert.Equal(Refusal.AgentNotAllowed, Validate(game, 84, a, own));
         Assert.Equal(Refusal.AgentNotAllowed, Validate(game, 99, a, own));
         Assert.Equal(Refusal.ObjectiveOwnerRefused, Validate(game, 81, a, coruscant));
-        var vader = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Container is StarSystem); // an Empire character on a planet
+        Character vader = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Container is StarSystem); // an Empire character on a planet
         Assert.Equal(Refusal.NoTargetLocation, Validate(game, 97, a, vader)); // never seen: no location
         Knowledge.Refresh(game, vader, Owner.Alliance);
         Assert.Equal(Refusal.FreeCharacterRefused, Validate(game, 97, a, vader)); // rescue: target not captured
@@ -59,7 +59,7 @@ public class MissionEligibilityTests
     [GameFact]
     public void TeamOnlyList()
     {
-        var game = Game();
+        GameState game = Game();
         var types = MissionEligibility.TypesForTeam(game, Owner.Alliance, [Agent(game)], []).Select(r => Family.Of(r.Common.Ref)).ToList();
         Assert.Contains(81u, types);
         Assert.DoesNotContain(84u, types);
@@ -72,9 +72,9 @@ public class MissionEligibilityTests
     [GameFact]
     public void RimSystemRefusals()
     {
-        var game = Game();
-        var a = Agent(game);
-        var rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner != Owner.Alliance && !Knowledge.IsLive(s, Owner.Alliance));
+        GameState game = Game();
+        Character a = Agent(game);
+        StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner != Owner.Alliance && !Knowledge.IsLive(s, Owner.Alliance));
         Assert.Equal(Refusal.TargetUnexplored, Validate(game, 81, a, rim));
         Assert.Equal(Refusal.TargetUnexplored, Validate(game, 82, a, rim));
         foreach (uint family in new uint[] { (uint)MissionKind.Research, (uint)MissionKind.Recruitment, (uint)MissionKind.SubdueUprising, (uint)MissionKind.InciteUprising })
@@ -83,7 +83,7 @@ public class MissionEligibilityTests
         }
 
         var probeType = Definitions.SpecialForces.First(r => r.Common.Index == 3 && r.Alliance != 0).Common.Ref;
-        var probe = Objects.Create(game, probeType, Owner.Alliance, a.Container!, completed: true);
+        GameObject probe = Objects.Create(game, probeType, Owner.Alliance, a.Container!, completed: true);
         Assert.Null(MissionEligibility.Validate(game, CommandType.CreateMission, Owner.Alliance, TypeOf((uint)MissionKind.Reconnaissance), [probe], [], rim));
     }
 
@@ -92,15 +92,15 @@ public class MissionEligibilityTests
     [GameFact]
     public void CheckBlockSlots()
     {
-        var game = Game();
-        var a = Agent(game);
-        var ship = game.Fleets.Where(f => f.Owner == Owner.Alliance).SelectMany(f => f.Contents).First(o => Family.IsCapitalShip(o.Type));
+        GameState game = Game();
+        Character a = Agent(game);
+        GameObject ship = game.Fleets.Where(f => f.Owner == Owner.Alliance).SelectMany(f => f.Contents).First(o => Family.IsCapitalShip(o.Type));
         Assert.Null(MissionEligibility.Validate(game, CommandType.CreateMoveMission, Owner.Alliance, TypeOf((uint)MissionKind.Move), [a], [], ship));
         Objects.SetEnrouteActive(game, ship, true);
         Assert.True(ship.Enroute);
         Assert.Equal(Refusal.TargetEnroute, MissionEligibility.Validate(game, CommandType.CreateMoveMission, Owner.Alliance, TypeOf((uint)MissionKind.Move), [a], [], ship));
 
-        var vader = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Container is StarSystem);
+        Character vader = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Container is StarSystem);
         Knowledge.Refresh(game, vader, Owner.Alliance);
         Assert.Null(Validate(game, 98, a, vader));
         Objects.Destroy(game, vader, DestroyedReason.Other);
@@ -112,8 +112,8 @@ public class MissionEligibilityTests
     [GameFact]
     public void TravelDaysWorkedExample()
     {
-        var game = Game();
-        var (yavin, shili) = (game.Known.Yavin!, game.Systems.First(s => s.Type == SdRef.Make(Families.CoreSystem, 269)));
+        GameState game = Game();
+        (StarSystem yavin, StarSystem? shili) = (game.Known.Yavin!, game.Systems.First(s => s.Type == SdRef.Make(Families.CoreSystem, 269)));
         Assert.Equal((247, 49, 24), (Orders.Distance(yavin, shili), Orders.TravelDays(game, yavin, shili, 100), Orders.TravelDays(game, yavin, shili, 50)));
     }
     // A command-created non-movement mission keeps the target's location as TargetKey. The objective moving away ends it
@@ -121,20 +121,20 @@ public class MissionEligibilityTests
     [GameFact]
     public void PhaseCheckReadsObjectiveAndLocation()
     {
-        var game = Game();
-        var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Usable && !c.OnMission && c.Container is StarSystem);
-        var enemy = game.Characters.First(c => c.Owner == Owner.Alliance && c.Usable && !c.OnMission && c.Container is StarSystem);
+        GameState game = Game();
+        Character agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Usable && !c.OnMission && c.Container is StarSystem);
+        Character enemy = game.Characters.First(c => c.Owner == Owner.Alliance && c.Usable && !c.OnMission && c.Container is StarSystem);
         var at = (StarSystem)enemy.Container!;
-        var assassination = Missions.Create(game, TypeOf((uint)MissionKind.Assassination), Owner.Empire, enemy, [agent], [], 0, mandatory: false, origin: at, targetKey: at);
+        Mission assassination = Missions.Create(game, TypeOf((uint)MissionKind.Assassination), Owner.Empire, enemy, [agent], [], 0, mandatory: false, origin: at, targetKey: at);
         Missions.PhaseCheck(game, assassination);
         Assert.Equal(MissionCompletion.None, assassination.CompletionStatus);
         Objects.SetParent(game, enemy, game.Systems.First(s => s != at));
         Missions.PhaseCheck(game, assassination);
         Assert.Equal(MissionCompletion.ObjectiveInvalid, assassination.CompletionStatus);
 
-        var other = game.Characters.First(c => c.Owner == Owner.Empire && c.Usable && !c.OnMission && c.Container is StarSystem && c != agent);
-        var neutral = game.Systems.First(s => s.Owner == Owner.Neutral && s.Populated && s != at);
-        var diplomacy = Missions.Create(game, TypeOf((uint)MissionKind.Diplomacy), Owner.Empire, neutral, [other], [], 0, mandatory: false, origin: neutral, targetKey: neutral);
+        Character other = game.Characters.First(c => c.Owner == Owner.Empire && c.Usable && !c.OnMission && c.Container is StarSystem && c != agent);
+        StarSystem neutral = game.Systems.First(s => s.Owner == Owner.Neutral && s.Populated && s != at);
+        Mission diplomacy = Missions.Create(game, TypeOf((uint)MissionKind.Diplomacy), Owner.Empire, neutral, [other], [], 0, mandatory: false, origin: neutral, targetKey: neutral);
         Missions.PhaseCheck(game, diplomacy);
         Assert.Equal(MissionCompletion.None, diplomacy.CompletionStatus);
         Objects.Destroy(game, neutral, DestroyedReason.Bombardment);

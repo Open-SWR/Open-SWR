@@ -34,8 +34,8 @@ public class DeletionTests
     static (Fleet Fleet, Owner Own, Owner Other, List<GameObject> All) SeenFleet(GameState game)
     {
         bool Hangar(GameObject s) => Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == s.Type) is { FighterCapacity: > 0 };
-        var fleet = game.Fleets.First(x => x.Usable && x.Contents.Any(Hangar) && x.Contents.All(s => !s.Contents.Any(y => y is Agent)));
-        var (own, other) = (fleet.Owner, fleet.Owner == Owner.Alliance ? Owner.Empire : Owner.Alliance);
+        Fleet fleet = game.Fleets.First(x => x.Usable && x.Contents.Any(Hangar) && x.Contents.All(s => !s.Contents.Any(y => y is Agent)));
+        (Owner own, Owner other) = (fleet.Owner, fleet.Owner == Owner.Alliance ? Owner.Empire : Owner.Alliance);
         var fighterType = game.Created.First(x => x.Owner == own && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters).Type;
         Objects.Create(game, fighterType, own, fleet.Contents.First(Hangar), completed: true);
         var all = new List<GameObject> { fleet };
@@ -44,8 +44,8 @@ public class DeletionTests
             all.AddRange(all[i].Contents);
         }
 
-        var model = game.Fleets.First(x => x.Owner == other && x.Usable);
-        var enemy = Objects.Create(game, model.Type, other, fleet.Container!, completed: true);
+        Fleet model = game.Fleets.First(x => x.Owner == other && x.Usable);
+        GameObject enemy = Objects.Create(game, model.Type, other, fleet.Container!, completed: true);
         Objects.Create(game, model.Contents.First(x => Family.IsCapitalShip(x.Type)).Type, other, enemy, completed: true);
         game.Clock.Flush(game);
         Assert.True(enemy.Usable);
@@ -81,7 +81,7 @@ public class DeletionTests
 
     static (Recorder Alliance, Recorder Empire) Recorders(GameState game, bool autoAck)
     {
-        var (a, e) = (new Recorder(Owner.Alliance, autoAck), new Recorder(Owner.Empire, autoAck));
+        (Recorder a, Recorder? e) = (new Recorder(Owner.Alliance, autoAck), new Recorder(Owner.Empire, autoAck));
         (game.Controllers[Owner.Alliance], game.Controllers[Owner.Empire]) = (a, e);
         return (a, e);
     }
@@ -96,7 +96,7 @@ public class DeletionTests
         var invariants = new ViewInvariants(game); // invariant checks between ticks
         for (int i = 0; i < 12 * 200; i++)
         {
-            var before = Acks(o);
+            (bool Real, bool Alliance, bool Empire) before = Acks(o);
             game.Clock.Step(game);
             Assert.Empty(invariants.Check($"tick {game.Clock.Tick}"));
             if (o.Deleted)
@@ -121,7 +121,7 @@ public class DeletionTests
     /// <summary>The view was fresh until the final move, whose staging pass made it Destroyed silently.</summary>
     static void AssertFreshViewDestroyedSilently(GameState game, GameObject o, Owner side, Recorder r)
     {
-        Assert.True(game.Views.TryGetValue((o, side), out var v));
+        Assert.True(game.Views.TryGetValue((o, side), out View? v));
         Assert.Equal((true, false, game.Staging), (v!.Destroyed, v.Created, v.Parent));
         Assert.False(r.Heard(o, ViewMessageType.Destroyed, ViewMessageType.Parent));
     }
@@ -131,12 +131,12 @@ public class DeletionTests
     [GameFact]
     public void MoveMissionTheEnemyNeverSawIsDeletedAfterItsOwnersAcknowledgement()
     {
-        var game = Game();
-        var (al, em) = Recorders(game, autoAck: true);
-        var a = Major(game, Owner.Alliance);
-        var m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
+        GameState game = Game();
+        (Recorder al, Recorder? em) = Recorders(game, autoAck: true);
+        Character a = Major(game, Owner.Alliance);
+        Mission m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
         Assert.False(game.Views.ContainsKey((m, Owner.Empire)));
-        var before = StepUntilDeleted(game, m);
+        (bool Real, bool Alliance, bool Empire) before = StepUntilDeleted(game, m);
         Assert.Equal((RealOnly, RealAndAlliance), (before, Acks(m))); // the parent notification self-acknowledge, then the owner's AcknowledgeDestroyed in the deleting tick
         Assert.Single(al.Got, x => x.Object == m && x.Type == ViewMessageType.Destroyed);
         Assert.False(em.Heard(m, ViewMessageType.Destroyed, ViewMessageType.Parent));
@@ -156,10 +156,10 @@ public class DeletionTests
     [GameFact]
     public void FreshViewTakesDestroyedAtTheFinalMove()
     {
-        var game = Game();
-        var (_, em) = Recorders(game, autoAck: false);
-        var a = Major(game, Owner.Alliance);
-        var m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
+        GameState game = Game();
+        (Recorder _, Recorder? em) = Recorders(game, autoAck: false);
+        Character a = Major(game, Owner.Alliance);
+        Mission m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
         StepUntilStaged(game, m);
         game.Clock.Flush(game);
         Assert.Equal(RealOnly, Acks(m));
@@ -177,14 +177,14 @@ public class DeletionTests
     [GameFact]
     public void ReturnMissionTheEnemyNeverSawIsDeletedAfterItsOwnersAcknowledgement()
     {
-        var game = Game();
-        var (_, em) = Recorders(game, autoAck: true);
-        var a = Major(game, Owner.Alliance);
-        var home = game.Systems.First(s => s.Owner == Owner.Alliance && s != a.System);
-        var m = Missions.Create(game, Refs.ReturnMission, Owner.Alliance, home, [a], [], 0, mandatory: true, origin: a.System);
+        GameState game = Game();
+        (Recorder _, Recorder? em) = Recorders(game, autoAck: true);
+        Character a = Major(game, Owner.Alliance);
+        StarSystem home = game.Systems.First(s => s.Owner == Owner.Alliance && s != a.System);
+        Mission m = Missions.Create(game, Refs.ReturnMission, Owner.Alliance, home, [a], [], 0, mandatory: true, origin: a.System);
         game.Clock.Flush(game);
         Assert.NotEqual(0, m.LockCount); // the member's RoleMissionKey lock
-        var before = StepUntilDeleted(game, m);
+        (bool Real, bool Alliance, bool Empire) before = StepUntilDeleted(game, m);
         Assert.Equal((0, RealOnly), (m.LockCount, before));
         Assert.Equal(RealAndAlliance, Acks(m));
         Assert.False(em.Heard(m, ViewMessageType.Destroyed, ViewMessageType.Parent));
@@ -199,10 +199,10 @@ public class DeletionTests
     [InlineData(true)]
     public void EncounteredMissionIsDeletedAfterBothAcknowledgements(bool enemyFirst)
     {
-        var game = Game();
-        var (_, em) = Recorders(game, autoAck: false);
-        var a = Major(game, Owner.Alliance);
-        var m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
+        GameState game = Game();
+        (Recorder _, Recorder? em) = Recorders(game, autoAck: false);
+        Character a = Major(game, Owner.Alliance);
+        Mission m = Missions.Create(game, Refs.MoveMission, Owner.Alliance, a.System!, [a], [], 0, mandatory: true, origin: a.System);
         Knowledge.Refresh(game, m, Owner.Empire);
         StepUntilStaged(game, m);
         game.Clock.Step(game); // deliver the messages
@@ -210,7 +210,7 @@ public class DeletionTests
         Assert.True(drop >= 0);
         Assert.True(em.Got.FindIndex(x => x.Object == m && x.Type == ViewMessageType.Destroyed) > drop);
         Assert.Equal((true, true), (Knowledge.ViewDestroyed(game, m, Owner.Empire), Knowledge.ViewCreated(game, m, Owner.Empire)));
-        var (first, second) = enemyFirst ? (Owner.Empire, Owner.Alliance) : (Owner.Alliance, Owner.Empire);
+        (Owner first, Owner second) = enemyFirst ? (Owner.Empire, Owner.Alliance) : (Owner.Alliance, Owner.Empire);
         Ack(game, m, first);
         Assert.False(m.Deleted);
         Ack(game, m, second);
@@ -222,11 +222,11 @@ public class DeletionTests
     [GameFact]
     public void ScrappedFacilityTheEnemyNeverSawIsDeleted()
     {
-        var game = Game();
-        var (_, em) = Recorders(game, autoAck: false);
-        var model = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && Family.Of(x.Type) is >= Families.IonCannon and < Families.Mine);
-        var site = game.Systems.First(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire));
-        var f = Objects.Create(game, model.Type, Owner.Alliance, site, completed: true);
+        GameState game = Game();
+        (Recorder _, Recorder? em) = Recorders(game, autoAck: false);
+        Facility model = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && Family.Of(x.Type) is >= Families.IonCannon and < Families.Mine);
+        StarSystem site = game.Systems.First(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire));
+        GameObject f = Objects.Create(game, model.Type, Owner.Alliance, site, completed: true);
         game.Clock.Flush(game);
         Assert.False(Knowledge.IsLive(f, Owner.Empire));
         Assert.False(game.Views.ContainsKey((f, Owner.Empire)));
@@ -245,15 +245,15 @@ public class DeletionTests
     [GameFact]
     public void CancelledQueuedUnitIsDeletedAfterItsOwnersAcknowledgement()
     {
-        var game = Game();
-        var (al, em) = Recorders(game, autoAck: false);
+        GameState game = Game();
+        (Recorder al, Recorder? em) = Recorders(game, autoAck: false);
         var yard = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && Family.Of(x.Type) is >= Families.IonCannon and < Families.Mine).Type;
-        var (site, m) = game.Systems.Where(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire))
+        (StarSystem site, ManufacturingManager? m) = game.Systems.Where(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire))
             .Select(s => (s, s.Managers[(int)ManufacturingKind.Construction]))
             .First(x => x.Item2 is { } mm && Orders.Validate(game, new Command(CommandType.ProduceFacility, Owner.Alliance) { Targets = [(mm, GroupMode.Object)], Fields = [yard, 1] }).Success);
         Assert.True(Orders.Execute(game, new Command(CommandType.ProduceFacility, Owner.Alliance) { Targets = [(m!, 0)], Fields = [yard, 1] }).Success);
         game.Clock.Flush(game);
-        var unit = m!.Orders.Single();
+        GameObject unit = m!.Orders.Single();
         Assert.True(unit.Created);
         Assert.True(Knowledge.IsLive(unit, Owner.Alliance));
         Assert.False(game.Views.ContainsKey((unit, Owner.Empire)));
@@ -273,11 +273,11 @@ public class DeletionTests
     [GameFact]
     public void ScrappedSetupFacilityInAFrozenSystemViewStays()
     {
-        var game = Game();
-        var (_, em) = Recorders(game, autoAck: false);
-        var f = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && Family.Of(x.Type) != Families.Headquarters && x.Container is StarSystem s
+        GameState game = Game();
+        (Recorder _, Recorder? em) = Recorders(game, autoAck: false);
+        Facility f = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && Family.Of(x.Type) != Families.Headquarters && x.Container is StarSystem s
             && !Knowledge.IsLive(s, Owner.Empire) && !Knowledge.IsLive(x, Owner.Empire)
-            && game.Views.TryGetValue((x, Owner.Empire), out var v) && v.Parent == s);
+            && game.Views.TryGetValue((x, Owner.Empire), out View? v) && v.Parent == s);
         Assert.True(Orders.Execute(game, new Command(CommandType.Scrap, Owner.Alliance) { Targets = [(f, GroupMode.Object)] }).Success);
         StepUntilStaged(game, f);
         game.Clock.Flush(game);
@@ -295,9 +295,9 @@ public class DeletionTests
     [GameFact]
     public void DestroyedFleetSeenByBothSidesIsDeletedAfterBothAcknowledgements()
     {
-        var game = Game();
-        var (fleet, own, other, all) = SeenFleet(game);
-        var fighter = all.First(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters);
+        GameState game = Game();
+        (Fleet fleet, Owner own, Owner other, List<GameObject>? all) = SeenFleet(game);
+        GameObject fighter = all.First(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters);
         Objects.Destroy(game, fleet, DestroyedReason.Battle);
         game.Clock.Flush(game);
         Assert.All(all, x => Assert.Same(game.Staging, x.Container));
@@ -319,8 +319,8 @@ public class DeletionTests
     [GameFact]
     public void KilledCharacterIsNeverDeleted()
     {
-        var game = Game();
-        var c = Major(game, Owner.Alliance);
+        GameState game = Game();
+        Character c = Major(game, Owner.Alliance);
         Objects.Destroy(game, c, DestroyedReason.Assassination);
         game.Clock.Flush(game);
         Assert.Same(game.Staging, c.Container);
@@ -336,10 +336,10 @@ public class DeletionTests
     [GameFact]
     public void MissionLockedByAFrozenViewIsNotDeleted()
     {
-        var game = Game();
-        var a = Major(game, Owner.Alliance);
+        GameState game = Game();
+        Character a = Major(game, Owner.Alliance);
         var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage).Common.Ref;
-        var m = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
+        Mission m = Missions.Create(game, type, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
         game.Clock.Flush(game);
         Knowledge.Refresh(game, a, Owner.Empire);
         game.Clock.Flush(game);
@@ -356,29 +356,29 @@ public class DeletionTests
     [GameFact]
     public void SaveBetweenTheDestroyAndItsAcknowledgement()
     {
-        var game = Game();
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        GameState game = Game();
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int state = 77 ^ (int)side;
             var ui = new UiRandom(() => state);
             game.Controllers[side] = new ComputerController(side) { Rand = n => ui.Rand(n) };
         }
         game.Clock.RunUntilDay(game, 3);
-        var (fleet, _, _, all) = SeenFleet(game);
+        (Fleet fleet, Owner _, Owner _, List<GameObject>? all) = SeenFleet(game);
         Objects.Destroy(game, fleet, DestroyedReason.Battle);
         game.Clock.Step(game); // final moves, the owner notifications delivered; the AcknowledgeDestroyed steps wait in the outboxes
         Assert.Same(game.Staging, fleet.Container);
         Assert.Equal(RealOnly, Acks(fleet));
         var first = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(first), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(first), Definitions);
         Assert.Equal(first, Save(loaded));
-        foreach (var c in loaded.Controllers.Values.OfType<ComputerController>())
+        foreach (ComputerController c in loaded.Controllers.Values.OfType<ComputerController>())
         {
             int state = 78 ^ (int)c.Side;
             var ui = new UiRandom(() => state);
             c.Model.Rand = n => ui.Rand(n); // keep off the process-wide generator other tests draw from
         }
-        var lf = loaded.Fleets.Single(x => x.Ref == fleet.Ref);
+        Fleet lf = loaded.Fleets.Single(x => x.Ref == fleet.Ref);
         Assert.Equal(RealOnly, Acks(lf));
         for (int i = 0; i < 12 && !lf.Deleted; i++)
         {
@@ -398,8 +398,8 @@ public class DeletionTests
     [GameFact]
     public void SaveLeavesOutUnreachableStagedObjects()
     {
-        var game = Game();
-        var f = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && !Knowledge.IsLive(x, Owner.Empire)
+        GameState game = Game();
+        Facility f = game.Facilities.First(x => x.Owner == Owner.Alliance && x.Usable && !Knowledge.IsLive(x, Owner.Empire)
             && !game.Views.ContainsKey((x, Owner.Empire)) && Family.Of(x.Type) is >= Families.IonCannon and < Families.Mine);
         Assert.True(Orders.Execute(game, new Command(CommandType.Scrap, Owner.Alliance) { Targets = [(f, GroupMode.Object)] }).Success);
         RunUntil(game, () => f.Container == game.Staging);
@@ -408,7 +408,7 @@ public class DeletionTests
         Assert.Contains(SaveGame.Load(new MemoryStream(kept), Definitions).Created, y => y.Ref == f.Ref); // the owner's view not acknowledged yet
         Ack(game, f, Owner.Alliance);
         var first = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(first), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(first), Definitions);
         Assert.Contains(f, game.Staging.Contents);
         Assert.DoesNotContain(loaded.Created, y => y.Ref == f.Ref);
         Assert.DoesNotContain(loaded.Staging.Contents, y => y.Ref == f.Ref);

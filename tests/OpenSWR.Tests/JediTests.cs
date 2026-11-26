@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
 using static OpenSWR.Sim.GameMath;
@@ -24,12 +25,12 @@ public class JediTests
     [GameFact]
     public void ForceAwareRollsTheRank()
     {
-        var game = Game();
-        var leia = game.Known.Leia!;
+        GameState game = Game();
+        Character leia = game.Known.Leia!;
         (leia.JediPotential, leia.KnownJedi, leia.ForceRank) = (true, false, 0);
-        var draws = game.Random.Trace = [];
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
         Jedi.SetForceAware(game, leia);
-        var level = leia.Definition.JediLevel;
+        Skill level = leia.Definition.JediLevel;
         Assert.True(leia.KnownJedi);
         Assert.InRange(leia.ForceRank, (int)level.Base, (int)(level.Base + level.Variance));
         Assert.Equal((DrawSite.ForceRank, (int)level.Variance + 1), (draws[0].Site, draws[0].N));
@@ -41,13 +42,13 @@ public class JediTests
     [GameFact]
     public void TrainingMission()
     {
-        var game = Game();
-        var g = game.Rules;
-        var vader = game.Known.Vader!;
-        var student = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Usable && !c.OnMission && c != vader && c.Ref != Refs.Palpatine);
+        GameState game = Game();
+        RuleSettings g = game.Rules;
+        Character vader = game.Known.Vader!;
+        Character student = game.Characters.First(c => c.Owner == Owner.Empire && c.Placed && c.Usable && !c.OnMission && c != vader && c.Ref != Refs.Palpatine);
         Jedi.SetForceRank(game, student, 20);
         var type = Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.JediTraining).Common.Ref;
-        var m = Missions.Create(game, type, Owner.Empire, game.Known.Coruscant!, [vader, student], [], 0, mandatory: false);
+        Mission m = Missions.Create(game, type, Owner.Empire, game.Known.Coruscant!, [vader, student], [], 0, mandatory: false);
         Jedi.TrainingPhase(game, m, 2);
         Assert.Same(vader, m.Teacher);
         int p = vader.Force - student.Force;
@@ -57,7 +58,7 @@ public class JediTests
         var copy = new GameRandom(game.Random.State);
         copy.Percent();
         int gain = copy.Roll(Pct(p, g.JediTrainingForcePercent));
-        var draws = game.Random.Trace = [];
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
         Jedi.Attempt(game, m, student, p);
         Assert.Equal((DrawSite.JediTraining, DrawSite.JediGain), (draws[0].Site, draws[1].Site));
         Assert.Equal((gain, 20 + gain, gain != 0 ? MissionTaskStatus.Succeeded : MissionTaskStatus.Pending), (student.ForceBonus, student.Force, m.TaskStatus));
@@ -72,9 +73,9 @@ public class JediTests
     [GameFact]
     public void LukeMeetsVader()
     {
-        var game = Game();
-        var g = game.Rules;
-        var (luke, vader) = (game.Known.Luke!, game.Known.Vader!);
+        GameState game = Game();
+        RuleSettings g = game.Rules;
+        (Character? luke, Character? vader) = (game.Known.Luke!, game.Known.Vader!);
         (luke.Skills[SkillIndex.Combat], vader.Skills[SkillIndex.Combat]) = (300, 0);
         uint serial = game.Clock.Serial;
         Jedi.Pair(game, luke, vader);
@@ -97,8 +98,8 @@ public class JediTests
     [GameFact]
     public void DiscoveryOfLeia()
     {
-        var game = Game();
-        var (luke, leia) = (game.Known.Luke!, game.Known.Leia!);
+        GameState game = Game();
+        (Character? luke, Character? leia) = (game.Known.Luke!, game.Known.Leia!);
         Objects.SetParent(game, leia, luke.Container!);
         (leia.JediPotential, leia.KnownJedi, leia.ForceRank) = (true, false, 0);
         Jedi.SetForceRank(game, luke, game.Rules.ForceDiscoveryMinForce);
@@ -120,19 +121,19 @@ public class JediTests
     [GameFact]
     public void DiscoveredKeySavesAndOldSavesMigrate()
     {
-        var game = Game();
-        var (luke, leia) = (game.Known.Luke!, game.Known.Leia!);
+        GameState game = Game();
+        (Character? luke, Character? leia) = (game.Known.Luke!, game.Known.Leia!);
         luke.DiscoveredForceUser = leia;
         var json = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(json), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(json), Definitions);
         Assert.Equal((Refs.Leia, (uint?)null), (loaded.Known.Luke!.DiscoveredForceUser!.Ref, loaded.Known.Leia!.DiscoveredForceUser?.Ref));
 
-        var root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
         System.Text.Json.Nodes.JsonObject Character(uint type) =>
             root["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<uint>() == type)!["character"]!.AsObject();
         Character(Refs.Luke).Remove("discoveredForceUser");
         Character(Refs.Leia)["discoveredBy"] = Refs.Luke;
-        var old = SaveGame.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToJsonString())), Definitions);
+        GameState old = SaveGame.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToJsonString())), Definitions);
         Assert.Equal((Refs.Leia, (uint?)null), (old.Known.Luke!.DiscoveredForceUser!.Ref, old.Known.Leia!.DiscoveredForceUser?.Ref));
         Assert.DoesNotContain("discoveredBy", System.Text.Encoding.UTF8.GetString(Save(old)));
     }

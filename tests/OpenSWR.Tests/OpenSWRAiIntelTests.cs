@@ -13,12 +13,12 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
-        var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -48,21 +48,21 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     [GameFact]
     public void DecoyJoinsAtMinJoinGain()
     {
-        var (game, ai) = Game(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         game.Clock.Step(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var at = game.Systems.First(s => s.Owner == Owner.Empire);
+        StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
         var sf = (Agent)Objects.Create(game, Definitions.SpecialForces.Where(f => f.Empire != 0).OrderByDescending(f => f.Skills.Espionage.Base).First().Common.Ref,
             Owner.Empire, at, completed: true);
-        var agent = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).OrderBy(c => c.Key).First();
-        var target = game.Systems.First(s => s.Owner == Owner.Alliance);
+        Character agent = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).OrderBy(c => c.Key).First();
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
         var known = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50)], []);
         foreach (int value in new[] { 50, 200, 1000, 5000 })
         {
             int attempt = ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, agent, target);
             double alone = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, []);
             double decoyed = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, [sf]);
-            var (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, value, known, null, agent, [sf], (_, _) => true);
+            (List<Agent> team, List<Agent> decoys, double worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, value, known, null, agent, [sf], (_, _) => true);
             output.WriteLine($"value {value}: worth {alone:F2} → with decoy {decoyed:F2} (gain {decoyed - alone:F2}, min {MissionStep.MinJoinGain * value:F2}); decoys {decoys.Count}");
             bool joins = decoyed > alone && decoyed - alone >= MissionStep.MinJoinGain * value;
             Assert.Equal(joins, decoys.Contains(sf));
@@ -81,7 +81,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     public void EspionageTeamWithinThree()
     {
         Assert.Equal(3, OpenSWRController.MaxTeamSmall);
-        var (game, ai) = Game(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         Assert.Equal(3, OpenSWRController.TeamCap(MissionKind.Espionage, game.Systems[0]));
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
         while (game.Day < 200 && !game.GameOver)
@@ -99,25 +99,25 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     [GameFact]
     public void ViewUpdatedSetAndSaved()
     {
-        var (game, _) = Game(Owner.Alliance);
+        (GameState game, OpenSWRController _) = Game(Owner.Alliance);
         while (game.Day < 5)
         {
             game.Clock.Step(game);
         }
 
-        var s = game.Systems.First(x => x.Owner == Owner.Empire && !Knowledge.IsLive(x, Owner.Alliance));
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Empire && !Knowledge.IsLive(x, Owner.Alliance));
         int before = Knowledge.UpdatedDay(game, s, Owner.Alliance);
         Assert.True(before < game.Day);
         Knowledge.Update(game, s, 10, Owner.Alliance); // a full knowledge update (espionage's mode 10) writes the frozen view
         Assert.Equal(game.Day, game.Views[(s, Owner.Alliance)].Updated);
         Assert.Equal(game.Day, Knowledge.UpdatedDay(game, s, Owner.Alliance));
-        var own = game.Systems.First(x => x.Owner == Owner.Alliance);
+        StarSystem own = game.Systems.First(x => x.Owner == Owner.Alliance);
         Assert.True(Knowledge.IsLive(own, Owner.Alliance));
         Assert.Equal(game.Day, Knowledge.UpdatedDay(game, own, Owner.Alliance));
         int day = game.Day;
         var save = Save(game);
         Assert.Contains("\"updated\":", System.Text.Encoding.UTF8.GetString(save));
-        var loaded = Load(save);
+        GameState loaded = Load(save);
         Assert.Equal(day, loaded.Views[(loaded.Systems.First(x => x.Ref == s.Ref), Owner.Alliance)].Updated);
         Assert.Equal(Text(save), Text(Save(loaded)));
     }
@@ -126,13 +126,13 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     [GameFact]
     public void UnscoutedEnemySystemIsNotFreshOnDayOne()
     {
-        var (game, ai) = Game(Owner.Empire);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         Assert.Equal(1, game.Day);
         var enemy = game.Systems.Where(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire)).ToList();
         Assert.NotEmpty(enemy);
         Assert.All(enemy, s => Assert.True(ai.Queries.Unscouted(game, s)));
         Assert.All(enemy, s => Assert.False(ai.Queries.Fresh(game, s)));
-        var own = game.Systems.First(s => s.Owner == Owner.Empire && Knowledge.IsLive(s, Owner.Empire));
+        StarSystem own = game.Systems.First(s => s.Owner == Owner.Empire && Knowledge.IsLive(s, Owner.Empire));
         Assert.True(ai.Queries.Fresh(game, own));
     }
 }

@@ -11,7 +11,7 @@ public class UiRcDataTests
     public void StrategyTablesDecode()
     {
         var strategy = PeResources.Load(GameDir.File("STRATEGY.DLL"));
-        var bitmaps = BitmapIds(strategy);
+        HashSet<int> bitmaps = BitmapIds(strategy);
         var strings = PeResources.Load(GameDir.File("TEXTSTRA.DLL")).OfType(ResId.String)
             .SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => s.Id).ToHashSet();
         var entries = strategy.OfType(ResId.RcData).ToList();
@@ -23,13 +23,13 @@ public class UiRcDataTests
         var skins = decoded.Where(d => d.Value.Value is ScrollSkin).ToList();
         Assert.Equal((63, 27, 6), (menus.Count, legends.Count, skins.Count));
 
-        foreach (var (id, (entry, value)) in decoded)
+        foreach ((int id, (PeResource entry, object? value)) in decoded)
         {
             byte[] bytes = value switch { MenuItem m => m.ToBytes(), LegendPanel l => l.ToBytes(), ScrollSkin s => s.ToBytes(), _ => [] };
             Assert.Equal(entry.Data.ToArray(), bytes);
         }
 
-        foreach (var (id, (entry, value)) in menus)
+        foreach ((int id, (PeResource entry, object? value)) in menus)
         {
             var m = (MenuItem)value;
             Assert.Equal(id, m.Id);
@@ -55,12 +55,12 @@ public class UiRcDataTests
             }
         }
 
-        foreach (var (id, (_, value)) in legends)
+        foreach ((int id, (PeResource _, object? value)) in legends)
         {
             var l = (LegendPanel)value;
             Assert.Empty(l.Trailing); // ends exactly at the 0 terminator
             Assert.Equal((180, 7, 2), (l.Width, l.ImageModule, l.TextModule));
-            foreach (var item in l.Items)
+            foreach (LegendItem item in l.Items)
             {
                 if (item is LegendImage i)
                 {
@@ -73,7 +73,7 @@ public class UiRcDataTests
             }
         }
 
-        foreach (var (_, (_, value)) in skins)
+        foreach ((int _, (PeResource _, object? value)) in skins)
         {
             Assert.All(((ScrollSkin)value).Bitmaps.Where(b => b != 0), b => Assert.Contains(b, bitmaps));
         }
@@ -86,7 +86,7 @@ public class UiRcDataTests
         Assert.Equal(a.Length, b2.Length);
         var diff = Enumerable.Range(0, a.Length).Where(i => a[i] != b2[i]).ToList();
         Assert.Equal((5717, 5718), (a[diff.Single()], b2[diff.Single()]));
-        var title = ((LegendPanel)decoded[10183].Value).Items.OfType<LegendText>().First();
+        LegendText title = ((LegendPanel)decoded[10183].Value).Items.OfType<LegendText>().First();
         Assert.Equal((1, 5717), (title.Y, title.String));
     }
 
@@ -96,11 +96,11 @@ public class UiRcDataTests
     public void OtherSkinsDecode(string module, int id)
     {
         var dll = PeResources.Load(GameDir.File(module));
-        var data = dll.Find(ResId.RcData, (ushort)id)!.Data;
+        ReadOnlyMemory<byte> data = dll.Find(ResId.RcData, (ushort)id)!.Data;
         Assert.Equal(20, data.Length);
         var skin = ScrollSkin.Decode(data.Span);
         Assert.Equal(data.ToArray(), skin.ToBytes());
-        var bitmaps = BitmapIds(dll);
+        HashSet<int> bitmaps = BitmapIds(dll);
         Assert.All(skin.Bitmaps.Where(b => b != 0), b => Assert.Contains(b, bitmaps));
     }
 }

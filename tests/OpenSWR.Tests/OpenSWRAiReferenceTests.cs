@@ -89,8 +89,8 @@ public class OpenSWRAiReferenceTests
             return;
         }
         Directory.CreateDirectory(folder);
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), Definitions);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), Definitions);
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int state = seed ^ (int)side;
             var ui = new UiRandom(() => state);

@@ -61,16 +61,16 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         string text = string.Concat(Enumerable.Repeat("W", 20));
-        var (x, y, w, h, flags) = TextLayout.CellText(10, 0, 100, 16, TextFormat.Row); // left: text offset + 1, right - 3
+        (float x, float y, float w, float h, TextFormat flags) = TextLayout.CellText(10, 0, 100, 16, TextFormat.Row); // left: text offset + 1, right - 3
         Assert.Equal((11f, 97f), (x, w));
-        var glyphs = TextLayout.Glyphs(x, y, w, h, text, 10, flags);
+        List<TextLayout.Glyph> glyphs = TextLayout.Glyphs(x, y, w, h, text, 10, flags);
         Assert.InRange(glyphs.Count, 1, text.Length - 1);
         Assert.True(glyphs[^1].X + glyphs[^1].Advance <= 108);
         Assert.True(glyphs[^1].X + 2 * glyphs[^1].Advance > 108);
         Assert.Equal((13f, 96f), TextLayout.CellText(10, 0, 100, 16, TextFormat.Centred) is var c ? (c.Left, c.Width) : default); // centred: +/- 2
         Assert.Equal((14f, 97f), TextLayout.CellText(10, 0, 100, 16, new TextFormat { Right = true }) is var r ? (r.Left, r.Width) : default); // right: left + 3
 
-        var wrap = TextLayout.CellText(10, 0, 100, 16, TextFormat.Wrap);
+        (float Left, float Top, float Width, float Height, TextFormat Format) wrap = TextLayout.CellText(10, 0, 100, 16, TextFormat.Wrap);
         Assert.True(wrap.Format.NoClip);
         Assert.Equal(text.Length, TextLayout.Glyphs(wrap.Left, wrap.Top, wrap.Width, wrap.Height, text, 10, wrap.Format).Count);
     }
@@ -85,10 +85,10 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         int h = TextLayout.LineHeight(10), k = 3, height = k * h + h - 1;
-        var fits = TextLayout.ScrollField(10, "a\nb\nc", 200, height, 16);
+        TextLayout.ScrollLayout fits = TextLayout.ScrollField(10, "a\nb\nc", 200, height, 16);
         Assert.False(fits.Scrolls);
         Assert.Equal((200, k, 3), (fits.Width, fits.Visible, fits.Lines.Count));
-        var more = TextLayout.ScrollField(10, "a\nb\nc\nd", 200, height, 16);
+        TextLayout.ScrollLayout more = TextLayout.ScrollField(10, "a\nb\nc\nd", 200, height, 16);
         Assert.True(more.Scrolls);
         Assert.Equal((184, k, 4), (more.Width, more.Visible, more.Lines.Count));
     }
@@ -103,16 +103,16 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         int a = TextLayout.TextWidth(10, "ab"), space = TextLayout.Advance(10, ' '), t = 4 * TextLayout.AverageCharWidth(10);
-        var line = TextLayout.ScrollField(10, "ab ab\tab", 400, 100, 16).Lines[0];
+        List<(int X, string Word)> line = TextLayout.ScrollField(10, "ab ab\tab", 400, 100, 16).Lines[0];
         int tab = 2 * a + space;
         tab += 1 + (t - (tab + 1) % t);
         Assert.Equal([(0, "ab"), (a + space, "ab"), (tab, "ab")], line);
 
-        var wrapped = TextLayout.ScrollField(10, "ab ab ab", 2 * a + space + 1, 100, 16).Lines;
+        List<List<(int X, string Word)>> wrapped = TextLayout.ScrollField(10, "ab ab ab", 2 * a + space + 1, 100, 16).Lines;
         Assert.Equal([[(0, "ab"), (a + space, "ab")], [(0, "ab")]], wrapped);
 
         // An over-long word breaks the line even at a line start (that line stays empty). The rest continues.
-        var split = TextLayout.ScrollField(10, "WWWWWWWWWW", TextLayout.TextWidth(10, "WWWW"), 100, 16);
+        TextLayout.ScrollLayout split = TextLayout.ScrollField(10, "WWWWWWWWWW", TextLayout.TextWidth(10, "WWWW"), 100, 16);
         Assert.Empty(split.Lines[0]);
         Assert.Equal(["WWWW", "WWWW", "WW"], split.Lines.Skip(1).Select(l => Assert.Single(l).Word));
         Assert.Equal([0, 0, 4, 8], split.Starts);
@@ -129,12 +129,12 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
-        var fits = TextLayout.ScrollField(10, "ab ab ab ab", w, 2 * h, 16);
+        TextLayout.ScrollLayout fits = TextLayout.ScrollField(10, "ab ab ab ab", w, 2 * h, 16);
         Assert.False(fits.Scrolls);
         Assert.Equal((w, 2), (fits.Width, fits.Lines.Count));
 
         string text = new string('W', 30) + " ab";
-        var over = TextLayout.ScrollField(10, text, 200, 10 * h, 16);
+        TextLayout.ScrollLayout over = TextLayout.ScrollField(10, text, 200, 10 * h, 16);
         Assert.Empty(over.Lines[0]);
         string piece = Assert.Single(over.Lines[1]).Word;
         Assert.True(TextLayout.TextWidth(10, piece) <= 200 && TextLayout.TextWidth(10, piece + "W") > 200);
@@ -143,9 +143,9 @@ public class TextLayoutTests(ITestOutputHelper output)
         // scrolling down from an over-long first word does not advance (the new top is the word that did not fit)
         Assert.Equal(0, over.Starts[1]);
 
-        var lines = TextLayout.ScrollField(10, "a\nbb\nc", 200, 10 * h, 16);
+        TextLayout.ScrollLayout lines = TextLayout.ScrollField(10, "a\nbb\nc", 200, 10 * h, 16);
         Assert.Equal([0, 2, 5], lines.Starts);
-        var scrolled = TextLayout.ScrollField(10, "a\nbb\nc", 200, 10 * h, 16, start: lines.Starts[1]);
+        TextLayout.ScrollLayout scrolled = TextLayout.ScrollField(10, "a\nbb\nc", 200, 10 * h, 16, start: lines.Starts[1]);
         Assert.Equal([(0, "bb")], scrolled.Lines[0]);
     }
 
@@ -160,7 +160,7 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
-        foreach (var (text, start) in new[] { ("a\nbb\nc", 0), ("a\nbb\nc", 2), ("a\nbb\nc", 5), ("ab ab ab ab", 6), ("a\n\nb", 2), ("a\n\nb", 3) }) // no tab: Lines measures it unlike GDI
+        foreach ((string text, int start) in new[] { ("a\nbb\nc", 0), ("a\nbb\nc", 2), ("a\nbb\nc", 5), ("ab ab ab ab", 6), ("a\n\nb", 2), ("a\n\nb", 3) }) // no tab: Lines measures it unlike GDI
         {
             int gdi = DrawTextHeight(10, text[..start], w), whole = DrawTextHeight(10, text, w);
             output.WriteLine($"{text.Replace("\n", "\\n").Replace("\t", "\\t")} [..{start}]: GDI {gdi} / {whole}, h {h}");
@@ -206,22 +206,22 @@ public class TextLayoutTests(ITestOutputHelper output)
             return;
         }
 
-        var name = TextLayout.TextItem(26, 9, 97, 9, "Red Group", 8, TextFormat.Centred, new TextItemSize(Clipped: true));
-        var g = TextLayout.Glyphs(name.Left, name.Top, name.Width, name.Height, "Red Group", 8, name.Format);
+        (float Left, float Top, float Width, float Height, TextFormat Format) name = TextLayout.TextItem(26, 9, 97, 9, "Red Group", 8, TextFormat.Centred, new TextItemSize(Clipped: true));
+        List<TextLayout.Glyph> g = TextLayout.Glyphs(name.Left, name.Top, name.Width, name.Height, "Red Group", 8, name.Format);
         Assert.Equal((25f, 9f), (g[0].X, g[0].Y));
         Assert.Equal(TextLayout.TextWidth(8, "Red Group") + 2, name.Width);
         Assert.Equal(TextLayout.LineHeight(8), name.Height);
 
-        var ship = TextLayout.TextItem(26, 7, 97, 9, "Imperial Star Destroyer", 8, TextFormat.TopLeft, new TextItemSize(Clipped: true));
+        (float Left, float Top, float Width, float Height, TextFormat Format) ship = TextLayout.TextItem(26, 7, 97, 9, "Imperial Star Destroyer", 8, TextFormat.TopLeft, new TextItemSize(Clipped: true));
         Assert.Equal((26f, 7f), (ship.Left, ship.Top));
         Assert.Equal("Imperial Star Destroyer".Count(c => c != ' '), TextLayout.Glyphs(ship.Left, ship.Top, ship.Width, ship.Height, "Imperial Star Destroyer", 8, ship.Format).Count);
 
         string fleet = string.Concat(Enumerable.Repeat("W", 30));
-        var cut = TextLayout.TextItem(100, 29, 128, 25, fleet, 5, TextFormat.TopLeft, TextItemSize.FixedClipped);
-        var glyphs = TextLayout.Glyphs(cut.Left, cut.Top, cut.Width, cut.Height, fleet, 5, cut.Format);
+        (float Left, float Top, float Width, float Height, TextFormat Format) cut = TextLayout.TextItem(100, 29, 128, 25, fleet, 5, TextFormat.TopLeft, TextItemSize.FixedClipped);
+        List<TextLayout.Glyph> glyphs = TextLayout.Glyphs(cut.Left, cut.Top, cut.Width, cut.Height, fleet, 5, cut.Format);
         Assert.InRange(glyphs.Count, 1, 29);
         Assert.True(glyphs[^1].X + glyphs[^1].Advance <= 228);
-        var whole = TextLayout.TextItem(100, 29, 128, 25, fleet, 5, TextFormat.TopLeft, TextItemSize.Fixed);
+        (float Left, float Top, float Width, float Height, TextFormat Format) whole = TextLayout.TextItem(100, 29, 128, 25, fleet, 5, TextFormat.TopLeft, TextItemSize.Fixed);
         Assert.Equal(30, TextLayout.Glyphs(whole.Left, whole.Top, whole.Width, whole.Height, fleet, 5, whole.Format).Count);
     }
 
@@ -249,19 +249,19 @@ public class TextLayoutTests(ITestOutputHelper output)
         }
 
         const int f = TextLayout.SystemFont;
-        var wrapped = TextLayout.Glyphs(0, 0, 25, 32, "AB& CD", f, TextFormat.Wrap);
+        List<TextLayout.Glyph> wrapped = TextLayout.Glyphs(0, 0, 25, 32, "AB& CD", f, TextFormat.Wrap);
         Assert.Equal([('A', 0, false), ('B', 0, false), (' ', 0, true), ('C', 16, false), ('D', 16, false)], wrapped.Select(g => (g.C, (int)g.Y, g.Underline)));
-        var space = wrapped.Single(g => g.Underline);
+        TextLayout.Glyph space = wrapped.Single(g => g.Underline);
         Assert.Equal((TextLayout.TextWidth(f, "AB"), TextLayout.Advance(f, ' ')), ((int)space.X, space.Advance));
 
-        var second = TextLayout.Glyphs(0, 0, 25, 32, "AB &CD", f, TextFormat.Wrap);
+        List<TextLayout.Glyph> second = TextLayout.Glyphs(0, 0, 25, 32, "AB &CD", f, TextFormat.Wrap);
         Assert.Equal(('C', 16), second.Where(g => g.Underline).Select(g => (g.C, (int)g.Y)).Single());
 
-        var feed = TextLayout.Glyphs(0, 0, 100, 32, "AB&\nCD", f, TextFormat.TopLeft);
+        List<TextLayout.Glyph> feed = TextLayout.Glyphs(0, 0, 100, 32, "AB&\nCD", f, TextFormat.TopLeft);
         Assert.Equal("ABCD", string.Concat(feed.Select(g => g.C)));
         Assert.DoesNotContain(feed, g => g.Underline);
 
-        var word = TextLayout.Glyphs(0, 0, TextLayout.TextWidth(f, "ABCD") + 1, 32, "AB&CD EF", f, TextFormat.Wrap); // "&" is no break opportunity
+        List<TextLayout.Glyph> word = TextLayout.Glyphs(0, 0, TextLayout.TextWidth(f, "ABCD") + 1, 32, "AB&CD EF", f, TextFormat.Wrap); // "&" is no break opportunity
         Assert.Equal(('C', 0), word.Where(g => g.Underline).Select(g => (g.C, (int)g.Y)).Single());
     }
 
@@ -280,10 +280,10 @@ public class TextLayoutTests(ITestOutputHelper output)
         Assert.Equal(3, First("AB", 25, TextFormat.CentredWrap));
         Assert.Equal(3, First("AB CD", 25, TextFormat.CentredWrap));
         Assert.Equal(9, First("AB  CD", 41, TextFormat.CentredWrap));
-        var amp = TextLayout.Glyphs(0, 0, 25, 32, "AB& CD", f, TextFormat.CentredWrap);
+        List<TextLayout.Glyph> amp = TextLayout.Glyphs(0, 0, 25, 32, "AB& CD", f, TextFormat.CentredWrap);
         Assert.Equal(3, amp.First().X);
         Assert.DoesNotContain(amp, g => g.Underline);
-        var right = TextLayout.Glyphs(0, 0, 30, 32, "AB& CD", f, new TextFormat { Right = true, WordBreak = true });
+        List<TextLayout.Glyph> right = TextLayout.Glyphs(0, 0, 30, 32, "AB& CD", f, new TextFormat { Right = true, WordBreak = true });
         Assert.Equal(12, right.First().X);
         Assert.DoesNotContain(right, g => g.Underline);
         Assert.Equal(('C', 16), TextLayout.Glyphs(0, 0, 25, 32, "AB &CD", f, TextFormat.CentredWrap).Where(g => g.Underline).Select(g => (g.C, (int)g.Y)).Single());
@@ -302,11 +302,11 @@ public class TextLayoutTests(ITestOutputHelper output)
 
         Assert.Equal(65, TextLayout.DrawnWidth(TextLayout.SystemFont, "Coruscant"));
         Assert.Equal(TextLayout.LineHeight(0), TextLayout.LineHeight(TextLayout.SystemFont));
-        var a = OpenSWR.Sim.MapFilter.Title(true, "Support");
+        (float Left, float Top, float Width, float Height, TextFormat Format) a = OpenSWR.Sim.MapFilter.Title(true, "Support");
         Assert.Equal((55f, 540f, 40f, 16f, TextFormat.Centred with { NoClip = true }), (a.Left, a.Left + a.Width, a.Top, a.Height, a.Format));
-        var e = OpenSWR.Sim.MapFilter.Title(false, "Support");
+        (float Left, float Top, float Width, float Height, TextFormat Format) e = OpenSWR.Sim.MapFilter.Title(false, "Support");
         Assert.Equal((120f, 600f), (e.Left, e.Left + e.Width));
-        var glyphs = TextLayout.Glyphs(a.Left, a.Top, a.Width, a.Height, "Support", TextLayout.SystemFont, a.Format);
+        List<TextLayout.Glyph> glyphs = TextLayout.Glyphs(a.Left, a.Top, a.Width, a.Height, "Support", TextLayout.SystemFont, a.Format);
         Assert.Equal(55 + (485 - TextLayout.TextWidth(TextLayout.SystemFont, "Support")) / 2, (int)glyphs[0].X); // centred
     }
 
@@ -315,7 +315,7 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void CellTextOffsets()
     {
-        var popup = TextLayout.CellText(0, 0, 195, 63, new TextFormat { Center = true, NoClip = true }, offset: 0);
+        (float Left, float Top, float Width, float Height, TextFormat Format) popup = TextLayout.CellText(0, 0, 195, 63, new TextFormat { Center = true, NoClip = true }, offset: 0);
         Assert.Equal((2f, 191f), (popup.Left, popup.Width));
         Assert.Equal(71f, TextLayout.CellText(70, 0, 256 - 70, 16, TextFormat.TopLeft).Left);
     }
@@ -327,15 +327,15 @@ public class TextLayoutTests(ITestOutputHelper output)
     {
         var strategy = PeResources.Load(GameDir.File("STRATEGY.DLL"));
         IndexedBitmap B(ushort id) => IndexedBitmap.FromDib(strategy.Find(ResId.Bitmap, id)!.Data.Span);
-        var icon = B(10906);
-        var selected = MessageRowPicture.Build(icon, B(10914));
+        IndexedBitmap icon = B(10906);
+        IndexedBitmap selected = MessageRowPicture.Build(icon, B(10914));
         Assert.Equal((356, 21), (selected.Width, selected.Height));
         Assert.Equal(0, selected.Pixels[18 * 356 + 353]);
         Assert.Equal(252, selected.Pixels[16 * 356 + 5]);
         Assert.Equal(new byte[] { 0, 0, 255 }, selected.Palette[(252 * 3)..(252 * 3 + 3)]);
         int black = Enumerable.Range(0, icon.Pixels.Length).First(i => icon.Pixels[i] == 0);
         Assert.Equal(0, selected.Pixels[(1 + black / icon.Width) * 356 + 1 + black % icon.Width]);
-        var normal = MessageRowPicture.Build(icon, null);
+        IndexedBitmap normal = MessageRowPicture.Build(icon, null);
         Assert.Equal((icon.Width, icon.Height), (normal.Width, normal.Height));
         Assert.DoesNotContain(normal.Pixels, p => p == 252);
     }
@@ -384,21 +384,21 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void DropDownPopup()
     {
-        var p = DropDownLayout.Of(100, 50, 195, 63, 70, 2, 0, 480);
+        DropDownLayout.Popup p = DropDownLayout.Of(100, 50, 195, 63, 70, 2, 0, 480);
         Assert.Equal((100f, 113f, 195f, 144f), (p.X, p.Y, p.Width, p.Height));
         Assert.Equal((2f, 2f, 191f, 140f, 191f, 70f), (p.ListX, p.ListY, p.ListWidth, p.ListHeight, p.CellWidth, p.CellHeight));
-        var m = DropDownLayout.Of(0, 0, 200, 113, 113, 1, 0, 480);
+        DropDownLayout.Popup m = DropDownLayout.Of(0, 0, 200, 113, 113, 1, 0, 480);
         Assert.Equal((200f, 117f, 196f, 113f), (m.Width, m.Height, m.CellWidth, m.CellHeight));
-        var above = DropDownLayout.Of(0, 400, 195, 63, 70, 2, 0, 480);
+        DropDownLayout.Popup above = DropDownLayout.Of(0, 400, 195, 63, 70, 2, 0, 480);
         Assert.Equal((256f, 144f), (above.Y, above.Height));
-        var clamped = DropDownLayout.Of(0, 100, 195, 63, 70, 2, 0, 200);
+        DropDownLayout.Popup clamped = DropDownLayout.Of(0, 100, 195, 63, 70, 2, 0, 200);
         Assert.Equal((0f, 100f), (clamped.Y, clamped.Height));
         // Bounds: top 0, bottom 461 (Inferred). A pop-up ending below 461 opens above. With too little room it is clamped at 0,
         // and its height is the box y.
-        var flip = DropDownLayout.Of(10, 320, 195, 63, 70, 2, 0, 461);
+        DropDownLayout.Popup flip = DropDownLayout.Of(10, 320, 195, 63, 70, 2, 0, 461);
         Assert.Equal((10f, 176f, 144f), (flip.X, flip.Y, flip.Height));
         Assert.Equal(113f, DropDownLayout.Of(10, 50, 195, 63, 70, 2, 0, 461).Y); // 113 + 144 = 257 <= 461: below
-        var top = DropDownLayout.Of(10, 50, 195, 350, 70, 2, 0, 461);
+        DropDownLayout.Popup top = DropDownLayout.Of(10, 50, 195, 350, 70, 2, 0, 461);
         Assert.Equal((0f, 50f), (top.Y, top.Height));
     }
 
@@ -512,15 +512,15 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void PrefixProcessing()
     {
-        var r = TextLayout.Glyphs(0, 0, 300, 16, "R&&D Capabilities", 10, TextFormat.Wrap);
+        List<TextLayout.Glyph> r = TextLayout.Glyphs(0, 0, 300, 16, "R&&D Capabilities", 10, TextFormat.Wrap);
         Assert.Equal(TextLayout.Glyphs(0, 0, 300, 16, "R&D Capabilities", 10, TextFormat.Wrap with { NoPrefix = true }), r);
         Assert.Equal("R&DCapabilities", string.Concat(r.Select(g => g.C)));
         Assert.DoesNotContain(r, g => g.Underline);
         Assert.Equal(TextLayout.TextWidth(10, "R&D Capabilities"), TextLayout.DrawnWidth(10, "R&&D Capabilities"));
-        var item = TextLayout.TextItem(0, 0, 0, 0, "R&&D Capabilities", 10, TextFormat.Wrap, new TextItemSize());
+        (float Left, float Top, float Width, float Height, TextFormat Format) item = TextLayout.TextItem(0, 0, 0, 0, "R&&D Capabilities", 10, TextFormat.Wrap, new TextItemSize());
         Assert.Equal(TextLayout.TextWidth(10, "R&D Capabilities"), item.Width);
 
-        var ab = TextLayout.Glyphs(0, 0, 300, 16, "A&B", 10, TextFormat.Row);
+        List<TextLayout.Glyph> ab = TextLayout.Glyphs(0, 0, 300, 16, "A&B", 10, TextFormat.Row);
         Assert.Equal([('A', false), ('B', true)], ab.Select(g => (g.C, g.Underline)));
         Assert.Equal(TextLayout.Advance(10, 'A'), ab[1].X);
         Assert.Equal("AB", string.Concat(TextLayout.Glyphs(0, 0, 300, 16, "AB&", 10, TextFormat.Row).Select(g => g.C)));
@@ -529,7 +529,7 @@ public class TextLayoutTests(ITestOutputHelper output)
         Assert.Equal("R&D", TextLayout.Tooltip("R&&D"));
 
         Assert.Equal("R&&D", string.Concat(TextLayout.Glyphs(0, 0, 300, 16, "R&&D", 10, new TextFormat { SingleLine = true, NoPrefix = true }).Select(g => g.C)));
-        var box = TextLayout.ScrollField(10, "R&&D", 200, 100, 16); // TextBox: words verbatim, drawn with NoPrefix
+        TextLayout.ScrollLayout box = TextLayout.ScrollField(10, "R&&D", 200, 100, 16); // TextBox: words verbatim, drawn with NoPrefix
         Assert.Equal("R&&D", Assert.Single(box.Lines[0]).Word);
     }
 

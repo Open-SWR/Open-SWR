@@ -13,11 +13,11 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -34,12 +34,12 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     [GameFact]
     public void FoundMothmaAbductedBeforeDiplomacy()
     {
-        var (game, ai) = Game(Owner.Empire);
-        var hq = HqSystem(game);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        StarSystem hq = HqSystem(game);
         Knowledge.Update(game, hq, 10, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var mothma = game.Known.Mothma!;
+        Character mothma = game.Known.Mothma!;
         Assert.Same(hq, Knowledge.Location(game, mothma, Owner.Empire));
         ai.HuntGate = 0; // the hunt gate is not under test here; only the order is
         ai.CharacterMissions.Assign(game, k, ai.Queries.Sectors(game), new Claims());
@@ -55,17 +55,17 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     [GameFact]
     public void SiegeOpensHqToTwoGroups()
     {
-        var (game, ai) = Game(Owner.Empire);
-        var hq = HqSystem(game);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        StarSystem hq = HqSystem(game);
         Knowledge.Update(game, hq, 10, Owner.Empire);
-        var from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
+        StarSystem from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
         var f1 = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, from, completed: true);
         game.Clock.Flush(game);
         Assert.Same(hq, ai.Swarm.SiegeTarget(game));
         ai.Swarm.AddSwarmGroup(hq, from, f1);
         Assert.Same(hq, ai.Swarm.SiegeTargetFor(game, from)); // a second group at the same place gets the HQ system as well
         // what removes the HQ: its SD sides decide whether a system capture keeps it or destroys it
-        var record = Definitions.Facilities.First(r => r.Common.Ref == game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!.Type);
+        FacilityRecord record = Definitions.Facilities.First(r => r.Common.Ref == game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!.Type);
         output.WriteLine($"HQ {Family.Of(record.Common.Ref)}:{SdRef.IndexOf(record.Common.Ref)}: Alliance {record.Alliance}, Empire {record.Empire}");
     }
 
@@ -73,10 +73,10 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     [GameFact]
     public void SiegeActsForTheEmpireOnly()
     {
-        var (game, ai) = Game(Owner.Empire);
-        var hq = HqSystem(game);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        StarSystem hq = HqSystem(game);
         Knowledge.Update(game, hq, 10, Owner.Empire);
-        var from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
+        StarSystem from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
         game.Clock.Flush(game);
         Assert.Same(hq, ai.Swarm.SiegeTargetFor(game, from));
         Assert.Null(new OpenSWRController(Owner.Alliance).Swarm.SiegeTargetFor(game, from));

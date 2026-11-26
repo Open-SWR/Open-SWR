@@ -18,7 +18,7 @@ public class ResearchTests
     [InlineData(3, 200)]
     public void CostScaleIsSystemsPlaced(int size, int systems)
     {
-        var game = Game(size);
+        GameState game = Game(size);
         Assert.Equal(systems, game.Systems.Count);
         Assert.All(game.Sides.Values, s => Assert.Equal(systems, s.CostScale));
     }
@@ -27,11 +27,11 @@ public class ResearchTests
     [GameFact]
     public void AccrualCountsNonSuspendedFacilities()
     {
-        var game = Game();
-        var side = game.Sides[Owner.Empire];
+        GameState game = Game();
+        SideState side = game.Sides[Owner.Empire];
         side.CostScale = 1_000_000; // no level advance
         var facilities = game.SystemsOf(Owner.Empire).SelectMany(s => s.Contents.OfType<Facility>()).ToList();
-        var suspended = facilities.First(f => Family.Of(f.Type) is >= Families.Shipyard and < Families.ManufacturingEnd);
+        Facility suspended = facilities.First(f => Family.Of(f.Type) is >= Families.Shipyard and < Families.ManufacturingEnd);
         suspended.Suspended = true;
         int Count(uint family) => facilities.Count(f => Family.Of(f.Type) == family && !f.Suspended);
 
@@ -52,9 +52,9 @@ public class ResearchTests
     [GameFact]
     public void MembersAreUsableOwnFacilities()
     {
-        var game = Game();
-        var system = game.SystemsOf(Owner.Empire).First(s => s.Contents.OfType<Facility>().Count(f => Family.Of(f.Type) == Families.Shipyard) >= 1);
-        var manager = system.Managers[(int)ManufacturingKind.Ship];
+        GameState game = Game();
+        StarSystem system = game.SystemsOf(Owner.Empire).First(s => s.Contents.OfType<Facility>().Count(f => Family.Of(f.Type) == Families.Shipyard) >= 1);
+        ManufacturingManager manager = system.Managers[(int)ManufacturingKind.Ship];
         var yards = system.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.Shipyard).ToList();
         Assert.Equal(yards, Economy.Members(manager));
         yards[0].Suspended = true;
@@ -74,8 +74,8 @@ public class ResearchTests
     [InlineData(125, 30, 1, 0)]    // next costs 50
     public void LevelAdvanceWithGaps(int scale, int points, int order, int left)
     {
-        var game = Game();
-        var side = game.Sides[Owner.Alliance];
+        GameState game = Game();
+        SideState side = game.Sides[Owner.Alliance];
         side.CostScale = scale;
         Research.SetPoints(game, side, 1, points);
         Assert.Equal((order, left, false), (side.ResearchOrder[1], side.ResearchPoints[1], side.ResearchExhausted[1]));
@@ -88,8 +88,8 @@ public class ResearchTests
     [InlineData(3, 24)]
     public void FirstShipItemCost(int size, int cost)
     {
-        var game = Game(size);
-        var side = game.Sides[Owner.Alliance];
+        GameState game = Game(size);
+        SideState side = game.Sides[Owner.Alliance];
         Research.SetPoints(game, side, 0, cost - 1);
         Assert.Equal(0, side.ResearchOrder[0]);
         Research.SetPoints(game, side, 0, cost);
@@ -100,8 +100,8 @@ public class ResearchTests
     [GameFact]
     public void LastItemSetsExhausted()
     {
-        var game = Game();
-        var side = game.Sides[Owner.Empire];
+        GameState game = Game();
+        SideState side = game.Sides[Owner.Empire];
         Research.SetPoints(game, side, 2, 46 + 66 + 5);
         Assert.Equal((2, 5, true), (side.ResearchOrder[2], side.ResearchPoints[2], side.ResearchExhausted[2]));
         Assert.False(side.ResearchExhausted[0] || side.ResearchExhausted[1]);
@@ -111,8 +111,8 @@ public class ResearchTests
     [GameFact]
     public void BuildableListFollowsOrder()
     {
-        var game = Game();
-        var side = game.Sides[Owner.Empire];
+        GameState game = Game();
+        SideState side = game.Sides[Owner.Empire];
         List<uint> Troops() => Research.Buildable(game, Owner.Empire, Families.TrainingFacility).Select(r => r.Common.Ref).ToList();
         Assert.Equal(new uint[] { Refs.Stormtroopers, Refs.ImperialFleetRegiment, Refs.EmpireArmy, Refs.ProbeDroids, Refs.EspionageDroids, Refs.ImperialCommandos, Refs.NoghriCommandos }, Troops().Order());
         Research.SetPoints(game, side, 2, 46);
@@ -125,16 +125,16 @@ public class ResearchTests
     [GameFact]
     public void ResearchMissionPoints()
     {
-        var game = Game();
-        var side = game.Sides[Owner.Empire];
-        var system = game.SystemsOf(Owner.Empire).First(s => s.Contents.OfType<Facility>().Any(f => Family.Of(f.Type) == Families.Shipyard));
+        GameState game = Game();
+        SideState side = game.Sides[Owner.Empire];
+        StarSystem system = game.SystemsOf(Owner.Empire).First(s => s.Contents.OfType<Facility>().Any(f => Family.Of(f.Type) == Families.Shipyard));
         var team = game.Characters.Where(c => c.Owner == Owner.Empire && c.Placed && c.Existing).Take(2).Cast<Agent>().ToList();
-        foreach (var a in team)
+        foreach (Agent a in team)
         {
             a.Skills[SkillIndex.ShipDesign] = 60;
         }
 
-        var m = Missions.Create(game, Refs.ShipResearchMission, Owner.Empire, system, team, [], 0, mandatory: false);
+        Mission m = Missions.Create(game, Refs.ShipResearchMission, Owner.Empire, system, team, [], 0, mandatory: false);
         Assert.Equal(MissionCompletion.None, Missions.ResearchRecruitCheck(game, m));
 
         var draws = new List<(string Site, int N, int Result)>();
@@ -153,7 +153,7 @@ public class ResearchTests
 
         side.ResearchExhausted[0] = true;
         Assert.Equal(MissionCompletion.ResearchExhausted, Missions.ResearchRecruitCheck(game, m));
-        foreach (var f in system.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.Shipyard))
+        foreach (Facility f in system.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.Shipyard))
         {
             f.Suspended = true;
         }

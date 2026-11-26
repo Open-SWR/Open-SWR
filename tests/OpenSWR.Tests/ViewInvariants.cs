@@ -27,7 +27,7 @@ sealed class ViewInvariants
     static IEnumerable<(Agent Agent, Owner Side, Mission Mission)> Held(GameState game) =>
         from a in game.Created.OfType<Agent>().Concat(game.Characters).Distinct()
         from side in Sides
-        let m = Knowledge.IsLive(a, side) ? a.Mission : game.Views.TryGetValue((a, side), out var v) ? v.RoleMission : null
+        let m = Knowledge.IsLive(a, side) ? a.Mission : game.Views.TryGetValue((a, side), out View? v) ? v.RoleMission : null
         where m is not null
         select (a, side, m);
 
@@ -39,7 +39,7 @@ sealed class ViewInvariants
         _known = [.. _game.Created];
         if (deleted.Count > 0)
         {
-            foreach (var ((x, side), v) in _game.Views)
+            foreach (((GameObject x, Owner side), View? v) in _game.Views)
             {
                 if (!Knowledge.IsLive(x, side) && v.Parent is { } p && deleted.Contains(p))
                 {
@@ -47,7 +47,7 @@ sealed class ViewInvariants
                 }
             }
 
-            foreach (var (a, side, m) in Held(_game))
+            foreach ((Agent a, Owner side, Mission? m) in Held(_game))
             {
                 if (deleted.Contains(m))
                 {
@@ -56,7 +56,7 @@ sealed class ViewInvariants
             }
         }
         var count = Held(_game).GroupBy(h => h.Mission).ToDictionary(g => g.Key, g => g.Count());
-        foreach (var m in _game.Missions)
+        foreach (Mission m in _game.Missions)
         {
             if (m.Objective is Mission om)
             {
@@ -64,7 +64,7 @@ sealed class ViewInvariants
             }
         }
 
-        foreach (var m in _game.Missions)
+        foreach (Mission m in _game.Missions)
         {
             if (m.LockCount != count.GetValueOrDefault(m))
             {
@@ -72,7 +72,7 @@ sealed class ViewInvariants
             }
         }
 
-        foreach (var o in _floored)
+        foreach (GameObject o in _floored)
         {
             errors.Add($"{where}: lock of {o.Ref} decremented at 0");
         }

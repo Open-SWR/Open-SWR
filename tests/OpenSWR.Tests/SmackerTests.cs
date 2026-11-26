@@ -14,7 +14,7 @@ public class SmackerTests
         var smk = new SmackerVideo(File.ReadAllBytes(GameDir.File(Path.Combine("MDATA", file))));
         Assert.Equal(frames, smk.FrameCount);
         Assert.Equal(66.66, smk.FrameDuration);
-        var track = Assert.Single(smk.AudioTracks);
+        SmackerAudioTrack track = Assert.Single(smk.AudioTracks);
         Assert.Equal(new SmackerAudioTrack(0, 11025, true, true, true), track);
 
         using var video = IncrementalHash.CreateHash(HashAlgorithmName.MD5);

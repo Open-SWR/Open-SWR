@@ -27,12 +27,12 @@ public class MapFilterTests
     [GameFact]
     public void CellsFromViews()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        var support = MapFilter.Cells(game, Owner.Alliance, 17);
-        var active = MapFilter.Cells(game, Owner.Alliance, 68);
-        foreach (var s in game.Systems)
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        Dictionary<StarSystem, FilterCell> support = MapFilter.Cells(game, Owner.Alliance, 17);
+        Dictionary<StarSystem, FilterCell> active = MapFilter.Cells(game, Owner.Alliance, 68);
+        foreach (StarSystem s in game.Systems)
         {
-            var view = Knowledge.See(game, s, Owner.Alliance);
+            Seen view = Knowledge.See(game, s, Owner.Alliance);
             Assert.Equal(!view.Explored, support[s].Hidden);
             Assert.False(active[s].Hidden);
             if (view.Explored)
@@ -42,7 +42,7 @@ public class MapFilterTests
         }
         Assert.Contains(support.Values, c => c.Hidden);
         // Mines of an own system: the owner's Usable Mines directly in it, default thresholds
-        var own = game.Systems.Where(s => s.Owner == Owner.Alliance).MaxBy(s => s.Contents.Count(o => Family.Of(o.Type) == Families.Mine))!;
+        StarSystem own = game.Systems.Where(s => s.Owner == Owner.Alliance).MaxBy(s => s.Contents.Count(o => Family.Of(o.Type) == Families.Mine))!;
         int mines = own.Contents.Count(o => Family.Of(o.Type) == Families.Mine && o.Usable && o.Owner == Owner.Alliance);
         Assert.True(mines > 0);
         Assert.Equal(MapFilter.Glyph(mines, Owner.Alliance, 6, 5, 3, 2), MapFilter.Cells(game, Owner.Alliance, 83)[own].Glyph);
@@ -53,27 +53,27 @@ public class MapFilterTests
     [GameFact]
     public void AdvisorModes()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        var yavin = game.Known.Yavin!;
-        var list = MapFilter.Cells(game, Owner.Alliance, 147, [289]);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        StarSystem yavin = game.Known.Yavin!;
+        Dictionary<StarSystem, FilterCell> list = MapFilter.Cells(game, Owner.Alliance, 147, [289]);
         Assert.Equal(new FilterCell(MapFilter.Glyph(7, Owner.Alliance, 6, 5, 3, 2), false), list[yavin]);
         Assert.All(list.Where(kv => kv.Key != yavin), kv => Assert.True(kv.Value.Hidden));
         Assert.Equal(MapFilter.Glyph(7, Owner.Empire, 6, 5, 3, 2), MapFilter.Cells(game, Owner.Alliance, 146, [289])[yavin].Glyph);
-        var unexplored = MapFilter.Cells(game, Owner.Alliance, 23);
-        foreach (var s in game.Systems)
+        Dictionary<StarSystem, FilterCell> unexplored = MapFilter.Cells(game, Owner.Alliance, 23);
+        foreach (StarSystem s in game.Systems)
         {
             bool explored = Knowledge.See(game, s, Owner.Alliance).Explored;
             Assert.Equal(explored ? new FilterCell(0, true) : new FilterCell(MapFilter.Glyph(82, Owner.Neutral, 81, 80, 60, 59, 50), false), unexplored[s]);
         }
-        var loyal = MapFilter.Cells(game, Owner.Alliance, 19);
-        foreach (var s in game.Systems.Where(s => Knowledge.See(game, s, Owner.Alliance).Explored))
+        Dictionary<StarSystem, FilterCell> loyal = MapFilter.Cells(game, Owner.Alliance, 19);
+        foreach (StarSystem s in game.Systems.Where(s => Knowledge.See(game, s, Owner.Alliance).Explored))
         {
             bool holds = s.Owner == Owner.Alliance && s.Control.Support == Owner.Alliance;
             Assert.Equal(MapFilter.Glyph(holds ? 82 : 0, Knowledge.See(game, s, Owner.Alliance).Owner, 81, 80, 60, 59, 50), loyal[s].Glyph);
         }
         Assert.Contains(game.Systems, s => s.Owner == Owner.Alliance && s.Control.Support == Owner.Alliance);
         // AdvisorListEmpire / AdvisorListAlliance still hide unexplored systems: a listed system the player has not explored is hidden.
-        var hidden = game.Systems.First(s => !Knowledge.See(game, s, Owner.Alliance).Explored);
+        StarSystem hidden = game.Systems.First(s => !Knowledge.See(game, s, Owner.Alliance).Explored);
         Assert.True(MapFilter.Cells(game, Owner.Alliance, 147, [(int)SdRef.IndexOf(hidden.Type)])[hidden].Hidden);
     }
 
@@ -82,14 +82,14 @@ public class MapFilterTests
     [GameFact]
     public void FilterModeSaved()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         static byte[] Save(GameState g)
         { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         var off = Save(game);
         Assert.DoesNotContain("filterMode", System.Text.Encoding.UTF8.GetString(off));
         Assert.Equal(MapFilter.Off, SaveGame.Load(new MemoryStream(off), Definitions).FilterMode);
         game.FilterMode = 33;
-        var loaded = SaveGame.Load(new MemoryStream(Save(game)), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(Save(game)), Definitions);
         Assert.Equal(33, loaded.FilterMode);
         static List<(uint, FilterCell)> Cells(GameState g) => [.. MapFilter.Cells(g, Owner.Alliance, 33).Select(c => (c.Key.Type, c.Value)).OrderBy(c => c.Item1)];
         Assert.Equal(Cells(game), Cells(loaded));
@@ -100,7 +100,7 @@ public class MapFilterTests
     [GameFact]
     public void WindowListSaved()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         static byte[] Save(GameState g)
         { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         var none = Save(game);
@@ -108,7 +108,7 @@ public class MapFilterTests
         Assert.Empty(SaveGame.Load(new MemoryStream(none), Definitions).Windows);
         game.Windows.AddRange([new(WindowKind.Sector, 5, 60, 35, -1), new(WindowKind.Messages, 0, 0, 49, -1), new(WindowKind.SystemFleet, 7, 120, 80, 0), new(WindowKind.SystemManufacturing, 7, 200, 90, 3)]);
         var bytes = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(bytes), Definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(bytes), Definitions);
         Assert.Equal(game.Windows, loaded.Windows);
         Assert.Equal(bytes, Save(loaded));
     }
@@ -125,9 +125,9 @@ public class MapFilterTests
     [GameFact]
     public void FilterModeAfterALoad()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         game.FilterMode = 33;
-        var loaded = SaveLoad(game);
+        GameState loaded = SaveLoad(game);
         Assert.Equal(33, loaded.FilterMode);
         Assert.True(MapFilter.LoadSound(MapFilter.Off, loaded.FilterMode)); // fresh screen: one 601
         Assert.False(MapFilter.LoadSound(33, loaded.FilterMode)); // equal mode: nothing
@@ -135,7 +135,7 @@ public class MapFilterTests
         game.FilterMode = 146;
         loaded = SaveLoad(game);
         Assert.Equal(146, loaded.FilterMode);
-        var cells = MapFilter.Cells(loaded, Owner.Alliance, loaded.FilterMode, null);
+        Dictionary<StarSystem, FilterCell> cells = MapFilter.Cells(loaded, Owner.Alliance, loaded.FilterMode, null);
         Assert.DoesNotContain(cells.Values, c => c.Glyph != 0);
         Assert.All(loaded.Systems.Where(s => Knowledge.See(loaded, s, Owner.Alliance).Explored), s => Assert.True(cells[s].Hidden));
     }

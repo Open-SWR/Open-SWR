@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
@@ -20,8 +21,8 @@ public class AiSaveTests(ITestOutputHelper output)
     /// <summary>A computer-vs-computer game whose controllers draw from <paramref name="ui"/>[side] (swappable per branch).</summary>
     internal static GameState NewGame(int seed, int galaxy, int difficulty, Dictionary<Owner, UiRandom> ui)
     {
-        var game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), Definitions);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), Definitions);
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int state = seed ^ (int)side;
             ui[side] = new UiRandom(() => state);
@@ -58,14 +59,14 @@ public class AiSaveTests(ITestOutputHelper output)
     /// </summary>
     static string Normalized(byte[] save)
     {
-        var root = System.Text.Json.Nodes.JsonNode.Parse(save)!;
+        JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(save)!;
         root["uiRngState"] = 0;
         void Sort(string name, Func<System.Text.Json.Nodes.JsonNode, (string, long)> key)
         {
-            var list = root[name]!.AsArray();
+            JsonArray list = root[name]!.AsArray();
             var sorted = list.OrderBy(x => key(x!).Item1, StringComparer.Ordinal).ThenBy(x => key(x!).Item2).Select(x => x!.DeepClone()).ToList();
             list.Clear();
-            foreach (var x in sorted)
+            foreach (JsonNode? x in sorted)
             {
                 list.Add(x);
             }
@@ -86,17 +87,17 @@ public class AiSaveTests(ITestOutputHelper output)
     public void SaveLoadSaveIsByteEqualWithComputerControllers()
     {
         var ui = new Dictionary<Owner, UiRandom>();
-        var game = NewGame(12345, 2, 2, ui);
+        GameState game = NewGame(12345, 2, 2, ui);
         foreach (int day in new[] { 100, 250 })
         {
             RunDays(game, day - game.Day);
             var first = Save(game);
-            var loaded = Load(first, side => n => 0);
+            GameState loaded = Load(first, side => n => 0);
             Assert.Equal(Text(first), Text(Save(loaded)));
             // the AI continued: ops, tasks and planner states survive the load
-            foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+            foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
             {
-                var (a, b) = ((ComputerController)game.Controllers[side], (ComputerController)loaded.Controllers[side]);
+                (ComputerController? a, ComputerController? b) = ((ComputerController)game.Controllers[side], (ComputerController)loaded.Controllers[side]);
                 Assert.True(b.Started);
                 Assert.Equal(a.Model.Ops.Keys, b.Model.Ops.Keys);
                 Assert.Equal(a.Model.FleetOps.Keys, b.Model.FleetOps.Keys);
@@ -114,30 +115,30 @@ public class AiSaveTests(ITestOutputHelper output)
     public void LoadContinuesLikeTheGameWithTheLoadEffects(int day)
     {
         var uiA = new Dictionary<Owner, UiRandom>();
-        var a = NewGame(12345, 3, 2, uiA);
+        GameState a = NewGame(12345, 3, 2, uiA);
         RunDays(a, day - a.Day);
         var save = Save(a);
 
         // the same UI-generator state in both branches
-        foreach (var side in uiA.Keys.ToList())
+        foreach (Owner side in uiA.Keys.ToList())
         {
             uiA[side] = new UiRandom(() => 4242 + (int)side);
         }
 
         var uiB = new Dictionary<Owner, UiRandom> { [Owner.Alliance] = new(() => 4242 + 1), [Owner.Empire] = new(() => 4242 + 2) };
-        foreach (var side in uiA.Keys)
+        foreach (Owner side in uiA.Keys)
         {
             (uiA[side].Trace, uiB[side].Trace) = ([], []);
         }
 
         Controller.AfterLoad(a);
-        var b = Load(save, side => n => uiB[side].Rand(n));
+        GameState b = Load(save, side => n => uiB[side].Rand(n));
         Assert.Equal(uiA.Values.Select(u => u.Trace!.Count), uiB.Values.Select(u => u.Trace!.Count));
 
         var log = new Dictionary<GameState, List<string>> { [a] = [], [b] = [] };
-        foreach (var g in new[] { a, b })
+        foreach (GameState? g in new[] { a, b })
         {
-            var list = log[g];
+            List<string> list = log[g];
             g.FactTrace = [];
             g.Random.Trace = [];
             g.BattleResults = _ => null;
@@ -145,7 +146,7 @@ public class AiSaveTests(ITestOutputHelper output)
         }
         RunDays(a, 200);
         RunDays(b, 200);
-        foreach (var side in uiA.Keys)
+        foreach (Owner side in uiA.Keys)
         {
             Assert.Equal(uiA[side].Trace!, uiB[side].Trace!);
         }

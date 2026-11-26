@@ -22,8 +22,8 @@ public class UprisingTests
     /// <summary>A Populated Empire system with Empire share below 60, its regiments beyond the requirement removed (surplus 0).</summary>
     static StarSystem Disloyal(GameState game)
     {
-        var s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60);
-        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
+        StarSystem s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60);
+        foreach (GameObject t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }
@@ -44,8 +44,8 @@ public class UprisingTests
     [InlineData(40, true, true, 2, 4)]
     public void RequirementAndSurplus(int share, bool deathStar, bool uprising, int empire, int alliance)
     {
-        var game = Game();
-        var s = Disloyal(game);
+        GameState game = Game();
+        StarSystem s = Disloyal(game);
         (s.Support, s.DeathStarNearby, s.Uprising) = (100 - share, deathStar, uprising);
         Assert.Equal(empire, Systems.Requirement(game, s));
         s.GarrisonRequirement = empire;
@@ -65,10 +65,10 @@ public class UprisingTests
     [GameFact]
     public void UprisingStartSuppressEnd()
     {
-        var game = Game();
-        var s = Disloyal(game);
+        GameState game = Game();
+        StarSystem s = Disloyal(game);
         int req = s.GarrisonRequirement;
-        var troops = Troops(s, Owner.Empire);
+        List<GameObject> troops = Troops(s, Owner.Empire);
         Assert.True(req > 0);
         Assert.Equal((req, 0, false), (troops.Count, s.GarrisonSurplus, s.Uprising));
         var facilities = s.Contents.OfType<Facility>().Where(f => f.Existing).ToList();
@@ -104,7 +104,7 @@ public class UprisingTests
     /// <summary>Sets the incite total so that the coming incident's key is <paramref name="key"/>; returns the predicting generator after the two key rolls.</summary>
     static GameRandom AimKey(GameState game, StarSystem s, int key)
     {
-        var clone = Clone(game);
+        GameRandom clone = Clone(game);
         clone.Roll(7);
         int r = clone.Roll(9) + 1 + clone.Roll(9) + 1;
         s.InciteTotal = key - (r + Systems.BaseRequirement(game, s.SupportFor(s.Owner)) - Troops(s, s.Owner).Count + s.SubdueTotal - Missions.Stormtroopers(s));
@@ -115,15 +115,15 @@ public class UprisingTests
     [GameFact]
     public void IncidentDestroysFacilityAndInjures()
     {
-        var game = Game();
-        var s = game.Known.Coruscant!;
+        GameState game = Game();
+        StarSystem s = game.Known.Coruscant!;
         var facilities = s.Contents.Where(x => Family.IsFacility(x.Type) && x.Usable && x.Owner == Owner.Empire).ToList();
-        var characters = Characters(s, Owner.Empire);
+        List<Character> characters = Characters(s, Owner.Empire);
         Assert.NotEmpty(facilities);
         Assert.NotEmpty(characters);
         s.IncidentSupportDelta = -2;
         int share = s.SupportFor(Owner.Empire);
-        var clone = AimKey(game, s, 9);
+        GameRandom clone = AimKey(game, s, 9);
         int k1 = clone.Roll(facilities.Count - 1);
         var draws = new List<(string Site, int N, int Result)>();
         game.Random.Trace = draws;
@@ -141,17 +141,17 @@ public class UprisingTests
     [GameFact]
     public void IncidentDestroysTroopAndReleasesAll()
     {
-        var game = Game();
-        var s = game.Known.Coruscant!;
-        var troops = Troops(s, Owner.Empire);
-        var characters = Characters(s, Owner.Empire);
+        GameState game = Game();
+        StarSystem s = game.Known.Coruscant!;
+        List<GameObject> troops = Troops(s, Owner.Empire);
+        List<Character> characters = Characters(s, Owner.Empire);
         Assert.NotEmpty(troops);
-        foreach (var c in characters.Take(2))
+        foreach (Character c in characters.Take(2))
         {
             (c.State, c.Captured) = (PrisonerState.Captured, true);
         }
 
-        var clone = AimKey(game, s, 30);
+        GameRandom clone = AimKey(game, s, 30);
         int k = clone.Roll(troops.Count - 1);
 
         Systems.Incident(game, s);
@@ -166,21 +166,21 @@ public class UprisingTests
     [GameFact]
     public void ReleasePickQuirk()
     {
-        var game = Game();
-        var s = game.Known.Coruscant!;
-        foreach (var c in game.Characters.Where(c => c.Owner == Owner.Empire && c.Usable).Take(3))
+        GameState game = Game();
+        StarSystem s = game.Known.Coruscant!;
+        foreach (Character c in game.Characters.Where(c => c.Owner == Owner.Empire && c.Usable).Take(3))
         {
             s.Add(c);
         }
 
-        var characters = Characters(s, Owner.Empire);
+        List<Character> characters = Characters(s, Owner.Empire);
         Assert.True(characters.Count >= 3);
-        foreach (var c in characters.Skip(1).Take(2))
+        foreach (Character c in characters.Skip(1).Take(2))
         {
             (c.State, c.Captured) = (PrisonerState.Captured, true);
         }
 
-        var clone = AimKey(game, s, 11);
+        GameRandom clone = AimKey(game, s, 11);
         int troops = Troops(s, Owner.Empire).Count;
         if (troops > 0)
         {
@@ -188,7 +188,7 @@ public class UprisingTests
         }
 
         int k = clone.Roll(1);
-        var picked = characters[k == 0 ? 0 : 2];
+        Character picked = characters[k == 0 ? 0 : 2];
 
         Systems.Incident(game, s);
         Assert.True(picked.Autorouting);
@@ -199,7 +199,7 @@ public class UprisingTests
 
     static Mission Mission(GameState game, uint type, Owner side, StarSystem target, int leadership)
     {
-        var agent = game.Characters.First(c => c.Owner == side && c.Placed && c.Existing && !c.OnMission);
+        Character agent = game.Characters.First(c => c.Owner == side && c.Placed && c.Existing && !c.OnMission);
         agent.Skills[SkillIndex.Leadership] = leadership;
         return Missions.Create(game, type, side, target, [agent], [], 0, mandatory: false);
     }
@@ -217,9 +217,9 @@ public class UprisingTests
     [GameFact]
     public void InciteRunsIncident()
     {
-        var game = Game();
-        var s = Disloyal(game);
-        var m = Mission(game, Refs.InciteMission, Owner.Alliance, s, 1000);
+        GameState game = Game();
+        StarSystem s = Disloyal(game);
+        Mission m = Mission(game, Refs.InciteMission, Owner.Alliance, s, 1000);
         Assert.Equal(99, Missions.Probability(game, m, m.Team[0]));
         s.InciteTotal = -100; // u1 = u2 = 0
         NextChanceSucceeds(game);
@@ -236,15 +236,15 @@ public class UprisingTests
     [GameFact]
     public void SubdueEndsUprising()
     {
-        var game = Game();
-        var s = Disloyal(game);
-        var m = Mission(game, Refs.SubdueMission, Owner.Empire, s, 1000);
+        GameState game = Game();
+        StarSystem s = Disloyal(game);
+        Mission m = Mission(game, Refs.SubdueMission, Owner.Empire, s, 1000);
         var draws = new List<(string Site, int N, int Result)>();
         game.Random.Trace = draws;
         Missions.Execute(game, m);
         Assert.Empty(draws);
 
-        var troop = Troops(s, Owner.Empire)[0];
+        GameObject troop = Troops(s, Owner.Empire)[0];
         Objects.Destroy(game, troop, DestroyedReason.Scrapped);
         game.Clock.Flush(game);
         Objects.Create(game, Refs.EmpireArmy, Owner.Empire, s, completed: true); // back to req0 < the doubled requirement
@@ -267,11 +267,11 @@ public class UprisingTests
     [GameFact]
     public void MissionTotals()
     {
-        var game = Game();
-        var s = Disloyal(game);
-        var incite = Mission(game, Refs.InciteMission, Owner.Alliance, s, 57);
-        var late = Mission(game, Refs.InciteMission, Owner.Alliance, s, 90);
-        var subdue = Mission(game, Refs.SubdueMission, Owner.Empire, s, 34);
+        GameState game = Game();
+        StarSystem s = Disloyal(game);
+        Mission incite = Mission(game, Refs.InciteMission, Owner.Alliance, s, 57);
+        Mission late = Mission(game, Refs.InciteMission, Owner.Alliance, s, 90);
+        Mission subdue = Mission(game, Refs.SubdueMission, Owner.Empire, s, 34);
         int Lead(Mission m) => Missions.Enhanced(game, m.Team[0], SkillIndex.Leadership) / 10;
         (incite.Phase, late.Phase, subdue.Phase) = (8, 9, 8);
         Missions.UprisingTotals(game, s);
@@ -287,11 +287,11 @@ public class UprisingTests
     [GameFact]
     public void CoreUprisingReachesTheFrozenView()
     {
-        var game = Game();
+        GameState game = Game();
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance);
         game.Controllers[Owner.Alliance] = human;
-        var s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60 && Family.Of(s.Type) == Families.CoreSystem && !Knowledge.IsLive(s, Owner.Alliance));
-        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
+        StarSystem s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60 && Family.Of(s.Type) == Families.CoreSystem && !Knowledge.IsLive(s, Owner.Alliance));
+        foreach (GameObject t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }

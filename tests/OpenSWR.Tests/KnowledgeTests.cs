@@ -16,19 +16,19 @@ public class KnowledgeTests
     [GameFact]
     public void SetupKnowledge()
     {
-        var game = Game();
-        var yavin = game.Known.Yavin!;
-        var coruscant = game.Known.Coruscant!;
+        GameState game = Game();
+        StarSystem yavin = game.Known.Yavin!;
+        StarSystem coruscant = game.Known.Coruscant!;
         Assert.True(Knowledge.IsLive(coruscant, Owner.Empire));
         Assert.False(Knowledge.IsLive(coruscant, Owner.Alliance));
         Assert.Equal(Owner.Empire, Knowledge.See(game, coruscant, Owner.Alliance).Owner);
-        var rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Alliance && s != yavin);
+        StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Alliance && s != yavin);
         Assert.Equal(Owner.Neutral, Knowledge.See(game, rim, Owner.Empire).Owner); // fresh view: owner 3
         Assert.Equal(Owner.Alliance, Knowledge.See(game, yavin, Owner.Empire).Owner);
-        var luke = game.Known.Luke!;
+        Character luke = game.Known.Luke!;
         Assert.Same(yavin, luke.Container);
         Assert.Same(yavin, Knowledge.Location(game, luke, Owner.Empire));
-        var vader = game.Known.Vader!;
+        Character vader = game.Known.Vader!;
         Assert.Null(Knowledge.Location(game, vader, Owner.Alliance));
     }
 
@@ -37,12 +37,12 @@ public class KnowledgeTests
     [GameFact]
     public void FleetObservesSystem()
     {
-        var game = Game();
-        var s = game.Systems.First(s => s.Owner == Owner.Alliance && s.Contents.Any(x => Family.IsFacility(x.Type)) && s.Contents.OfType<Character>().Any());
-        var facility = s.Contents.First(x => Family.IsFacility(x.Type));
-        var character = s.Contents.OfType<Character>().First();
-        var fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
-        var home = fleet.Container!;
+        GameState game = Game();
+        StarSystem s = game.Systems.First(s => s.Owner == Owner.Alliance && s.Contents.Any(x => Family.IsFacility(x.Type)) && s.Contents.OfType<Character>().Any());
+        GameObject facility = s.Contents.First(x => Family.IsFacility(x.Type));
+        Character character = s.Contents.OfType<Character>().First();
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        GameObject home = fleet.Container!;
         s.Add(fleet);
         Knowledge.RecomputeSystem(game, s);
         Assert.Equal((true, true, false), (Knowledge.IsLive(s, Owner.Empire), Knowledge.IsLive(facility, Owner.Empire), Knowledge.IsLive(character, Owner.Empire)));
@@ -60,9 +60,9 @@ public class KnowledgeTests
     [GameFact]
     public void UpdateRevealsCharacters()
     {
-        var game = Game();
-        var vader = game.Known.Vader!;
-        var at = vader.System!;
+        GameState game = Game();
+        Character vader = game.Known.Vader!;
+        StarSystem at = vader.System!;
         Assert.Null(Knowledge.Location(game, vader, Owner.Alliance));
         Knowledge.Update(game, at, 9, Owner.Alliance);
         Assert.Equal(vader.Container is StarSystem ? at : null, Knowledge.Location(game, vader, Owner.Alliance));
@@ -75,11 +75,11 @@ public class KnowledgeTests
     [GameFact]
     public void CommandTargetCheck()
     {
-        var game = Game();
-        var rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner != Owner.Empire && !Knowledge.IsLive(s, Owner.Empire) && s.Type != Refs.Yavin);
+        GameState game = Game();
+        StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner != Owner.Empire && !Knowledge.IsLive(s, Owner.Empire) && s.Type != Refs.Yavin);
         Assert.Null(Knowledge.TargetCheck(game, rim, Owner.Empire));
         Assert.Equal((Owner.Neutral, false), (Knowledge.See(game, rim, Owner.Empire).Owner, Knowledge.See(game, rim, Owner.Empire).Populated));
-        var vader = game.Known.Vader!;
+        Character vader = game.Known.Vader!;
         Assert.Equal(Refusal.NoTargetLocation, Knowledge.TargetCheck(game, vader, Owner.Alliance));
     }
 
@@ -90,17 +90,17 @@ public class KnowledgeTests
     [GameFact]
     public void FrozenViewsKeepTargetKeyAndControl()
     {
-        var game = Game();
-        var m = game.Systems.Where(s => s.Owner == Owner.Empire).Select(s => s.Managers[(int)ManufacturingKind.Ship]).OfType<ManufacturingManager>().First();
+        GameState game = Game();
+        ManufacturingManager m = game.Systems.Where(s => s.Owner == Owner.Empire).Select(s => s.Managers[(int)ManufacturingKind.Ship]).OfType<ManufacturingManager>().First();
         Assert.False(Knowledge.IsLive(m, Owner.Alliance));
         Assert.Same(m.System, Knowledge.TargetKey(m, Owner.Alliance));
-        var other = game.Systems.First(s => s != m.System);
+        StarSystem other = game.Systems.First(s => s != m.System);
         m.TargetKey = other;
         Assert.Same(m.System, Knowledge.TargetKey(m, Owner.Alliance));
         Assert.Same(other, Knowledge.TargetKey(m, Owner.Empire));
-        var core = game.Systems.First(s => Family.Of(s.Type) == Families.CoreSystem && s.Owner == Owner.Empire && s.Control != default);
+        StarSystem core = game.Systems.First(s => Family.Of(s.Type) == Families.CoreSystem && s.Owner == Owner.Empire && s.Control != default);
         Assert.Equal(core.Control, Knowledge.Control(game, core, Owner.Alliance));
-        var rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Control != default && !Knowledge.IsLive(s, Owner.Alliance));
+        StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Control != default && !Knowledge.IsLive(s, Owner.Alliance));
         Assert.Equal(default, Knowledge.Control(game, rim, Owner.Alliance));
         Knowledge.Update(game, rim, 1, Owner.Alliance);
         Assert.Equal(rim.Control, Knowledge.Control(game, rim, Owner.Alliance));
@@ -111,7 +111,7 @@ public class KnowledgeTests
 
     static (GameState, Fleet) Watched()
     {
-        var game = Game();
+        GameState game = Game();
         game.Controllers[Owner.Alliance] = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance);
         return (game, game.Fleets.First(f => f.Owner == Owner.Alliance && f.Usable));
     }
@@ -121,10 +121,10 @@ public class KnowledgeTests
     [GameFact]
     public void FirstArrivalInNeutralRimPostsTheRise()
     {
-        var (game, fleet) = Watched();
-        var s = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Neutral && s.NeverBeenControlled && !Knowledge.IsLive(s, Owner.Alliance));
+        (GameState game, Fleet? fleet) = Watched();
+        StarSystem s = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Neutral && s.NeverBeenControlled && !Knowledge.IsLive(s, Owner.Alliance));
         Assert.False(Knowledge.NeverControlled(game, s, Owner.Alliance));
-        var home = fleet.Container!;
+        GameObject home = fleet.Container!;
         for (int i = 0; i < 2; i++)
         {
             s.Add(fleet);
@@ -143,8 +143,8 @@ public class KnowledgeTests
     [GameFact]
     public void CoreSystemNeverPostsTheRise()
     {
-        var (game, fleet) = Watched();
-        var s = game.Systems.First(s => Family.Of(s.Type) == Families.CoreSystem && s.Owner != Owner.Alliance && !Knowledge.IsLive(s, Owner.Alliance));
+        (GameState game, Fleet? fleet) = Watched();
+        StarSystem s = game.Systems.First(s => Family.Of(s.Type) == Families.CoreSystem && s.Owner != Owner.Alliance && !Knowledge.IsLive(s, Owner.Alliance));
         s.Add(fleet);
         Knowledge.RecomputeSystem(game, s);
         Assert.True(Knowledge.IsLive(s, Owner.Alliance));
@@ -156,8 +156,8 @@ public class KnowledgeTests
     [GameFact]
     public void CaptureOfNeverSeenRimPostsRiseThenClear()
     {
-        var (game, _) = Watched();
-        var s = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Neutral && s.Populated && s.NeverBeenControlled && !Knowledge.IsLive(s, Owner.Alliance));
+        (GameState game, Fleet _) = Watched();
+        StarSystem s = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Neutral && s.Populated && s.NeverBeenControlled && !Knowledge.IsLive(s, Owner.Alliance));
         Systems.StoreControl(game, s, s.Control with { Owner = Owner.Alliance });
         Assert.Equal(Owner.Alliance, s.Owner);
         Assert.False(s.NeverBeenControlled);

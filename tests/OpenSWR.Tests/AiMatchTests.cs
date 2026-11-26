@@ -17,9 +17,9 @@ public class AiMatchTests(ITestOutputHelper output)
     public void SlicesChangeNothing()
     {
         var definitions = GameDefinitions.Load(GameDir.Path);
-        var plain = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50);
+        GameResult plain = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50);
         var recorder = new SliceRecorder();
-        var sliced = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50, slices: recorder);
+        GameResult sliced = Match.Play(definitions, 1, 200001, Owner.Empire, 2, 0, 300, every: 50, slices: recorder);
         Assert.Equal(plain.Checkpoints.Select(c => (c.Day, c.Alliance with { Roles = null }, c.Empire with { Roles = null })),
             sliced.Checkpoints.Select(c => (c.Day, c.Alliance with { Roles = null }, c.Empire with { Roles = null })));
         Assert.Equal(plain.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)), sliced.Checkpoints.Select(c => (c.Alliance.Roles, c.Empire.Roles)));
@@ -41,12 +41,12 @@ public class AiMatchTests(ITestOutputHelper output)
     {
         var definitions = GameDefinitions.Load(GameDir.Path);
         var results = new List<GameResult>();
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             var rows = new List<Checkpoint>();
-            var r = Match.Play(definitions, results.Count + 1, 874334749, side, 1, 0, 30, every: 10, row: rows.Add);
+            GameResult r = Match.Play(definitions, results.Count + 1, 874334749, side, 1, 0, 30, every: 10, row: rows.Add);
             results.Add(r);
-            foreach (var c in rows)
+            foreach (Checkpoint c in rows)
             {
                 output.WriteLine(Match.Row(c));
             }
@@ -81,8 +81,8 @@ public class AiMatchTests(ITestOutputHelper output)
     public void OwnerChangeCauses()
     {
         var definitions = GameDefinitions.Load(GameDir.Path);
-        var r = Match.Play(definitions, 1, 532947196, Owner.Alliance, 2, 0, 150, every: 50);
-        foreach (var c in r.Changes)
+        GameResult r = Match.Play(definitions, 1, 532947196, Owner.Alliance, 2, 0, 150, every: 50);
+        foreach (OwnerChange c in r.Changes)
         {
             output.WriteLine($"day {c.Day}: {c.System} {c.From} → {c.To} {c.Cause}");
         }
@@ -91,8 +91,8 @@ public class AiMatchTests(ITestOutputHelper output)
         Assert.All(r.Changes, c => Assert.NotEqual(c.From, c.To));
         Assert.Contains(r.Changes, c => c.Cause != ChangeCause.Other);
         // the end counts follow from the start counts and the recorded changes
-        var start = Sim.NewGame.Create(new GameSettings(Match.PlayerSide, 2, 0, 0, 532947196), definitions);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        GameState start = Sim.NewGame.Create(new GameSettings(Match.PlayerSide, 2, 0, 0, 532947196), definitions);
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int expected = start.Systems.Count(s => s.Owner == side && !s.Destroyed) + r.Changes.Count(c => c.To == side) - r.Changes.Count(c => c.From == side);
             Assert.Equal(expected, side == Owner.Alliance ? r.Checkpoints[^1].Alliance.Systems : r.Checkpoints[^1].Empire.Systems);
@@ -107,7 +107,7 @@ public class AiMatchTests(ITestOutputHelper output)
         Assert.Contains("lost by value", assaults);
         Assert.All(new[] { "capital", "fighters", "troops", "special", "prodfac", "mines", "refineries", "deffac" }, c => Assert.Contains(c, mix));
         // the value of an own system: Coruscant for the Empire counts 100 and more
-        var coruscant = start.Known.Coruscant!;
+        StarSystem coruscant = start.Known.Coruscant!;
         Assert.True(OpenSWRController.SystemValue(start, Owner.Empire, coruscant, OpenSWRController.HomeSector(start, Owner.Empire), x => (x.Owner, x.Populated)) >= 110);
         string table = Match.CauseTable([r], 100);
         output.WriteLine(table);

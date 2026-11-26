@@ -13,11 +13,11 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game(bool control)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = control ? ai : new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = control ? new ComputerController(Owner.Alliance) { Rand = _ => 0 } : new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -34,14 +34,14 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void IdleFleetsFormGroupsWithTheirOwnTargets()
     {
-        var (game, ai) = Game(control: true);
+        (GameState game, OpenSWRController? ai) = Game(control: true);
         int most = 0;
         while (game.Day < 150 && !game.GameOver)
         {
             game.Clock.Step(game);
-            var groups = ai.Board.Groups;
+            List<AttackGroup> groups = ai.Board.Groups;
             most = Math.Max(most, groups.Count);
-            var siege = ai.Swarm.SiegeTarget(game);
+            StarSystem? siege = ai.Swarm.SiegeTarget(game);
             Assert.All(groups.Where(g => g.Target != siege).GroupBy(g => g.Target), t => Assert.InRange(t.Count(), 1, SwarmStep.MaxShareGroups));
             Assert.All(groups, g => Assert.NotNull(g.Fleet));
         }
@@ -53,7 +53,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void StaleTargetAtTheMedian()
     {
-        var (game, ai) = Game(control: false);
+        (GameState game, OpenSWRController? ai) = Game(control: false);
         ai.Swarm.SawEnemyFleets(game.Day, 100, 200, 300);
         Assert.Equal(200, ai.Swarm.MedianEnemyFleet);
         Assert.True(ai.Swarm.SwarmStaleAccept(200));
@@ -67,13 +67,13 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void WeakFleetWaitsAtAnUnscoutedTarget()
     {
-        var (game, ai) = Game(control: false);
+        (GameState game, OpenSWRController? ai) = Game(control: false);
         game.Controllers[Owner.Empire] = ai;
-        var target = game.Systems.Where(s => s.Owner == Owner.Alliance && ai.Queries.Unscouted(game, s)).OrderBy(s => s.Key).First();
-        var at = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => Orders.Distance(s, target)).First();
-        var row = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= SwarmStep.SwarmTroops).OrderBy(r => r.Common.Ref).First();
+        StarSystem target = game.Systems.Where(s => s.Owner == Owner.Alliance && ai.Queries.Unscouted(game, s)).OrderBy(s => s.Key).First();
+        StarSystem at = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => Orders.Distance(s, target)).First();
+        CapitalShipRecord row = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= SwarmStep.SwarmTroops).OrderBy(r => r.Common.Ref).First();
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
-        var ship = Objects.Create(game, row.Common.Ref, Owner.Empire, fleet, completed: true);
+        GameObject ship = Objects.Create(game, row.Common.Ref, Owner.Empire, fleet, completed: true);
         var troop = game.Definitions.Troops.Where(t => t.Empire != 0).OrderBy(t => t.MaintenanceCost).First().Common.Ref;
         for (int i = 0; i < SwarmStep.SwarmTroops; i++)
         {
@@ -94,11 +94,11 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void WonAssaultLeavesTwoAndMovesOn()
     {
-        var (game, ai) = Game(control: false);
+        (GameState game, OpenSWRController? ai) = Game(control: false);
         // the "taken" system: an own system the fleet sits at, with 5 own troops
-        var taken = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
+        StarSystem taken = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
         var troopType = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
-        foreach (var t in taken.Contents.Where(x => Family.IsTroop(x.Type) && x.Owner == Owner.Empire).ToList())
+        foreach (GameObject t in taken.Contents.Where(x => Family.IsTroop(x.Type) && x.Owner == Owner.Empire).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }
@@ -110,7 +110,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 
         var ship = game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 2).OrderBy(r => r.MaintenanceCost).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, taken, completed: true);
-        var x0 = Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
+        GameObject x0 = Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         Objects.Create(game, troopType, Owner.Empire, x0, completed: true);
         game.Clock.Flush(game);
         Assert.Equal(3, ai.Swarm.SwarmSpareForTest(game, taken).Count); // 5 - 2 stay
@@ -119,7 +119,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         ai.DayDue();
         var k = new OpenSWRController.Known(game, Owner.Empire);
         ai.Attacks.Attack(game, k, new Claims(), [], ai.Queries.Sectors(game));
-        var g = Assert.Single(ai.Board.Groups, x => x.Fleet == fleet.Ref);
+        AttackGroup g = Assert.Single(ai.Board.Groups, x => x.Fleet == fleet.Ref);
         output.WriteLine($"staging {g.Staging?.Ref}, next target {Family.Of(g.Target.Ref)}:{SdRef.IndexOf(g.Target.Ref)}");
         Assert.Same(taken, g.Staging);
         Assert.NotSame(taken, g.Target);
@@ -132,11 +132,11 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     {
         List<string> Orders(bool measure)
         {
-            var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
             var ai = new OpenSWRController(Owner.Empire) { Recorder = measure ? TestRecorder.AllOn() : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-            foreach (var s in game.Sides.Values)
+            foreach (SideState s in game.Sides.Values)
             {
                 s.Speed = 12;
             }
@@ -157,7 +157,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 
             return orders;
         }
-        var off = Orders(false);
+        List<string> off = Orders(false);
         Assert.NotEmpty(off);
         Assert.Equal(off, Orders(true));
     }
@@ -169,9 +169,9 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void AssaultTroopsLeaveStrongestFirst()
     {
-        var (game, ai) = Game(control: false);
-        var s = game.Systems.Where(x => x.Owner == Owner.Empire).OrderBy(x => x.Key).First();
-        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        (GameState game, OpenSWRController? ai) = Game(control: false);
+        StarSystem s = game.Systems.Where(x => x.Owner == Owner.Empire).OrderBy(x => x.Key).First();
+        foreach (GameObject t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }
@@ -189,13 +189,13 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 
         game.Clock.Flush(game);
         uint Attack(GameObject t) => Definitions.Troops.First(r => r.Common.Ref == t.Type).AttackStrength;
-        var on = ai.Swarm.SwarmSpareForTest(game, s);
+        List<GameObject> on = ai.Swarm.SwarmSpareForTest(game, s);
         Assert.NotEmpty(on);
         Assert.Equal(types[^1].AttackStrength, Attack(on[0]));
         Assert.Equal(on.Select(Attack).OrderByDescending(a => a), on.Select(Attack));
         uint cheapest = Research.Buildable(game, Owner.Empire, Families.TrainingFacility).Where(r => Family.IsTroop(r.Common.Ref))
             .OrderBy(r => game.MaintenanceCost(r.Common.Ref)).First().Common.Ref;
-        var pick = ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue);
+        SdRecord? pick = ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue);
         Assert.NotNull(pick);
         output.WriteLine($"assault pick {pick!.Common.Ref}, cheapest {cheapest}");
         Assert.True(pick.GetOrZero(SdField.TroopAttackStrength) >= Definitions.Troops.First(r => r.Common.Ref == cheapest).AttackStrength);
@@ -208,7 +208,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void AssaultTroopGarrisonsFromStats()
     {
-        var game = OpenSWRAiTests.NewGame(874334749, Owner.Empire);
+        GameState game = OpenSWRAiTests.NewGame(874334749, Owner.Empire);
         game.Clock.Step(game);
         var empire = new OpenSWRController(Owner.Empire);
         var alliance = new OpenSWRController(Owner.Alliance);
@@ -223,9 +223,9 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void GroupFleetTakesAGeneral()
     {
-        var (game, ai) = Game(control: false);
+        (GameState game, OpenSWRController? ai) = Game(control: false);
         int Skill(Character c, int s) => Missions.Enhanced(game, c, s);
-        var c = game.Characters.Where(c => c.Owner == Owner.Empire && c.Definition.CanBeGeneral != 0 && Missions.Location(c) is StarSystem && Family.Of(c.Type) >= Families.MinorCharacter
+        Character c = game.Characters.Where(c => c.Owner == Owner.Empire && c.Definition.CanBeGeneral != 0 && Missions.Location(c) is StarSystem && Family.Of(c.Type) >= Families.MinorCharacter
                 && Skill(c, SkillIndex.Leadership) >= Skill(c, SkillIndex.Diplomacy) && Skill(c, SkillIndex.Leadership) >= Skill(c, SkillIndex.Espionage))
             .OrderBy(c => c.Key).First();
         var at = (StarSystem)Missions.Location(c)!;
@@ -236,7 +236,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         game.Clock.Flush(game);
         Assert.False(SwarmStep.HasGeneral(fleet));
         ai.Swarm.AssignGenerals(game, new Claims(), [fleet]);
-        foreach (var command in ai.Recorded().IssueTrace!.Select(x => x.Command))
+        foreach (Command command in ai.Recorded().IssueTrace!.Select(x => x.Command))
         {
             game.Clock.Submit(command);
         }

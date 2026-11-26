@@ -15,13 +15,13 @@ public class CommandTests
     [GameFact]
     public void CompletionStatusConsumesASerial()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         Mission Move()
         {
-            var c = game.Characters.First(c => c.Owner == Owner.Alliance && c.Usable && c.Mission is null && c.System is { Owner: Owner.Alliance });
+            Character c = game.Characters.First(c => c.Owner == Owner.Alliance && c.Usable && c.Mission is null && c.System is { Owner: Owner.Alliance });
             return Missions.Create(game, Refs.MoveMission, Owner.Alliance, c.System!, [c], [], 0, mandatory: false);
         }
-        var done = Move();
+        Mission done = Move();
         done.Phase = 11;
         uint serial = game.Clock.Serial;
         Missions.OwnerChanged(game, done.Objective!);
@@ -29,7 +29,7 @@ public class CommandTests
         Missions.OwnerChanged(game, done.Objective!);
         Assert.Equal(serial + 1, game.Clock.Serial);
 
-        var empty = Move();
+        Mission empty = Move();
         empty.Team[0].ResignRequest = true;
         serial = game.Clock.Serial;
         Missions.OwnerChanged(game, empty.Objective!);

@@ -12,11 +12,11 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
     static (GameState Game, OpenSWRController Ai) AllianceAiGame()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { RimDropped = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -34,17 +34,17 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
     [GameFact]
     public void DropTakesAndKeepsASafeRimSystem()
     {
-        var (game, ai) = AllianceAiGame();
+        (GameState game, OpenSWRController? ai) = AllianceAiGame();
         var k0 = new OpenSWRController.Known(game, Owner.Alliance);
         var known = game.Systems.Where(x => Knowledge.See(game, x, Owner.Alliance).Owner == Owner.Empire || k0.Fleets(x, Owner.Empire).Count > 0).ToList();
         var rim = game.Systems.Where(x => !x.Sector.IsCore && !x.Populated && x.Owner == Owner.Neutral && x.Energy > 0).ToList();
         output.WriteLine($"known enemy places {known.Count}, rim unpopulated neutral with energy {rim.Count}");
-        var s = rim.Where(x => known.All(e => Orders.TravelDays(game, e, x, 100) > OpenSWRController.ReachDays)).OrderBy(x => x.Key).First();
+        StarSystem s = rim.Where(x => known.All(e => Orders.TravelDays(game, e, x, 100) > OpenSWRController.ReachDays)).OrderBy(x => x.Key).First();
         var shipType = game.Definitions.CapitalShips.Where(r => r.Alliance != 0 && r.TroopCapacity >= 1).OrderBy(r => r.MaintenanceCost).ThenBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, s, completed: true);
-        var ship = Objects.Create(game, shipType, Owner.Alliance, fleet, completed: true);
+        GameObject ship = Objects.Create(game, shipType, Owner.Alliance, fleet, completed: true);
         var troopType = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsTroop(o.Type)).Type;
-        var troop = Objects.Create(game, troopType, Owner.Alliance, ship, completed: true);
+        GameObject troop = Objects.Create(game, troopType, Owner.Alliance, ship, completed: true);
         game.Clock.Flush(game);
         s.Explored = true;
         Knowledge.RecomputeSystem(game, s); // the own fleet makes the system's view live
@@ -53,7 +53,7 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
 
         ai.DayDue(); // a fresh day's budget
         ai.RimDrop.RimDrops(game, k, new Claims());
-        var drop = Assert.Single(ai.Outbox, c => c.Type == CommandType.Move && c.Targets.Any(t => t.Target == troop));
+        Command drop = Assert.Single(ai.Outbox, c => c.Type == CommandType.Move && c.Targets.Any(t => t.Target == troop));
         Assert.Equal(s, drop.ArgRef);
         Assert.True(Orders.Validate(game, drop).Success);
         Assert.Equal([s.Ref], ai.Recorded().RimDropped);

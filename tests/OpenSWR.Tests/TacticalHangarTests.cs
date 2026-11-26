@@ -24,8 +24,8 @@ public class TacticalHangarTests
     /// </summary>
     static (GameState Game, TacticalBattle Battle, TacticalUnit Carrier, List<TacticalUnit> Ties) Carried(Script script, uint carrier, int ties, Action<GameState, StarSystem>? extra = null)
     {
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [carrier]);
-        var ship = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Empire).Contents.Single();
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [carrier]);
+        GameObject ship = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Empire).Contents.Single();
         for (int i = 0; i < ties; i++)
         {
             ship.Add(new GameObject(Tie, Owner.Empire, game.NextId()));
@@ -34,7 +34,7 @@ public class TacticalHangarTests
         extra?.Invoke(game, b0.System);
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, script.Draw);
         battle.Computer[1] = false;
-        var c = battle.Units.Single(u => u.Object == ship);
+        TacticalUnit c = battle.Units.Single(u => u.Object == ship);
         return (game, battle, c, [.. battle.Units.Where(u => u.Fighter && u.Side == 1 && u.Object.Container == ship)]);
     }
 
@@ -48,10 +48,10 @@ public class TacticalHangarTests
     {
         uint type = Carrier(1);
         int cap = Definitions.Resolve(type)!.Get(SdField.FighterCapacity);
-        var (_, battle, carrier, ties) = Carried(new Script([], []), type, cap + 1);
+        (GameState _, TacticalBattle battle, TacticalUnit carrier, List<TacticalUnit>? ties) = Carried(new Script([], []), type, cap + 1);
         Assert.Equal(cap + 1, ties.Count);
         Assert.Equal(cap, carrier.U.Docked);
-        var extra = ties[^1];
+        TacticalUnit extra = ties[^1];
         Assert.Equal(TacticalUnitState.Docked, extra.State);
         Assert.Same(carrier.U, extra.U.Carrier); // The carrier key is kept (F[4] / F[5])
         Assert.True(extra.U.Overflow);
@@ -80,8 +80,8 @@ public class TacticalHangarTests
     public void CarrierLaunchesOneSquadronAtATime()
     {
         var script = new Script([], [0, 2, 3]);
-        var (_, battle, carrier, ties) = Carried(script, Carrier(2), 2);
-        var (a, b) = (ties[0], ties[1]);
+        (GameState _, TacticalBattle battle, TacticalUnit carrier, List<TacticalUnit>? ties) = Carried(script, Carrier(2), 2);
+        (TacticalUnit a, TacticalUnit? b) = (ties[0], ties[1]);
         Assert.Equal([(0, 8, 0)], script.Log);
         for (int turn = 0; turn < 9; turn++)
         {
@@ -93,7 +93,7 @@ public class TacticalHangarTests
         }
         Assert.Equal((TacticalUnitState.Docked, TacticalUnitState.Docked), (a.State, b.State));
         Assert.Equal([(0, 8, 0), (0, 8, 2)], script.Log);
-        var point = carrier.Position - new V3(0, carrier.HalfHeight, 0);
+        V3 point = carrier.Position - new V3(0, carrier.HalfHeight, 0);
         battle.Step(); // turn 9
         Assert.Equal((TacticalUnitState.Active, TacticalUnitState.Docked), (a.State, b.State));
         Assert.Equal(point, a.Position);
@@ -129,8 +129,8 @@ public class TacticalHangarTests
     public void CarrierDeathOrphansAndWithdrawTakesAlong()
     {
         uint type = Carrier(3);
-        var (_, battle, carrier, ties) = Carried(new Script([], []), type, 2, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
-        var flying = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
+        (GameState _, TacticalBattle battle, TacticalUnit carrier, List<TacticalUnit>? ties) = Carried(new Script([], []), type, 2, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
+        TacticalUnit flying = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
         Assert.True(battle.SetMission(flying.Group!, TacticalMissionNumber.Recover));
         battle.RunQueued();
         battle.Step();
@@ -147,7 +147,7 @@ public class TacticalHangarTests
         battle.Step();
         Assert.Equal(0, battle.Queued(TacticalMessage.FighterDock));
 
-        var (_, b2, c2, t2) = Carried(new Script([], []), type, 2);
+        (GameState _, TacticalBattle b2, TacticalUnit c2, List<TacticalUnit>? t2) = Carried(new Script([], []), type, 2);
         c2.U.State = TacticalUnitState.Accelerating;
         b2.Retreat(c2);
         Assert.Equal(TacticalUnitState.Withdrawn, c2.State);
@@ -170,10 +170,10 @@ public class TacticalHangarTests
     public void WithdrawTimelineAndScuttle()
     {
         int n = 0;
-        var (_, battle, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
-        var (jumper, stuck) = (e[0], e[1]);
+        (GameState _, TacticalBattle battle, List<TacticalUnit> _, List<TacticalUnit>? e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
+        (TacticalUnit jumper, TacticalUnit? stuck) = (e[0], e[1]);
         Assert.Same(jumper.Group, stuck.Group);
-        var old = jumper.Group!;
+        TacticalGroup old = jumper.Group!;
         while (battle.Turn < 5)
         {
             battle.Advance(1000);
@@ -221,8 +221,8 @@ public class TacticalHangarTests
     [GameFact]
     public void TractorBeamsHoldDragAndRelease()
     {
-        var (_, battle, a, e) = Scene(new Script([1, 0], []), [SdRef.Make(Families.CapitalShip, 66)], [TractorShip]);
-        var (t, h) = (a[0], e[0]);
+        (GameState _, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([1, 0], []), [SdRef.Make(Families.CapitalShip, 66)], [TractorShip]);
+        (TacticalUnit t, TacticalUnit? h) = (a[0], e[0]);
         Place(h, 0, 0);
         Place(t, 0, 4);
         battle.Order(h.Group!, TacticalMessage.ReplaceTargets, t);
@@ -285,9 +285,9 @@ public class TacticalHangarTests
     public void GravityWellBlocksTheOtherSidesRetreat()
     {
         uint interdictor = Definitions.CapitalShips.First(r => r.Empire != 0 && Family.Of(r.Common.Ref) < Families.DeathStar && r.GravityWellA4 != 0).Common.Ref;
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [interdictor]);
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [interdictor]);
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
-        var well = battle.Units.Single(u => u.Side == 1);
+        TacticalUnit well = battle.Units.Single(u => u.Side == 1);
         bool allowed = battle.Sides[0].RetreatAllowed;
         Assert.False(battle.RetreatPossible(0));
         Assert.False(battle.WithdrawLocal());
@@ -307,8 +307,8 @@ public class TacticalHangarTests
     {
         uint type = Definitions.CapitalShips.First(r => r.Alliance != 0 && Family.Of(r.Common.Ref) < Families.DeathStar && r.DamageControl is >= 7 and <= 54).Common.Ref;
         var script = new Script([], [7, 55]);
-        var (_, battle, a, _) = Scene(script, [type], [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) { o.SetCritical(0, 1); } });
-        var t = a[0];
+        (GameState _, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(script, [type], [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) { o.SetCritical(0, 1); } });
+        TacticalUnit t = a[0];
         Assert.Equal(1, t.CritTotal);
         battle.Step(); // turn 0
         Assert.Equal([(1, 100, 7)], script.Log);
@@ -361,12 +361,12 @@ public class TacticalHangarTests
     public void FinishDocksTheDockedAgainFirstFit()
     {
         uint type = Carrier(1);
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [type, type]);
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [type, type]);
         var ships = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Empire).Contents.ToList();
         ships[1].Add(new GameObject(Tie, Owner.Empire, game.NextId()));
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
-        var (first, second) = (battle.Units.Single(u => u.Object == ships[0]), battle.Units.Single(u => u.Object == ships[1]));
-        var tie = battle.Units.Single(u => u.Fighter);
+        (TacticalUnit first, TacticalUnit? second) = (battle.Units.Single(u => u.Object == ships[0]), battle.Units.Single(u => u.Object == ships[1]));
+        TacticalUnit tie = battle.Units.Single(u => u.Fighter);
         Assert.Same(second.U, tie.U.Carrier);
         battle.Destroy(battle.Units.Single(u => u.Side == 0));
         battle.Advance(1);
@@ -387,8 +387,8 @@ public class TacticalHangarTests
     {
         foreach (bool abort in new[] { false, true })
         {
-            var (_, battle, carrier, _) = Carried(new Script([], []), Carrier(3), 0, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
-            var tie = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
+            (GameState _, TacticalBattle battle, TacticalUnit carrier, List<TacticalUnit> _) = Carried(new Script([], []), Carrier(3), 0, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
+            TacticalUnit tie = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
             Assert.True(battle.SetMission(tie.Group!, TacticalMissionNumber.Recover));
             battle.RunQueued();
             battle.Step();
@@ -396,7 +396,7 @@ public class TacticalHangarTests
             tie.Position = carrier.Position - new V3(0, carrier.HalfHeight, 0);
             battle.Step(); // within 2.0 of the launch point gives dock message
             Assert.Equal((TacticalRecovery.Docking, 1), (tie.Recovery, battle.Queued(TacticalMessage.FighterDock)));
-            var hangar = battle.FindHangar(carrier.U)!;
+            Hangar hangar = battle.FindHangar(carrier.U)!;
             int places = hangar.Places, docked = carrier.U.Docked;
             battle.Destroy(tie);
             Assert.Equal((TacticalUnitState.Destroyed, TacticalRecovery.None, places - 1), (tie.State, tie.Recovery, hangar.Places));
@@ -424,10 +424,10 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyedFighterLeavesItsGroup()
     {
-        var (_, battle, carrier, docked) = Carried(new Script([], []), Carrier(3), 1, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
-        var tie = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
-        var d = docked.Single();
-        var g = tie.Group!;
+        (GameState _, TacticalBattle battle, TacticalUnit carrier, List<TacticalUnit>? docked) = Carried(new Script([], []), Carrier(3), 1, (game, x) => x.Add(new GameObject(Tie, Owner.Empire, game.NextId())));
+        TacticalUnit tie = battle.Units.Single(u => u.Fighter && u.Side == 1 && u.State == TacticalUnitState.Active);
+        TacticalUnit d = docked.Single();
+        TacticalGroup g = tie.Group!;
         Assert.Equal(new[] { d, tie }.OrderBy(u => u.Key), g.Members);
         Assert.Same(g, tie.UiGroup);
         battle.Destroy(tie);
@@ -450,14 +450,14 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyedShipsEmptyAndDeleteTheirTaskForce()
     {
-        var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a)
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        foreach (TacticalUnit u in a)
         {
             b.LeaveTaskForce(u);
         }
 
         b.RunQueued();
-        var g = Tf(b, a[0], a[1]);
+        TacticalGroup g = Tf(b, a[0], a[1]);
         b.Ui.Bind(0, g);
         b.Ui.Command(TacticalCommand.TaskForce1);
         b.Ui.Frame();
@@ -482,11 +482,11 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyedEnemyTaskForceIsDeletedWithoutTheHud()
     {
-        var (_, b, a, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
-        var g = e[0].Group!;
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
+        TacticalGroup g = e[0].Group!;
         Assert.Same(g, e[1].Group);
-        var slots = b.Ui.TaskForces.ToArray();
-        var mode = ModeOf(b.Ui);
+        TacticalGroup?[] slots = b.Ui.TaskForces.ToArray();
+        (TacticalModeId Mode, int Index) mode = ModeOf(b.Ui);
         b.Destroy(e[0]);
         Assert.Contains(g, b.Groups);
         b.Destroy(e[1]);
@@ -499,13 +499,13 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyedLastSquadronFreesTheFighterButton()
     {
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
         b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId())); // X-wing squadron in the system
         var b = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         b.Computer[1] = false;
-        var f = b.Units.Single(u => u.Fighter && u.Side == 0);
+        TacticalUnit f = b.Units.Single(u => u.Fighter && u.Side == 0);
         Assert.Equal(TacticalUnitState.Active, f.State);
-        var g = f.Group!;
+        TacticalGroup g = f.Group!;
         int c = Array.IndexOf(b.Ui.Fighters.ToArray(), g);
         Assert.True(c >= 0);
         b.Ui.Command(TacticalUi.FighterGroupCommands[c]);
@@ -523,8 +523,8 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyLeavesAJumpingUnitAlone()
     {
-        var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        var g = a[0].Group!;
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        TacticalGroup g = a[0].Group!;
         var members = g.Units.ToList();
         a[0].U.State = TacticalUnitState.InHyperspace;
         b.Destroy(a[0]);
@@ -541,15 +541,15 @@ public class TacticalHangarTests
     [GameFact]
     public void DestroyedFounderHandsTheThreeLeadersOver()
     {
-        var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a)
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        foreach (TacticalUnit u in a)
         {
             b.LeaveTaskForce(u);
         }
 
         b.RunQueued();
         var k = a.OrderBy(u => u.Key).ToList();
-        var g = Tf(b, k[1], k[0], k[2]);
+        TacticalGroup g = Tf(b, k[1], k[0], k[2]);
         b.Ui.Bind(0, g);
         Assert.Equal((k[1], k[1], k[1]), (g.SimLeader, g.UiLeader, g.Nav!.Leader));
         b.Destroy(k[1]);
@@ -567,16 +567,16 @@ public class TacticalHangarTests
     [GameFact]
     public void PendingJoinKeepsItsUiGroup()
     {
-        var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a)
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        foreach (TacticalUnit u in a)
         {
             b.LeaveTaskForce(u);
         }
 
         b.RunQueued();
-        var g1 = Tf(b, a[0]);
-        var g2 = Tf(b, a[1]);
-        var g3 = Tf(b, a[2]);
+        TacticalGroup g1 = Tf(b, a[0]);
+        TacticalGroup g2 = Tf(b, a[1]);
+        TacticalGroup g3 = Tf(b, a[2]);
         b.JoinTaskForce(g1, a[1]); // leave / join still queued: simulation group g2, UI group g1
         Assert.Same(g2, a[1].Group);
         b.Destroy(a[1]);

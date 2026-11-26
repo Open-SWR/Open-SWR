@@ -13,15 +13,15 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     [GameFact]
     public void ChatNamesOnlySeenSystems()
     {
-        foreach (var openswr in new[] { Owner.Empire, Owner.Alliance })
+        foreach (Owner openswr in new[] { Owner.Empire, Owner.Alliance })
         {
-            var (game, ai) = AgainstHuman(874334749, openswr);
+            (GameState game, OpenSWRController? ai) = AgainstHuman(874334749, openswr);
             ai.Names = c => "NAMED";
             int seen = 0;
             while (game.Day < 300 && !game.GameOver)
             {
                 game.Clock.Step(game);
-                foreach (var m in game.Log.Where(m => m.Category == MessageCategory.Chat && m.Id > seen).ToList())
+                foreach (GameMessage m in game.Log.Where(m => m.Category == MessageCategory.Chat && m.Id > seen).ToList())
                 {
                     seen = m.Id;
                     output.WriteLine($"{openswr} day {m.Day}: {m.Text}");
@@ -42,7 +42,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     [GameFact]
     public void NoChatLineForNeutralOwnerChanges()
     {
-        var (game, ai) = AgainstHuman(874334749, Owner.Empire);
+        (GameState game, OpenSWRController? ai) = AgainstHuman(874334749, Owner.Empire);
         game.Clock.Step(game);
         ai.Chat.OwnerChanges(game); // baseline
         var own = game.Systems.Where(x => x.Owner == Owner.Empire).OrderBy(x => x.Key).ToList();
@@ -60,7 +60,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     [GameFact]
     public void ChatLinesHaveACooldown()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         ((OpenSWRController)game.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance) { Rand = _ => 0 };
         while (game.Day < 300 && !game.GameOver)
@@ -69,7 +69,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         }
 
         var chat = game.Log.Where(m => m.Category == MessageCategory.Chat).OrderBy(m => m.Id).ToList();
-        foreach (var m in chat)
+        foreach (GameMessage m in chat)
         {
             output.WriteLine($"day {m.Day}: {m.Text}");
         }
@@ -77,7 +77,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.NotEmpty(chat);
         Assert.All(chat.Zip(chat.Skip(1)), p => Assert.True(p.Second.Day - p.First.Day >= ChatLines.TauntCooldownDays));
         Assert.All(chat, m => Assert.DoesNotContain("{system}", m.Text));
-        var against = NewGame(874334749, Owner.Empire);
+        GameState against = NewGame(874334749, Owner.Empire);
         ((OpenSWRController)against.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
         while (against.Day < 100 && !against.GameOver)
         {
@@ -91,7 +91,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void TauntFileHasLinesForEveryOccasion()
     {
         var taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
-        foreach (var occasion in Enum.GetValues<OpenSWRTaunts.Occasion>())
+        foreach (OpenSWRTaunts.Occasion occasion in Enum.GetValues<OpenSWRTaunts.Occasion>())
         {
             Assert.NotEmpty(taunts.Lines(occasion));
             Assert.All(taunts.Lines(occasion), line => Assert.Contains("{system}", line));
@@ -115,7 +115,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     [GameFact]
     public void TauntCountersSurviveAFileChange()
     {
-        var game = NewGame(874334749, Owner.Empire);
+        GameState game = NewGame(874334749, Owner.Empire);
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         ai.Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance) { Rand = _ => 0 };
@@ -125,7 +125,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         }
 
         int before = game.Log.Count(m => m.Category == MessageCategory.Chat);
-        var loaded = Load(Save(game));
+        GameState loaded = Load(Save(game));
         var b = (OpenSWRController)loaded.Controllers[Owner.Empire];
         b.Taunts = OpenSWRTaunts.Parse("{ \"battleWon\": [\"W {system}\"], \"battleLost\": [\"L {system}\"], \"systemTaken\": [\"T {system}\"], \"systemLost\": [\"S {system}\"], \"attackLaunched\": [\"A {system}\"] }");
         int resume = loaded.Day;
@@ -135,13 +135,13 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         }
 
         b.Chat.OwnerChanges(loaded);
-        var lost = loaded.Systems.First(x => x.Owner == Owner.Empire);
+        StarSystem lost = loaded.Systems.First(x => x.Owner == Owner.Empire);
         Systems.StoreControl(loaded, lost, lost.Control with { Owner = Owner.Alliance }); // an own system lost to the human side
         b.Chat.OwnerChanges(loaded);
         var after = loaded.Log.Where(m => m.Category == MessageCategory.Chat).Skip(before).ToList();
         Assert.NotEmpty(after);
         Assert.All(after, m => Assert.Matches("^[WLTSA] ", m.Text));
-        var silent = Load(Save(game)); // Taunts not set: no chat lines
+        GameState silent = Load(Save(game)); // Taunts not set: no chat lines
         while (silent.Day < 300 && !silent.GameOver)
         {
             silent.Clock.Step(silent);

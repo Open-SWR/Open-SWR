@@ -12,7 +12,7 @@ public class XFileTests
     {
         var models = Models().ToList();
         Assert.Equal(87, models.Count);
-        foreach (var m in models)
+        foreach (PeResource m in models)
         {
             var dumped = File.ReadAllBytes(Path.Combine(Environment.GetEnvironmentVariable("OPENSWR_DUMP_DIR")!, "TACTICAL_DLL", "301", $"{m.Name}.x"));
             Assert.Equal(dumped, XFile.Decompress(m.Data.Span));
@@ -22,7 +22,7 @@ public class XFileTests
     [GameFact]
     public void EveryModelIsOneConsistentMesh()
     {
-        foreach (var m in Models())
+        foreach (PeResource m in Models())
         {
             var mesh = XMesh.From(Assert.Single(XFile.Parse(XFile.Decompress(m.Data.Span)), n => n.Type == "Mesh"));
             int vertices = mesh.Positions.Length / 3;

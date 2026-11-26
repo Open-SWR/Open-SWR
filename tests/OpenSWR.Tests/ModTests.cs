@@ -23,7 +23,7 @@ public class ModTests(ITestOutputHelper output)
     [GameFact]
     public void InstallDefinitionsPassTheValidator()
     {
-        var errors = ModValidator.Validate(Definitions);
+        List<string> errors = ModValidator.Validate(Definitions);
         foreach (var e in errors)
         {
             output.WriteLine(e);
@@ -45,7 +45,7 @@ public class ModTests(ITestOutputHelper output)
             Directory.CreateDirectory(Path.Combine(dir, "empty"));
             File.WriteAllText(Path.Combine(dir, "empty", "mod.json"), "{\"id\": \"empty\", \"version\": \"0\"}");
             File.WriteAllText(Path.Combine(dir, "empty", "defs.json"), "{\"records\": []}");
-            var d = ModLoader.Load(GameDir.Path, dir, ["empty"]);
+            GameDefinitions d = ModLoader.Load(GameDir.Path, dir, ["empty"]);
             Assert.Equal([("empty", "0")], d.Mods);
             Assert.Equal(Dump(Definitions), Dump(GameDefinitions.Build(GameDefinitions.LoadedSd.ToDictionary(f => f, f => Bytes(d, f)),
                 new GameDefinitions.TbSet(d.Tables, d.SeedFamilies, d.GeneralParams, d.SideParams))));
@@ -60,14 +60,14 @@ public class ModTests(ITestOutputHelper output)
     /// <summary>An SD file rebuilt from the definitions' generic records.</summary>
     static byte[] Bytes(GameDefinitions d, string file)
     {
-        var (_, h, records) = d.SdFiles.Single(x => x.File == file);
+        (string _, SdHeader h, List<SdRecord>? records) = d.SdFiles.Single(x => x.File == file);
         var bytes = new List<byte>();
         foreach (uint w in new[] { h.Unk00, (uint)h.Count, h.FamilyMin, h.FamilyMax })
         {
             bytes.AddRange(BitConverter.GetBytes(w));
         }
 
-        foreach (var r in records)
+        foreach (SdRecord r in records)
         {
             foreach (uint w in new[] { r.Common.Index, r.Common.Unk04, r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax, r.Common.Family })
             {
@@ -87,10 +87,10 @@ public class ModTests(ITestOutputHelper output)
     [GameFact]
     public void TestModAddsRecords()
     {
-        var d = Modded;
+        GameDefinitions d = Modded;
         Assert.Equal([("testmod", "1.0")], d.Mods);
         // a new sector (next free Index 40) with five systems, all rim (group 2)
-        var drift = Assert.Single(d.Sectors, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Ember Drift");
+        SectorRecord drift = Assert.Single(d.Sectors, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Ember Drift");
         Assert.Equal(SdRef.Make(Families.Sector, 40), drift.Common.Ref);
         Assert.Equal(GameDefinitions.ModStringModule, drift.Common.StringModule);
         Assert.Equal(20, d.Sectors.Count); // sector 21 and its ten systems removed to make room (at most 200 systems)
@@ -98,12 +98,12 @@ public class ModTests(ITestOutputHelper output)
         Assert.DoesNotContain(d.Sectors, s => s.Common.Index == 21);
         Assert.Equal(5, d.Systems.Count(s => s.SectorIndex == 40));
         Assert.All(d.Systems.Where(s => s.SectorIndex == Families.Shipyard), s => Assert.Equal(Families.RimSystem, s.Common.Family));
-        var lantern = Assert.Single(d.Systems, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Lantern");
+        SystemRecord lantern = Assert.Single(d.Systems, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Lantern");
         Assert.Equal((Families.RimSystem, 40u, (ushort)215), (lantern.Common.Family, lantern.SectorIndex, lantern.X));
         Assert.All(d.Systems, s => Assert.InRange(s.Common.Index, 100u, 299u));
         // a capital ship copied from capital ship index 65 with changed fields; weapon sums follow the arcs
-        var warden = Assert.Single(d.CapitalShips, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Warden Picket");
-        var source = d.CapitalShips.Single(s => s.Common.Ref == SdRef.Make(Families.CapitalShip, 65));
+        CapitalShipRecord warden = Assert.Single(d.CapitalShips, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Warden Picket");
+        CapitalShipRecord source = d.CapitalShips.Single(s => s.Common.Ref == SdRef.Make(Families.CapitalShip, 65));
         Assert.Equal(SdRef.Make(Families.CapitalShip, 143), warden.Common.Ref);
         Assert.Equal((900u, 400u, 12u, 30u), (warden.Hull, warden.ShieldStrength, warden.ResearchOrder, warden.Fore.Turbolaser));
         Assert.Equal(source.Maneuverability, warden.Maneuverability);
@@ -113,13 +113,13 @@ public class ModTests(ITestOutputHelper output)
         Assert.EndsWith("warden.png", d.Pictures[warden.Common.Ref]);
         Assert.EndsWith("warden.glb", d.Models[warden.Common.Ref]);
         Assert.StartsWith("A light picket ship", d.Descriptions[warden.Common.Ref]);
-        var cinder = Assert.Single(d.Systems, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Cinder");
+        SystemRecord cinder = Assert.Single(d.Systems, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Cinder");
         Assert.EndsWith("cinder.png", d.Pictures[cinder.Common.Ref]);
         Assert.EndsWith("galaxy.png", d.GalaxyPicture);
         Assert.Equal((607, 437), ModLoader.PngSize(d.GalaxyPicture!));
-        var kestrel = Assert.Single(d.Fighters, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Kestrel Interceptor");
+        FighterRecord kestrel = Assert.Single(d.Fighters, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Kestrel Interceptor");
         Assert.Equal((SdRef.Make(Families.Fighter, 9), 7u), (kestrel.Common.Ref, kestrel.Maneuverability));
-        var varn = Assert.Single(d.MinorCharacters, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Ilsa Varn");
+        CharacterRecord varn = Assert.Single(d.MinorCharacters, s => d.Names.GetValueOrDefault(s.Common.Ref) == "Ilsa Varn");
         Assert.Equal((SdRef.Make(Families.MinorCharacter, 924), 1u, 0u, 60u, 1u), (varn.Common.Ref, varn.Alliance, varn.Empire, varn.Skills.Leadership.Base, varn.CanBeCommander));
         // seed table by id
         Assert.Equal([warden.Common.Ref, kestrel.Common.Ref, kestrel.Common.Ref], d.SeedFamilies["CMUNAFTB"][0].Items.Select(i => i.Ref.Value));
@@ -129,17 +129,17 @@ public class ModTests(ITestOutputHelper output)
     [GameFact]
     public void NewGameWithTheTestMod()
     {
-        var d = Modded;
+        GameDefinitions d = Modded;
         uint warden = d.CapitalShips.Single(s => d.Names.GetValueOrDefault(s.Common.Ref) == "Warden Picket").Common.Ref;
         foreach (int size in new[] { 1, 2, 3 })
         {
-            var game = NewGame.Create(new GameSettings(Owner.Alliance, size, 0, 0, 874334749), d);
+            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, size, 0, 0, 874334749), d);
             Assert.Contains(game.Sectors, s => s.Definition.Common.Index == 40);
             Assert.Equal(5, game.Systems.Count(s => s.Definition.Common.StringModule == GameDefinitions.ModStringModule));
             Assert.Contains(game.Characters, c => d.Names.GetValueOrDefault(c.Type) == "Ilsa Varn");
             output.WriteLine($"size {size}: {game.Sectors.Count} sectors, {game.Systems.Count} systems, wardens {game.Systems.SelectMany(All).Count(o => o.Type == warden)}");
         }
-        var standard = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 874334749), d);
+        GameState standard = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 874334749), d);
         Assert.Contains(standard.Systems.SelectMany(All), o => o.Type == warden); // the Alliance starting fleet (CMUNAFTB)
     }
 
@@ -148,12 +148,12 @@ public class ModTests(ITestOutputHelper output)
     [GameFact]
     public void SavesRecordTheMods()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 874334749), Modded);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 874334749), Modded);
         game.Clock.RunUntilDay(game, 6);
         byte[] bytes = Save(game);
         Assert.Contains("\"mods\":[{\"id\":\"testmod\",\"version\":\"1.0\"}]", System.Text.Encoding.UTF8.GetString(bytes));
         Assert.Equal(bytes, Save(SaveGame.Load(new MemoryStream(bytes), Modded)));
-        var e = Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(bytes), Definitions));
+        InvalidDataException e = Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(bytes), Definitions));
         Assert.Contains("played with mods: testmod 1.0; active mods: none", e.Message);
 
         byte[] plain = Save(NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 874334749), Definitions));
@@ -184,7 +184,7 @@ public class ModTests(ITestOutputHelper output)
             Directory.CreateDirectory(Path.Combine(dir, "m"));
             File.WriteAllText(Path.Combine(dir, "m", "mod.json"), "{\"id\": \"m\", \"version\": \"1\"}");
             File.WriteAllText(Path.Combine(dir, "m", "defs.json"), $"{{\"records\": [{records}]}}");
-            foreach (var (path, bytes) in files)
+            foreach ((string path, byte[]? bytes) in files)
             {
                 File.WriteAllBytes(Path.Combine(dir, "m", path), bytes);
             }
@@ -198,9 +198,9 @@ public class ModTests(ITestOutputHelper output)
     public void ANewRecordNeverReusesTheIndexOfARemovedOne()
     {
         // the highest-Index fighter goes, a new fighter comes: its Index must not be the removed one (records naming the removed one would silently point at it)
-        var gone = Definitions.Fighters.MaxBy(f => f.Common.Index)!;
+        FighterRecord gone = Definitions.Fighters.MaxBy(f => f.Common.Index)!;
         string records = $$"""{"op": "remove", "type": "fighter", "id": "{{FamilyNames.BaseId(gone.Common.Ref)}}"}, {"op": "add", "type": "fighter", "id": "x", "from": "base:fighter:3", "name": "X"}""";
-        var d = WithMod(records, dir => { try { return ModLoader.Load(GameDir.Path, dir, ["m"]); } catch (ModLoadException e) { output.WriteLine(e.Message); return null; } });
+        GameDefinitions? d = WithMod(records, dir => { try { return ModLoader.Load(GameDir.Path, dir, ["m"]); } catch (ModLoadException e) { output.WriteLine(e.Message); return null; } });
         Assert.NotNull(d); // refused when the removed fighter is still referenced: pick another record for this test
         Assert.DoesNotContain(d.Fighters, f => f.Common.Index == gone.Common.Index);
     }
@@ -210,7 +210,7 @@ public class ModTests(ITestOutputHelper output)
     {
         // a PNG header alone (signature + IHDR) claiming 5000 x 5000: the size is read from the header before anything is decoded
         byte[] png = [137, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R', 0, 0, 19, 136, 0, 0, 19, 136];
-        var e = WithMod("""{"op": "add", "type": "fighter", "id": "x", "from": "base:fighter:3", "name": "X", "picture": "big.png"}""",
+        ModLoadException e = WithMod("""{"op": "add", "type": "fighter", "id": "x", "from": "base:fighter:3", "name": "X", "picture": "big.png"}""",
             dir => Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"])), ("big.png", png));
         Assert.Contains("larger than 4096 pixels", e.Message);
     }
@@ -228,7 +228,7 @@ public class ModTests(ITestOutputHelper output)
         }
         try
         {
-            foreach (var o in others)
+            foreach ((string Id, string Manifest, string Records) o in others)
             {
                 Write(o.Id, o.Manifest, o.Records);
             }
@@ -301,7 +301,7 @@ public class ModTests(ITestOutputHelper output)
     [InlineData("""{"op": "override", "type": "fighter", "id": "base:fighter:3", "picture": "a\u0000.png"}""", "bad defs.json: record 0:")]
     public void RefusesWithAClearError(string record, string expected)
     {
-        var e = Refused(record);
+        ModLoadException e = Refused(record);
         output.WriteLine(e.Message);
         Assert.Contains(e.Errors, x => x.Contains(expected));
     }
@@ -310,7 +310,7 @@ public class ModTests(ITestOutputHelper output)
     public void ReportsABadBaseIdOnce()
     {
         // the id form error says what to write; a second "no record" error for the same id would only repeat it
-        var e = Refused("""
+        ModLoadException e = Refused("""
             {"op": "override", "type": "capitalShip", "id": "base:14000041", "hull": 5},
             {"op": "add", "type": "fighter", "id": "x", "name": "X", "from": "base:14000041"},
             {"op": "replace", "type": "table", "id": "SYFCCRTB", "entries": [{"key": 0, "value": "base:14000041"}]}
@@ -342,7 +342,7 @@ public class ModTests(ITestOutputHelper output)
             File.Copy(Path.Combine(ModsDir, "testmod", "art", "cinder.png"), Path.Combine(mod, "square.png"));
             File.WriteAllText(Path.Combine(mod, "mod.json"), "{\"id\": \"art\", \"version\": \"1\", \"galaxyPicture\": \"square.png\"}");
             File.WriteAllText(Path.Combine(mod, "defs.json"), """{"records": [{"op": "override", "type": "fighter", "id": "base:fighter:3", "picture": "fake.png"}]}""");
-            var e = Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["art"]));
+            ModLoadException e = Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["art"]));
             Assert.Contains("art mod.json: galaxyPicture: 37×37 must have the galaxy's shape 607×437", e.Message);
             File.WriteAllText(Path.Combine(mod, "mod.json"), "{\"id\": \"art\", \"version\": \"1\"}");
             e = Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["art"]));
@@ -354,7 +354,7 @@ public class ModTests(ITestOutputHelper output)
     [Fact]
     public void FindsTheAvailableMods()
     {
-        var found = Assert.Single(ModLoader.Available(ModsDir));
+        ModManifest found = Assert.Single(ModLoader.Available(ModsDir));
         Assert.Equal(("testmod", "openswr test content", "1.0"), (found.Id, found.Name, found.Version));
         Assert.EndsWith("galaxy.png", found.GalaxyPicture);
         Assert.Empty(ModLoader.Available(Path.Combine(ModsDir, "missing")));
@@ -363,8 +363,8 @@ public class ModTests(ITestOutputHelper output)
     [GameFact]
     public void ListsTheBaseIds()
     {
-        var lines = ModLoader.BaseIds(GameDir.Path);
-        var d = Definitions;
+        List<string> lines = ModLoader.BaseIds(GameDir.Path);
+        GameDefinitions d = Definitions;
         Assert.Equal(d.Sectors.Count + d.Systems.Count + d.CapitalShips.Count + d.Fighters.Count + d.Troops.Count + d.Facilities.Count
             + d.DefenseFacilities.Count + d.MajorCharacters.Count + d.MinorCharacters.Count + d.SpecialForces.Count + d.Missions.Count, lines.Count);
         Assert.Matches("^base:capitalShip:65\tcapitalShip\t.+$", lines.Single(l => l.StartsWith("base:capitalShip:65\t")));
@@ -398,8 +398,8 @@ public class ModTests(ITestOutputHelper output)
     {
         // the parameter named CorePopulatedChance is row 7730; the same row by its decimal id
         static int[] Row(GameDefinitions d) => d.GeneralParams.Single(p => p.ParamId == 7730).Values;
-        var byName = WithMod("""{"op": "override", "type": "generalParam", "id": "CorePopulatedChance", "value": 50}""", dir => ModLoader.Load(GameDir.Path, dir, ["m"]));
-        var byNumber = WithMod("""{"op": "override", "type": "generalParam", "id": "7730", "value": 50}""", dir => ModLoader.Load(GameDir.Path, dir, ["m"]));
+        GameDefinitions byName = WithMod("""{"op": "override", "type": "generalParam", "id": "CorePopulatedChance", "value": 50}""", dir => ModLoader.Load(GameDir.Path, dir, ["m"]));
+        GameDefinitions byNumber = WithMod("""{"op": "override", "type": "generalParam", "id": "7730", "value": 50}""", dir => ModLoader.Load(GameDir.Path, dir, ["m"]));
         Assert.Equal(Enumerable.Repeat(50, Row(byName).Length), Row(byName));
         Assert.Equal(Row(byName), Row(byNumber));
     }
@@ -425,8 +425,8 @@ public class ModTests(ITestOutputHelper output)
                 CopyDir(sub, Path.Combine(dir, Path.GetFileName(sub)));
             }
 
-            var d = ModLoader.Load(GameDir.Path, dir, ["testmod", "second"]);
-            var warden = d.CapitalShips.Single(s => s.Common.Ref == SdRef.Make(Families.CapitalShip, 143));
+            GameDefinitions d = ModLoader.Load(GameDir.Path, dir, ["testmod", "second"]);
+            CapitalShipRecord warden = d.CapitalShips.Single(s => s.Common.Ref == SdRef.Make(Families.CapitalShip, 143));
             Assert.Equal((1200u, "Warden Mk II"), (warden.Hull, d.Names[warden.Common.Ref]));
             Assert.Equal(194, d.Systems.Count);
             Assert.Equal(50, d.GeneralParams.Single(p => p.ParamId == 7730).Values[3]);

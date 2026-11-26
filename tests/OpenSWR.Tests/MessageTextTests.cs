@@ -12,7 +12,7 @@ public class MessageTextTests
         Assert.Equal(458, messages.Count);
         Assert.All(messages, m => Assert.All(MessageText.Decode(m.Data.Span).OfType<MessagePlaceholder>(), p => Assert.InRange(p.Slot, 1, 4)));
 
-        var killed = MessageText.Decode(entries.Single(e => e.Name.Id == 29541).Data.Span);
+        List<MessagePart> killed = MessageText.Decode(entries.Single(e => e.Name.Id == 29541).Data.Span);
         Assert.Equal([new MessagePlaceholder(1, 1), new MessageLiteral(" has been killed.")], killed);
     }
 
@@ -23,7 +23,7 @@ public class MessageTextTests
         var textstra = PeResources.Load(GameDir.File("TEXTSTRA.DLL"));
         foreach (bool alliance in new[] { true, false })
         {
-            var topics = AdviceTopic.Read(textstra, alliance);
+            List<AdviceTopic> topics = AdviceTopic.Read(textstra, alliance);
             Assert.NotEmpty(topics);
             Assert.Equal(Enumerable.Range(1, topics.Count), topics.Select(t => t.N));
             Assert.All(topics, t => Assert.InRange(t.Kind, 0, 15));
@@ -34,7 +34,7 @@ public class MessageTextTests
     [GameFact]
     public void AcceleratorsDecode()
     {
-        var table = Accelerator.Decode(PeResources.Load(GameDir.File("TEXTCOMM.DLL")).OfType(new ResId(9)).Single().Data.Span);
+        List<Accelerator> table = Accelerator.Decode(PeResources.Load(GameDir.File("TEXTCOMM.DLL")).OfType(new ResId(9)).Single().Data.Span);
         Assert.NotEmpty(table);
         Assert.Equal(new Accelerator(19, 'W', 3001), table[0]); // FVIRTKEY, FNOINVERT and FALT: Alt+W
     }
@@ -45,7 +45,7 @@ public class MessageTextTests
     [GameFact]
     public void AcceleratorsBeforeTheField()
     {
-        var table = Accelerator.Decode(PeResources.Load(GameDir.File("TEXTCOMM.DLL")).Find(new ResId(9), 11)!.Data.Span);
+        List<Accelerator> table = Accelerator.Decode(PeResources.Load(GameDir.File("TEXTCOMM.DLL")).Find(new ResId(9), 11)!.Data.Span);
         ushort? Cmd(ushort vk, char c, bool shift, bool ctrl, bool alt) => Accelerator.Find(table, vk, c, shift, ctrl, alt)?.Command;
         Assert.Equal((ushort)3029, Cmd('X', '\x18', false, true, false));
         Assert.Equal((ushort)3030, Cmd('S', '\x13', false, true, false));
@@ -64,7 +64,7 @@ public class MessageTextTests
         var field = new StringField(TextLayout.SystemFont, 250);
         field.SetText("Coruscant");
         field.Key(StringField.Keys.Left, shift: true);
-        var before = (field.Text, field.SelectionBegin, field.SelectionEnd, field.Caret);
+        (string Text, int SelectionBegin, int SelectionEnd, int Caret) before = (field.Text, field.SelectionBegin, field.SelectionEnd, field.Caret);
         void Press(ushort vk, char c, bool ctrl, bool alt)
         {
             if (Accelerator.Find(table, vk, c, false, ctrl, alt) is null && StringField.Typed(c, ctrl, alt))

@@ -161,7 +161,7 @@ public class TacticalPresentationTests
     [GameFact]
     public void DeathStarHintsOpeningSequence()
     {
-        var (_, b, _) = TacticalDeathStarTests.Make(Owner.Alliance, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType], TacticalDeathStarTests.XWings(2, shield: true));
+        (GameState _, TacticalBattle b, Script _) = TacticalDeathStarTests.Make(Owner.Alliance, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType], TacticalDeathStarTests.XWings(2, shield: true));
         Assert.True(b.SceneAlive);
         var at = new List<(int Ms, int Voice)>();
         for (int ms = 50; ms <= 20000; ms += 50)
@@ -181,7 +181,7 @@ public class TacticalPresentationTests
     [GameFact]
     public void HintsWaitForTheIntro()
     {
-        var (_, b, _) = TacticalDeathStarTests.Make(Owner.Empire, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
+        (GameState _, TacticalBattle b, Script _) = TacticalDeathStarTests.Make(Owner.Empire, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
         b.StartIntro();
         b.Hints(50);
         Assert.Empty(b.Ui.Voices);
@@ -202,11 +202,11 @@ public class TacticalPresentationTests
     [GameFact]
     public void IntroHoldsTheTurnsAndDrawsTheJumpIn()
     {
-        var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 66)]);
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 66)]);
         b.StartIntro();
         Assert.Equal([30, 30], b.Sounds);
         Assert.False(b.Ui.InCommand);
-        var u = a[0];
+        TacticalUnit u = a[0];
         double d = ((u.Key + u.TypeIndex) % 4) switch { 0 => 400, 1 => 575, 2 => 650, _ => 325 };
         Assert.Equal(new V3(0, 0, -d), b.IntroOffset(u)); // side index 0: F = +z
         b.Advance(100); // 40
@@ -227,9 +227,9 @@ public class TacticalPresentationTests
     [GameFact]
     public void HitsReportSoundsEffectsAndKillVoices()
     {
-        var (game, b, a, e) = Scene(new Script([0], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134), SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(0, 4); o.SetCritical(1, 4); } });
+        (GameState game, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([0], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134), SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(0, 4); o.SetCritical(1, 4); } });
         long draws = game.Random.Draws;
-        var (shooter, target) = (a[0], e[0]);
+        (TacticalUnit shooter, TacticalUnit? target) = (a[0], e[0]);
         Place(shooter, 0, 0);
         Place(target, 0, 30);
         Tf(b, shooter).G.Target = target.U;
@@ -239,7 +239,7 @@ public class TacticalPresentationTests
             b.Step();
         }
 
-        var shot = b.Shots[0];
+        TacticalShot shot = b.Shots[0];
         Assert.Equal(TacticalMessage.TurbolaserShot, shot.Kind);
         Assert.Equal(s0 - target.Shield, shot.Value, 3); // the shield is stored in f32
         Assert.Equal([1, 2, 12], b.Sounds); // turbolaser shot (turn 4), ion shot and the turbolaser hit on the shield (turn 5)
@@ -260,7 +260,7 @@ public class TacticalPresentationTests
         Assert.Equal([k >= 0 ? 86 + k : 85], b.Ui.Voices.Skip(voices));
 
         b.Sounds.Clear();
-        var other = e[1];
+        TacticalUnit other = e[1];
         b.IonHit(other, 1, shooter);
         other.U.Shield = 0;
         b.IonHit(other, 1, shooter);
@@ -273,8 +273,8 @@ public class TacticalPresentationTests
     [GameFact]
     public void TargetDestroyedVoiceOnce()
     {
-        var (_, b, a, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)]);
-        var g = a[0].Group!;
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)]);
+        TacticalGroup g = a[0].Group!;
         int k = b.Ui.SlotOf(g);
         Assert.True(k >= 0);
         g.G.Target = e[0].U;
@@ -294,7 +294,7 @@ public class TacticalPresentationTests
     public void WithdrawJumpScuttleAndEndVoice()
     {
         int n = 0;
-        var (_, b, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
+        (GameState _, TacticalBattle b, List<TacticalUnit> _, List<TacticalUnit>? e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
         b.Withdraw(1);
         while (!b.Ending && b.Turn < 300)
         {
@@ -314,18 +314,18 @@ public class TacticalPresentationTests
     [GameFact]
     public void SuperlaserSoundsAndCharged()
     {
-        var (_, b, _) = TacticalDeathStarTests.Make(Owner.Alliance, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
+        (GameState _, TacticalBattle b, Script _) = TacticalDeathStarTests.Make(Owner.Alliance, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
         for (int i = 0; i < 6; i++)
         {
             b.Step();
         }
 
-        var target = b.Superlasers[0].To;
+        TacticalUnit target = b.Superlasers[0].To;
         Assert.Contains(20, b.Sounds);
         Assert.Contains(new TacticalEffect(target, TacticalWeapon.Superlaser, TacticalEffectKind.Death), b.Effects);
         Assert.DoesNotContain(275, b.Ui.Voices);
 
-        var (_, emp, _) = TacticalDeathStarTests.Make(Owner.Empire, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
+        (GameState _, TacticalBattle emp, Script _) = TacticalDeathStarTests.Make(Owner.Empire, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
         emp.Scene!.Charge = 99.9f;
         emp.Step();
         Assert.Equal(100f, emp.Scene.Charge);

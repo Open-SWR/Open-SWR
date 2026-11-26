@@ -1,5 +1,6 @@
 using OpenSWR.Data.Dat;
 using OpenSWR.Sim;
+using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Tests;
 
@@ -124,7 +125,7 @@ public class AdvisorRuntimeTests
         Assert.True(imp.A.Pending(11) && imp.A.Pending(16));
 
         // Exact categories (AdvisorDefenses with code 1, an unnamed category with code 3, Garrisons with code 1) take the generic line.
-        foreach (var (category, code) in new[] { (145, 1), (161, 3), (21, 1) })
+        foreach ((int category, int code) in new[] { (145, 1), (161, 3), (21, 1) })
         {
             r.Draws.Enqueue(0);
             Expect(category, code, 17);
@@ -159,8 +160,8 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void RefusalViews()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
-        var ships = game.Definitions.CapitalShips;
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
+        List<CapitalShipRecord> ships = game.Definitions.CapitalShips;
         var carrier = new GameObject(ships.First(x => x.FighterCapacity != 0).Common.Ref, Owner.Alliance, 0);
         var empty = new GameObject(ships.First(x => x.FighterCapacity == 0).Common.Ref, Owner.Alliance, 0);
         var r = new Rig();
@@ -176,7 +177,7 @@ public class AdvisorRuntimeTests
         Expect(20, 1, new Fleet(Refs.Fleet, Owner.Alliance, 0), 9, 5);
         Expect(20, 2, ships.FirstOrDefault(x => x.TroopCapacity == 0) is { } t ? new GameObject(t.Common.Ref, Owner.Alliance, 0) : empty,
             ships.Any(x => x.TroopCapacity == 0) ? 7 : 8, 5);
-        var system = game.Systems.First(s => s.Owner == Owner.Alliance);
+        StarSystem system = game.Systems.First(s => s.Owner == Owner.Alliance);
         Expect(1, 36, system, 2, 10);
         system.Destroyed = true; // own system: live view, real value
         Expect(1, 34, system, 6, 10);
@@ -342,8 +343,8 @@ public class AdvisorRuntimeTests
         draw = 3;
         Assert.Equal(0, Advisor.Voice([3, 11, 22, 33, 2], Rand));
         Assert.Equal([3, 3], rolls);
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
-        var luke = game.Known.Luke!;
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
+        Character luke = game.Known.Luke!;
         Command To(uint system) => new(CommandType.Move, Owner.Alliance) { Targets = [(luke, GroupMode.Object)], ArgRef = new GameObject(system, Owner.Neutral, 0) };
         Assert.True(Messages.DagobahFirst(To(SdRef.Make(Families.RimSystem, 249))));
         Assert.True(Messages.DagobahFirst(To(SdRef.Make(Families.CoreSystem, 249))));
@@ -355,11 +356,11 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void AdviceTopics()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
         var r = new Rig(tips: true) { Now = 1 };
         r.A.TopicSource = () => [new(1, 7, 20), new(2, 7, 10), new(3, 1, 140), new(4, 3, 120), new(5, 2, 110), new(6, 1, 150)];
         int Title(GameMessage m) => (m.Title!.Template - (TextId.AdviceAllianceBase + 1)) / 3;
-        var burst = r.A.BuildTopics(game);
+        List<GameMessage> burst = r.A.BuildTopics(game);
         Assert.Equal([1, 2], burst.Select(Title));
         Assert.True(burst[0].Id < burst[1].Id && burst.All(m => (m.Type, m.Kind, m.Category, m.AdvisorCode, m.Picture) == (MessageType.Tip, 8, MessageCategory.Advice, AdvisorCode.Tip, 1071)));
         Assert.Empty(r.A.BuildTopics(game));
@@ -384,15 +385,15 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void BuildHelper()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));
         var r = new Rig();
-        var manager = game.Systems.Where(s => s.Owner == Owner.Alliance && s.Populated && s.Explored).SelectMany(s => s.Managers)
+        ManufacturingManager manager = game.Systems.Where(s => s.Owner == Owner.Alliance && s.Populated && s.Explored).SelectMany(s => s.Managers)
             .First(m => m is not null && Economy.Members(m).Count > 0 && m.Orders.Count == 0);
-        var own = manager.System;
-        var (row, type) = manager.Kind switch { ManufacturingKind.Ship => (272, CommandType.ProduceShip), ManufacturingKind.Training => (273, CommandType.ProduceTroop), _ => (274, CommandType.ProduceFacility) };
+        StarSystem own = manager.System;
+        (int row, CommandType type) = manager.Kind switch { ManufacturingKind.Ship => (272, CommandType.ProduceShip), ManufacturingKind.Training => (273, CommandType.ProduceTroop), _ => (274, CommandType.ProduceFacility) };
         r.A.HelperStart(row);
         Assert.NotEqual(BuildHelperKind.None, r.A.HelperKind);
-        var (destination, build) = r.A.HelperPick(game, own)!.Value;
+        (Command? destination, Command? build) = r.A.HelperPick(game, own)!.Value;
         Assert.Equal(BuildHelperKind.None, r.A.HelperKind);
         Assert.Equal((CommandType.SetProductionTarget, (GameObject)manager, (GameObject?)own), (destination.Type, destination.Targets[0].Target, destination.ArgRef));
         Assert.Equal(type, build.Type);
@@ -405,14 +406,14 @@ public class AdvisorRuntimeTests
         r.A.HelperStart(272);
         Assert.Null(r.A.HelperPick(game, game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed)));
         Assert.True(r.A.Pending(23)); // Refusal.WrongDestinationKind without a fleet ArgRef gives C 23
-        var enemy = game.Systems.First(s => s.Owner == Owner.Empire);
+        StarSystem enemy = game.Systems.First(s => s.Owner == Owner.Empire);
         r.A.HelperStart(273);
         Assert.Null(r.A.HelperPick(game, enemy)); // troops to a system the player does not own: Refusal.DestinationOtherOwner gives 2
         Assert.True(r.A.Pending(2));
         r.A.HelperStart(273);
         Assert.Null(r.A.HelperPick(game, null));
         Assert.Equal(BuildHelperKind.None, r.A.HelperKind);
-        foreach (var s in game.Systems.Where(s => s.Owner == Owner.Alliance))
+        foreach (StarSystem? s in game.Systems.Where(s => s.Owner == Owner.Alliance))
         {
             s.Uprising = true; // no idle producer anywhere
         }
@@ -429,13 +430,13 @@ public class AdvisorRuntimeTests
     public void SaveRoundTrip()
     {
         var definitions = OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path);
-        var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), definitions);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Empire);
         game.Controllers[Owner.Empire] = human;
         game.Controllers[Owner.Alliance] = new OpenSWR.Sim.Ai.ComputerController(Owner.Alliance);
         static byte[] Save(GameState g)
         { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
-        var plain = SaveGame.Load(new MemoryStream(Save(game)), definitions);
+        GameState plain = SaveGame.Load(new MemoryStream(Save(game)), definitions);
         Assert.Null(((OpenSWR.Sim.Ai.HumanController)plain.Controllers[Owner.Empire]).Advisor);
 
         human.Advisor = new Advisor(Owner.Empire, () => game.Clock.Tick, briefing: true, tips: true, rand: _ => 0)
@@ -448,8 +449,8 @@ public class AdvisorRuntimeTests
         human.Advisor.MenuOpen();
         human.Advisor.MusicTrack();
         var bytes = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
-        var a = ((OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Empire]).Advisor!;
+        GameState loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
+        Advisor a = ((OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Empire]).Advisor!;
         // the shared UI generator's state is written with controllers and moves under parallel tests: compared without it
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(bytes), Text(Save(loaded)));
@@ -469,11 +470,11 @@ public class AdvisorRuntimeTests
     public void BuildHelperRefusesBusyShipyards()
     {
         var definitions = OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path);
-        var game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), definitions);
         var a = new Advisor(Owner.Empire, () => 0, briefing: false, tips: false, rand: _ => 0);
-        var target = game.Systems.First(x => x.Owner == Owner.Empire);
+        StarSystem target = game.Systems.First(x => x.Owner == Owner.Empire);
         Assert.NotNull(a.Producer(game, BuildHelperKind.Ships, target));
-        foreach (var m in game.Systems.Where(x => x.Owner == Owner.Empire).Select(x => x.Managers[(int)ManufacturingKind.Ship]).OfType<ManufacturingManager>())
+        foreach (ManufacturingManager m in game.Systems.Where(x => x.Owner == Owner.Empire).Select(x => x.Managers[(int)ManufacturingKind.Ship]).OfType<ManufacturingManager>())
         {
             m.Orders.Add(new GameObject(SdRef.Make(Families.CapitalShip, 70), Owner.Empire, game.NextId()));
         }
@@ -501,7 +502,7 @@ public class AdvisorRuntimeTests
         p.Done = false;
         for (int frame = 0; frame < 10; frame++)
         {
-            var c = p.Step(game, m, 1);
+            Command? c = p.Step(game, m, 1);
             if (p.Done)
             {
                 return c;
@@ -519,12 +520,12 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void AdvisorModelRecords()
     {
-        var game = Delegation(Owner.Alliance);
-        var m = Model(game, Owner.Alliance);
-        foreach (var r in m.Systems.Values.Where(r => r.Own && r.Populated))
+        GameState game = Delegation(Owner.Alliance);
+        AdvisorModel m = Model(game, Owner.Alliance);
+        foreach (AdvisorSystem? r in m.Systems.Values.Where(r => r.Own && r.Populated))
         {
-            var s = r.System;
-            foreach (var (kind, bit, family) in new (ManufacturingKind, Func<AdvisorSystem, bool>, uint)[] { (ManufacturingKind.Ship, x => x.IdleShipyard, Families.Shipyard),
+            StarSystem s = r.System;
+            foreach ((ManufacturingKind kind, Func<AdvisorSystem, bool>? bit, uint family) in new (ManufacturingKind, Func<AdvisorSystem, bool>, uint)[] { (ManufacturingKind.Ship, x => x.IdleShipyard, Families.Shipyard),
                 (ManufacturingKind.Training, x => x.IdleTraining, Families.TrainingFacility), (ManufacturingKind.Construction, x => x.IdleConstruction, Families.ConstructionYard) })
             {
                 bool idle = !s.Uprising && !s.Blockade && s.Managers[(int)kind] is { Orders.Count: 0 } && s.Contents.Any(x => Family.Of(x.Type) == family && x.Usable);
@@ -538,17 +539,17 @@ public class AdvisorRuntimeTests
         Assert.Contains(m.Systems.Values, r => r.IdleConstruction); // an idle construction yard
         Assert.Contains(m.Systems.Values, r => r.Headquarters); // the HQ
         // support 55 gives need (69 - 55) div 10 + 1 = 2; Uprising doubles it
-        var own = m.Systems.Values.First(r => r.Own && r.Populated && r[AdvisorValue.Support] < 100).System;
+        StarSystem own = m.Systems.Values.First(r => r.Own && r.Populated && r[AdvisorValue.Support] < 100).System;
         own.Support = 55;
         m.Update(game);
         Assert.Equal((55, 2), (m.Systems[own][AdvisorValue.Support], m.Systems[own][AdvisorValue.TroopNeed]));
         own.Uprising = true;
         m.Update(game);
-        var u = m.Systems[own];
+        AdvisorSystem u = m.Systems[own];
         Assert.Equal(4, u[AdvisorValue.TroopNeed]);
         Assert.True(u.Uprising && u.TroopShortfall && u[AdvisorValue.TroopSurplus] < 0);
         Assert.False(u.IdleShipyard || u.IdleTraining || u.IdleConstruction); // Uprising: no idle producer
-        foreach (var sec in m.Sectors)
+        foreach (AdvisorSector sec in m.Sectors)
         {
             var mine = sec.Systems.Where(x => x.Own).ToList();
             Assert.Equal((mine.Sum(x => x[AdvisorValue.Mines]), mine.Sum(x => x[AdvisorValue.Refineries]), mine.Sum(x => x[AdvisorValue.ConstructionYards])),
@@ -567,29 +568,29 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void ManageProductionPicks()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         foreach (bool mine in new[] { true, false })
         {
-            var m = Model(game, Owner.Alliance);
+            AdvisorModel m = Model(game, Owner.Alliance);
             m.Mines = mine ? m.Refineries - 1 : m.Refineries;
             var p = new ProductionDelegate();
-            var destination = Run(p, game, m)!;
+            Command destination = Run(p, game, m)!;
             var manager = (ManufacturingManager)destination.Targets[0].Target;
             var site = (StarSystem)destination.ArgRef!;
             Assert.Equal((CommandType.SetProductionTarget, ManufacturingKind.Construction, 4, 1), (destination.Type, manager.Kind, p.Machine, p.Priority));
             Assert.True(m.Systems[manager.System] is { IdleConstruction: true, Own: true });
-            var sr = m.Systems[site];
+            AdvisorSystem sr = m.Systems[site];
             Assert.True(sr.Own && sr[AdvisorValue.FreeEnergy] > 0 && (!mine || sr[AdvisorValue.FreeRaw] > 0)
                 && !sr.Blockade);
             Assert.True(Orders.Validate(game, destination).Success);
             int near = m.Sectors.Where(x => x.FreeEnergy && (!mine || x.FreeRaw))
                 .Min(x => Sq(x.Sector, manager.System.Sector));
             Assert.Equal(near, Sq(site.Sector, manager.System.Sector));
-            var build = Run(p, game, m)!;
+            Command build = Run(p, game, m)!;
             Assert.Equal((CommandType.ProduceFacility, (GameObject)manager, mine ? Refs.Mine : Refs.Refinery, 1u, 0), (build.Type, build.Targets[0].Target, build.Fields[0], build.Fields[1], p.Machine));
             Assert.True(Orders.Validate(game, build).Success);
         }
-        foreach (var mm in game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Construction]).OfType<ManufacturingManager>())
+        foreach (ManufacturingManager mm in game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Construction]).OfType<ManufacturingManager>())
         {
             mm.Orders.Add(new GameObject(Refs.Mine, Owner.Alliance, game.NextId()));
         }
@@ -604,14 +605,14 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void ManageGarrisonsPicks()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         var catalogue = new OpenSWR.Sim.Ai.Catalogue(game.Definitions);
         var classes = OpenSWR.Sim.Research.Buildable(game, Owner.Alliance, Families.TrainingFacility).Select(r => catalogue[r.Common.Ref]).OfType<OpenSWR.Sim.Ai.Product>()
             .Where(x => x.DefenseTroop).ToList();
         Assert.NotEmpty(classes);
         foreach (bool uprising in new[] { false, true })
         {
-            var m = Model(game, Owner.Alliance);
+            AdvisorModel m = Model(game, Owner.Alliance);
             var shortOf = m.Systems.Values.Where(r => r.TroopShortfall && r.Own && !r.Blockade).ToList();
             Assert.NotEmpty(shortOf);
             StarSystem? expected = null;
@@ -622,7 +623,7 @@ public class AdvisorRuntimeTests
                 m.Update(game);
             }
             var p = new GarrisonDelegate();
-            var destination = Run(p, game, m)!;
+            Command destination = Run(p, game, m)!;
             var manager = (ManufacturingManager)destination.Targets[0].Target;
             var target = (StarSystem)destination.ArgRef!;
             Assert.Equal((CommandType.SetProductionTarget, ManufacturingKind.Training, 5, 1), (destination.Type, manager.Kind, p.Machine, p.Priority));
@@ -633,9 +634,9 @@ public class AdvisorRuntimeTests
                 Assert.Same(expected, target);
             }
 
-            var build = Run(p, game, m)!;
+            Command build = Run(p, game, m)!;
             Assert.Equal((CommandType.ProduceTroop, (GameObject)manager, 1u, 0), (build.Type, build.Targets[0].Target, build.Fields[1], p.Machine));
-            var product = catalogue[build.Fields[0]]!;
+            Product product = catalogue[build.Fields[0]]!;
             if (uprising)
             {
                 Assert.Equal(classes.Min(x => x.MaintenanceCost), product.MaintenanceCost); // cheapest
@@ -674,10 +675,10 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void ReservedManagerIsSkipped()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         static OrderResult Exec(GameState g, Command c)
         {
-            var r = Orders.Execute(g, c);
+            OrderResult r = Orders.Execute(g, c);
             while (g.Clock.DispatchOne(g))
             { }
             return r;
@@ -685,18 +686,18 @@ public class AdvisorRuntimeTests
         var yards = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Construction]).OfType<ManufacturingManager>()
             .Where(m => m.Owner == Owner.Alliance && m.Existing).ToList();
         var producer = (ManufacturingManager)Run(new ProductionDelegate(), game, Model(game, Owner.Alliance))!.Targets[0].Target;
-        foreach (var mm in yards.Where(m => m != producer))
+        foreach (ManufacturingManager? mm in yards.Where(m => m != producer))
         {
             mm.Orders.Add(new GameObject(Refs.Mine, Owner.Alliance, game.NextId()));
         }
 
         Assert.Same(producer, Run(new ProductionDelegate(), game, Model(game, Owner.Alliance))!.Targets[0].Target); // the only idle one
-        var other = game.Systems.SelectMany(s => s.Managers).OfType<ManufacturingManager>().First(m => m != producer && m.Owner == Owner.Alliance && Economy.Members(m).Count > 0); // a training or ship manager
+        ManufacturingManager other = game.Systems.SelectMany(s => s.Managers).OfType<ManufacturingManager>().First(m => m != producer && m.Owner == Owner.Alliance && Economy.Members(m).Count > 0); // a training or ship manager
         Command Reserve(params ManufacturingManager[] ms) => new(CommandType.SetReserved, Owner.Alliance) { Targets = [.. ms.Select(m => ((GameObject)m, GroupMode.Object))] };
         Assert.Equal(Refusal.NotOwner, Orders.Validate(game, new Command(CommandType.SetReserved, Owner.Empire) { Targets = [(producer, GroupMode.Object)] }));
         Assert.True(Exec(game, Reserve(producer)).Success);
         Assert.True(producer.Reserved);
-        var m = Model(game, Owner.Alliance);
+        AdvisorModel m = Model(game, Owner.Alliance);
         Assert.True(m.Systems[producer.System].ReservedConstruction);
         var p = new ProductionDelegate();
         Assert.Null(Run(p, game, m));
@@ -706,7 +707,7 @@ public class AdvisorRuntimeTests
         {
             SaveGame.Save(game, stream);
             stream.Position = 0;
-            var loaded = SaveGame.Load(stream, game.Definitions);
+            GameState loaded = SaveGame.Load(stream, game.Definitions);
             Assert.True(loaded.Systems[game.Systems.IndexOf(producer.System)].Managers[(int)ManufacturingKind.Construction]!.Reserved);
         }
         // a selection with one reserved manager clears all; none reserved sets all
@@ -725,9 +726,9 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void DelegationCycle()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance) { Rand = _ => 0 };
-        var a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
+        Advisor a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         game.Controllers[Owner.Alliance] = human;
         game.Sides[Owner.Alliance].Speed = Clock.TicksForSpeed(3);
         game.Clock.CommandTrace = [];
@@ -736,11 +737,11 @@ public class AdvisorRuntimeTests
         Assert.DoesNotContain(human.Outbox, c => c.Type != CommandType.TickToken); // nothing enabled
         a.Toggle(278);
         game.Clock.Step(game);
-        var destination = Assert.Single(human.Outbox, c => c.Type != CommandType.TickToken);
+        Command destination = Assert.Single(human.Outbox, c => c.Type != CommandType.TickToken);
         Assert.Equal((CommandType.SetProductionTarget, 1, 1), (destination.Type, a.Issued, a.Planners[Advisor.Production].Priority));
         game.Clock.Step(game);
         Assert.Contains(game.Clock.CommandTrace, c => c == destination && c.Serial != 0); // executed in stage 3
-        var build = Assert.Single(human.Outbox, c => c.Type != CommandType.TickToken);
+        Command build = Assert.Single(human.Outbox, c => c.Type != CommandType.TickToken);
         Assert.Equal((CommandType.ProduceFacility, destination.Targets[0].Target, 2), (build.Type, build.Targets[0].Target, a.Issued));
         Assert.True(destination.Sequence < build.Sequence);
         game.Clock.Step(game);
@@ -750,17 +751,17 @@ public class AdvisorRuntimeTests
         Assert.Same(destination.ArgRef, yard.TargetKey);
 
         // a refused SetProductionTarget: the site turns foreign before the command is asked for (Refusal.DestinationOtherOwner) gives the failure slot
-        var p = a.Planners[Advisor.Production];
+        DelegatedPlanner p = a.Planners[Advisor.Production];
         yard.Orders.Clear();
-        var m = Model(game, Owner.Alliance);
+        AdvisorModel m = Model(game, Owner.Alliance);
         p.Done = false;
         while (p.Machine != 3)
         {
             Assert.Null(p.Step(game, m, 1));
         }
 
-        var site = ((AdvisorSystem)p.Target!).System;
-        var owner = site.Owner;
+        StarSystem site = ((AdvisorSystem)p.Target!).System;
+        Owner owner = site.Owner;
         site.Owner = Owner.Empire;
         int issued = a.Issued, queued = human.Outbox.Count;
         a.Delegate(game, human);
@@ -790,9 +791,9 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void DelegationAlternatesWithBothToggles()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance) { Rand = _ => 0 };
-        var a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
+        Advisor a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         game.Controllers[Owner.Alliance] = human;
         OpenSWR.Sim.Ai.Controller.StartGame(game);
         a.Toggle(278);
@@ -815,29 +816,29 @@ public class AdvisorRuntimeTests
     public void DelegationSaveRoundTrip()
     {
         var definitions = OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path);
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), definitions);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance) { Rand = _ => 0 };
         human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         game.Controllers[Owner.Alliance] = human;
         OpenSWR.Sim.Ai.Controller.StartGame(game);
         human.Advisor.Toggle(277);
         game.Clock.Step(game); // the SetProductionTarget decided
-        var p = human.Advisor.Planners[Advisor.Garrisons];
+        DelegatedPlanner p = human.Advisor.Planners[Advisor.Garrisons];
         Assert.Equal(5, p.Machine);
         static byte[] Save(GameState g)
         { using var s = new MemoryStream(); SaveGame.Save(g, s); return s.ToArray(); }
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         var bytes = Save(game);
-        var loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
+        GameState loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
         Assert.Equal(Text(bytes), Text(Save(loaded)));
         var lh = (OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Alliance];
-        var a = lh.Advisor!;
+        Advisor a = lh.Advisor!;
         a.Rand = _ => 0;
-        var q = a.Planners[Advisor.Garrisons];
+        DelegatedPlanner q = a.Planners[Advisor.Garrisons];
         Assert.Equal((p.Machine, p.Priority, p.Count, p.Product, human.Advisor.Issued), (q.Machine, q.Priority, q.Count, q.Product, a.Issued));
         OpenSWR.Sim.Ai.Controller.StartGame(loaded);
         loaded.Clock.Step(loaded);
-        var build = lh.Outbox.Single(c => c.Type == CommandType.ProduceTroop);
+        Command build = lh.Outbox.Single(c => c.Type == CommandType.ProduceTroop);
         Assert.Equal(((GameObject)p.Producer!).Ref, build.Targets[0].Target.Ref);
     }
 
@@ -848,7 +849,7 @@ public class AdvisorRuntimeTests
     {
         Assert.Equal([AdvisorMood.Weak, AdvisorMood.Strong, AdvisorMood.Strong, AdvisorMood.SlightlyAhead, AdvisorMood.Neutral, AdvisorMood.Weak], new[] { (12, 30), (25, 10), (18, 9), (31, 0), (15, 10), (5, 0) }.Select(x => Advisor.MoodByte(x.Item1, x.Item2)));
         Assert.Equal([AdvisorMood.Ahead, AdvisorMood.Ahead, AdvisorMood.SlightlyAhead, AdvisorMood.SlightlyBehind, AdvisorMood.Behind, AdvisorMood.Behind], new[] { 2, 5, 1, -1, -2, -9 }.Select(d => Advisor.MoodByte(31, 0, d)));
-        foreach (var (mood, track) in new[] { (AdvisorMood.Weak, 310), (AdvisorMood.Strong, 306), (AdvisorMood.SlightlyAhead, 305) })
+        foreach ((AdvisorMood mood, int track) in new[] { (AdvisorMood.Weak, 310), (AdvisorMood.Strong, 306), (AdvisorMood.SlightlyAhead, 305) })
         {
             var r = new Rig();
             r.A.Mood = mood;
@@ -866,9 +867,9 @@ public class AdvisorRuntimeTests
     [GameFact]
     public void MoodAtDayDue()
     {
-        var game = Delegation(Owner.Alliance);
+        GameState game = Delegation(Owner.Alliance);
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance) { Rand = _ => 0 };
-        var a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
+        Advisor a = human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         game.Controllers[Owner.Alliance] = human;
         OpenSWR.Sim.Ai.Controller.StartGame(game);
         Assert.Equal(AdvisorMood.Neutral, a.Mood);
@@ -891,15 +892,15 @@ public class AdvisorRuntimeTests
     public void StatusMaskAtGameOver()
     {
         var definitions = OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path);
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 1, 532947196), definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 1, 532947196), definitions);
         Advisor Human(Owner side)
         {
             var h = new OpenSWR.Sim.Ai.HumanController(side);
             game.Controllers[side] = h;
             return h.Advisor = new Advisor(side, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
         }
-        var (c3po, imp) = (Human(Owner.Alliance), Human(Owner.Empire));
-        var hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!;
+        (Advisor? c3po, Advisor? imp) = (Human(Owner.Alliance), Human(Owner.Empire));
+        GameObject hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!;
         Objects.Destroy(game, hq, DestroyedReason.Scrapped);
         game.Clock.Flush(game);
         Assert.True(game.GameOver);
@@ -909,7 +910,7 @@ public class AdvisorRuntimeTests
         c3po.Tick(); // gate closed: the request stays pending
         Assert.True(c3po.Pending(87));
 
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             var a = new Advisor(side, () => 0, briefing: null, tips: false);
             a.StatusMask(new VictoryStatus { AllianceWins = true }); // no game over

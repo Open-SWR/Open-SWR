@@ -12,11 +12,11 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
     static (GameState Game, OpenSWRController Ai) Game(Owner side)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -35,19 +35,19 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void VaderAbductionRefusedAtGate()
     {
-        var (game, ai) = Game(Owner.Alliance);
-        var vader = game.Known.Vader!;
+        (GameState game, OpenSWRController? ai) = Game(Owner.Alliance);
+        Character vader = game.Known.Vader!;
         var coruscant = (StarSystem)Missions.Location(vader)!; // where Vader sits (his home system)
         Knowledge.Update(game, coruscant, 10, Owner.Alliance);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Alliance);
-        var agent = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission).OrderBy(c => c.Key).First(c => c.Ref != Refs.Luke);
+        Character agent = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission).OrderBy(c => c.Key).First(c => c.Ref != Refs.Luke);
         agent.Skills[SkillIndex.Combat] = 120;
         (agent.ForceRank, agent.ForceBonus) = (0, 0);
         int vaderCombat = Missions.Enhanced(game, vader, SkillIndex.Combat);
         output.WriteLine($"agent {Family.Of(agent.Ref)}:{SdRef.IndexOf(agent.Ref)} EnhCombat {Missions.Enhanced(game, agent, SkillIndex.Combat)}, Vader EnhCombat {vaderCombat} (definition base {vader.Definition.Skills.Combat.Base})");
         Assert.Equal(120, Missions.Enhanced(game, agent, SkillIndex.Combat));
-        var known = ai.CharacterMissions.KnownAt(game, k, coruscant, true, null);
+        OpenSWRController.CovertKnown known = ai.CharacterMissions.KnownAt(game, k, coruscant, true, null);
         double estimate = ai.CharacterMissions.HuntEstimate(game, k, [agent], [], vader, known);
         int cap = Math.Clamp(Missions.Table(game, "ABDCMSTB", 120 - 220) ?? 0, 0, 100);
         output.WriteLine($"estimate {estimate:F3}, T(ABDCMSTB, -100) = {cap}");
@@ -61,19 +61,19 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void MothmaAlonePasses()
     {
-        var (game, ai) = Game(Owner.Empire);
-        var mothma = game.Known.Mothma!;
-        var vader = game.Known.Vader!;
-        var empty = game.Systems.Where(s => s.Owner != Owner.Alliance && !s.Contents.Any(x => x.Owner == Owner.Alliance && (x is Fleet { Contents.Count: > 0 } || Family.Of(x.Type) is >= Families.Troop and < Families.MajorCharacter))).OrderBy(s => s.Key).First();
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        Character mothma = game.Known.Mothma!;
+        Character vader = game.Known.Vader!;
+        StarSystem empty = game.Systems.Where(s => s.Owner != Owner.Alliance && !s.Contents.Any(x => x.Owner == Owner.Alliance && (x is Fleet { Contents.Count: > 0 } || Family.Of(x.Type) is >= Families.Troop and < Families.MajorCharacter))).OrderBy(s => s.Key).First();
         Objects.SetParent(game, mothma, empty);
         Knowledge.Update(game, empty, 10, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Same(empty, Knowledge.Location(game, mothma, Owner.Empire));
         Assert.DoesNotContain(k.Contents(empty), v => v.Owner == Owner.Alliance && v.Object != mothma);
-        var abductions = ai.CharacterMissions.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), new Claims());
+        List<OpenSWRController.Covert> abductions = ai.CharacterMissions.HuntAbductions(game, k, [vader], new HashSet<GameObject?>(), new Claims());
         output.WriteLine(string.Join(", ", abductions.Select(x => $"{Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} {x.Success:F3}")));
-        var x = Assert.Single(abductions, a => a.Target == mothma);
+        OpenSWRController.Covert x = Assert.Single(abductions, a => a.Target == mothma);
         Assert.True(x.Success >= OpenSWRController.MinHuntSuccess);
         Assert.Contains(vader, x.Team);
     }
@@ -82,8 +82,8 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void HqSiegeLoadsAttackTroopsPlusRequirement()
     {
-        var (game, ai) = Game(Owner.Empire);
-        var hq = HqSystem(game);
+        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        StarSystem hq = HqSystem(game);
         Knowledge.Update(game, hq, 10, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
@@ -97,13 +97,13 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     [GameFact]
     public void ObjectiveStateRoundTrips()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 200001, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 200001, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire);
         game.Controllers[Owner.Empire] = ai;
         int ui = 200000;
         var rand = new UiRandom(() => ui);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = n => rand.Rand(n) };
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -123,7 +123,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         using var a = new MemoryStream();
         SaveGame.Save(game, a);
         using var b = new MemoryStream(a.ToArray());
-        var loaded = SaveGame.Load(b, Definitions, _ => _ => 0);
+        GameState loaded = SaveGame.Load(b, Definitions, _ => _ => 0);
         using var c = new MemoryStream();
         SaveGame.Save(loaded, c);
         string Text(byte[] x) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(x), "\"uiRngState\":-?[0-9]+", "");

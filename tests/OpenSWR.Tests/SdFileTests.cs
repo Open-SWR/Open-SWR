@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using OpenSWR.Data;
 using OpenSWR.Data.Dat;
 
@@ -14,7 +15,7 @@ public class SdFileTests
         Assert.Equal(18, files.Length);
         foreach (var path in files)
         {
-            var (header, records) = SdRecord.Read(File.ReadAllBytes(path));
+            (SdHeader header, List<SdRecord>? records) = SdRecord.Read(File.ReadAllBytes(path));
             Assert.Equal(1u, header.Unk00);
             Assert.All(records, r => Assert.True(r.Common.Family == 0 || (r.Common.Family >= header.FamilyMin && r.Common.Family < header.FamilyMax)));
         }
@@ -23,8 +24,8 @@ public class SdFileTests
     [GameFact]
     public void GenericRecordsMatchGame()
     {
-        var (_, ships) = SdRecord.Read(Dat("CAPSHPSD.DAT"));
-        var (_, chars) = SdRecord.Read(Dat("MJCHARSD.DAT"));
+        (SdHeader _, List<SdRecord>? ships) = SdRecord.Read(Dat("CAPSHPSD.DAT"));
+        (SdHeader _, List<SdRecord>? chars) = SdRecord.Read(Dat("MJCHARSD.DAT"));
         Assert.Equal(30, ships.Count);
         Assert.Equal(44, ships[0].Body.Length);
         Assert.Equal(6, chars.Count);
@@ -38,8 +39,8 @@ public class SdFileTests
     [GameFact]
     public void SectorsAndSystemsMatchGame()
     {
-        var sectors = SectorRecord.Read(Dat("SECTORSD.DAT"));
-        var systems = SystemRecord.Read(Dat("SYSTEMSD.DAT"));
+        List<SectorRecord> sectors = SectorRecord.Read(Dat("SECTORSD.DAT"));
+        List<SystemRecord> systems = SystemRecord.Read(Dat("SYSTEMSD.DAT"));
         var names = PeResources.Load(GameDir.File("TEXTSTRA.DLL")).OfType(ResId.String)
             .SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).ToDictionary(s => s.Id, s => s.Text);
 
@@ -52,7 +53,7 @@ public class SdFileTests
         Assert.All(systems.GroupBy(s => s.SectorIndex), g => Assert.Equal(10, g.Count()));
         Assert.All(systems, s => Assert.Equal(s.Common.Family == Families.CoreSystem, sectorByIndex[s.SectorIndex].Group == 1));
 
-        var coruscant = systems.Single(s => names[s.Common.StringId] == "Coruscant");
+        SystemRecord coruscant = systems.Single(s => names[s.Common.StringId] == "Coruscant");
         Assert.Equal("Core Worlds North", names[sectorByIndex[coruscant.SectorIndex].Common.StringId]);
         Assert.Equal((423, 392), ((int)coruscant.X, (int)coruscant.Y));
     }
@@ -60,11 +61,11 @@ public class SdFileTests
     [GameFact]
     public void CapitalShipsMatchEncyclopedia()
     {
-        var ships = CapitalShipRecord.Read(Dat("CAPSHPSD.DAT"));
+        List<CapitalShipRecord> ships = CapitalShipRecord.Read(Dat("CAPSHPSD.DAT"));
         Assert.Equal(30, ships.Count);
-        foreach (var s in ships)
+        foreach (CapitalShipRecord s in ships)
         {
-            var Stat = EncyStats(s.Common);
+            Func<string, int> Stat = EncyStats(s.Common);
             Assert.Equal(Stat(@"Cost (\d+)"), (int)s.RefinedMaterialCost);
             Assert.Equal(Stat(@"Maintenance (\d+)"), (int)s.MaintenanceCost);
             Assert.Equal(Stat(@"Fighters (\d+)"), (int)s.FighterCapacity);
@@ -80,7 +81,7 @@ public class SdFileTests
             Assert.Equal(new Weapons(Sum(w => w.Turbolaser), Sum(w => w.IonCannon), Sum(w => w.LaserCannon)), s.AttackStrength);
             Assert.Equal(s.AttackStrength.Turbolaser + s.AttackStrength.IonCannon + s.AttackStrength.LaserCannon, s.TotalAttackStrength);
         }
-        var mc80 = ships[0];
+        CapitalShipRecord mc80 = ships[0];
         Assert.Equal((new Weapons(60, 40, 0), new Weapons(120, 60, 0), new Weapons(50, 35, 0)), (mc80.Fore, mc80.Port, mc80.Range));
         Assert.Equal((50u, 18u, 100u), (mc80.DamageControl, mc80.WeaponRechargeRate, mc80.HyperdriveIfDamaged));
     }
@@ -88,11 +89,11 @@ public class SdFileTests
     [GameFact]
     public void FightersMatchEncyclopedia()
     {
-        var fighters = FighterRecord.Read(Dat("FIGHTSD.DAT"));
+        List<FighterRecord> fighters = FighterRecord.Read(Dat("FIGHTSD.DAT"));
         Assert.Equal(8, fighters.Count);
-        foreach (var f in fighters)
+        foreach (FighterRecord f in fighters)
         {
-            var Stat = EncyStats(f.Common);
+            Func<string, int> Stat = EncyStats(f.Common);
             Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)f.RefinedMaterialCost);
             Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)f.MaintenanceCost);
             Assert.Equal(Stat(@"\(Laser Cannon\):\s+(\d+)"), (int)f.AttackStrength.LaserCannon);
@@ -106,11 +107,11 @@ public class SdFileTests
     [GameFact]
     public void TroopsMatchEncyclopedia()
     {
-        var troops = TroopRecord.Read(Dat("TROOPSD.DAT"));
+        List<TroopRecord> troops = TroopRecord.Read(Dat("TROOPSD.DAT"));
         Assert.Equal(10, troops.Count);
-        foreach (var t in troops)
+        foreach (TroopRecord t in troops)
         {
-            var Stat = EncyStats(t.Common);
+            Func<string, int> Stat = EncyStats(t.Common);
             Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)t.RefinedMaterialCost);
             Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)t.MaintenanceCost);
             Assert.Equal(Stat(@"Attack Strength:\s+(\d+)"), (int)t.AttackStrength);
@@ -123,7 +124,7 @@ public class SdFileTests
     public void FacilitiesMatchEncyclopedia()
     {
         var facilities = new[] { "MANFACSD.DAT", "PROFACSD.DAT", "ALLFACSD.DAT" }.SelectMany(f => FacilityRecord.Read(Dat(f))).ToList();
-        var defenses = DefenseFacilityRecord.Read(Dat("DEFFACSD.DAT"));
+        List<DefenseFacilityRecord> defenses = DefenseFacilityRecord.Read(Dat("DEFFACSD.DAT"));
         Assert.Equal(9, facilities.Count);
         Assert.Equal(6, defenses.Count);
         Assert.Null(facilities[^1].ProcessingRate); // ALLFACSD: 52-byte records
@@ -132,16 +133,16 @@ public class SdFileTests
             .Concat(defenses.Select(d => (d.Common, d.RefinedMaterialCost, d.MaintenanceCost, d.BombardmentDefense)))
             .Where(f => HasEncy(f.Common)).ToList();
         Assert.Equal(14, withEncy.Count); // all but Alliance Headquarters
-        foreach (var (c, cost, maintenance, bombardmentDefense) in withEncy)
+        foreach ((SdCommon c, uint cost, uint maintenance, uint bombardmentDefense) in withEncy)
         {
-            var Stat = EncyStats(c);
+            Func<string, int> Stat = EncyStats(c);
             Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)cost);
             Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)maintenance);
             Assert.Equal(Stat(@"Bombardment Defense:\s+(\d+)"), (int)bombardmentDefense);
         }
-        foreach (var d in defenses)
+        foreach (DefenseFacilityRecord d in defenses)
         {
-            var Stat = EncyStats(d.Common);
+            Func<string, int> Stat = EncyStats(d.Common);
             Assert.Equal(Stat(@"Attack Strength:\s+(\d+)"), (int)d.AttackStrength);
             Assert.Equal(Stat(@"Shield Strength:\s+(\d+)"), (int)d.ShieldStrength);
         }
@@ -150,13 +151,13 @@ public class SdFileTests
     [GameFact]
     public void SpecialForcesAndMissionsMatchGame()
     {
-        var forces = SpecialForceRecord.Read(Dat("SPECFCSD.DAT"));
-        var missions = MissionRecord.Read(Dat("MISSNSD.DAT"));
+        List<SpecialForceRecord> forces = SpecialForceRecord.Read(Dat("SPECFCSD.DAT"));
+        List<MissionRecord> missions = MissionRecord.Read(Dat("MISSNSD.DAT"));
         Assert.Equal(9, forces.Count);
         Assert.Equal(25, missions.Count);
-        foreach (var f in forces.Where(f => HasEncy(f.Common)))
+        foreach (SpecialForceRecord? f in forces.Where(f => HasEncy(f.Common)))
         {
-            var Stat = EncyStats(f.Common);
+            Func<string, int> Stat = EncyStats(f.Common);
             Assert.Equal(Stat(@"Refined Material Cost:\s+(\d+)"), (int)f.RefinedMaterialCost);
             Assert.Equal(Stat(@"Maintenance Cost:\s+(\d+)"), (int)f.MaintenanceCost);
         }
@@ -173,16 +174,16 @@ public class SdFileTests
     [GameFact]
     public void CharactersMatchGame()
     {
-        var major = CharacterRecord.Read(Dat("MJCHARSD.DAT"));
-        var minor = CharacterRecord.Read(Dat("MNCHARSD.DAT"));
+        List<CharacterRecord> major = CharacterRecord.Read(Dat("MJCHARSD.DAT"));
+        List<CharacterRecord> minor = CharacterRecord.Read(Dat("MNCHARSD.DAT"));
         Assert.Equal(6, major.Count);
         Assert.Equal(54, minor.Count);
         Assert.All(major.Concat(minor), c => Assert.Equal(1u, c.Alliance ^ c.Empire));
         Assert.All(major.Concat(minor), c => Assert.Equal(100u, c.Skills.Loyalty.Base));
 
-        var luke = major.Single(c => c.Common.StringId == 10306);
+        CharacterRecord luke = major.Single(c => c.Common.StringId == 10306);
         Assert.Equal((1u, 1u, new Skill(50, 0)), (luke.IsKnownJedi, luke.IsJediTrainer, luke.JediLevel));
-        var veers = minor.Single(c => c.Common.StringId == 10883); // General only
+        CharacterRecord veers = minor.Single(c => c.Common.StringId == 10883); // General only
         Assert.Equal((0u, 0u, 1u), (veers.CanBeAdmiral, veers.CanBeCommander, veers.CanBeGeneral));
     }
 
@@ -199,7 +200,7 @@ public class SdFileTests
         var text = System.Text.Encoding.Latin1.GetString(_ency.Find(ResId.RcData, (ushort)(c.StringId - 4096))!.Data.Span);
         return pattern =>
         {
-            var m = System.Text.RegularExpressions.Regex.Match(text, pattern);
+            Match m = System.Text.RegularExpressions.Regex.Match(text, pattern);
             return !m.Success ? 0 : int.TryParse(m.Groups[1].Value, out var v) ? v : 1;
         };
     }

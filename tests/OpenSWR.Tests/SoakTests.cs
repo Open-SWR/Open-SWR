@@ -71,8 +71,8 @@ public class SoakTests(ITestOutputHelper output)
     [InlineData(401859171, 2, 2, Owner.Empire)]
     public void OpenSWRAgainstComputer(int seed, int galaxy, int difficulty, Owner openswr)
     {
-        var game = Run(output, Definitions, seed, galaxy, difficulty, Days, openswr);
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        GameState game = Run(output, Definitions, seed, galaxy, difficulty, Days, openswr);
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             Assert.Contains(game.Systems, s => s.Owner == side && !s.Destroyed);
         }
@@ -81,13 +81,13 @@ public class SoakTests(ITestOutputHelper output)
     /// <summary>One soak game (also used by the mod tests with modded definitions); a save / load checkpoint every 25 days.</summary>
     internal static GameState Run(ITestOutputHelper output, GameDefinitions definitions, int seed, int galaxy, int difficulty, int days, Owner? openswr = null)
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), definitions);
         var issued = new Dictionary<Owner, int> { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
         var refused = new Dictionary<(string, OrderResult), int>();
         var examples = new Dictionary<(string, OrderResult), string>();
         var strikes = new SortedDictionary<CommandType, int>(); // executed fleet-op commands: bombard (four orders), assault, split
         var ui = new Dictionary<Owner, UiRandom>();
-        foreach (var side in new[] { Owner.Alliance, Owner.Empire })
+        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             int state = seed ^ (int)side;
             ui[side] = new UiRandom(() => state);
@@ -98,10 +98,10 @@ public class SoakTests(ITestOutputHelper output)
         var productRefusals = new List<string>(); // (NotPlaceable) outside the first-order-after-load case
         void Validated()
         {
-            foreach (var (side, c) in game.Controllers.Where(e => e.Value is ComputerController))
+            foreach ((Owner side, Controller? c) in game.Controllers.Where(e => e.Value is ComputerController))
             {
                 var ordered = new HashSet<PlannerType>(); // planners with a production order since the last load
-                foreach (var (p, cmd, r) in ((ComputerController)c).IssueTrace!)
+                foreach ((PlannerType p, Command? cmd, OrderResult r) in ((ComputerController)c).IssueTrace!)
                 {
                     bool production = cmd.Type is >= CommandType.ProduceFacility and <= CommandType.ProduceTroop;
                     if (r == Refusal.NotPlaceable
@@ -117,12 +117,12 @@ public class SoakTests(ITestOutputHelper output)
                 }
             }
             // the OpenSWR AI's validation refusals (logged only: it remembers them)
-            var traces = game.Controllers.Select(e => (e.Key, e.Value is ComputerController cc ? cc.IssueTrace! : [.. ((OpenSWRController)e.Value).Recorded().IssueTrace!.Select(t => (PlannerType.None, t.Command, t.Result))]));
-            foreach (var (side, trace) in traces)
+            IEnumerable<(Owner Key, List<(PlannerType Planner, Command Command, OrderResult Result)>)> traces = game.Controllers.Select(e => (e.Key, e.Value is ComputerController cc ? cc.IssueTrace! : [.. ((OpenSWRController)e.Value).Recorded().IssueTrace!.Select(t => (PlannerType.None, t.Command, t.Result))]));
+            foreach ((Owner side, List<(PlannerType Planner, Command Command, OrderResult Result)>? trace) in traces)
             {
-                foreach (var (p, cmd, r) in trace.Where(t => !t.Result.Success))
+                foreach ((PlannerType p, Command? cmd, OrderResult r) in trace.Where(t => !t.Result.Success))
                 {
-                    var key = (p == PlannerType.None && game.Controllers[side] is OpenSWRController ? $"validate openswr {(int)cmd.Type}" : $"validate p{p} {(int)cmd.Type}", r);
+                    (string, OrderResult r) key = (p == PlannerType.None && game.Controllers[side] is OpenSWRController ? $"validate openswr {(int)cmd.Type}" : $"validate p{p} {(int)cmd.Type}", r);
                     refused[key] = refused.GetValueOrDefault(key) + 1;
                     examples.TryAdd(key, $"{side} [{string.Join(", ", cmd.Targets.Select(t => t.Target.Ref.ToString()))}] → {cmd.ArgRef?.Ref} fields [{string.Join(", ", cmd.Fields.Select(f => f.ToString()))}]");
                 }
@@ -130,7 +130,7 @@ public class SoakTests(ITestOutputHelper output)
         }
         void Attach()
         {
-            foreach (var c in game.Controllers.Values)
+            foreach (Controller c in game.Controllers.Values)
             {
                 if (c is ComputerController cc)
                 {
@@ -160,7 +160,7 @@ public class SoakTests(ITestOutputHelper output)
                 }
                 else
                 {
-                    var key = (game.Controllers.GetValueOrDefault(c.Side) is OpenSWRController
+                    (string, OrderResult r) key = (game.Controllers.GetValueOrDefault(c.Side) is OpenSWRController
                         ? c.Type == CommandType.CreateMission ? $"exec openswr 240 {Family.Of(c.Fields[2])}" : $"exec openswr {(int)c.Type}" : $"exec {(int)c.Type}", r);
                     refused[key] = refused.GetValueOrDefault(key) + 1;
                     examples.TryAdd(key, $"{c.Side} [{string.Join(", ", c.Targets.Select(t => t.Target.Ref.ToString()))}] → {c.ArgRef?.Ref} day {game.Day} fields [{string.Join(", ", c.Fields.Select(f => f.ToString()))}]");
@@ -235,7 +235,7 @@ public class SoakTests(ITestOutputHelper output)
                 $"; timer slots {game.Timers.Count}, staged objects {game.Staging.Contents.Count}" +
                 $"; systems Alliance {game.Systems.Count(s => s.Owner == Owner.Alliance)} / Empire {game.Systems.Count(s => s.Owner == Owner.Empire)}" +
                 (openswr is { } o ? $" (openswr {o}: refusals remembered {((OpenSWRController)game.Controllers[o]).Refusals})" : ""));
-            foreach (var ((what, r), n) in refused.OrderBy(x => x.Key.Item1))
+            foreach (((string? what, OrderResult r), int n) in refused.OrderBy(x => x.Key.Item1))
             {
                 output.WriteLine($"  refused {what} ({(int)r.Category}, {(int)r.Code}) × {n}  e.g. {examples.GetValueOrDefault((what, r))}");
             }
@@ -245,7 +245,7 @@ public class SoakTests(ITestOutputHelper output)
                 output.WriteLine($"  invariant {b}");
             }
             // entries naming a deleted object: a live view's entry is not original state a frozen one is drift
-            foreach (var ((x, side), v) in game.Views.Where(e => e.Value.Parent is { Deleted: true } || e.Value.RoleMission is { Deleted: true }))
+            foreach (((GameObject? x, Owner side), View? v) in game.Views.Where(e => e.Value.Parent is { Deleted: true } || e.Value.RoleMission is { Deleted: true }))
             {
                 output.WriteLine($"  stale entry {side} {Family.Of(x.Ref)}:{SdRef.IndexOf(x.Ref)} ({(Knowledge.IsLive(x, side) ? "live" : "frozen")}): parent {v.Parent?.Ref} role {v.RoleMission?.Ref}");
             }
@@ -260,7 +260,9 @@ public class SoakTests(ITestOutputHelper output)
 
     /// <summary>The engine needs battles the AIs do not start yet: the side's first idle fleet with capital ships is sent to a system holding an enemy fleet.</summary>
     static readonly HashSet<Command> Forced = [];
-    static bool ForcedContains(Command c) { lock (Forced)
+    static bool ForcedContains(Command c)
+    {
+        lock (Forced)
         {
             return Forced.Contains(c);
         }
@@ -269,8 +271,8 @@ public class SoakTests(ITestOutputHelper output)
     static void ForceBattle(GameState game, Owner side)
     {
         bool Armed(Fleet f) => f.Usable && !f.Enroute && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable);
-        var fleet = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).FirstOrDefault(f => f.Owner == side && Armed(f));
-        var target = game.Systems.FirstOrDefault(x => x.Contents.OfType<Fleet>().Any(f => f.Owner != side && f.Owner is Owner.Alliance or Owner.Empire && Armed(f)));
+        Fleet? fleet = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).FirstOrDefault(f => f.Owner == side && Armed(f));
+        StarSystem? target = game.Systems.FirstOrDefault(x => x.Contents.OfType<Fleet>().Any(f => f.Owner != side && f.Owner is Owner.Alliance or Owner.Empire && Armed(f)));
         if (fleet is null || target is null || fleet.Container == target)
         {
             return;
@@ -294,16 +296,16 @@ public class SoakTests(ITestOutputHelper output)
     {
         var first = Save(game);
         using var stream = new MemoryStream(first);
-        var loaded = SaveGame.Load(stream, definitions, rand);
-        foreach (var side in game.Controllers.Keys)
+        GameState loaded = SaveGame.Load(stream, definitions, rand);
+        foreach (Owner side in game.Controllers.Keys)
         {
             if (game.Controllers[side] is OpenSWRController x)
             {
-                var y = Assert.IsType<OpenSWRController>(loaded.Controllers[side]);
+                OpenSWRController y = Assert.IsType<OpenSWRController>(loaded.Controllers[side]);
                 Assert.Equal((x.Issued, x.Decided, x.Staging?.Ref, x.Target?.Ref, x.Refusals, x.Save().ToJsonString()), (y.Issued, y.Decided, y.Staging?.Ref, y.Target?.Ref, y.Refusals, y.Save().ToJsonString()));
                 continue;
             }
-            var (a, b) = ((ComputerController)game.Controllers[side], (ComputerController)loaded.Controllers[side]);
+            (ComputerController? a, ComputerController? b) = ((ComputerController)game.Controllers[side], (ComputerController)loaded.Controllers[side]);
             Assert.True(b.Started);
             Assert.Equal((a.Model.Turn, a.Model.NextTurn), (b.Model.Turn, b.Model.NextTurn)); // producer-facility turn
             Assert.Equal(a.Model.Ops.Keys, b.Model.Ops.Keys);

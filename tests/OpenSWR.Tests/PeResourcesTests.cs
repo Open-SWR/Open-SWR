@@ -53,7 +53,7 @@ public class PeResourcesTests
 
             var pe = PeResources.Load(GameDir.File(module.Replace('_', '.')));
 
-            foreach (var group in pe.Entries.GroupBy(e => e.Type))
+            foreach (IGrouping<ResId, PeResource> group in pe.Entries.GroupBy(e => e.Type))
             {
                 string typeName = TypeName(group.Key);
                 if (typeName is "RT_VERSION" or "RT_GROUP_ICON" or "RT_GROUP_CURSOR" or "301" or "303")
@@ -65,7 +65,7 @@ public class PeResourcesTests
 
                 if (group.Key == ResId.String)
                 {
-                    var lines = group.SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => $"{s.Id}\t{s.Text}");
+                    IEnumerable<string> lines = group.SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => $"{s.Id}\t{s.Text}");
                     string expected = string.Join("\n", lines).Replace("\n", "\r\n"); // Python text mode on Windows
                     if (File.ReadAllText(Path.Combine(typeDir, "strings.tsv"), Encoding.UTF8) != expected)
                     {
@@ -77,7 +77,7 @@ public class PeResourcesTests
                 }
 
                 var perName = group.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.Count());
-                foreach (var res in group)
+                foreach (PeResource res in group)
                 {
                     string stem = Path.GetFileNameWithoutExtension(res.Name.ToString())
                         + (perName[res.Name] > 1 ? $"_{res.Language}" : "");

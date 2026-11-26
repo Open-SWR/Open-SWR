@@ -14,11 +14,11 @@ public class GameLogTests
     /// <summary>The OpenSWR AI as Empire against the original AI, logged.</summary>
     static string LoggedGame()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var rand = new UiRandom(() => Seed);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = n => rand.Rand(n) };
         game.Controllers[Owner.Empire] = new OpenSWRController(Owner.Empire);
-        foreach (var side in game.Controllers.Keys)
+        foreach (Owner side in game.Controllers.Keys)
         {
             game.Sides[side].Speed = TicksPerDay;
         }
@@ -49,7 +49,7 @@ public class GameLogTests
     static GameReplay Replay(string log, bool live)
     {
         var replay = GameReplay.Read(new StringReader(log));
-        var game = replay.Create(Definitions, live ? c => c.Kind == LogControllerKind.OpenSWR ? replay.LiveController(c) : null : null);
+        GameState game = replay.Create(Definitions, live ? c => c.Kind == LogControllerKind.OpenSWR ? replay.LiveController(c) : null : null);
         while (game.Clock.Tick < replay.LastTick && !game.GameOver)
         {
             replay.BeforeStep();
@@ -66,12 +66,12 @@ public class GameLogTests
         Assert.Contains("\"gameVersion\":\"0.1.0", log);
         Assert.Contains("\"betweenSteps\":true", log);
 
-        var replay = Replay(log, live: false);
+        GameReplay replay = Replay(log, live: false);
         Assert.True(replay.DifferenceCount == 0, replay.Report());
         Assert.True(replay.DaysCompared >= Days - 2, replay.Report());
 
         // the OpenSWR AI decides again and makes the logged commands
-        var live = Replay(log, live: true);
+        GameReplay live = Replay(log, live: true);
         Assert.True(live.DifferenceCount == 0, live.Report());
     }
 
@@ -81,7 +81,7 @@ public class GameLogTests
         string[] lines = LoggedGame().Split('\n');
         int first = Array.FindIndex(lines, l => l.Contains("\"type\":\"ProduceFacility\"") && l.Contains("\"ok\":true"));
         lines = [.. lines.Where((_, i) => i != first)]; // one successful build order goes missing
-        var replay = Replay(string.Join('\n', lines), live: false);
+        GameReplay replay = Replay(string.Join('\n', lines), live: false);
         Assert.True(replay.DifferenceCount > 0);
     }
 

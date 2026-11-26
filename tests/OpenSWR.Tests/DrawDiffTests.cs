@@ -32,12 +32,12 @@ public class DrawDiffTests
     [Fact]
     public void ChainComposesCanvasBackbufferScreen()
     {
-        var items = TraceReader.Read(Lines(Chain));
+        List<Item> items = TraceReader.Read(Lines(Chain));
         Assert.Equal(2, items.Count); // the DT_CALCRECT call draws nothing
-        var sprite = items.Single(i => i.Kind == "bitmap");
+        Item sprite = items.Single(i => i.Kind == "bitmap");
         Assert.Equal(("strategy.dll:2:1", 35, 46, 20, 10, 252), (sprite.Res, sprite.X!.Value, sprite.Y!.Value, sprite.W, sprite.H, sprite.Key!.Value));
         Assert.Equal("0,0 20x10", sprite.Src);
-        var text = items.Single(i => i.Kind == "text");
+        Item text = items.Single(i => i.Kind == "text");
         Assert.Equal((10, 20, 100, 16), (text.X!.Value, text.Y!.Value, text.W, text.H));
         Assert.Equal(("14/400/Arial", "0,255,0", 36, Strings.Hash("Hello")), (text.Font, text.Colour, text.Fmt!.Value, text.TextHash));
     }
@@ -45,7 +45,7 @@ public class DrawDiffTests
     [Fact]
     public void CanvasTakingItsBackgroundFromTheBackbufferIsPlacedThere()
     {
-        var items = TraceReader.Read(Lines("""
+        List<Item> items = TraceReader.Read(Lines("""
             {"ev":"paint","dc":"dc1","r":[0,0,640,480],"t":0}
             {"ev":"bm_new","bm":"b1","kind":"section","w":640,"h":480,"t":0}
             {"ev":"bm_draw","bm":"b1","dc":"dc1","x":0,"y":0,"sx":0,"sy":0,"w":0,"h":0,"t":0}
@@ -69,14 +69,14 @@ public class DrawDiffTests
     [Fact]
     public void SameDrawsMatch()
     {
-        var r = Diff("""{"ev":"bm_kblit","res":"strategy.dll:2:1","dx":35,"dy":46,"dw":20,"dh":10,"sx":0,"sy":0,"w":20,"h":10,"key":252}""" + "\n" + Text);
+        Report r = Diff("""{"ev":"bm_kblit","res":"strategy.dll:2:1","dx":35,"dy":46,"dw":20,"dh":10,"sx":0,"sy":0,"w":20,"h":10,"key":252}""" + "\n" + Text);
         Assert.Equal("matched 2, missing 0, extra 0, moved 0, different 0", r.Summary);
     }
 
     [Fact]
     public void ReportClasses()
     {
-        var r = Diff("""
+        Report r = Diff("""
             {"ev":"bm_kblit","res":"strategy.dll:2:1","dx":36,"dy":44,"dw":20,"dh":10,"sx":0,"sy":0,"w":20,"h":10,"key":252}
             {"ev":"bm_kblit","res":"strategy.dll:2:9","dx":0,"dy":0,"dw":27,"dh":16,"sx":0,"sy":0,"w":29,"h":18,"key":252}
             """);
@@ -104,8 +104,8 @@ public class DrawDiffTests
             """)).ToList();
         Assert.DoesNotContain(v, l => l.Contains("Hello") || l.Contains("\"s\"") || l.Contains("\"ra\"") || l.Contains("palette"));
         Assert.Contains(v, l => l.Contains($"\"sh\":\"{Strings.Hash("Hello")}\""));
-        var a = TraceReader.Read(Lines(Chain));
-        var b = TraceReader.Read(v);
+        List<Item> a = TraceReader.Read(Lines(Chain));
+        List<Item> b = TraceReader.Read(v);
         Assert.Equal(a.Select(i => i.Full), b.Select(i => i.Full));
     }
 
@@ -135,8 +135,8 @@ public class DrawDiffTests
     {
         var v = Vector.Make(Lines(Windowed), (10, 10)).ToList();
         Assert.DoesNotContain(v, l => l.Contains(Strings.Hash("Secret")) || l.Contains("\"b7\"") || l.Contains("strategy.dll:2:9\""));
-        var a = TraceReader.Read(Lines(Windowed), (10, 10));
-        var b = TraceReader.Read(v);
+        List<Item> a = TraceReader.Read(Lines(Windowed), (10, 10));
+        List<Item> b = TraceReader.Read(v);
         Assert.Equal(a.Select(i => i.Full), b.Select(i => i.Full));
         Assert.Equal(["(35,46)", "(10,20)"], b.Select(i => i.Position));
     }
@@ -146,7 +146,7 @@ public class DrawDiffTests
     [Fact]
     public void DisagreeingPlacementsAreDropped()
     {
-        var items = TraceReader.Read(Lines("""
+        List<Item> items = TraceReader.Read(Lines("""
             {"ev":"paint","dc":"dc1","r":[0,0,640,480],"t":0}
             {"ev":"bm_new","bm":"b1","kind":"section","w":640,"h":480,"t":0}
             {"ev":"bm_draw","bm":"b1","dc":"dc1","x":0,"y":0,"sx":0,"sy":0,"w":0,"h":0,"t":0}
@@ -170,7 +170,7 @@ public class DrawDiffTests
     [Fact]
     public void ScreenIsThePaintDcGettingTheBackbufferInPlace()
     {
-        var items = TraceReader.Read(Lines("""
+        List<Item> items = TraceReader.Read(Lines("""
             {"ev":"bitmap","obj":"bmp3","kind":"section","w":640,"h":480,"t":0}
             {"ev":"bm_new","bm":"b1","kind":"section","w":640,"h":480,"t":0}
             {"ev":"dc","dc":"dc2","kind":"mem","t":0}
@@ -192,7 +192,7 @@ public class DrawDiffTests
     [Fact]
     public void OpenSWRLogExtras()
     {
-        var items = OpenSWRLogReader.Read(Lines("""
+        List<Item> items = OpenSWRLogReader.Read(Lines("""
             {"ev":"drawtext","s":"Coruscant","r":[1,2,51,18],"fmt":0,"font":-1,"c":"255,255,255","node":"Label"}
             {"ev":"bm_blit","res":null,"src":"composed:list","dx":0,"dy":0,"dw":10,"dh":10,"sx":0,"sy":0,"w":10,"h":10,"node":"X"}
             {"ev":"bm_blit","res":null,"dx":0,"dy":0,"dw":10,"dh":10,"sx":0,"sy":0,"w":10,"h":10,"node":"X"}
@@ -201,7 +201,7 @@ public class DrawDiffTests
         Assert.Equal("?/?/godot", items[0].Font);
         Assert.Equal(["bitmap src:composed:list", "bitmap (not from the install)", "ellipse 20x20"], items.Skip(1).Select(i => i.Group));
         Assert.Equal(("none", "0,255,0", "(10,20)"), (items[3].Colour, items[3].Pen, items[3].Position));
-        var r = Differ.Compare([], items);
+        Report r = Differ.Compare([], items);
         Assert.Equal("matched 0, missing 0, extra 4, moved 0, different 0", r.Summary);
     }
 }

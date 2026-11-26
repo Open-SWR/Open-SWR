@@ -13,11 +13,11 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
 
     static (GameState Game, OpenSWRController Ai) Game()
     {
-        var game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196, Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values)
+        foreach (SideState s in game.Sides.Values)
         {
             s.Speed = 12;
         }
@@ -32,7 +32,7 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
     /// <summary>The known enemy troops at an Alliance system set to <paramref name="n"/> (real troops, view refreshed).</summary>
     static void EnemyTroops(GameState game, StarSystem s, int n)
     {
-        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        foreach (GameObject t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }
@@ -59,11 +59,11 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
     [GameFact]
     public void RoomFitsTarget()
     {
-        var (game, ai) = Game();
+        (GameState game, OpenSWRController? ai) = Game();
         var targets = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).Take(2).ToList();
         EnemyTroops(game, targets[0], 3); // 1.5 x 3 gives 5, + 1 = 6
         EnemyTroops(game, targets[1], 0); // at least 2
-        var fleet = FleetWithRoom(game, game.Systems.First(s => s.Owner == Owner.Empire), 2);
+        Fleet fleet = FleetWithRoom(game, game.Systems.First(s => s.Owner == Owner.Empire), 2);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Equal(6, ai.Queries.AttackTroopsFor(k, targets[0]));
         Assert.Equal(2, ai.Queries.AttackTroopsFor(k, targets[1]));
@@ -75,10 +75,10 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
     [GameFact]
     public void ShortGroupReloadsWhereTroopsAre()
     {
-        var (game, ai) = Game();
+        (GameState game, OpenSWRController? ai) = Game();
         var own = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).ToList();
-        var (empty, full) = (own[0], own.First(s => s != own[0] && s.Populated));
-        foreach (var t in empty.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        (StarSystem empty, StarSystem? full) = (own[0], own.First(s => s != own[0] && s.Populated));
+        foreach (GameObject t in empty.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
         {
             Objects.Destroy(game, t, DestroyedReason.Scrapped);
         }
@@ -88,11 +88,11 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
             Objects.Create(game, Troop(game, Owner.Empire), Owner.Empire, full, completed: true);
         }
 
-        var fleet = FleetWithRoom(game, empty, game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4).Min(r => (int)r.TroopCapacity));
-        var target = game.Systems.First(s => s.Owner == Owner.Alliance);
+        Fleet fleet = FleetWithRoom(game, empty, game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4).Min(r => (int)r.TroopCapacity));
+        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
         ai.Swarm.AddSwarmGroup(target, empty, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var reload = ai.Swarm.ReloadBase(game, k, ai.Board.Groups[^1], fleet, new Claims());
+        StarSystem? reload = ai.Swarm.ReloadBase(game, k, ai.Board.Groups[^1], fleet, new Claims());
         output.WriteLine($"base {Family.Of(empty.Ref)}:{SdRef.IndexOf(empty.Ref)} → {reload?.Ref}");
         Assert.NotNull(reload);
         Assert.True(ai.Swarm.SwarmSpareForTest(game, reload!).Count >= 1);

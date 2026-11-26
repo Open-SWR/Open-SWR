@@ -50,20 +50,20 @@ public class TbFileTests
         Assert.All(refs.Where(r => r.Value != 0), r => Assert.Contains((r.Family, r.Index), entities));
 
         // CMUNAFTB first entry: one Corellian Corvette (capital ship family 20, Index 69)
-        var corvette = TbFile.ReadSeedFamilies(Dat("CMUNAFTB.DAT"))[0].Items.Single().Ref;
+        SdRef corvette = TbFile.ReadSeedFamilies(Dat("CMUNAFTB.DAT"))[0].Items.Single().Ref;
         Assert.Equal((Families.CapitalShip, 69u), (corvette.Family, corvette.Index));
     }
 
     [GameFact]
     public void ProbabilityTablesAreSortedByKey()
     {
-        var abduction = TbFile.ReadTable(Dat("ABDCMSTB.DAT"));
+        List<TableEntry> abduction = TbFile.ReadTable(Dat("ABDCMSTB.DAT"));
         Assert.Equal(12, abduction.Count);
         Assert.Equal(new TableEntry(1, 1, -100, 5), abduction[0]);
         Assert.Equal(new TableEntry(12, 1, 100, 99), abduction[^1]);
         Assert.True(abduction.Zip(abduction.Skip(1)).All(p => p.First.Key < p.Second.Key));
 
-        var general = TbFile.ReadParams(Dat("GNPRTB.DAT"));
+        List<ParamTableEntry> general = TbFile.ReadParams(Dat("GNPRTB.DAT"));
         Assert.Equal(213, general.Count);
         Assert.All(general, p => Assert.Equal(8, p.Values.Length));
         Assert.All(TbFile.ReadParams(Dat("SDPRTB.DAT")), p => Assert.Equal(16, p.Values.Length));

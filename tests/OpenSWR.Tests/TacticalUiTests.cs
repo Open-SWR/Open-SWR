@@ -13,9 +13,9 @@ public class TacticalUiTests
     /// </summary>
     static (TacticalBattle B, TacticalUi Ui, List<TacticalUnit> A, List<TacticalUnit> E) Setup(int ships = 3)
     {
-        var (_, b, a, e) = Scene(new Script([], []), [.. Enumerable.Repeat(SdRef.Make(Families.CapitalShip, 66), ships)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
+        (GameState _, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([], []), [.. Enumerable.Repeat(SdRef.Make(Families.CapitalShip, 66), ships)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
         b.Computer[1] = true;
-        foreach (var u in a)
+        foreach (TacticalUnit u in a)
         {
             b.LeaveTaskForce(u);
         }
@@ -52,7 +52,7 @@ public class TacticalUiTests
     [GameFact]
     public void LeftClickSelects()
     {
-        var (b, ui, a, e) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
         Left(ui, a[1]);
         Assert.Equal((TacticalModeId.OwnShip, a[1], TacticalPage.Ship), (ui.Current.Id, ui.Info, ui.Page));
         Assert.Equal(TacticalBox.Selected, ui.Box(a[1]));
@@ -62,7 +62,7 @@ public class TacticalUiTests
         Assert.Equal((TacticalModeId.Idle, TacticalPage.Empty), (ui.Current.Id, ui.Page));
         Left(ui, b.NavPoints[0]); // hidden: nothing after the empty pick
         Assert.Equal(TacticalModeId.Idle, ui.Current.Id);
-        var n = ShownNav(b, ui);
+        TacticalNavPoint n = ShownNav(b, ui);
         Left(ui, n);
         Assert.Equal((TacticalModeId.NavPoint, TacticalNavStyle.Other), (ui.Current.Id, ui.NavStyle(n)));
         Left(ui, a[0]);
@@ -77,14 +77,14 @@ public class TacticalUiTests
     [GameFact]
     public void OwnShipEscortsAndMultiSelects()
     {
-        var (b, ui, a, _) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup();
         Left(ui, a[0]);
         Do(ui, TacticalCommand.TaskForce4); // empty slot 4 in own-ship mode gives numbered task force of {S}
         Assert.Equal((TacticalModeId.TaskForce, 3), ModeOf(ui));
-        var numbered = ui.TaskForces[3]!;
+        TacticalGroup numbered = ui.TaskForces[3]!;
         Left(ui, a[0]);
         Right(ui, a[1]);
-        var t = a[0].UiGroup!;
+        TacticalGroup t = a[0].UiGroup!;
         Assert.NotSame(numbered, t);
         Assert.Null(ui.TaskForces[3]); // its last member left: slot freed
         Assert.Equal((K([a[1]]), TacticalMissionNumber.Escort, TacticalModeId.OwnShip), (K(t.UiTargets), t.UiMission, ui.Current.Id));
@@ -97,7 +97,7 @@ public class TacticalUiTests
         b.RunQueued();
         Assert.Empty(b.TargetList(t));
         Right(ui, a[1], ctrl: true);
-        var multi = Assert.IsType<TacticalUi.MultiMode>(ui.Current);
+        TacticalUi.MultiMode multi = Assert.IsType<TacticalUi.MultiMode>(ui.Current);
         Assert.Equal([a[0], a[1]], multi.Selection);
     }
 
@@ -105,10 +105,10 @@ public class TacticalUiTests
     [GameFact]
     public void OwnShipAttacksAndNavigates()
     {
-        var (b, ui, a, e) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
         Left(ui, a[0]);
         Right(ui, e[1]);
-        var t = a[0].UiGroup!;
+        TacticalGroup t = a[0].UiGroup!;
         Assert.Equal((K([e[1]]), TacticalMissionNumber.None), (K(t.UiTargets), t.UiMission));
         Assert.Equal([59], ui.Voices);
         Right(ui, e[0], ctrl: true);
@@ -116,8 +116,8 @@ public class TacticalUiTests
         Right(ui, e[1], ctrl: true);
         Assert.Equal([e[0]], t.UiTargets);
         Assert.Equal(TacticalBox.Primary, ui.Box(e[0]));
-        var n0 = ShownNav(b, ui, 0);
-        var n1 = ShownNav(b, ui, 1);
+        TacticalNavPoint n0 = ShownNav(b, ui, 0);
+        TacticalNavPoint n1 = ShownNav(b, ui, 1);
         Right(ui, n0);
         Assert.Equal((K([n0]), 0), (K(t.UiNav), t.UiTargets.Count));
         Assert.Equal(33, ui.Voices[^1]);
@@ -138,10 +138,10 @@ public class TacticalUiTests
     [GameFact]
     public void OwnShipMissionsAndCycling()
     {
-        var (b, ui, a, _) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup();
         Left(ui, a[0]);
         ui.AssignMission(TacticalMissionNumber.AttackCapitalShips);
-        var first = a[0].UiGroup!;
+        TacticalGroup first = a[0].UiGroup!;
         ui.AssignMission(TacticalMissionNumber.AttackFighters);
         Assert.NotSame(first, a[0].UiGroup);
         Assert.Equal((TacticalMissionNumber.AttackFighters, 119), (a[0].UiGroup!.UiMission, ui.Voices[^1]));
@@ -162,7 +162,7 @@ public class TacticalUiTests
     [GameFact]
     public void MultiSelectionMakesNumberedTaskForces()
     {
-        var (b, ui, a, e) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
         Left(ui, a[0]);
         Left(ui, a[1], ctrl: true);
         Left(ui, a[2], ctrl: true);
@@ -173,7 +173,7 @@ public class TacticalUiTests
         Assert.Equal(TacticalModeId.Multi, ui.Current.Id);
         Right(ui, a[2]); // escort a[2]: slot 0
         Assert.Equal((TacticalModeId.TaskForce, 0), ModeOf(ui));
-        var t = ui.TaskForces[0]!;
+        TacticalGroup t = ui.TaskForces[0]!;
         Assert.Equal((K([a[0], a[1]]), K([a[2]]), TacticalMissionNumber.Escort), (K(t.UiMembers), K(t.UiTargets), t.UiMission));
         Assert.Equal([120], ui.Voices);
         Assert.Equal([TacticalMessage.TaskForceCreate, TacticalMessage.TaskForceJoin, TacticalMessage.AddTarget, TacticalMessage.SetMission], b.QueuedKinds());
@@ -191,8 +191,8 @@ public class TacticalUiTests
     [GameFact]
     public void MultiSelectionWithoutAFreeSlot()
     {
-        var (b, ui, a, e) = Setup();
-        var spare = Tf(b, a[2]);
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
+        TacticalGroup spare = Tf(b, a[2]);
         for (int i = 0; i < 8; i++)
         {
             ui.Bind(i, spare);
@@ -217,11 +217,11 @@ public class TacticalUiTests
     [GameFact]
     public void TaskForceModeOwnUnits()
     {
-        var (b, ui, a, _) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup();
         Left(ui, a[0]);
         Left(ui, a[1], ctrl: true);
         Do(ui, TacticalCommand.TaskForce1); // empty slot 1 gives TF mode 1
-        var t = ui.TaskForces[0]!;
+        TacticalGroup t = ui.TaskForces[0]!;
         Assert.Equal((TacticalModeId.TaskForce, 0), ModeOf(ui));
         Right(ui, a[2]);
         Assert.Equal((K([a[2]]), TacticalMissionNumber.Escort, 120), (K(t.UiTargets), t.UiMission, ui.Voices[^1]));
@@ -245,11 +245,11 @@ public class TacticalUiTests
     [GameFact]
     public void TaskForceModeEnemiesAndNavs()
     {
-        var (b, ui, a, e) = Setup();
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
         Left(ui, a[0]);
         Left(ui, a[1], ctrl: true);
         Do(ui, TacticalCommand.TaskForce2); // slot 2
-        var t = ui.TaskForces[1]!;
+        TacticalGroup t = ui.TaskForces[1]!;
         Right(ui, e[0]);
         Assert.Equal((K([e[0]]), 60 + 1), (K(t.UiTargets), ui.Voices[^1]));
         Right(ui, e[1], ctrl: true);
@@ -261,12 +261,12 @@ public class TacticalUiTests
         Right(ui, e[0], ctrl: true);
         Assert.Equal(TacticalModeId.Enemy, ui.Current.Id);
         Do(ui, TacticalCommand.TaskForce2);
-        var n = ShownNav(b, ui, 3);
+        TacticalNavPoint n = ShownNav(b, ui, 3);
         Right(ui, n);
         Assert.Equal((K([n]), 0, 34 + 1), (K(t.UiNav), t.UiTargets.Count, ui.Voices[^1]));
         Right(ui, n, ctrl: true);
         Assert.Empty(t.UiNav);
-        var info = ui.Info;
+        TacticalUnit? info = ui.Info;
         ui.Cycle(true);
         ui.Frame();
         Assert.NotEqual(info, ui.Info);
@@ -283,17 +283,17 @@ public class TacticalUiTests
     [GameFact]
     public void FighterGroupMode()
     {
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
         b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
         var b = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
-        var ui = b.Ui;
+        TacticalUi ui = b.Ui;
         var e = b.Units.Where(u => u.Side == 1).ToList();
-        var ship = b.Units.Single(u => u.Side == 0 && !u.Fighter);
+        TacticalUnit ship = b.Units.Single(u => u.Side == 0 && !u.Fighter);
         Do(ui, TacticalCommand.FighterGroup2); // Blue: empty
         Assert.Equal(TacticalModeId.Idle, ui.Current.Id);
         Do(ui, TacticalCommand.FighterGroup1);
         Assert.Equal(((TacticalModeId.FighterGroup, 0), TacticalPage.FighterGroup), (ModeOf(ui), ui.Page));
-        var g = ui.Fighters[0]!;
+        TacticalGroup g = ui.Fighters[0]!;
         Right(ui, e[0]);
         Assert.Equal((K([e[0]]), 68), (K(g.UiTargets), ui.Voices[^1]));
         Right(ui, e[1], ctrl: true);
@@ -301,7 +301,7 @@ public class TacticalUiTests
         Assert.Equal([e[1]], g.UiTargets);
         Right(ui, ship);
         Assert.Equal((K([ship]), TacticalMissionNumber.Escort), (K(g.UiTargets), g.UiMission));
-        var n = ShownNav(b, ui);
+        TacticalNavPoint n = ShownNav(b, ui);
         Right(ui, n);
         Assert.Equal((K([n]), 42), (K(g.UiNav), ui.Voices[^1]));
         ui.AssignMission(TacticalMissionNumber.AttackDeathStar);
@@ -323,7 +323,7 @@ public class TacticalUiTests
         BattleEngine.RetreatAllowedOverride = (_, _) => true;
         try
         {
-            var (b, ui, a, e) = Setup();
+            (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
             ui.PressTaskForce(0);
             ui.Frame();
             Assert.Equal(TacticalModeId.Idle, ui.Current.Id);
@@ -353,7 +353,7 @@ public class TacticalUiTests
     [GameFact]
     public void PageSwitch()
     {
-        var (_, ui, a, _) = Setup();
+        (TacticalBattle _, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup();
         Left(ui, a[0]);
         ui.ShowPage(TacticalPage.Missions, a[0]);
         Assert.True(ui.Locked);
@@ -368,7 +368,7 @@ public class TacticalUiTests
         BattleEngine.RetreatAllowedOverride = (_, _) => true;
         try
         {
-            var (b2, ui2, _, _) = Setup();
+            (TacticalBattle b2, TacticalUi ui2, List<TacticalUnit> _, List<TacticalUnit> _) = Setup();
             ui2.ShowPage(TacticalPage.Options);
             ui2.WithdrawPressed(); // the withdraw confirmation is a box over the options page (WithdrawShown): the page stays Options and locked
             Assert.Equal((TacticalPage.Options, true, true), (ui2.Page, ui2.Locked, ui2.WithdrawShown));
@@ -393,8 +393,8 @@ public class TacticalUiTests
     [GameFact]
     public void Cameras()
     {
-        var (b, ui, a, e) = Setup();
-        var c = ui.Camera;
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit>? e) = Setup();
+        TacticalCamera c = ui.Camera;
         Assert.Equal((-30, 30, 0.2, 5), (c.Yaw, c.Pitch, c.Field, c.Zoom));
         Assert.Equal(1.7 * b.Size, c.Distance);
         Assert.Equal(1.7 * b.Size, (c.Pose().Eye - c.Pose().At).Length, 9);
@@ -443,8 +443,8 @@ public class TacticalUiTests
     [GameFact]
     public void SystemIconLevels()
     {
-        var (b, ui, a, _) = Setup(1);
-        var u = a[0];
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup(1);
+        TacticalUnit u = a[0];
         Assert.Equal(4, ui.SystemLevels(u)[3]);
         int[] expected = [4, 4, 3, 2, 0];
         for (int k = 0; k <= 4; k++)
@@ -460,10 +460,10 @@ public class TacticalUiTests
     [GameFact]
     public void ReachedNavPointLeavesBothLists()
     {
-        var (b, ui, a, _) = Setup(1);
-        var g = b.CreateTaskForce(a[0]);
+        (TacticalBattle b, TacticalUi ui, List<TacticalUnit> a, List<TacticalUnit> _) = Setup(1);
+        TacticalGroup g = b.CreateTaskForce(a[0]);
         b.RunQueued();
-        var p = ShownNav(b, ui);
+        TacticalNavPoint p = ShownNav(b, ui);
         b.OrderNav(g, TacticalMessage.AddNavPoint, p);
         b.RunQueued();
         Assert.Equal([p], g.UiNav);
@@ -484,14 +484,14 @@ public class TacticalUiTests
         Assert.Equal((OfficerIconBitmap.Ackbar, OfficerIconBitmap.AllianceFleetRegiment, OfficerIconBitmap.Guerrillas, 0),
             (TacticalUi.OfficerIcon(OfficerPicture.Ackbar), TacticalUi.OfficerIcon(OfficerPicture.AllianceFleetRegiment),
              TacticalUi.OfficerIcon(OfficerPicture.Guerrillas), TacticalUi.OfficerIcon(notAnOfficer)));
-        var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        var ship = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Alliance).Contents.Single();
-        var sf = ship.Add(new GameObject(Definitions.SpecialForces.First(r => r.Alliance != 0).Common.Ref, Owner.Alliance, game.NextId()));
-        var troop = ship.Add(new GameObject(Definitions.Troops.First(r => r.Alliance != 0).Common.Ref, Owner.Alliance, game.NextId()));
-        var wing = ship.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
-        var free = b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
+        (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
+        GameObject ship = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Alliance).Contents.Single();
+        GameObject sf = ship.Add(new GameObject(Definitions.SpecialForces.First(r => r.Alliance != 0).Common.Ref, Owner.Alliance, game.NextId()));
+        GameObject troop = ship.Add(new GameObject(Definitions.Troops.First(r => r.Alliance != 0).Common.Ref, Owner.Alliance, game.NextId()));
+        GameObject wing = ship.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
+        GameObject free = b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
         var b = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
-        var unit = b.Units.Single(u => u.Object == ship);
+        TacticalUnit unit = b.Units.Single(u => u.Object == ship);
         Assert.Equal([troop, sf], b.Ui.Officers(unit));
         Assert.Equal(2, unit.U.Passengers);
         int Key(GameObject o) => b.Units.Single(u => u.Object == o).U.Key;
