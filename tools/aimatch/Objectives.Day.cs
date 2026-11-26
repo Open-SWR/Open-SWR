@@ -1,0 +1,369 @@
+using OpenSWR.Sim;
+using OpenSWR.Sim.Ai;
+
+namespace OpenSWR.AiMatch;
+
+/// <summary>Objectives recorder part: the daily observation.</summary>
+public sealed partial class ObjectivesRecorder
+{
+    /// <summary>Called once at the end of every game day, after <see cref="BombardRecorder.Day"/>.</summary>
+    public void Day(GameState game, IReadOnlyList<OwnerChange> changes, BombardRecorder bombard)
+    {
+        Mode = game.Settings.VictoryFlag;
+        foreach (Mission m in game.Missions.Where(m => !_missions.ContainsKey(m) && m.Objective is Character c
+            && Characters.Contains(c.Ref)))
+        {
+            Attempts.Add(_missions[m] = new(m.Owner, m.Objective!.Ref, (uint)m.Kind, game.Day)
+            {
+                CombatAtOrder = Missions.Enhanced(game, (Character)m.Objective, SkillIndex.Combat),
+                InSystemAtOrder = m.Objective.Container is StarSystem,
+                TravelDays = m.TargetLocation?.System is { } to && m.Team.Count > 0
+                    ? m.Team.Max(a => m.Origin == to ? 0 : m.Origin is StarSystem from
+                    ? Orders.TravelDays(game, from, to, Orders.Speed(game, a)) : 1) : -1,
+            });
+        }
+
+        foreach ((Mission m, Attempt? a) in _missions.Where(x => x.Value.Result == "running"))
+        {
+            if (m.TaskStatus == MissionTaskStatus.Succeeded)
+            {
+                a.Succeeded = true;
+            }
+
+            if (m.CompletionStatus != MissionCompletion.None || m.Deleted)
+            {
+                a.Result = a.Succeeded ? "succeeded"
+                    : m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled ? "foiled"
+                    : "failed";
+                (a.EndDay, a.Task, a.Completion) = (game.Day, m.TaskStatus, m.CompletionStatus);
+                if (game.Characters.FirstOrDefault(x => x.Ref == a.Target) is { } c)
+                {
+                    a.CombatAtEnd = Missions.Enhanced(game, c, SkillIndex.Combat);
+                    a.InSystemAtEnd = m.TargetLocation?.System is { } s && c.System == s;
+                }
+            }
+        }
+        Dictionary<uint, Character?> chars =
+            Characters.ToDictionary(r => r, r => game.Characters.FirstOrDefault(c => c.Ref == r));
+        if (LukeAtFall is null && game.SystemsOf(Owner.Alliance).Count() <= 1
+            && chars.GetValueOrDefault(Refs.Luke) is { } fallLuke)
+        {
+            LukeAtFall = fallLuke.Captured ? "captured" : !fallLuke.Existing ? "gone"
+                : fallLuke.OnMission
+                ? $"on a mission ({game.Missions.FirstOrDefault(m => !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Team.Contains(fallLuke))?.Kind.ToString() ?? "unknown"})"
+                : fallLuke.Enroute ? "moving"
+                : fallLuke.System is { } fallAt
+                ? $"idle in {(fallAt.Owner == Owner.Alliance ? "the last Alliance system" : fallAt.Owner == Owner.Empire ? "an Empire system" : "a neutral system")}"
+                : "elsewhere";
+        }
+
+        foreach ((uint r, Character? c) in chars)
+        {
+            if (c is null)
+            {
+                continue;
+            }
+
+            Person p = People[r];
+            bool was = _captured.GetValueOrDefault(r);
+            if (c.Captured && !was)
+            { p.Captures++; p.FirstCaptured ??= game.Day; }
+            if (!c.Captured && was)
+            {
+                if (_missions.Any(x => x.Key.Kind == MissionKind.Rescue && x.Value.Target == r
+                    && x.Value.Side == c.Owner && x.Key.TaskStatus == MissionTaskStatus.Succeeded))
+                {
+                    p.Rescued++;
+                }
+                else
+                {
+                    p.Escaped++;
+                }
+            }
+            _captured[r] = c.Captured;
+            p.CapturedAtEnd = c.Captured;
+            string where = c.Destroyed ? "dead" : c.Captured ? "captured"
+                : game.Missions.FirstOrDefault(m => !m.Deleted && m.CompletionStatus == MissionCompletion.None
+                && (m.Team.Contains(c) || m.Decoys.Contains(c))) is { } on
+                    ? on.Kind is (>= MissionKind.Move and <= MissionKind.Adrift) or MissionKind.Vacation
+                    or MissionKind.Pickup ? "moving"
+                    : $"mission {on.Kind} at {Owned(on.TargetLocation as StarSystem, c.Owner)}" : Place(c);
+            // Luke in an own system: the HQ system or another, and whether an enemy fleet is in its orbit.
+            if (r == Refs.Luke && where == "own system" && c.System is { } at)
+            {
+                where += (at == HqSystem(game) ? " (HQ)" : " (not HQ)")
+                    + (at.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != c.Owner) ? " enemy fleet" : "");
+            }
+            // Luke on a mission: whether an enemy fleet with a usable capital ship is in the orbit of the mission's
+            // system.
+            if (r == Refs.Luke && where.StartsWith("mission ")
+                && game.Missions.FirstOrDefault(m => !m.Deleted && m.CompletionStatus == MissionCompletion.None
+                && m.Team.Contains(c))?.TargetLocation is StarSystem ms
+                && ms.Contents.OfType<Fleet>()
+                .Any(f => f.Usable && f.Owner != c.Owner
+                && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable)))
+            {
+                where += " enemy fleet";
+            }
+
+            p.Days[where] = p.Days.GetValueOrDefault(where) + 1;
+        }
+        var newBattles = (game.BattleTrace ?? []).Skip(_battles).ToList();
+        var newStrikes = bombard.Strikes.Skip(_strikes).ToList();
+        var newAssaults = bombard.Assaults.Skip(_assaults).ToList();
+        (_battles, _strikes, _assaults) = (game.BattleTrace?.Count ?? 0, bombard.Strikes.Count, bombard.Assaults.Count);
+        foreach (BombardRecorder.AssaultStrike a in newAssaults.Where(a => a.Attacker == Owner.Empire))
+        {
+            _empireLandings.Add((a.Day, a.System));
+        }
+
+        var allianceSystems = game.SystemsOf(Owner.Alliance).ToList();
+        IReadOnlyCollection<uint> blockading =
+            (game.Controllers.GetValueOrDefault(Owner.Empire) as OpenSWRController)?.BlockadeFleetRefs
+            ?? [];
+        if (allianceSystems.Count <= 2)
+        {
+            foreach (StarSystem s in allianceSystems)
+            {
+                var fleets = s.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire && f.Existing && !f.Enroute)
+                    .ToList();
+                string why = s.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield
+                    && x.Usable) >= game.Rules.BombardShieldCount ? "shields"
+                    : fleets.Count == 0
+                    ? "no Empire fleet in orbit, Empire view "
+                    + Knowledge.See(game, s, Owner.Empire)
+                    .Owner switch
+                    { Owner.Alliance => "Alliance", Owner.Neutral => "neutral", _ => "other" }
+                    : !s.Blockade ? "not blockaded"
+                    : !fleets.Any(f => f.Contents.SelectMany(ship => ship.Contents)
+                    .Any(x => Family.IsTroop(x.Type) && x.Usable)) ? fleets.Any(f => blockading.Contains(f.Ref))
+                    ? "fleet in orbit without troops, a blockade fleet" : "fleet in orbit without troops, no blockade "
+                    + "fleet"
+                    : newAssaults.Any(x => x.System == s.Ref && x.Attacker == Owner.Empire) ? "landing"
+                    : "troops in orbit, no landing";
+                LastSystems[why] = LastSystems.GetValueOrDefault(why) + 1;
+            }
+        }
+        // The Alliance HQ, wanted by the Empire.
+        GameObject? hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
+            .MinBy(o => o.Key);
+        bool hqGone = hq is not { Destroyed: false };
+        if (hq is not null && hq.Destroyed)
+        {
+            Hq.DestroyedDay ??= game.Day;
+        }
+
+        StarSystem? hqAt = hq is { Destroyed: false } ? hq.System : null;
+        // The Empire side's view knows the HQ system.
+        if (hqAt is not null && Knowledge.Location(game, hq!, Owner.Empire) == hqAt)
+        {
+            HqKnownDays++;
+        }
+
+        if (hqAt is not null)
+        {
+            if (_hqAt is not null && hqAt != _hqAt)
+            {
+                Hq.Relocations++;
+                if (_sinceOrbit <= 10)
+                {
+                    RelocationsFleetInOrbit++;
+                }
+                else if (_sinceSector <= 10)
+                {
+                    RelocationsFleetInSector++;
+                }
+                else
+                {
+                    RelocationsNoFleet++;
+                }
+
+                (_sinceOrbit, _sinceSector) = (1000, 1000);
+            }
+            bool Imperial(StarSystem x) => x.Contents.OfType<Fleet>()
+                .Any(f => f.Owner == Owner.Empire && f.Existing && !f.Enroute);
+            (_sinceOrbit, _sinceSector) = (Imperial(hqAt) ? 0 : _sinceOrbit + 1,
+                game.Systems.Any(x => x.Sector == hqAt.Sector && x != hqAt && Imperial(x)) ? 0 : _sinceSector + 1);
+            if (_sinceOrbit == 0)
+            {
+                HqOrbitDays++;
+                if (hqAt.Blockade)
+                {
+                    HqBlockadedDays++;
+                }
+
+                if (hqAt.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield
+                    && x.Usable) >= game.Rules.BombardShieldCount)
+                {
+                    HqShieldedDays++;
+                }
+
+                HqOrbitTroops += hqAt.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable
+                    && x.Owner == Owner.Alliance);
+                if (chars[Refs.Mothma] is { Captured: false } mothma && mothma.System == hqAt)
+                {
+                    HqOrbitMothmaDays++;
+                }
+            }
+            _hqAt = hqAt;
+            if (Hq.KnownDay is null && Knowledge.Location(game, hq!, Owner.Empire) == hqAt)
+            {
+                Hq.KnownDay = game.Day;
+            }
+
+            Events(Hq, hqAt, Owner.Empire, newBattles, newStrikes, newAssaults, changes, game.Day);
+        }
+        // The kill day: count the battle, bombard or landing that destroyed the HQ at its last system.
+        else if (hq is not null && Hq.DestroyedDay == game.Day && _hqAt is not null)
+        {
+            Events(Hq, _hqAt, Owner.Empire, newBattles, newStrikes, newAssaults, changes, game.Day);
+        }
+
+        int forceMinors = game.Characters.Count(c => c.Owner == Owner.Empire && c.Existing && c.Force > 0
+            && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce);
+        if (game.Day == 600)
+        {
+            ForceMinors600 = forceMinors;
+        }
+
+        ForceMinorsEnd = forceMinors;
+        // Luke's system taken under him.
+        void Take(string key) => LukeTakes[key] = LukeTakes.GetValueOrDefault(key) + 1;
+        if (_lukeIn is { Owner: Owner.Empire } taken && chars[Refs.Luke] is { } lk)
+        {
+            LukeSystemTaken++;
+            LukeSystemTakenForce += lk.Force;
+            bool landing = newAssaults.Any(x => x.System == taken.Ref && x.Attacker == Owner.Empire && x.Won);
+            string force = lk.Force < 60 ? "below 60" : lk.Force < 100 ? "60-99" : "100+";
+            Take("cause " + (landing ? "landing" : "other"));
+            Take("fleet in orbit " + (_lukeBefore.Fleet ? "yes" : "no"));
+            Take("view " + _lukeBefore.View);
+            Take("Force " + force);
+            Take("Vader " + _lukeBefore.Vader);
+            if (landing && _lukeBefore.View == "there, <= 30 days" && force == "60-99"
+                && _lukeBefore.Vader == "free, <= 15 days")
+            {
+                Take("all: landing, fresh view, Force 60-99, Vader near");
+            }
+
+            if (landing && _lukeBefore.Fleet && force == "60-99"
+                && _lukeBefore.Vader == "free, <= 15 days")
+            {
+                Take("landing, fleet, Force 60-99, Vader near (any view)");
+            }
+
+            if (_lukeBefore.VaderAboard)
+            {
+                Take("Vader aboard orbit fleet");
+            }
+
+            if (Hq.DestroyedDay is not null)
+            {
+                Take("after HQ gone");
+            }
+        }
+        _lukeIn = chars[Refs.Luke] is
+        {
+            Captured: false, OnMission: false,
+            Container: StarSystem { Owner: Owner.Alliance } li
+        } ? li : null;
+        if (_lukeIn is { } lin && chars[Refs.Luke] is { } luke)
+        {
+            bool fleet = lin.Contents.OfType<Fleet>().Any(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute);
+            string view = Knowledge.ViewParent(game, luke, Owner.Empire) != lin ? "not there"
+                : game.Day - Knowledge.UpdatedDay(game, luke, Owner.Empire) <= 30 ? "there, <= 30 days"
+                : "there, older";
+            string vader = chars[Refs.Vader] is not { Captured: false, Destroyed: false, OnMission: false } v
+                || v.System is not StarSystem vs ? "busy"
+                : Orders.TravelDays(game, vs, lin, Orders.Speed(game, v)) <= 15 ? "free, <= 15 days" : "free, far";
+            bool aboard = chars[Refs.Vader] is { Container: GameObject ship } && Family.IsCapitalShip(ship.Type)
+                && ship.Container is Fleet { Owner: Owner.Empire } vf && vf.Container == lin;
+            _lukeBefore = (fleet, view, vader, aboard);
+        }
+        if (chars[Refs.Luke] is { } routed)
+        {
+            foreach (Mission m in game.Missions.Where(m => !m.Deleted && m.Kind == MissionKind.Autorouting
+                && m.Team.Contains(routed)))
+            {
+                _lukeRoutes.Add(m);
+            }
+
+            foreach (Mission m in _lukeRoutes.Where(m => m.CompletionStatus != MissionCompletion.None || m.Deleted)
+                .ToList())
+            {
+                string end = m.CompletionStatus + (routed.Captured ? ", Luke captured" : "");
+                LukeAutorouting[end] = LukeAutorouting.GetValueOrDefault(end) + 1;
+                _lukeRoutes.Remove(m);
+            }
+        }
+        // Coruscant, wanted by the Alliance.
+        StarSystem? cor = game.Known.Coruscant;
+        if (cor is not null)
+        {
+            if (cor.Destroyed)
+            {
+                Coruscant.DestroyedDay ??= game.Day;
+            }
+
+            if (cor.Owner == Owner.Empire && !cor.Destroyed)
+            {
+                CoruscantDays++;
+                CoruscantShields += cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable);
+                CoruscantGuns += cor.Contents.Count(x => Family.Of(x.Type) is >= Families.IonCannon
+                    and < Families.Shipyard && Family.Of(x.Type) != Families.PlanetaryShield && x.Usable);
+                CoruscantTroops += cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable
+                    && x.Owner == Owner.Empire);
+                (int, int, int, int, bool Blockade) state =
+                    (cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable),
+                    cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield),
+                    cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == Owner.Empire),
+                    cor.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Alliance && f.Existing && !f.Enroute)
+                    .Sum(f => f.Contents.Count(x => Family.IsCapitalShip(x.Type))), cor.Blockade);
+                if (_coruscantStates.Count == 0
+                    || (_coruscantStates[^1].UsableShields, _coruscantStates[^1].Shields, _coruscantStates[^1].Troops,
+                    _coruscantStates[^1].EnemyShips, _coruscantStates[^1].Blockade) != state)
+                {
+                    _coruscantStates.Add((game.Day, state.Item1, state.Item2, state.Item3, state.Item4, state.Item5));
+                }
+            }
+            Events(Coruscant, cor, Owner.Alliance, newBattles, newStrikes, newAssaults, changes, game.Day);
+            foreach (BombardRecorder.AssaultStrike landing
+                in newAssaults.Where(x => x.System == cor.Ref && x.Attacker == Owner.Alliance))
+            {
+                CoruscantLandings.Add((landing.Day, landing.AttackerTroops, landing.DefenderTroops,
+                    cor.Contents.Count(x => Family.Of(x.Type) == Families.PlanetaryShield && x.Usable),
+                    landing.Won));
+                if (landing.Won)
+                {
+                    CoruscantFalls.Add(
+                        $"taken day {landing.Day}; before (day: usable shields of all shields, Empire troops, Alliance capital ships in orbit, blockade): "
+                        + string.Join("; ",
+                        _coruscantStates.TakeLast(14)
+                        .Select(s => $"{s.Day}: {s.UsableShields} of {s.Shields}, {s.Troops}, {s.EnemyShips}, {(s.Blockade ? "yes" : "no")}"))
+                        + $"; energy used {cor.UsedEnergy} of {cor.Energy}; facilities by family: "
+                        + string.Join(", ",
+                        cor.Contents.Where(x => Family.Of(x.Type) is >= Families.IonCannon and <= Families.Refinery)
+                        .GroupBy(x => Family.Of(x.Type)).OrderBy(g => g.Key)
+                        .Select(g => $"{FamilyNames.Name(g.Key)} {g.Count()}")));
+                }
+            }
+            Coruscant.OwnerChanges += changes.Skip(_changes).Count(c => c.System == cor.Ref);
+            _changes = changes.Count;
+        }
+        Score(game, changes);
+        bool C(uint r) => chars[r]?.Captured ?? false;
+        (bool, bool, bool, bool) road =
+            (C(Refs.Vader), C(Refs.Palpatine), cor is not null && (cor.Owner == Owner.Alliance || cor.Destroyed),
+            C(Refs.Luke));
+        if (road != _allianceState)
+        {
+            _allianceState = road;
+            AlliancePath.Add(
+                $"{game.Day}: Vader {(road.Item1 ? "held" : "free")}, Palpatine {(road.Item2 ? "held" : "free")}, Coruscant {(road.Item3 ? "lost" : "ours")}, Luke {(road.Item4 ? "held by the Empire" : "free")} (Force {chars[Refs.Luke]?.Force})");
+        }
+        if (game.GameOver && VictoryDay is null)
+        {
+            (VictoryDay, Winner) = (game.Day, game.Winner);
+        }
+    }
+}
