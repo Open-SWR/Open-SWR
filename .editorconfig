@@ -54,3 +54,7 @@ dotnet_diagnostic.IDE0090.severity = error
 # XML docs on public members; unused usings.
 dotnet_diagnostic.CS1591.severity = error
 dotnet_diagnostic.IDE0005.severity = error
+
+# Install id tables: the constant name is its documentation.
+[godot/Ids/*.cs]
+dotnet_diagnostic.CS1591.severity = none

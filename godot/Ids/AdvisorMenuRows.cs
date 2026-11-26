@@ -37,7 +37,6 @@ public enum AllianceGuidedStep
 {
     /// <summary>Filter: own controlled systems.</summary>
     OwnControlled = 2,
-    /// <summary>Filter: list of headquarters.</summary>
     HeadquartersList = 3,
     /// <summary>Filter: list of Empire systems around Coruscant.</summary>
     EmpireCoruscantList = 4,
