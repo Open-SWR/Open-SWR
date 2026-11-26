@@ -6,13 +6,15 @@ namespace OpenSWR.Data;
 /// </summary>
 public static class MessageRowPicture
 {
-    /// <summary>Colour key of a bitmap object: the first byte of the DIB's pixel data = the bottom-left pixel.</summary>
+    /// <summary>
+    /// Colour key of a bitmap object: the first byte of the DIB's pixel data = the bottom-left pixel.
+    /// </summary>
     public static int Key(IndexedBitmap b) => b.Pixels[(b.Height - 1) * b.Width];
 
     /// <summary>
-    /// N (not selected): a new bitmap of the icon's size (all index 0) with the icon raw-copied at (1, 1), cut to (w - 1) x (h - 1).
-    /// S (selected): a new 356 x 21 bitmap (all 0) with the bar keyed by its own key, then the icon raw-copied whole at (1, 1).
-    /// Inferred: the result keeps the icon's palette (the bitmaps share the game palette).
+    /// N (not selected): a new bitmap of the icon's size (all index 0) with the icon raw-copied at (1, 1), cut to (w -
+    /// 1) x (h - 1). S (selected): a new 356 x 21 bitmap (all 0) with the bar keyed by its own key, then the icon
+    /// raw-copied whole at (1, 1). Inferred: the result keeps the icon's palette (the bitmaps share the game palette).
     /// </summary>
     public static IndexedBitmap Build(IndexedBitmap icon, IndexedBitmap? bar)
     {

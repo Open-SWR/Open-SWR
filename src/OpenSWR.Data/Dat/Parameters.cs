@@ -275,7 +275,9 @@ public enum SideParam : uint
     MilitaryLostLimit = 5187,
     MilitaryKeptDelta = 5188,
     MilitaryKeptLimit = 5189,
-    /// <summary>Share (percent) of core systems a side controls loyally at setup. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Share (percent) of core systems a side controls loyally at setup. Meaning in the original is unknown.
+    /// </summary>
     SetupLoyalShare = 7680,
     /// <summary>Setup share (percent) paired with SetupLoyalShare. Meaning in the original is unknown.</summary>
     SetupDisloyalShare = 7681,

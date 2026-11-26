@@ -6,16 +6,24 @@ namespace OpenSWR.Data;
 /// <summary>Resource type or name: numeric id, or string name when <see cref="Name"/> is set.</summary>
 public readonly record struct ResId(ushort Id, string? Name = null)
 {
+    /// <summary>Type of the bitmap resources.</summary>
     public static readonly ResId Bitmap = new(2);
+    /// <summary>Type of the string table resources.</summary>
     public static readonly ResId String = new(6);
+    /// <summary>Type of the raw data resources.</summary>
     public static readonly ResId RcData = new(10);
+    /// <summary>Named type of the sound resources.</summary>
     public static readonly ResId Wave = new(0, "WAVE");
 
+    /// <summary>A numeric id as a ResId.</summary>
     public static implicit operator ResId(ushort id) => new(id);
+    /// <summary>A name as a ResId.</summary>
     public static implicit operator ResId(string name) => new(0, name);
+    /// <summary>The name when there is one, else the numeric id.</summary>
     public override string ToString() => Name ?? Id.ToString();
 }
 
+/// <summary>One resource: type, name, language and its data inside the file.</summary>
 public sealed record PeResource(ResId Type, ResId Name, ushort Language, ReadOnlyMemory<byte> Data);
 
 /// <summary>Reads the resource tree (.rsrc) of a PE32/PE32+ file.</summary>
@@ -25,10 +33,13 @@ public sealed class PeResources
     readonly (uint Va, uint Size, uint Raw)[] _sections;
     readonly List<PeResource> _entries = [];
 
+    /// <summary>All resources of the file.</summary>
     public IReadOnlyList<PeResource> Entries => _entries;
 
+    /// <summary>Reads the PE file at path.</summary>
     public static PeResources Load(string path) => new(File.ReadAllBytes(path));
 
+    /// <summary>Parses the resource tree of the bytes of a PE file.</summary>
     public PeResources(byte[] file)
     {
         _file = file;
@@ -74,8 +85,10 @@ public sealed class PeResources
         }
     }
 
+    /// <summary>The resources of one type.</summary>
     public IEnumerable<PeResource> OfType(ResId type) => _entries.Where(e => e.Type == type);
 
+    /// <summary>The resource of this type and name, or null.</summary>
     public PeResource? Find(ResId type, ResId name) =>
         _entries.FirstOrDefault(e => e.Type == type && e.Name == name);
 
@@ -91,9 +104,10 @@ public sealed class PeResources
                 ? new ResId((ushort)name)
                 : new ResId(0, ReadName(root + (int)(name & 2147483647)));
             int child = root + (int)(U32(e + 4) & 2147483647);
+            // Children lie after their parent: no loops.
             if (child <= dir)
             {
-                throw new InvalidDataException($"Resource directory at {dir} points back to {child}."); // children lie after their parent: no loops
+                throw new InvalidDataException($"Resource directory at {dir} points back to {child}.");
             }
 
             yield return (key, child);

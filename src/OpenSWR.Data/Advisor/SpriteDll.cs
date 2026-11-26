@@ -7,14 +7,19 @@ namespace OpenSWR.Data.Advisor;
 /// <summary>Sprite command entry referenced by an SPT step: words [Type, ResId, W2, W3].</summary>
 public readonly record struct SpriteCommand(ushort Type, ushort ResId, ushort W2, ushort W3)
 {
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
     public const ushort Clip = 4, Still = 17, Hold = 18, VoiceClip = 19, Relay = 20, SecondaryStill = 21;
 
     /// <summary>Step parameters replace W2/W3 when nonzero.</summary>
-    public (uint Param1, uint Param2) Parameters(SptStep step) => (step.Param1 != 0 ? step.Param1 : W2, step.Param2 != 0 ? step.Param2 : W3);
+    public (uint Param1, uint Param2) Parameters(SptStep step) => (step.Param1 != 0 ? step.Param1 : W2,
+        step.Param2 != 0 ? step.Param2 : W3);
 }
 
-/// <summary>Clip entry [Sound2, VoiceWave, VoiceModule, FrameCount, BaseBitmap]. VoiceModule 9 = the sprite DLL itself.</summary>
-public readonly record struct AdvisorClip(ushort Sound2, ushort VoiceWave, ushort VoiceModule, ushort FrameCount, ushort BaseBitmap);
+/// <summary>
+/// Clip entry [Sound2, VoiceWave, VoiceModule, FrameCount, BaseBitmap]. VoiceModule 9 = the sprite DLL itself.
+/// </summary>
+public readonly record struct AdvisorClip(ushort Sound2, ushort VoiceWave, ushort VoiceModule, ushort FrameCount,
+    ushort BaseBitmap);
 
 /// <summary>Palette-index frames of one clip or still, all the size of the base bitmap.</summary>
 public sealed record IndexedFrames(int Width, int Height, byte[] Palette, List<byte[]> Frames);
@@ -31,9 +36,11 @@ public sealed class SpriteDll(PeResources dll)
     /// <summary>Whether the DLL has RCDATA <paramref name="rcId"/> (a missing entry enqueues nothing).</summary>
     public bool Has(ushort rcId) => dll.Find(ResId.RcData, rcId) is not null;
 
+    /// <summary>The u16 words of RCDATA entry rcId; throws when the DLL has no such entry.</summary>
     public ushort[] Words(ushort rcId)
     {
-        var data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL.")).Data.Span;
+        var data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL."))
+            .Data.Span;
         ushort[] words = new ushort[data.Length / 2];
         for (int i = 0; i < words.Length; i++)
         {
@@ -43,12 +50,14 @@ public sealed class SpriteDll(PeResources dll)
         return words;
     }
 
+    /// <summary>The command entry stored in RCDATA entry rcId.</summary>
     public SpriteCommand Command(ushort rcId)
     {
         ushort[] w = Words(rcId);
         return new SpriteCommand(w[0], w[1], w.Length > 2 ? w[2] : (ushort)0, w.Length > 3 ? w[3] : (ushort)0);
     }
 
+    /// <summary>The clip entry stored in RCDATA entry rcId.</summary>
     public AdvisorClip Clip(ushort rcId)
     {
         ushort[] w = Words(rcId);
@@ -71,8 +80,10 @@ public sealed class SpriteDll(PeResources dll)
         return new IndexedFrames(first.Width, first.Height, first.Palette, frames);
     }
 
+    /// <summary>The 8-bit bitmap resource with this id; throws when the DLL has none.</summary>
     public IndexedBitmap Bitmap(ushort id) =>
-        IndexedBitmap.FromDib((dll.Find(ResId.Bitmap, id) ?? throw new KeyNotFoundException($"Bitmap {id} not in sprite DLL.")).Data.Span);
+        IndexedBitmap.FromDib((dll.Find(ResId.Bitmap, id)
+        ?? throw new KeyNotFoundException($"Bitmap {id} not in sprite DLL.")).Data.Span);
 
     /// <summary>WAVE resource (a complete RIFF file), or null when absent.</summary>
     public byte[]? Wave(ushort id) => dll.Find(ResId.Wave, id)?.Data.ToArray();

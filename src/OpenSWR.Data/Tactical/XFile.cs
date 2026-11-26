@@ -6,14 +6,20 @@ namespace OpenSWR.Data.Tactical;
 
 // DirectX .x files in TACTICAL.DLL resource type 301.
 
-/// <summary>Data object of a binary .x file. Data holds the object's own values in file order (int, float or string).</summary>
+/// <summary>
+/// Data object of a binary .x file. Data holds the object's own values in file order (int, float or string).
+/// </summary>
 public sealed record XNode(string Type, string? Name, List<object> Data, List<XNode> Children, List<string> References)
 {
+    /// <summary>Value i of the node as an int.</summary>
     public int Int(int i) => (int)Data[i];
+    /// <summary>Value i of the node as a float; an int value converts.</summary>
     public float Float(int i) => Data[i] is float f ? f : (int)Data[i];
+    /// <summary>The first child of this type, or null.</summary>
     public XNode? Child(string type) => Children.FirstOrDefault(c => c.Type == type);
 }
 
+/// <summary>Reader of DirectX .x files: decompression, the binary object tree and meshes.</summary>
 public static class XFile
 {
     /// <summary>"bzip" (MSZIP) .x gives equivalent "bin " .x. Other .x data is returned unchanged.</summary>
@@ -33,8 +39,10 @@ public static class XFile
         byte[] previous = [];
         for (int p = 20; p < file.Length;)
         {
-            int raw = BinaryPrimitives.ReadUInt16LittleEndian(file[p..]), comp = BinaryPrimitives.ReadUInt16LittleEndian(file[(p + 2)..]);
-            if (!file.Slice(p + 4, 2).SequenceEqual("CK"u8))
+            int raw = BinaryPrimitives.ReadUInt16LittleEndian(file[p..]),
+                comp = BinaryPrimitives.ReadUInt16LittleEndian(file[(p + 2)..]);
+            if (!file.Slice(p + 4, 2)
+                .SequenceEqual("CK"u8))
             {
                 throw new InvalidDataException($"MSZIP block signature missing at {p}.");
             }
@@ -47,13 +55,15 @@ public static class XFile
         return output.ToArray();
     }
 
-    // .NET's DeflateStream has no preset dictionary: prepend the history as a stored deflate block, then drop it from the output.
+    // .NET's DeflateStream has no preset dictionary: prepend the history as a stored deflate block, then drop it from
+    // the output.
     static byte[] InflateWithHistory(ReadOnlySpan<byte> deflate, byte[] history, int rawSize)
     {
         var input = new MemoryStream();
         if (history.Length > 0)
         {
-            input.WriteByte(0); // BFINAL = 0, BTYPE = 00 (stored), padded to the byte boundary
+            // BFINAL = 0, BTYPE = 00 (stored), padded to the byte boundary.
+            input.WriteByte(0);
             Span<byte> lengths = stackalloc byte[4];
             BinaryPrimitives.WriteUInt16LittleEndian(lengths, (ushort)history.Length);
             BinaryPrimitives.WriteUInt16LittleEndian(lengths[2..], (ushort)~history.Length);
@@ -69,7 +79,9 @@ public static class XFile
         return result[history.Length..];
     }
 
-    /// <summary>Top-level data objects of a binary .x file ("xof 0303bin 0032"); template declarations are skipped.</summary>
+    /// <summary>
+    /// Top-level data objects of a binary .x file ("xof 0303bin 0032"); template declarations are skipped.
+    /// </summary>
     public static List<XNode> Parse(ReadOnlySpan<byte> file)
     {
         if (!file[..4].SequenceEqual("xof "u8) || !file[8..12].SequenceEqual("bin "u8))
@@ -104,8 +116,10 @@ public static class XFile
     sealed class Reader(byte[] data, int position)
     {
         int _p = position;
+        /// <summary>Whether the whole stream has been read.</summary>
         public bool End => _p >= data.Length;
 
+        /// <summary>The next token, not consumed.</summary>
         public ushort PeekToken() => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(_p));
         ushort Token() { ushort t = PeekToken(); _p += 2; return t; }
         int I32() { int v = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(_p)); _p += 4; return v; }
@@ -118,6 +132,7 @@ public static class XFile
             return s;
         }
 
+        /// <summary>Skips a template definition.</summary>
         public void SkipTemplate()
         {
             for (int depth = 0; ;)
@@ -134,10 +149,15 @@ public static class XFile
             }
         }
 
-        /// <summary>Moves past <paramref name="count"/> items of <paramref name="size"/> bytes; a negative or too large count is corrupt data (it would loop for ever).</summary>
+        /// <summary>
+        /// Moves past <paramref name="count"/> items of <paramref name="size"/> bytes; a negative or too large count is
+        /// corrupt data (it would loop for ever).
+        /// </summary>
         void Skip(int count, int size)
         {
-            if (count < 0 || count > (data.Length - _p) / size)
+            if (count < 0
+                || count > (data.Length - _p)
+                / size)
             {
                 throw new InvalidDataException($"Bad item count {count} at {_p}.");
             }
@@ -153,10 +173,11 @@ public static class XFile
                 case Name:
                     Text();
                     break;
+                // Followed by its terminator token.
                 case String:
                     Text();
                     Token();
-                    break; // followed by its terminator token
+                    break;
                 case Integer:
                     _p += 4;
                     break;
@@ -170,6 +191,7 @@ public static class XFile
             return t;
         }
 
+        /// <summary>Reads one data object with its children and references.</summary>
         public XNode ReadObject()
         {
             if (Token() != Name)
@@ -199,7 +221,8 @@ public static class XFile
                     case Name:
                         node.Children.Add(ReadObject());
                         break;
-                    case OpenBrace: // reference: { name }
+                    // Reference: { name }.
+                    case OpenBrace:
                         Token();
                         if (Token() != Name)
                         {
@@ -209,7 +232,8 @@ public static class XFile
                         node.References.Add(Text());
                         if (Token() != CloseBrace)
                         {
-                            throw new InvalidDataException($"Expected }} after reference at {_p - 2}.");
+                            throw new InvalidDataException(
+                            $"Expected }} after reference at {_p - 2}.");
                         }
 
                         break;
@@ -223,8 +247,13 @@ public static class XFile
                         break;
                     case FloatList:
                         Token();
-                        for (int n = I32(); n > 0; n--)
-                        { node.Data.Add(BinaryPrimitives.ReadSingleLittleEndian(data.AsSpan(_p))); _p += 4; }
+                        for (int n =
+                            I32(); n > 0; n--)
+                        {
+                            node.Data.Add(
+                            BinaryPrimitives.ReadSingleLittleEndian(data.AsSpan(_p)));
+                            _p += 4;
+                        }
                         break;
                     case Integer:
                         Token();
@@ -246,12 +275,14 @@ public static class XFile
     }
 }
 
+/// <summary>A material of a mesh: face colour, specular power and colour, emissive colour and texture name.</summary>
 public sealed record XMaterial(float[] FaceColor, float Power, float[] Specular, float[] Emissive, string? Texture);
 
 /// <summary>Typed view of a .x Mesh object and the children used by the game's models.</summary>
 public sealed record XMesh(float[] Positions, int[][] Faces, float[] Normals, int[][] NormalFaces, float[] TexCoords,
     int[] FaceMaterials, List<XMaterial> Materials)
 {
+    /// <summary>Builds the typed view from a Mesh node.</summary>
     public static XMesh From(XNode mesh)
     {
         var (positions, faces) = VectorsAndFaces(mesh);

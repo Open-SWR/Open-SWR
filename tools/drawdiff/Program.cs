@@ -60,7 +60,8 @@ if (makeVector)
     return 0;
 }
 
-var report = Differ.Compare(TraceReader.Read(File.ReadLines(files[0]), window), OpenSWRLogReader.Read(File.ReadLines(files[1]), alias));
+var report = Differ.Compare(TraceReader.Read(File.ReadLines(files[0]), window),
+    OpenSWRLogReader.Read(File.ReadLines(files[1]), alias));
 string text = report.Text(Path.GetFileName(files[0]), Path.GetFileName(files[1]));
 if (output is null)
 {

@@ -4,26 +4,36 @@ namespace OpenSWR.Data.Media;
 
 // Smacker (SMK2) video decoder, written from the public Smacker format description.
 
+/// <summary>One audio track of a file: its number, sample rate and format flags.</summary>
 public readonly record struct SmackerAudioTrack(int Track, int SampleRate, bool Stereo, bool Is16Bit, bool Compressed);
 
 /// <summary>
 /// Decodes one Smacker file frame by frame. After <see cref="NextFrame"/>: <see cref="Pixels"/> holds palette indices
-/// (Width x Height, row-major), <see cref="Palette"/> 256 x RGB, <see cref="Audio"/> the PCM bytes of each track for this frame
-/// (16-bit little-endian signed or 8-bit unsigned, interleaved when stereo).
+/// (Width x Height, row-major), <see cref="Palette"/> 256 x RGB, <see cref="Audio"/> the PCM bytes of each track for
+/// this frame (16-bit little-endian signed or 8-bit unsigned, interleaved when stereo).
 /// </summary>
 public sealed class SmackerVideo
 {
+    /// <summary>Frame width in pixels.</summary>
     public int Width { get; }
+    /// <summary>Frame height in pixels.</summary>
     public int Height { get; }
+    /// <summary>Number of frames in the file.</summary>
     public int FrameCount { get; }
     /// <summary>Milliseconds per frame.</summary>
     public double FrameDuration { get; }
+    /// <summary>The flags value of the file header.</summary>
     public uint Flags { get; }
+    /// <summary>The audio tracks the header declares.</summary>
     public IReadOnlyList<SmackerAudioTrack> AudioTracks { get; }
 
+    /// <summary>Palette indices of the current frame, row-major.</summary>
     public byte[] Pixels { get; }
+    /// <summary>The current palette, 256 RGB triples.</summary>
     public byte[] Palette { get; } = new byte[768];
+    /// <summary>PCM bytes of each track for the current frame, null for a track without data.</summary>
     public byte[]?[] Audio { get; } = new byte[7][];
+    /// <summary>Index of the frame decoded last, -1 before the first.</summary>
     public int FrameIndex { get; private set; } = -1;
 
     readonly byte[] _file;
@@ -36,9 +46,11 @@ public sealed class SmackerVideo
 
     static readonly int[] BlockRuns = [.. Enumerable.Range(1, 59), 128, 256, 512, 1024, 2048];
 
+    /// <summary>Parses the header and the decoding trees of one Smacker file.</summary>
     public SmackerVideo(byte[] file)
     {
-        if (file.Length < 104 || !file.AsSpan(0, 4).SequenceEqual("SMK2"u8))
+        if (file.Length < 104
+            || !file.AsSpan(0, 4).SequenceEqual("SMK2"u8))
         {
             throw new InvalidDataException("Not a Smacker 2 file.");
         }
@@ -52,7 +64,8 @@ public sealed class SmackerVideo
         Flags = U32(20);
         if ((Flags & 0b110) != 0)
         {
-            throw new NotSupportedException("Interlaced / doubled Smacker files are not supported.");
+            throw new NotSupportedException(
+            "Interlaced / doubled Smacker files are not supported.");
         }
 
         var tracks = new List<SmackerAudioTrack>();
@@ -61,14 +74,16 @@ public sealed class SmackerVideo
             uint a = U32(72 + t * 4);
             if ((a & 1073741824) != 0)
             {
-                tracks.Add(new SmackerAudioTrack(t, (int)(a & 16777215), (a & 268435456) != 0, (a & 536870912) != 0, (a & 2147483648u) != 0));
+                tracks.Add(new SmackerAudioTrack(t, (int)(a & 16777215), (a & 268435456) != 0, (a & 536870912) != 0,
+                    (a & 2147483648u) != 0));
             }
         }
         AudioTracks = tracks;
 
         int treesSize = (int)U32(52), at = 104;
-        // before any allocation sized by the header
-        if (Width is < 1 or > 4096 || Height is < 1 or > 4096 || FrameCount is < 0 or > 1 << 20 || treesSize < 0 || (long)at + 4L * FrameCount + FrameCount + treesSize > file.Length)
+        // Before any allocation sized by the header.
+        if (Width is < 1 or > 4096 || Height is < 1 or > 4096 || FrameCount is < 0 or > 1 << 20 || treesSize < 0
+            || (long)at + 4L * FrameCount + FrameCount + treesSize > file.Length)
         {
             throw new InvalidDataException("Smacker header out of range.");
         }
@@ -123,7 +138,8 @@ public sealed class SmackerVideo
 
             int length = (int)U32(at);
             var track = AudioTracks.FirstOrDefault(a => a.Track == t);
-            Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track) : _file.AsSpan(at + 4, length - 4).ToArray();
+            Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track)
+                : _file.AsSpan(at + 4, length - 4).ToArray();
             at += length;
         }
 
@@ -131,7 +147,8 @@ public sealed class SmackerVideo
         return true;
     }
 
-    // Palette chunk: 128 | n gives keep n+1 entries; 64 | n, src gives copy n+1 entries from the old palette at src; else 6-bit r, g, b.
+    // Palette chunk: 128 | n gives keep n+1 entries; 64 | n, src gives copy n+1 entries from the old palette at src;
+    // else 6-bit r, g, b.
     void UpdatePalette(ReadOnlySpan<byte> data)
     {
         byte[] old = Palette.ToArray();
@@ -174,7 +191,8 @@ public sealed class SmackerVideo
             int type = _type.Decode(bits), run = BlockRuns[(type >> 2) & 63];
             switch (type & 3)
             {
-                case 0: // two-colour block: colours from MClr, 16-bit pixel mask from MMap (bit set = high colour)
+                // Two-colour block: colours from MClr, 16-bit pixel mask from MMap (bit set = high colour).
+                case 0:
                     for (; run > 0 && block < total; run--, block++)
                     {
                         int colours = _mclr.Decode(bits), mask = _mmap.Decode(bits);
@@ -188,7 +206,8 @@ public sealed class SmackerVideo
                         }
                     }
                     break;
-                case 1: // full block: per row two values from Full, the first one is the right pixel pair
+                // Full block: per row two values from Full, the first one is the right pixel pair.
+                case 1:
                     for (; run > 0 && block < total; run--, block++)
                     {
                         int at = BlockStart(block, blocksPerRow);
@@ -202,10 +221,12 @@ public sealed class SmackerVideo
                         }
                     }
                     break;
-                case 2: // unchanged
+                // Unchanged.
+                case 2:
                     block += run;
                     break;
-                case 3: // solid colour
+                // Solid colour.
+                case 3:
                     for (; run > 0 && block < total; run--, block++)
                     {
                         int at = BlockStart(block, blocksPerRow);
@@ -221,7 +242,8 @@ public sealed class SmackerVideo
 
     int BlockStart(int block, int blocksPerRow) => (block / blocksPerRow) * 4 * Width + (block % blocksPerRow) * 4;
 
-    // Compressed audio: u32 unpacked size, then bitstream: flags, Huffman trees, first sample(s), then per-sample deltas.
+    // Compressed audio: u32 unpacked size, then bitstream: flags, Huffman trees, first sample(s), then per-sample
+    // deltas.
     static byte[] DecodeAudio(byte[] file, int at, int length, SmackerAudioTrack track)
     {
         uint unpacked = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at));
@@ -239,7 +261,8 @@ public sealed class SmackerVideo
         }
 
         bool stereo = bits.Bit() == 1, is16 = bits.Bit() == 1;
-        if (stereo != track.Stereo || is16 != track.Is16Bit)
+        if (stereo != track.Stereo
+            || is16 != track.Is16Bit)
         {
             throw new InvalidDataException("Audio chunk format differs from header.");
         }
@@ -298,6 +321,7 @@ public sealed class SmackerVideo
         long _bit = (long)start * 8;
         readonly long _end = Math.Min(((long)start + length) * 8, (long)data.Length * 8);
 
+        /// <summary>Reads one bit; throws at the end of the stream.</summary>
         public int Bit()
         {
             if (_bit >= _end)
@@ -310,6 +334,7 @@ public sealed class SmackerVideo
             return b;
         }
 
+        /// <summary>Reads n bits, the first bit read being the least significant.</summary>
         public int Bits(int n)
         {
             int v = 0;
@@ -322,7 +347,10 @@ public sealed class SmackerVideo
         }
     }
 
-    /// <summary>Huffman tree with 8-bit leaves. Stored as: bit 1 = node (0-branch subtree, then 1-branch), bit 0 = leaf + 8-bit value.</summary>
+    /// <summary>
+    /// Huffman tree with 8-bit leaves. Stored as: bit 1 = node (0-branch subtree, then 1-branch), bit 0 = leaf + 8-bit
+    /// value.
+    /// </summary>
     sealed class ByteTree
     {
         readonly List<(int Zero, int One)> _nodes = [];
@@ -349,10 +377,10 @@ public sealed class SmackerVideo
             {
                 return ~bits.Bits(8);
             }
-
+            // Each 1 bit recurses: a long run of them would overflow the stack.
             if (depth > MaxTreeDepth)
             {
-                throw new InvalidDataException("Smacker tree too deep."); // each 1 bit recurses: a long run of them would overflow the stack
+                throw new InvalidDataException("Smacker tree too deep.");
             }
 
             int index = _nodes.Count;
@@ -362,6 +390,7 @@ public sealed class SmackerVideo
             return index;
         }
 
+        /// <summary>Reads one 8-bit value through the tree.</summary>
         public int Decode(BitReader bits)
         {
             int n = _root;
@@ -382,12 +411,15 @@ public sealed class SmackerVideo
     {
         readonly List<(int Zero, int One)> _nodes = [];
         readonly List<int> _leaves = [];
-        readonly int[] _recent = new int[3]; // leaf indices holding the last three values
+        // Leaf indices holding the last three values.
+        readonly int[] _recent = new int[3];
         readonly int _root;
 
+        /// <summary>Reads the tree description from the stream.</summary>
         public BigTree(BitReader bits)
         {
-            if (bits.Bit() == 0) // absent: every decode yields 0 without reading bits
+            // Absent: every decode yields 0 without reading bits.
+            if (bits.Bit() == 0)
             {
                 _leaves.Add(0);
                 _root = ~0;
@@ -452,6 +484,7 @@ public sealed class SmackerVideo
             return index;
         }
 
+        /// <summary>Forgets the last three decoded values; called at each frame.</summary>
         public void ResetRecent()
         {
             foreach (int leaf in _recent)
@@ -460,6 +493,7 @@ public sealed class SmackerVideo
             }
         }
 
+        /// <summary>Reads one 16-bit value through the tree.</summary>
         public int Decode(BitReader bits)
         {
             int n = _root;

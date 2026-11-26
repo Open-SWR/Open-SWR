@@ -4,15 +4,20 @@ namespace OpenSWR.Data;
 
 // Two RLE formats: TACTICAL 303 images and sprite DLL 302 delta frames.
 
-/// <summary>TACTICAL.DLL resource type 303 image: u32 width, u32 height, then (u8 count, u8 palette index) runs, count 0 = 256.</summary>
+/// <summary>
+/// TACTICAL.DLL resource type 303 image: u32 width, u32 height, then (u8 count, u8 palette index) runs, count 0 = 256.
+/// </summary>
 public sealed record RleImage(int Width, int Height, byte[] Pixels)
 {
-    const int MaxPixels = 1 << 26; // a header can claim any size; the largest real image is far below this
+    // A header can claim any size; the largest real image is far below this.
+    const int MaxPixels = 1 << 26;
 
+    /// <summary>Decodes a 303 image; throws when the size is out of range.</summary>
     public static RleImage Decode(ReadOnlySpan<byte> data)
     {
         int w = BinaryPrimitives.ReadInt32LittleEndian(data), h = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
-        if (w <= 0 || h <= 0 || (long)w * h > MaxPixels)
+        if (w <= 0 || h <= 0
+            || (long)w * h > MaxPixels)
         {
             throw new InvalidDataException($"RLE image size {w}x{h} is out of range.");
         }
@@ -33,7 +38,8 @@ public sealed record RleImage(int Width, int Height, byte[] Pixels)
         }
         if (n != pixels.Length || p != data.Length)
         {
-            throw new InvalidDataException($"RLE runs cover {n} of {w}x{h} pixels and end at {p} of {data.Length} bytes.");
+            throw new InvalidDataException(
+                $"RLE runs cover {n} of {w}x{h} pixels and end at {p} of {data.Length} bytes.");
         }
 
         return new RleImage(w, h, pixels);
@@ -52,13 +58,16 @@ public readonly record struct SpriteRun(int X, int Y, byte[] Values);
 /// </summary>
 public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk09, List<SpriteRun> Runs)
 {
+    /// <summary>Decodes a 302 delta frame.</summary>
     public static DeltaSprite Decode(ReadOnlySpan<byte> data)
     {
         int w = BinaryPrimitives.ReadUInt16LittleEndian(data), h = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
         int size = BinaryPrimitives.ReadInt32LittleEndian(data[4..]), rows = 17, pixels = rows + h * 4;
-        if (pixels + size != data.Length)
+        if (pixels
+            + size != data.Length)
         {
-            throw new InvalidDataException($"Sprite data size {size} does not match {data.Length} bytes.");
+            throw new InvalidDataException(
+            $"Sprite data size {size} does not match {data.Length} bytes.");
         }
 
         ushort[] unk09 = new ushort[4];

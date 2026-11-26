@@ -5,15 +5,17 @@ using OpenSWR.Sim.Ai;
 namespace OpenSWR.AiMatch;
 
 /// <summary>
-/// The OpenSWR AI's measurement in one game of a match: the part timings, logs and counters of every game, and the logs the
-/// slices read only when the game records slices (null otherwise, so the controller skips their measurement work).
+/// The OpenSWR AI's measurement in one game of a match: the part timings, logs and counters of every game, and the logs
+/// the slices read only when the game records slices (null otherwise, so the controller skips their measurement work).
 /// </summary>
 public sealed class MatchRecorder : IAiRecorder
 {
     string? _part;
     long _partStart;
 
-    /// <summary>A recorder for one game; <paramref name="slices"/> switches on the logs the slice measurement reads.</summary>
+    /// <summary>
+    /// A recorder for one game; <paramref name="slices"/> switches on the logs the slice measurement reads.
+    /// </summary>
     public MatchRecorder(bool slices)
     {
         if (!slices)

@@ -1,18 +1,32 @@
 namespace OpenSWR.Data.Dat;
 
-/// <summary>All parsed *SD.DAT and *TB.DAT content of one install (or mod set). The simulation reads definitions only through this.</summary>
+/// <summary>
+/// All parsed *SD.DAT and *TB.DAT content of one install (or mod set). The simulation reads definitions only through
+/// this.
+/// </summary>
 public sealed class GameDefinitions
 {
+    /// <summary>Sector records.</summary>
     public required List<SectorRecord> Sectors { get; init; }
+    /// <summary>System records, core and rim.</summary>
     public required List<SystemRecord> Systems { get; init; }
+    /// <summary>Capital ship records, the Death Stars included.</summary>
     public required List<CapitalShipRecord> CapitalShips { get; init; }
+    /// <summary>Fighter squadron records.</summary>
     public required List<FighterRecord> Fighters { get; init; }
+    /// <summary>Troop regiment records.</summary>
     public required List<TroopRecord> Troops { get; init; }
+    /// <summary>Facility records.</summary>
     public required List<FacilityRecord> Facilities { get; init; }
+    /// <summary>Defence facility records.</summary>
     public required List<DefenseFacilityRecord> DefenseFacilities { get; init; }
+    /// <summary>Major character records.</summary>
     public required List<CharacterRecord> MajorCharacters { get; init; }
+    /// <summary>Minor character records.</summary>
     public required List<CharacterRecord> MinorCharacters { get; init; }
+    /// <summary>Special force records.</summary>
     public required List<SpecialForceRecord> SpecialForces { get; init; }
+    /// <summary>Mission type records.</summary>
     public required List<MissionRecord> Missions { get; init; }
 
     /// <summary>Every loaded SD file as generic records with its header, for SdRef resolution.</summary>
@@ -20,8 +34,11 @@ public sealed class GameDefinitions
 
     /// <summary>IntTableEntry / SeedTableEntry tables by file name without extension, e.g. "SYFCCRTB".</summary>
     public required Dictionary<string, List<TableEntry>> Tables { get; init; }
+    /// <summary>Seed family tables by file name without extension.</summary>
     public required Dictionary<string, List<SeedFamilyTableEntry>> SeedFamilies { get; init; }
+    /// <summary>Rows of the general parameter table.</summary>
     public required List<ParamTableEntry> GeneralParams { get; init; }
+    /// <summary>Rows of the side parameter table.</summary>
     public required List<ParamTableEntry> SideParams { get; init; }
 
     /// <summary>Active mods in load order (id, version); empty for the plain install.</summary>
@@ -30,16 +47,22 @@ public sealed class GameDefinitions
     /// <summary>Display names set by mods, by record SdRef; they win over the record's StringId.</summary>
     public IReadOnlyDictionary<uint, string> Names { get; init; } = new Dictionary<uint, string>();
 
-    /// <summary>PNG pictures set by mods (absolute paths), by record SdRef: drawn in place of the record's install picture.</summary>
+    /// <summary>
+    /// PNG pictures set by mods (absolute paths), by record SdRef: drawn in place of the record's install picture.
+    /// </summary>
     public IReadOnlyDictionary<uint, string> Pictures { get; init; } = new Dictionary<uint, string>();
 
     /// <summary>Encyclopedia texts set by mods, by record SdRef.</summary>
     public IReadOnlyDictionary<uint, string> Descriptions { get; init; } = new Dictionary<uint, string>();
 
-    /// <summary>glTF models set by mods (absolute paths), by record SdRef; stored for the tactical phase, not drawn.</summary>
+    /// <summary>
+    /// glTF models set by mods (absolute paths), by record SdRef; stored for the tactical phase, not drawn.
+    /// </summary>
     public IReadOnlyDictionary<uint, string> Models { get; init; } = new Dictionary<uint, string>();
 
-    /// <summary>Galaxy background PNG of the last enabled mod that has one (absolute path), or null = the install's bitmap.</summary>
+    /// <summary>
+    /// Galaxy background PNG of the last enabled mod that has one (absolute path), or null = the install's bitmap.
+    /// </summary>
     public string? GalaxyPicture { get; init; }
 
     /// <summary>StringModule of records added by mods: no install string and no install picture.</summary>
@@ -51,15 +74,18 @@ public sealed class GameDefinitions
          "MNCHARSD", "MISSNSD", "PROFACSD", "SECTORSD", "SPECFCSD", "SYSTEMSD", "TROOPSD", "UNIQUESD"];
 
     /// <summary>The parsed *TB.DAT content of an install.</summary>
-    public sealed record TbSet(Dictionary<string, List<TableEntry>> Tables, Dictionary<string, List<SeedFamilyTableEntry>> SeedFamilies,
+    public sealed record TbSet(Dictionary<string, List<TableEntry>> Tables,
+        Dictionary<string, List<SeedFamilyTableEntry>> SeedFamilies,
         List<ParamTableEntry> General, List<ParamTableEntry> Side);
 
+    /// <summary>Loads the definitions of the install in gameDir, without mods.</summary>
     public static GameDefinitions Load(string gameDir) => Build(ReadSd(gameDir), ReadTb(gameDir));
 
     /// <summary>Raw bytes of the loaded SD files by name (without extension).</summary>
     public static Dictionary<string, byte[]> ReadSd(string gameDir) =>
         LoadedSd.ToDictionary(f => f, f => File.ReadAllBytes(Path.Combine(gameDir, "GData", f + ".DAT")));
 
+    /// <summary>Reads and parses all *TB.DAT files of the install in gameDir.</summary>
     public static TbSet ReadTb(string gameDir)
     {
         var tables = new Dictionary<string, List<TableEntry>>();
@@ -102,7 +128,8 @@ public sealed class GameDefinitions
             CapitalShips = CapitalShipRecord.Read(Dat("CAPSHPSD")),
             Fighters = FighterRecord.Read(Dat("FIGHTSD")),
             Troops = TroopRecord.Read(Dat("TROOPSD")),
-            Facilities = [.. FacilityRecord.Read(Dat("ALLFACSD")), .. FacilityRecord.Read(Dat("MANFACSD")), .. FacilityRecord.Read(Dat("PROFACSD"))],
+            Facilities = [.. FacilityRecord.Read(Dat("ALLFACSD")), .. FacilityRecord.Read(Dat("MANFACSD")),
+                .. FacilityRecord.Read(Dat("PROFACSD"))],
             DefenseFacilities = DefenseFacilityRecord.Read(Dat("DEFFACSD")),
             MajorCharacters = CharacterRecord.Read(Dat("MJCHARSD")),
             MinorCharacters = CharacterRecord.Read(Dat("MNCHARSD")),
@@ -129,9 +156,9 @@ public sealed class GameDefinitions
     public SdRecord? Resolve(uint sdRef)
     {
         uint family = sdRef >> 24, index = sdRef & 16777215;
-        // per-file Index maps built on first use (hot path: maintenance sums); the first record of an Index wins, as a scan would.
-        // shortcut: assumes the SD files no longer change after the first Resolve (true: mods build a new GameDefinitions from
-        // their own tables), upgrade (reset _byIndex) if anything ever edits SdFiles in place
+        // Per-file Index maps built on first use (hot path: maintenance sums); the first record of an Index wins, as a
+        // scan would. shortcut: assumes the SD files no longer change after the first Resolve (true: mods build a new
+        // GameDefinitions from their own tables), upgrade (reset _byIndex) if anything ever edits SdFiles in place.
         _byIndex ??= [.. SdFiles.Select(f =>
         {
             var map = new Dictionary<uint, SdRecord>();

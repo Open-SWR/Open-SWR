@@ -8,6 +8,7 @@ public sealed record CursorImage(ushort Id, int Width, int Height, int Bpp, int 
 /// <summary>RT_GROUP_CURSOR (12) / RT_CURSOR (1) resources.</summary>
 public static class Cursors
 {
+    /// <summary>Resource types of the cursor groups and of the single cursor images.</summary>
     public static readonly ResId GroupType = new(12), ImageType = new(1);
 
     /// <summary>The image ids and bit depths a group lists, in resource order.</summary>
@@ -15,7 +16,8 @@ public static class Cursors
     {
         if (BinaryPrimitives.ReadUInt16LittleEndian(group[2..]) != 2)
         {
-            throw new InvalidDataException("Not a cursor group.");
+            throw new InvalidDataException(
+            "Not a cursor group.");
         }
 
         int n = BinaryPrimitives.ReadUInt16LittleEndian(group[4..]);
@@ -23,12 +25,16 @@ public static class Cursors
         for (int k = 0; k < n; k++)
         {
             var e = group.Slice(6 + 14 * k, 14);
-            list.Add((BinaryPrimitives.ReadUInt16LittleEndian(e[12..]), BinaryPrimitives.ReadUInt16LittleEndian(e[6..])));
+            list.Add((BinaryPrimitives.ReadUInt16LittleEndian(e[12..]),
+                BinaryPrimitives.ReadUInt16LittleEndian(e[6..])));
         }
         return list;
     }
 
-    /// <summary>A group's image with the most bits per pixel (Inferred: Windows' choice on an 8-bit or deeper display), or null when missing.</summary>
+    /// <summary>
+    /// A group's image with the most bits per pixel (Inferred: Windows' choice on an 8-bit or deeper display), or null
+    /// when missing.
+    /// </summary>
     public static CursorImage? Load(PeResources module, ushort group)
     {
         if (module.Find(GroupType, group) is not { } g)
@@ -47,14 +53,17 @@ public static class Cursors
     }
 
     /// <summary>
-    /// Cursor image: hotspot, BITMAPINFOHEADER (height doubled), colour table, bottom-up XOR plane (1 / 8 bpp), bottom-up 1-bpp AND
-    /// plane. AND 0 gives opaque colour; AND 1 with black gives transparent; AND 1 with another colour (screen inversion) gives opaque black (Inferred).
+    /// Cursor image: hotspot, BITMAPINFOHEADER (height doubled), colour table, bottom-up XOR plane (1 / 8 bpp),
+    /// bottom-up 1-bpp AND plane. AND 0 gives opaque colour; AND 1 with black gives transparent; AND 1 with another
+    /// colour (screen inversion) gives opaque black (Inferred).
     /// </summary>
     public static CursorImage Decode(ushort id, ReadOnlySpan<byte> data)
     {
-        int hotX = BinaryPrimitives.ReadUInt16LittleEndian(data), hotY = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
+        int hotX = BinaryPrimitives.ReadUInt16LittleEndian(data),
+            hotY = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
         var h = data[4..];
-        int w = BinaryPrimitives.ReadInt32LittleEndian(h[4..]), height = BinaryPrimitives.ReadInt32LittleEndian(h[8..]) / 2;
+        int w = BinaryPrimitives.ReadInt32LittleEndian(h[4..]),
+            height = BinaryPrimitives.ReadInt32LittleEndian(h[8..]) / 2;
         int bpp = BinaryPrimitives.ReadUInt16LittleEndian(h[14..]);
         if (bpp is not (1 or 8))
         {
@@ -80,9 +89,10 @@ public static class Cursors
                 {
                     (rgba[o], rgba[o + 1], rgba[o + 2], rgba[o + 3]) = (red, g, b, 255);
                 }
+                // Inverted pixel: opaque black (Inferred; none in the game's cursors).
                 else if (red != 0 || g != 0 || b != 0)
                 {
-                    rgba[o + 3] = 255; // inverted pixel: opaque black (Inferred; none in the game's cursors)
+                    rgba[o + 3] = 255;
                 }
             }
         }

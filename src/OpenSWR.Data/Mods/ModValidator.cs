@@ -3,8 +3,8 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Data.Mods;
 
 /// <summary>
-/// Checks a definition set against what the game code assumes: a set that passes keeps every
-/// mechanic the game code uses defined. Mods change data, not rules: a mod that needs another rule is refused here, never patched in the sim.
+/// Checks a definition set against what the game code assumes: a set that passes keeps every mechanic the game code
+/// uses defined. Mods change data, not rules: a mod that needs another rule is refused here, never patched in the sim.
 /// The install's own definitions pass (tested).
 /// </summary>
 public static class ModValidator
@@ -27,7 +27,9 @@ public static class ModValidator
         Refs.Coruscant, Refs.Yavin,
     ];
 
-    /// <summary>Characters placed by fixed setup rules and the side they must belong to (1 Alliance, 2 Empire).</summary>
+    /// <summary>
+    /// Characters placed by fixed setup rules and the side they must belong to (1 Alliance, 2 Empire).
+    /// </summary>
     static readonly (uint Ref, int Side)[] FixedCharacters =
     [
         (Refs.Mothma, 1), (Refs.Leia, 1), (Refs.Luke, 1), (Refs.Han, 1), (Refs.Wedge, 1), (Refs.Chewbacca, 1),
@@ -46,14 +48,17 @@ public static class ModValidator
         ["DEFFACSD"] = [Families.IonCannon, Families.Gun, Families.PlanetaryShield, Families.DeathStarShield],
         ["MANFACSD"] = [Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard],
         ["PROFACSD"] = [Families.Mine, Families.Refinery],
-        ["MJCHARSD"] = [Families.MajorCharacter, Families.Leia, Families.Luke, Families.Han, Families.Palpatine, Families.Vader],
+        ["MJCHARSD"] = [Families.MajorCharacter, Families.Leia, Families.Luke, Families.Han, Families.Palpatine,
+            Families.Vader],
         ["MNCHARSD"] = [Families.MinorCharacter],
         ["SPECFCSD"] = [Families.SpecialForce],
         ["SECTORSD"] = [Families.Sector],
         ["SYSTEMSD"] = [Families.CoreSystem, Families.RimSystem],
     };
 
-    /// <summary>The producer pair a buildable record of the file may name; (0, 0) = not buildable is always allowed.</summary>
+    /// <summary>
+    /// The producer pair a buildable record of the file may name; (0, 0) = not buildable is always allowed.
+    /// </summary>
     static readonly Dictionary<string, (uint, uint)> Producer = new()
     {
         ["TROOPSD"] = (Families.TrainingFacility, Families.ConstructionYard),
@@ -80,7 +85,8 @@ public static class ModValidator
         ["FACLCRTB"] = 2,
     };
 
-    /// <param name="origins">Where a record (its <see cref="FamilyNames.BaseId"/>) or table (name) was last changed; absent = the install.</param>
+    /// <param name="origins">Where a record (its <see cref="FamilyNames.BaseId"/>) or table (name) was last changed;
+    /// absent = the install.</param>
     public static List<string> Validate(GameDefinitions d, IReadOnlyDictionary<string, string>? origins = null)
     {
         var errors = new List<string>();
@@ -88,7 +94,7 @@ public static class ModValidator
         string Tb(string name) => origins?.GetValueOrDefault(name) ?? $"install {name}";
         void Err(uint sdRef, string field, string message) => errors.Add($"{At(sdRef)}: {field}: {message}");
 
-        // Index unique per file, family registered and inside the file's range
+        // Index unique per file, family registered and inside the file's range.
         foreach (var (file, header, records) in d.SdFiles)
         {
             if (!Registered.TryGetValue(file, out uint[]? families))
@@ -105,12 +111,13 @@ public static class ModValidator
             {
                 if (!families.Contains(r.Common.Family))
                 {
-                    Err(r.Common.Ref, "family", $"{FamilyNames.Name(r.Common.Family)} has no object class in {file} (allowed: {string.Join(", ", families.Select(FamilyNames.Name))}).");
+                    Err(r.Common.Ref, "family",
+                        $"{FamilyNames.Name(r.Common.Family)} has no object class in {file} (allowed: {string.Join(", ", families.Select(FamilyNames.Name))}).");
                 }
             }
         }
 
-        // Fixed references: records the game code names directly
+        // Fixed references: records the game code names directly.
         foreach (uint p in Protected)
         {
             if (d.Resolve(p) is not { } r || r.Common.Family != new SdRef(p).Family)
@@ -121,9 +128,11 @@ public static class ModValidator
 
         foreach (var (p, side) in FixedCharacters)
         {
-            if (d.MajorCharacters.Concat(d.MinorCharacters).FirstOrDefault(c => c.Common.Ref == p) is { } c && (side == 1 ? (c.Alliance == 0 || c.Empire != 0) : (c.Empire == 0 || c.Alliance != 0)))
+            if (d.MajorCharacters.Concat(d.MinorCharacters).FirstOrDefault(c => c.Common.Ref == p) is { } c
+                && (side == 1 ? (c.Alliance == 0 || c.Empire != 0) : (c.Empire == 0 || c.Alliance != 0)))
             {
-                Err(p, side == 1 ? "alliance" : "empire", $"placed by a fixed setup rule for the {(side == 1 ? "Alliance" : "Empire")}: keep alliance = {(side == 1 ? 1 : 0)}, empire = {(side == 1 ? 0 : 1)}.");
+                Err(p, side == 1 ? "alliance" : "empire",
+                    $"placed by a fixed setup rule for the {(side == 1 ? "Alliance" : "Empire")}: keep alliance = {(side == 1 ? 1 : 0)}, empire = {(side == 1 ? 0 : 1)}.");
             }
         }
 
@@ -146,7 +155,8 @@ public static class ModValidator
 
             if (s.GalaxySize is < 1 or > 3)
             {
-                err(s.Common.Ref, "galaxySize", "1, 2 or 3 (the smallest galaxy size that has the sector).");
+                err(s.Common.Ref, "galaxySize",
+                "1, 2 or 3 (the smallest galaxy size that has the sector).");
             }
 
             if (s.X >= 1024 || s.Y >= 1024)
@@ -154,7 +164,7 @@ public static class ModValidator
                 err(s.Common.Ref, "x / y", "below 1024 (galaxy map).");
             }
         }
-        // At most 200 systems, Index 100-299 (the setup distance table)
+        // At most 200 systems, Index 100-299 (the setup distance table).
         if (d.Systems.Count > 200)
         {
             errors.Add($"SYSTEMSD: {d.Systems.Count} systems, at most 200.");
@@ -169,20 +179,26 @@ public static class ModValidator
             }
 
             if (!sectors.TryGetValue(s.SectorIndex, out var sector))
-            { err(r, "sector", $"no sector with Index {s.SectorIndex}."); continue; }
+            {
+                err(r, "sector",
+                $"no sector with Index {s.SectorIndex}.");
+                continue;
+            }
             if ((sector.Group == 1) != (s.Common.Family == Families.CoreSystem))
             {
-                err(r, "sector", $"family {FamilyNames.Name(s.Common.Family)} in a sector of group {sector.Group}: group 1 sectors hold core systems (coreSystem) only, groups 2 / 3 rim systems (rimSystem) only.");
+                err(r, "sector",
+                    $"family {FamilyNames.Name(s.Common.Family)} in a sector of group {sector.Group}: group 1 sectors hold core systems (coreSystem) only, groups 2 / 3 rim systems (rimSystem) only.");
             }
 
             if (s.X >= 1024 || s.Y >= 1024)
             {
                 err(r, "x / y", "below 1024 (galaxy map).");
             }
-            // sector window: a system lies in its sector's box of 1024/13 x 1024/10 units from the sector's x / y
+            // Sector window: a system lies in its sector's box of 1024/13 x 1024/10 units from the sector's x / y.
             if (s.X < sector.X || s.Y < sector.Y || (s.X - sector.X) * 13 >= 1024 || (s.Y - sector.Y) * 10 >= 1024)
             {
-                err(r, "x / y", $"({s.X}, {s.Y}) must lie in its sector's box: x {sector.X}–{sector.X + 78}, y {sector.Y}–{sector.Y + 102}.");
+                err(r, "x / y",
+                    $"({s.X}, {s.Y}) must lie in its sector's box: x {sector.X}–{sector.X + 78}, y {sector.Y}–{sector.Y + 102}.");
             }
 
             if (s.Unk1C is < 1 or > 200)
@@ -190,46 +206,54 @@ public static class ModValidator
                 err(r, "systemPicture", "1–200 (one of the install's system pictures).");
             }
         }
-        // the AI's and the advisor's sector records hold 10 system records: an 11th system would never be seen
-        foreach (var g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex)).GroupBy(s => s.SectorIndex).Where(g => g.Count() > 10))
+        // The AI's and the advisor's sector records hold 10 system records: an 11th system would never be seen.
+        foreach (var g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex)).GroupBy(s => s.SectorIndex)
+            .Where(g => g.Count() > 10))
         {
-            err(sectors[g.Key].Common.Ref, "systems", $"{g.Count()} systems in this sector, at most 10 (the computer player's sector records hold 10).");
+            err(sectors[g.Key].Common.Ref, "systems",
+                $"{g.Count()} systems in this sector, at most 10 (the computer player's sector records hold 10).");
         }
 
         foreach (uint must in new[] { Refs.Coruscant, Refs.Yavin })
         {
-            if (d.Systems.FirstOrDefault(s => s.Common.Ref == must) is { } s && sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize != 1)
+            if (d.Systems.FirstOrDefault(s => s.Common.Ref == must) is { } s
+                && sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize != 1)
             {
                 err(must, "sector", "its sector must have galaxySize 1 (the system exists in every galaxy size).");
             }
         }
 
-        // timer bases and divisors: a base below 1 puts a timer back in the queue already due (the day never ends) and a zero divisor
-        // throws on the first use; a negative variance is nonsense. The limits are this project's checks, not the game's.
+        // Timer bases and divisors: a base below 1 puts a timer back in the queue already due (the day never ends) and
+        // a zero divisor throws on the first use; a negative variance is nonsense. The limits are this project's
+        // checks, not the game's.
         foreach (var (id, min) in GeneralMinimums)
         {
             foreach (var g in d.GeneralParams.Where(g => g.ParamId == id))
             {
-                for (int col = 1; col < g.Values.Length; col++) // column 0 is not a settings column
+                // Column 0 is not a settings column.
+                for (int col = 1; col < g.Values.Length; col++)
                 {
                     if (g.Values[col] < min)
                     {
-                        errors.Add($"general parameter {ParamIds.Name<GeneralParam>(id)}, column {col}: {g.Values[col]} must be at least {min}.");
+                        errors.Add(
+                        $"general parameter {ParamIds.Name<GeneralParam>(id)}, column {col}: {g.Values[col]} must be at least {min}.");
                     }
                 }
             }
         }
-        // Setup steps 11 and 21 per galaxy size and settings column (columns 1-7 = side x difficulty, head to head)
+        // Setup steps 11 and 21 per galaxy size and settings column (columns 1-7 = side x difficulty, head to head).
         var side = d.SideParams.GroupBy(p => p.ParamId).ToDictionary(g => g.Key, g => g.First().Values);
         int S(uint id, int column, int s) => side.TryGetValue(id, out int[]? v) ? v[2 * column + s - 1] : 0;
         var minors = d.MinorCharacters.Where(c => c.Common.Family == Families.MinorCharacter).ToList();
         for (int size = 1; size <= 3; size++)
         {
-            var placed = d.Systems.Where(s => sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize <= size).ToList();
+            var placed = d.Systems.Where(s => sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize <= size)
+                .ToList();
             int n = placed.Count(s => sectors[s.SectorIndex].Group == 1), rim = placed.Count - n;
             if (rim < 2)
             {
-                errors.Add($"galaxy size {size}: {rim} rim systems; setup needs the Alliance base (base:rimSystem:289) and at least one more (the headquarters draw).");
+                errors.Add(
+                $"galaxy size {size}: {rim} rim systems; setup needs the Alliance base (base:rimSystem:289) and at least one more (the headquarters draw).");
             }
 
             if (n < 1)
@@ -239,25 +263,31 @@ public static class ModValidator
 
             for (int column = 1; column <= 7; column++)
             {
-                // step 11 quotas: a, b (Alliance), c, d (Empire) = pct(N, S 7680 / 7681); the capital takes one of c
-                int a = n * S(7680, column, 1) / 100, b = n * S(7681, column, 1) / 100, c = n * S(7680, column, 2) / 100, e = n * S(7681, column, 2) / 100;
+                // Step 11 quotas: a, b (Alliance), c, d (Empire) = pct(N, S 7680 / 7681); the capital takes one of c.
+                int a = n * S(7680, column, 1) / 100, b = n * S(7681, column, 1) / 100,
+                    c = n * S(7680, column, 2) / 100, e = n * S(7681, column, 2) / 100;
                 if (c < 1)
                 {
-                    errors.Add($"galaxy size {size}, settings column {column}: {n} core systems give the Empire a quota of {c}; the Empire capital (base:coreSystem:265) needs 1 (how setup handles a quota of 0 is not known).");
+                    errors.Add(
+                    $"galaxy size {size}, settings column {column}: {n} core systems give the Empire a quota of {c}; the Empire capital (base:coreSystem:265) needs 1 (how setup handles a quota of 0 is not known).");
                 }
 
-                if (a + b + c + e > n)
+                if (a + b + c
+                    + e > n)
                 {
-                    errors.Add($"galaxy size {size}, settings column {column}: control quotas {a} + {b} + {c} + {e} exceed the {n} core systems (step 11).");
+                    errors.Add(
+                    $"galaxy size {size}, settings column {column}: control quotas {a} + {b} + {c} + {e} exceed the {n} core systems (step 11).");
                 }
 
                 foreach (int s in new[] { 1, 2 })
                 {
                     int want = S(5120u + (uint)size - 1, column, s);
-                    int free = minors.Count(m => (s == 1 ? m.Alliance != 0 && m.Empire == 0 : m.Empire != 0 && m.Alliance == 0) && !FixedCharacters.Any(f => f.Ref == m.Common.Ref));
+                    int free = minors.Count(m => (s == 1 ? m.Alliance != 0 && m.Empire == 0
+                        : m.Empire != 0 && m.Alliance == 0) && !FixedCharacters.Any(f => f.Ref == m.Common.Ref));
                     if (free < want)
                     {
-                        errors.Add($"galaxy size {size}, settings column {column}: {(s == 1 ? "Alliance" : "Empire")} places {want} random minor characters but has {free} (how setup handles none left is not known).");
+                        errors.Add(
+                        $"galaxy size {size}, settings column {column}: {(s == 1 ? "Alliance" : "Empire")} places {want} random minor characters but has {free} (how setup handles none left is not known).");
                     }
                 }
             }
@@ -276,14 +306,17 @@ public static class ModValidator
             foreach (var r in records)
             {
                 uint p = r.Common.Ref;
-                if ((r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax) is var got && got != (0u, 0u) && got != pair)
+                if ((r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax) is var got && got != (0u, 0u)
+                    && got != pair)
                 {
-                    err(p, "producer", $"{file} records are built by family {FamilyNames.Name(pair.Item1)} (\"{(pair.Item1 == Families.Shipyard ? "shipyard" : pair.Item1 == Families.TrainingFacility ? "training" : "construction")}\") or none.");
+                    err(p, "producer",
+                        $"{file} records are built by family {FamilyNames.Name(pair.Item1)} (\"{(pair.Item1 == Families.Shipyard ? "shipyard" : pair.Item1 == Families.TrainingFacility ? "training" : "construction")}\") or none.");
                 }
 
                 if (r.U32At(24) == 0 && r.U32At(28) == 0)
                 {
-                    err(p, "alliance / empire", "at least one side must have the unit.");
+                    err(p, "alliance / empire",
+                    "at least one side must have the unit.");
                 }
 
                 if (r.U32At(44) > 100)
@@ -292,16 +325,19 @@ public static class ModValidator
                 }
             }
         }
-        // Per side and producer family, each research order >= 1 is used at most once among buildable records
-        var buildable = d.SdFiles.SelectMany(f => f.Records).Where(r => r.Body.Length >= 6 && r.U32At(32) != 0).ToList();
+        // Per side and producer family, each research order >= 1 is used at most once among buildable records.
+        var buildable = d.SdFiles.SelectMany(f => f.Records).Where(r => r.Body.Length >= 6 && r.U32At(32) != 0)
+            .ToList();
         foreach (int side in new[] { 1, 2 })
         {
             foreach (uint f in new uint[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard })
             {
-                foreach (var g in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax && r.U32At(side == 1 ? 24 : 28) != 0 && r.U32At(40) >= 1)
+                foreach (var g in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
+                    && r.U32At(side == 1 ? 24 : 28) != 0 && r.U32At(40) >= 1)
                              .GroupBy(r => r.U32At(40)).Where(g => g.Count() > 1))
                 {
-                    err(g.Last().Common.Ref, "researchOrder", $"order {g.Key} is used by {string.Join(", ", g.Select(r => FamilyNames.BaseId(r.Common.Ref)))} for the {(side == 1 ? "Alliance" : "Empire")} at producer {FamilyNames.Name(f)}; one record per order.");
+                    err(g.Last().Common.Ref, "researchOrder",
+                        $"order {g.Key} is used by {string.Join(", ", g.Select(r => FamilyNames.BaseId(r.Common.Ref)))} for the {(side == 1 ? "Alliance" : "Empire")} at producer {FamilyNames.Name(f)}; one record per order.");
                 }
             }
         }
@@ -318,14 +354,16 @@ public static class ModValidator
 
         foreach (var f in d.Facilities.Where(f => f.ProcessingRate == 0))
         {
-            err(f.Common.Ref, "processingRate", "must be > 0 (production cycle length).");
+            err(f.Common.Ref, "processingRate",
+            "must be > 0 (production cycle length).");
         }
 
         foreach (var c in d.MajorCharacters.Concat(d.MinorCharacters))
         {
             if ((c.Alliance != 0) == (c.Empire != 0))
             {
-                err(c.Common.Ref, "alliance / empire", "a character belongs to exactly one side.");
+                err(c.Common.Ref, "alliance / empire",
+                "a character belongs to exactly one side.");
             }
 
             if (c.JediProbability > 100)
@@ -338,17 +376,19 @@ public static class ModValidator
         {
             if (s.MissionMask == 0)
             {
-                err(s.Common.Ref, "missionMask", "needs one bit of its own (missions open to it set that bit in their specialForceMask).");
+                err(s.Common.Ref, "missionMask",
+                "needs one bit of its own (missions open to it set that bit in their specialForceMask).");
             }
 
             foreach (var o in forces.Where(o => o != s && o.SharesMissions(s) && o.Common.Index < s.Common.Index))
             {
-                err(s.Common.Ref, "missionMask", $"{s.MissionMask} shares bits with {FamilyNames.BaseId(o.Common.Ref)} ({o.MissionMask}); each force needs its own bit.");
+                err(s.Common.Ref, "missionMask",
+                    $"{s.MissionMask} shares bits with {FamilyNames.BaseId(o.Common.Ref)} ({o.MissionMask}); each force needs its own bit.");
             }
         }
     }
 
-    // timer base (first Start argument) >= 1, variance >= 0, divisors >= 1
+    // Timer base (first Start argument) >= 1, variance >= 0, divisors >= 1.
     static readonly (uint Id, int Min)[] GeneralMinimums =
     [
         (6146, 1), (6147, 0), (6148, 1), (6149, 0), (7168, 1), (7169, 1), (7170, 0), (7692, 1), (7694, 1), (7698, 1),
@@ -363,7 +403,8 @@ public static class ModValidator
         {
             for (int i = 1; i < entries.Count; i++)
             {
-                if (entries[i].Key <= entries[i - 1].Key)
+                if (entries[i].Key <= entries[i - 1]
+                    .Key)
                 { errors.Add($"{at(name)}: {name} entries[{i}].key: keys must ascend."); break; }
             }
 
@@ -371,14 +412,17 @@ public static class ModValidator
             {
                 foreach (var e in entries.Where(e => e.Value != 0))
                 {
-                    if (d.Resolve((uint)e.Value) is null || new SdRef((uint)e.Value).Family is < Families.Headquarters or >= Families.MajorCharacter)
+                    if (d.Resolve((uint)e.Value) is null
+                        || new SdRef((uint)e.Value).Family is < Families.Headquarters or >= Families.MajorCharacter)
                     {
-                        errors.Add($"{at(name)}: {name} key {e.Key}: value {FamilyNames.BaseId((uint)e.Value)} is not a facility type.");
+                        errors.Add(
+                            $"{at(name)}: {name} key {e.Key}: value {FamilyNames.BaseId((uint)e.Value)} is not a facility type.");
                     }
                 }
             }
         }
-        // the side availability and maintenance cost of every unit type (the first record of a ref, as Resolve); a character's place for the cost is its Unk24
+        // The side availability and maintenance cost of every unit type (the first record of a ref, as Resolve); a
+        // character's place for the cost is its Unk24.
         var units = new Dictionary<uint, (uint Alliance, uint Empire, uint Maintenance)>();
         foreach (var u in d.CapitalShips)
         {
@@ -412,7 +456,8 @@ public static class ModValidator
 
         foreach (var u in d.MajorCharacters.Concat(d.MinorCharacters))
         {
-            units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.Unk24));
+            units.TryAdd(u.Common.Ref,
+            (u.Alliance, u.Empire, u.Unk24));
         }
 
         foreach (var (name, entries) in d.SeedFamilies)
@@ -421,7 +466,8 @@ public static class ModValidator
             { errors.Add($"{at(name)}: {name}: needs at least one entry."); continue; }
             for (int i = 1; i < entries.Count; i++)
             {
-                if (entries[i].Key <= entries[i - 1].Key)
+                if (entries[i].Key <= entries[i - 1]
+                    .Key)
                 { errors.Add($"{at(name)}: {name} entries[{i}].key: keys must ascend."); break; }
             }
 
@@ -430,11 +476,13 @@ public static class ModValidator
                 string where = $"{at(name)}: {name} key {e.Key}";
                 if (e.Items.Length == 0)
                 { errors.Add($"{where}: items: at least the container slot."); continue; }
-                // items[0] is the container of the other items (or null: they go to the target itself)
+                // items[0] is the container of the other items (or null: they go to the target itself).
                 uint first = e.Items[0].Ref.Value;
-                if (first != 0 && e.Items.Length > 1 && new SdRef(first).Family is < Families.CapitalShip or >= Families.Fighter)
+                if (first != 0 && e.Items.Length > 1
+                    && new SdRef(first).Family is < Families.CapitalShip or >= Families.Fighter)
                 {
-                    errors.Add($"{where}: items[0]: {FamilyNames.BaseId(first)} holds the other items, so it must be a capital ship type (or null).");
+                    errors.Add(
+                        $"{where}: items[0]: {FamilyNames.BaseId(first)} holds the other items, so it must be a capital ship type (or null).");
                 }
 
                 for (int i = 0; i < e.Items.Length; i++)
@@ -445,15 +493,25 @@ public static class ModValidator
                         continue;
                     }
 
-                    if (d.Resolve(r) is null || new SdRef(r).Family is < Families.Troop or >= Families.Mission)
-                    { errors.Add($"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not a unit type."); continue; }
-                    if (SeedSide.TryGetValue(name, out int side) && units.TryGetValue(r, out var unit) && (side == 1 ? unit.Alliance : unit.Empire) == 0)
+                    if (d.Resolve(r) is null
+                        || new SdRef(r).Family is < Families.Troop
+                        or >= Families.Mission)
                     {
-                        errors.Add($"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not available to the {(side == 1 ? "Alliance" : "Empire")}.");
+                        errors.Add(
+                        $"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not a unit type.");
+                        continue;
+                    }
+                    if (SeedSide.TryGetValue(name, out int side) && units.TryGetValue(r, out var unit)
+                        && (side == 1 ? unit.Alliance : unit.Empire) == 0)
+                    {
+                        errors.Add(
+                            $"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not available to the {(side == 1 ? "Alliance" : "Empire")}.");
                     }
                 }
-                // the starting-unit budget loop subtracts each entry's cost and stops below zero
-                if (name is "CMUNALTB" or "CMUNEMTB" && e.Unk0C * e.Items.Sum(it => units.TryGetValue(it.Ref.Value, out var unit) ? unit.Maintenance : 0) == 0)
+                // The starting-unit budget loop subtracts each entry's cost and stops below zero.
+                if (name is "CMUNALTB" or "CMUNEMTB"
+                    && e.Unk0C
+                    * e.Items.Sum(it => units.TryGetValue(it.Ref.Value, out var unit) ? unit.Maintenance : 0) == 0)
                 {
                     errors.Add($"{where}: costs no maintenance; the starting-unit budget loop would not end.");
                 }

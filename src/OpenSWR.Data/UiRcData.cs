@@ -3,12 +3,14 @@ using System.Buffers.Binary;
 namespace OpenSWR.Data;
 
 /// <summary>
-/// UI RT_RCDATA tables of STRATEGY / COMMON / TACTICAL: popup-menu items, map legend panels, scroll-bar skins. All little-endian u16
-/// words; every word is kept so entries round-trip.
+/// UI RT_RCDATA tables of STRATEGY / COMMON / TACTICAL: popup-menu items, map legend panels, scroll-bar skins. All
+/// little-endian u16 words; every word is kept so entries round-trip.
 /// </summary>
 public static class UiRcData
 {
-    /// <summary>STRATEGY.DLL entry by id range:<see cref="MenuItem"/>, <see cref="LegendPanel"/> or <see cref="ScrollSkin"/>.</summary>
+    /// <summary>
+    /// STRATEGY.DLL entry by id range:<see cref="MenuItem"/>, <see cref="LegendPanel"/> or <see cref="ScrollSkin"/>.
+    /// </summary>
     public static object Decode(int id, ReadOnlySpan<byte> data) => id switch
     {
         (>= 32 and <= 41) or (>= 256 and <= 624) => MenuItem.Decode(data),
@@ -17,6 +19,7 @@ public static class UiRcData
         _ => throw new InvalidDataException($"RCDATA {id} is not a known UI table."),
     };
 
+    /// <summary>Reads the u16 words of a UI table.</summary>
     public static ushort[] Words(ReadOnlySpan<byte> data)
     {
         if (data.Length % 2 != 0)
@@ -34,18 +37,21 @@ public static class UiRcData
     }
 
     /// <summary>
-    /// Menu builder (VA 4466064): per requested (id, enabled, checked) in the caller's order: no
-    /// entry gives skipped; Parent != 0 gives the parent group row first (enabled, unchecked), this row into its submenu; a key already in
-    /// the target list gives nothing added; else a row is inserted by ascending key. Alternate is 0 in every shipped entry: not built.
+    /// Menu builder (VA 4466064): per requested (id, enabled, checked) in the caller's order: no entry gives skipped;
+    /// Parent != 0 gives the parent group row first (enabled, unchecked), this row into its submenu; a key already in
+    /// the target list gives nothing added; else a row is inserted by ascending key. Alternate is 0 in every shipped
+    /// entry: not built.
     /// </summary>
-    public static List<MenuRow> BuildMenu(IEnumerable<(int Id, bool Enabled, bool Checked)> ids, Func<int, MenuItem?> entry)
+    public static List<MenuRow> BuildMenu(IEnumerable<(int Id, bool Enabled, bool Checked)> ids,
+        Func<int, MenuItem?> entry)
     {
         var rows = new List<MenuRow>();
         MenuRow? Add(List<MenuRow> list, MenuItem item, bool enabled, bool check)
         {
             if (list.Find(r => r.Item.Key == item.Key) is { } existing)
             {
-                return existing.Item.Id == item.Id ? existing : null;
+                return existing.Item.Id == item.Id ? existing
+                : null;
             }
 
             var row = new MenuRow(item, enabled, check, []);
@@ -92,9 +98,12 @@ public static class UiRcData
 /// Popup-menu row: 13 words. <see cref="Extra"/> = words past 13 (id 384 has a 14th; the game reads only 13, so
 /// its modules come out as text 0 / images 2).
 /// </summary>
-public sealed record MenuItem(ushort Id, ushort Parent, ushort Key, ushort Alternate, ushort Group, ushort Label, ushort Unk0C,
-    ushort Image, ushort HotImage, ushort DisabledImage, ushort CheckImage, ushort TextModule, ushort ImageModule, ushort[] Extra)
+public sealed record MenuItem(ushort Id, ushort Parent, ushort Key, ushort Alternate, ushort Group, ushort Label,
+    ushort Unk0C,
+    ushort Image, ushort HotImage, ushort DisabledImage, ushort CheckImage, ushort TextModule, ushort ImageModule,
+    ushort[] Extra)
 {
+    /// <summary>Reads one menu row.</summary>
     public static MenuItem Decode(ReadOnlySpan<byte> data)
     {
         ushort[] w = UiRcData.Words(data);
@@ -106,25 +115,34 @@ public sealed record MenuItem(ushort Id, ushort Parent, ushort Key, ushort Alter
         return new(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13..]);
     }
 
-    public byte[] ToBytes() => UiRcData.Bytes([Id, Parent, Key, Alternate, Group, Label, Unk0C, Image, HotImage, DisabledImage, CheckImage, TextModule, ImageModule, .. Extra]);
+    /// <summary>Writes the row back to RCDATA bytes.</summary>
+    public byte[] ToBytes() => UiRcData.Bytes([Id, Parent, Key, Alternate, Group, Label, Unk0C, Image, HotImage,
+        DisabledImage, CheckImage, TextModule, ImageModule, .. Extra]);
 }
 
-/// <summary>A built menu row (<see cref="UiRcData.BuildMenu"/>): the entry, enabled / checked, submenu rows (group rows only).</summary>
+/// <summary>
+/// A built menu row (<see cref="UiRcData.BuildMenu"/>): the entry, enabled / checked, submenu rows (group rows only).
+/// </summary>
 public sealed record MenuRow(MenuItem Item, bool Enabled, bool Checked, List<MenuRow> Children);
 
 /// <summary>Legend-panel item.</summary>
 public abstract record LegendItem(ushort Type, ushort X, ushort Y);
 /// <summary>Type 1 or 2: bitmap at (x, y).</summary>
 public sealed record LegendImage(ushort Type, ushort X, ushort Y, ushort Bitmap) : LegendItem(Type, X, Y);
-/// <summary>Type 3: text at (x, y), font index, colour PALETTERGB(r, g, b); y = 1 = the centred title (x ignored).</summary>
-public sealed record LegendText(ushort X, ushort Y, ushort String, ushort Font, ushort R, ushort G, ushort B) : LegendItem(3, X, Y);
+/// <summary>
+/// Type 3: text at (x, y), font index, colour PALETTERGB(r, g, b); y = 1 = the centred title (x ignored).
+/// </summary>
+public sealed record LegendText(ushort X, ushort Y, ushort String, ushort Font, ushort R, ushort G,
+    ushort B) : LegendItem(3, X, Y);
 
 /// <summary>
 /// Map legend panel: Width, Height, ImageModule, TextModule, items until a 0 word. <see cref="Trailing"/> = words
 /// after the terminator (none in shipped data).
 /// </summary>
-public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule, ushort TextModule, List<LegendItem> Items, ushort[] Trailing)
+public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule, ushort TextModule,
+    List<LegendItem> Items, ushort[] Trailing)
 {
+    /// <summary>Reads one legend panel.</summary>
     public static LegendPanel Decode(ReadOnlySpan<byte> data)
     {
         ushort[] w = UiRcData.Words(data);
@@ -143,6 +161,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
         return new(w[0], w[1], w[2], w[3], items, w[(p + 1)..]);
     }
 
+    /// <summary>Writes the panel back to RCDATA bytes.</summary>
     public byte[] ToBytes()
     {
         var w = new List<ushort> { Width, Height, ImageModule, TextModule };
@@ -166,9 +185,11 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
 /// Scroll-bar skin, 10 words: thickness, track, up / pressed, down / pressed, three thumb bitmaps (Inferred: start
 /// cap, middle, end cap), word 9 not read by the game.
 /// </summary>
-public sealed record ScrollSkin(ushort Thickness, ushort Track, ushort Up, ushort UpPressed, ushort Down, ushort DownPressed,
+public sealed record ScrollSkin(ushort Thickness, ushort Track, ushort Up, ushort UpPressed, ushort Down,
+    ushort DownPressed,
     ushort ThumbStart, ushort ThumbMiddle, ushort ThumbEnd, ushort Unk12)
 {
+    /// <summary>Reads one scroll-bar skin.</summary>
     public static ScrollSkin Decode(ReadOnlySpan<byte> data)
     {
         ushort[] w = UiRcData.Words(data);
@@ -183,5 +204,7 @@ public sealed record ScrollSkin(ushort Thickness, ushort Track, ushort Up, ushor
     /// <summary>Words 1-8: the part bitmaps.</summary>
     public ushort[] Bitmaps => [Track, Up, UpPressed, Down, DownPressed, ThumbStart, ThumbMiddle, ThumbEnd];
 
-    public byte[] ToBytes() => UiRcData.Bytes([Thickness, Track, Up, UpPressed, Down, DownPressed, ThumbStart, ThumbMiddle, ThumbEnd, Unk12]);
+    /// <summary>Writes the skin back to RCDATA bytes.</summary>
+    public byte[] ToBytes() => UiRcData.Bytes([Thickness, Track, Up, UpPressed, Down, DownPressed, ThumbStart,
+        ThumbMiddle, ThumbEnd, Unk12]);
 }

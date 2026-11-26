@@ -2,7 +2,9 @@ using System.Globalization;
 
 namespace OpenSWR.Data.Dat;
 
-/// <summary>Parameter ids as mods write them: the enum name (e.g. HyperdriveModifier) or a decimal id (see Parameters.cs).</summary>
+/// <summary>
+/// Parameter ids as mods write them: the enum name (e.g. HyperdriveModifier) or a decimal id (see Parameters.cs).
+/// </summary>
 public static class ParamIds
 {
     /// <summary>The id of a parameter by its enum name, or a decimal id.</summary>
