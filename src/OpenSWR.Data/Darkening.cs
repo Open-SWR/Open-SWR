@@ -37,7 +37,7 @@ public static class Darkening
     /// <summary>Remap table: palette index gives index of its darkened colour; an entry that already is its darkened colour keeps its index.</summary>
     public static byte[] Table(ReadOnlySpan<byte> palette, int used = 256)
     {
-        var table = new byte[256];
+        byte[] table = new byte[256];
         for (int i = 0; i < used; i++)
         {
             int r = Channel(palette[i * 3]), g = Channel(palette[i * 3 + 1]), b = Channel(palette[i * 3 + 2]);
@@ -52,7 +52,7 @@ public static class Darkening
     /// </summary>
     public static byte[] Lut(ReadOnlySpan<byte> palette, int used = 256)
     {
-        var lut = new byte[Levels * Levels * Levels * 3];
+        byte[] lut = new byte[Levels * Levels * Levels * 3];
         for (int b = 0; b < Levels; b++)
         {
             for (int g = 0; g < Levels; g++)

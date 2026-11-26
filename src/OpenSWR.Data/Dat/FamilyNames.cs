@@ -79,7 +79,7 @@ public static class FamilyNames
     public static bool TryParseBaseId(string text, out uint sdRef)
     {
         sdRef = 0;
-        var parts = text.Split(':');
+        string[] parts = text.Split(':');
         if (parts.Length != 3 || parts[0] != "base" || !TryFamily(parts[1], out uint family)
             || !uint.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out uint index))
         {

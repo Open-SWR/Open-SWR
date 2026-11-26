@@ -730,7 +730,8 @@ sealed class ModSet
         n = 0;
         long x;
         if (v.ValueKind == JsonValueKind.Number)
-        { if (!v.TryGetInt64(out x))
+        {
+            if (!v.TryGetInt64(out x))
             {
                 return false;
             }
@@ -773,7 +774,7 @@ sealed class ModSet
             int at = known ? list.FindIndex(p => p.ParamId == pid) : -1;
             if (at < 0)
             { _errors.Add($"{where}: id: no {type} '{id}' in {(general ? "GNPRTB" : "SDPRTB")}; write the parameter name, e.g. {(general ? "CorePopulatedChance" : "MinorCharactersSmall")}, or its decimal id."); return; }
-            var values = (int[])list[at].Values.Clone();
+            int[] values = (int[])list[at].Values.Clone();
             if (e.TryGetProperty("value", out var one))
             {
                 if (!TryNumber(one, int.MaxValue, out uint n))

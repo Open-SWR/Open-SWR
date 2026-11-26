@@ -171,7 +171,7 @@ public static class TextLayout
     public static List<string> Lines(int font, string text, int width = -1, bool noPrefix = false, bool keepBreak = true)
     {
         var lines = new List<string>();
-        foreach (var paragraph in text.Replace("\r", "").Split('\n'))
+        foreach (string paragraph in text.Replace("\r", "").Split('\n'))
         {
             if (width < 0)
             {
@@ -179,7 +179,7 @@ public static class TextLayout
                 continue;
             }
             string line = "";
-            foreach (var word in paragraph.Split(' '))
+            foreach (string word in paragraph.Split(' '))
             {
                 string next = line == "" ? word : line + " " + word;
                 if (line != "" && DrawnWidth(font, next, noPrefix) > width)
@@ -221,7 +221,7 @@ public static class TextLayout
             y = top + height - line;
         }
 
-        foreach (var l in lines)
+        foreach (string l in lines)
         {
             if (clip && y >= top + height)
             {
@@ -515,8 +515,8 @@ public static class TextLayout
             try
             {
                 IntPtr dc = CreateCompatibleDC(IntPtr.Zero), font = stock ? GetStockObject(StockSystemFont) : CreateFontW(height, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, ProofQuality, 0, "Arial");
-                var old = SelectObject(dc, font);
-                var w = new int['ÿ' - ' ' + 1];
+                nint old = SelectObject(dc, font);
+                int[] w = new int['ÿ' - ' ' + 1];
                 TextMetric tm = default;
                 bool ok = GetCharWidth32W(dc, ' ', 'ÿ', w) && GetTextMetricsW(dc, out tm);
                 SelectObject(dc, old);

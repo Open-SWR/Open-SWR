@@ -295,7 +295,7 @@ public sealed class SdTable
 
     public byte[] ToBytes()
     {
-        var bytes = new byte[SdFile.HeaderSize + Records.Count * Size];
+        byte[] bytes = new byte[SdFile.HeaderSize + Records.Count * Size];
         var span = bytes.AsSpan();
         uint[] head = [Header.Unk00, (uint)Records.Count, Header.FamilyMin, Header.FamilyMax];
         for (int i = 0; i < 4; i++)
@@ -362,7 +362,7 @@ public sealed record SdRecord(SdCommon Common, uint[] Body)
 
         return SdFile.Read(file, size, (c, r) =>
         {
-            var body = new uint[r.Length / 4];
+            uint[] body = new uint[r.Length / 4];
             for (int i = 0; i < body.Length; i++)
             {
                 body[i] = SdFile.U32(r, i * 4);

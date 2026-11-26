@@ -39,7 +39,7 @@ public static class XFile
                 throw new InvalidDataException($"MSZIP block signature missing at {p}.");
             }
 
-            var block = InflateWithHistory(file.Slice(p + 6, comp - 2), previous, raw);
+            byte[] block = InflateWithHistory(file.Slice(p + 6, comp - 2), previous, raw);
             output.Write(block);
             previous = block.Length >= 32768 ? block[^32768..] : block;
             p += 4 + comp;
@@ -63,7 +63,7 @@ public static class XFile
         input.Write(deflate);
         input.Position = 0;
 
-        var result = new byte[history.Length + rawSize];
+        byte[] result = new byte[history.Length + rawSize];
         using var inflate = new DeflateStream(input, CompressionMode.Decompress);
         inflate.ReadExactly(result);
         return result[history.Length..];
@@ -107,13 +107,13 @@ public static class XFile
         public bool End => _p >= data.Length;
 
         public ushort PeekToken() => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(_p));
-        ushort Token() { var t = PeekToken(); _p += 2; return t; }
+        ushort Token() { ushort t = PeekToken(); _p += 2; return t; }
         int I32() { int v = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(_p)); _p += 4; return v; }
 
         string Text()
         {
             int n = I32();
-            var s = Encoding.Latin1.GetString(data, _p, n);
+            string s = Encoding.Latin1.GetString(data, _p, n);
             _p += n;
             return s;
         }
@@ -284,9 +284,9 @@ public sealed record XMesh(float[] Positions, int[][] Faces, float[] Normals, in
     static (float[] Vectors, int[][] Faces) VectorsAndFaces(XNode node)
     {
         int n = node.Int(0);
-        var vectors = Enumerable.Range(1, n * 3).Select(node.Float).ToArray();
+        float[] vectors = Enumerable.Range(1, n * 3).Select(node.Float).ToArray();
         int at = 1 + n * 3, faceCount = node.Int(at++);
-        var faces = new int[faceCount][];
+        int[][] faces = new int[faceCount][];
         for (int f = 0; f < faceCount; f++)
         {
             int count = node.Int(at++);

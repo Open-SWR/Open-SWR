@@ -34,7 +34,7 @@ public sealed class SpriteDll(PeResources dll)
     public ushort[] Words(ushort rcId)
     {
         var data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL.")).Data.Span;
-        var words = new ushort[data.Length / 2];
+        ushort[] words = new ushort[data.Length / 2];
         for (int i = 0; i < words.Length; i++)
         {
             words[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
@@ -45,13 +45,13 @@ public sealed class SpriteDll(PeResources dll)
 
     public SpriteCommand Command(ushort rcId)
     {
-        var w = Words(rcId);
+        ushort[] w = Words(rcId);
         return new SpriteCommand(w[0], w[1], w.Length > 2 ? w[2] : (ushort)0, w.Length > 3 ? w[3] : (ushort)0);
     }
 
     public AdvisorClip Clip(ushort rcId)
     {
-        var w = Words(rcId);
+        ushort[] w = Words(rcId);
         return new AdvisorClip(w[0], w[1], w[2], w[3], w[4]);
     }
 
@@ -60,7 +60,7 @@ public sealed class SpriteDll(PeResources dll)
     {
         var first = Bitmap(clip.BaseBitmap);
         var frames = new List<byte[]> { first.Pixels };
-        var current = first.Pixels.ToArray();
+        byte[] current = first.Pixels.ToArray();
         for (int i = 1; i < clip.FrameCount; i++)
         {
             var delta = DeltaSprite.Decode((dll.Find(new ResId(302), (ushort)(clip.BaseBitmap + i))

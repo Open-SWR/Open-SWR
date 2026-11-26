@@ -254,7 +254,9 @@ public sealed class StringField(int font, int width, int limit = 0)
             SelectionBegin = c;
         }
         else if (c == e - 1)
-        { SelectionEnd = c; if (c == b)
+        {
+            SelectionEnd = c;
+            if (c == b)
             {
                 ClearSelection();
             }
@@ -274,7 +276,9 @@ public sealed class StringField(int font, int width, int limit = 0)
             SelectionEnd = c;
         }
         else if (c == b + 1)
-        { SelectionBegin = c; if (c == e)
+        {
+            SelectionBegin = c;
+            if (c == e)
             {
                 ClearSelection();
             }

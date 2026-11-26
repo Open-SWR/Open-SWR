@@ -24,7 +24,7 @@ public static class UiRcData
             throw new InvalidDataException("UI table length must be even.");
         }
 
-        var w = new ushort[data.Length / 2];
+        ushort[] w = new ushort[data.Length / 2];
         for (int i = 0; i < w.Length; i++)
         {
             w[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
@@ -78,7 +78,7 @@ public static class UiRcData
     internal static byte[] Bytes(IEnumerable<ushort> words)
     {
         var list = words.ToList();
-        var b = new byte[list.Count * 2];
+        byte[] b = new byte[list.Count * 2];
         for (int i = 0; i < list.Count; i++)
         {
             BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(i * 2), list[i]);
@@ -97,7 +97,7 @@ public sealed record MenuItem(ushort Id, ushort Parent, ushort Key, ushort Alter
 {
     public static MenuItem Decode(ReadOnlySpan<byte> data)
     {
-        var w = UiRcData.Words(data);
+        ushort[] w = UiRcData.Words(data);
         if (w.Length < 13)
         {
             throw new InvalidDataException("Menu item needs 13 words.");
@@ -127,7 +127,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
 {
     public static LegendPanel Decode(ReadOnlySpan<byte> data)
     {
-        var w = UiRcData.Words(data);
+        ushort[] w = UiRcData.Words(data);
         var items = new List<LegendItem>();
         int p = 4;
         for (; w[p] != 0;)
@@ -171,7 +171,7 @@ public sealed record ScrollSkin(ushort Thickness, ushort Track, ushort Up, ushor
 {
     public static ScrollSkin Decode(ReadOnlySpan<byte> data)
     {
-        var w = UiRcData.Words(data);
+        ushort[] w = UiRcData.Words(data);
         if (w.Length != 10)
         {
             throw new InvalidDataException("Scroll-bar skin has 10 words.");

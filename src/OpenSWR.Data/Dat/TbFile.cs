@@ -49,7 +49,7 @@ public static class TbFile
         int count = EntryType(file) == "SideParamTableEntry" ? 16 : 8;
         return Read<ParamTableEntry>(file, ["GeneralParamTableEntry", "SideParamTableEntry"], (b, at, list) =>
         {
-            var values = new int[count];
+            int[] values = new int[count];
             for (int i = 0; i < count; i++)
             {
                 values[i] = (int)SdFile.U32(b, at + 12 + i * 4);

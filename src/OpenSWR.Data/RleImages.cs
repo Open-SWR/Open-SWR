@@ -17,7 +17,7 @@ public sealed record RleImage(int Width, int Height, byte[] Pixels)
             throw new InvalidDataException($"RLE image size {w}x{h} is out of range.");
         }
 
-        var pixels = new byte[w * h];
+        byte[] pixels = new byte[w * h];
         int p = 8, n = 0;
         while (n < pixels.Length && p + 1 < data.Length)
         {
@@ -61,7 +61,7 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
             throw new InvalidDataException($"Sprite data size {size} does not match {data.Length} bytes.");
         }
 
-        var unk09 = new ushort[4];
+        ushort[] unk09 = new ushort[4];
         for (int i = 0; i < 4; i++)
         {
             unk09[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(9 + i * 2)..]);

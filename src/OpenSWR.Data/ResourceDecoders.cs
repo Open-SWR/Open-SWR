@@ -15,7 +15,7 @@ public static class Dib
         uint paletteBytes = (colorsUsed != 0 ? colorsUsed : bpp <= 8 ? 1u << bpp : 0) * 4
             + (compression == 3 && headerSize == 40 ? 12u : 0); // BI_BITFIELDS masks follow a v1 header
 
-        var bmp = new byte[14 + dib.Length];
+        byte[] bmp = new byte[14 + dib.Length];
         bmp[0] = (byte)'B';
         bmp[1] = (byte)'M';
         BinaryPrimitives.WriteUInt32LittleEndian(bmp.AsSpan(2), (uint)bmp.Length);
@@ -195,7 +195,7 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
 
         int w = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]), h = BinaryPrimitives.ReadInt32LittleEndian(dib[8..]);
         int colors = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]) is var n && n != 0 ? n : 256;
-        var palette = new byte[768];
+        byte[] palette = new byte[768];
         for (int i = 0; i < colors; i++)
         {
             int p = header + i * 4; // RGBQUAD = B, G, R, reserved
@@ -204,7 +204,7 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
             palette[i * 3 + 2] = dib[p];
         }
         int stride = (w + 3) & ~3, bits = header + colors * 4;
-        var pixels = new byte[w * h];
+        byte[] pixels = new byte[w * h];
         for (int y = 0; y < h; y++)
         {
             dib.Slice(bits + (h - 1 - y) * stride, w).CopyTo(pixels.AsSpan(y * w));
@@ -225,7 +225,7 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
     /// </summary>
     public static (IndexedBitmap Picture, int Key) Compose(int width, int height, int fill, byte[] palette, IEnumerable<(IndexedBitmap Bitmap, bool Opaque)> layers)
     {
-        var d = new byte[width * height];
+        byte[] d = new byte[width * height];
         Array.Fill(d, (byte)fill);
         int key = fill;
         foreach (var (b, opaque) in layers)
@@ -254,7 +254,7 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
     /// <summary>RGBA8 with index <paramref name="transparent"/> fully transparent.</summary>
     public static byte[] ToRgba(ReadOnlySpan<byte> pixels, ReadOnlySpan<byte> palette, int transparent)
     {
-        var rgba = new byte[pixels.Length * 4];
+        byte[] rgba = new byte[pixels.Length * 4];
         for (int i = 0; i < pixels.Length; i++)
         {
             int c = pixels[i];

@@ -134,7 +134,7 @@ public sealed class SmackerVideo
     // Palette chunk: 128 | n gives keep n+1 entries; 64 | n, src gives copy n+1 entries from the old palette at src; else 6-bit r, g, b.
     void UpdatePalette(ReadOnlySpan<byte> data)
     {
-        var old = Palette.ToArray();
+        byte[] old = Palette.ToArray();
         int p = 0;
         for (int i = 0; i < data.Length && p < 256;)
         {
@@ -231,7 +231,7 @@ public sealed class SmackerVideo
         }
 
         int size = (int)unpacked;
-        var output = new byte[size];
+        byte[] output = new byte[size];
         var bits = new BitReader(file, at + 4, length - 4);
         if (bits.Bit() == 0)
         {
@@ -251,7 +251,7 @@ public sealed class SmackerVideo
         }
 
         int channels = stereo ? 2 : 1;
-        var predictor = new int[2];
+        int[] predictor = new int[2];
         if (is16)
         {
             for (int c = channels - 1; c >= 0; c--)

@@ -91,7 +91,7 @@ public static class ModValidator
         // Index unique per file, family registered and inside the file's range
         foreach (var (file, header, records) in d.SdFiles)
         {
-            if (!Registered.TryGetValue(file, out var families))
+            if (!Registered.TryGetValue(file, out uint[]? families))
             {
                 continue;
             }
@@ -221,7 +221,7 @@ public static class ModValidator
         }
         // Setup steps 11 and 21 per galaxy size and settings column (columns 1-7 = side x difficulty, head to head)
         var side = d.SideParams.GroupBy(p => p.ParamId).ToDictionary(g => g.Key, g => g.First().Values);
-        int S(uint id, int column, int s) => side.TryGetValue(id, out var v) ? v[2 * column + s - 1] : 0;
+        int S(uint id, int column, int s) => side.TryGetValue(id, out int[]? v) ? v[2 * column + s - 1] : 0;
         var minors = d.MinorCharacters.Where(c => c.Common.Family == Families.MinorCharacter).ToList();
         for (int size = 1; size <= 3; size++)
         {

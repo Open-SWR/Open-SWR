@@ -66,7 +66,7 @@ public static class Cursors
         int xs = (w * bpp + 31) / 32 * 4, ands = (w + 31) / 32 * 4;
         var xor = h.Slice(40 + 4 * colours, xs * height);
         var and = h.Slice(40 + 4 * colours + xs * height, ands * height);
-        var rgba = new byte[w * height * 4];
+        byte[] rgba = new byte[w * height * 4];
         for (int y = 0; y < height; y++)
         {
             int r = height - 1 - y;
