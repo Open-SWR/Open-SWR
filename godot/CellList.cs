@@ -17,7 +17,11 @@ public static class ScrollBar
 
     static void Part(CanvasItem c, ushort id, float cx, float y, float h)
     {
-        if (Assets.TryBitmap(id, "STRATEGY.DLL") is not { } t) return;
+        if (Assets.TryBitmap(id, "STRATEGY.DLL") is not { } t)
+        {
+            return;
+        }
+
         var at = new Rect2(cx - Dim(id).X / 2, y, Dim(id).X, h);
         c.DrawTextureRect(t, at, false);
         DrawLog.Bitmap(c, t, at);
@@ -26,7 +30,11 @@ public static class ScrollBar
     /// <summary>Draws the bar; <paramref name="pressed"/> -1 up / +1 down button held.</summary>
     public static void Draw(CanvasItem c, ScrollSkin k, Rect2 list, int first, int visible, int total, int pressed)
     {
-        if (total <= visible) return;
+        if (total <= visible)
+        {
+            return;
+        }
+
         float cx = list.End.X - k.Thickness / 2f;
         var (top, bottom) = Track(k, list);
         Part(c, pressed < 0 ? k.UpPressed : k.Up, cx, list.Position.Y, Dim(k.Up).Y);
@@ -75,7 +83,11 @@ public static class ScrollBar
     /// <summary>-1 up button, +1 down button, 0 elsewhere.</summary>
     public static int Button(ScrollSkin k, Rect2 list, Vector2 p)
     {
-        if (p.X < list.End.X - k.Thickness || p.X >= list.End.X) return 0;
+        if (p.X < list.End.X - k.Thickness || p.X >= list.End.X)
+        {
+            return 0;
+        }
+
         return p.Y >= list.Position.Y && p.Y < list.Position.Y + Dim(k.Up).Y ? -1 : p.Y >= list.End.Y - Dim(k.Down).Y && p.Y < list.End.Y ? 1 : 0;
     }
 }
@@ -132,7 +144,11 @@ public partial class CellList : Control
 
     public int At(Vector2 p)
     {
-        if (p.X >= Size.X - BarWidth || p.X < 0 || p.Y < 0) return -1;
+        if (p.X >= Size.X - BarWidth || p.X < 0 || p.Y < 0)
+        {
+            return -1;
+        }
+
         int col = (int)(p.X / Cell.X), row = (int)(p.Y / Cell.Y) + _first;
         int i = row * Columns + col;
         return col < Columns && i < _count ? i : -1;
@@ -146,8 +162,14 @@ public partial class CellList : Control
         {
             Selected.Add(i);
             int row = i / Columns;
-            if (row < _first) First = row;
-            else if (row >= _first + VisibleRows) First = row - VisibleRows + 1;
+            if (row < _first)
+            {
+                First = row;
+            }
+            else if (row >= _first + VisibleRows)
+            {
+                First = row - VisibleRows + 1;
+            }
         }
         QueueRedraw();
         SelectionChanged?.Invoke();
@@ -164,49 +186,71 @@ public partial class CellList : Control
                 First++;
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } b:
-            {
-                Pressed?.Invoke();
-                if (_skin is { } k && Rows > VisibleRows && ScrollBar.InBar(k, Bounds, b.Position))
                 {
-                    if (ScrollButton(k, b.Position) is var dir && dir != 0)
+                    Pressed?.Invoke();
+                    if (_skin is { } k && Rows > VisibleRows && ScrollBar.InBar(k, Bounds, b.Position))
                     {
-                        _pressed = dir;
-                        First += dir;
+                        if (ScrollButton(k, b.Position) is var dir && dir != 0)
+                        {
+                            _pressed = dir;
+                            First += dir;
+                        }
+                        else if (b.ButtonIndex == MouseButton.Left)
+                        {
+                            var (y0, len) = ScrollBar.Thumb(k, Bounds, _first, VisibleRows, Rows);
+                            if (b.Position.Y < y0)
+                            {
+                                First -= VisibleRows; // track above / below the thumb: a page
+                            }
+                            else if (b.Position.Y >= y0 + len)
+                            {
+                                First += VisibleRows;
+                            }
+                            else
+                            {
+                                _grab = b.Position.Y - y0;
+                            }
+                        }
+                        break;
                     }
-                    else if (b.ButtonIndex == MouseButton.Left)
+                    int i = At(b.Position);
+                    if (b.ButtonIndex == MouseButton.Left)
                     {
-                        var (y0, len) = ScrollBar.Thumb(k, Bounds, _first, VisibleRows, Rows);
-                        if (b.Position.Y < y0) First -= VisibleRows; // track above / below the thumb: a page
-                        else if (b.Position.Y >= y0 + len) First += VisibleRows;
-                        else _grab = b.Position.Y - y0;
+                        _press = b.Position;
                     }
+
+                    if (i < 0)
+                    {
+                        break;
+                    }
+
+                    if (b.DoubleClick && b.ButtonIndex == MouseButton.Left)
+                    {
+                        Activated?.Invoke(i);
+                        _press = null;
+                    }
+                    else if (b.CtrlPressed && !Single && b.ButtonIndex == MouseButton.Left)
+                    { } // toggled on release
+                    else if (!Selected.Contains(i) || Single)
+                    {
+                        Selected.Clear();
+                        Selected.Add(i);
+                        SelectionChanged?.Invoke();
+                    }
+                    QueueRedraw();
                     break;
                 }
-                int i = At(b.Position);
-                if (b.ButtonIndex == MouseButton.Left) _press = b.Position;
-                if (i < 0) break;
-                if (b.DoubleClick && b.ButtonIndex == MouseButton.Left)
-                {
-                    Activated?.Invoke(i);
-                    _press = null;
-                }
-                else if (b.CtrlPressed && !Single && b.ButtonIndex == MouseButton.Left) { } // toggled on release
-                else if (!Selected.Contains(i) || Single)
-                {
-                    Selected.Clear();
-                    Selected.Add(i);
-                    SelectionChanged?.Invoke();
-                }
-                QueueRedraw();
-                break;
-            }
             case InputEventMouseMotion m when _grab is { } grab && _skin is { } k && Input.IsMouseButtonPressed(MouseButton.Left):
                 First = ScrollBar.FirstAt(k, Bounds, m.Position.Y - grab, VisibleRows, Rows);
                 break;
             case InputEventMouseMotion m when _press is { } start && Draggable && Input.IsMouseButtonPressed(MouseButton.Left):
                 if (At(start) is var cell && cell >= 0 && (Selected.Contains(cell) || m.CtrlPressed))
                 {
-                    if (Selected.Add(cell)) SelectionChanged?.Invoke();
+                    if (Selected.Add(cell))
+                    {
+                        SelectionChanged?.Invoke();
+                    }
+
                     DragStarted?.Invoke(start + GetGlobalRect().Position, cell);
                 }
                 _press = null;
@@ -216,7 +260,11 @@ public partial class CellList : Control
                 _grab = null;
                 if (_press is not null && up.CtrlPressed && !Single && At(up.Position) is var t && t >= 0)
                 {
-                    if (!Selected.Remove(t)) Selected.Add(t);
+                    if (!Selected.Remove(t))
+                    {
+                        Selected.Add(t);
+                    }
+
                     SelectionChanged?.Invoke();
                 }
                 _press = null;
@@ -237,14 +285,24 @@ public partial class CellList : Control
     public override void _Draw()
     {
         for (int i = _first * Columns; i < _count && i < (_first + VisibleRows + 1) * Columns; i++)
+        {
             DrawCell?.Invoke(this, i, CellRect(i));
-        if (_skin is { } k) ScrollBar.Draw(this, k, new Rect2(Vector2.Zero, Size), _first, VisibleRows, Rows, _pressed);
+        }
+
+        if (_skin is { } k)
+        {
+            ScrollBar.Draw(this, k, new Rect2(Vector2.Zero, Size), _first, VisibleRows, Rows, _pressed);
+        }
     }
 
     /// <summary>Draws a STRATEGY / GOKRES bitmap at its logical size centred in a rect (missing ids skipped).</summary>
     public static void Centred(CanvasItem c, Texture2D? t, Vector2 size, Rect2 r)
     {
-        if (t is null) return;
+        if (t is null)
+        {
+            return;
+        }
+
         var at = new Rect2(r.Position + ((r.Size - size) / 2).Floor(), size);
         c.DrawTextureRect(t, at, false);
         DrawLog.Bitmap(c, t, at);

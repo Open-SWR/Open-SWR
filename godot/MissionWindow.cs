@@ -59,11 +59,23 @@ public partial class MissionWindow : GameWindow
         base._Ready();
         _tabMission = Add(A ? StrategyBitmaps.MissionTabAllianceUp : StrategyBitmaps.MissionTabEmpireUp, A ? StrategyBitmaps.MissionTabAllianceDown : StrategyBitmaps.MissionTabEmpireDown, 7, 20, 0, () => SetPage(ControlIds.MissionPage));
         _tabPersonnel = Add(A ? StrategyBitmaps.PersonnelTabAllianceUp : StrategyBitmaps.PersonnelTabEmpireUp, A ? StrategyBitmaps.PersonnelTabAllianceDown : StrategyBitmaps.PersonnelTabEmpireDown, 137, 20, 0, () => SetPage(ControlIds.PersonnelPage));
-        _box = new DropDownBox { Position = new Vector2(35, 62), Size = new Vector2(200, 113), Count = _types.Count, DrawItem = DrawType, TooltipText = Assets.Tip(StrategyText.SelectedMission),
+        _box = new DropDownBox
+        {
+            Position = new Vector2(35, 62),
+            Size = new Vector2(200, 113),
+            Count = _types.Count,
+            DrawItem = DrawType,
+            TooltipText = Assets.Tip(StrategyText.SelectedMission),
             // Centred, word-wrapped, unclipped, font 4, white; item text offset (0, 0): the name at the cell top, centred,
             // word-wrapped, over the picture; own item colours grey / white; pop-up 200 x 117, one 113-px row
-            ItemText = i => (Screen.DisplayName(_types[i].Common), 0), Format = new TextFormat { Center = true, WordBreak = true, NoClip = true }, Font = 4, Colour = Colors.White,
-            RowColours = (Color.Color8(128, 128, 128), Colors.White), RowHeight = 113, VisibleRows = 1 };
+            ItemText = i => (Screen.DisplayName(_types[i].Common), 0),
+            Format = new TextFormat { Center = true, WordBreak = true, NoClip = true },
+            Font = 4,
+            Colour = Colors.White,
+            RowColours = (Color.Color8(128, 128, 128), Colors.White),
+            RowHeight = 113,
+            VisibleRows = 1
+        };
         AddChild(_box);
         _typeButton = Add(StrategyBitmaps.DropDownUp, StrategyBitmaps.DropDownDown, 101, 174, StrategyTexts.MissionTypes, () => _box.Open());
         _agents = Members(new Vector2(8, 93), _team, true);
@@ -84,8 +96,14 @@ public partial class MissionWindow : GameWindow
         l.Activated = i => // double click: the double-clicked cell moves (with the selection, Inferred)
         {
             l.Selected.Add(i);
-            if (agents) Move(_agents, _team, _decoys);
-            else Move(_decoyList, _decoys, _team);
+            if (agents)
+            {
+                Move(_agents, _team, _decoys);
+            }
+            else
+            {
+                Move(_decoyList, _decoys, _team);
+            }
         };
         AddChild(l);
         return l;
@@ -95,7 +113,11 @@ public partial class MissionWindow : GameWindow
     void Move(CellList from, List<Agent> source, List<Agent> into)
     {
         var moved = from.Selected.Where(i => i < source.Count).Select(i => source[i]).ToList();
-        foreach (var a in moved) source.Remove(a);
+        foreach (var a in moved)
+        {
+            source.Remove(a);
+        }
+
         into.AddRange(moved);
         from.Selected.Clear();
         _agents.Count = _team.Count;
@@ -122,7 +144,10 @@ public partial class MissionWindow : GameWindow
     {
         var command = new Command(CommandType.CreateMission, Side)
         {
-            Targets = [.. _team.Select(a => ((GameObject)a, GroupMode.Object))], Decoys = [.. _decoys], ArgRef = _target, Fields = [0, 0, _types[_box.Selected].Common.Ref],
+            Targets = [.. _team.Select(a => ((GameObject)a, GroupMode.Object))],
+            Decoys = [.. _decoys],
+            ArgRef = _target,
+            Fields = [0, 0, _types[_box.Selected].Common.Ref],
         };
         Screen.Windows.Close(this);
         Screen.Submit(command);
@@ -132,8 +157,12 @@ public partial class MissionWindow : GameWindow
     {
         switch (key.Keycode)
         {
-            case Key.Enter or Key.KpEnter: Begin(); return true;
-            case Key.Left or Key.Right: SetPage(_page == ControlIds.MissionPage ? ControlIds.PersonnelPage : ControlIds.MissionPage); return true;
+            case Key.Enter or Key.KpEnter:
+                Begin();
+                return true;
+            case Key.Left or Key.Right:
+                SetPage(_page == ControlIds.MissionPage ? ControlIds.PersonnelPage : ControlIds.MissionPage);
+                return true;
         }
         return false;
     }
@@ -141,14 +170,21 @@ public partial class MissionWindow : GameWindow
     /// <summary>Headless demos: page, type (family), the first agent as decoy, Begin.</summary>
     public void Demo(bool personnel, uint family, bool decoy, bool begin)
     {
-        if (_types.FindIndex(t => Family.Of(t.Common.Ref) == family) is var i and >= 0) _box.Select(i);
+        if (_types.FindIndex(t => Family.Of(t.Common.Ref) == family) is var i and >= 0)
+        {
+            _box.Select(i);
+        }
+
         if (decoy && _team.Count > 1)
         {
             _agents.Selected.Add(_team.Count - 1);
             Move(_agents, _team, _decoys);
         }
         SetPage(personnel ? ControlIds.PersonnelPage : ControlIds.MissionPage);
-        if (begin) Begin();
+        if (begin)
+        {
+            Begin();
+        }
     }
 
     public void DemoOpenList() => _box.Open();
@@ -158,21 +194,26 @@ public partial class MissionWindow : GameWindow
         var t = _types[i];
         int form = A ? 0 : PictureIds.GokresEmpireForm;
         if ((ModArt.Picture(Game.Definitions, t.Common.Ref, form) ?? ModArt.Install(true, ModArt.PictureNumber(t.Common.StringId) + form)) is var (pic, size))
+        {
             CellList.Centred(c, pic, size, r);
+        }
     }
 
     /// <summary>Object picture with overlays: agent / decoy cells pass small = 0, the target picture 1.</summary>
     void DrawLayers(CanvasItem c, GameObject o, Rect2 r, bool small = false)
     {
         foreach (var (t, size) in ModArt.Layers(Game, o, ScreenViews.Picture(Game, ScreenViews.View(Game, o, Side), Side, small, overlays: true)))
+        {
             CellList.Centred(c, t, size, r);
+        }
     }
 
     void DrawMember(CanvasItem c, Agent a, Rect2 r, bool selected)
     {
         DrawLayers(c, a, new Rect2(r.Position, new Vector2(r.Size.X, r.Size.Y - 14)));
         Assets.DrawCellText(c, new Rect2(r.Position.X, r.End.Y - 14, r.Size.X, 14), Screen.ObjectName(a), 9, Colors.White, TextFormat.CentredRow);
-        if (selected) { c.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(c, r.Grow(-1), Colors.White); }
+        if (selected)
+        { c.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(c, r.Grow(-1), Colors.White); }
     }
 
     public override void _Draw()
@@ -204,7 +245,11 @@ public partial class MissionWindow : GameWindow
             var (pic, size) = ModArt.SystemPicture(Game.Definitions, s, e.Picture, e.Destroyed);
             CellList.Centred(this, pic, size, area);
         }
-        else DrawLayers(this, _target, area, small: true);
+        else
+        {
+            DrawLayers(this, _target, area, small: true);
+        }
+
         Assets.DrawText(this, new Rect2(37, 294, 185, 16), Screen.ObjectName(_target), 5, Colors.White, TextFormat.Row);
     }
 }

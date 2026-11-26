@@ -42,7 +42,11 @@ public partial class Darkened : Control
 
     public override void _Draw()
     {
-        if (Rects is null) { DrawRect(new Rect2(Vector2.Zero, GetParent<Control>().Size), Colors.White); return; }
-        foreach (var r in Rects()) DrawRect(r, Colors.White);
+        if (Rects is null)
+        { DrawRect(new Rect2(Vector2.Zero, GetParent<Control>().Size), Colors.White); return; }
+        foreach (var r in Rects())
+        {
+            DrawRect(r, Colors.White);
+        }
     }
 }

@@ -39,14 +39,25 @@ public sealed class WindowManager(MainScreen screen, Control layer)
         if (_open.TryGetValue(id, out var w))
         {
             int slot = Array.IndexOf(_slots, id);
-            if (slot >= 0) Restore(slot);
-            else Focus(w);
+            if (slot >= 0)
+            {
+                Restore(slot);
+            }
+            else
+            {
+                Focus(w);
+            }
+
             return (T)w;
         }
         var window = create();
         _open[id] = window;
         layer.AddChild(window);
-        if (sound != 0 && !Loading) Assets.PlayStrategy(sound);
+        if (sound != 0 && !Loading)
+        {
+            Assets.PlayStrategy(sound);
+        }
+
         Focus(window);
         return window;
     }
@@ -54,23 +65,50 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     /// <summary>Close message: sound by kind, window destroyed, record removed, focus to the next open window.</summary>
     public void Close(GameWindow w, bool sound = true)
     {
-        if (!_open.ContainsKey(w.Id)) return;
-        if (w is MessageWindow m) m.Closing();
+        if (!_open.ContainsKey(w.Id))
+        {
+            return;
+        }
+
+        if (w is MessageWindow m)
+        {
+            m.Closing();
+        }
+
         _open.Remove(w.Id);
-        if (sound) Assets.PlayStrategy(w.Kind == WindowKind.Sector ? StrategySounds.SectorWindowClose : w.Kind is WindowKind.SystemFleet or WindowKind.SystemManufacturing or WindowKind.SystemPlanet or WindowKind.SystemMissions ? StrategySounds.SubWindowClose : 0);
+        if (sound)
+        {
+            Assets.PlayStrategy(w.Kind == WindowKind.Sector ? StrategySounds.SectorWindowClose : w.Kind is WindowKind.SystemFleet or WindowKind.SystemManufacturing or WindowKind.SystemPlanet or WindowKind.SystemMissions ? StrategySounds.SubWindowClose : 0);
+        }
+
         int slot = Array.IndexOf(_slots, w.Id);
-        if (slot >= 0) FreeSlot(slot);
+        if (slot >= 0)
+        {
+            FreeSlot(slot);
+        }
+
         _hidden.Remove(w);
         w.QueueFree();
-        if (Focused == w) Focused = null;
+        if (Focused == w)
+        {
+            Focused = null;
+        }
+
         FocusTop();
-        if (w is MessageWindow) screen.MessageWindowClosed();
+        if (w is MessageWindow)
+        {
+            screen.MessageWindowClosed();
+        }
     }
 
     /// <summary>Focus / raise message: shown, raised, focused.</summary>
     public void Focus(GameWindow w)
     {
-        if (IsMinimised(w)) return;
+        if (IsMinimised(w))
+        {
+            return;
+        }
+
         w.Visible = true;
         w.MoveToFront();
         SetFocus(w);
@@ -80,7 +118,8 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     {
         var old = Focused;
         Focused = w;
-        if (old != w) { old?.QueueRedraw(); w?.QueueRedraw(); }
+        if (old != w)
+        { old?.QueueRedraw(); w?.QueueRedraw(); }
     }
 
     void FocusTop() => SetFocus(Stack().LastOrDefault());
@@ -96,16 +135,23 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     {
         Assets.PlayStrategy(screen.Side == SimOwner.Alliance ? StrategySounds.MinimiseAlliance : StrategySounds.MinimiseEmpire);
         int slot = Array.IndexOf(_slots, w.Id);
-        if (slot < 0) slot = Array.IndexOf(_slots, default);
+        if (slot < 0)
+        {
+            slot = Array.IndexOf(_slots, default);
+        }
+
         if (slot < 0)
         {
             var oldest = _order[0];
             slot = Array.IndexOf(_slots, oldest);
-            if (_open.TryGetValue(oldest, out var evicted)) Close(evicted, sound: false);
+            if (_open.TryGetValue(oldest, out var evicted))
+            {
+                Close(evicted, sound: false);
+            }
         }
         var r0 = SlotRect(slot);
         // the zoom window: slot, then hidden (one skip flag of the original is not modelled)
-        screen.Zoom(w.GetGlobalRect(), new Rect2(layer.GetGlobalRect().Position + r0.Position, r0.Size), () => { if (GodotObject.IsInstanceValid(w) && IsMinimised(w)) w.Visible = false; });
+        screen.Zoom(w.GetGlobalRect(), new Rect2(layer.GetGlobalRect().Position + r0.Position, r0.Size), () => { if (GodotObject.IsInstanceValid(w) && IsMinimised(w)) { w.Visible = false; } });
         PlaceInSlot(w, slot);
     }
 
@@ -115,7 +161,10 @@ public sealed class WindowManager(MainScreen screen, Control layer)
         _order.Remove(w.Id);
         _order.Add(w.Id);
         _slots[slot] = w.Id;
-        if (hide) w.Visible = false;
+        if (hide)
+        {
+            w.Visible = false;
+        }
         // label: the location of the window's object (its system; a fleet's planet), observed in the original
         var place = w.System ?? (w.Subject is { } o && screen.Game is { } g ? Knowledge.Location(g, o, screen.Side) : null);
         var view = new WindowSlot(this, slot, w.Icon, place is null ? "" : screen.ObjectName(place));
@@ -126,18 +175,25 @@ public sealed class WindowManager(MainScreen screen, Control layer)
         _slotViews[slot] = view;
         layer.AddChild(view);
         layer.MoveChild(view, 0);
-        if (Focused == w) FocusTop();
+        if (Focused == w)
+        {
+            FocusTop();
+        }
     }
 
     /// <summary>Restore: sound 613 (A) / 612 (E), slot cleared, window shown, raised, focused.</summary>
     public void Restore(int slot)
     {
-        if (!_open.TryGetValue(_slots[slot], out var w)) return;
+        if (!_open.TryGetValue(_slots[slot], out var w))
+        {
+            return;
+        }
+
         Assets.PlayStrategy(screen.Side == SimOwner.Alliance ? StrategySounds.RestoreAlliance : StrategySounds.RestoreEmpire);
         var r = SlotRect(slot);
         FreeSlot(slot);
         // the zoom slot: the window's last rect, then shown, raised, focused
-        screen.Zoom(new Rect2(layer.GetGlobalRect().Position + r.Position, r.Size), w.GetGlobalRect(), () => { if (GodotObject.IsInstanceValid(w) && !IsMinimised(w)) Focus(w); });
+        screen.Zoom(new Rect2(layer.GetGlobalRect().Position + r.Position, r.Size), w.GetGlobalRect(), () => { if (GodotObject.IsInstanceValid(w) && !IsMinimised(w)) { Focus(w); } });
     }
 
     void FreeSlot(int slot)
@@ -151,32 +207,49 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     /// <summary>Alt+W: close every open window that is not minimised in a slot.</summary>
     public void CloseUnminimised()
     {
-        foreach (var w in _open.Values.Where(w => !IsMinimised(w)).ToList()) Close(w);
+        foreach (var w in _open.Values.Where(w => !IsMinimised(w)).ToList())
+        {
+            Close(w);
+        }
     }
 
     /// <summary>Ctrl+Tab / Ctrl+Shift+Tab: focus the next / previous open window (slotted ones skipped).</summary>
     public void Cycle(bool back)
     {
         var stack = Stack();
-        if (stack.Count < 2) return;
+        if (stack.Count < 2)
+        {
+            return;
+        }
+
         if (back)
         {
             layer.MoveChild(stack[^1], 0);
             FocusTop();
         }
-        else Focus(stack[0]);
+        else
+        {
+            Focus(stack[0]);
+        }
     }
 
     /// <summary>Galactic Information Display command: every open window hidden; <see cref="ShowHidden"/> (filter command) shows those not in a slot again.</summary>
     public void HideAll()
     {
         _hidden = [.. _open.Values.Where(w => w.Visible)];
-        foreach (var w in _hidden) w.Visible = false;
+        foreach (var w in _hidden)
+        {
+            w.Visible = false;
+        }
     }
 
     public void ShowHidden()
     {
-        foreach (var w in _hidden.Where(w => _open.ContainsValue(w) && !IsMinimised(w))) w.Visible = true;
+        foreach (var w in _hidden.Where(w => _open.ContainsValue(w) && !IsMinimised(w)))
+        {
+            w.Visible = true;
+        }
+
         _hidden = [];
     }
 
@@ -201,9 +274,16 @@ public sealed class WindowManager(MainScreen screen, Control layer)
             foreach (var s in saved)
             {
                 var id = new WindowAddress(s.Kind, s.Index);
-                if (_open.ContainsKey(id) || open(s) is not { } w || w.Id != id) continue;
+                if (_open.ContainsKey(id) || open(s) is not { } w || w.Id != id)
+                {
+                    continue;
+                }
+
                 w.Position = new Vector2(s.X, s.Y);
-                if (s.Slot is >= 0 and < 12 && _slots[s.Slot] == default) PlaceInSlot(w, s.Slot, hide: true);
+                if (s.Slot is >= 0 and < 12 && _slots[s.Slot] == default)
+                {
+                    PlaceInSlot(w, s.Slot, hide: true);
+                }
             }
             FocusTop();
         }
@@ -213,9 +293,17 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     /// <summary>Every window and slot gone, silently (new game, load).</summary>
     public void Clear()
     {
-        foreach (var w in _open.Values) w.QueueFree();
+        foreach (var w in _open.Values)
+        {
+            w.QueueFree();
+        }
+
         _open.Clear();
-        for (int i = 0; i < 12; i++) FreeSlot(i);
+        for (int i = 0; i < 12; i++)
+        {
+            FreeSlot(i);
+        }
+
         _hidden = [];
         Focused = null;
     }
@@ -225,13 +313,19 @@ public sealed class WindowManager(MainScreen screen, Control layer)
 
     public void Refresh()
     {
-        foreach (var w in _open.Values) w.Refresh();
+        foreach (var w in _open.Values)
+        {
+            w.Refresh();
+        }
     }
 
     // Sector-window slots: left / right per side.
     Vector2 SectorSlot(int right) => (screen.Side == SimOwner.Alliance, right) switch
     {
-        (true, 0) => new(60, 35), (true, _) => new(300, 35), (false, 0) => new(120, 40), _ => new(365, 40),
+        (true, 0) => new(60, 35),
+        (true, _) => new(300, 35),
+        (false, 0) => new(120, 40),
+        _ => new(365, 40),
     };
 
     /// <summary>
@@ -241,11 +335,19 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     public SectorWindow OpenSector(Sector sector)
     {
         var id = new WindowAddress(WindowKind.Sector, (int)sector.Definition.Common.Index);
-        if (_open.TryGetValue(id, out var open)) return Open(id, () => (SectorWindow)open);
+        if (_open.TryGetValue(id, out var open))
+        {
+            return Open(id, () => (SectorWindow)open);
+        }
+
         var sectors = _open.Values.OfType<SectorWindow>().ToList();
         var used = sectors.Select(w => w.Position == SectorSlot(0) ? 0 : 1).ToList();
         int slot = ScreenViews.SectorSlot(sector, used);
-        if (sectors.Count >= 2 && sectors.FirstOrDefault(w => w.Position == SectorSlot(slot)) is { } replaced) Close(replaced, sound: false);
+        if (sectors.Count >= 2 && sectors.FirstOrDefault(w => w.Position == SectorSlot(slot)) is { } replaced)
+        {
+            Close(replaced, sound: false);
+        }
+
         return Open(id, () => new SectorWindow(screen, id, sector) { Position = SectorSlot(slot) }, StrategySounds.SectorWindowOpen);
     }
 
@@ -253,7 +355,11 @@ public sealed class WindowManager(MainScreen screen, Control layer)
     public void SwapSector(SectorWindow w)
     {
         int other = w.Position == SectorSlot(0) ? 1 : 0;
-        if (_open.Values.OfType<SectorWindow>().FirstOrDefault(x => x != w) is { } x) Close(x);
+        if (_open.Values.OfType<SectorWindow>().FirstOrDefault(x => x != w) is { } x)
+        {
+            Close(x);
+        }
+
         w.Position = SectorSlot(other);
     }
 }
@@ -270,7 +376,11 @@ public partial class WindowSlot(WindowManager manager, int slot, ushort icon, st
 
     public override void _GuiInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: true }) manager.Restore(slot);
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: true })
+        {
+            manager.Restore(slot);
+        }
+
         AcceptEvent();
     }
 

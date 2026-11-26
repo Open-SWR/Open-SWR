@@ -27,9 +27,21 @@ public partial class MainScreen
         _filter = mode;
         _map.FilterList = mode is FilterModes.AdvisorListEmpire or FilterModes.AdvisorListAlliance ? list : null;
         _map.FilterMode = mode;
-        if (sound == true) Assets.PlaySound(StrategySfx.FilterChange); // after the redraw: a changed mode or a list, never 128
-        if (_gidButton is not null) _gidButton.Checked = mode != MapFilter.Off;
-        if (_game is not null) _game.FilterMode = mode; // saved with the game
+        if (sound == true)
+        {
+            Assets.PlaySound(StrategySfx.FilterChange); // after the redraw: a changed mode or a list, never 128
+        }
+
+        if (_gidButton is not null)
+        {
+            _gidButton.Checked = mode != MapFilter.Off;
+        }
+
+        if (_game is not null)
+        {
+            _game.FilterMode = mode; // saved with the game
+        }
+
         int title = mode == MapFilter.Off ? 0 : FilterTitle(mode);
         SetTitle(title == 0 ? "" : Assets.Stra(title)); // the one-system modes: no title of their own (only a guided step's)
         RebuildLegend(mode);
@@ -45,7 +57,11 @@ public partial class MainScreen
     /// <summary>Filter title: PALETTERGB (255, 0, 0) / (0, 255, 0) by side.</summary>
     void DrawFilterTitle()
     {
-        if (_titleText == "") return;
+        if (_titleText == "")
+        {
+            return;
+        }
+
         var (x, y, w, h, format) = MapFilter.Title(_side == 0, _titleText);
         Assets.DrawText(_title, new Rect2(x, y, w, h), _titleText, OpenSWR.Data.TextLayout.SystemFont, UiFrame.SideColour(_side == 0), format);
     }
@@ -78,7 +94,11 @@ public partial class MainScreen
         _legendButton = null;
         int entry = FilterPicker.Legend(mode, _side == 0);
         // openswr deviation: modes without a legend panel (advisor modes 19-23, 145-147) get no window and no button, not an empty 180 x 240 box
-        if (mode == MapFilter.Off || entry == 0) return;
+        if (mode == MapFilter.Off || entry == 0)
+        {
+            return;
+        }
+
         var size = Assets.BitmapSize(StrategyBitmaps.LegendButton, "STRATEGY.DLL");
         _legendButton = new FrontButton { Up = StrategyArt.LegendButton, TooltipText = UiFrame.Label(StrategyTexts.Legend), Command = ShowLegend };
         var at = new Vector2(_side == 0 ? 55 : 113, 50);
@@ -97,31 +117,65 @@ public partial class MainScreen
     /// </summary>
     void HideLegend(bool zoom = false)
     {
-        if (_legend is not { } legend) return;
+        if (_legend is not { } legend)
+        {
+            return;
+        }
+
         var button = _legendButton;
         void Hide()
         {
-            if (IsInstanceValid(legend)) legend.Visible = false;
-            if (button is not null && IsInstanceValid(button)) button.Visible = true;
+            if (IsInstanceValid(legend))
+            {
+                legend.Visible = false;
+            }
+
+            if (button is not null && IsInstanceValid(button))
+            {
+                button.Visible = true;
+            }
         }
-        if (zoom && legend.Visible && button is not null) Zoom(legend.GetGlobalRect(), button.GetGlobalRect(), Hide);
-        else Hide();
+        if (zoom && legend.Visible && button is not null)
+        {
+            Zoom(legend.GetGlobalRect(), button.GetGlobalRect(), Hide);
+        }
+        else
+        {
+            Hide();
+        }
     }
 
     /// <summary>Legend button: nothing without a game or a legend window; else the zoom button: legend, then legend shown and raised, button hidden.</summary>
     void ShowLegend()
     {
-        if (_legend is not { } legend || _game is null) return;
+        if (_legend is not { } legend || _game is null)
+        {
+            return;
+        }
+
         var button = _legendButton;
         void Show()
         {
-            if (!IsInstanceValid(legend)) return;
+            if (!IsInstanceValid(legend))
+            {
+                return;
+            }
+
             legend.Visible = true;
             legend.MoveToFront();
-            if (button is not null && IsInstanceValid(button)) button.Visible = false;
+            if (button is not null && IsInstanceValid(button))
+            {
+                button.Visible = false;
+            }
         }
-        if (button is not null) Zoom(button.GetGlobalRect(), legend.GetGlobalRect(), Show);
-        else Show();
+        if (button is not null)
+        {
+            Zoom(button.GetGlobalRect(), legend.GetGlobalRect(), Show);
+        }
+        else
+        {
+            Show();
+        }
     }
 
     /// <summary>
@@ -130,7 +184,11 @@ public partial class MainScreen
     /// </summary>
     void OpenPicker()
     {
-        if (_game is null) return;
+        if (_game is null)
+        {
+            return;
+        }
+
         if (_legend is { Visible: true } legend && _legendButton is { } button)
         {
             // a visible legend collapses first; the `from` bottom is the legend's height, not top + height (as coded)
@@ -148,25 +206,41 @@ public partial class MainScreen
     /// <summary>Panels and windows hidden, then the zoom GID button: picker and the picker shown; closing it zooms back (picker: GID button) before the hidden windows return.</summary>
     void PickerZoom()
     {
-        if (_game is null) return;
+        if (_game is null)
+        {
+            return;
+        }
+
         var hidden = new List<Control>(new Control[] { _research }.Where(p => p.Visible));
-        foreach (var p in hidden) p.Visible = false;
+        foreach (var p in hidden)
+        {
+            p.Visible = false;
+        }
+
         Windows.HideAll(); // every open window hidden; the filter command shows again those not in a slot
         var picker = FilterPicker.Create(SideOne, m => SetFilter(m));
         var gid = _gidButton?.GetGlobalRect() ?? new Rect2();
         Rect2 at = new();
         OpenMenu(picker, () =>
         {
-            if (picker.ClickedAway) Assets.PlaySound(StrategySfx.FilterChange); // left up on the map closes the picker: 601 before the windows come back
+            if (picker.ClickedAway)
+            {
+                Assets.PlaySound(StrategySfx.FilterChange); // left up on the map closes the picker: 601 before the windows come back
+            }
+
             Zoom(at, gid, () =>
             {
-                foreach (var p in hidden) p.Visible = true;
+                foreach (var p in hidden)
+                {
+                    p.Visible = true;
+                }
+
                 Windows.ShowHidden();
             });
         });
         at = picker.GetGlobalRect();
         picker.Visible = false;
-        Zoom(gid, at, () => { if (IsInstanceValid(picker)) picker.Visible = true; });
+        Zoom(gid, at, () => { if (IsInstanceValid(picker)) { picker.Visible = true; } });
     }
 
     /// <summary>Env OPENSWR_DEMO_FILTER = a mode number (e.g. 17, 33, 83), or picker[N] (picker open, row N's submenu open).</summary>
@@ -176,9 +250,16 @@ public partial class MainScreen
         if (arg.StartsWith("picker"))
         {
             OpenPicker();
-            if (int.TryParse(arg[6..], out int row)) _menu?.Demo(row, openSub: true);
+            if (int.TryParse(arg[6..], out int row))
+            {
+                _menu?.Demo(row, openSub: true);
+            }
+
             return;
         }
-        if (int.TryParse(arg, out int mode)) SetFilter(mode);
+        if (int.TryParse(arg, out int mode))
+        {
+            SetFilter(mode);
+        }
     }
 }

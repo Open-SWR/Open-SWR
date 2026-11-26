@@ -71,7 +71,10 @@ public partial class FinderWindow : GameWindow
         {
             var f = filters[i];
             _filters.Add((f.Id, Btn(new Rect2(36 + 52 * i, fy, 49, 42), f.Up, f.Down, f.Tip, () => SetFilter(f.Id)), f.Tip));
-            if (Kind == WindowKind.TroopFinder) _filters[^1].Button.Sound = Assets.Click; // Inferred: the troop finder's "mode buttons"
+            if (Kind == WindowKind.TroopFinder)
+            {
+                _filters[^1].Button.Sound = Assets.Click; // Inferred: the troop finder's "mode buttons"
+            }
         }
         // Fleet modes / Personnel categories on the strip; button y 0 and 54 (E second y Inferred the same)
         (int Id, int AUp, int ADown, int EUp, int EDown, int Tip)[] modes = Kind switch
@@ -85,7 +88,10 @@ public partial class FinderWindow : GameWindow
             var m = modes[i];
             var r = A ? new Rect2(423, 147 + 54 * i, 32, 31) : new Rect2(426, 143 + 54 * i, Kind == WindowKind.FleetFinder ? 44 : 42, 41);
             _modes.Add((m.Id, Btn(r, A ? m.AUp : m.EUp, A ? m.ADown : m.EDown, m.Tip, () => SetMode(m.Id))));
-            if (Kind == WindowKind.FleetFinder) _modes[^1].Button.Sound = Assets.Click; // fleet finder mode buttons
+            if (Kind == WindowKind.FleetFinder)
+            {
+                _modes[^1].Button.Sound = Assets.Click; // fleet finder mode buttons
+            }
         }
         var list = Kind switch { WindowKind.TroopFinder => new Rect2(37, 144, 349, 159), WindowKind.PersonnelFinder => new Rect2(37, 143, 349, 161), _ => new Rect2(36, 138, 350, 165) };
         _list = new CellList(StrategyRcData.PanelScrollSkin) { Single = true, Cell = new Vector2(330, Kind == WindowKind.TroopFinder ? 25 : 20), Position = list.Position, Size = list.Size, DrawCell = DrawRow };
@@ -96,7 +102,9 @@ public partial class FinderWindow : GameWindow
         AddChild(_list);
         _name = new NameField(new Vector2(143, 45), new Vector2(250, Kind == WindowKind.FleetFinder ? 16 : 18))
         {
-            TextChanged = TypeAhead, Submitted = () => { if (_current is { } c) GoTo(c); }, OtherKey = NameKey,
+            TextChanged = TypeAhead,
+            Submitted = () => { if (_current is { } c) { GoTo(c); } },
+            OtherKey = NameKey,
         };
         AddChild(_name);
         Fill();
@@ -106,7 +114,8 @@ public partial class FinderWindow : GameWindow
     /// <summary>Filter radio (command 100): refill (nothing for the same filter), then type-ahead with the name box text.</summary>
     void SetFilter(int id)
     {
-        if (id == _filter) { Fill(keep: true); return; }
+        if (id == _filter)
+        { Fill(keep: true); return; }
         _filter = id;
         Fill();
         TypeAhead(_name.Text);
@@ -115,8 +124,10 @@ public partial class FinderWindow : GameWindow
     /// <summary>Fleet mode change: name box cleared, page switched, refilled with the filter kept; Personnel category likewise (Inferred).</summary>
     void SetMode(int id)
     {
-        if (Kind == WindowKind.FleetFinder) { if (_mode == id) { Fill(keep: true); return; } _mode = id; }
-        else { if (_category == id) { Fill(keep: true); return; } _category = id; }
+        if (Kind == WindowKind.FleetFinder)
+        { if (_mode == id) { Fill(keep: true); return; } _mode = id; }
+        else
+        { if (_category == id) { Fill(keep: true); return; } _category = id; }
         _name.Clear();
         _current = null;
         Fill();
@@ -136,9 +147,18 @@ public partial class FinderWindow : GameWindow
             _ => Finders.Characters(Game, side, s, N, Assets.Stra),
         };
         _list.Count = _rows.Count;
-        if (!keep) { _list.Selected.Clear(); _list.First = 0; }
-        foreach (var (id, b, _) in _filters) b.Checked = id == _filter;
-        foreach (var (id, b) in _modes) b.Checked = id == (Kind == WindowKind.FleetFinder ? _mode : _category);
+        if (!keep)
+        { _list.Selected.Clear(); _list.First = 0; }
+        foreach (var (id, b, _) in _filters)
+        {
+            b.Checked = id == _filter;
+        }
+
+        foreach (var (id, b) in _modes)
+        {
+            b.Checked = id == (Kind == WindowKind.FleetFinder ? _mode : _category);
+        }
+
         QueueRedraw();
     }
 
@@ -151,33 +171,59 @@ public partial class FinderWindow : GameWindow
         int i = Finders.TypeAhead(_rows, text);
         _current = i < 0 ? null : _rows[i].Key;
         _typing = true;
-        if (i < 0) { _list.Selected.Clear(); _list.QueueRedraw(); }
-        else if (!_list.Selected.Contains(i)) _list.Select(i);
+        if (i < 0)
+        { _list.Selected.Clear(); _list.QueueRedraw(); }
+        else if (!_list.Selected.Contains(i))
+        {
+            _list.Select(i);
+        }
+
         _typing = false;
     }
 
     /// <summary>Row click (command notification): current key := the row's; the name box shows the row's name (Personnel: only when the view is Existing).</summary>
     void Selected()
     {
-        if (_list.Selected.Count == 0 || _typing) return;
+        if (_list.Selected.Count == 0 || _typing)
+        {
+            return;
+        }
+
         var row = _rows[_list.Selected.Min];
         _current = row.Key;
-        if (Kind == WindowKind.PersonnelFinder && !ScreenViews.View(Game, row.Key, Side).Existing) return;
+        if (Kind == WindowKind.PersonnelFinder && !ScreenViews.View(Game, row.Key, Side).Existing)
+        {
+            return;
+        }
+
         string name = Screen.ObjectName(row.Key);
-        if (_name.Text != name) _name.SetText(name);
+        if (_name.Text != name)
+        {
+            _name.SetText(name);
+        }
     }
 
     /// <summary>Display: go to the current key and close; nothing without one (Fleet Finder: closes anyway).</summary>
     void Display()
     {
-        if (_current is { } c) GoTo(c);
-        else if (Kind == WindowKind.FleetFinder) Screen.Windows.Close(this);
+        if (_current is { } c)
+        {
+            GoTo(c);
+        }
+        else if (Kind == WindowKind.FleetFinder)
+        {
+            Screen.Windows.Close(this);
+        }
     }
 
     /// <summary>Go to: troop / special-force rows: the location's first unit; a system: its sector and planet windows (F5).</summary>
     void GoTo(GameObject o)
     {
-        if (Locations) o = Finders.FirstUnit(Game, o, Side, Kind == WindowKind.TroopFinder ? Families.Troop : Families.SpecialForce, Kind == WindowKind.TroopFinder ? Families.CapitalShip : Families.Mission) ?? o;
+        if (Locations)
+        {
+            o = Finders.FirstUnit(Game, o, Side, Kind == WindowKind.TroopFinder ? Families.Troop : Families.SpecialForce, Kind == WindowKind.TroopFinder ? Families.CapitalShip : Families.Mission) ?? o;
+        }
+
         Screen.Windows.Close(this);
         Screen.GoTo(o, planet: true);
     }
@@ -185,7 +231,11 @@ public partial class FinderWindow : GameWindow
     /// <summary>Right click on a row (observed F4): Encyclopedia and Status (Status disabled for systems).</summary>
     void RowMenu(Vector2 at)
     {
-        if (_list.Selected.Count == 0) return;
+        if (_list.Selected.Count == 0)
+        {
+            return;
+        }
+
         var key = _rows[_list.Selected.Min].Key;
         var rows = OpenSWR.Data.UiRcData.BuildMenu([((int)ObjectCommands.Encyclopedia, true, false), ((int)ObjectCommands.Status, key is not StarSystem, false)], Assets.Menu);
         Screen.OpenMenuAt(rows, at, id => Screen.Dispatch(id, [(key, GroupMode.Object)]));
@@ -193,8 +243,10 @@ public partial class FinderWindow : GameWindow
 
     bool NameKey(InputEventKey k)
     {
-        if (k.Keycode == Key.Down && _rows.Count > 0) { _list.GrabFocus(); if (_list.Selected.Count == 0) _list.Select(0); return true; }
-        if (k.Keycode == Key.Escape) { Screen.Windows.Close(this); return true; }
+        if (k.Keycode == Key.Down && _rows.Count > 0)
+        { _list.GrabFocus(); if (_list.Selected.Count == 0) { _list.Select(0); } return true; }
+        if (k.Keycode == Key.Escape)
+        { Screen.Windows.Close(this); return true; }
         return false;
     }
 
@@ -204,14 +256,23 @@ public partial class FinderWindow : GameWindow
         int i = _filters.FindIndex(f => f.Id == _filter);
         switch (key.Keycode)
         {
-            case Key.Right: SetFilter(_filters[(i + 1) % _filters.Count].Id); return true;
-            case Key.Left: SetFilter(_filters[Math.Max(0, i - 1)].Id); return true;
-            case Key.Up when _list.Selected.Count == 0 || _list.Selected.Min == 0: _name.GrabFocus(); return true;
+            case Key.Right:
+                SetFilter(_filters[(i + 1) % _filters.Count].Id);
+                return true;
+            case Key.Left:
+                SetFilter(_filters[Math.Max(0, i - 1)].Id);
+                return true;
+            case Key.Up when _list.Selected.Count == 0 || _list.Selected.Min == 0:
+                _name.GrabFocus();
+                return true;
             case Key.Up or Key.Down when _rows.Count > 0:
                 _list.Select(Math.Clamp((_list.Selected.Count == 0 ? -1 : _list.Selected.Min) + (key.Keycode == Key.Up ? -1 : 1), 0, _rows.Count - 1));
                 return true;
-            case Key.Enter or Key.KpEnter when _current is { } c: GoTo(c); return true;
-            case Key.Tab: return true;
+            case Key.Enter or Key.KpEnter when _current is { } c:
+                GoTo(c);
+                return true;
+            case Key.Tab:
+                return true;
         }
         return false;
     }
@@ -219,16 +280,31 @@ public partial class FinderWindow : GameWindow
     /// <summary>Env demo: Fleet Finder ships mode / Personnel special forces; then the first row selected.</summary>
     public void Demo(string mode)
     {
-        if (mode == "ships") SetMode(2);
-        if (mode == "specforces") SetMode(2);
-        if (_rows.Count > 0) _list.Select(0);
+        if (mode == "ships")
+        {
+            SetMode(2);
+        }
+
+        if (mode == "specforces")
+        {
+            SetMode(2);
+        }
+
+        if (_rows.Count > 0)
+        {
+            _list.Select(0);
+        }
     }
 
     /// <summary>Env demo: <paramref name="text"/> typed into the name box (type-ahead runs).</summary>
     public void DemoType(string text)
     {
         _name.Clear();
-        foreach (char c in text) _name.Type(c);
+        foreach (char c in text)
+        {
+            _name.Type(c);
+        }
+
         TypeAhead(_name.Text);
     }
 
@@ -246,7 +322,8 @@ public partial class FinderWindow : GameWindow
     public override void _Draw()
     {
         var (picture, title, label) = Page;
-        if (Bmp(picture) is { } p) { DrawTextureRect(p, new Rect2(12, 13, 400, 306), false); DrawLog.Bitmap(this, p, new Rect2(12, 13, 400, 306)); }
+        if (Bmp(picture) is { } p)
+        { DrawTextureRect(p, new Rect2(12, 13, 400, 306), false); DrawLog.Bitmap(this, p, new Rect2(12, 13, 400, 306)); }
         var frame = Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));
@@ -266,7 +343,11 @@ public partial class FinderWindow : GameWindow
         bool selected = list.Selected.Contains(i);
         float textWidth = row.Counts is null ? r.Size.X - 4 : (Kind == WindowKind.TroopFinder ? 194 : 222) - 4;
         Assets.DrawCellText(list, new Rect2(r.Position.X + 2, r.Position.Y, textWidth, r.Size.Y), row.Text, 10, selected ? Colors.White : Color.Color8(120, 120, 120), TextFormat.Row);
-        if (row.Counts is not { } counts) return;
+        if (row.Counts is not { } counts)
+        {
+            return;
+        }
+
         int x0 = Kind == WindowKind.TroopFinder ? 194 : 222;
         bool one = _filter == 1;
         for (int c = 0; c < counts.Length; c++)
@@ -355,7 +436,11 @@ public partial class NameField : Control
     /// <summary>Repaint; the blink restarts with the caret shown only when its x changed (SetCaretPos to a new place, Inferred).</summary>
     void Changed()
     {
-        if (_field.CaretX != _caretX) (_phase, _caretX) = (0, _field.CaretX);
+        if (_field.CaretX != _caretX)
+        {
+            (_phase, _caretX) = (0, _field.CaretX);
+        }
+
         QueueRedraw();
     }
 
@@ -374,10 +459,20 @@ public partial class NameField : Control
                 if (b.Pressed)
                 {
                     GrabFocus();
-                    if (b.DoubleClick) _field.DoubleClick();
-                    else _field.MouseDown(b.Position.X);
+                    if (b.DoubleClick)
+                    {
+                        _field.DoubleClick();
+                    }
+                    else
+                    {
+                        _field.MouseDown(b.Position.X);
+                    }
                 }
-                else _field.MouseUp();
+                else
+                {
+                    _field.MouseUp();
+                }
+
                 break;
             case InputEventMouseMotion m:
                 _field.MouseMove(m.Position.X, Input.IsMouseButtonPressed(MouseButton.Left));
@@ -385,7 +480,11 @@ public partial class NameField : Control
             case InputEventKey { Pressed: true } k:
                 if (!Key(k))
                 {
-                    if (OtherKey?.Invoke(k) == true) AcceptEvent();
+                    if (OtherKey?.Invoke(k) == true)
+                    {
+                        AcceptEvent();
+                    }
+
                     return;
                 }
                 break;
@@ -400,13 +499,22 @@ public partial class NameField : Control
     {
         StringField.Keys? key = k.Keycode switch
         {
-            Godot.Key.Home => StringField.Keys.Home, Godot.Key.End => StringField.Keys.End, Godot.Key.Left => StringField.Keys.Left,
-            Godot.Key.Right => StringField.Keys.Right, Godot.Key.Backspace => StringField.Keys.Backspace, Godot.Key.Delete => StringField.Keys.Delete,
-            Godot.Key.Insert => StringField.Keys.Insert, _ => null,
+            Godot.Key.Home => StringField.Keys.Home,
+            Godot.Key.End => StringField.Keys.End,
+            Godot.Key.Left => StringField.Keys.Left,
+            Godot.Key.Right => StringField.Keys.Right,
+            Godot.Key.Backspace => StringField.Keys.Backspace,
+            Godot.Key.Delete => StringField.Keys.Delete,
+            Godot.Key.Insert => StringField.Keys.Insert,
+            _ => null,
         };
         if (key is { } c)
         {
-            if (_field.Key(c, k.ShiftPressed)) TextChanged?.Invoke(_field.Text);
+            if (_field.Key(c, k.ShiftPressed))
+            {
+                TextChanged?.Invoke(_field.Text);
+            }
+
             return true;
         }
         if (k.Keycode is Godot.Key.Enter or Godot.Key.KpEnter)
@@ -416,7 +524,11 @@ public partial class NameField : Control
         }
         if (k.Unicode is > 0 and <= 65535 && StringField.Typed((char)k.Unicode, k.CtrlPressed, k.AltPressed) && Accept?.Invoke((char)k.Unicode) != false) // WM_CHAR: printable only
         {
-            if (_field.Type((char)k.Unicode)) TextChanged?.Invoke(_field.Text);
+            if (_field.Type((char)k.Unicode))
+            {
+                TextChanged?.Invoke(_field.Text);
+            }
+
             return true;
         }
         return false;
@@ -432,7 +544,11 @@ public partial class NameField : Control
         void Shadowed(float x, string part, TextFormat format)
         {
             var r = new Rect2(x - s, 0, Math.Max(all, Size.X) + 2, h);
-            if (Shadow) Assets.DrawText(this, new Rect2(r.Position + Vector2.One, r.Size), part, font, Colors.Black, format with { NoClip = true });
+            if (Shadow)
+            {
+                Assets.DrawText(this, new Rect2(r.Position + Vector2.One, r.Size), part, font, Colors.Black, format with { NoClip = true });
+            }
+
             Assets.DrawText(this, r, part, font, Colors.White, format with { NoClip = true });
         }
         if (!HasFocus() || !_field.HasSelection)

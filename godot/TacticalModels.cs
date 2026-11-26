@@ -41,12 +41,19 @@ public static class TacticalModels
     /// </summary>
     public static void Lod(Node3D ship, float depth, float f, bool high)
     {
-        if (ship.GetChildCount() != 3 || ship.GetChild(0).Name != "0") return;
+        if (ship.GetChildCount() != 3 || ship.GetChild(0).Name != "0")
+        {
+            return;
+        }
+
         int current = Enumerable.Range(0, 3).FirstOrDefault(i => ship.GetChild<Node3D>(i).Visible, 1);
         int level = high
             ? depth < 15 / f ? 0 : depth > 40 / f ? 2 : depth > 15 / f && depth < 40 / f ? 1 : current
             : depth < 20 / f ? 1 : depth > 20 / f ? 2 : current;
-        for (int i = 0; i < 3; i++) ship.GetChild<Node3D>(i).Visible = i == level;
+        for (int i = 0; i < 3; i++)
+        {
+            ship.GetChild<Node3D>(i).Visible = i == level;
+        }
     }
 
     /// <summary>
@@ -68,11 +75,19 @@ public static class TacticalModels
     public static Texture2D? Image(int id, int palette = TacticalBitmaps.ScenePalette)
     {
         string key = "#" + id + "/" + palette;
-        if (Textures.TryGetValue(key, out var cached)) return cached;
+        if (Textures.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
         Texture2D? texture = null;
         if (Assets.Module(Module).Find(new ResId(ResourceTypes.TacticalImage), (ushort)id) is { } res && !RleImage.IsPalette(res.Data.Span))
-            try { texture = Texture(RleImage.Decode(res.Data.Span), transparent: 0, palette); }
+        {
+            try
+            { texture = Texture(RleImage.Decode(res.Data.Span), transparent: 0, palette); }
             catch (System.IO.InvalidDataException) { }
+        }
+
         return Textures[key] = texture;
     }
 
@@ -98,7 +113,11 @@ public static class TacticalModels
         }
         if (Family.Of(type) < Families.DeathStar && ModelId(defs, type) is { } id && Mesh(id) is not null && Mesh(id + 1) is not null && Mesh(id + 2) is not null)
         {
-            for (int lod = 0; lod < 3; lod++) node.AddChild(new MeshInstance3D { Name = lod.ToString(), Mesh = Mesh(id + lod), Visible = lod == 1 });
+            for (int lod = 0; lod < 3; lod++)
+            {
+                node.AddChild(new MeshInstance3D { Name = lod.ToString(), Mesh = Mesh(id + lod), Visible = lod == 1 });
+            }
+
             return node;
         }
         node.AddChild(new MeshInstance3D { Mesh = Family.Of(type) is >= Families.DeathStar and < Families.Fighter ? new SphereMesh { Radius = 9.5f, Height = 19 } : new BoxMesh { Size = new Vector3(1, 0.5f, 3) } });
@@ -115,9 +134,21 @@ public static class TacticalModels
         {
             var doc = new GltfDocument();
             var state = new GltfState();
-            if (doc.AppendFromFile(path, state) != Error.Ok) return null;
-            if (doc.GenerateScene(state) is not Node3D scene) return null;
-            if (scene.FindChildren("*", "MeshInstance3D", true, false).Count > 0) return scene;
+            if (doc.AppendFromFile(path, state) != Error.Ok)
+            {
+                return null;
+            }
+
+            if (doc.GenerateScene(state) is not Node3D scene)
+            {
+                return null;
+            }
+
+            if (scene.FindChildren("*", "MeshInstance3D", true, false).Count > 0)
+            {
+                return scene;
+            }
+
             scene.Free(); // no mesh (an empty glTF): the .x model instead
             return null;
         }
@@ -130,11 +161,18 @@ public static class TacticalModels
 
     static ArrayMesh? Mesh(int id)
     {
-        if (Meshes.TryGetValue(id, out var cached)) return cached;
+        if (Meshes.TryGetValue(id, out var cached))
+        {
+            return cached;
+        }
+
         ArrayMesh? mesh = null;
         if (Assets.Module(Module).Find(new ResId(ResourceTypes.TacticalModel), (ushort)id) is { } res
             && XFile.Parse(XFile.Decompress(res.Data.Span)).FirstOrDefault(n => n.Type == "Mesh") is { } node)
+        {
             mesh = Build(XMesh.From(node));
+        }
+
         return Meshes[id] = mesh;
     }
 
@@ -150,10 +188,15 @@ public static class TacticalModels
             int corners = 0;
             for (int f = 0; f < x.Faces.Length; f++)
             {
-                if (x.FaceMaterials.Length > f && x.FaceMaterials[f] != m && x.Materials.Count > 0) continue;
+                if (x.FaceMaterials.Length > f && x.FaceMaterials[f] != m && x.Materials.Count > 0)
+                {
+                    continue;
+                }
+
                 var face = x.Faces[f];
                 int[]? normals = x.NormalFaces.Length > f ? x.NormalFaces[f] : null;
                 for (int k = 1; k + 1 < face.Length; k++)
+                {
                     foreach (int c in new[] { 0, k + 1, k }) // z negated: reversed winding
                     {
                         int v = face[c];
@@ -162,15 +205,31 @@ public static class TacticalModels
                             int n = normals[c];
                             st.SetNormal(new Vector3(x.Normals[3 * n], x.Normals[3 * n + 1], -x.Normals[3 * n + 2]));
                         }
-                        if (x.TexCoords.Length > 2 * v + 1) st.SetUV(new Vector2(x.TexCoords[2 * v], x.TexCoords[2 * v + 1]));
+                        if (x.TexCoords.Length > 2 * v + 1)
+                        {
+                            st.SetUV(new Vector2(x.TexCoords[2 * v], x.TexCoords[2 * v + 1]));
+                        }
+
                         st.AddVertex(new Vector3(x.Positions[3 * v], x.Positions[3 * v + 1], -x.Positions[3 * v + 2]));
                         corners++;
                     }
+                }
             }
-            if (corners == 0) continue;
+            if (corners == 0)
+            {
+                continue;
+            }
+
             var material = new StandardMaterial3D { CullMode = BaseMaterial3D.CullModeEnum.Disabled };
-            if (m < x.Materials.Count && x.Materials[m].Texture is { } file && Texture(file) is { } tex) material.AlbedoTexture = tex;
-            else if (m < x.Materials.Count) material.AlbedoColor = new Color(x.Materials[m].FaceColor[0], x.Materials[m].FaceColor[1], x.Materials[m].FaceColor[2]);
+            if (m < x.Materials.Count && x.Materials[m].Texture is { } file && Texture(file) is { } tex)
+            {
+                material.AlbedoTexture = tex;
+            }
+            else if (m < x.Materials.Count)
+            {
+                material.AlbedoColor = new Color(x.Materials[m].FaceColor[0], x.Materials[m].FaceColor[1], x.Materials[m].FaceColor[2]);
+            }
+
             st.SetMaterial(material);
             st.Commit(mesh);
         }
@@ -180,11 +239,19 @@ public static class TacticalModels
     /// <summary>A named type-303 RLE image with palette 15001. Inferred: the image does not say which palette it uses.</summary>
     static Texture2D? Texture(string file)
     {
-        if (Textures.TryGetValue(file, out var cached)) return cached;
+        if (Textures.TryGetValue(file, out var cached))
+        {
+            return cached;
+        }
+
         var named = _named ??= Assets.Module(Module).OfType(new ResId(ResourceTypes.TacticalImage)).Where(e => e.Name.Name is not null)
             .GroupBy(e => e.Name.Name!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         Texture2D? texture = null;
-        if (named.TryGetValue(file, out var res) && !RleImage.IsPalette(res.Data.Span)) texture = Texture(RleImage.Decode(res.Data.Span), transparent: -1);
+        if (named.TryGetValue(file, out var res) && !RleImage.IsPalette(res.Data.Span))
+        {
+            texture = Texture(RleImage.Decode(res.Data.Span), transparent: -1);
+        }
+
         return Textures[file] = texture;
     }
 

@@ -38,7 +38,11 @@ public static class GameCursors
     {
         var size = DisplayServer.WindowGetSize();
         int k = Math.Max(1, (int)Math.Min(size.X / 640f, size.Y / 480f));
-        if (k == _scale) return;
+        if (k == _scale)
+        {
+            return;
+        }
+
         _scale = k;
         Set(_arrow, Input.CursorShape.Arrow, k);
         Set(_cross, Input.CursorShape.Cross, k);
@@ -46,7 +50,11 @@ public static class GameCursors
 
     static void Set(CursorImage? c, Input.CursorShape shape, int k)
     {
-        if (c is null) return;
+        if (c is null)
+        {
+            return;
+        }
+
         var image = Image.CreateFromData(c.Width, c.Height, false, Image.Format.Rgba8, c.Rgba);
         image.Resize(c.Width * k, c.Height * k, Image.Interpolation.Nearest);
         Input.SetCustomMouseCursor(image, shape, new Vector2(c.HotX * k, c.HotY * k));

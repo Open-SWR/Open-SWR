@@ -31,7 +31,11 @@ public partial class ZoomOutline : Control
         _slope = to.Position.X == from.Position.X ? 0f : (float)(to.Position.Y - from.Position.Y) / (to.Position.X - from.Position.X);
         MouseFilter = MouseFilterEnum.Stop; // input to the strategy screen ignored while it runs
         Size = new Vector2(640, 480);
-        for (int i = 0; i < 4; i++) AddChild(_edges[i] = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = Invert } });
+        for (int i = 0; i < 4; i++)
+        {
+            AddChild(_edges[i] = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = Invert } });
+        }
+
         Place(Advance()); // the outline at `from` is erased at once by the first step
     }
 
@@ -49,10 +53,14 @@ public partial class ZoomOutline : Control
     {
         // a hollow 1-pixel rectangle; a negative extent (the picker's legend quirk) is drawn normalised
         var n = new Rect2(r.Position, r.Size).Abs();
-        _edges[0].Position = n.Position; _edges[0].Size = new Vector2(n.Size.X, 1);
-        _edges[1].Position = new Vector2(n.Position.X, n.End.Y - 1); _edges[1].Size = new Vector2(n.Size.X, 1);
-        _edges[2].Position = new Vector2(n.Position.X, n.Position.Y + 1); _edges[2].Size = new Vector2(1, Math.Max(0, n.Size.Y - 2));
-        _edges[3].Position = new Vector2(n.End.X - 1, n.Position.Y + 1); _edges[3].Size = new Vector2(1, Math.Max(0, n.Size.Y - 2));
+        _edges[0].Position = n.Position;
+        _edges[0].Size = new Vector2(n.Size.X, 1);
+        _edges[1].Position = new Vector2(n.Position.X, n.End.Y - 1);
+        _edges[1].Size = new Vector2(n.Size.X, 1);
+        _edges[2].Position = new Vector2(n.Position.X, n.Position.Y + 1);
+        _edges[2].Size = new Vector2(1, Math.Max(0, n.Size.Y - 2));
+        _edges[3].Position = new Vector2(n.End.X - 1, n.Position.Y + 1);
+        _edges[3].Size = new Vector2(1, Math.Max(0, n.Size.Y - 2));
     }
 
     /// <summary>Env demo hold: frames stay on the given step (1-4) until freed.</summary>
@@ -60,20 +68,34 @@ public partial class ZoomOutline : Control
 
     public override void _Process(double delta)
     {
-        if (Done || Hold != 0 && _step >= Hold) return;
+        if (Done || Hold != 0 && _step >= Hold)
+        {
+            return;
+        }
+
         _time += delta;
         while (_time >= Step && !Done)
         {
             _time -= Step;
-            if (_step < 4) Place(Advance());
-            else Finish();
+            if (_step < 4)
+            {
+                Place(Advance());
+            }
+            else
+            {
+                Finish();
+            }
         }
     }
 
     /// <summary>Ends at once (last outline erased) and runs <see cref="Then"/>.</summary>
     public void Finish()
     {
-        if (Done) return;
+        if (Done)
+        {
+            return;
+        }
+
         Done = true;
         QueueFree();
         var then = Then;

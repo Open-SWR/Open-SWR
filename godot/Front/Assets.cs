@@ -34,7 +34,11 @@ public static class Assets
     /// <summary>COMMON.DLL (or <paramref name="module"/>) bitmap; index 252 transparent unless the bitmap is one of COMMON's opaque ones.</summary>
     public static Texture2D Bitmap(ushort id, string module = "COMMON.DLL")
     {
-        if (Bitmaps.TryGetValue((module, id), out var t)) return t;
+        if (Bitmaps.TryGetValue((module, id), out var t))
+        {
+            return t;
+        }
+
         var res = Module(module).Find(ResId.Bitmap, id) ?? throw new FileNotFoundException($"Bitmap {id} not in {module}.");
         var b = IndexedBitmap.FromDib(res.Data.Span);
         Sizes[(module, id)] = new Vector2I(b.Width, b.Height);
@@ -50,8 +54,13 @@ public static class Assets
     /// <summary><see cref="Bitmap"/>, or null when the module lacks the bitmap (the miss is cached too).</summary>
     public static Texture2D? TryBitmap(ushort id, string module = "COMMON.DLL")
     {
-        if (Optional.TryGetValue((module, id), out var t)) return t;
-        try { return Optional[(module, id)] = Module(module).Find(ResId.Bitmap, id) is null ? null : Bitmap(id, module); }
+        if (Optional.TryGetValue((module, id), out var t))
+        {
+            return t;
+        }
+
+        try
+        { return Optional[(module, id)] = Module(module).Find(ResId.Bitmap, id) is null ? null : Bitmap(id, module); }
         catch (FileNotFoundException) { return Optional[(module, id)] = null; } // the module itself is missing
     }
 
@@ -60,7 +69,11 @@ public static class Assets
     /// <summary>A bitmap of <paramref name="module"/> as palette indices (for object-picture composition); null when missing.</summary>
     public static IndexedBitmap? Indexed(ushort id, string module)
     {
-        if (IndexedBitmaps.TryGetValue((module, id), out var b)) return b;
+        if (IndexedBitmaps.TryGetValue((module, id), out var b))
+        {
+            return b;
+        }
+
         return IndexedBitmaps[(module, id)] = Module(module).Find(ResId.Bitmap, id) is { } res ? IndexedBitmap.FromDib(res.Data.Span) : null;
     }
 
@@ -77,14 +90,26 @@ public static class Assets
     /// </summary>
     public static Texture2D? EData(int id)
     {
-        if (EDataPictures.TryGetValue(id, out var t)) return t;
+        if (EDataPictures.TryGetValue(id, out var t))
+        {
+            return t;
+        }
+
         string name = id is > 0 and <= 65535 ? Text("ENCYBMAP.DLL", id) : "";
         string path = Path.Combine(GameDir, "EData", name);
-        if (name.Length == 0 || !File.Exists(path)) return EDataPictures[id] = null;
+        if (name.Length == 0 || !File.Exists(path))
+        {
+            return EDataPictures[id] = null;
+        }
+
         var b = IndexedBitmap.FromDib(File.ReadAllBytes(path).AsSpan(14)); // BITMAPFILEHEADER, then the DIB
         var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8, IndexedBitmap.ToRgba(b.Pixels, b.Palette, -1));
         var texture = ImageTexture.CreateFromImage(image);
-        if (DrawLog.On) DrawLog.Tag(texture, "edata:" + name);
+        if (DrawLog.On)
+        {
+            DrawLog.Tag(texture, "edata:" + name);
+        }
+
         return EDataPictures[id] = texture;
     }
 
@@ -94,8 +119,16 @@ public static class Assets
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? ObjectPicture(int id)
     {
-        if (id is <= 0 or > 65535) return null;
-        if (Module("STRATEGY.DLL").Find(ResId.Bitmap, (ushort)id) is not null) return (Strategy((ushort)id), BitmapSize((ushort)id, "STRATEGY.DLL"));
+        if (id is <= 0 or > 65535)
+        {
+            return null;
+        }
+
+        if (Module("STRATEGY.DLL").Find(ResId.Bitmap, (ushort)id) is not null)
+        {
+            return (Strategy((ushort)id), BitmapSize((ushort)id, "STRATEGY.DLL"));
+        }
+
         return EData(id) is { } e ? (e, e.GetSize()) : null;
     }
 
@@ -105,7 +138,11 @@ public static class Assets
     /// <summary>Original (logical) size of a bitmap: lay out with this, never with the texture size (upscaled art).</summary>
     public static Vector2I BitmapSize(ushort id, string module = "COMMON.DLL")
     {
-        if (!Sizes.ContainsKey((module, id))) Bitmap(id, module);
+        if (!Sizes.ContainsKey((module, id)))
+        {
+            Bitmap(id, module);
+        }
+
         return Sizes[(module, id)];
     }
 
@@ -128,14 +165,22 @@ public static class Assets
     public static Texture2D[] Frames(ushort first, int count)
     {
         var frames = new Texture2D[count];
-        for (int i = 0; i < count; i++) frames[i] = Bitmap((ushort)(first + i));
+        for (int i = 0; i < count; i++)
+        {
+            frames[i] = Bitmap((ushort)(first + i));
+        }
+
         return frames;
     }
 
     /// <summary>COMMON.DLL (or <paramref name="module"/>, e.g. STRATEGY.DLL window sounds) WAVE resource (PCM WAV).</summary>
     public static AudioStream? Wave(ushort id, string module = "COMMON.DLL")
     {
-        if (Waves.TryGetValue((module, id), out var s)) return s;
+        if (Waves.TryGetValue((module, id), out var s))
+        {
+            return s;
+        }
+
         return Waves[(module, id)] = Module(module).Find(ResId.Wave, id) is { } r ? AudioStreamWav.LoadFromBuffer(r.Data.ToArray()) : null;
     }
 
@@ -151,7 +196,11 @@ public static class Assets
     /// </summary>
     public static void PlaySound(AudioStream? sound)
     {
-        if (sound is null || SoundRoot is null || !GodotObject.IsInstanceValid(SoundRoot)) return;
+        if (sound is null || SoundRoot is null || !GodotObject.IsInstanceValid(SoundRoot))
+        {
+            return;
+        }
+
         Players.RemoveAll(p => !GodotObject.IsInstanceValid(p));
         var player = Players.Find(p => !p.Playing);
         if (player is null)
@@ -166,7 +215,11 @@ public static class Assets
     /// <summary>RT_STRING text of a module (TEXTCOMM.DLL front-end labels, REBDLOG.DLL dialog texts); "" if missing.</summary>
     public static string Text(string module, int id)
     {
-        if (!Strings.TryGetValue(module, out var table)) Strings[module] = table = StringTable.All(Module(module));
+        if (!Strings.TryGetValue(module, out var table))
+        {
+            Strings[module] = table = StringTable.All(Module(module));
+        }
+
         return table.GetValueOrDefault(id, "");
     }
 
@@ -179,9 +232,14 @@ public static class Assets
     /// </summary>
     public static string Message(int id, params object[] args)
     {
-        if (Module("TEXTSTRA.DLL").Find(ResId.RcData, (ushort)id) is not { } r || !MessageText.IsMessage(r.Data.Span)) return "";
+        if (Module("TEXTSTRA.DLL").Find(ResId.RcData, (ushort)id) is not { } r || !MessageText.IsMessage(r.Data.Span))
+        {
+            return "";
+        }
+
         var text = new System.Text.StringBuilder();
         foreach (var part in MessageText.Decode(r.Data.Span))
+        {
             text.Append(part switch
             {
                 MessageLiteral l => l.Text,
@@ -192,6 +250,8 @@ public static class Assets
                 },
                 _ => "",
             });
+        }
+
         return text.ToString();
     }
 
@@ -225,11 +285,18 @@ public static class Assets
     /// </summary>
     public static Font Font(int index)
     {
-        if (Fonts.TryGetValue(index, out var f)) return f;
+        if (Fonts.TryGetValue(index, out var f))
+        {
+            return f;
+        }
+
         return Fonts[index] = new SystemFont
         {
-            FontNames = ["Arial"], FontWeight = Math.Min(TextLayout.Weight(index), 700), Antialiasing = TextServer.FontAntialiasing.Gray,
-            Hinting = TextServer.Hinting.Normal, SubpixelPositioning = TextServer.SubpixelPositioning.Disabled,
+            FontNames = ["Arial"],
+            FontWeight = Math.Min(TextLayout.Weight(index), 700),
+            Antialiasing = TextServer.FontAntialiasing.Gray,
+            Hinting = TextServer.Hinting.Normal,
+            SubpixelPositioning = TextServer.SubpixelPositioning.Disabled,
         };
     }
 
@@ -257,7 +324,10 @@ public static class Assets
             // such as 'w' at 11 px would leave its whole gap on the right)
             canvas.DrawChar(f, new Vector2(g.X + (g.Advance - f.GetCharSize(g.C, size).X) / 2, g.Y + ascent), g.C.ToString(), size, colour);
             // prefix underline (Inferred geometry): 1 px, one pixel below the baseline, over the advance, text colour
-            if (g.Underline) canvas.DrawRect(new Rect2(g.X, g.Y + ascent + 1, g.Advance, 1), colour);
+            if (g.Underline)
+            {
+                canvas.DrawRect(new Rect2(g.X, g.Y + ascent + 1, g.Advance, 1), colour);
+            }
         }
     }
 

@@ -59,16 +59,27 @@ public partial class TacticalScreen : Control
         {
             var node = u.Fighter ? Fighter(u) : TacticalModels.Ship(Definitions, u.Object.Type);
             _nodes[u] = node;
-            if (!u.Fighter && Box(node) is { } box) Battle.SetBox(u, box.X, box.Y, box.Z); // the sim reads the box before the first frame
+            if (!u.Fighter && Box(node) is { } box)
+            {
+                Battle.SetBox(u, box.X, box.Y, box.Z); // the sim reads the box before the first frame
+            }
         }
     }
 
     /// <summary>The model box the sim reads: the _MEDIUM mesh (child "1") of the .x LODs, else the extent over the node's meshes (glTF, placeholder; Inferred).</summary>
     static Vector3? Box(Node3D node)
     {
-        if (node.GetChildCount() == 3 && node.GetChild(1) is MeshInstance3D { Mesh: { } medium }) return medium.GetAabb().Size;
+        if (node.GetChildCount() == 3 && node.GetChild(1) is MeshInstance3D { Mesh: { } medium })
+        {
+            return medium.GetAabb().Size;
+        }
+
         var meshes = node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Where(m => m.Mesh is not null).ToList();
-        if (node is MeshInstance3D { Mesh: not null } self) meshes.Add(self);
+        if (node is MeshInstance3D { Mesh: not null } self)
+        {
+            meshes.Add(self);
+        }
+
         return meshes.Count == 0 ? null : meshes.Select(m => m.Mesh.GetAabb()).Aggregate((a, b) => a.Merge(b)).Size;
     }
 
@@ -79,7 +90,11 @@ public partial class TacticalScreen : Control
         _viewport.AddChild(world);
         Background(world);
         world.AddChild(_camera);
-        foreach (var node in _nodes.Values) world.AddChild(node);
+        foreach (var node in _nodes.Values)
+        {
+            world.AddChild(node);
+        }
+
         var tetra = Tetrahedron();
         foreach (var p in Battle.NavPoints)
         {
@@ -118,7 +133,14 @@ public partial class TacticalScreen : Control
         int[][] faces = [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]];
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        foreach (var f in faces) foreach (int i in f) st.AddVertex(v[i]);
+        foreach (var f in faces)
+        {
+            foreach (int i in f)
+            {
+                st.AddVertex(v[i]);
+            }
+        }
+
         var mesh = new ArrayMesh();
         st.Commit(mesh);
         return mesh;
@@ -137,7 +159,11 @@ public partial class TacticalScreen : Control
         {
             var tex = image is { } i ? TacticalModels.Image(i + k) : null;
             var sprite = new Sprite3D { Name = k == 0 ? "near" : "mid", Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, Visible = false };
-            if (tex is not null) sprite.PixelSize = 0.3f / tex.GetWidth();
+            if (tex is not null)
+            {
+                sprite.PixelSize = 0.3f / tex.GetWidth();
+            }
+
             node.AddChild(sprite);
         }
         var dot = new StandardMaterial3D { AlbedoColor = TacticalModels.PaletteColour(249), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled };
@@ -176,12 +202,26 @@ public partial class TacticalScreen : Control
             var p = Shown(u);
             node.Position = p;
             var h = G(u.Facing);
-            if (h.LengthSquared() > 0) node.LookAt(p - h, Math.Abs(h.Normalized().Y) > 0.999f ? Vector3.Right : Vector3.Up); // the nose is model -z in D3D, which is +Z here
+            if (h.LengthSquared() > 0)
+            {
+                node.LookAt(p - h, Math.Abs(h.Normalized().Y) > 0.999f ? Vector3.Right : Vector3.Up); // the nose is model -z in D3D, which is +Z here
+            }
+
             float depth = Math.Abs((p - _camera.GlobalPosition).Dot(-_camera.GlobalBasis.Z));
-            if (u.Fighter) FighterLod(node, depth, (float)field, high);
-            else TacticalModels.Lod(node, depth, (float)field, high);
+            if (u.Fighter)
+            {
+                FighterLod(node, depth, (float)field, high);
+            }
+            else
+            {
+                TacticalModels.Lod(node, depth, (float)field, high);
+            }
         }
-        if (_dsFrame is not null) _dsFrame.Visible = Battle.SceneHull > 0 && !Battle.SceneWithdrawn; // removed at once: no explosion, no jump
+        if (_dsFrame is not null)
+        {
+            _dsFrame.Visible = Battle.SceneHull > 0 && !Battle.SceneWithdrawn; // removed at once: no explosion, no jump
+        }
+
         foreach (var (p, node) in _navNodes)
         {
             var style = Ui.NavStyle(p);
@@ -206,16 +246,28 @@ public partial class TacticalScreen : Control
         bool any = false;
         foreach (var (u, node) in _nodes)
         {
-            if (!node.Visible) continue;
+            if (!node.Visible)
+            {
+                continue;
+            }
+
             var style = Ui.Box(u);
-            if (style is TacticalBox.Hidden or TacticalBox.Normal) continue;
+            if (style is TacticalBox.Hidden or TacticalBox.Normal)
+            {
+                continue;
+            }
+
             var colour = style switch
             {
                 TacticalBox.Selected => new Color(1, 1, 0),
                 TacticalBox.Primary => new Color(1, 1, 1),
                 _ => u.Side == Battle.Local ? new Color(0, 1, 0) : new Color(1, 0, 0),
             };
-            if (!any) _boxes.SurfaceBegin(Mesh.PrimitiveType.Lines);
+            if (!any)
+            {
+                _boxes.SurfaceBegin(Mesh.PrimitiveType.Lines);
+            }
+
             any = true;
             var (ax, ay, az) = Frame(u);
             var c = node.Position;
@@ -229,7 +281,10 @@ public partial class TacticalScreen : Control
                 _boxes.SurfaceAddVertex(Corner(j));
             }
         }
-        if (any) _boxes.SurfaceEnd();
+        if (any)
+        {
+            _boxes.SurfaceEnd();
+        }
     }
 
     /// <summary>The drawn position: interpolated from the last frame step's start to the current position by the time since.</summary>
@@ -240,7 +295,11 @@ public partial class TacticalScreen : Control
     {
         var (eye, at, field) = Ui.Camera.Pose();
         Vector3 e = G(eye), a = G(at);
-        if ((a - e).LengthSquared() < 1e-9f) a = e + Vector3.Forward;
+        if ((a - e).LengthSquared() < 1e-9f)
+        {
+            a = e + Vector3.Forward;
+        }
+
         var dir = (a - e).Normalized();
         _camera.LookAtFromPosition(e, a, Math.Abs(dir.Y) > 0.999f ? Vector3.Forward : Vector3.Up);
         float near = Ui.Camera.Follow is null ? 1.0f : 0.05f; // follow camera clips: Inferred
@@ -270,7 +329,10 @@ public partial class TacticalScreen : Control
         _hud.Refresh();
         _panel.Refresh();
         _overlay.QueueRedraw();
-        if (Battle.Done) Finish();
+        if (Battle.Done)
+        {
+            Finish();
+        }
     }
 
     /// <summary>A camera operation: 9 takes the current mode's subject.</summary>
@@ -288,7 +350,10 @@ public partial class TacticalScreen : Control
     /// <summary>Pause button: paused: resume, else pause; both only after the intro (world state &gt; 2).</summary>
     internal void TogglePause()
     {
-        if (!Battle.InIntro) Battle.Paused = !Battle.Paused;
+        if (!Battle.InIntro)
+        {
+            Battle.Paused = !Battle.Paused;
+        }
     }
 
     /// <summary>
@@ -297,7 +362,11 @@ public partial class TacticalScreen : Control
     /// </summary>
     void PlayMovie()
     {
-        if (_movie is not null || Battle.Movie is not { } id) return;
+        if (_movie is not null || Battle.Movie is not { } id)
+        {
+            return;
+        }
+
         _sounds.StopAll(); // every sound stops before a movie
         _movie = new MoviePlayer
         {
@@ -316,7 +385,11 @@ public partial class TacticalScreen : Control
     bool _finished;
     void Finish()
     {
-        if (_finished) return;
+        if (_finished)
+        {
+            return;
+        }
+
         _finished = true;
         Finished?.Invoke();
     }
@@ -332,8 +405,15 @@ public partial class TacticalScreen : Control
     void DrawOverlay()
     {
         var line = new Rect2(0, 0, View.Size.X, Assets.LineHeight(6));
-        if (Battle.Paused) Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6, Battle.Local == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0), TextFormat.TopLeft);
-        if (!Ui.InCommand && !Battle.Done) Assets.DrawText(_overlay, line, Text(TacticalTexts.ObservingBattle), 6, new Color(0, 1, 1), new TextFormat { Right = true });
+        if (Battle.Paused)
+        {
+            Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6, Battle.Local == 0 ? new Color(1, 0, 0) : new Color(0, 1, 0), TextFormat.TopLeft);
+        }
+
+        if (!Ui.InCommand && !Battle.Done)
+        {
+            Assets.DrawText(_overlay, line, Text(TacticalTexts.ObservingBattle), 6, new Color(0, 1, 1), new TextFormat { Right = true });
+        }
     }
 
     // ---- input ----
@@ -355,14 +435,26 @@ public partial class TacticalScreen : Control
         {
             var oc = ro - c;
             double b = oc.Dot(rd), q = oc.Dot(oc) - r * r, disc = b * b - q;
-            if (disc < 0) return;
+            if (disc < 0)
+            {
+                return;
+            }
+
             double t = -b - Math.Sqrt(disc);
-            if (t > 0 && t < near) (best, near) = (key, t);
+            if (t > 0 && t < near)
+            {
+                (best, near) = (key, t);
+            }
         }
         foreach (var (u, node) in _nodes)
         {
-            if (!node.Visible) continue;
-            if (u.Fighter) { Sphere(u, u.Position, 0.15); continue; }
+            if (!node.Visible)
+            {
+                continue;
+            }
+
+            if (u.Fighter)
+            { Sphere(u, u.Position, 0.15); continue; }
             var (ax, ay, az) = Frame(u);
             var rel = ro - u.Position;
             double t0 = double.MinValue, t1 = double.MaxValue;
@@ -370,15 +462,29 @@ public partial class TacticalScreen : Control
             foreach (var (axis, half) in new[] { (ax, u.Box.X / 2), (ay, u.Box.Y / 2), (az, u.Box.Z / 2) })
             {
                 double e = axis.Dot(rel), f = axis.Dot(rd);
-                if (Math.Abs(f) < 1e-12) { if (Math.Abs(e) > half) hit = false; continue; }
+                if (Math.Abs(f) < 1e-12)
+                { if (Math.Abs(e) > half) { hit = false; } continue; }
                 double ta = (-half - e) / f, tb = (half - e) / f;
-                if (ta > tb) (ta, tb) = (tb, ta);
+                if (ta > tb)
+                {
+                    (ta, tb) = (tb, ta);
+                }
+
                 (t0, t1) = (Math.Max(t0, ta), Math.Min(t1, tb));
             }
-            if (hit && t0 <= t1 && t1 > 0 && Math.Max(t0, 0) < near) (best, near) = (u, Math.Max(t0, 0));
+            if (hit && t0 <= t1 && t1 > 0 && Math.Max(t0, 0) < near)
+            {
+                (best, near) = (u, Math.Max(t0, 0));
+            }
         }
         foreach (var n in Battle.NavPoints)
-            if (!n.Hidden) Sphere(n, n.Position, NavSize / 2);
+        {
+            if (!n.Hidden)
+            {
+                Sphere(n, n.Position, NavSize / 2);
+            }
+        }
+
         return best;
     }
 
@@ -389,22 +495,43 @@ public partial class TacticalScreen : Control
             ? [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1), (-2, -2), (0, -2), (2, -2), (2, 0), (2, 2), (0, 2), (-2, 2), (-2, 0)]
             : [(0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)];
         foreach (var (dx, dy) in points)
-            if (PickAt(p + new Vector2(dx, dy)) is { } hit) return hit;
+        {
+            if (PickAt(p + new Vector2(dx, dy)) is { } hit)
+            {
+                return hit;
+            }
+        }
+
         return null;
     }
 
     public override void _GuiInput(InputEvent e)
     {
-        if (e is not InputEventMouseButton { Pressed: true } m || !View.HasPoint(m.Position)) return;
-        if (m.ButtonIndex == MouseButton.Left) Ui.LeftDown(Pick(m.Position, false), m.CtrlPressed);
-        else if (m.ButtonIndex == MouseButton.Right) Ui.RightDown(Pick(m.Position, true), m.CtrlPressed);
+        if (e is not InputEventMouseButton { Pressed: true } m || !View.HasPoint(m.Position))
+        {
+            return;
+        }
+
+        if (m.ButtonIndex == MouseButton.Left)
+        {
+            Ui.LeftDown(Pick(m.Position, false), m.CtrlPressed);
+        }
+        else if (m.ButtonIndex == MouseButton.Right)
+        {
+            Ui.RightDown(Pick(m.Position, true), m.CtrlPressed);
+        }
+
         AcceptEvent();
     }
 
     /// <summary>Keys (main window): key down presses the button, key up releases it; Esc, P and letters do nothing.</summary>
     public override void _UnhandledKeyInput(InputEvent e)
     {
-        if (e is not InputEventKey k) return;
+        if (e is not InputEventKey k)
+        {
+            return;
+        }
+
         TacticalCameraOperation? op = k.Keycode switch
         {
             Key.Pageup or Key.Kp9 or Key.KpAdd => TacticalCameraOperation.ZoomIn,
@@ -417,22 +544,48 @@ public partial class TacticalScreen : Control
         };
         if (op is { } repeat)
         {
-            if (!k.Pressed) Release();
-            else if (!k.Echo) Hold(repeat);
+            if (!k.Pressed)
+            {
+                Release();
+            }
+            else if (!k.Echo)
+            {
+                Hold(repeat);
+            }
+
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (!k.Pressed || k.Echo) return;
+        if (!k.Pressed || k.Echo)
+        {
+            return;
+        }
+
         switch (k.Keycode)
         {
-            case >= Key.Key1 and <= Key.Key8: Ui.PressTaskForce((int)(k.Keycode - Key.Key1)); break;
-            case Key.Space: Ui.Command(TacticalCommand.Space); break;
-            case Key.Enter or Key.KpEnter or Key.KpPeriod: Operate(TacticalCameraOperation.ResetSubject); break;
-            case Key.Home or Key.Kp7: Operate(TacticalCameraOperation.Remember); break;
-            case Key.End or Key.Kp1: Operate(TacticalCameraOperation.ResetView); break;
-            case >= Key.F1 and <= Key.F12: Ui.Camera.FollowGroup((int)(k.Keycode - Key.F1), Ui); break;
-            case Key.Tab when Ui.Page is TacticalPage.Ship or TacticalPage.TaskForceShip: Ui.Cycle(!k.ShiftPressed); break;
-            default: return;
+            case >= Key.Key1 and <= Key.Key8:
+                Ui.PressTaskForce((int)(k.Keycode - Key.Key1));
+                break;
+            case Key.Space:
+                Ui.Command(TacticalCommand.Space);
+                break;
+            case Key.Enter or Key.KpEnter or Key.KpPeriod:
+                Operate(TacticalCameraOperation.ResetSubject);
+                break;
+            case Key.Home or Key.Kp7:
+                Operate(TacticalCameraOperation.Remember);
+                break;
+            case Key.End or Key.Kp1:
+                Operate(TacticalCameraOperation.ResetView);
+                break;
+            case >= Key.F1 and <= Key.F12:
+                Ui.Camera.FollowGroup((int)(k.Keycode - Key.F1), Ui);
+                break;
+            case Key.Tab when Ui.Page is TacticalPage.Ship or TacticalPage.TaskForceShip:
+                Ui.Cycle(!k.ShiftPressed);
+                break;
+            default:
+                return;
         }
         GetViewport().SetInputAsHandled();
     }
@@ -452,8 +605,16 @@ public partial class TacticalScreen : Control
     public void Demo(string modes)
     {
         var steps = modes.Split(',').Select(s => s.Trim()).Where(s => s != "").ToArray();
-        if (!steps.Any(s => s.StartsWith("intro"))) Battle.SkipIntro();
-        foreach (var mode in steps) DemoStep(mode);
+        if (!steps.Any(s => s.StartsWith("intro")))
+        {
+            Battle.SkipIntro();
+        }
+
+        foreach (var mode in steps)
+        {
+            DemoStep(mode);
+        }
+
         Ui.Frame();
         (_soundsSeen, _voicesSeen) = (Battle.Sounds.Count, Ui.Voices.Count); // the demo's backlog stays silent
         if (IsInsideTree())
@@ -479,61 +640,144 @@ public partial class TacticalScreen : Control
         }
         void Click(TacticalUnit? u, bool right, bool ctrl = false)
         {
-            if (u is null) return;
-            if (right) Ui.RightDown(u, ctrl);
-            else Ui.LeftDown(u, ctrl);
+            if (u is null)
+            {
+                return;
+            }
+
+            if (right)
+            {
+                Ui.RightDown(u, ctrl);
+            }
+            else
+            {
+                Ui.LeftDown(u, ctrl);
+            }
+
             Ui.Frame();
         }
         switch (mode)
         {
-            case "abort": Battle.Abort(); Finish(); break;
-            case "select": Click(own.FirstOrDefault(), false); break;
-            case "enemy": Click(enemies.FirstOrDefault(), false); break;
+            case "abort":
+                Battle.Abort();
+                Finish();
+                break;
+            case "select":
+                Click(own.FirstOrDefault(), false);
+                break;
+            case "enemy":
+                Click(enemies.FirstOrDefault(), false);
+                break;
             case "multi":
                 Click(own.FirstOrDefault(), false);
-                foreach (var u in own.Skip(1)) Click(u, false, ctrl: true);
+                foreach (var u in own.Skip(1))
+                {
+                    Click(u, false, ctrl: true);
+                }
+
                 break;
             case "tf" or "closing" or "fire":
                 Click(own.FirstOrDefault(), false);
-                foreach (var u in own.Skip(1)) Click(u, false, ctrl: true);
+                foreach (var u in own.Skip(1))
+                {
+                    Click(u, false, ctrl: true);
+                }
+
                 Ui.PressTaskForce(0);
                 Ui.Frame();
                 Ui.Command(TacticalCommand.Space);
                 Ui.Frame();
-                if (mode == "tf") Click(enemies.Skip(1).FirstOrDefault(), true, ctrl: true);
-                if (mode == "closing") Run(25);
-                if (mode == "fire") Run(240, () => Battle.Shots.Any(s => s.From.Side == Battle.Local));
-                if (mode == "fire") _shotsSeen = Math.Max(0, Battle.Shots.FindLastIndex(s => s.From.Side == Battle.Local)); // that turn's beams drawn
+                if (mode == "tf")
+                {
+                    Click(enemies.Skip(1).FirstOrDefault(), true, ctrl: true);
+                }
+
+                if (mode == "closing")
+                {
+                    Run(25);
+                }
+
+                if (mode == "fire")
+                {
+                    Run(240, () => Battle.Shots.Any(s => s.From.Side == Battle.Local));
+                }
+
+                if (mode == "fire")
+                {
+                    _shotsSeen = Math.Max(0, Battle.Shots.FindLastIndex(s => s.From.Side == Battle.Local)); // that turn's beams drawn
+                }
+
                 break;
-            case "fighter": Ui.Command(TacticalCommand.FighterGroup1); Ui.Frame(); break;
+            case "fighter":
+                Ui.Command(TacticalCommand.FighterGroup1);
+                Ui.Frame();
+                break;
             case "nav":
-                foreach (var id in TacticalUi.NavListCommands) Ui.Command(id);
+                foreach (var id in TacticalUi.NavListCommands)
+                {
+                    Ui.Command(id);
+                }
+
                 Ui.Frame();
                 var pts = Battle.NavPoints.Where(p => p.Set == 2 && p.Layer == 2).Take(2).ToList();
                 Ui.RightDown(pts[0], false);
                 Ui.RightDown(pts[1], true);
                 Ui.Frame();
                 break;
-            case "follow": Ui.Camera.FollowGroup(0, Ui); break;
+            case "follow":
+                Ui.Camera.FollowGroup(0, Ui);
+                break;
             case ['c', 'l', 'o', 's', 'e', .. var z]:
                 if (own.FirstOrDefault() is { } first)
                 {
                     Click(first, false);
                     Operate(TacticalCameraOperation.ResetSubject);
-                    for (int i = 0, n = int.TryParse(z, out int k) ? k : 12; i < n; i++) Operate(TacticalCameraOperation.ZoomIn);
+                    for (int i = 0, n = int.TryParse(z, out int k) ? k : 12; i < n; i++)
+                    {
+                        Operate(TacticalCameraOperation.ZoomIn);
+                    }
                 }
                 break;
-            case "missions": Ui.ShowPage(TacticalPage.Missions, Ui.PageObject); break;
-            case "maneuvers": Ui.ShowPage(TacticalPage.Tactics, Ui.PageObject); break;
-            case "options": Ui.ShowPage(TacticalPage.Options); break;
-            case "gameoptions": if (!Battle.Paused) TogglePause(); OptionsRequested?.Invoke(); break; // the Game Options button (front end only)
-            case "withdraw": Ui.ShowPage(TacticalPage.Options); Ui.WithdrawPressed(); break;
-            case "highlight": Ui.Command(TacticalCommand.HighlightAlliance); Ui.Command(TacticalCommand.HighlightEmpire); Ui.Frame(); break;
-            case "pause": TogglePause(); break;
-            case "observe": Ui.Command(TacticalCommand.ComputerControl); Ui.Frame(); break;
+            case "missions":
+                Ui.ShowPage(TacticalPage.Missions, Ui.PageObject);
+                break;
+            case "maneuvers":
+                Ui.ShowPage(TacticalPage.Tactics, Ui.PageObject);
+                break;
+            case "options":
+                Ui.ShowPage(TacticalPage.Options);
+                break;
+            case "gameoptions":
+                if (!Battle.Paused)
+                {
+                    TogglePause();
+                }
+
+                OptionsRequested?.Invoke();
+                break; // the Game Options button (front end only)
+            case "withdraw":
+                Ui.ShowPage(TacticalPage.Options);
+                Ui.WithdrawPressed();
+                break;
+            case "highlight":
+                Ui.Command(TacticalCommand.HighlightAlliance);
+                Ui.Command(TacticalCommand.HighlightEmpire);
+                Ui.Frame();
+                break;
+            case "pause":
+                TogglePause();
+                break;
+            case "observe":
+                Ui.Command(TacticalCommand.ComputerControl);
+                Ui.Frame();
+                break;
             case ['z', 'o', 'o', 'm', .. var zn] when int.TryParse(zn, out int steps): // the current mode's subject, zoomed in N steps
                 Operate(TacticalCameraOperation.ResetSubject);
-                for (int i = 0; i < steps; i++) Operate(TacticalCameraOperation.ZoomIn);
+                for (int i = 0; i < steps; i++)
+                {
+                    Operate(TacticalCameraOperation.ZoomIn);
+                }
+
                 break;
             case "launch": // until an enemy fighter launches from its carrier
                 Run(60, () => Battle.Units.Any(u => u.Fighter && u.Side != Battle.Local && u.Active && u.Carrier is not null));
@@ -570,7 +814,9 @@ public partial class TacticalScreen : Control
                 Run(120, () => Battle.Units.Any(u => u.Hidden));
                 GD.Print($"demo dsrun: turn {Battle.Turn}, attack possible {Battle.AttackPossible}, run {Battle.DeathStarRun}, hidden {Battle.Units.Count(u => u.Hidden)}");
                 break;
-            case "run": Run(10); break;
+            case "run":
+                Run(10);
+                break;
             case var fx when fx.TrimEnd("0123456789".ToCharArray()) is "spark" or "hull" or "explode": // presentation only: an effect request on the first enemy ship, viewed from close by. A number is the zoom steps (default 14)
                 if (enemies.FirstOrDefault() is { } victim)
                 {
@@ -578,19 +824,36 @@ public partial class TacticalScreen : Control
                     Click(victim, false);
                     Battle.Effects.Add(new TacticalEffect(victim, kind == "spark" ? TacticalWeapon.Ion : TacticalWeapon.Turbolaser, kind switch { "spark" => TacticalEffectKind.Spark, "hull" => TacticalEffectKind.HullExplosion, _ => TacticalEffectKind.Death }));
                     Operate(TacticalCameraOperation.ResetSubject);
-                    for (int i = 0, n = int.TryParse(fx[kind.Length..], out int k) ? k : 14; i < n; i++) Operate(TacticalCameraOperation.ZoomIn);
+                    for (int i = 0, n = int.TryParse(fx[kind.Length..], out int k) ? k : 14; i < n; i++)
+                    {
+                        Operate(TacticalCameraOperation.ZoomIn);
+                    }
                 }
                 break;
             case ['t', 'u', 'r', 'n', .. var tn] when int.TryParse(tn, out int turns): // orbit N steps to the left (background check)
-                for (int i = 0; i < turns; i++) Operate(TacticalCameraOperation.RotateLeft);
+                for (int i = 0; i < turns; i++)
+                {
+                    Operate(TacticalCameraOperation.RotateLeft);
+                }
+
                 break;
             case ['t', 'i', 'l', 't', .. var tl] when int.TryParse(tl, out int tilts): // orbit N steps down
-                for (int i = 0; i < tilts; i++) Operate(TacticalCameraOperation.TiltDown);
+                for (int i = 0; i < tilts; i++)
+                {
+                    Operate(TacticalCameraOperation.TiltDown);
+                }
+
                 break;
             case ['i', 'n', 't', 'r', 'o', .. var ims] when int.TryParse(ims, out int wall): // N ms of the jump-in intro
-                for (int t = 0; t < wall && Battle.InIntro; t += 50) Battle.Advance(50);
+                for (int t = 0; t < wall && Battle.InIntro; t += 50)
+                {
+                    Battle.Advance(50);
+                }
+
                 break;
-            case ['r', 'u', 'n', .. var n] when int.TryParse(n, out int seconds): Run(seconds); break;
+            case ['r', 'u', 'n', .. var n] when int.TryParse(n, out int seconds):
+                Run(seconds);
+                break;
         }
     }
 }
@@ -613,6 +876,9 @@ public partial class HudButton : FrontButton
     public override void _Draw()
     {
         base._Draw();
-        if (Caption != "") Assets.DrawText(this, new Rect2(Vector2.Zero, Size), Caption, 3, Disabled ? new Color(0.5f, 0.5f, 0.5f) : Colors.White, new TextFormat { Center = true, VCenter = true, SingleLine = true, NoClip = true }); // button label: drawn without clipping
+        if (Caption != "")
+        {
+            Assets.DrawText(this, new Rect2(Vector2.Zero, Size), Caption, 3, Disabled ? new Color(0.5f, 0.5f, 0.5f) : Colors.White, new TextFormat { Center = true, VCenter = true, SingleLine = true, NoClip = true }); // button label: drawn without clipping
+        }
     }
 }

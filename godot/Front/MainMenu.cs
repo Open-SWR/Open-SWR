@@ -53,7 +53,7 @@ public partial class MainMenu : Control
         Animated(ControlIds.MainMenuHeadToHead, CommonBitmaps.HeadToHeadFrames, 30, CommonBitmaps.HeadToHeadStill, 67, 381, 51, 61, CommonTexts.HeadToHead, CommonSounds.HeadToHead, null); // head to head: skipped, inert
 
         AddChild(_timer = new Timer { WaitTime = 0.066, Autostart = true });
-        _timer.Timeout += () => { foreach (var b in _animated) b.Step(); };
+        _timer.Timeout += () => { foreach (var b in _animated) { b.Step(); } };
     }
 
     T Add<T>(int id, T control, int x, int y, int w, int h, int tooltip, ushort? sound, Action? command) where T : FrontButton
@@ -84,7 +84,11 @@ public partial class MainMenu : Control
     // Bay rectangle: lever straight to the bay's position (the original animates it with simulated clicks).
     void Bay(int size)
     {
-        if (size == _galaxySize) return;
+        if (size == _galaxySize)
+        {
+            return;
+        }
+
         _lever.SetPosition(3 - size);
         Assets.PlaySound(_lever.Sound);
         SetSize(size);
@@ -93,7 +97,10 @@ public partial class MainMenu : Control
     void SetDifficulty(int difficulty)
     {
         _difficulty = difficulty;
-        for (int i = 0; i < _radio.Length; i++) _radio[i].Checked = i == difficulty;
+        for (int i = 0; i < _radio.Length; i++)
+        {
+            _radio[i].Checked = i == difficulty;
+        }
     }
 
     // Settings column = difficulty + 1 (Alliance) / + 4 (Empire), via GameSettings.Column; victory flag = victory - 1.
@@ -106,10 +113,18 @@ public partial class MainMenu : Control
     public override void _Draw()
     {
         DrawTextureRect(CommonArt.MainMenuBackground, new Rect2(0, 0, 640, 480), false);
-        if (DrawLog.On) DrawLog.Bitmap(this, CommonArt.MainMenuBackground, new Rect2(0, 0, 640, 480));
+        if (DrawLog.On)
+        {
+            DrawLog.Bitmap(this, CommonArt.MainMenuBackground, new Rect2(0, 0, 640, 480));
+        }
+
         var (indicator, x) = _galaxySize switch { 1 => (CommonBitmaps.GalaxySizeStandard, 290), 2 => (CommonBitmaps.GalaxySizeLarge, 326), _ => (CommonBitmaps.GalaxySizeHuge, 362) };
         DrawTextureRect(Assets.Bitmap((ushort)indicator), new Rect2(x, 293, 24, 21), false);
-        if (DrawLog.On) DrawLog.Bitmap(this, Assets.Bitmap((ushort)indicator), new Rect2(x, 293, 24, 21));
+        if (DrawLog.On)
+        {
+            DrawLog.Bitmap(this, Assets.Bitmap((ushort)indicator), new Rect2(x, 293, 24, 21));
+        }
+
         Assets.DrawText(this, new Rect2(271, 374, 110, 14), Assets.Comm(_victory == 1 ? CommonTexts.StandardGame : CommonTexts.HeadquartersVictory), 10, new Color(0, 1, 0), TextFormat.CentredRow);
     }
 }

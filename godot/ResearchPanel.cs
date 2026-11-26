@@ -42,14 +42,22 @@ public partial class ResearchPanel : Control
 
     public bool HandleKey(Key key)
     {
-        if (!Visible || key != Key.Escape) return false;
+        if (!Visible || key != Key.Escape)
+        {
+            return false;
+        }
+
         Visible = false;
         return true;
     }
 
     public void Refresh()
     {
-        if (!Visible || _game is not { } game) return;
+        if (!Visible || _game is not { } game)
+        {
+            return;
+        }
+
         var side = game.Sides[_side];
         var sums = Research.AccrualSums(game, _side);
         var lines = new List<string> { $"RESEARCH  {_side}   day {game.Day}   cost scale {side.CostScale}", "" };
@@ -64,15 +72,26 @@ public partial class ResearchPanel : Control
                 var unlocks = Research.Candidates(game, _side, family).Where(r => r.U32At(40) == order).Select(r => _name(r.Common));
                 lines.Add($"  next level {order}: cost {cost} ({Math.Max(0, cost - side.ResearchPoints[k])} to go) unlocks {string.Join(", ", unlocks)}");
             }
-            else lines.Add(side.ResearchExhausted[k] ? "  exhausted: every item researched" : "  nothing left to research");
+            else
+            {
+                lines.Add(side.ResearchExhausted[k] ? "  exhausted: every item researched" : "  nothing left to research");
+            }
+
             lines.Add($"  buildable: {string.Join(", ", Research.Buildable(game, _side, family).Select(r => _name(r.Common)))}");
             lines.Add("");
         }
         lines.Add("RESEARCH MISSIONS");
         var missions = game.Missions.Where(m => m.Owner == _side && m.Kind == MissionKind.Research && !m.Destroyed).ToList();
-        if (missions.Count == 0) lines.Add("  none");
+        if (missions.Count == 0)
+        {
+            lines.Add("  none");
+        }
+
         foreach (var m in missions)
+        {
             lines.Add($"  {_name(m.Record.Common)}: {string.Join(", ", m.Members.Select(a => a is Character c ? _name(c.Definition.Common) : game.Definitions.Resolve(a.Type) is { } r ? _name(r.Common) : $"{Family.Of(a.Type)}:{SdRef.IndexOf(a.Type)}"))}   phase {m.Phase}");
+        }
+
         lines.Add("");
         lines.Add("read-only: points come from the accrual timer and research missions   Esc close");
         _text.Text = string.Join("\n", lines);

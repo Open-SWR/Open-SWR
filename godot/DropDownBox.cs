@@ -56,12 +56,20 @@ public partial class DropDownBox : Control
     /// <summary>Command 1000: the pop-up list over the window layer (not clipped by the window).</summary>
     public void Open()
     {
-        if (_popup is not null || Count == 0) return;
+        if (_popup is not null || Count == 0)
+        {
+            return;
+        }
+
         var box = GetGlobalRect();
         var p = OpenSWR.Data.DropDownLayout.Of(box.Position.X, box.Position.Y, Size.X, Size.Y, RowHeight > 0 ? RowHeight : (int)Size.Y, VisibleRows, 0, PopupBottom);
         _popup = new Popup(this, p) { Size = new Vector2(p.Width, p.Height) };
         Node host = this;
-        while (host is not GameWindow && host.GetParent() is { } up) host = up;
+        while (host is not GameWindow && host.GetParent() is { } up)
+        {
+            host = up;
+        }
+
         (host.GetParent() ?? host).AddChild(_popup); // the window layer, above the window
         _popup.GlobalPosition = new Vector2(p.X, p.Y);
     }
@@ -83,16 +91,27 @@ public partial class DropDownBox : Control
 
     public override void _Draw()
     {
-        if (Count == 0) return;
+        if (Count == 0)
+        {
+            return;
+        }
+
         DrawItem?.Invoke(this, Selected, new Rect2(Vector2.Zero, Size));
-        if (ItemText?.Invoke(Selected) is var (text, y)) Assets.DrawText(this, new Rect2(0, y, Size.X, Size.Y), text, Font, Colour, Format);
+        if (ItemText?.Invoke(Selected) is var (text, y))
+        {
+            Assets.DrawText(this, new Rect2(0, y, Size.X, Size.Y), text, Font, Colour, Format);
+        }
     }
 
     /// <summary>A pop-up row: the item bitmap (box size) at the cell origin, the text by the cell-list rule (text offset (0, 0)); <paramref name="selected"/> = the box's current item (Inferred: hover not modelled).</summary>
     void DrawRow(CanvasItem c, int i, Rect2 r, bool selected)
     {
         DrawItem?.Invoke(c, i, new Rect2(r.Position, Size));
-        if (ItemText?.Invoke(i) is not var (text, y)) return;
+        if (ItemText?.Invoke(i) is not var (text, y))
+        {
+            return;
+        }
+
         var colour = RowColours is var (normal, sel) ? (selected ? sel : normal) : Colour;
         Assets.DrawCellText(c, new Rect2(r.Position.X, r.Position.Y + y, r.Size.X, r.Size.Y), text, Font, colour, Format, offset: 0);
     }
@@ -115,10 +134,14 @@ public partial class DropDownBox : Control
             list.Count = _box.Count;
             list.DrawCell = (l, i, r) =>
             {
-                if (i == _box.Selected) CellList.Centred(l, StrategyArt.DropDownSelectedFrame, Assets.BitmapSize(StrategyBitmaps.DropDownSelectedFrame, "STRATEGY.DLL"), r);
+                if (i == _box.Selected)
+                {
+                    CellList.Centred(l, StrategyArt.DropDownSelectedFrame, Assets.BitmapSize(StrategyBitmaps.DropDownSelectedFrame, "STRATEGY.DLL"), r);
+                }
+
                 _box.DrawRow(l, i, r, i == _box.Selected);
             };
-            list.SelectionChanged = () => { if (list.Selected.Count == 1) _box.Pick(list.Selected.Min); };
+            list.SelectionChanged = () => { if (list.Selected.Count == 1) { _box.Pick(list.Selected.Min); } };
             AddChild(list);
             list.First = _box.Selected;
         }

@@ -48,8 +48,15 @@ public partial class StatusWindow : GameWindow
 
     public override void _Ready()
     {
-        var enc = new FrontButton { Up = Bmp(StrategyBitmaps.EncyclopediaAllianceUp), Down = Bmp(StrategyBitmaps.EncyclopediaAllianceDown), DisabledImage = Bmp(StrategyBitmaps.EncyclopediaDisabled), TooltipText = Assets.Tip(StrategyText.Encyclopedia), Disabled = _object is null,
-            Command = () => { var o = _object!; Screen.Windows.Close(this); Screen.OpenEncyclopedia(o, 0); } };
+        var enc = new FrontButton
+        {
+            Up = Bmp(StrategyBitmaps.EncyclopediaAllianceUp),
+            Down = Bmp(StrategyBitmaps.EncyclopediaAllianceDown),
+            DisabledImage = Bmp(StrategyBitmaps.EncyclopediaDisabled),
+            TooltipText = Assets.Tip(StrategyText.Encyclopedia),
+            Disabled = _object is null,
+            Command = () => { var o = _object!; Screen.Windows.Close(this); Screen.OpenEncyclopedia(o, 0); }
+        };
         enc.Place(258, 218, 32, 31);
         AddChild(enc);
         var close = new FrontButton { Up = Bmp(StrategyBitmaps.PanelCloseAllianceUp), Down = Bmp(StrategyBitmaps.PanelCloseAllianceDown), TooltipText = Assets.Tip(StrategyText.Close), Command = () => Screen.Windows.Close(this) };
@@ -87,13 +94,25 @@ public partial class StatusWindow : GameWindow
     /// <summary>Background: null / side key 11554 (A) / 11558 (E); else by view owner O: A 11554 / 11555 / 11556, E 11557 / 11558 / 11559.</summary>
     int Background()
     {
-        if (_object is null) return A ? StrategyBitmaps.StatusAllianceAllianceObject : StrategyBitmaps.StatusEmpireEmpireObject;
+        if (_object is null)
+        {
+            return A ? StrategyBitmaps.StatusAllianceAllianceObject : StrategyBitmaps.StatusEmpireEmpireObject;
+        }
+
         var owner = ScreenViews.View(Game, _object, Side).Owner;
-        if (_object is StarSystem s) owner = Knowledge.See(Game, s, Side).Owner;
+        if (_object is StarSystem s)
+        {
+            owner = Knowledge.See(Game, s, Side).Owner;
+        }
+
         return (A, owner) switch
         {
-            (true, SimOwner.Alliance) => StrategyBitmaps.StatusAllianceAllianceObject, (true, SimOwner.Empire) => StrategyBitmaps.StatusAllianceEmpireObject, (true, _) => StrategyBitmaps.StatusAllianceNeutralObject,
-            (false, SimOwner.Alliance) => StrategyBitmaps.StatusEmpireAllianceObject, (false, SimOwner.Empire) => StrategyBitmaps.StatusEmpireEmpireObject, _ => StrategyBitmaps.StatusEmpireNeutralObject,
+            (true, SimOwner.Alliance) => StrategyBitmaps.StatusAllianceAllianceObject,
+            (true, SimOwner.Empire) => StrategyBitmaps.StatusAllianceEmpireObject,
+            (true, _) => StrategyBitmaps.StatusAllianceNeutralObject,
+            (false, SimOwner.Alliance) => StrategyBitmaps.StatusEmpireAllianceObject,
+            (false, SimOwner.Empire) => StrategyBitmaps.StatusEmpireEmpireObject,
+            _ => StrategyBitmaps.StatusEmpireNeutralObject,
         };
     }
 
@@ -127,7 +146,11 @@ public partial class StatusWindow : GameWindow
             ManufacturingManager mm => ModArt.Install(true, StatusPage.ManagerPicture(mm)),
             _ => null,
         };
-        if (_object is null or Mission or ManufacturingManager) return one is { } x ? [x] : [];
+        if (_object is null or Mission or ManufacturingManager)
+        {
+            return one is { } x ? [x] : [];
+        }
+
         return ModArt.Layers(Game, _object!, ScreenViews.Picture(Game, ScreenViews.View(Game, _object!, Side), Side, small: true, overlays: true));
     }
 
@@ -153,7 +176,11 @@ public partial class StatusWindow : GameWindow
 
         static float TextHeight(string s, float width)
         {
-            if (s == "") return Assets.LineHeight(10);
+            if (s == "")
+            {
+                return Assets.LineHeight(10);
+            }
+
             return Assets.Lines(10, s, (int)width).Count * Assets.LineHeight(10);
         }
 
@@ -177,11 +204,19 @@ public partial class StatusWindow : GameWindow
         {
             switch (e)
             {
-                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }: Scroll(-Step); break;
-                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }: Scroll(Step); break;
+                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
+                    Scroll(-Step);
+                    break;
+                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
+                    Scroll(Step);
+                    break;
                 case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b:
                     Pressed?.Invoke();
-                    if (BarSkin is not { } k || !ScrollBar.InBar(k, Bounds, b.Position)) break;
+                    if (BarSkin is not { } k || !ScrollBar.InBar(k, Bounds, b.Position))
+                    {
+                        break;
+                    }
+
                     var (first, visible, total) = Lines;
                     if (ScrollBar.Button(k, Bounds, b.Position) is var dir && dir != 0)
                     {
@@ -190,9 +225,18 @@ public partial class StatusWindow : GameWindow
                     }
                     else if (ScrollBar.Thumb(k, Bounds, first, visible, total) is var (y0, len))
                     {
-                        if (b.Position.Y < y0) Scroll(-visible * Step); // track above / below the thumb: a page
-                        else if (b.Position.Y >= y0 + len) Scroll(visible * Step);
-                        else _grab = b.Position.Y - y0;
+                        if (b.Position.Y < y0)
+                        {
+                            Scroll(-visible * Step); // track above / below the thumb: a page
+                        }
+                        else if (b.Position.Y >= y0 + len)
+                        {
+                            Scroll(visible * Step);
+                        }
+                        else
+                        {
+                            _grab = b.Position.Y - y0;
+                        }
                     }
                     break;
                 case InputEventMouseMotion m when _grab is { } grab && BarSkin is { } skin && Input.IsMouseButtonPressed(MouseButton.Left):
@@ -204,7 +248,8 @@ public partial class StatusWindow : GameWindow
                     _grab = null;
                     QueueRedraw();
                     break;
-                default: return;
+                default:
+                    return;
             }
             AcceptEvent();
         }
@@ -223,7 +268,9 @@ public partial class StatusWindow : GameWindow
                 y += h;
             }
             if (_skin is { } k && Lines is var (first, visible, total))
+            {
                 ScrollBar.Draw(this, k, Bounds, first, visible, total, _pressed);
+            }
         }
     }
 }

@@ -53,9 +53,14 @@ public partial class TacticalScreen
         public object? Start(string module, int wave)
         {
             AudioStream? s;
-            try { s = Assets.Wave((ushort)wave, module); }
+            try
+            { s = Assets.Wave((ushort)wave, module); }
             catch (FileNotFoundException) { s = null; } // module missing: silent
-            if (s is null) return null;
+            if (s is null)
+            {
+                return null;
+            }
+
             var p = _players.Find(x => !x.Playing);
             if (p is null)
             {
@@ -79,11 +84,23 @@ public partial class TacticalScreen
     /// <summary>Per frame: hints, requests, selection sound, the manager's queue, bolts, beam, effects.</summary>
     void Present(double delta)
     {
-        if (!Battle.Done) Battle.Hints(delta * 1000);
+        if (!Battle.Done)
+        {
+            Battle.Hints(delta * 1000);
+        }
+
         double now = Now;
         _sounds.Paused = Battle.Paused;
-        for (; _soundsSeen < Battle.Sounds.Count; _soundsSeen++) _sounds.Play(Battle.Sounds[_soundsSeen], true, now);
-        for (; _voicesSeen < Ui.Voices.Count; _voicesSeen++) _sounds.Play(Ui.Voices[_voicesSeen], true, now);
+        for (; _soundsSeen < Battle.Sounds.Count; _soundsSeen++)
+        {
+            _sounds.Play(Battle.Sounds[_soundsSeen], true, now);
+        }
+
+        for (; _voicesSeen < Ui.Voices.Count; _voicesSeen++)
+        {
+            _sounds.Play(Ui.Voices[_voicesSeen], true, now);
+        }
+
         SelectionSound(now);
         _sounds.Update(now);
         Bolts(delta);
@@ -102,10 +119,18 @@ public partial class TacticalScreen
         var mode = Ui.Current;
         if (!ReferenceEquals(mode, _selection.Mode))
         {
-            if (_selection.Handle is { } old) _sounds.Stop(old);
+            if (_selection.Handle is { } old)
+            {
+                _sounds.Stop(old);
+            }
+
             _selection = (mode, null);
         }
-        if (mode is not (TacticalUi.OwnShipMode or TacticalUi.EnemyMode or TacticalUi.FighterMode or TacticalUi.TaskForceMode) || Ui.Info is not { } info) return;
+        if (mode is not (TacticalUi.OwnShipMode or TacticalUi.EnemyMode or TacticalUi.FighterMode or TacticalUi.TaskForceMode) || Ui.Info is not { } info)
+        {
+            return;
+        }
+
         _selection.Handle = _sounds.Selection(_selection.Handle, TacticalBattle.Selection(info), Battle.Paused, mode is TacticalUi.FighterMode && Battle.InIntro, now);
     }
 
@@ -119,7 +144,11 @@ public partial class TacticalScreen
     /// </summary>
     static ArrayMesh BoltMesh(int style, float length)
     {
-        if (BoltMeshes.TryGetValue((style, length), out var m)) return m;
+        if (BoltMeshes.TryGetValue((style, length), out var m))
+        {
+            return m;
+        }
+
         Vector3[] v = style switch
         {
             2 => [new(0, 0, 0), new(0, 0, -0.333f * length), new(0, 0, -0.666f * length), new(0, 0, -length)],
@@ -162,7 +191,11 @@ public partial class TacticalScreen
             _world.AddChild(node);
             Vector3 from = Shown(shot.From), to = Shown(shot.To);
             node.Position = from;
-            if ((to - from).LengthSquared() > 1e-8f) node.LookAt(to, Math.Abs((to - from).Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
+            if ((to - from).LengthSquared() > 1e-8f)
+            {
+                node.LookAt(to, Math.Abs((to - from).Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
+            }
+
             _bolts.Add(new Bolt(node, from, shot.To));
         }
         for (int i = _bolts.Count - 1; i >= 0; i--)
@@ -188,6 +221,7 @@ public partial class TacticalScreen
     void Beam(double delta)
     {
         for (; _superSeen < Battle.Superlasers.Count; _superSeen++)
+        {
             if (_dsFrame is not null)
             {
                 _beam?.Node.QueueFree();
@@ -195,7 +229,13 @@ public partial class TacticalScreen
                 _world.AddChild(node);
                 _beam = (node, Battle.Superlasers[_superSeen].To, 0);
             }
-        if (_beam is not { } beam) return;
+        }
+
+        if (_beam is not { } beam)
+        {
+            return;
+        }
+
         double t = beam.Time + delta;
         if (t >= 1.0)
         {
@@ -206,7 +246,8 @@ public partial class TacticalScreen
         _beam = beam with { Time = t };
         Vector3 from = _dsFrame!.Position, to = Shown(beam.To);
         float length = from.DistanceTo(to) * (float)t;
-        if (length < 1e-3f) { beam.Node.Visible = false; return; }
+        if (length < 1e-3f)
+        { beam.Node.Visible = false; return; }
         beam.Node.Visible = true;
         var dir = (to - from).Normalized();
         var basis = new Basis(new Quaternion(Vector3.Up, dir)).Scaled(new Vector3(1, length, 1));
@@ -217,7 +258,11 @@ public partial class TacticalScreen
 
     Fx FxOf(TacticalUnit u)
     {
-        if (_fx.TryGetValue(u, out var f)) return f;
+        if (_fx.TryGetValue(u, out var f))
+        {
+            return f;
+        }
+
         f = _fx[u] = new Fx();
         _world.AddChild(f.Hit);
         _world.AddChild(f.Loop);
@@ -235,10 +280,18 @@ public partial class TacticalScreen
         var f = FxOf(e.Unit);
         if (!_pyro)
         {
-            if (e.Kind == TacticalEffectKind.Death) f.MeshGone = true;
+            if (e.Kind == TacticalEffectKind.Death)
+            {
+                f.MeshGone = true;
+            }
+
             return;
         }
-        if (Ui.Camera.Follow?.Subject == e.Unit) return;
+        if (Ui.Camera.Follow?.Subject == e.Unit)
+        {
+            return;
+        }
+
         var (flag, b, frames) = (e.Kind, e.Weapon) switch
         {
             (TacticalEffectKind.Spark, TacticalWeapon.Ion) => (TacticalEffectFlags.IonSpark, TacticalBitmaps.IonSparkEffect, 6),
@@ -251,7 +304,11 @@ public partial class TacticalScreen
         static bool Spark(int x) => x is TacticalEffectFlags.IonSpark or TacticalEffectFlags.Spark;
         static bool Hull(int x) => x is TacticalEffectFlags.IonOverflow or TacticalEffectFlags.HullExplosion or TacticalEffectFlags.TorpedoHit;
         int cur = f.Flag;
-        if (cur != 0 && flag != TacticalEffectFlags.Death && (flag <= cur || Spark(flag) && Spark(cur) || Hull(flag) && Hull(cur))) return;
+        if (cur != 0 && flag != TacticalEffectFlags.Death && (flag <= cur || Spark(flag) && Spark(cur) || Hull(flag) && Hull(cur)))
+        {
+            return;
+        }
+
         (f.Flag, f.Base, f.Frames, f.Time) = (flag, b, frames, 0);
     }
 
@@ -262,13 +319,21 @@ public partial class TacticalScreen
     /// </summary>
     void Effects(double delta)
     {
-        for (; _effectsSeen < Battle.Effects.Count; _effectsSeen++) StartEffect(Battle.Effects[_effectsSeen]);
+        for (; _effectsSeen < Battle.Effects.Count; _effectsSeen++)
+        {
+            StartEffect(Battle.Effects[_effectsSeen]);
+        }
+
         var cam = _camera.GlobalPosition;
         foreach (var u in Battle.Units)
         {
             var f = _fx.GetValueOrDefault(u);
             int loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death ? 0 : Battle.GravityLoop(u) ? 2 : u.HeldBy.Count > 0 ? 1 : 0;
-            if (f is null && loop == 0) continue;
+            if (f is null && loop == 0)
+            {
+                continue;
+            }
+
             f ??= FxOf(u);
             var p = Shown(u);
             var toward = new Vector3(cam.X - p.X, 0, cam.Z - p.Z);
@@ -277,12 +342,27 @@ public partial class TacticalScreen
             {
                 f.Time += delta;
                 int frame = (int)(f.Time / 0.1);
-                if (f.Flag == TacticalEffectFlags.Death && frame >= 11) (f.MeshGone, f.LoopsOff) = (true, true);
-                if (frame >= f.Frames) f.Flag = 0;
-                else Show(f.Hit, f.Base + frame, at);
+                if (f.Flag == TacticalEffectFlags.Death && frame >= 11)
+                {
+                    (f.MeshGone, f.LoopsOff) = (true, true);
+                }
+
+                if (frame >= f.Frames)
+                {
+                    f.Flag = 0;
+                }
+                else
+                {
+                    Show(f.Hit, f.Base + frame, at);
+                }
             }
-            if (f.Flag == 0) f.Hit.Visible = false;
-            if (loop == 0) { f.Loop.Visible = false; continue; }
+            if (f.Flag == 0)
+            {
+                f.Hit.Visible = false;
+            }
+
+            if (loop == 0)
+            { f.Loop.Visible = false; continue; }
             f.LoopTime += delta;
             Show(f.Loop, (loop == 2 ? TacticalBitmaps.GravityWellLoop : TacticalBitmaps.TractorLoop) + (int)(f.LoopTime / 0.1) % 8, at);
         }
@@ -293,7 +373,11 @@ public partial class TacticalScreen
             s.Texture = tex;
             s.Visible = tex is not null;
             s.Position = at;
-            if (tex is null) return;
+            if (tex is null)
+            {
+                return;
+            }
+
             var (size, ox, oy) = DecalShape(image);
             float w = tex.GetWidth(), h = tex.GetHeight();
             s.PixelSize = size / w;
@@ -331,7 +415,9 @@ public partial class TacticalScreen
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.ClearColor,
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.5f, 0.5f, 0.5f), AmbientLightEnergy = 1,
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new Color(0.5f, 0.5f, 0.5f),
+                AmbientLightEnergy = 1,
             },
         });
         var sun = new DirectionalLight3D { LightColor = new Color(0.8f, 0.8f, 0.8f), LightEnergy = 1 };
@@ -345,8 +431,12 @@ public partial class TacticalScreen
             int r1 = _present.Rand((int)(0.2 * w)), r2 = _present.Rand((int)(0.2 * w));
             world.AddChild(new Sprite3D
             {
-                Texture = planet, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, PixelSize = (float)(w / planet.GetWidth()),
-                Position = G(new V3(2 * w, r1 - 0.1 * w, r2 - 0.1 * w)), AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
+                Texture = planet,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                Shaded = false,
+                PixelSize = (float)(w / planet.GetWidth()),
+                Position = G(new V3(2 * w, r1 - 0.1 * w, r2 - 0.1 * w)),
+                AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
             });
         }
         if (Battle.HasScene)
@@ -354,7 +444,11 @@ public partial class TacticalScreen
             int r1 = _present.Rand((int)(0.4 * w)), r2 = _present.Rand((int)(0.4 * w));
             var tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage : TacticalBitmaps.DeathStarImage);
             var s = new Sprite3D { Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, AlphaCut = SpriteBase3D.AlphaCutMode.Discard };
-            if (tex is not null) s.PixelSize = (float)(0.5 * w / tex.GetWidth());
+            if (tex is not null)
+            {
+                s.PixelSize = (float)(0.5 * w / tex.GetWidth());
+            }
+
             world.AddChild(_dsFrame = s);
             s.Position = G(new V3(-2 * w, r1 - 0.2 * w + 0.11 * w, r2 - 0.2 * w - 0.09 * w));
         }
@@ -378,7 +472,10 @@ public partial class TacticalScreen
     {
         var black = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Position = View.Position, Size = View.Size };
         if (_starfield && TacticalModels.Image(TacticalBitmaps.StarfieldImage) is { } stars)
+        {
             black.AddChild(new TextureRect { Texture = stars, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore, Size = View.Size });
+        }
+
         return black;
     }
 

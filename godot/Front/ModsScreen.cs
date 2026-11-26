@@ -23,27 +23,54 @@ public partial class ModsScreen : Control
     {
         Size = new Vector2(640, 480);
         AddChild(new ColorRect { Color = new Color(0.06f, 0.07f, 0.1f), Size = Size });
-        AddChild(new Label { Text = "Mods", Position = new Vector2(24, 14), Size = new Vector2(592, 30), HorizontalAlignment = HorizontalAlignment.Center,
-            LabelSettings = new LabelSettings { FontSize = 22 } });
+        AddChild(new Label
+        {
+            Text = "Mods",
+            Position = new Vector2(24, 14),
+            Size = new Vector2(592, 30),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            LabelSettings = new LabelSettings { FontSize = 22 }
+        });
         string note = $"Mods folder: {GameFiles.ModsDir()}. Changes apply to the next new game; saves need the mods they were played with.";
-        if (GameFiles.ModsFromEnvironment) note += " OPENSWR_MODS is set and overrides this list.";
-        AddChild(new Label { AutowrapMode = TextServer.AutowrapMode.Word, Text = note, Position = new Vector2(24, 46), Size = new Vector2(592, 36),
-            LabelSettings = new LabelSettings { FontSize = 11, FontColor = new Color(0.7f, 0.7f, 0.7f) } });
+        if (GameFiles.ModsFromEnvironment)
+        {
+            note += " OPENSWR_MODS is set and overrides this list.";
+        }
+
+        AddChild(new Label
+        {
+            AutowrapMode = TextServer.AutowrapMode.Word,
+            Text = note,
+            Position = new Vector2(24, 46),
+            Size = new Vector2(592, 36),
+            LabelSettings = new LabelSettings { FontSize = 11, FontColor = new Color(0.7f, 0.7f, 0.7f) }
+        });
         var scroll = new ScrollContainer { Position = new Vector2(24, 102), Size = new Vector2(592, 184) };
         AddChild(scroll);
         scroll.AddChild(_list = new VBoxContainer { CustomMinimumSize = new Vector2(580, 0) });
         var resultScroll = new ScrollContainer { Position = new Vector2(24, 296), Size = new Vector2(592, 136) };
         AddChild(resultScroll);
-        resultScroll.AddChild(_result = new Label { CustomMinimumSize = new Vector2(580, 0), AutowrapMode = TextServer.AutowrapMode.Word,
-            LabelSettings = new LabelSettings { FontSize = 11 } });
+        resultScroll.AddChild(_result = new Label
+        {
+            CustomMinimumSize = new Vector2(580, 0),
+            AutowrapMode = TextServer.AutowrapMode.Word,
+            LabelSettings = new LabelSettings { FontSize = 11 }
+        });
         AddChild(Button("Save", new Vector2(404, 440), Save));
         AddChild(Button("Back", new Vector2(516, 440), () => Back?.Invoke()));
 
         var available = ModLoader.Available(GameFiles.ModsDir());
         var enabled = GameFiles.EnabledMods();
         foreach (string id in enabled)
+        {
             _rows.Add((available.FirstOrDefault(m => m.Id == id) ?? new ModManifest(id, id + " (not found)", "", [], [], ""), true));
-        foreach (var m in available.Where(m => !enabled.Contains(m.Id))) _rows.Add((m, false));
+        }
+
+        foreach (var m in available.Where(m => !enabled.Contains(m.Id)))
+        {
+            _rows.Add((m, false));
+        }
+
         Rebuild();
         Check();
     }
@@ -57,8 +84,16 @@ public partial class ModsScreen : Control
 
     void Rebuild()
     {
-        foreach (var child in _list.GetChildren()) child.QueueFree();
-        if (_rows.Count == 0) _list.AddChild(new Label { Text = "No mods found. Put each mod in its own folder (with a mod.json) in the mods folder." });
+        foreach (var child in _list.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        if (_rows.Count == 0)
+        {
+            _list.AddChild(new Label { Text = "No mods found. Put each mod in its own folder (with a mod.json) in the mods folder." });
+        }
+
         for (int i = 0; i < _rows.Count; i++)
         {
             int at = i;
@@ -96,7 +131,11 @@ public partial class ModsScreen : Control
         GameFiles.ForgetDefinitions();
         try
         {
-            if (GameDir != "") GameFiles.Definitions(GameDir);
+            if (GameDir != "")
+            {
+                GameFiles.Definitions(GameDir);
+            }
+
             _result.Text = active.Count == 0 ? "No mods enabled: the original game data." : "Active mods load cleanly: " + string.Join(", ", active) + ".";
             _result.LabelSettings.FontColor = new Color(0.6f, 1, 0.6f);
         }

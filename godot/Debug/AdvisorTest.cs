@@ -77,13 +77,27 @@ public partial class AdvisorTest : Node2D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_gameDir == "" || e is not InputEventKey { Pressed: true } key) return;
+        if (_gameDir == "" || e is not InputEventKey { Pressed: true } key)
+        {
+            return;
+        }
+
         switch (key.Keycode)
         {
-            case Key.Right: _action = (_action + 1) % _actions.Count; UpdateInfo(); break;
-            case Key.Left: _action = (_action + _actions.Count - 1) % _actions.Count; UpdateInfo(); break;
-            case Key.Enter or Key.KpEnter: Play(_actions[_action]); break;
-            case Key.S: LoadSide((_side + 1) % Sides.Length); break;
+            case Key.Right:
+                _action = (_action + 1) % _actions.Count;
+                UpdateInfo();
+                break;
+            case Key.Left:
+                _action = (_action + _actions.Count - 1) % _actions.Count;
+                UpdateInfo();
+                break;
+            case Key.Enter or Key.KpEnter:
+                Play(_actions[_action]);
+                break;
+            case Key.S:
+                LoadSide((_side + 1) % Sides.Length);
+                break;
         }
     }
 
@@ -99,10 +113,17 @@ public partial class AdvisorTest : Node2D
     {
         foreach (var step in action.Steps)
         {
-            if (step.Briefing) continue; // briefing DLL (module 13): not shipped by the 1.02 install
+            if (step.Briefing)
+            {
+                continue; // briefing DLL (module 13): not shipped by the 1.02 install
+            }
+
             var command = _dll.Command(step.RcId);
             var (p1, p2) = command.Parameters(step);
-            if (Build(command, () => _info.Text = $"Post-action command ({p1}, {p2})   {Help}") is { } c) _main.Enqueue(c);
+            if (Build(command, () => _info.Text = $"Post-action command ({p1}, {p2})   {Help}") is { } c)
+            {
+                _main.Enqueue(c);
+            }
         }
     }
 

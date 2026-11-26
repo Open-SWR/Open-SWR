@@ -60,7 +60,11 @@ public partial class MessageWindow : GameWindow
 
     static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
     {
-        if (id == 0) return null;
+        if (id == 0)
+        {
+            return null;
+        }
+
         return Assets.TryBitmap((ushort)id, module);
     }
 
@@ -90,8 +94,12 @@ public partial class MessageWindow : GameWindow
         _goTo = Btn(Strip(423, 201, 426, 207), 0, 0, A ? StrategyBitmaps.GoToDisabledAlliance : StrategyBitmaps.GoToDisabledEmpire, 0, GoTo);
         _compose = Btn(Strip(423, 255, 426, 266), A ? StrategyBitmaps.ComposeAllianceUp : StrategyBitmaps.ComposeEmpireUp, A ? StrategyBitmaps.ComposeAllianceDown : StrategyBitmaps.ComposeEmpireDown, A ? StrategyBitmaps.ComposeAllianceDisabled : StrategyBitmaps.ComposeEmpireDisabled, StrategyTexts.ComposeChat, () => { });
         _compose.Disabled = true; // single player
-        foreach (var b in new[] { close, _display, _alert, _goTo, _compose }) b.Sound = Assets.Click; // buttons click; tabs silent
-        _all = Btn(new Rect2(282, 87, 56, 20), StrategyBitmaps.SelectAllUp, StrategyBitmaps.SelectAllDown, 0, StrategyTexts.SelectAll, () => { for (int i = 0; i < _list.Count; i++) _rows.Selected.Add(i); _rows.QueueRedraw(); Update(); });
+        foreach (var b in new[] { close, _display, _alert, _goTo, _compose })
+        {
+            b.Sound = Assets.Click; // buttons click; tabs silent
+        }
+
+        _all = Btn(new Rect2(282, 87, 56, 20), StrategyBitmaps.SelectAllUp, StrategyBitmaps.SelectAllDown, 0, StrategyTexts.SelectAll, () => { for (int i = 0; i < _list.Count; i++) { _rows.Selected.Add(i); } _rows.QueueRedraw(); Update(); });
         _delete = Btn(new Rect2(340, 87, 56, 20), StrategyBitmaps.DeleteUp, StrategyBitmaps.DeleteDown, 0, StrategyTexts.DeleteSelected, Delete);
         _prev = Btn(new Rect2(367, 15, 19, 15), StrategyBitmaps.PreviousMessageUp, StrategyBitmaps.PreviousMessageDown, StrategyBitmaps.PreviousMessageDisabled, 0, () => Step(-1));
         _next = Btn(new Rect2(390, 15, 19, 15), StrategyBitmaps.NextMessageUp, StrategyBitmaps.NextMessageDown, StrategyBitmaps.NextMessageDisabled, 0, () => Step(1));
@@ -110,10 +118,26 @@ public partial class MessageWindow : GameWindow
     /// <summary>Tab click: tab exit for the old tab, then the list for the new one; Advice runs the game at speed 1.</summary>
     void SelectTab(int tab, bool exit = true)
     {
-        if (exit && tab == _tab) return;
-        if (exit) Screen.MessageTabExit(_tab);
-        if (_tab == MessageTab.Advice && tab != MessageTab.Advice) Screen.RestoreAdviceSpeed();
-        if (tab == MessageTab.Advice && (!exit || _tab != MessageTab.Advice)) Screen.AdviceSpeed();
+        if (exit && tab == _tab)
+        {
+            return;
+        }
+
+        if (exit)
+        {
+            Screen.MessageTabExit(_tab);
+        }
+
+        if (_tab == MessageTab.Advice && tab != MessageTab.Advice)
+        {
+            Screen.RestoreAdviceSpeed();
+        }
+
+        if (tab == MessageTab.Advice && (!exit || _tab != MessageTab.Advice))
+        {
+            Screen.AdviceSpeed();
+        }
+
         _tab = tab;
         ShowList();
     }
@@ -126,7 +150,11 @@ public partial class MessageWindow : GameWindow
         _rows.Count = _list.Count;
         _rows.Selected.Clear();
         _rows.First = 0;
-        if (_list.Count > 0) _rows.Selected.Add(0); // the first row when nothing is selected
+        if (_list.Count > 0)
+        {
+            _rows.Selected.Add(0); // the first row when nothing is selected
+        }
+
         Update();
     }
 
@@ -134,8 +162,16 @@ public partial class MessageWindow : GameWindow
     void Update()
     {
         bool list = _mode == 1;
-        foreach (var t in _tabs) t.Visible = list;
-        for (int i = 0; i < _tabs.Count; i++) _tabs[i].Checked = MessageTab.All + i == _tab;
+        foreach (var t in _tabs)
+        {
+            t.Visible = list;
+        }
+
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            _tabs[i].Checked = MessageTab.All + i == _tab;
+        }
+
         (_rows.Visible, _all.Visible, _delete.Visible, _alert.Visible) = (list, list, list, list);
         (_body.Visible, _prev.Visible, _next.Visible) = (!list, !list, !list);
         if (list)
@@ -180,7 +216,11 @@ public partial class MessageWindow : GameWindow
             ShowList();
             return;
         }
-        if (_rows.Selected.Count == 0) return;
+        if (_rows.Selected.Count == 0)
+        {
+            return;
+        }
+
         Show(_list[_rows.Selected.Min]);
     }
 
@@ -211,16 +251,28 @@ public partial class MessageWindow : GameWindow
 
     void Leave()
     {
-        if (_shown is null) return;
+        if (_shown is null)
+        {
+            return;
+        }
+
         _shown.Read = true; // only the tab exit clears new
     }
 
     /// <summary>Next / previous buttons: the next (older, down the list) / previous (newer) row (direction Inferred).</summary>
     void Step(int dir)
     {
-        if (_shown is null) return;
+        if (_shown is null)
+        {
+            return;
+        }
+
         int i = _list.IndexOf(_shown) + dir;
-        if (i < 0 || i >= _list.Count) return;
+        if (i < 0 || i >= _list.Count)
+        {
+            return;
+        }
+
         Leave();
         Show(_list[i]);
     }
@@ -233,17 +285,30 @@ public partial class MessageWindow : GameWindow
             int i = _list.IndexOf(m);
             Game.Log.Remove(m);
             _list.Remove(m);
-            if (_list.Count == 0) { ShowList(); return; }
+            if (_list.Count == 0)
+            { ShowList(); return; }
             Show(_list[Math.Min(i, _list.Count - 1)]);
             return;
         }
-        if (_rows.Selected.Count == 0) return;
+        if (_rows.Selected.Count == 0)
+        {
+            return;
+        }
+
         int last = _rows.Selected.Max - _rows.Selected.Count + 1;
-        foreach (var i in _rows.Selected.Reverse()) Game.Log.Remove(_list[i]);
+        foreach (var i in _rows.Selected.Reverse())
+        {
+            Game.Log.Remove(_list[i]);
+        }
+
         _list = Messages.List(Game, TabCategory);
         _rows.Count = _list.Count;
         _rows.Selected.Clear();
-        if (_list.Count > 0) _rows.Selected.Add(Math.Clamp(last, 0, _list.Count - 1));
+        if (_list.Count > 0)
+        {
+            _rows.Selected.Add(Math.Clamp(last, 0, _list.Count - 1));
+        }
+
         Update();
     }
 
@@ -256,10 +321,21 @@ public partial class MessageWindow : GameWindow
     /// <summary>Go-to button: kind 3 / 5 goes to the subject, kind 4 opens the encyclopedia; then the window closes.</summary>
     void GoTo()
     {
-        if (Current is not { } m) return;
+        if (Current is not { } m)
+        {
+            return;
+        }
+
         Leave();
-        if (m.Kind == MessageKinds.Encyclopedia) Screen.OpenEncyclopedia(Messages.Find(Game, m.Encyclopedia), m.Encyclopedia);
-        else if (Messages.Find(Game, m.Subject) is { } o) Screen.GoTo(o);
+        if (m.Kind == MessageKinds.Encyclopedia)
+        {
+            Screen.OpenEncyclopedia(Messages.Find(Game, m.Encyclopedia), m.Encyclopedia);
+        }
+        else if (Messages.Find(Game, m.Subject) is { } o)
+        {
+            Screen.GoTo(o);
+        }
+
         Screen.Windows.Close(this);
     }
 
@@ -267,7 +343,10 @@ public partial class MessageWindow : GameWindow
     void Answer(bool yes)
     {
         if (!yes && _shown is { } m && Messages.Find(Game, m.Mission) is Mission mission && !mission.Destroyed)
+        {
             Screen.Dispatch((int)CommandType.MissionOrder, [(mission, GroupMode.Object)], confirm: false);
+        }
+
         Leave();
         ShowList();
     }
@@ -276,7 +355,11 @@ public partial class MessageWindow : GameWindow
     public void Closing()
     {
         Leave();
-        if (_tab == MessageTab.Advice) Screen.RestoreAdviceSpeed();
+        if (_tab == MessageTab.Advice)
+        {
+            Screen.RestoreAdviceSpeed();
+        }
+
         Screen.MessageTabExit(_tab);
     }
 
@@ -285,7 +368,11 @@ public partial class MessageWindow : GameWindow
         switch (key.Keycode)
         {
             case Key.I when key.AltPressed: // display to list
-                if (_mode == 2) DisplayOrIndex();
+                if (_mode == 2)
+                {
+                    DisplayOrIndex();
+                }
+
                 return true;
             case Key.Enter or Key.KpEnter when _mode == 1:
                 DisplayOrIndex();
@@ -323,14 +410,26 @@ public partial class MessageWindow : GameWindow
     /// </summary>
     static (Texture2D Texture, Vector2 Size)? RowPicture(int icon, int bar)
     {
-        if (RowPictures.TryGetValue((icon, bar), out var p)) return p;
+        if (RowPictures.TryGetValue((icon, bar), out var p))
+        {
+            return p;
+        }
+
         OpenSWR.Data.IndexedBitmap? Load(int id) => id != 0 && Assets.Module("STRATEGY.DLL").Find(OpenSWR.Data.ResId.Bitmap, (ushort)id) is { } r
             ? OpenSWR.Data.IndexedBitmap.FromDib(r.Data.Span) : null;
-        if (Load(icon) is not { } i) return RowPictures[(icon, bar)] = null;
+        if (Load(icon) is not { } i)
+        {
+            return RowPictures[(icon, bar)] = null;
+        }
+
         var b = OpenSWR.Data.MessageRowPicture.Build(i, Load(bar));
         var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8, OpenSWR.Data.IndexedBitmap.ToRgba(b.Pixels, b.Palette, 0));
         var texture = ImageTexture.CreateFromImage(image);
-        if (DrawLog.On) DrawLog.Tag(texture, $"rowpic:{icon}:{bar}", 0);
+        if (DrawLog.On)
+        {
+            DrawLog.Tag(texture, $"rowpic:{icon}:{bar}", 0);
+        }
+
         return RowPictures[(icon, bar)] = (texture, new Vector2(b.Width, b.Height));
     }
 
@@ -344,7 +443,8 @@ public partial class MessageWindow : GameWindow
     {
         var m = _list[i];
         bool selected = list.Selected.Contains(i);
-        if (RowPicture(RowIcon(m.Category), selected ? (A ? StrategyBitmaps.SelectedRowAlliance : StrategyBitmaps.SelectedRowEmpire) : 0) is var (t, size)) { list.DrawTextureRect(t, new Rect2(r.Position, size), false); DrawLog.Bitmap(list, t, new Rect2(r.Position, size)); }
+        if (RowPicture(RowIcon(m.Category), selected ? (A ? StrategyBitmaps.SelectedRowAlliance : StrategyBitmaps.SelectedRowEmpire) : 0) is var (t, size))
+        { list.DrawTextureRect(t, new Rect2(r.Position, size), false); DrawLog.Bitmap(list, t, new Rect2(r.Position, size)); }
         Assets.DrawCellText(list, new Rect2(r.Position.X + 32, r.Position.Y + 1, r.Size.X, r.Size.Y), MessageFormat.Title(m), m.Read ? 10 : 13,
             selected ? Colors.White : Color.Color8(120, 120, 120), TextFormat.TopLeft);
     }
@@ -374,7 +474,10 @@ public partial class MessageWindow : GameWindow
                 {
                     DrawTextureRect(pic, new Rect2(12, 33, 400, 200), false);
                     DrawLog.Bitmap(this, pic, new Rect2(12, 33, 400, 200));
-                    if (Assets.ObjectPicture(m.Overlay) is var (over, size)) CellList.Centred(this, over, size, new Rect2(12, 33, 400, 200));
+                    if (Assets.ObjectPicture(m.Overlay) is var (over, size))
+                    {
+                        CellList.Centred(this, over, size, new Rect2(12, 33, 400, 200));
+                    }
                 }
                 Assets.DrawText(this, new Rect2(16, 14, 345, 18), MessageFormat.Title(m), 10, Colors.White, TextFormat.Row);
             }
@@ -389,7 +492,10 @@ public partial class MessageWindow : GameWindow
     /// <summary>Env demo: show the first message of the list (display mode).</summary>
     public void DemoDisplay()
     {
-        if (_list.Count > 0) Show(_list[0]);
+        if (_list.Count > 0)
+        {
+            Show(_list[0]);
+        }
     }
 }
 
@@ -431,13 +537,20 @@ public partial class TextBox : Control
     // one step up (pop) or down (push the old top) while lines remain below the shown ones (the next line's first character)
     bool Step(int dir)
     {
-        if (dir < 0 && _tops.Count > 0) _top = _tops.Pop();
+        if (dir < 0 && _tops.Count > 0)
+        {
+            _top = _tops.Pop();
+        }
         else if (dir > 0 && Layout(_top) is var layout && layout.Lines.Count > layout.Visible && layout.Starts.Count > 1)
         {
             _tops.Push(_top);
             _top = layout.Starts[1];
         }
-        else return false;
+        else
+        {
+            return false;
+        }
+
         return true;
     }
 
@@ -445,7 +558,8 @@ public partial class TextBox : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }) { _grab = null; return; }
+        if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left })
+        { _grab = null; return; }
         var layout = Layout(_top);
         var (first, visible, total) = Bar(layout);
         bool bar = layout.Scrolls && total > visible && _skin is not null;
@@ -456,21 +570,43 @@ public partial class TextBox : Control
             AcceptEvent();
             return;
         }
-        if (e is not InputEventMouseButton { Pressed: true } b || !layout.Scrolls) return;
+        if (e is not InputEventMouseButton { Pressed: true } b || !layout.Scrolls)
+        {
+            return;
+        }
+
         int dir = b.ButtonIndex switch
         {
-            MouseButton.WheelUp => -1, MouseButton.WheelDown => 1,
-            MouseButton.Left when bar => ScrollBar.Button(_skin!, Bounds, b.Position), _ => 0,
+            MouseButton.WheelUp => -1,
+            MouseButton.WheelDown => 1,
+            MouseButton.Left when bar => ScrollBar.Button(_skin!, Bounds, b.Position),
+            _ => 0,
         };
-        if (dir != 0) Step(dir);
+        if (dir != 0)
+        {
+            Step(dir);
+        }
         else if (b.ButtonIndex == MouseButton.Left && bar && ScrollBar.InBar(_skin!, Bounds, b.Position))
         {
             var (y0, len) = ScrollBar.Thumb(_skin!, Bounds, first, visible, total);
-            if (b.Position.Y < y0) ScrollTo(first - visible); // track above / below the thumb: a page
-            else if (b.Position.Y >= y0 + len) ScrollTo(first + visible);
-            else _grab = b.Position.Y - y0;
+            if (b.Position.Y < y0)
+            {
+                ScrollTo(first - visible); // track above / below the thumb: a page
+            }
+            else if (b.Position.Y >= y0 + len)
+            {
+                ScrollTo(first + visible);
+            }
+            else
+            {
+                _grab = b.Position.Y - y0;
+            }
         }
-        else return;
+        else
+        {
+            return;
+        }
+
         QueueRedraw();
         AcceptEvent();
     }
@@ -480,9 +616,16 @@ public partial class TextBox : Control
         var layout = Layout(_top);
         int h = Assets.LineHeight(_font);
         for (int i = 0; i < layout.Visible && i < layout.Lines.Count; i++)
+        {
             foreach (var (x, word) in layout.Lines[i])
+            {
                 Assets.DrawText(this, new Rect2(x, i * h, Assets.TextWidth(_font, word), h), word, _font, Colors.White, new TextFormat { SingleLine = true, NoClip = true, NoPrefix = true }); // TextOut: "&" literal
+            }
+        }
+
         if (layout.Scrolls && _skin is { } k && Bar(layout) is var (first, visible, total))
+        {
             ScrollBar.Draw(this, k, Bounds, first, visible, total, 0);
+        }
     }
 }

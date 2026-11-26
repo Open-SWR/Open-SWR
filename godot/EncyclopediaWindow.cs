@@ -111,7 +111,11 @@ public partial class EncyclopediaWindow : GameWindow
         var close = Btn(A ? new Rect2(423, 25, 32, 31) : new Rect2(426, 21, 44, 41), A ? StrategyBitmaps.PanelCloseAllianceUp : StrategyBitmaps.PanelCloseEmpireUp, A ? StrategyBitmaps.PanelCloseAllianceDown : StrategyBitmaps.PanelCloseEmpireDown, StrategyTexts.Close, () => Screen.Windows.Close(this));
         _display = Btn(A ? new Rect2(423, 93, 32, 31) : new Rect2(426, 89, 44, 41), A ? StrategyBitmaps.DisplayTopicAllianceUp : StrategyBitmaps.DisplayTopicEmpireUp, A ? StrategyBitmaps.DisplayTopicAllianceDown : StrategyBitmaps.DisplayTopicEmpireDown, StrategyTexts.DisplayTopic, () => ShowEntry(_entry ?? Selected));
         _index = Btn(A ? new Rect2(423, 147, 32, 31) : new Rect2(426, 143, 44, 41), A ? StrategyBitmaps.IndexAllianceUp : StrategyBitmaps.IndexEmpireUp, A ? StrategyBitmaps.IndexAllianceDown : StrategyBitmaps.IndexEmpireDown, StrategyTexts.EncyclopediaIndex, ShowIndex);
-        foreach (var b in new[] { close, _display, _index }) b.Sound = Assets.Click; // close, display and index buttons click
+        foreach (var b in new[] { close, _display, _index })
+        {
+            b.Sound = Assets.Click; // close, display and index buttons click
+        }
+
         _prev = Btn(new Rect2(28, 14, 21, 17), StrategyBitmaps.PreviousTopicUp, StrategyBitmaps.PreviousTopicDown, StrategyTexts.PreviousTopic, () => Step(-1));
         _next = Btn(new Rect2(380, 14, 21, 17), StrategyBitmaps.NextTopicUp, StrategyBitmaps.NextTopicDown, StrategyTexts.NextTopic, () => Step(1));
         for (int i = 0; i < Topics.Length; i++)
@@ -121,22 +125,29 @@ public partial class EncyclopediaWindow : GameWindow
         }
         _rows = new CellList(StrategyRcData.PanelScrollSkin) { Single = true, Cell = new Vector2(330, 20), Position = new Vector2(36, 137), Size = new Vector2(350, 160), DrawCell = DrawRow };
         _rows.Pressed = () => Screen.Windows.Focus(this);
-        _rows.SelectionChanged = () => { if (!_typing && Selected is { } e && _name.Text != e.Name) _name.SetText(e.Name); }; // text set: no text changed notification
+        _rows.SelectionChanged = () => { if (!_typing && Selected is { } e && _name.Text != e.Name) { _name.SetText(e.Name); } }; // text set: no text changed notification
         _rows.Activated = i => ShowEntry(_list[i]);
         AddChild(_rows);
         // a CoolStringField like the finder boxes: 245 x 18 at (143, 45), System font, white, cleared at open
         _name = new NameField(new Vector2(143, 45), new Vector2(245, 18))
         {
-            TextChanged = TypeAhead, Submitted = () => { if (Selected is { } e) ShowEntry(e); },
-            OtherKey = k => { if (k.Keycode != Key.Escape) return false; Screen.Windows.Close(this); return true; }, // as the finder boxes
+            TextChanged = TypeAhead,
+            Submitted = () => { if (Selected is { } e) { ShowEntry(e); } },
+            OtherKey = k => { if (k.Keycode != Key.Escape) { return false; } Screen.Windows.Close(this); return true; }, // as the finder boxes
         };
         _name.Clear();
         AddChild(_name);
         _text = new TextBox { Position = new Vector2(17, 234), Size = new Vector2(395, 85) };
         AddChild(_text);
         Fill();
-        if (_entry is not null) ShowEntry(_entry);
-        else ShowIndex();
+        if (_entry is not null)
+        {
+            ShowEntry(_entry);
+        }
+        else
+        {
+            ShowIndex();
+        }
     }
 
     Entry? Selected => _rows.Selected.Count == 1 ? _list.ElementAtOrDefault(_rows.Selected.Min) : null;
@@ -155,7 +166,11 @@ public partial class EncyclopediaWindow : GameWindow
         _rows.Count = _list.Count;
         _rows.Selected.Clear();
         _rows.First = 0;
-        foreach (var (id, b) in _topics) b.Checked = id == _topic;
+        foreach (var (id, b) in _topics)
+        {
+            b.Checked = id == _topic;
+        }
+
         QueueRedraw();
     }
 
@@ -163,8 +178,14 @@ public partial class EncyclopediaWindow : GameWindow
     {
         int i = Finders.TypeAhead([.. _list.Select(e => new FinderRow(Screen.Game!.Staging, e.Name))], typed);
         _typing = true;
-        if (i >= 0) { if (!_rows.Selected.Contains(i)) _rows.Select(i); } // an already selected row is not re-selected or scrolled
-        else { _rows.Selected.Clear(); _rows.QueueRedraw(); }
+        if (i >= 0)
+        { if (!_rows.Selected.Contains(i))
+            {
+                _rows.Select(i);
+            }
+        } // an already selected row is not re-selected or scrolled
+        else
+        { _rows.Selected.Clear(); _rows.QueueRedraw(); }
         _typing = false;
     }
 
@@ -177,7 +198,8 @@ public partial class EncyclopediaWindow : GameWindow
 
     void ShowEntry(Entry? e)
     {
-        if (e is null) { ShowIndex(); return; }
+        if (e is null)
+        { ShowIndex(); return; }
         _entry = e;
         _page = 2;
         // a mod description wins; mod records never read the install's texts (their StringId is 0)
@@ -191,13 +213,20 @@ public partial class EncyclopediaWindow : GameWindow
     void Step(int dir)
     {
         int i = _entry is null ? -1 : _list.FindIndex(x => x.Ref == _entry.Ref);
-        if (i + dir >= 0 && i + dir < _list.Count) ShowEntry(_list[i + dir]);
+        if (i + dir >= 0 && i + dir < _list.Count)
+        {
+            ShowEntry(_list[i + dir]);
+        }
     }
 
     void Update()
     {
         bool index = _page == 1;
-        foreach (var (_, b) in _topics) b.Visible = index;
+        foreach (var (_, b) in _topics)
+        {
+            b.Visible = index;
+        }
+
         (_rows.Visible, _name.Visible, _text.Visible, _prev.Visible, _next.Visible) = (index, index, !index, !index, !index);
         (_display.Checked, _index.Checked) = (!index, index);
         QueueRedraw();
@@ -209,7 +238,8 @@ public partial class EncyclopediaWindow : GameWindow
     /// </summary>
     Texture2D? Picture(Entry e, out Vector2 size)
     {
-        if (ModArt.Picture(Game.Definitions, e.Ref, 0) is var (mod, modSize)) { size = modSize; return mod; }
+        if (ModArt.Picture(Game.Definitions, e.Ref, 0) is var (mod, modSize))
+        { size = modSize; return mod; }
         int id = e.Family is >= Families.Mission and < Families.Sector or >= Families.Fleet and < Families.Troop ? e.Id + (A ? 0 : PictureIds.EncyclopediaEmpireOffset) : e.Id;
         var t = e.Mod ? null : Assets.EData(id);
         size = t?.GetSize() ?? Vector2.Zero;
@@ -220,9 +250,15 @@ public partial class EncyclopediaWindow : GameWindow
     {
         switch (key.Keycode)
         {
-            case Key.I when key.AltPressed && _page == 2: ShowIndex(); return true;
-            case Key.Left or Key.Right when _page == 2: Step(key.Keycode == Key.Left ? -1 : 1); return true;
-            case Key.Enter or Key.KpEnter when _page == 1 && Selected is { } e: ShowEntry(e); return true;
+            case Key.I when key.AltPressed && _page == 2:
+                ShowIndex();
+                return true;
+            case Key.Left or Key.Right when _page == 2:
+                Step(key.Keycode == Key.Left ? -1 : 1);
+                return true;
+            case Key.Enter or Key.KpEnter when _page == 1 && Selected is { } e:
+                ShowEntry(e);
+                return true;
         }
         return false;
     }
@@ -236,17 +272,36 @@ public partial class EncyclopediaWindow : GameWindow
     public override void _Draw()
     {
         DrawTextureRect(Bmp(_page == 1 ? StrategyBitmaps.EncyclopediaIndexPage : StrategyBitmaps.EncyclopediaEntryPage)!, new Rect2(12, _page == 1 ? 13 : 14, 400, 306), false); // index 10338 (list panel art), entry 10337 (Inferred by the art)
-        if (DrawLog.On) DrawLog.Bitmap(this, Bmp(_page == 1 ? StrategyBitmaps.EncyclopediaIndexPage : StrategyBitmaps.EncyclopediaEntryPage), new Rect2(12, _page == 1 ? 13 : 14, 400, 306));
+        if (DrawLog.On)
+        {
+            DrawLog.Bitmap(this, Bmp(_page == 1 ? StrategyBitmaps.EncyclopediaIndexPage : StrategyBitmaps.EncyclopediaEntryPage), new Rect2(12, _page == 1 ? 13 : 14, 400, 306));
+        }
+
         if (_page == 2 && _entry is { } e)
         {
-            if (Picture(e, out var size) is { } pic) CellList.Centred(this, pic, size, new Rect2(12, 31, 400, 200));
+            if (Picture(e, out var size) is { } pic)
+            {
+                CellList.Centred(this, pic, size, new Rect2(12, 31, 400, 200));
+            }
+
             Assets.DrawText(this, new Rect2(52, 14, 326, 16), e.Name, 5, Colors.White, TextFormat.CentredRow);
         }
         DrawTextureRect(Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!, new Rect2(0, 0, 470, 331), false);
-        if (DrawLog.On) DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire), new Rect2(0, 0, 470, 331));
+        if (DrawLog.On)
+        {
+            DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire), new Rect2(0, 0, 470, 331));
+        }
+
         DrawTextureRect(Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire)!, new Rect2(412, 0, 58, 330), false);
-        if (DrawLog.On) DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire), new Rect2(412, 0, 58, 330));
-        if (_page != 1) return;
+        if (DrawLog.On)
+        {
+            DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire), new Rect2(412, 0, 58, 330));
+        }
+
+        if (_page != 1)
+        {
+            return;
+        }
         // text items, all unclipped: title fixed width 350 centred, font 5; the label 6211
         // measured top-left (Inferred: font 4 as the finders' label); caption fixed width 283, left, font 5
         Assets.DrawTextItem(this, new Rect2(36, 14, 350, 0), StrategyText.EncyclopediaTitle, 5, Colors.White, TextFormat.Centred, new TextItemSize(FixedWidth: true));

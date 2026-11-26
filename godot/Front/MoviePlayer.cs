@@ -53,7 +53,11 @@ public partial class MoviePlayer : Control
         _rgb = new byte[_video.Width * _video.Height * 3];
         _image = Image.CreateEmpty(_video.Width, _video.Height, false, Image.Format.Rgb8);
         _texture = ImageTexture.CreateFromImage(_image);
-        if (DrawLog.On) DrawLog.Tag(_texture, "movie:" + File);
+        if (DrawLog.On)
+        {
+            DrawLog.Tag(_texture, "movie:" + File);
+        }
+
         if (_video.AudioTracks.Count > 0)
         {
             _format = _video.AudioTracks[0];
@@ -63,20 +67,29 @@ public partial class MoviePlayer : Control
             player.Play();
             _playback = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
         }
-        if (!Next()) CallDeferred(MethodName.End);
+        if (!Next())
+        {
+            CallDeferred(MethodName.End);
+        }
     }
 
     public override void _ExitTree() => Input.MouseMode = Input.MouseModeEnum.Visible;
 
     public override void _Process(double delta)
     {
-        if (_done) return;
+        if (_done)
+        {
+            return;
+        }
+
         for (_ms += delta * 1000; _ms >= _video.FrameDuration; _ms -= _video.FrameDuration)
+        {
             if (!Next())
             {
                 End();
                 return;
             }
+        }
     }
 
     static readonly Rect2 CaptionRect = new(4, 404, 580, 70);
@@ -97,12 +110,20 @@ public partial class MoviePlayer : Control
             End();
             return;
         }
-        if (Swallow && e is InputEventKey or InputEventMouse) GetViewport().SetInputAsHandled();
+        if (Swallow && e is InputEventKey or InputEventMouse)
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     bool Next()
     {
-        try { if (!_video.NextFrame()) return false; }
+        try
+        { if (!_video.NextFrame())
+            {
+                return false;
+            }
+        }
         catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentException) // a damaged movie ends instead of crashing
         {
             GD.PushWarning($"movie {File}: {ex.Message}");
@@ -120,7 +141,11 @@ public partial class MoviePlayer : Control
         _image.SetData(_video.Width, _video.Height, false, Image.Format.Rgb8, _rgb);
         _texture.Update(_image);
         QueueRedraw();
-        if (_track >= 0 && _playback is not null && _video.Audio[_track] is { } pcm) PushAudio(pcm);
+        if (_track >= 0 && _playback is not null && _video.Audio[_track] is { } pcm)
+        {
+            PushAudio(pcm);
+        }
+
         return true;
     }
 
@@ -144,11 +169,18 @@ public partial class MoviePlayer : Control
     {
         DrawRect(new Rect2(0, 0, 640, 480), Colors.Black);
         DrawLog.Fill(this, new Rect2(0, 0, 640, 480), Colors.Black);
-        if (_texture is null) return;
+        if (_texture is null)
+        {
+            return;
+        }
         // logical rect: movies are 640 wide; shorter ones letterboxed
         DrawTextureRect(_texture, new Rect2(0, (480 - _video.Height) / 2, _video.Width, _video.Height), false);
         DrawLog.Bitmap(this, _texture, new Rect2(0, (480 - _video.Height) / 2, _video.Width, _video.Height));
-        if (Caption == "") return;
+        if (Caption == "")
+        {
+            return;
+        }
+
         Assets.DrawText(this, CaptionRect, Caption, 4, Colors.White, TextFormat.Wrap);
         var button = DialogArt.CaptionContinue;
         DrawTextureRect(button, ButtonRect, false);
@@ -157,7 +189,11 @@ public partial class MoviePlayer : Control
 
     void End()
     {
-        if (_done) return;
+        if (_done)
+        {
+            return;
+        }
+
         _done = true;
         Finished?.Invoke();
     }

@@ -34,9 +34,30 @@ public static class FilterPicker
     /// <summary>Title string per mode (picker modes only).</summary>
     public static readonly Dictionary<int, int> Titles = new()
     {
-        [FilterModes.PopularSupport] = StrategyTexts.FilterPopularSupport, [FilterModes.PopularSupportVariant] = StrategyTexts.FilterPopularSupport, [FilterModes.Uprisings] = StrategyTexts.FilterUprisings, [FilterModes.IdleFleets] = StrategyTexts.FilterIdleFleets, [FilterModes.IdleFleetsVariant] = StrategyTexts.FilterIdleFleets, [FilterModes.FleetsEnroute] = StrategyTexts.FilterFleetsEnroute, [FilterModes.IdlePersonnel] = StrategyTexts.FilterIdlePersonnel, [FilterModes.ActivePersonnel] = StrategyTexts.FilterActivePersonnel,
-        [FilterModes.AvailableEnergy] = StrategyTexts.FilterAvailableEnergy, [FilterModes.AvailableRawMaterial] = StrategyTexts.FilterAvailableRawMaterial, [FilterModes.Mines] = StrategyTexts.FilterMines, [FilterModes.Refineries] = StrategyTexts.FilterRefineries, [FilterModes.Manufacturing] = StrategyTexts.FilterManufacturingTitle, [FilterModes.Shipyards] = StrategyTexts.FilterShipyards, [FilterModes.TrainingFacilities] = StrategyTexts.FilterTrainingFacilities, [FilterModes.ConstructionYards] = StrategyTexts.FilterConstructionYards,
-        [FilterModes.IdleShipyards] = StrategyTexts.FilterIdleShipyards, [FilterModes.IdleTrainingFacilities] = StrategyTexts.FilterIdleTrainingFacilities, [FilterModes.IdleConstructionYards] = StrategyTexts.FilterIdleConstructionYards, [FilterModes.Troopers] = StrategyTexts.FilterTroopers, [FilterModes.FighterSquadrons] = StrategyTexts.FilterFighterSquadrons, [FilterModes.DeathStarShields] = StrategyTexts.FilterDeathStarShields, [FilterModes.PlanetaryShields] = StrategyTexts.FilterShieldGenerators, [FilterModes.DefenseBatteries] = StrategyTexts.FilterDefenseBatteries,
+        [FilterModes.PopularSupport] = StrategyTexts.FilterPopularSupport,
+        [FilterModes.PopularSupportVariant] = StrategyTexts.FilterPopularSupport,
+        [FilterModes.Uprisings] = StrategyTexts.FilterUprisings,
+        [FilterModes.IdleFleets] = StrategyTexts.FilterIdleFleets,
+        [FilterModes.IdleFleetsVariant] = StrategyTexts.FilterIdleFleets,
+        [FilterModes.FleetsEnroute] = StrategyTexts.FilterFleetsEnroute,
+        [FilterModes.IdlePersonnel] = StrategyTexts.FilterIdlePersonnel,
+        [FilterModes.ActivePersonnel] = StrategyTexts.FilterActivePersonnel,
+        [FilterModes.AvailableEnergy] = StrategyTexts.FilterAvailableEnergy,
+        [FilterModes.AvailableRawMaterial] = StrategyTexts.FilterAvailableRawMaterial,
+        [FilterModes.Mines] = StrategyTexts.FilterMines,
+        [FilterModes.Refineries] = StrategyTexts.FilterRefineries,
+        [FilterModes.Manufacturing] = StrategyTexts.FilterManufacturingTitle,
+        [FilterModes.Shipyards] = StrategyTexts.FilterShipyards,
+        [FilterModes.TrainingFacilities] = StrategyTexts.FilterTrainingFacilities,
+        [FilterModes.ConstructionYards] = StrategyTexts.FilterConstructionYards,
+        [FilterModes.IdleShipyards] = StrategyTexts.FilterIdleShipyards,
+        [FilterModes.IdleTrainingFacilities] = StrategyTexts.FilterIdleTrainingFacilities,
+        [FilterModes.IdleConstructionYards] = StrategyTexts.FilterIdleConstructionYards,
+        [FilterModes.Troopers] = StrategyTexts.FilterTroopers,
+        [FilterModes.FighterSquadrons] = StrategyTexts.FilterFighterSquadrons,
+        [FilterModes.DeathStarShields] = StrategyTexts.FilterDeathStarShields,
+        [FilterModes.PlanetaryShields] = StrategyTexts.FilterShieldGenerators,
+        [FilterModes.DefenseBatteries] = StrategyTexts.FilterDefenseBatteries,
     };
 
     /// <summary>Legend entry per mode; 0 = none (the window stays empty, Inferred).</summary>

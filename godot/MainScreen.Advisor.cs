@@ -35,12 +35,24 @@ public partial class MainScreen
         var side = game.Settings.PlayerSide;
         bool one = side == SimOwner.Alliance;
         _sprites = new AdvisorSprites(new SpriteDll(PeResources.Load(Path.Combine(_gameDir, one ? "ALSPRITE.DLL" : "EMSPRITE.DLL"))));
-        if (DrawLog.On) _sprites.Module = one ? "ALSPRITE.DLL" : "EMSPRITE.DLL";
+        if (DrawLog.On)
+        {
+            _sprites.Module = one ? "ALSPRITE.DLL" : "EMSPRITE.DLL";
+        }
+
         string brief = Path.Combine(_gameDir, one ? "ALBRIEF.DLL" : "EMBRIEF.DLL");
         // env OPENSWR_DEMO_BRIEFING=1 (render check): the install's renamed copy (ALBRIEF.DLL.bak, 1.02 mod) stands in for the DLL
-        if (!File.Exists(brief) && System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_BRIEFING") == "1" && File.Exists(brief + ".bak")) brief += ".bak";
+        if (!File.Exists(brief) && System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_BRIEFING") == "1" && File.Exists(brief + ".bak"))
+        {
+            brief += ".bak";
+        }
+
         _briefing = File.Exists(brief) ? new AdvisorSprites(new SpriteDll(PeResources.Load(brief))) : null;
-        if (DrawLog.On && _briefing is not null) _briefing.Module = one ? "ALBRIEF.DLL" : "EMBRIEF.DLL";
+        if (DrawLog.On && _briefing is not null)
+        {
+            _briefing.Module = one ? "ALBRIEF.DLL" : "EMBRIEF.DLL";
+        }
+
         _script = SptFile.Read(File.ReadAllBytes(Path.Combine(_gameDir, "GData", one ? "C3POACT.SPT" : "IMP22ACT.SPT"))).ToDictionary(a => a.Id);
         var human = (OpenSWR.Sim.Ai.HumanController)game.Controllers[side];
         human.Advisor ??= new Advisor(side, () => game.Clock.Tick, newGame ? _briefing is not null : null, tips: game.Settings.Column is 1 or 4);
@@ -72,7 +84,7 @@ public partial class MainScreen
         var main = sprites.Bitmap(sprites.Dll.Words(MainIdle)[1]);
         var second = sprites.Bitmap(sprites.Dll.Words(_side == 0 ? (ushort)AdvisorRcData.SecondaryIdleAlliance : (ushort)AdvisorRcData.SecondaryIdleEmpire)[1]);
         _advMain.Idle = () => new StillCommand(main, 15, () => _advisor?.GateOpen()); // type 18 hold, callback = the gate
-        _advSecondary.Idle = () => new StillCommand(second, 15, () => { if (_advisor is not null) _advisor.SecondaryIdle = 1; }); // type 5 hold
+        _advSecondary.Idle = () => new StillCommand(second, 15, () => { if (_advisor is not null) { _advisor.SecondaryIdle = 1; } }); // type 5 hold
         _advMain.Enqueue(new StillCommand(main, 5));
         _advSecondary.Enqueue(new StillCommand(second, 5));
     }
@@ -105,15 +117,29 @@ public partial class MainScreen
         try
         {
             _music.Stream = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(_gameDir, "MDATA", $"MDATA.{track}")));
-            if (_music.IsInsideTree()) _music.Play();
+            if (_music.IsInsideTree())
+            {
+                _music.Play();
+            }
             else
             {
                 var music = _music; // the root may be busy setting up its children: added and started at the frame's end
                 Callable.From(() =>
                 {
-                    if (!IsInstanceValid(music)) return;
-                    if (!music.IsInsideTree()) ((SceneTree)Engine.GetMainLoop()).Root.AddChild(music);
-                    if (FrontSettings.MusicOn) music.Play();
+                    if (!IsInstanceValid(music))
+                    {
+                        return;
+                    }
+
+                    if (!music.IsInsideTree())
+                    {
+                        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(music);
+                    }
+
+                    if (FrontSettings.MusicOn)
+                    {
+                        music.Play();
+                    }
                 }).CallDeferred();
             }
         }
@@ -126,22 +152,42 @@ public partial class MainScreen
     /// <summary>Back from the options screen: the music switch turned on gives a new pick; still on, the track plays on; off, silence.</summary>
     public override void _EnterTree()
     {
-        if (_game is null || _advisor is null) return;
-        if (!FrontSettings.MusicOn) _music?.Stop();
-        else if (!_musicOn || _music?.Stream is null) PickMusic();
-        else if (!_music.Playing) _music.Play();
+        if (_game is null || _advisor is null)
+        {
+            return;
+        }
+
+        if (!FrontSettings.MusicOn)
+        {
+            _music?.Stop();
+        }
+        else if (!_musicOn || _music?.Stream is null)
+        {
+            PickMusic();
+        }
+        else if (!_music.Playing)
+        {
+            _music.Play();
+        }
+
         _musicOn = FrontSettings.MusicOn;
     }
 
     /// <summary>Play Music switched off on the options screen: the strategy track stops at once (the screen is out of the tree).</summary>
     public void MusicSwitched()
     {
-        if (!FrontSettings.MusicOn) _music?.Stop();
+        if (!FrontSettings.MusicOn)
+        {
+            _music?.Stop();
+        }
     }
 
     public override void _Notification(int what)
     {
-        if (what == NotificationPredelete && _music is not null && IsInstanceValid(_music)) _music.QueueFree();
+        if (what == NotificationPredelete && _music is not null && IsInstanceValid(_music))
+        {
+            _music.QueueFree();
+        }
     }
 
     /// <summary>
@@ -153,16 +199,26 @@ public partial class MainScreen
     void AdvisorFrame(double delta)
     {
         _advisorSeconds += delta;
-        if (_game is null || _advisor is null) return;
+        if (_game is null || _advisor is null)
+        {
+            return;
+        }
+
         _advisor.Tick();
-        if (_advisor.TipTimer(_game) is { Count: > 0 } tips) MessagesArrived(tips);
+        if (_advisor.TipTimer(_game) is { Count: > 0 } tips)
+        {
+            MessagesArrived(tips);
+        }
     }
 
     /// <summary>A system sub-window opened from a sector window: the tip trigger of its group (manufacturing, fleet, planet, missions).</summary>
     internal void SubWindowTip(GroupMode mode)
     {
         AdvisorTip? tip = mode switch { GroupMode.Facilities => AdvisorTip.Manufacturing, GroupMode.Fleets => AdvisorTip.Fleet, GroupMode.Ground => AdvisorTip.Planet, GroupMode.Missions => AdvisorTip.Missions, _ => null };
-        if (tip is { } t && _game is not null && _advisor is not null) MessagesArrived(_advisor.TipTrigger(_game, t));
+        if (tip is { } t && _game is not null && _advisor is not null)
+        {
+            MessagesArrived(_advisor.TipTrigger(_game, t));
+        }
     }
 
     /// <summary>The side's advice topic list.</summary>
@@ -175,17 +231,35 @@ public partial class MainScreen
     /// </summary>
     void PlayAction(int id)
     {
-        if (!_script.TryGetValue((uint)id, out var action) || action.Enabled == 0 || _advMain is null) return;
+        if (!_script.TryGetValue((uint)id, out var action) || action.Enabled == 0 || _advMain is null)
+        {
+            return;
+        }
         // openswr deviation: the hooks go on with the briefing itself, not at its step 12, so Esc skips the opening clip too
-        if (id is 41 or 74 && _briefing is not null) _hooks = true;
+        if (id is 41 or 74 && _briefing is not null)
+        {
+            _hooks = true;
+        }
+
         foreach (var step in action.Steps)
         {
-            if (!_advisor!.Plays(step.Commentary)) continue;
+            if (!_advisor!.Plays(step.Commentary))
+            {
+                continue;
+            }
+
             var sprites = step.Briefing ? _briefing : _sprites;
-            if (sprites is null || !sprites.Dll.Has(step.RcId)) continue;
+            if (sprites is null || !sprites.Dll.Has(step.RcId))
+            {
+                continue;
+            }
+
             var command = sprites.Dll.Command(step.RcId);
             var (p1, p2) = command.Parameters(step);
-            if (Build(sprites, command, () => _advisor.Posted((int)p1, (int)p2)) is { } c) _advMain.Enqueue(c);
+            if (Build(sprites, command, () => _advisor.Posted((int)p1, (int)p2)) is { } c)
+            {
+                _advMain.Enqueue(c);
+            }
         }
     }
 
@@ -196,7 +270,11 @@ public partial class MainScreen
         switch (command.Type)
         {
             case SpriteCommand.Clip or SpriteCommand.VoiceClip:
-                if (!dll.Has(command.ResId)) return null;
+                if (!dll.Has(command.ResId))
+                {
+                    return null;
+                }
+
                 var clip = dll.Clip(command.ResId);
                 return sprites.Clip(command.ResId, clip.VoiceModule == 13 ? _briefing : _sprites);
             case SpriteCommand.Still or SpriteCommand.SecondaryStill:
@@ -215,8 +293,14 @@ public partial class MainScreen
     /// <summary>Post-action command: (2, n) guided-UI step, (3, x) the end of the game.</summary>
     void PostCommand(int p1, int p2)
     {
-        if (p1 == 3) EndGame();
-        else if (p1 == 2) Guided(p2);
+        if (p1 == 3)
+        {
+            EndGame();
+        }
+        else if (p1 == 2)
+        {
+            Guided(p2);
+        }
     }
 
     bool _endPending; // an end post came during an event movie
@@ -229,11 +313,23 @@ public partial class MainScreen
     /// </summary>
     void EndGame()
     {
-        if (_game is null || Advisor.EndMovie(Advisor.EndState(_game.VictoryState, _map.Side)) is not { } movie) return;
-        if (_endPending = _movie is not null) return;
+        if (_game is null || Advisor.EndMovie(Advisor.EndState(_game.VictoryState, _map.Side)) is not { } movie)
+        {
+            return;
+        }
+
+        if (_endPending = _movie is not null)
+        {
+            return;
+        }
+
         _menu?.Close();
         Windows.Clear();
-        foreach (var w in _strikeWindows.ToList()) w.QueueFree();
+        foreach (var w in _strikeWindows.ToList())
+        {
+            w.QueueFree();
+        }
+
         _strikeWindows.Clear();
         GameEnded?.Invoke(movie);
     }
@@ -244,7 +340,11 @@ public partial class MainScreen
     /// </summary>
     void RequestOptions()
     {
-        if (_advisor is { GameOverUi: true }) return;
+        if (_advisor is { GameOverUi: true })
+        {
+            return;
+        }
+
         OptionsRequested?.Invoke();
     }
 
@@ -293,8 +393,14 @@ public partial class MainScreen
             _ => (0, 0, 0),
         };
         var step = shared ?? (imp ? EmpireStep((EmpireGuidedStep)n) : AllianceStep((AllianceGuidedStep)n));
-        if (n == GuidedStep.InstallInputHooks) _hooks = true;
-        else if (n == GuidedStep.OpenAdvice) AdviceStep();
+        if (n == GuidedStep.InstallInputHooks)
+        {
+            _hooks = true;
+        }
+        else if (n == GuidedStep.OpenAdvice)
+        {
+            AdviceStep();
+        }
         else if (step.Mode != 0)
         {
             int[]? list = step.Of switch
@@ -305,16 +411,27 @@ public partial class MainScreen
                     && Knowledge.Location(_game, x, _map.Side) is StarSystem at ? [(int)new OpenSWR.Data.Dat.SdRef(at.Type).Index] : [],
             };
             SetFilter(step.Mode, list);
-            if (step.Title != 0) SetTitle(Assets.Stra(step.Title));
+            if (step.Title != 0)
+            {
+                SetTitle(Assets.Stra(step.Title));
+            }
         }
     }
 
     /// <summary>Step 13: the message window closes; tips on, topic list built (kind-7 burst) and the Advice tab opened; hooks removed.</summary>
     void AdviceStep()
     {
-        if (Windows.Find(WindowKind.Messages) is { } open) Windows.Close(open, sound: false);
+        if (Windows.Find(WindowKind.Messages) is { } open)
+        {
+            Windows.Close(open, sound: false);
+        }
+
         _hooks = false;
-        if (_advisor!.TipsOff) return;
+        if (_advisor!.TipsOff)
+        {
+            return;
+        }
+
         MessagesArrived(_advisor.BuildTopics(_game!));
         OpenMessages(MessageTab.Advice);
     }
@@ -322,14 +439,26 @@ public partial class MainScreen
     /// <summary>Briefing hooks: keys swallowed (Esc up skips), mouse button down skips, ups swallowed, moves pass.</summary>
     bool BriefingInput(InputEvent e)
     {
-        if (!_hooks || _advisor is null) return false;
+        if (!_hooks || _advisor is null)
+        {
+            return false;
+        }
+
         switch (e)
         {
             case InputEventKey k:
-                if (!k.Pressed && k.Keycode == Key.Escape) _advisor.Skip();
+                if (!k.Pressed && k.Keycode == Key.Escape)
+                {
+                    _advisor.Skip();
+                }
+
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right } b:
-                if (b.Pressed) _advisor.Skip();
+                if (b.Pressed)
+                {
+                    _advisor.Skip();
+                }
+
                 break;
             default:
                 return false;
@@ -344,14 +473,22 @@ public partial class MainScreen
     /// </summary>
     void AdvisorOrder(Command command, OrderResult valid)
     {
-        if (_advisor is null) return;
+        if (_advisor is null)
+        {
+            return;
+        }
+
         if (!valid.Success)
         {
             _advisor.Refused(valid, command, _game);
             return;
         }
         int wave = Messages.DagobahFirst(command) ? VoicePick(AdvisorRcData.DagobahFirstVoices) : 0;
-        if (wave == 0 && Messages.Acknowledgement(command) is var list and > 0) wave = VoicePick(list);
+        if (wave == 0 && Messages.Acknowledgement(command) is var list and > 0)
+        {
+            wave = VoicePick(list);
+        }
+
         PlayVoice(wave);
         _advisor.Accepted(command);
     }
@@ -373,10 +510,21 @@ public partial class MainScreen
     /// </summary>
     void UprisingAlarm(GameState game)
     {
-        if (game.Controllers.GetValueOrDefault(_map.Side) is not OpenSWR.Sim.Ai.HumanController human) return;
-        if (human.UprisingAlarms > 0) Assets.PlaySound(StrategySfx.UprisingAlarm);
+        if (game.Controllers.GetValueOrDefault(_map.Side) is not OpenSWR.Sim.Ai.HumanController human)
+        {
+            return;
+        }
+
+        if (human.UprisingAlarms > 0)
+        {
+            Assets.PlaySound(StrategySfx.UprisingAlarm);
+        }
         // openswr deviation: 620 on a planetary assault by or against the player, not on first sight of a never-controlled system
-        if (human.AssaultAlarms > 0) Assets.PlaySound(StrategySfx.AssaultAlarm);
+        if (human.AssaultAlarms > 0)
+        {
+            Assets.PlaySound(StrategySfx.AssaultAlarm);
+        }
+
         (human.UprisingAlarms, human.NeverControlledAlarms, human.AssaultAlarms) = (0, 0, 0);
     }
 
@@ -397,11 +545,13 @@ public partial class MainScreen
         _messageSound.Stop();
         _messageVoice!.Stop();
         foreach (var (player, stream) in new[] { (_messageSound, m.Sound != 0 ? Assets.Wave((ushort)m.Sound, "STRATEGY.DLL") : null), (_messageVoice, Voice(m.Voice)) })
+        {
             if (stream is not null)
             {
                 player.Stream = stream;
                 player.Play();
             }
+        }
     }
 
     /// <summary>
@@ -427,7 +577,8 @@ public partial class MainScreen
             return;
         }
         Orders.Submit(game, destination);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         _map.Refresh();
         Windows.Refresh();
         _advisor.Watch(build);
@@ -443,11 +594,23 @@ public partial class MainScreen
     /// </summary>
     void DemoDelegate(bool start)
     {
-        if (_advisor is null || _game is null || System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DELEGATE") is not { Length: > 0 } d) return;
+        if (_advisor is null || _game is null || System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_DELEGATE") is not { Length: > 0 } d)
+        {
+            return;
+        }
+
         if (start)
         {
-            if (d is "115" or "both") _advisor.Toggle(AdvisorMenu.ManageGarrisons);
-            if (d is "116" or "both") _advisor.Toggle(AdvisorMenu.ManageProduction);
+            if (d is "115" or "both")
+            {
+                _advisor.Toggle(AdvisorMenu.ManageGarrisons);
+            }
+
+            if (d is "116" or "both")
+            {
+                _advisor.Toggle(AdvisorMenu.ManageProduction);
+            }
+
             _game.Clock.CommandTrace = [];
             return;
         }
@@ -455,13 +618,20 @@ public partial class MainScreen
         _message = $"delegated {sent.Count}: " + string.Join(", ", sent.TakeLast(6).Select(c => $"{(int)c.Type} {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}"
             + (c.ArgRef is { } r ? $">{Family.Of(r.Ref)}:{SdRef.IndexOf(r.Ref)}" : $" {c.Fields[0]}")));
         UpdateStatus();
-        if (sent.LastOrDefault()?.Targets[0].Target is ManufacturingManager m) GoTo(m);
+        if (sent.LastOrDefault()?.Targets[0].Target is ManufacturingManager m)
+        {
+            GoTo(m);
+        }
     }
 
     /// <summary>Env OPENSWR_DEMO_ADVISOR = refuse (a refused order twice) | idle (a research message code) | tips (Agent Advice on) | menu (the window menu) | build (Build Ships at the first own fleet's system).</summary>
     void DemoAdvisor(string mode)
     {
-        if (_advisor is null || _game is null) return;
+        if (_advisor is null || _game is null)
+        {
+            return;
+        }
+
         switch (mode)
         {
             case "refuse":
@@ -473,7 +643,11 @@ public partial class MainScreen
                 _advisor.MessageCode(AdvisorCode.ResearchComplete); // research complete: the droid relay and the comment
                 break;
             case "tips": // Agent Advice on (as at Novice): the briefing's Advice step opens the Advice tab with the kind-7 topics
-                if (_advisor.TipsOff) _advisor.Toggle(AdvisorMenu.Tips);
+                if (_advisor.TipsOff)
+                {
+                    _advisor.Toggle(AdvisorMenu.Tips);
+                }
+
                 break;
             case "menu":
                 OpenAdvisorMenu(AdvisorRect(0).GetCenter(), window: true);

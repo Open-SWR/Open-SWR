@@ -48,8 +48,11 @@ public partial class OptionsScreen : Control
                 34, y, 42, 20, CommonTexts.SaveGame, () => SaveSlot(slot));
             var name = new LineEdit
             {
-                Position = new Vector2(119, y), Editable = InGame && !FromTactical, MaxLength = 40,
-                PlaceholderText = CommonText.EmptySlot, Text = SlotName(slot),
+                Position = new Vector2(119, y),
+                Editable = InGame && !FromTactical,
+                MaxLength = 40,
+                PlaceholderText = CommonText.EmptySlot,
+                Text = SlotName(slot),
             };
             var box = new StyleBoxFlat { BgColor = Colors.Black, ContentMarginLeft = 2 };
             name.AddThemeStyleboxOverride("normal", box);
@@ -76,9 +79,13 @@ public partial class OptionsScreen : Control
                 QueueRedraw();
             });
         foreach (var (id, y, _, _, option) in Tactical)
+        {
             Add(id, new FrontButton
             {
-                Up = CommonArt.DisplayToggleOff, CheckedImage = CommonArt.DisplayToggleOn, DisabledImage = CommonArt.DisplayToggleDisabled, Toggle = true,
+                Up = CommonArt.DisplayToggleOff,
+                CheckedImage = CommonArt.DisplayToggleOn,
+                DisabledImage = CommonArt.DisplayToggleDisabled,
+                Toggle = true,
                 Checked = FrontSettings.Display(option),
             }, 357, y, 35, 22, null, () =>
             {
@@ -86,6 +93,7 @@ public partial class OptionsScreen : Control
                 FrontSettings.Save();
                 QueueRedraw();
             });
+        }
 
         Add(ControlIds.OptionsRestart, new FrontButton { Up = CommonArt.RestartUp, Down = CommonArt.RestartDown }, 76, 381, 42, 42, CommonTexts.RestartGame, RestartGame);
         ushort r = FromTactical ? (ushort)CommonBitmaps.ReturnTacticalUp : Side == SimOwner.Empire ? (ushort)CommonBitmaps.ReturnEmpireUp : (ushort)CommonBitmaps.ReturnAllianceUp; // Return button images by context
@@ -104,7 +112,11 @@ public partial class OptionsScreen : Control
     FrontButton Add(int id, FrontButton b, int x, int y, int w, int h, int? tooltip, Action command)
     {
         b.Place(x, y, w, h);
-        if (tooltip is { } t) b.TooltipText = Assets.Tip(Assets.Comm(t));
+        if (tooltip is { } t)
+        {
+            b.TooltipText = Assets.Tip(Assets.Comm(t));
+        }
+
         b.Command = command;
         Controls[id] = b;
         AddChild(b);
@@ -115,9 +127,14 @@ public partial class OptionsScreen : Control
     {
         AddChild(new FrontSlider
         {
-            Position = new Vector2(x, y), Size = new Vector2(201, 54), ThumbSize = new Vector2(11, 47),
-            Track = Assets.Bitmap(track), Thumb = CommonArt.SliderThumb, TooltipText = Assets.Tip(Assets.Comm(tooltip)),
-            Value = FrontSettings.ToSlider(attenuation), Name = $"Slider{id}",
+            Position = new Vector2(x, y),
+            Size = new Vector2(201, 54),
+            ThumbSize = new Vector2(11, 47),
+            Track = Assets.Bitmap(track),
+            Thumb = CommonArt.SliderThumb,
+            TooltipText = Assets.Tip(Assets.Comm(tooltip)),
+            Value = FrontSettings.ToSlider(attenuation),
+            Name = $"Slider{id}",
             Changed = v =>
             {
                 set(v);
@@ -135,21 +152,34 @@ public partial class OptionsScreen : Control
         // Inferred reading of the test: an occupied slot whose name was not changed asks first (REBDLOG 4638 / 4639)
         // a slot file without its cfg entry (the cfg was lost) always asks: there is no name to compare
         if (Occupied(slot) && (!_slots.HasSection($"slot{slot}") || _names[slot - 1].Text == SlotName(slot)))
+        {
             Assets.Confirm(this, DialogText.SaveOverwriteWarning + "\n" + DialogText.SaveOverwriteQuestion, () => DoSave(slot));
-        else DoSave(slot);
+        }
+        else
+        {
+            DoSave(slot);
+        }
     }
 
     void DoSave(int slot)
     {
         if (Save?.Invoke(SlotFile(slot)) is not { } side)
         {
-            if (MainScreen.LastSaveError is { } why) Assets.Confirm(this, "Save failed: " + why, () => { });
+            if (MainScreen.LastSaveError is { } why)
+            {
+                Assets.Confirm(this, "Save failed: " + why, () => { });
+            }
+
             return;
         }
         string name = _names[slot - 1].Text.Trim();
         _slots.SetValue($"slot{slot}", "name", name);
         _slots.SetValue($"slot{slot}", "side", (int)side);
-        if (_slotsLoad is Error.Ok or Error.FileNotFound) _slots.Save(SlotsPath);
+        if (_slotsLoad is Error.Ok or Error.FileNotFound)
+        {
+            _slots.Save(SlotsPath);
+        }
+
         _names[slot - 1].Text = name;
         Controls[ControlIds.OptionsLoadSlotBase + slot].Disabled = false;
         _savedThisVisit = true;
@@ -158,16 +188,28 @@ public partial class OptionsScreen : Control
 
     void LoadSlot(int slot)
     {
-        if (InGame && !_savedThisVisit) Assets.Confirm(this, DialogText.LoadWarning + "\n" + DialogText.LoadQuestion, () => Load?.Invoke(SlotFile(slot)));
-        else Load?.Invoke(SlotFile(slot));
+        if (InGame && !_savedThisVisit)
+        {
+            Assets.Confirm(this, DialogText.LoadWarning + "\n" + DialogText.LoadQuestion, () => Load?.Invoke(SlotFile(slot)));
+        }
+        else
+        {
+            Load?.Invoke(SlotFile(slot));
+        }
     }
 
     // Restart confirmation text Inferred: REBDLOG 4634 / 4635 ("Returning to the shuttle cockpit ...").
     void RestartGame()
     {
         FrontSettings.Save();
-        if (InGame && !_savedThisVisit) Assets.Confirm(this, DialogText.RestartWarning + "\n" + DialogText.RestartQuestion, () => Restart?.Invoke());
-        else Restart?.Invoke();
+        if (InGame && !_savedThisVisit)
+        {
+            Assets.Confirm(this, DialogText.RestartWarning + "\n" + DialogText.RestartQuestion, () => Restart?.Invoke());
+        }
+        else
+        {
+            Restart?.Invoke();
+        }
     }
 
     public override void _Draw()
@@ -182,7 +224,11 @@ public partial class OptionsScreen : Control
         Assets.DrawText(this, new Rect2(25, 437, 310, 18), CommonText.Version + GameFiles.AppName, 10, Colors.Black, TextFormat.CentredRow);
         for (int i = 1; i <= 6; i++)
         {
-            if (!Occupied(i) || !_slots.HasSection($"slot{i}")) continue; // no cfg entry: the side is unknown
+            if (!Occupied(i) || !_slots.HasSection($"slot{i}"))
+            {
+                continue; // no cfg entry: the side is unknown
+            }
+
             var side = (SimOwner)(int)_slots.GetValue($"slot{i}", "side", 1);
             var mark = Assets.Bitmap(side == SimOwner.Empire ? (ushort)CommonBitmaps.SaveSideEmpire : (ushort)CommonBitmaps.SaveSideAlliance);
             DrawTextureRect(mark, new Rect2(85, 81 + 42 * (i - 1) + 2, 26, 19), false);

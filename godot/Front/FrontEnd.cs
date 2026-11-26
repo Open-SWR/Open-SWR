@@ -37,7 +37,10 @@ public partial class FrontEnd : Node
         AddChild(_music = new AudioStreamPlayer { Bus = "Music" });
         _music.Finished += () => _music.Play(); // loops (Inferred)
         // the launcher (openswr, no original assets) picks the game folder first; an exported GameDir (debug) skips it
-        if (GameFiles.IsGameDir(GameDir)) Begin(GameDir);
+        if (GameFiles.IsGameDir(GameDir))
+        {
+            Begin(GameDir);
+        }
         else
         {
             var launcher = new Launcher();
@@ -65,8 +68,14 @@ public partial class FrontEnd : Node
             return;
         }
         CheckMods();
-        if (_skipMovies) Menu();
-        else Movie(Movies.Startup, () => Movie(Movies.Intro, Menu));
+        if (_skipMovies)
+        {
+            Menu();
+        }
+        else
+        {
+            Movie(Movies.Startup, () => Movie(Movies.Intro, Menu));
+        }
     }
 
     /// <summary>Mods: load errors stay on screen over the menu; the strategy screen refuses to start with them.</summary>
@@ -82,8 +91,15 @@ public partial class FrontEnd : Node
         {
             if (_modStatus is null)
             {
-                _modStatus = new Label { Position = new Vector2(8, 8), Size = new Vector2(624, 440), AutowrapMode = TextServer.AutowrapMode.Word,
-                    Modulate = new Color(1, 0.4f, 0.4f), ZIndex = 100, MouseFilter = Control.MouseFilterEnum.Ignore };
+                _modStatus = new Label
+                {
+                    Position = new Vector2(8, 8),
+                    Size = new Vector2(624, 440),
+                    AutowrapMode = TextServer.AutowrapMode.Word,
+                    Modulate = new Color(1, 0.4f, 0.4f),
+                    ZIndex = 100,
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
                 var label = _modStatus;
                 Callable.From(() => AddChild(label)).CallDeferred(); // above the menu
             }
@@ -93,8 +109,12 @@ public partial class FrontEnd : Node
 
     void Mods()
     {
-        if (_modStatus is not null) _modStatus.Visible = false;
-        Show(new ModsScreen { GameDir = GameDir, Back = () => Callable.From(() => { CheckMods(); if (_modStatus is not null) _modStatus.Visible = true; Menu(); }).CallDeferred() });
+        if (_modStatus is not null)
+        {
+            _modStatus.Visible = false;
+        }
+
+        Show(new ModsScreen { GameDir = GameDir, Back = () => Callable.From(() => { CheckMods(); if (_modStatus is not null) { _modStatus.Visible = true; } Menu(); }).CallDeferred() });
     }
 
     void Show(Node screen)
@@ -102,7 +122,10 @@ public partial class FrontEnd : Node
         if (_screen is not null)
         {
             RemoveChild(_screen);
-            if (_screen != _menu && _screen != _game) _screen.QueueFree();
+            if (_screen != _menu && _screen != _game)
+            {
+                _screen.QueueFree();
+            }
         }
         AddChild(_screen = screen);
         UpdateMusic();
@@ -112,7 +135,10 @@ public partial class FrontEnd : Node
     void UpdateMusic()
     {
         bool want = _game is null && FrontSettings.MusicOn && _screen is MainMenu or OptionsScreen or ModsScreen;
-        if (!want) _music.Stop();
+        if (!want)
+        {
+            _music.Stop();
+        }
         else if (!_music.Playing)
         {
             try
@@ -146,15 +172,37 @@ public partial class FrontEnd : Node
             _menu.AddChild(mods);
         }
         Show(_menu);
-        if (_demo == "") return;
+        if (_demo == "")
+        {
+            return;
+        }
+
         string demo = _demo;
         _demo = ""; // once
         foreach (var id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_PRESS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
             _menu.Controls[int.Parse(id.Trim())].Click();
-        if (demo == "options") _menu.Controls[ControlIds.MainMenuLoadGame].Click();
-        if (demo == "mods") Mods();
-        if (demo is "start" or "ingame") _menu.Controls[ControlIds.MainMenuStartEmpire].Click();
-        if (demo == "ingame") Callable.From(() => Options()).CallDeferred();
+        }
+
+        if (demo == "options")
+        {
+            _menu.Controls[ControlIds.MainMenuLoadGame].Click();
+        }
+
+        if (demo == "mods")
+        {
+            Mods();
+        }
+
+        if (demo is "start" or "ingame")
+        {
+            _menu.Controls[ControlIds.MainMenuStartEmpire].Click();
+        }
+
+        if (demo == "ingame")
+        {
+            Callable.From(() => Options()).CallDeferred();
+        }
     }
 
     // Settings: new game: side movie: strategy screen. The demo skips the movie.
@@ -162,8 +210,14 @@ public partial class FrontEnd : Node
     {
         var screen = NewMainScreen();
         screen.Settings = settings;
-        if (_skipMovies) Enter(screen);
-        else Movie(settings.PlayerSide == SimOwner.Alliance ? Movies.NewGameAlliance : Movies.NewGameEmpire, () => Enter(screen));
+        if (_skipMovies)
+        {
+            Enter(screen);
+        }
+        else
+        {
+            Movie(settings.PlayerSide == SimOwner.Alliance ? Movies.NewGameAlliance : Movies.NewGameEmpire, () => Enter(screen));
+        }
     }
 
     MainScreen NewMainScreen()
@@ -186,7 +240,11 @@ public partial class FrontEnd : Node
 
     void Enter(MainScreen screen)
     {
-        if (_game != screen) _game?.QueueFree();
+        if (_game != screen)
+        {
+            _game?.QueueFree();
+        }
+
         _game = screen;
         Show(screen);
     }
@@ -215,7 +273,10 @@ public partial class FrontEnd : Node
         Show(options);
         // demo: OPENSWR_DEMO_OPTIONS = options control ids clicked once, e.g. "111" save slot 1, "121" load slot 1
         foreach (var id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPTIONS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
             options.Controls[int.Parse(id.Trim())].Click();
+        }
+
         System.Environment.SetEnvironmentVariable("OPENSWR_DEMO_OPTIONS", null);
     }
 
@@ -224,7 +285,11 @@ public partial class FrontEnd : Node
     {
         if (_game is not null)
         {
-            if (_game.LoadFrom(path)) Show(_game);
+            if (_game.LoadFrom(path))
+            {
+                Show(_game);
+            }
+
             return;
         }
         var screen = NewMainScreen();

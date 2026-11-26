@@ -53,7 +53,11 @@ public partial class ConfirmWindow : GameWindow
     public static ushort Picture(GameState game, OpenSWR.Sim.Owner side, int id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
         bool a = side == OpenSWR.Sim.Owner.Alliance;
-        if (id is (int)CommandType.Move or (int)CommandType.MoveVariant) return Blockaded(game, side, selection) ? (ushort)(a ? StrategyBitmaps.BlockadeMovePictureAlliance : StrategyBitmaps.BlockadeMovePictureEmpire) : (ushort)(a ? StrategyBitmaps.MovePictureAlliance : StrategyBitmaps.MovePictureEmpire);
+        if (id is (int)CommandType.Move or (int)CommandType.MoveVariant)
+        {
+            return Blockaded(game, side, selection) ? (ushort)(a ? StrategyBitmaps.BlockadeMovePictureAlliance : StrategyBitmaps.BlockadeMovePictureEmpire) : (ushort)(a ? StrategyBitmaps.MovePictureAlliance : StrategyBitmaps.MovePictureEmpire);
+        }
+
         int first = id switch { (int)CommandType.Scrap => StrategyBitmaps.ScrapPictureAlliance, (int)CommandType.CharacterOrder => StrategyBitmaps.RetirePictureAlliance, (int)CommandType.MissionOrder => StrategyBitmaps.AbortMissionPictureAlliance, _ => StrategyBitmaps.StopConstructionPictureAlliance };
         return (ushort)(a ? first : first + 1);
     }
@@ -67,7 +71,8 @@ public partial class ConfirmWindow : GameWindow
         var back = Assets.Strategy((ushort)(A ? StrategyBitmaps.ConfirmBackgroundAlliance : StrategyBitmaps.ConfirmBackgroundEmpire));
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
-        if (Assets.Strategy(_picture) is { } p) { DrawTextureRect(p, new Rect2(12, 30, 400, 200), false); DrawLog.Bitmap(this, p, new Rect2(12, 30, 400, 200)); }
+        if (Assets.Strategy(_picture) is { } p)
+        { DrawTextureRect(p, new Rect2(12, 30, 400, 200), false); DrawLog.Bitmap(this, p, new Rect2(12, 30, 400, 200)); }
     }
 
     void Yes()
@@ -80,9 +85,19 @@ public partial class ConfirmWindow : GameWindow
 
     public override bool HandleKey(InputEventKey key)
     {
-        if (key.Keycode is Key.Enter or Key.KpEnter) Yes();
-        else if (key.Keycode == Key.Escape) No();
-        else return false;
+        if (key.Keycode is Key.Enter or Key.KpEnter)
+        {
+            Yes();
+        }
+        else if (key.Keycode == Key.Escape)
+        {
+            No();
+        }
+        else
+        {
+            return false;
+        }
+
         return true;
     }
 }

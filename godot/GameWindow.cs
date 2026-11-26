@@ -64,11 +64,19 @@ public abstract partial class GameWindow : Control
 
     public override void _Ready()
     {
-        if (!Framed) return;
+        if (!Framed)
+        {
+            return;
+        }
+
         var close = Button(StrategyBitmaps.WindowCloseUp, StrategyBitmaps.WindowCloseDown, (int)Size.X - 14 - 3, 3, () => Screen.Windows.Close(this));
-        if (!SubWindow) return;
+        if (!SubWindow)
+        {
+            return;
+        }
+
         Button(StrategyBitmaps.MinimiseUp, StrategyBitmaps.MinimiseDown, close - 14, 3, () => Screen.Windows.Minimise(this));
-        Button(StrategyBitmaps.GoToSectorUp, StrategyBitmaps.GoToSectorDown, 3, 3, () => { if (System is { } s) Screen.Windows.OpenSector(s.Sector); });
+        Button(StrategyBitmaps.GoToSectorUp, StrategyBitmaps.GoToSectorDown, 3, 3, () => { if (System is { } s) { Screen.Windows.OpenSector(s.Sector); } });
     }
 
     protected int Button(ushort up, ushort down, int x, int y, global::System.Action command, int w = 14, int h = 14, AudioStream? sound = null)
@@ -82,8 +90,14 @@ public abstract partial class GameWindow : Control
     /// <summary>Title strip: (2, 2)-(w - 3, 16) font 4 RGB (240, 240, 240); sub-windows (2, 2)-(w - 2, 18) font 5 black; centred (Inferred).</summary>
     protected void DrawTitle()
     {
-        if (SubWindow) Assets.DrawText(this, new Rect2(2, 2, Size.X - 4, 16), Title, 5, Colors.Black, TextFormat.CentredRow);
-        else Assets.DrawText(this, new Rect2(2, 2, Size.X - 5, 14), Title, 4, Color.Color8(240, 240, 240), TextFormat.CentredRow);
+        if (SubWindow)
+        {
+            Assets.DrawText(this, new Rect2(2, 2, Size.X - 4, 16), Title, 5, Colors.Black, TextFormat.CentredRow);
+        }
+        else
+        {
+            Assets.DrawText(this, new Rect2(2, 2, Size.X - 5, 14), Title, 4, Color.Color8(240, 240, 240), TextFormat.CentredRow);
+        }
     }
 
     Vector2? _drag;
@@ -94,7 +108,11 @@ public abstract partial class GameWindow : Control
         {
             case InputEventMouseButton { Pressed: true } b:
                 Screen.Windows.Focus(this);
-                if (Draggable && b.ButtonIndex == MouseButton.Left && b.Position.Y < 19) _drag = b.Position;
+                if (Draggable && b.ButtonIndex == MouseButton.Left && b.Position.Y < 19)
+                {
+                    _drag = b.Position;
+                }
+
                 break;
             case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }:
                 _drag = null;

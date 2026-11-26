@@ -14,9 +14,11 @@ public static class UiFrame
 {
     public static void Draw(CanvasItem c, Rect2 r, bool fill = true)
     {
-        if (fill) { c.DrawRect(r, Colors.Black); DrawLog.Fill(c, r, Colors.Black); }
+        if (fill)
+        { c.DrawRect(r, Colors.Black); DrawLog.Fill(c, r, Colors.Black); }
         Vector2 p = r.Position, e = r.End;
-        void Piece(ushort id, Rect2 at) { var t = Assets.Strategy(id); c.DrawTextureRect(t, at, false); DrawLog.Bitmap(c, t, at); }
+        void Piece(ushort id, Rect2 at)
+        { var t = Assets.Strategy(id); c.DrawTextureRect(t, at, false); DrawLog.Bitmap(c, t, at); }
         Piece(StrategyBitmaps.WindowFrameTop, new Rect2(p.X + 2, p.Y, r.Size.X - 4, 2));
         Piece(StrategyBitmaps.WindowFrameBottom, new Rect2(p.X + 2, e.Y - 2, r.Size.X - 4, 2));
         Piece(StrategyBitmaps.WindowFrameLeft, new Rect2(p.X, p.Y + 2, 2, r.Size.Y - 4));
@@ -35,9 +37,19 @@ public static class UiFrame
     public static int Paragraph(RichTextLabel text)
     {
         var p = text.GetLocalMousePosition();
-        if (!new Rect2(Vector2.Zero, text.Size).HasPoint(p)) return -1;
+        if (!new Rect2(Vector2.Zero, text.Size).HasPoint(p))
+        {
+            return -1;
+        }
+
         for (int i = text.GetParagraphCount() - 1; i >= 0; i--)
-            if (text.GetParagraphOffset(i) <= p.Y) return i;
+        {
+            if (text.GetParagraphOffset(i) <= p.Y)
+            {
+                return i;
+            }
+        }
+
         return -1;
     }
 
@@ -99,8 +111,16 @@ public partial class GameMenu : Control
         MouseFilter = MouseFilterEnum.Stop;
         var l = _layout(rows);
         var size = l.Rect.Size;
-        if (at.Y + size.Y > Size.Y) at.Y -= size.Y;
-        if (at.X + size.X > Size.X) at.X -= size.X;
+        if (at.Y + size.Y > Size.Y)
+        {
+            at.Y -= size.Y;
+        }
+
+        if (at.X + size.X > Size.X)
+        {
+            at.X -= size.X;
+        }
+
         l.Rect.Position = at;
         _levels.Add(l);
         // every level over the darkened main-screen picture
@@ -128,11 +148,23 @@ public partial class GameMenu : Control
         foreach (var r in rows)
         {
             w0 = Mathf.Max(w0, Img(r.Image).X);
-            if (r.Checked) w0 = Mathf.Max(w0, Img(r.CheckImage).X);
-            if (r.Children.Count > 0) w0 = Mathf.Max(w0, 20);
+            if (r.Checked)
+            {
+                w0 = Mathf.Max(w0, Img(r.CheckImage).X);
+            }
+
+            if (r.Children.Count > 0)
+            {
+                w0 = Mathf.Max(w0, 20);
+            }
+
             imageH = Mathf.Max(imageH, Img(r.Image).Y);
         }
-        foreach (var r in rows) width = Mathf.Max(width, w0 + 12 + OpenSWR.Data.TextLayout.DrawnWidth(RowFont, r.Text));
+        foreach (var r in rows)
+        {
+            width = Mathf.Max(width, w0 + 12 + OpenSWR.Data.TextLayout.DrawnWidth(RowFont, r.Text));
+        }
+
         width = Mathf.Ceil(width);
         float h = Mathf.Max(imageH + 4, Assets.LineHeight(RowFont) + 4);
         var geometry = rows.Select((_, i) => (new Rect2(0, 2 + i * h, width, h), 3f, w0 + 6)).ToList();
@@ -145,9 +177,17 @@ public partial class GameMenu : Control
         var sub = _layout(parent.Rows[i].Children);
         var row = parent.RowRect(i);
         float x = parent.Rect.Position.X - sub.Rect.Size.X + 3;
-        if (x < 0) x = parent.Rect.End.X - 3;
+        if (x < 0)
+        {
+            x = parent.Rect.End.X - 3;
+        }
+
         float y = row.Position.Y - 3;
-        if (y + sub.Rect.Size.Y > Size.Y) y = row.End.Y - sub.Rect.Size.Y + 3;
+        if (y + sub.Rect.Size.Y > Size.Y)
+        {
+            y = row.End.Y - sub.Rect.Size.Y + 3;
+        }
+
         sub.Rect.Position = new Vector2(x, y);
         _levels.Add(sub);
         QueueRedraw();
@@ -157,7 +197,11 @@ public partial class GameMenu : Control
     public void Demo(int row, bool openSub)
     {
         _levels[^1].Hot = row;
-        if (openSub && _levels[^1].Rows[row].Children.Count > 0) OpenSub(row);
+        if (openSub && _levels[^1].Rows[row].Children.Count > 0)
+        {
+            OpenSub(row);
+        }
+
         QueueRedraw();
     }
 
@@ -165,9 +209,16 @@ public partial class GameMenu : Control
     {
         _dark.QueueRedraw(); // follows the open levels
         var top = _levels[^1];
-        if (_clickOpens || top.Hot < 0 || top.Rows[top.Hot].Children.Count == 0) return;
+        if (_clickOpens || top.Hot < 0 || top.Rows[top.Hot].Children.Count == 0)
+        {
+            return;
+        }
+
         top.HoverTime += delta;
-        if (top.HoverTime >= 0.5) OpenSub(top.Hot);
+        if (top.HoverTime >= 0.5)
+        {
+            OpenSub(top.Hot);
+        }
     }
 
     (int Level, int Row) Hit(Vector2 p)
@@ -175,8 +226,19 @@ public partial class GameMenu : Control
         for (int k = _levels.Count - 1; k >= 0; k--)
         {
             var l = _levels[k];
-            if (!l.Rect.HasPoint(p)) continue;
-            for (int i = 0; i < l.Rows.Count; i++) if (l.RowRect(i).HasPoint(p)) return (k, i);
+            if (!l.Rect.HasPoint(p))
+            {
+                continue;
+            }
+
+            for (int i = 0; i < l.Rows.Count; i++)
+            {
+                if (l.RowRect(i).HasPoint(p))
+                {
+                    return (k, i);
+                }
+            }
+
             return (k, -1);
         }
         return (-1, -1);
@@ -188,9 +250,21 @@ public partial class GameMenu : Control
         {
             case InputEventMouseMotion m:
                 var (k, i) = Hit(m.Position);
-                if (k < 0) break;
-                while (_levels.Count - 1 > k && (i < 0 || _levels[k].Hot != i)) _levels.RemoveAt(_levels.Count - 1); // leaving a group row closes its submenu
-                if (_levels[k].Hot != i) (_levels[k].Hot, _levels[k].HoverTime) = (i, 0);
+                if (k < 0)
+                {
+                    break;
+                }
+
+                while (_levels.Count - 1 > k && (i < 0 || _levels[k].Hot != i))
+                {
+                    _levels.RemoveAt(_levels.Count - 1); // leaving a group row closes its submenu
+                }
+
+                if (_levels[k].Hot != i)
+                {
+                    (_levels[k].Hot, _levels[k].HoverTime) = (i, 0);
+                }
+
                 QueueRedraw();
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: false } b:
@@ -200,7 +274,11 @@ public partial class GameMenu : Control
                     ClickedAway = true;
                     Close();
                 }
-                else if (row >= 0) Choose(level, row);
+                else if (row >= 0)
+                {
+                    Choose(level, row);
+                }
+
                 break;
         }
         AcceptEvent();
@@ -212,12 +290,24 @@ public partial class GameMenu : Control
         var top = _levels[^1];
         switch (key)
         {
-            case Key.Escape when _levels.Count > 1: _levels.RemoveAt(_levels.Count - 1); break;
-            case Key.Escape: Close(); return;
-            case Key.Up: top.Hot = (top.Hot + top.Rows.Count - 1) % top.Rows.Count; break;
-            case Key.Down: top.Hot = (top.Hot + 1) % top.Rows.Count; break;
-            case Key.Right or Key.Left when top.Hot >= 0 && top.Rows[top.Hot].Children.Count > 0: OpenSub(top.Hot); break;
-            case Key.Enter or Key.KpEnter when top.Hot >= 0: Choose(_levels.Count - 1, top.Hot); return;
+            case Key.Escape when _levels.Count > 1:
+                _levels.RemoveAt(_levels.Count - 1);
+                break;
+            case Key.Escape:
+                Close();
+                return;
+            case Key.Up:
+                top.Hot = (top.Hot + top.Rows.Count - 1) % top.Rows.Count;
+                break;
+            case Key.Down:
+                top.Hot = (top.Hot + 1) % top.Rows.Count;
+                break;
+            case Key.Right or Key.Left when top.Hot >= 0 && top.Rows[top.Hot].Children.Count > 0:
+                OpenSub(top.Hot);
+                break;
+            case Key.Enter or Key.KpEnter when top.Hot >= 0:
+                Choose(_levels.Count - 1, top.Hot);
+                return;
         }
         QueueRedraw();
     }
@@ -227,12 +317,20 @@ public partial class GameMenu : Control
         var row = _levels[level].Rows[index];
         if (row.Children.Count > 0 && _clickOpens && row.Enabled)
         {
-            while (_levels.Count - 1 > level) _levels.RemoveAt(_levels.Count - 1);
+            while (_levels.Count - 1 > level)
+            {
+                _levels.RemoveAt(_levels.Count - 1);
+            }
+
             _levels[level].Hot = index;
             OpenSub(index);
             return;
         }
-        if (!row.Enabled || row.Children.Count > 0) return;
+        if (!row.Enabled || row.Children.Count > 0)
+        {
+            return;
+        }
+
         Close();
         _command(row.Id);
     }
@@ -270,7 +368,11 @@ public partial class GameMenu : Control
                 }
                 var text = !r.Enabled ? UiFrame.Disabled : hot ? Colors.White : colour;
                 Assets.DrawText(this, new Rect2(rect.Position.X + textX, rect.Position.Y, rect.Size.X - textX, rect.Size.Y), r.Text, RowFont, text, TextFormat.Row);
-                if (r.Children.Count == 0) continue;
+                if (r.Children.Count == 0)
+                {
+                    continue;
+                }
+
                 if (_arrow is { } arrow)
                 {
                     ushort a = hot ? arrow.Hot : arrow.Normal;

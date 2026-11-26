@@ -38,8 +38,13 @@ public partial class LegendWindow : Control
     public override void _Draw()
     {
         UiFrame.Draw(this, new Rect2(Vector2.Zero, Size), fill: false);
-        if (_data is null) return;
+        if (_data is null)
+        {
+            return;
+        }
+
         foreach (var item in _data.Items)
+        {
             switch (item)
             {
                 case LegendImage i:
@@ -51,9 +56,17 @@ public partial class LegendWindow : Control
                 case LegendText t:
                     var colour = Color.Color8((byte)t.R, (byte)t.G, (byte)t.B);
                     var h = Assets.LineHeight(t.Font);
-                    if (t.Y == 1) Assets.DrawText(this, new Rect2(0, 1, Size.X, h), Assets.Stra(t.String), t.Font, colour, TextFormat.CentredRow); // title: centred over the width
-                    else Assets.DrawText(this, new Rect2(t.X, t.Y, Size.X - t.X, h), Assets.Stra(t.String), t.Font, colour, TextFormat.Row);
+                    if (t.Y == 1)
+                    {
+                        Assets.DrawText(this, new Rect2(0, 1, Size.X, h), Assets.Stra(t.String), t.Font, colour, TextFormat.CentredRow); // title: centred over the width
+                    }
+                    else
+                    {
+                        Assets.DrawText(this, new Rect2(t.X, t.Y, Size.X - t.X, h), Assets.Stra(t.String), t.Font, colour, TextFormat.Row);
+                    }
+
                     break;
             }
+        }
     }
 }

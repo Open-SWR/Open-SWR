@@ -41,7 +41,11 @@ public partial class SectorWindow : GameWindow
 
     public override void Refresh()
     {
-        if (Screen.Game is null) return;
+        if (Screen.Game is null)
+        {
+            return;
+        }
+
         _systems = ScreenViews.Sector(Game, _sector, Side);
         _selected.RemoveAll(s => !_systems.Any(x => x.System == s.System && (s.Mode == GroupMode.Picture || IconOf(x, s.Mode).Shown)));
         QueueRedraw();
@@ -70,10 +74,24 @@ public partial class SectorWindow : GameWindow
     (StarSystem System, GroupMode Mode)? Hit(Vector2 p)
     {
         foreach (var s in _systems)
+        {
             foreach (var icon in s.Icons.Where(i => i.Shown))
-                if (new Rect2(IconAt(s, icon.Mode), new Vector2(28, 19)).HasPoint(p)) return (s.System, icon.Mode);
+            {
+                if (new Rect2(IconAt(s, icon.Mode), new Vector2(28, 19)).HasPoint(p))
+                {
+                    return (s.System, icon.Mode);
+                }
+            }
+        }
+
         foreach (var s in _systems)
-            if (Picture(s).HasPoint(p)) return (s.System, GroupMode.Picture);
+        {
+            if (Picture(s).HasPoint(p))
+            {
+                return (s.System, GroupMode.Picture);
+            }
+        }
+
         return null;
     }
 
@@ -87,7 +105,11 @@ public partial class SectorWindow : GameWindow
 
     public override void SelectObject(GameObject o)
     {
-        if (o is not StarSystem s) return;
+        if (o is not StarSystem s)
+        {
+            return;
+        }
+
         _selected.Clear();
         _selected.Add((s, GroupMode.Picture));
         QueueRedraw();
@@ -98,40 +120,60 @@ public partial class SectorWindow : GameWindow
         switch (e)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } b:
-            {
-                var hit = Hit(b.Position);
-                if (b.ButtonIndex == MouseButton.Left) (_press, _dragging) = (b.Position, false);
-                if (hit is not { } item) break;
-                if (b.DoubleClick && b.ButtonIndex == MouseButton.Left && item.Mode != GroupMode.Picture)
                 {
-                    _selected.Clear();
-                    _selected.Add(item);
-                    Screen.OpenSystemWindow(item.System, item.Mode, GetGlobalMousePosition());
-                    Screen.SubWindowTip(item.Mode);
-                    _press = null;
+                    var hit = Hit(b.Position);
+                    if (b.ButtonIndex == MouseButton.Left)
+                    {
+                        (_press, _dragging) = (b.Position, false);
+                    }
+
+                    if (hit is not { } item)
+                    {
+                        break;
+                    }
+
+                    if (b.DoubleClick && b.ButtonIndex == MouseButton.Left && item.Mode != GroupMode.Picture)
+                    {
+                        _selected.Clear();
+                        _selected.Add(item);
+                        Screen.OpenSystemWindow(item.System, item.Mode, GetGlobalMousePosition());
+                        Screen.SubWindowTip(item.Mode);
+                        _press = null;
+                    }
+                    else if (!b.CtrlPressed && !_selected.Contains(item))
+                    {
+                        _selected.Clear();
+                        _selected.Add(item);
+                    }
+                    QueueRedraw();
+                    break;
                 }
-                else if (!b.CtrlPressed && !_selected.Contains(item))
-                {
-                    _selected.Clear();
-                    _selected.Add(item);
-                }
-                QueueRedraw();
-                break;
-            }
             case InputEventMouseMotion m when _press is { } start && Input.IsMouseButtonPressed(MouseButton.Left) && !_dragging:
                 if (Hit(start) is { } pressed && (_selected.Contains(pressed) || m.CtrlPressed))
                 {
-                    if (!_selected.Contains(pressed)) _selected.Add(pressed);
+                    if (!_selected.Contains(pressed))
+                    {
+                        _selected.Add(pressed);
+                    }
+
                     _dragging = true;
                     var (image, size) = DragImage(pressed);
                     Screen.BeginDrag(this, start + GetGlobalRect().Position, image, size);
                 }
-                else _press = null;
+                else
+                {
+                    _press = null;
+                }
+
                 break;
             case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } up:
                 if (!_dragging && _press is not null && up.CtrlPressed && Hit(up.Position) is { } toggled)
                 {
-                    if (!_selected.Remove(toggled)) _selected.Add(toggled);
+                    if (!_selected.Remove(toggled))
+                    {
+                        _selected.Add(toggled);
+                    }
+
                     QueueRedraw();
                 }
                 _press = null;
@@ -146,14 +188,20 @@ public partial class SectorWindow : GameWindow
     (Texture2D, Vector2) DragImage((StarSystem System, GroupMode Mode) item)
     {
         var s = _systems.First(x => x.System == item.System);
-        if (item.Mode == GroupMode.Picture) return ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
+        if (item.Mode == GroupMode.Picture)
+        {
+            return ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
+        }
+
         ushort icon = IconImage(item.Mode, IconOf(s, item.Mode).Colour, false);
         return (Assets.Strategy(icon), Assets.BitmapSize(icon, "STRATEGY.DLL"));
     }
 
     static Color OwnerColour(SimOwner o, bool destroyed) => destroyed ? new Color(0, 1, 1) : o switch
     {
-        SimOwner.Alliance => new Color(1, 0, 0), SimOwner.Empire => new Color(0, 1, 0), _ => new Color(0, 1, 1),
+        SimOwner.Alliance => new Color(1, 0, 0),
+        SimOwner.Empire => new Color(0, 1, 0),
+        _ => new Color(0, 1, 1),
     };
 
     public override void _Draw()
@@ -165,9 +213,21 @@ public partial class SectorWindow : GameWindow
             var pic = Picture(s);
             var (texture, size) = ModArt.SystemPicture(Game.Definitions, s.System, s.Picture, s.Destroyed);
             CellList.Centred(this, texture, size, pic);
-            if (s.Uprising && s.Owner is SimOwner.Alliance or SimOwner.Empire) Overlay((ushort)(s.Owner == SimOwner.Alliance ? StrategyBitmaps.UprisingOverlayAlliance : StrategyBitmaps.UprisingOverlayEmpire), pic);
-            if (s.Headquarters) Overlay(StrategyBitmaps.HeadquartersOverlay, pic);
-            if (_selected.Contains((s.System, GroupMode.Picture))) DrawRect(pic, Colors.White, filled: false); // selected picture (own marking, Inferred)
+            if (s.Uprising && s.Owner is SimOwner.Alliance or SimOwner.Empire)
+            {
+                Overlay((ushort)(s.Owner == SimOwner.Alliance ? StrategyBitmaps.UprisingOverlayAlliance : StrategyBitmaps.UprisingOverlayEmpire), pic);
+            }
+
+            if (s.Headquarters)
+            {
+                Overlay(StrategyBitmaps.HeadquartersOverlay, pic);
+            }
+
+            if (_selected.Contains((s.System, GroupMode.Picture)))
+            {
+                DrawRect(pic, Colors.White, filled: false); // selected picture (own marking, Inferred)
+            }
+
             int h = (int)Assets.LineHeight(10);
             Assets.DrawText(this, new Rect2(s.X + 18 - 50, s.Y + 48, 100, h), Screen.DisplayName(s.System.Definition.Common), 10, OwnerColour(s.Owner, s.Destroyed), TextFormat.CentredRow);
             if (!s.Destroyed)
@@ -178,7 +238,9 @@ public partial class SectorWindow : GameWindow
                     Blocks(new Rect2(s.X, s.Y + 43, 3 * s.Raw, 3), s.UsedRaw, s.Raw, new Color(1, 1, 0), Color.Color8(249, 92, 15));
                 }
                 if (s.Owner != SimOwner.None && s.Populated)
+                {
                     Bar(new Rect2(s.X, s.Y + 47, 37, 3), s.Support, 100, UiFrame.SideColour(A), UiFrame.SideColour(!A));
+                }
             }
             foreach (var icon in s.Icons.Where(i => i.Shown))
             {
@@ -195,11 +257,18 @@ public partial class SectorWindow : GameWindow
     /// </summary>
     void Bar(Rect2 r, int value, int max, Color first, Color rest)
     {
-        if (r.Size.X <= 0) return;
+        if (r.Size.X <= 0)
+        {
+            return;
+        }
+
         Fill(r, rest);
         // value width in whole pixels (rounding Inferred)
         int v = max > 0 ? (int)(r.Size.X * Mathf.Clamp(value, 0, max) / max) : 0;
-        if (v > 0) Fill(new Rect2(r.Position, new Vector2(v, r.Size.Y)), first);
+        if (v > 0)
+        {
+            Fill(new Rect2(r.Position, new Vector2(v, r.Size.Y)), first);
+        }
     }
 
     void Fill(Rect2 r, Color c) { DrawRect(r, c); DrawLog.Fill(this, r, c); }
@@ -212,7 +281,11 @@ public partial class SectorWindow : GameWindow
     /// </summary>
     void Blocks(Rect2 r, int used, int total, Color first, Color rest)
     {
-        if (total <= 0) return;
+        if (total <= 0)
+        {
+            return;
+        }
+
         Bar(new Rect2(r.Position, new Vector2(3 * total, r.Size.Y)), 3 * Mathf.Clamp(used, 0, total), 3 * total, first, rest);
         var grey = Color.Color8(128, 128, 128);
         for (int i = 0; i < total; i++)
@@ -228,9 +301,20 @@ public partial class SectorWindow : GameWindow
     {
         foreach (var s in _systems.Where(s => !s.Destroyed))
         {
-            if (s.Explored && new Rect2(s.X, s.Y + 39, 3 * s.Energy, 3).Grow(1).HasPoint(at)) return $"{StrategyText.EnergyBar}{StrategyText.BarSeparator}{s.UsedEnergy}{StrategyText.BarSlash}{s.Energy}";
-            if (s.Explored && new Rect2(s.X, s.Y + 43, 3 * s.Raw, 3).Grow(1).HasPoint(at)) return $"{StrategyText.RawMaterialsBar}{StrategyText.BarSeparator}{s.UsedRaw}{StrategyText.BarSlash}{s.Raw}";
-            if (s.Owner != SimOwner.None && s.Populated && new Rect2(s.X, s.Y + 47, 37, 3).Grow(1).HasPoint(at)) return $"{StrategyText.PopularSupportBar}{StrategyText.BarSeparator}{s.Support}";
+            if (s.Explored && new Rect2(s.X, s.Y + 39, 3 * s.Energy, 3).Grow(1).HasPoint(at))
+            {
+                return $"{StrategyText.EnergyBar}{StrategyText.BarSeparator}{s.UsedEnergy}{StrategyText.BarSlash}{s.Energy}";
+            }
+
+            if (s.Explored && new Rect2(s.X, s.Y + 43, 3 * s.Raw, 3).Grow(1).HasPoint(at))
+            {
+                return $"{StrategyText.RawMaterialsBar}{StrategyText.BarSeparator}{s.UsedRaw}{StrategyText.BarSlash}{s.Raw}";
+            }
+
+            if (s.Owner != SimOwner.None && s.Populated && new Rect2(s.X, s.Y + 47, 37, 3).Grow(1).HasPoint(at))
+            {
+                return $"{StrategyText.PopularSupportBar}{StrategyText.BarSeparator}{s.Support}";
+            }
         }
         return "";
     }

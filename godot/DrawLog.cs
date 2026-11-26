@@ -45,21 +45,32 @@ public static class DrawLog
     /// <summary>The log file, or null (off) when the env var is unset or the file cannot be opened: drawing must not break.</summary>
     static StreamWriter? Open()
     {
-        if (System.Environment.GetEnvironmentVariable("OPENSWR_DRAWLOG") is not { Length: > 0 } path) return null;
-        try { return new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true }; }
+        if (System.Environment.GetEnvironmentVariable("OPENSWR_DRAWLOG") is not { Length: > 0 } path)
+        {
+            return null;
+        }
+
+        try
+        { return new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true }; }
         catch (System.Exception e) { GD.PushError($"OPENSWR_DRAWLOG: cannot open {path}: {e.Message}; draw log off"); return null; }
     }
 
     /// <summary>Remember where an install bitmap texture came from (key -1: opaque; type 302 = an advisor delta frame).</summary>
     public static void Register(Texture2D t, string module, ushort id, Vector2I size, int key, int type = 2)
     {
-        if (On) Tags[t] = ($"{module.ToLowerInvariant()}:{type}:{id}", size, key, null);
+        if (On)
+        {
+            Tags[t] = ($"{module.ToLowerInvariant()}:{type}:{id}", size, key, null);
+        }
     }
 
     /// <summary>Remember the origin of a texture that is not an install bitmap (logged as res null + src; key -1: opaque).</summary>
     public static void Tag(Texture2D t, string src, int key = -1)
     {
-        if (On) Tags[t] = (null, (Vector2I)t.GetSize(), key, src);
+        if (On)
+        {
+            Tags[t] = (null, (Vector2I)t.GetSize(), key, src);
+        }
     }
 
     /// <summary>
@@ -68,23 +79,45 @@ public static class DrawLog
     /// </summary>
     public static void Bitmap(CanvasItem c, Texture2D? t, Rect2 dst, Rect2? src = null, Transform2D? xf = null, string? origin = null)
     {
-        if (!On || t is null) return;
+        if (!On || t is null)
+        {
+            return;
+        }
+
         bool known = Tags.TryGetValue(t, out var tag);
         var size = known ? tag.Size : (Vector2I)t.GetSize();
         var s = src ?? new Rect2(0, 0, size.X, size.Y);
         var d = Screen(c, dst, xf);
         var f = Begin(known && tag.Key >= 0 ? "bm_kblit" : "bm_blit", c);
         f.Append(",\"res\":").Append(tag.Res is { } res ? Json(res) : "null");
-        if ((known ? tag.Src : origin) is { } from) f.Append(",\"src\":").Append(Json(from));
-        Num(f, "dx", d.Position.X); Num(f, "dy", d.Position.Y); Num(f, "dw", d.Size.X); Num(f, "dh", d.Size.Y);
-        Num(f, "sx", s.Position.X); Num(f, "sy", s.Position.Y); Num(f, "w", s.Size.X); Num(f, "h", s.Size.Y);
-        if (known && tag.Key >= 0) Num(f, "key", tag.Key);
+        if ((known ? tag.Src : origin) is { } from)
+        {
+            f.Append(",\"src\":").Append(Json(from));
+        }
+
+        Num(f, "dx", d.Position.X);
+        Num(f, "dy", d.Position.Y);
+        Num(f, "dw", d.Size.X);
+        Num(f, "dh", d.Size.Y);
+        Num(f, "sx", s.Position.X);
+        Num(f, "sy", s.Position.Y);
+        Num(f, "w", s.Size.X);
+        Num(f, "h", s.Size.Y);
+        if (known && tag.Key >= 0)
+        {
+            Num(f, "key", tag.Key);
+        }
+
         End(f);
     }
 
     public static void Text(CanvasItem c, Rect2 rect, string text, int font, Color colour, OpenSWR.Data.TextFormat format, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         var f = Begin("drawtext", c);
         f.Append(",\"s\":").Append(Json(text)).Append(",\"r\":").Append(Ltrb(Screen(c, rect, xf), 0));
         f.Append(",\"fmt\":").Append(format.Win32).Append(",\"font\":").Append(font).Append(",\"c\":\"").Append(Rgb(colour)).Append('"');
@@ -94,23 +127,39 @@ public static class DrawLog
     /// <summary>Godot DrawString at baseline <paramref name="at"/> in Godot's own font (font -1).</summary>
     public static void String(CanvasItem c, Font font, Vector2 at, string text, int size, Color colour, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         Text(c, new Rect2(at.X, at.Y - font.GetAscent(size), font.GetStringSize(text, fontSize: size)), text, -1, colour, default, xf);
     }
 
     public static void Fill(CanvasItem c, Rect2 rect, Color brush, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         var f = Begin("rectangle", c);
         f.Append(",\"r\":").Append(Ltrb(Screen(c, rect, xf), 1)).Append(",\"brush\":\"").Append(Rgb(brush)).Append("\",\"pen\":null");
-        if (brush.A < 1) Num(f, "a", brush.A);
+        if (brush.A < 1)
+        {
+            Num(f, "a", brush.A);
+        }
+
         End(f);
     }
 
     /// <summary>Vertical or horizontal 1-px line covering <paramref name="rect"/> (width or height 1), as MoveTo + LineTo.</summary>
     public static void Line(CanvasItem c, Rect2 rect, Color pen)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         bool vertical = rect.Size.X <= 1;
         Segment(c, rect.Position, vertical ? new Vector2(rect.Position.X, rect.End.Y) : new Vector2(rect.End.X, rect.Position.Y), pen);
     }
@@ -118,13 +167,19 @@ public static class DrawLog
     /// <summary>A line from <paramref name="a"/> to <paramref name="b"/> (local points) as MoveTo + LineTo.</summary>
     public static void Segment(CanvasItem c, Vector2 a, Vector2 b, Color pen, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         var x = c.GetGlobalTransformWithCanvas() * (xf ?? Transform2D.Identity);
         var f = Begin("moveto", c);
-        Num(f, "x", (x * a).X); Num(f, "y", (x * a).Y);
+        Num(f, "x", (x * a).X);
+        Num(f, "y", (x * a).Y);
         End(f);
         f = Begin("lineto", c);
-        Num(f, "x", (x * b).X); Num(f, "y", (x * b).Y);
+        Num(f, "x", (x * b).X);
+        Num(f, "y", (x * b).Y);
         f.Append(",\"pen\":\"").Append(Rgb(pen)).Append('"');
         End(f);
     }
@@ -132,21 +187,36 @@ public static class DrawLog
     /// <summary>A polyline through local points (Godot DrawPolyline), one segment per pair.</summary>
     public static void Polyline(CanvasItem c, Vector2[] points, Color pen, Transform2D? xf = null)
     {
-        if (!On) return;
-        for (int i = 1; i < points.Length; i++) Segment(c, points[i - 1], points[i], pen, xf);
+        if (!On)
+        {
+            return;
+        }
+
+        for (int i = 1; i < points.Length; i++)
+        {
+            Segment(c, points[i - 1], points[i], pen, xf);
+        }
     }
 
     /// <summary>An unfilled rect (Godot DrawRect filled: false) as its four edges.</summary>
     public static void Frame(CanvasItem c, Rect2 r, Color pen, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         Polyline(c, [r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y), r.Position], pen, xf);
     }
 
     /// <summary>A circle or arc (openswr ev ellipse): <paramref name="filled"/> = brush, else pen.</summary>
     public static void Ellipse(CanvasItem c, Vector2 centre, float radius, Color colour, bool filled, Transform2D? xf = null)
     {
-        if (!On) return;
+        if (!On)
+        {
+            return;
+        }
+
         var f = Begin("ellipse", c);
         f.Append(",\"r\":").Append(Ltrb(Screen(c, new Rect2(centre - Vector2.One * radius, Vector2.One * 2 * radius), xf), 0));
         f.Append(filled ? ",\"brush\":\"" : ",\"pen\":\"").Append(Rgb(colour)).Append('"');
@@ -158,32 +228,59 @@ public static class DrawLog
     /// <summary>Hooks the draw signal of every self-drawing node in the tree, now and as nodes enter (log on only).</summary>
     static void Hook()
     {
-        if (!On || Engine.GetMainLoop() is not SceneTree tree) return;
+        if (!On || Engine.GetMainLoop() is not SceneTree tree)
+        {
+            return;
+        }
+
         tree.NodeAdded += Watch;
         Walk(tree.Root);
 
         static void Walk(Node n)
         {
             Watch(n);
-            foreach (var child in n.GetChildren()) Walk(child);
+            foreach (var child in n.GetChildren())
+            {
+                Walk(child);
+            }
         }
     }
 
     static void Watch(Node n)
     {
-        if (n is not (Label or Button or LineEdit or RichTextLabel or TextureRect or ColorRect or Sprite2D) || !Watched.Add(n.GetInstanceId())) return;
+        if (n is not (Label or Button or LineEdit or RichTextLabel or TextureRect or ColorRect or Sprite2D) || !Watched.Add(n.GetInstanceId()))
+        {
+            return;
+        }
+
         switch (n)
         {
-            case Label l: l.Draw += () => Text(l, new Rect2(Vector2.Zero, l.Size), l.Text, -1, Tint(l, l.LabelSettings?.FontColor ?? l.GetThemeColor("font_color")), default); break;
-            case Button b: b.Draw += () => Text(b, new Rect2(Vector2.Zero, b.Size), b.Text, -1, Tint(b, b.GetThemeColor("font_color")), default); break;
-            case LineEdit e: e.Draw += () => Text(e, new Rect2(Vector2.Zero, e.Size), e.Text, -1, Tint(e, e.GetThemeColor("font_color")), default); break;
-            case RichTextLabel r: r.Draw += () => Text(r, new Rect2(Vector2.Zero, r.Size), r.GetParsedText(), -1, Tint(r, r.GetThemeColor("default_color")), default); break;
-            case TextureRect t: t.Draw += () => Bitmap(t, t.Texture, new Rect2(Vector2.Zero, t.Size), origin: Origin(t)); break;
-            case ColorRect r when r.Material is null: r.Draw += () => Fill(r, new Rect2(Vector2.Zero, r.Size), r.Color); break; // shader rects (zoom outline invert) have no fill colour
+            case Label l:
+                l.Draw += () => Text(l, new Rect2(Vector2.Zero, l.Size), l.Text, -1, Tint(l, l.LabelSettings?.FontColor ?? l.GetThemeColor("font_color")), default);
+                break;
+            case Button b:
+                b.Draw += () => Text(b, new Rect2(Vector2.Zero, b.Size), b.Text, -1, Tint(b, b.GetThemeColor("font_color")), default);
+                break;
+            case LineEdit e:
+                e.Draw += () => Text(e, new Rect2(Vector2.Zero, e.Size), e.Text, -1, Tint(e, e.GetThemeColor("font_color")), default);
+                break;
+            case RichTextLabel r:
+                r.Draw += () => Text(r, new Rect2(Vector2.Zero, r.Size), r.GetParsedText(), -1, Tint(r, r.GetThemeColor("default_color")), default);
+                break;
+            case TextureRect t:
+                t.Draw += () => Bitmap(t, t.Texture, new Rect2(Vector2.Zero, t.Size), origin: Origin(t));
+                break;
+            case ColorRect r when r.Material is null:
+                r.Draw += () => Fill(r, new Rect2(Vector2.Zero, r.Size), r.Color);
+                break; // shader rects (zoom outline invert) have no fill colour
             case Sprite2D s:
                 s.Draw += () =>
                 {
-                    if (s.Texture is not { } tex) return;
+                    if (s.Texture is not { } tex)
+                    {
+                        return;
+                    }
+
                     var size = tex.GetSize();
                     Bitmap(s, tex, new Rect2((s.Centered ? -size / 2 : Vector2.Zero) + s.Offset, size), origin: Origin(s));
                 };
@@ -195,7 +292,11 @@ public static class DrawLog
     static Color Tint(CanvasItem c, Color colour)
     {
         colour *= c.SelfModulate;
-        for (Node? n = c; n is CanvasItem i; n = n.GetParent()) colour *= i.Modulate;
+        for (Node? n = c; n is CanvasItem i; n = n.GetParent())
+        {
+            colour *= i.Modulate;
+        }
+
         return colour;
     }
 

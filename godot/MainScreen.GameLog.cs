@@ -16,7 +16,11 @@ public partial class MainScreen
     {
         _gameLog?.Dispose();
         _gameLog = null;
-        if (System.Environment.GetEnvironmentVariable("OPENSWR_GAME_LOG") == "0") return;
+        if (System.Environment.GetEnvironmentVariable("OPENSWR_GAME_LOG") == "0")
+        {
+            return;
+        }
+
         try
         {
             string folder = ProjectSettings.GlobalizePath(GameLogFolder);

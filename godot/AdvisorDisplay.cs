@@ -40,7 +40,9 @@ public partial class AdvisorDisplay : Node2D
     public override void _Process(double delta)
     {
         for (_elapsedMs += delta * 1000; _elapsedMs >= SpriteDll.FramePeriodMs; _elapsedMs -= SpriteDll.FramePeriodMs)
+        {
             Tick();
+        }
     }
 
     void Tick()
@@ -50,7 +52,11 @@ public partial class AdvisorDisplay : Node2D
             StartNext();
             return;
         }
-        if (!_running.Tick(this)) return;
+        if (!_running.Tick(this))
+        {
+            return;
+        }
+
         _running.Finish(this);
         StartNext();
     }
@@ -67,8 +73,15 @@ public partial class AdvisorDisplay : Node2D
     {
         _voice.Stream = voice;
         _sound2.Stream = sound2;
-        if (voice is not null) _voice.Play();
-        if (sound2 is not null) _sound2.Play();
+        if (voice is not null)
+        {
+            _voice.Play();
+        }
+
+        if (sound2 is not null)
+        {
+            _sound2.Play();
+        }
     }
 
     public void StopSounds()
@@ -107,8 +120,13 @@ public sealed class AdvisorSprites(SpriteDll dll)
         {
             var indexed = dll.ClipFrames(clip);
             _clips[rcId] = frames = [.. System.Linq.Enumerable.Select(indexed.Frames, f => Texture(indexed.Width, indexed.Height, f, indexed.Palette))];
-            if (DrawLog.On) for (int i = 0; i < frames.Length; i++) // frame 0 = the base RT_BITMAP, frame i = 302 delta BaseBitmap + i over it
-                DrawLog.Register(frames[i], Module, (ushort)(clip.BaseBitmap + i), new Vector2I(indexed.Width, indexed.Height), SpriteDll.TransparentIndex, i == 0 ? ResourceTypes.Bitmap : ResourceTypes.SpriteDelta);
+            if (DrawLog.On)
+            {
+                for (int i = 0; i < frames.Length; i++) // frame 0 = the base RT_BITMAP, frame i = 302 delta BaseBitmap + i over it
+                {
+                    DrawLog.Register(frames[i], Module, (ushort)(clip.BaseBitmap + i), new Vector2I(indexed.Width, indexed.Height), SpriteDll.TransparentIndex, i == 0 ? ResourceTypes.Bitmap : ResourceTypes.SpriteDelta);
+                }
+            }
         }
         return new ClipCommand(frames, voices?.Wave(clip.VoiceWave), clip.Sound2 != 0 ? Wave(clip.Sound2) : null);
     }
@@ -148,7 +166,11 @@ public sealed class ClipCommand(Texture2D[] frames, AudioStream? voice, AudioStr
             display.StopSounds();
             return true;
         }
-        if (_frame + 1 < frames.Length) display.Show(frames[++_frame]);
+        if (_frame + 1 < frames.Length)
+        {
+            display.Show(frames[++_frame]);
+        }
+
         return _frame + 1 >= frames.Length && !display.VoicePlaying;
     }
 }
@@ -171,7 +193,10 @@ public sealed class RelayCommand(Texture2D? texture, AdvisorDisplay secondary, F
     public override void Start(AdvisorDisplay display)
     {
         display.Show(texture);
-        foreach (var command in secondaryCommands(() => _secondaryDone = true)) secondary.Enqueue(command);
+        foreach (var command in secondaryCommands(() => _secondaryDone = true))
+        {
+            secondary.Enqueue(command);
+        }
     }
 
     public override bool Tick(AdvisorDisplay display) => Interrupted || _secondaryDone;

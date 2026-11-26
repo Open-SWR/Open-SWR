@@ -29,7 +29,11 @@ public partial class FrontButton : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        if (Disabled) return; // disabled buttons never hit
+        if (Disabled)
+        {
+            return; // disabled buttons never hit
+        }
+
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }:
@@ -54,7 +58,11 @@ public partial class FrontButton : Control
     /// <summary>A full click (press + release inside), for keyboard / demo use.</summary>
     public void Click()
     {
-        if (Disabled) return;
+        if (Disabled)
+        {
+            return;
+        }
+
         Assets.PlaySound(Sound);
         OnPress();
         OnRelease(true);
@@ -65,8 +73,16 @@ public partial class FrontButton : Control
 
     protected virtual void OnRelease(bool inside)
     {
-        if (!inside) return;
-        if (Toggle) Checked = !Checked;
+        if (!inside)
+        {
+            return;
+        }
+
+        if (Toggle)
+        {
+            Checked = !Checked;
+        }
+
         Command?.Invoke();
     }
 
@@ -77,7 +93,8 @@ public partial class FrontButton : Control
 
     public override void _Draw()
     {
-        if (Current() is { } t) { DrawTextureRect(t, new Rect2(Vector2.Zero, Size), false); DrawLog.Bitmap(this, t, new Rect2(Vector2.Zero, Size)); }
+        if (Current() is { } t)
+        { DrawTextureRect(t, new Rect2(Vector2.Zero, Size), false); DrawLog.Bitmap(this, t, new Rect2(Vector2.Zero, Size)); }
     }
 }
 
@@ -89,7 +106,11 @@ public partial class AnimatedButton : FrontButton
 
     public void Step()
     {
-        if (Frames.Length == 0) return;
+        if (Frames.Length == 0)
+        {
+            return;
+        }
+
         _frame = (_frame + 1) % Frames.Length;
         QueueRedraw();
     }
@@ -112,14 +133,26 @@ public partial class Lever : FrontButton
     public void SetPosition(int position)
     {
         Notch = _from = position;
-        if (position == 0) _direction = 1;
-        if (position == 2) _direction = -1;
+        if (position == 0)
+        {
+            _direction = 1;
+        }
+
+        if (position == 2)
+        {
+            _direction = -1;
+        }
+
         QueueRedraw();
     }
 
     protected override void OnPress()
     {
-        if (Notch + _direction is < 0 or > 2) _direction = -_direction;
+        if (Notch + _direction is < 0 or > 2)
+        {
+            _direction = -_direction;
+        }
+
         _from = Notch;
         Notch += _direction;
         Command?.Invoke();
@@ -146,22 +179,33 @@ public partial class FrontSlider : Control
         float x;
         switch (e)
         {
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } b: x = b.Position.X; break;
-            case InputEventMouseMotion m when Input.IsMouseButtonPressed(MouseButton.Left): x = m.Position.X; break;
-            default: return;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } b:
+                x = b.Position.X;
+                break;
+            case InputEventMouseMotion m when Input.IsMouseButtonPressed(MouseButton.Left):
+                x = m.Position.X;
+                break;
+            default:
+                return;
         }
         int v = (int)Math.Round((x - ThumbSize.X / 2) / (Size.X - ThumbSize.X) * 100);
         AcceptEvent();
-        if (Math.Clamp(v, 0, 100) == Value) return;
+        if (Math.Clamp(v, 0, 100) == Value)
+        {
+            return;
+        }
+
         Value = v;
         Changed?.Invoke(Value);
     }
 
     public override void _Draw()
     {
-        if (Track is not null) { DrawTextureRect(Track, new Rect2(Vector2.Zero, Size), false); DrawLog.Bitmap(this, Track, new Rect2(Vector2.Zero, Size)); }
+        if (Track is not null)
+        { DrawTextureRect(Track, new Rect2(Vector2.Zero, Size), false); DrawLog.Bitmap(this, Track, new Rect2(Vector2.Zero, Size)); }
         // Inferred: thumb vertically centred on the track
         var at = new Vector2(Value / 100f * (Size.X - ThumbSize.X), (int)((Size.Y - ThumbSize.Y) / 2));
-        if (Thumb is not null) { DrawTextureRect(Thumb, new Rect2(at, ThumbSize), false); DrawLog.Bitmap(this, Thumb, new Rect2(at, ThumbSize)); }
+        if (Thumb is not null)
+        { DrawTextureRect(Thumb, new Rect2(at, ThumbSize), false); DrawLog.Bitmap(this, Thumb, new Rect2(at, ThumbSize)); }
     }
 }

@@ -67,7 +67,11 @@ public partial class MainScreen
     /// <summary>Message window on a tab: only when none is open and a game runs.</summary>
     internal void OpenMessages(int tab)
     {
-        if (_game is null || Windows.Find(WindowKind.Messages) is not null) return;
+        if (_game is null || Windows.Find(WindowKind.Messages) is not null)
+        {
+            return;
+        }
+
         Only(null);
         Windows.Open(WindowKind.Messages, () => new MessageWindow(this, tab));
         _advisor?.MessageWindow(true);
@@ -80,15 +84,28 @@ public partial class MainScreen
     void MessagesArrived(IEnumerable<GameMessage> added)
     {
         foreach (var m in added)
-            if (m.Kind is MessageKinds.Normal or MessageKinds.Encyclopedia or MessageKinds.ContinueQuestion or MessageKinds.NoTarget && m.AdvisorCode != 0 && !AlertSilent(m.Category)) _advisor?.MessageCode(m.AdvisorCode);
+        {
+            if (m.Kind is MessageKinds.Normal or MessageKinds.Encyclopedia or MessageKinds.ContinueQuestion or MessageKinds.NoTarget && m.AdvisorCode != 0 && !AlertSilent(m.Category))
+            {
+                _advisor?.MessageCode(m.AdvisorCode);
+            }
+        }
+
         LightMessageButtons();
     }
 
     void LightMessageButtons()
     {
-        if (_game is null || Windows.Find(WindowKind.Messages) is not null) return;
+        if (_game is null || Windows.Find(WindowKind.Messages) is not null)
+        {
+            return;
+        }
+
         var lit = Messages.LitCategories(_game);
-        foreach (var (category, button) in _messageButtons) button.Checked = lit.Contains(category);
+        foreach (var (category, button) in _messageButtons)
+        {
+            button.Checked = lit.Contains(category);
+        }
     }
 
     /// <summary>Tab exit: the tab category's new bits cleared and its button dark (All: every message and button).</summary>
@@ -96,7 +113,13 @@ public partial class MainScreen
     {
         var category = MessageTab.CategoryOf(tab);
         Messages.ClearNew(_game!, category);
-        foreach (var (buttonCategory, button) in _messageButtons) if (category == MessageCategory.None || buttonCategory == category) button.Checked = false;
+        foreach (var (buttonCategory, button) in _messageButtons)
+        {
+            if (category == MessageCategory.None || buttonCategory == category)
+            {
+                button.Checked = false;
+            }
+        }
     }
 
     /// <summary>The message window closed: the recompute runs again.</summary>
@@ -114,14 +137,24 @@ public partial class MainScreen
     internal void AdviceSpeed()
     {
         _adviceSpeed ??= _auto ? _speed : 0;
-        if (_auto) SetSpeed(SpeedLevel.Slowest);
+        if (_auto)
+        {
+            SetSpeed(SpeedLevel.Slowest);
+        }
     }
 
     internal void RestoreAdviceSpeed()
     {
-        if (_adviceSpeed is not { } s) return;
+        if (_adviceSpeed is not { } s)
+        {
+            return;
+        }
+
         _adviceSpeed = null;
-        if (s > 0) SetSpeed(s);
+        if (s > 0)
+        {
+            SetSpeed(s);
+        }
     }
 
     Rect2 SpeedRect => _side == 0 ? new Rect2(103, 21, 82, 12) : new Rect2(499, 19, 81, 12);
@@ -158,14 +191,21 @@ public partial class MainScreen
             : [SpeedRect, new(149, 18, 92, 19), new(248, 18, 92, 19), new(345, 18, 92, 19)];
         int[] tips = [StrategyTexts.GameSpeedControl, StrategyTexts.RawMaterialsMonitor, StrategyTexts.RefinedMaterialsMonitor, StrategyTexts.MaintenanceMonitor];
         for (int i = 0; i < tools.Length; i++)
+        {
             _frameControls.AddChild(new Control { Position = tools[i].Position, Size = tools[i].Size, TooltipText = UiFrame.Label(tips[i]), MouseFilter = Control.MouseFilterEnum.Pass });
+        }
+
         BuildMessageButtons();
         UpdateTopBar();
     }
 
     void UpdateTopBar()
     {
-        if (_game is null) return;
+        if (_game is null)
+        {
+            return;
+        }
+
         var side = _game.Sides[_map.Side];
         (_topBar.Day, _topBar.Speed, _topBar.Raw, _topBar.Refined) = (_game.Day, _auto ? _speed : 0, side.RawStock, side.RefinedStock);
         (_topBar.Maintenance, _topBar.Capacity) = (side.MaintenanceCapacity - side.MaintenanceAllocated, side.MaintenanceCapacity);
@@ -178,16 +218,34 @@ public partial class MainScreen
     /// </summary>
     void FrameCommand(int id)
     {
-        if (_game is null) return;
+        if (_game is null)
+        {
+            return;
+        }
+
         switch (id)
         {
-            case ControlIds.SystemFinderButton: OpenFinder(WindowKind.SystemFinder); break;
-            case ControlIds.FleetFinderButton: OpenFinder(WindowKind.FleetFinder); break;
-            case ControlIds.TroopFinderButton: OpenFinder(WindowKind.TroopFinder); break;
-            case ControlIds.PersonnelFinderButton: OpenFinder(WindowKind.PersonnelFinder); break;
-            case ControlIds.EncyclopediaButton: OpenEncyclopedia(null, 0); break;
-            case ControlIds.GalacticInformationDisplayButton: OpenPicker(); break;
-            case ControlIds.GameControlsButton: RequestOptions(); break;
+            case ControlIds.SystemFinderButton:
+                OpenFinder(WindowKind.SystemFinder);
+                break;
+            case ControlIds.FleetFinderButton:
+                OpenFinder(WindowKind.FleetFinder);
+                break;
+            case ControlIds.TroopFinderButton:
+                OpenFinder(WindowKind.TroopFinder);
+                break;
+            case ControlIds.PersonnelFinderButton:
+                OpenFinder(WindowKind.PersonnelFinder);
+                break;
+            case ControlIds.EncyclopediaButton:
+                OpenEncyclopedia(null, 0);
+                break;
+            case ControlIds.GalacticInformationDisplayButton:
+                OpenPicker();
+                break;
+            case ControlIds.GameControlsButton:
+                RequestOptions();
+                break;
         }
         UpdateStatus();
     }
@@ -198,7 +256,11 @@ public partial class MainScreen
     /// </summary>
     void SetSpeed(int s)
     {
-        if (_game is null) return;
+        if (_game is null)
+        {
+            return;
+        }
+
         if (s == SpeedLevel.Paused)
         {
             _auto = false;
@@ -217,7 +279,8 @@ public partial class MainScreen
     void SendSpeed()
     {
         Orders.Submit(_game!, new Command(CommandType.GameSpeed, _map.Side) { ArgInt = (uint)Clock.TicksForSpeed(_speed) });
-        while (_game!.Clock.DispatchOne(_game)) { }
+        while (_game!.Clock.DispatchOne(_game))
+        { }
     }
 
     double DayInterval => (Clock.TicksForSpeed(_speed) + 1) * 0.25;
@@ -236,10 +299,18 @@ public partial class MainScreen
     /// </summary>
     bool FrameKey(InputEventKey k)
     {
-        if (_game is null) return false;
+        if (_game is null)
+        {
+            return false;
+        }
+
         if (k.CtrlPressed)
         {
-            if (k.Keycode != Key.X) return false;
+            if (k.Keycode != Key.X)
+            {
+                return false;
+            }
+
             Assets.Confirm(GetNode("Hud"), DialogText.QuitConfirm is { Length: > 0 } t ? t : "Exit?", () => GetTree().Quit());
             return true;
         }
@@ -247,27 +318,69 @@ public partial class MainScreen
         {
             switch (k.Keycode)
             {
-                case Key.P when _auto: SetSpeed(0); return true;
-                case Key.Equal or Key.KpAdd when _auto && _speed < 4: SetSpeed(_speed + 1); return true;
-                case Key.Minus or Key.KpSubtract when _speed > 1: _speed--; if (_auto) SetSpeed(_speed); else UpdateTopBar(); return true;
-                case Key.Y: OpenMessages(MessageTab.All); return true;
-                case Key.O when _pending is null: AdvisorCommand(AdvisorMenu.GalaxyOverview); return true; // window-menu rows that are enabled
-                case Key.H when _pending is null: AdvisorCommand(AdvisorMenu.Objectives); return true;
-                case Key.S when _pending is null: StatusKey(); return true;
-                case Key.I when Windows.Find(WindowKind.Messages) is { } m: return m.HandleKey(k);
+                case Key.P when _auto:
+                    SetSpeed(0);
+                    return true;
+                case Key.Equal or Key.KpAdd when _auto && _speed < 4:
+                    SetSpeed(_speed + 1);
+                    return true;
+                case Key.Minus or Key.KpSubtract when _speed > 1:
+                    _speed--;
+                    if (_auto)
+                    {
+                        SetSpeed(_speed);
+                    }
+                    else
+                    {
+                        UpdateTopBar();
+                    }
+
+                    return true;
+                case Key.Y:
+                    OpenMessages(MessageTab.All);
+                    return true;
+                case Key.O when _pending is null:
+                    AdvisorCommand(AdvisorMenu.GalaxyOverview);
+                    return true; // window-menu rows that are enabled
+                case Key.H when _pending is null:
+                    AdvisorCommand(AdvisorMenu.Objectives);
+                    return true;
+                case Key.S when _pending is null:
+                    StatusKey();
+                    return true;
+                case Key.I when Windows.Find(WindowKind.Messages) is { } m:
+                    return m.HandleKey(k);
             }
             return false;
         }
-        if (k.Keycode is >= Key.F1 and <= Key.F7 && !(k.Keycode == Key.F5 && k.ShiftPressed) && FinderOpen) return true; // ignored while a finder is open
+        if (k.Keycode is >= Key.F1 and <= Key.F7 && !(k.Keycode == Key.F5 && k.ShiftPressed) && FinderOpen)
+        {
+            return true; // ignored while a finder is open
+        }
+
         switch (k.Keycode)
         {
-            case Key.F1: FrameCommand(ControlIds.GameControlsButton); return true;
-            case Key.F2: FrameCommand(ControlIds.SystemFinderButton); return true;
-            case Key.F3: FrameCommand(ControlIds.FleetFinderButton); return true;
-            case Key.F4: FrameCommand(ControlIds.TroopFinderButton); return true;
-            case Key.F5 when !k.ShiftPressed: FrameCommand(ControlIds.PersonnelFinderButton); return true;
-            case Key.F6: OpenMessages(MessageTab.All); return true;
-            case Key.F7: FrameCommand(ControlIds.EncyclopediaButton); return true;
+            case Key.F1:
+                FrameCommand(ControlIds.GameControlsButton);
+                return true;
+            case Key.F2:
+                FrameCommand(ControlIds.SystemFinderButton);
+                return true;
+            case Key.F3:
+                FrameCommand(ControlIds.FleetFinderButton);
+                return true;
+            case Key.F4:
+                FrameCommand(ControlIds.TroopFinderButton);
+                return true;
+            case Key.F5 when !k.ShiftPressed:
+                FrameCommand(ControlIds.PersonnelFinderButton);
+                return true;
+            case Key.F6:
+                OpenMessages(MessageTab.All);
+                return true;
+            case Key.F7:
+                FrameCommand(ControlIds.EncyclopediaButton);
+                return true;
         }
         return false;
     }

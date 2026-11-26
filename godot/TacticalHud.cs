@@ -34,8 +34,12 @@ public partial class TacticalHud : Control
     void Camera(int x, int y, int w, int h, int up, int down, int tooltip, TacticalCameraOperation op, bool repeat)
     {
         var b = Button(this, x, y, w, h, up, down, tooltip);
-        if (repeat) { b.Pressed = () => _s.Hold(op); b.Released = _s.Release; }
-        else b.Command = () => _s.Operate(op);
+        if (repeat)
+        { b.Pressed = () => _s.Hold(op); b.Released = _s.Release; }
+        else
+        {
+            b.Command = () => _s.Operate(op);
+        }
     }
 
     public TacticalHud(TacticalScreen screen)
@@ -118,7 +122,11 @@ public partial class TacticalHud : Control
             b.Checked = ui.Current is TacticalUi.FighterMode f && f.Colour == c;
             b.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Fighters[c] is null ? TacticalTexts.InactiveFighterGroup : TacticalTexts.FighterGroupBase + c));
         }
-        for (int k = 0; k < 4; k++) _navs[k].Checked = ui.NavShown[3 - k];
+        for (int k = 0; k < 4; k++)
+        {
+            _navs[k].Checked = ui.NavShown[3 - k];
+        }
+
         _highlightEmpire.Checked = ui.Highlight[1];
         _highlightEmpire.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[1] ? TacticalTexts.DimEmpire : TacticalTexts.HighlightEmpire));
         _highlightAlliance.Checked = ui.Highlight[0];

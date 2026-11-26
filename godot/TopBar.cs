@@ -32,6 +32,9 @@ public partial class TopBar : Control
         string max = Capacity > 99999 ? StrategyText.MaintenanceMax : Maintenance.ToString();
         Vector2[] at = SideOne ? [new(265, 16), new(360, 16), new(457, 16)] : [new(175, 19), new(273, 19), new(371, 19)];
         string[] texts = [Raw.ToString(), Refined.ToString(), max];
-        for (int i = 0; i < 3; i++) Assets.DrawText(this, new Rect2(at[i], new Vector2(63, 17)), texts[i], 8, colour, new TextFormat { Right = true, VCenter = true, SingleLine = true });
+        for (int i = 0; i < 3; i++)
+        {
+            Assets.DrawText(this, new Rect2(at[i], new Vector2(63, 17)), texts[i], 8, colour, new TextFormat { Right = true, VCenter = true, SingleLine = true });
+        }
     }
 }

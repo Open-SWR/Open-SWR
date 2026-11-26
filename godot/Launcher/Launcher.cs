@@ -60,7 +60,9 @@ public partial class Launcher : Control
 
         _path.Text = GameFiles.RememberedGameDir();
         if (Check() && (System.Environment.GetEnvironmentVariable("OPENSWR_FRONT_DEMO") is { Length: > 0 } || Array.IndexOf(OS.GetCmdlineUserArgs(), "--list-ids") >= 0))
+        {
             Callable.From(Start).CallDeferred();
+        }
     }
 
     /// <summary>Window size (4:3 sizes) or fullscreen, applied at once and saved with the options.</summary>
@@ -73,14 +75,22 @@ public partial class Launcher : Control
         row.AddChild(label);
         var pick = new OptionButton();
         pick.AddThemeFontSizeOverride("font_size", 12);
-        foreach (var r in FrontSettings.Resolutions) pick.AddItem($"{r.X} × {r.Y} window");
+        foreach (var r in FrontSettings.Resolutions)
+        {
+            pick.AddItem($"{r.X} × {r.Y} window");
+        }
+
         pick.AddItem("Fullscreen");
         int at = Array.IndexOf(FrontSettings.Resolutions, FrontSettings.Resolution);
         pick.Selected = FrontSettings.Fullscreen ? FrontSettings.Resolutions.Length : at >= 0 ? at : 3;
         pick.ItemSelected += i =>
         {
             FrontSettings.Fullscreen = i == FrontSettings.Resolutions.Length;
-            if (!FrontSettings.Fullscreen) FrontSettings.Resolution = FrontSettings.Resolutions[i];
+            if (!FrontSettings.Fullscreen)
+            {
+                FrontSettings.Resolution = FrontSettings.Resolutions[i];
+            }
+
             FrontSettings.ApplyWindow(pick.GetWindow());
             FrontSettings.Save();
         };
@@ -105,7 +115,11 @@ public partial class Launcher : Control
         row.AddChild(label);
         var box = new OptionButton();
         box.AddThemeFontSizeOverride("font_size", 12);
-        foreach (var item in items) box.AddItem(item);
+        foreach (var item in items)
+        {
+            box.AddItem(item);
+        }
+
         box.Selected = selected;
         box.ItemSelected += i =>
         {
@@ -139,6 +153,7 @@ public partial class Launcher : Control
             : MissingFile(dir) is { } missing ? missing + " is missing from this folder."
             : null;
         if (error is null)
+        {
             try
             {
                 OpenSWR.Data.Dat.GameDefinitions.Load(dir);
@@ -147,6 +162,8 @@ public partial class Launcher : Control
             {
                 error = "The game data cannot be read: " + ex.Message;
             }
+        }
+
         _status.Text = error ?? "Game files found.";
         _status.AddThemeColorOverride("font_color", error is null ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.5f, 0.45f));
         _start.Disabled = error is not null;
@@ -155,7 +172,11 @@ public partial class Launcher : Control
 
     void Start()
     {
-        if (!Check()) return;
+        if (!Check())
+        {
+            return;
+        }
+
         string dir = _path.Text.Trim();
         GameFiles.RememberGameDir(dir);
         Started?.Invoke(dir);

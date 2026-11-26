@@ -38,7 +38,11 @@ public partial class ProductionWindow : GameWindow
     /// <summary>The window for a pending Build command, or null when nothing is buildable.</summary>
     public static ProductionWindow? Create(MainScreen screen, Command command)
     {
-        if (command.Targets.Select(t => t.Target).OfType<ManufacturingManager>().FirstOrDefault() is not { } m) return null;
+        if (command.Targets.Select(t => t.Target).OfType<ManufacturingManager>().FirstOrDefault() is not { } m)
+        {
+            return null;
+        }
+
         uint family = m.Kind switch { ManufacturingKind.Ship => Families.Shipyard, ManufacturingKind.Construction => Families.ConstructionYard, _ => Families.TrainingFacility };
         var products = Research.Buildable(screen.Game!, m.Owner, family);
         return products.Count == 0 ? null : new ProductionWindow(screen, command, products);
@@ -55,14 +59,28 @@ public partial class ProductionWindow : GameWindow
     public override void _Ready()
     {
         base._Ready();
-        _box = new DropDownBox { Position = new Vector2(6, 22), Size = new Vector2(195, 63), Count = _products.Count, DrawItem = DrawProduct, Changed = Estimate,
+        _box = new DropDownBox
+        {
+            Position = new Vector2(6, 22),
+            Size = new Vector2(195, 63),
+            Count = _products.Count,
+            DrawItem = DrawProduct,
+            Changed = Estimate,
             // Centred, unclipped, font 10, white; items with own colours grey / white, text offset y = picture height
-            ItemText = i => (Screen.DisplayName(_products[i].Common), Picture(_products[i])?.Size.Y ?? 0), Format = new TextFormat { Center = true, NoClip = true }, Font = 10,
-            Colour = Colors.White, RowColours = (Color.Color8(128, 128, 128), Colors.White),
-            RowHeight = 70, VisibleRows = 2 }; // pop-up 195 x 144, rows 70 apart (each 63-px item leaves a 7-px gap)
+            ItemText = i => (Screen.DisplayName(_products[i].Common), Picture(_products[i])?.Size.Y ?? 0),
+            Format = new TextFormat { Center = true, NoClip = true },
+            Font = 10,
+            Colour = Colors.White,
+            RowColours = (Color.Color8(128, 128, 128), Colors.White),
+            RowHeight = 70,
+            VisibleRows = 2
+        }; // pop-up 195 x 144, rows 70 apart (each 63-px item leaves a 7-px gap)
         AddChild(_box);
         if (Screen.LastProduct[Slot(_products[0].Common.Ref)] is { } last && _products.FindIndex(p => PictureId(p) == PictureId(last) && (PictureId(p) != 0 || p.Common.Ref == last.Common.Ref)) is var i and >= 0)
+        {
             _box.Select(i);
+        }
+
         Add(StrategyBitmaps.DropDownUp, StrategyBitmaps.DropDownDown, 79, 90, StrategyTexts.ItemsToBuild, () => _box.Open());
         Add(StrategyBitmaps.EncyclopediaUp, StrategyBitmaps.EncyclopediaDown, 5, 224, StrategyTexts.ProductionEncyclopedia, () => Screen.OpenEncyclopedia(null, _products[_box.Selected].Common.Ref));
         _done = Add(StrategyBitmaps.DoneUp, StrategyBitmaps.DoneDown, 73, 224, StrategyTexts.ProductionDone, Done);
@@ -73,14 +91,26 @@ public partial class ProductionWindow : GameWindow
         // numeric edit field: font 4, white, at most 3 digits (a self-drawn field: a LineEdit grows past 45 x 17 over the +/- buttons)
         _field = new NameField(new Vector2(141, 196), new Vector2(45, 17), 4, 3)
         {
-            Shadow = false, Accept = char.IsAsciiDigit, TooltipText = Assets.Tip(StrategyText.EditNumber),
+            Shadow = false,
+            Accept = char.IsAsciiDigit,
+            TooltipText = Assets.Tip(StrategyText.EditNumber),
             TextChanged = _ => { _count = Parse(); Estimate(); },   // text changed
             Submitted = Done,                                       // submitted
             OtherKey = k =>
             {
-                if (k.Keycode is Key.KpAdd or Key.KpSubtract) Step(k.Keycode == Key.KpAdd ? 1 : -1);
-                else if (k.Keycode == Key.Escape) Screen.Windows.Close(this); // Esc: closes, nothing sent
-                else return false;
+                if (k.Keycode is Key.KpAdd or Key.KpSubtract)
+                {
+                    Step(k.Keycode == Key.KpAdd ? 1 : -1);
+                }
+                else if (k.Keycode == Key.Escape)
+                {
+                    Screen.Windows.Close(this); // Esc: closes, nothing sent
+                }
+                else
+                {
+                    return false;
+                }
+
                 return true;
             },
         };
@@ -132,9 +162,15 @@ public partial class ProductionWindow : GameWindow
     {
         switch (key.Keycode)
         {
-            case Key.Enter or Key.KpEnter: Done(); return true;
-            case Key.KpAdd: Step(1); return true;
-            case Key.KpSubtract: Step(-1); return true;
+            case Key.Enter or Key.KpEnter:
+                Done();
+                return true;
+            case Key.KpAdd:
+                Step(1);
+                return true;
+            case Key.KpSubtract:
+                Step(-1);
+                return true;
         }
         return false;
     }
@@ -146,7 +182,10 @@ public partial class ProductionWindow : GameWindow
         _field.SetText(count.ToString());
         _count = Parse();
         Estimate();
-        if (done) Done();
+        if (done)
+        {
+            Done();
+        }
     }
 
     public void DemoOpenList() => _box.Open();
@@ -155,7 +194,10 @@ public partial class ProductionWindow : GameWindow
 
     void DrawProduct(CanvasItem c, int i, Rect2 r)
     {
-        if (Picture(_products[i]) is var (t, size)) CellList.Centred(c, t, size, r);
+        if (Picture(_products[i]) is var (t, size))
+        {
+            CellList.Centred(c, t, size, r);
+        }
     }
 
     static string Clamp(int v) => Math.Min(v, 9999).ToString();
@@ -196,7 +238,7 @@ public partial class RepeatButton : FrontButton
         if (_timer is null)
         {
             _timer = new Timer { WaitTime = 0.5 };
-            _timer.Timeout += () => { if (Held && Inside) Command?.Invoke(); };
+            _timer.Timeout += () => { if (Held && Inside) { Command?.Invoke(); } };
             AddChild(_timer);
         }
         _timer.Start();

@@ -123,7 +123,10 @@ public partial class GalaxyMap : Node2D
             DrawLog.Tag(_galaxy, "mod:galaxy");
             _dimModulate = new Color(0.35f, 0.35f, 0.35f);
         }
-        else if (definitions?.GalaxyPicture is { } bad) GD.PushError($"mod galaxy picture '{bad}' cannot be read; the install's galaxy is drawn.");
+        else if (definitions?.GalaxyPicture is { } bad)
+        {
+            GD.PushError($"mod galaxy picture '{bad}' cannot be read; the install's galaxy is drawn.");
+        }
 
         _sectors = definitions?.Sectors ?? SectorRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData", "SECTORSD.DAT")));
         _systems = definitions?.Systems ?? SystemRecord.Read(File.ReadAllBytes(Path.Combine(gameDir, "GData", "SYSTEMSD.DAT")));
@@ -135,14 +138,21 @@ public partial class GalaxyMap : Node2D
 
     public override void _Process(double delta)
     {
-        if (_galaxy is null) return;
+        if (_galaxy is null)
+        {
+            return;
+        }
+
         var mouse = GetLocalMousePosition();
         float radius = HoverRadius / GetGlobalTransformWithCanvas().Scale.X;
         var nearest = VisibleSystems.MinBy(s => WorldPos(s).DistanceTo(mouse));
         bool covered = Covered?.Invoke() == true;
         var hovered = !covered && nearest is not null && WorldPos(nearest).DistanceTo(mouse) <= radius ? nearest : null;
         var sector = covered ? null : _sectorBoxes.FirstOrDefault(b => b.Value.HasPoint(mouse)).Key;
-        if (hovered == _hovered && sector == _hoveredSector) return;
+        if (hovered == _hovered && sector == _hoveredSector)
+        {
+            return;
+        }
 
         _hovered = hovered;
         _hoveredSector = sector;
@@ -152,7 +162,11 @@ public partial class GalaxyMap : Node2D
 
     public override void _Draw()
     {
-        if (_galaxy is null) return;
+        if (_galaxy is null)
+        {
+            return;
+        }
+
         if (_filter != MapFilter.Off && _game is not null)
         {
             DrawTextureRect(_dimmed!, new Rect2(Vector2.Zero, _logicalSize), tile: false, _dimModulate);
@@ -161,7 +175,11 @@ public partial class GalaxyMap : Node2D
             {
                 var at = Pixel(system.Definition.X, system.Definition.Y);
                 int glyph = cell.Hidden ? StrategyBitmaps.HiddenSystemDot : cell.Glyph; // cells with flag 128 (unexplored / destroyed): the white dot (observation O3)
-                if (glyph == 0) continue;
+                if (glyph == 0)
+                {
+                    continue;
+                }
+
                 var g = Assets.Strategy((ushort)glyph);
                 DrawTextureRect(g, new Rect2(at + Vector2.One, new Vector2(15, 15)), false);
                 DrawLog.Bitmap(this, g, new Rect2(at + Vector2.One, new Vector2(15, 15)));
@@ -181,7 +199,10 @@ public partial class GalaxyMap : Node2D
         if (_game is not null)
         {
             var seen = SeenFleets();
-            foreach (var (record, state) in _state) DrawMarkers(WorldPos(record), state, seen.GetValueOrDefault(state) ?? []);
+            foreach (var (record, state) in _state)
+            {
+                DrawMarkers(WorldPos(record), state, seen.GetValueOrDefault(state) ?? []);
+            }
         }
 
         DrawSectorNames();
@@ -189,7 +210,10 @@ public partial class GalaxyMap : Node2D
 
     void DrawSectorNames()
     {
-        if (!_showSectors) return;
+        if (!_showSectors)
+        {
+            return;
+        }
         // openswr: in a game, centred over the top edge of the sector's box, bold while hovered;
         // without a game at the sector's SD position
         var boxes = _sectorBoxes.ToDictionary(b => b.Key.Definition, b => (Box: b.Value, Hovered: b.Key == _hoveredSector));
@@ -209,7 +233,11 @@ public partial class GalaxyMap : Node2D
     // Own presentation, not the original's: Alliance red, Empire blue, neutral grey; unpopulated dimmed; as the side knows it.
     Color SystemColor(SystemRecord s)
     {
-        if (!_state.TryGetValue(s, out var state) || _game is null) return s.Common.Family == Families.CoreSystem ? Colors.Gold : Colors.White;
+        if (!_state.TryGetValue(s, out var state) || _game is null)
+        {
+            return s.Common.Family == Families.CoreSystem ? Colors.Gold : Colors.White;
+        }
+
         var seen = Knowledge.See(_game, state, Side);
         return seen.Populated ? OwnerColor(seen.Owner) : OwnerColor(seen.Owner).Darkened(0.6f);
     }
@@ -229,14 +257,26 @@ public partial class GalaxyMap : Node2D
     Dictionary<StarSystem, List<Fleet>> SeenFleets()
     {
         var seen = new Dictionary<StarSystem, List<Fleet>>();
-        if (_game is not { } game) return seen;
+        if (_game is not { } game)
+        {
+            return seen;
+        }
+
         foreach (var f in game.Fleets)
         {
             StarSystem? at = f.Owner == Side || Knowledge.IsLive(f, Side)
                 ? f.Container is StarSystem c && f.Existing && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Completed) ? c : null
                 : Knowledge.Location(game, f, Side) is StarSystem l && ScreenViews.View(game, f, Side).Existing && ScreenViews.Ships(game, f, Side).Any(x => x.Completed) ? l : null;
-            if (at is null) continue;
-            if (!seen.TryGetValue(at, out var list)) seen[at] = list = [];
+            if (at is null)
+            {
+                continue;
+            }
+
+            if (!seen.TryGetValue(at, out var list))
+            {
+                seen[at] = list = [];
+            }
+
             list.Add(f);
         }
         return seen;
@@ -251,7 +291,11 @@ public partial class GalaxyMap : Node2D
         int own = fleets.Count(f => f.Owner == Side), other = fleets.Count - own;
         bool known = s.Owner == Side || Knowledge.IsLive(s, Side);
         bool selected = Selected is { } sel && sel.Container == s;
-        if (own == 0 && other == 0 && !selected && !(known && (s.BattlePending || s.Blockade || s.Uprising))) return;
+        if (own == 0 && other == 0 && !selected && !(known && (s.BattlePending || s.Blockade || s.Uprising)))
+        {
+            return;
+        }
+
         DrawSetTransform(at);
         var xf = new Transform2D(0, at); // the same transform for the log
         var enemy = Side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
@@ -260,27 +304,52 @@ public partial class GalaxyMap : Node2D
             var rect = new Rect2(offset, new Vector2(4f, 4f));
             DrawRect(rect.Grow(0.5f), Colors.Black);
             DrawLog.Fill(this, rect.Grow(0.5f), Colors.Black, xf);
-            if (hollow) { DrawRect(rect, OwnerColor(owner), filled: false, width: 1f); DrawLog.Frame(this, rect, OwnerColor(owner), xf); }
-            else { DrawRect(rect, OwnerColor(owner)); DrawLog.Fill(this, rect, OwnerColor(owner), xf); }
-            if (n <= 1) return;
+            if (hollow)
+            { DrawRect(rect, OwnerColor(owner), filled: false, width: 1f); DrawLog.Frame(this, rect, OwnerColor(owner), xf); }
+            else
+            { DrawRect(rect, OwnerColor(owner)); DrawLog.Fill(this, rect, OwnerColor(owner), xf); }
+            if (n <= 1)
+            {
+                return;
+            }
+
             var count = offset + (offset.X < 0 ? new Vector2(-6f, 4f) : new Vector2(5f, 4f));
             var text = n.ToString();
             DrawString(font, count, text, fontSize: 7, modulate: OwnerColor(owner));
             DrawLog.String(this, font, count, text, 7, OwnerColor(owner), xf);
         }
         // hollow = every own fleet here is still travelling in (the sim parents a fleet to its destination at departure)
-        if (own > 0) Marker(new Vector2(-6f, -7f), own, Side, fleets.Where(f => f.Owner == Side).All(f => f.Enroute));
-        if (other > 0) Marker(new Vector2(2f, -7f), other, enemy, hollow: false);
+        if (own > 0)
+        {
+            Marker(new Vector2(-6f, -7f), own, Side, fleets.Where(f => f.Owner == Side).All(f => f.Enroute));
+        }
+
+        if (other > 0)
+        {
+            Marker(new Vector2(2f, -7f), other, enemy, hollow: false);
+        }
+
         void Ring(float radius, Color colour)
         {
             DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 20, colour, 1f);
             DrawLog.Ellipse(this, Vector2.Zero, radius, colour, filled: false, xf);
         }
-        if (selected) Ring(6f, Colors.White);
+        if (selected)
+        {
+            Ring(6f, Colors.White);
+        }
+
         if (known)
         {
-            if (s.BattlePending) Ring(4.5f, Colors.Red);
-            else if (s.Blockade) Ring(4.5f, Colors.Orange);
+            if (s.BattlePending)
+            {
+                Ring(4.5f, Colors.Red);
+            }
+            else if (s.Blockade)
+            {
+                Ring(4.5f, Colors.Orange);
+            }
+
             if (s.Uprising)
             {
                 DrawString(font, new Vector2(-2.5f, 11f), "U", fontSize: 7, modulate: Colors.Yellow);
@@ -292,7 +361,11 @@ public partial class GalaxyMap : Node2D
 
     string Describe(SystemRecord s)
     {
-        if (_state.TryGetValue(s, out var state)) return Describe(state);
+        if (_state.TryGetValue(s, out var state))
+        {
+            return Describe(state);
+        }
+
         var sector = _sectorByIndex[s.SectorIndex];
         string kind = s.Common.Family == Families.CoreSystem ? "core" : "rim";
         return $"{DisplayName(s.Common)}   sector: {DisplayName(sector.Common)} (group {sector.Group}, galaxy size {sector.GalaxySize})   "
@@ -304,7 +377,11 @@ public partial class GalaxyMap : Node2D
 
     string Describe(StarSystem s)
     {
-        if (_game is null) return "";
+        if (_game is null)
+        {
+            return "";
+        }
+
         var game = _game;
         var seen = Knowledge.See(game, s, Side);
         bool known = s.Owner == Side || Knowledge.IsLive(s, Side);

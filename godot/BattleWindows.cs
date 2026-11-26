@@ -47,7 +47,8 @@ public abstract partial class BattleWindow : Control
 
     protected void Blit(int id, float x, float y, float w, float h)
     {
-        if (Pic(id) is { } t) { DrawTextureRect(t, new Rect2(x, y, w, h), false); DrawLog.Bitmap(this, t, new Rect2(x, y, w, h)); }
+        if (Pic(id) is { } t)
+        { DrawTextureRect(t, new Rect2(x, y, w, h), false); DrawLog.Bitmap(this, t, new Rect2(x, y, w, h)); }
     }
 
     /// <summary>Text with the 1-pixel drop shadow: black at (x + 1, y + 1), then the colour at (x, y).</summary>
@@ -65,10 +66,22 @@ public abstract partial class BattleWindow : Control
     /// </summary>
     protected static void DrawUnitCell(CellList c, Rect2 r, GameState game, Func<SdCommon, string> name, SimOwner viewer, GameObject? unit, int text, bool small)
     {
-        if (text != 0) Assets.DrawCellText(c, Line(r, 10, 6), Assets.Stra(text), 6, White, TextFormat.Centred);
-        if (unit is null) return;
+        if (text != 0)
+        {
+            Assets.DrawCellText(c, Line(r, 10, 6), Assets.Stra(text), 6, White, TextFormat.Centred);
+        }
+
+        if (unit is null)
+        {
+            return;
+        }
+
         var layers = ModArt.Layers(game, unit, ScreenViews.Picture(game, ScreenViews.View(game, unit, viewer), viewer, small, overlays: true));
-        foreach (var (t, size) in layers) CellList.Centred(c, t, size, r);
+        foreach (var (t, size) in layers)
+        {
+            CellList.Centred(c, t, size, r);
+        }
+
         float h = layers.Count > 0 ? layers[0].Size.Y : 0;
         Assets.DrawCellText(c, Line(r, h + (r.Size.Y - h) / 2, 10), Label(game, name, unit), 10, White, TextFormat.Centred);
     }
@@ -83,7 +96,11 @@ public abstract partial class BattleWindow : Control
 
     public override void _Ready()
     {
-        if (_track is not { } file || !FrontSettings.MusicOn) return;
+        if (_track is not { } file || !FrontSettings.MusicOn)
+        {
+            return;
+        }
+
         try
         {
             _music.Stream = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(Assets.GameDir, "MDATA", file)));
@@ -95,7 +112,11 @@ public abstract partial class BattleWindow : Control
     protected FrontButton Button(int x, int y, int w, int h, int up, int down, int disabled = 0, int tooltip = 0, Action? command = null)
     {
         var b = new FrontButton { Up = Pic(up), Down = Pic(down), DisabledImage = disabled == 0 ? null : Pic(disabled), Command = command };
-        if (tooltip != 0) b.TooltipText = Assets.Tip(Assets.Stra(tooltip));
+        if (tooltip != 0)
+        {
+            b.TooltipText = Assets.Tip(Assets.Stra(tooltip));
+        }
+
         b.Place(x, y, w, h);
         AddChild(b);
         return b;
@@ -114,13 +135,21 @@ public abstract partial class BattleWindow : Control
     protected void Select(int index)
     {
         Tab = index;
-        for (int i = 0; i < _tabs.Count; i++) _tabs[i].Checked = i == index;
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            _tabs[i].Checked = i == index;
+        }
+
         QueueRedraw();
     }
 
     protected void Close()
     {
-        if (!IsInsideTree()) return;
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
         GetParent().RemoveChild(this);
         QueueFree();
         Closed?.Invoke();
@@ -130,7 +159,10 @@ public abstract partial class BattleWindow : Control
     public virtual bool HandleKey(Key key)
     {
         if (_tabs.Count > 0 && key is Key.Left or Key.Right)
+        {
             Select((Tab + (key == Key.Left ? _tabs.Count - 1 : 1)) % _tabs.Count);
+        }
+
         return true;
     }
 
@@ -176,7 +208,10 @@ public partial class BattleStartWindow : BattleWindow
         int[] ys = A ? [0, 60, 122, 184] : [0, 63, 126, 189];
         int[][] images = A ? [[StrategyBitmaps.SummaryTabAllianceUp, StrategyBitmaps.SummaryTabAllianceDown], [StrategyBitmaps.AllianceForcesTabAllianceUp, StrategyBitmaps.AllianceForcesTabAllianceDown], [StrategyBitmaps.ImperialForcesTabAllianceUp, StrategyBitmaps.ImperialForcesTabAllianceDown], [StrategyBitmaps.SystemAssetsTabAllianceUp, StrategyBitmaps.SystemAssetsTabAllianceDown]] : [[StrategyBitmaps.SummaryTabEmpireUp, StrategyBitmaps.SummaryTabEmpireDown], [StrategyBitmaps.AllianceForcesTabEmpireUp, StrategyBitmaps.AllianceForcesTabEmpireDown], [StrategyBitmaps.ImperialForcesTabEmpireUp, StrategyBitmaps.ImperialForcesTabEmpireDown], [StrategyBitmaps.SystemAssetsTabEmpireUp, StrategyBitmaps.SystemAssetsTabEmpireDown]];
         for (int i = 0; i < 4; i++)
+        {
             AddTab(A ? 418 : 426, (A ? 21 : 17) + ys[i], A ? 41 : 44, A ? 41 : 45, images[i][0], images[i][1], StrategyTexts.BattleSummary + i);
+        }
+
         void Answer(double f)
         {
             answer(f); // before Close: its Closed callback resumes the clock
@@ -223,7 +258,10 @@ public partial class BattleStartWindow : BattleWindow
             if (layers.Count > 0)
             {
                 var at = new Rect2(r.Position + new Vector2(row.PictureX, 0), layers[0].Size);
-                foreach (var (t, size) in layers) CellList.Centred(c, t, size, at); // one composed picture (a mod PNG: the layers under it, then the PNG)
+                foreach (var (t, size) in layers)
+                {
+                    CellList.Centred(c, t, size, at); // one composed picture (a mod PNG: the layers under it, then the PNG)
+                }
             }
         }
         string text = row.StringId != 0 ? Assets.Stra(row.StringId) : row.Object is Fleet f ? $"{Label(_game, _name, f)} {f.Id}" : Label(_game, _name, row.Object!);
@@ -328,7 +366,10 @@ public partial class BattleReportWindow : BattleWindow
         int[] ys = A ? [0, 54, 108, 162] : [0, 59, 118, 177];
         int[][] images = A ? [[StrategyBitmaps.SummaryTabAllianceUp, StrategyBitmaps.SummaryTabAllianceDown], [StrategyBitmaps.AllianceForcesTabAllianceUp, StrategyBitmaps.AllianceForcesTabAllianceDown], [StrategyBitmaps.ImperialForcesTabAllianceUp, StrategyBitmaps.ImperialForcesTabAllianceDown], [StrategyBitmaps.DisplayTabAllianceUp, StrategyBitmaps.DisplayTabAllianceDown]] : [[StrategyBitmaps.SummaryTabEmpireUp, StrategyBitmaps.SummaryTabEmpireDown], [StrategyBitmaps.AllianceForcesTabEmpireUp, StrategyBitmaps.AllianceForcesTabEmpireDown], [StrategyBitmaps.ImperialForcesTabEmpireUp, StrategyBitmaps.ImperialForcesTabEmpireDown], [StrategyBitmaps.DisplayEmpireUp, StrategyBitmaps.DisplayEmpireDown]];
         int[] tips = [StrategyTexts.BattleSummary, StrategyTexts.AllianceForces, StrategyTexts.EmpireForces, StrategyTexts.BattleDisplay];
-        for (int i = 0; i < 4; i++) AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
+        for (int i = 0; i < 4; i++)
+        {
+            AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
+        }
         // filter group (id 100) at (130, 59): capital ships, fighters, troops, personnel
         int[][] filters = A ? [[StrategyBitmaps.CapitalShipsCategoryAllianceUp, StrategyBitmaps.CapitalShipsCategoryAllianceDown], [StrategyBitmaps.FightersCategoryAllianceUp, StrategyBitmaps.FightersCategoryAllianceDown], [StrategyBitmaps.TroopsCategoryAllianceUp, StrategyBitmaps.TroopsCategoryAllianceDown], [StrategyBitmaps.PersonnelCategoryAllianceUp, StrategyBitmaps.PersonnelCategoryAllianceDown]] : [[StrategyBitmaps.CapitalShipsCategoryEmpireUp, StrategyBitmaps.CapitalShipsCategoryEmpireDown], [StrategyBitmaps.FightersCategoryEmpireUp, StrategyBitmaps.FightersCategoryEmpireDown], [StrategyBitmaps.TroopsCategoryEmpireUp, StrategyBitmaps.TroopsCategoryEmpireDown], [StrategyBitmaps.PersonnelCategoryEmpireUp, StrategyBitmaps.PersonnelCategoryEmpireDown]];
         int[] filterTips = [StrategyTexts.CapitalShips, StrategyTexts.FighterSquadrons, StrategyTexts.TrooperRegiments, StrategyTexts.Personnel];
@@ -342,7 +383,11 @@ public partial class BattleReportWindow : BattleWindow
         // OK clicks like the tabs; the filters and go-to buttons are silent; the second go-to button is not built
         (A ? Button(423, 25, 32, 31, StrategyBitmaps.PanelCloseAllianceUp, StrategyBitmaps.PanelCloseAllianceDown, command: Close) : Button(426, 17, 44, 41, StrategyBitmaps.PanelCloseEmpireUp, StrategyBitmaps.PanelCloseEmpireDown, command: Close)).Sound = Assets.Click;
         _system = Button(29, 182, 169, 96, StrategyBitmaps.GoToSystemUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown, command: () => { Close(); goSystem(report.System); });
-        if (fleet is not null) _fleet = Button(229, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown, command: () => { Close(); goFleet(fleet); });
+        if (fleet is not null)
+        {
+            _fleet = Button(229, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown, command: () => { Close(); goFleet(fleet); });
+        }
+
         SelectFilter(UnitFilter.CapitalShips);
         Select(0);
         PlayMusic(music);
@@ -351,7 +396,11 @@ public partial class BattleReportWindow : BattleWindow
     void SelectFilter(UnitFilter filter)
     {
         _filter = filter;
-        for (int i = 0; i < _filters.Count; i++) _filters[i].Checked = i == (int)filter;
+        for (int i = 0; i < _filters.Count; i++)
+        {
+            _filters[i].Checked = i == (int)filter;
+        }
+
         Fill();
     }
 
@@ -387,8 +436,15 @@ public partial class BattleReportWindow : BattleWindow
 
     public override bool HandleKey(Key key)
     {
-        if (key == Key.Escape) Close();
-        else base.HandleKey(key);
+        if (key == Key.Escape)
+        {
+            Close();
+        }
+        else
+        {
+            base.HandleKey(key);
+        }
+
         return true;
     }
 
@@ -404,8 +460,16 @@ public partial class BattleReportWindow : BattleWindow
     {
         bool units = Tab is 1 or 2;
         _system.Visible = Tab == 3;
-        if (_fleet is not null) _fleet.Visible = Tab == 3;
-        foreach (var f in _filters) f.Visible = units;
+        if (_fleet is not null)
+        {
+            _fleet.Visible = Tab == 3;
+        }
+
+        foreach (var f in _filters)
+        {
+            f.Visible = units;
+        }
+
         if (_list.Visible != units || units && _shownTab != Tab)
         {
             (_list.Visible, _shownTab) = (units, Tab);
@@ -429,13 +493,21 @@ public partial class BattleReportWindow : BattleWindow
                 Assets.DrawText(this, new Rect2(86, 70, 300, h4), StrategyText.Filters, 4, White, TextFormat.Row);
                 Assets.DrawText(this, new Rect2(37, 99, 347, h4), Assets.Stra(new[] { StrategyTexts.CapitalShips, StrategyTexts.FighterSquadrons, StrategyTexts.TrooperRegiments, StrategyTexts.Personnel }[(int)_filter]), 4, White, TextFormat.Row);
                 float width = _filter == UnitFilter.Personnel ? 110 : 165;
-                foreach (var (x, head, _) in Fates) Assets.DrawText(this, new Rect2(x, 118, width, h4), Assets.Stra(head), 4, White, TextFormat.Row);
+                foreach (var (x, head, _) in Fates)
+                {
+                    Assets.DrawText(this, new Rect2(x, 118, width, h4), Assets.Stra(head), 4, White, TextFormat.Row);
+                }
+
                 break;
             default:
                 Shadowed(new Rect2(24, 40, 328, 80), _textAc, 6, Ink, TextFormat.Wrap);
                 Shadowed(new Rect2(24, 130, 328, 40), _textB8, 7, Ink, TextFormat.Wrap);
                 Assets.DrawText(this, new Rect2(29, 278, 169, h4), Label(_game, _name, _report.System), 4, White, TextFormat.Centred);
-                if (_fleet is not null) Assets.DrawText(this, new Rect2(229, 278, 169, h4), StrategyText.Fleet, 4, White, TextFormat.Centred);
+                if (_fleet is not null)
+                {
+                    Assets.DrawText(this, new Rect2(229, 278, 169, h4), StrategyText.Fleet, 4, White, TextFormat.Centred);
+                }
+
                 break;
         }
     }
@@ -488,14 +560,21 @@ public partial class StrikeResultWindow : BattleWindow
         int[] tips = [StrategyTexts.Summary, one ? StrategyTexts.AllianceForces : StrategyTexts.EmpireForces, StrategyTexts.SystemForces, StrategyTexts.BattleDisplay];
         _list = new CellList(StrategyRcData.PanelScrollSkin) { Single = true, Position = new Vector2(37, 136), Size = new Vector2(347, 166), DrawCell = DrawCell, Visible = false };
         AddChild(_list);
-        for (int i = 0; i < 4; i++) AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
+        for (int i = 0; i < 4; i++)
+        {
+            AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
+        }
+
         (A ? Button(423, 25, 32, 31, StrategyBitmaps.PanelCloseAllianceUp, StrategyBitmaps.PanelCloseAllianceDown, command: Ok) : Button(426, 21, 44, 41, StrategyBitmaps.PanelCloseEmpireUp, StrategyBitmaps.PanelCloseEmpireDown, command: Ok)).Sound = Assets.Click; // OK 10
         var s = Messages.Find(game, m.Subject) as StarSystem;
         void Go(bool fleets)
         {
             Reopen = null; // the memory cleared, the message window not reopened
             Close();
-            if (s is not null) goTo(s, fleets);
+            if (s is not null)
+            {
+                goTo(s, fleets);
+            }
         }
         _system = Button(29, 182, 169, 96, StrategyBitmaps.GoToSystemUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown, command: () => Go(false));
         _fleets = Button(226, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown, command: () => Go(true));
@@ -535,7 +614,11 @@ public partial class StrikeResultWindow : BattleWindow
     void SelectFilter(StrikeFilter filter)
     {
         _filter = filter;
-        for (int i = 0; i < _filters.Count; i++) _filters[i].Checked = i == (int)filter;
+        for (int i = 0; i < _filters.Count; i++)
+        {
+            _filters[i].Checked = i == (int)filter;
+        }
+
         Fill();
     }
 
@@ -552,8 +635,12 @@ public partial class StrikeResultWindow : BattleWindow
             (List<GameObject> List, int Empty)[] columns = _filter == StrikeFilter.Personnel ? [(l1, StrategyTexts.ReportNone), (l3, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)] : [(l1, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)];
             int rows = Math.Max(1, columns.Max(c => c.List.Count));
             for (int r = 0; r < rows; r++)
+            {
                 foreach (var (list, empty) in columns)
+                {
                     _cells.Add(r < list.Count ? (list[r], 0) : (null, r == 0 && list.Count == 0 ? empty : 0));
+                }
+            }
         }
         _list.Cell = _filter == StrikeFilter.Personnel ? new Vector2(110, 50) : new Vector2(165, 70);
         _list.Count = _cells.Count;
@@ -566,14 +653,25 @@ public partial class StrikeResultWindow : BattleWindow
 
     public override bool HandleKey(Key key)
     {
-        if (key is Key.Escape or Key.Enter or Key.KpEnter) Ok();
-        else base.HandleKey(key);
+        if (key is Key.Escape or Key.Enter or Key.KpEnter)
+        {
+            Ok();
+        }
+        else
+        {
+            base.HandleKey(key);
+        }
+
         return true;
     }
 
     public override void _Draw()
     {
-        foreach (var f in _filters) f.Visible = Tab is 1 or 2;
+        foreach (var f in _filters)
+        {
+            f.Visible = Tab is 1 or 2;
+        }
+
         (_system.Visible, _fleets.Visible) = (Tab == 3, Tab == 3);
         bool list = Tab is 1 or 2;
         if (_list.Visible != list || list && _shownTab != Tab)
@@ -584,10 +682,15 @@ public partial class StrikeResultWindow : BattleWindow
         if (Tab == 0)
         {
             var t = Pic(_m.Picture);
-            DrawRect(new Rect2(12, 13, 400, 310), Black); DrawLog.Fill(this, new Rect2(12, 13, 400, 310), Black); // the page DIB is zero-filled: index 0 = black under 11164's lower rows
+            DrawRect(new Rect2(12, 13, 400, 310), Black);
+            DrawLog.Fill(this, new Rect2(12, 13, 400, 310), Black); // the page DIB is zero-filled: index 0 = black under 11164's lower rows
             Blit(_m.Picture, 12, 13, 400, t is not null && t.GetHeight() == 200 ? 200 : 310); // 11164 is 400 x 200
         }
-        else Blit(Tab == 3 ? StrategyBitmaps.DisplayPage : StrategyBitmaps.UnitsPage, 12, 13, 400, 310); // Inferred backgrounds
+        else
+        {
+            Blit(Tab == 3 ? StrategyBitmaps.DisplayPage : StrategyBitmaps.UnitsPage, 12, 13, 400, 310); // Inferred backgrounds
+        }
+
         Blit(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire, 0, 0, 470, 331);
         Blit(A ? StrategyBitmaps.PanelStripAlliance : StrategyBitmaps.PanelStripEmpire, A ? 412 : 415, 0, 58, 330);
         if (Tab == 0)
@@ -596,12 +699,18 @@ public partial class StrikeResultWindow : BattleWindow
             Shadowed(new Rect2(25, 225, 350, 90), MessageFormat.Body(_m), 6, Ink, TextFormat.Wrap);
             return;
         }
-        if (Tab == 3) return;
+        if (Tab == 3)
+        {
+            return;
+        }
+
         float h4 = Assets.LineHeight(4);
         int[] heads = _filter == StrikeFilter.Personnel ? [StrategyTexts.Survivors, StrategyTexts.Captured, StrategyTexts.Killed] : [StrategyTexts.Operational, StrategyTexts.Destroyed];
         float width = _filter == StrikeFilter.Personnel ? 110 : 165;
         for (int i = 0; i < heads.Length; i++)
+        {
             Assets.DrawText(this, new Rect2(37 + i * width, 117, width, h4), Assets.Stra(heads[i]), 4, White, TextFormat.CentredRow);
+        }
     }
 
     int _shownTab = -1;

@@ -40,7 +40,11 @@ public static class FrontSettings
         MusicVolume = (int)cfg.GetValue("options", "music_volume", 0);
         Volume = (int)cfg.GetValue("options", "volume", 0);
         MusicOn = (bool)cfg.GetValue("options", "music_on", true);
-        foreach (var o in Enum.GetValues<DisplayOption>()) Displays[o] = (bool)cfg.GetValue("options", DisplayKey(o), true);
+        foreach (var o in Enum.GetValues<DisplayOption>())
+        {
+            Displays[o] = (bool)cfg.GetValue("options", DisplayKey(o), true);
+        }
+
         Resolution = (Vector2I)cfg.GetValue("display", "resolution", Resolution);
         Fullscreen = (bool)cfg.GetValue("display", "fullscreen", false);
         Opponent = (int)cfg.GetValue("options", "computer_opponent", 0) == 1 ? OpenSWR.Sim.ComputerOpponent.OpenSWR : OpenSWR.Sim.ComputerOpponent.Original;
@@ -50,12 +54,24 @@ public static class FrontSettings
 
     public static void Save()
     {
-        if (GameFiles.SettingsToWrite() is not { } cfg) return; // keeps [game] dir and [mods]
+        if (GameFiles.SettingsToWrite() is not { } cfg)
+        {
+            return; // keeps [game] dir and [mods]
+        }
+
         cfg.SetValue("options", "music_volume", MusicVolume);
         cfg.SetValue("options", "volume", Volume);
         cfg.SetValue("options", "music_on", MusicOn);
-        foreach (var o in Enum.GetValues<DisplayOption>()) cfg.SetValue("options", DisplayKey(o), Displays[o]);
-        if (cfg.HasSectionKey("options", "display_opts")) cfg.EraseSectionKey("options", "display_opts"); // the former packed form
+        foreach (var o in Enum.GetValues<DisplayOption>())
+        {
+            cfg.SetValue("options", DisplayKey(o), Displays[o]);
+        }
+
+        if (cfg.HasSectionKey("options", "display_opts"))
+        {
+            cfg.EraseSectionKey("options", "display_opts"); // the former packed form
+        }
+
         cfg.SetValue("display", "resolution", Resolution);
         cfg.SetValue("display", "fullscreen", Fullscreen);
         cfg.SetValue("options", "computer_opponent", (int)Opponent);

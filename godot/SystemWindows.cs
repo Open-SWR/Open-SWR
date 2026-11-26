@@ -59,8 +59,8 @@ public abstract partial class SystemWindow : GameWindow
     {
         var list = new CellList(skin) { Cell = cell, Position = r.Position, Size = r.Size, Draggable = draggable, DrawCell = draw };
         list.Pressed = () => { Screen.Windows.Focus(this); Active = list; };
-        list.ContextMenu = at => { if (Selection.Count > 0) Screen.OpenObjectMenu(Selection, at); };
-        list.DragStarted = (start, i) => { if (item(i) is { } o) Screen.BeginDrag(this, start, PictureTexture(o)?.Texture, PictureTexture(o)?.Size); };
+        list.ContextMenu = at => { if (Selection.Count > 0) { Screen.OpenObjectMenu(Selection, at); } };
+        list.DragStarted = (start, i) => { if (item(i) is { } o) { Screen.BeginDrag(this, start, PictureTexture(o)?.Texture, PictureTexture(o)?.Size); } };
         AddChild(list);
         return list;
     }
@@ -86,7 +86,9 @@ public abstract partial class SystemWindow : GameWindow
     protected void DrawPicture(CanvasItem c, ViewObject v, Rect2 r, bool small)
     {
         foreach (var (t, size) in ModArt.Layers(Game, v.Object, ScreenViews.Picture(Game, v, Side, small, overlays: true)))
+        {
             CellList.Centred(c, t, size, r);
+        }
     }
 
     /// <summary>
@@ -98,7 +100,11 @@ public abstract partial class SystemWindow : GameWindow
         bool selected = list.Selected.Contains(i);
         var picture = new Rect2(r.Position, new Vector2(r.Size.X, pictureHeight));
         DrawPicture(list, v, picture, small);
-        if (selected && frame != 0) CellList.Centred(list, Bitmap(false, frame), new Vector2(61, 25), picture);
+        if (selected && frame != 0)
+        {
+            CellList.Centred(list, Bitmap(false, frame), new Vector2(61, 25), picture);
+        }
+
         var text = selected ? selectedText ?? Colors.White : Colors.White;
         string name = Screen.ObjectName(v.Object);
         if (wrap)
@@ -112,7 +118,8 @@ public abstract partial class SystemWindow : GameWindow
             var format = Assets.TextWidth(9, name) > r.Size.X - 5 ? TextFormat.Row : TextFormat.CentredRow; // (centred text rect = cell - 5 px) too long: left-aligned, so only its end is cut (openswr)
             Assets.DrawCellText(list, new Rect2(r.Position.X, r.Position.Y + pictureHeight, r.Size.X, r.Size.Y - pictureHeight), name, 9, text, format);
         }
-        if (selected && frame == 0) { list.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(list, r.Grow(-1), Colors.White); }
+        if (selected && frame == 0)
+        { list.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(list, r.Grow(-1), Colors.White); }
     }
 
     /// <summary>A radio tab button: the down image while selected.</summary>
@@ -132,7 +139,13 @@ public abstract partial class SystemWindow : GameWindow
     protected GameObject? CellAt(Vector2 local)
     {
         foreach (var list in GetChildren().OfType<CellList>().Where(l => l.Visible))
-            if (new Rect2(list.Position, list.Size).HasPoint(local) && list.At(local - list.Position) is var i && i >= 0) return ItemOf(list, i);
+        {
+            if (new Rect2(list.Position, list.Size).HasPoint(local) && list.At(local - list.Position) is var i && i >= 0)
+            {
+                return ItemOf(list, i);
+            }
+        }
+
         return null;
     }
 }
@@ -184,7 +197,11 @@ public partial class PlanetWindow : SystemWindow
 
     public override void Refresh()
     {
-        if (Screen.Game is null || _tabs.Count == 0) return;
+        if (Screen.Game is null || _tabs.Count == 0)
+        {
+            return;
+        }
+
         _items = ScreenViews.Planet(Game, Sys, _tab, Side);
         _list.Count = _items.Count;
         for (int t = ControlIds.PlanetPersonnelTab; t <= ControlIds.PlanetBatteriesTab; t++)
@@ -214,12 +231,14 @@ public partial class PlanetWindow : SystemWindow
     public override void SelectObject(GameObject o)
     {
         for (int t = ControlIds.PlanetPersonnelTab; t <= ControlIds.PlanetBatteriesTab; t++)
+        {
             if (ScreenViews.Planet(Game, Sys, t, Side).FindIndex(v => v.Object == o) is var i && i >= 0)
             {
                 SelectTab(t);
                 _list.Select(i);
                 return;
             }
+        }
     }
 
     /// <summary>Text lines (2, 51) / (2, 63), white font 4: the tab's title and the count (Inferred).</summary>
@@ -258,7 +277,7 @@ public partial class FleetWindow : SystemWindow
     {
         base._Ready();
         _fleets = List(new Rect2(4, 29, 91, 266), new Vector2(91, 50), StrategyRcData.FleetWindowScrollSkin, i => _rows.ElementAtOrDefault(i).Item.Object, DrawRow, draggable: true);
-        _fleets.Activated = i => { if (!_rows[i].Ship) { if (!_expanded.Remove(_rows[i].Item.Object)) _expanded.Add(_rows[i].Item.Object); Refresh(); } };
+        _fleets.Activated = i => { if (!_rows[i].Ship) { if (!_expanded.Remove(_rows[i].Item.Object)) { _expanded.Add(_rows[i].Item.Object); } Refresh(); } };
         _fleets.SelectionChanged = () => { KeepPlayerSide(); _list.Selected.Clear(); _list.First = 0; Refresh(); };
         _list = List(new Rect2(101, 127, 133, 164), new Vector2(125, 50), StrategyRcData.FleetWindowScrollSkin, i => _contents.ElementAtOrDefault(i).Object, DrawContents, draggable: true);
         for (int t = 0; t < 4; t++)
@@ -268,7 +287,10 @@ public partial class FleetWindow : SystemWindow
         }
         Active = _fleets;
         Refresh();
-        if (_rows.Count > 0) _fleets.Select(0); // the first fleet is selected at open (observed in the original)
+        if (_rows.Count > 0)
+        {
+            _fleets.Select(0); // the first fleet is selected at open (observed in the original)
+        }
     }
 
     protected override GameObject? ItemOf(CellList list, int i) =>
@@ -287,23 +309,38 @@ public partial class FleetWindow : SystemWindow
     void KeepPlayerSide()
     {
         if (_fleets.Selected.Any(i => i < _rows.Count && _rows[i].Item.Owner == Side))
+        {
             _fleets.Selected.RemoveWhere(i => i >= _rows.Count || _rows[i].Item.Owner != Side);
+        }
     }
 
     public override void Refresh()
     {
-        if (Screen.Game is null || _tabs.Count == 0) return;
+        if (Screen.Game is null || _tabs.Count == 0)
+        {
+            return;
+        }
+
         var selected = SelectedRows;
         _rows = [];
         foreach (var f in ScreenViews.Fleets(Game, Sys, Side))
         {
             _rows.Add((f, false));
-            if (_expanded.Contains(f.Object)) _rows.AddRange(ScreenViews.Ships(Game, f.Object, Side).Select(x => (x, true)));
+            if (_expanded.Contains(f.Object))
+            {
+                _rows.AddRange(ScreenViews.Ships(Game, f.Object, Side).Select(x => (x, true)));
+            }
         }
         _fleets.Count = _rows.Count;
         _masks = [.. _rows.Select(r => ScreenViews.PresenceMask(Game, r.Item.Object, Side))];
         _fleets.Selected.Clear();
-        foreach (var f in selected) if (_rows.FindIndex(r => r.Item.Object == f) is var i && i >= 0) _fleets.Selected.Add(i);
+        foreach (var f in selected)
+        {
+            if (_rows.FindIndex(r => r.Item.Object == f) is var i && i >= 0)
+            {
+                _fleets.Selected.Add(i);
+            }
+        }
         // openswr: the selected fleets left while others remain: the first fleet, as at open
         if (selected.Count > 0 && _fleets.Selected.Count == 0 && _rows.FindIndex(r => !r.Ship) is var first && first >= 0)
         {
@@ -313,10 +350,17 @@ public partial class FleetWindow : SystemWindow
         }
         // tab enabling: the OR of the selected rows' masks; a single selected ship row moves an active Ships tab to the fighters tab
         var mask = _fleets.Selected.Where(i => i < _masks.Length).Aggregate(Presence.None, (m, i) => m.Or(_masks[i]));
-        if (_tab == ControlIds.FleetShipsTab && _fleets.Selected.Count == 1 && _rows[_fleets.Selected.Min].Ship) _tab = ControlIds.FleetFightersTab;
+        if (_tab == ControlIds.FleetShipsTab && _fleets.Selected.Count == 1 && _rows[_fleets.Selected.Min].Ship)
+        {
+            _tab = ControlIds.FleetFightersTab;
+        }
         // Ships tab: the selected fleet's capital ships in alphabetical order of their names (observed; ties keep key order)
         _contents = ScreenViews.FleetContents(Game, SelectedRows, _tab, Side);
-        if (_tab == ControlIds.FleetShipsTab) _contents = [.. _contents.OrderBy(v => Screen.ObjectName(v.Object), StringComparer.OrdinalIgnoreCase)];
+        if (_tab == ControlIds.FleetShipsTab)
+        {
+            _contents = [.. _contents.OrderBy(v => Screen.ObjectName(v.Object), StringComparer.OrdinalIgnoreCase)];
+        }
+
         _contentMasks = [.. _contents.Select(v => Family.IsCapitalShip(v.Object.Type) ? ScreenViews.PresenceMask(Game, v.Object, Side) : Presence.None)];
         _list.Count = _contents.Count;
         bool one = PanelSide == SimOwner.Alliance; // the tab group of the panel side (Inferred)
@@ -340,12 +384,24 @@ public partial class FleetWindow : SystemWindow
     public override void SelectObject(GameObject o)
     {
         var fleet = o is Fleet ? o : o.Container is Fleet f ? f : o.Container?.Container is Fleet g ? g : null;
-        if (fleet is null) return;
-        if (o != fleet) _expanded.Add(fleet);
+        if (fleet is null)
+        {
+            return;
+        }
+
+        if (o != fleet)
+        {
+            _expanded.Add(fleet);
+        }
+
         Refresh();
         _fleets.Select(_rows.FindIndex(r => r.Item.Object == fleet));
         Active = _fleets;
-        if (o == fleet) return;
+        if (o == fleet)
+        {
+            return;
+        }
+
         int tab = Family.IsCapitalShip(o.Type) ? ControlIds.FleetShipsTab : Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters ? ControlIds.FleetFightersTab : Family.IsTroop(o.Type) ? ControlIds.FleetTroopsTab : ControlIds.FleetPersonnelTab;
         _tab = tab;
         Refresh();
@@ -357,10 +413,21 @@ public partial class FleetWindow : SystemWindow
     public override GameObject? DestAt(Vector2 local) => CellAt(local) ?? Sys;
     public override GameObject? MoveAt(Vector2 local)
     {
-        if (new Rect2(_fleets.Position, _fleets.Size).HasPoint(local) && _fleets.At(local - _fleets.Position) is var i && i >= 0) return _rows[i].Item.Object;
-        if (_tab == ControlIds.FleetShipsTab && new Rect2(_list.Position, _list.Size).HasPoint(local) && _list.At(local - _list.Position) is var j && j >= 0) return _contents[j].Object;
+        if (new Rect2(_fleets.Position, _fleets.Size).HasPoint(local) && _fleets.At(local - _fleets.Position) is var i && i >= 0)
+        {
+            return _rows[i].Item.Object;
+        }
+
+        if (_tab == ControlIds.FleetShipsTab && new Rect2(_list.Position, _list.Size).HasPoint(local) && _list.At(local - _list.Position) is var j && j >= 0)
+        {
+            return _contents[j].Object;
+        }
         // openswr deviation: elsewhere in the contents list (the fighter / troop / personnel tabs) the single selected fleet, not the system
-        if (new Rect2(_list.Position, _list.Size).HasPoint(local) && SelectedFleets is [var fleet]) return fleet;
+        if (new Rect2(_list.Position, _list.Size).HasPoint(local) && SelectedFleets is [var fleet])
+        {
+            return fleet;
+        }
+
         return Sys;
     }
 
@@ -380,16 +447,26 @@ public partial class FleetWindow : SystemWindow
         {
             bool expanded = _expanded.Contains(v.Object);
             Dots(2, 6, expanded ? 6 : 5, 6);
-            if (expanded) Dots(2, 6, 2, 50);
+            if (expanded)
+            {
+                Dots(2, 6, 2, 50);
+            }
         }
-        else if (i + 1 < _rows.Count && _rows[i + 1].Ship) Dots(2, 0, 2, 50);
-        else { Dots(2, 0, 2, 6); Dots(2, 6, 5, 6); }
+        else if (i + 1 < _rows.Count && _rows[i + 1].Ship)
+        {
+            Dots(2, 0, 2, 50);
+        }
+        else
+        { Dots(2, 0, 2, 6); Dots(2, 6, 5, 6); }
         // shortcut: the name's rect is not specced in the original. Ship rows put the name above the picture, fleets put it under. Icons are drawn over.
         var name = Screen.ObjectName(v.Object);
         var text = ship ? new Rect2(p.X, p.Y, r.Size.X, 15) : new Rect2(p.X, p.Y + 30, r.Size.X, 20);
         Assets.DrawCellText(l, text, name, 10, Colors.White, Assets.TextWidth(10, name) > r.Size.X - 5 ? TextFormat.Row : TextFormat.CentredRow);
         DrawPresence(l, p, _masks.ElementAtOrDefault(i), v.Owner, 33);
-        if (l.Selected.Contains(i)) DrawBitmap(l, v.Owner == SimOwner.Alliance ? StrategyBitmaps.FleetRowSelectedAlliance : StrategyBitmaps.FleetRowSelectedEmpire, p);
+        if (l.Selected.Contains(i))
+        {
+            DrawBitmap(l, v.Owner == SimOwner.Alliance ? StrategyBitmaps.FleetRowSelectedAlliance : StrategyBitmaps.FleetRowSelectedEmpire, p);
+        }
     }
 
     /// <summary>Contents cell (125 x 50): picture at (28, 4), a capital ship's presence icons at y 23, the name under it; selected: 10420 / 10470 (panel side) at (1, 1).</summary>
@@ -401,7 +478,10 @@ public partial class FleetWindow : SystemWindow
         var name = Screen.ObjectName(v.Object);
         Assets.DrawCellText(l, new Rect2(p.X, p.Y + 34, r.Size.X, 16), name, 9, Colors.White, Assets.TextWidth(9, name) > r.Size.X - 5 ? TextFormat.Row : TextFormat.CentredRow);
         DrawPresence(l, p, _contentMasks.ElementAtOrDefault(i), v.Owner, 23);
-        if (l.Selected.Contains(i)) DrawBitmap(l, PanelSide == SimOwner.Alliance ? StrategyBitmaps.ContentsSelectedAlliance : StrategyBitmaps.ContentsSelectedEmpire, p + new Vector2(1, 1));
+        if (l.Selected.Contains(i))
+        {
+            DrawBitmap(l, PanelSide == SimOwner.Alliance ? StrategyBitmaps.ContentsSelectedAlliance : StrategyBitmaps.ContentsSelectedEmpire, p + new Vector2(1, 1));
+        }
     }
 
     /// <summary>Panel side (for the cover): the player side when a player-side row is selected, else the other side.</summary>
@@ -418,12 +498,19 @@ public partial class FleetWindow : SystemWindow
 
     static void DrawPresence(CanvasItem c, Vector2 cell, Presence mask, SimOwner owner, int y)
     {
-        foreach (var (id, x) in ScreenViews.PresenceIcons(mask, owner)) DrawBitmap(c, id, cell + new Vector2(x, y));
+        foreach (var (id, x) in ScreenViews.PresenceIcons(mask, owner))
+        {
+            DrawBitmap(c, id, cell + new Vector2(x, y));
+        }
     }
 
     static void DrawBitmap(CanvasItem c, int id, Vector2 at)
     {
-        if (Bitmap(false, id) is not { } t) return;
+        if (Bitmap(false, id) is not { } t)
+        {
+            return;
+        }
+
         var r = new Rect2(at, Assets.BitmapSize((ushort)id, "STRATEGY.DLL"));
         c.DrawTextureRect(t, r, false);
         DrawLog.Bitmap(c, t, r);
@@ -447,11 +534,18 @@ public partial class FleetWindow : SystemWindow
     /// </summary>
     protected override void DrawCover()
     {
-        if (_fleets is null || _fleets.Selected.Count == 0) return;
+        if (_fleets is null || _fleets.Selected.Count == 0)
+        {
+            return;
+        }
+
         bool a = PanelSide == SimOwner.Alliance;
         int id = a ? StrategyBitmaps.FleetPanelAlliance : StrategyBitmaps.FleetPanelEmpire;
         if (!Panels.TryGetValue(id, out var panel))
+        {
             Panels[id] = panel = Assets.Indexed((ushort)id, "STRATEGY.DLL") is { } b ? Assets.Texture(b, -1) : null;
+        }
+
         if (panel is not null)
         {
             DrawTextureRect(panel, new Rect2(97, 29, 132, 266), false);
@@ -467,17 +561,30 @@ public partial class FleetWindow : SystemWindow
             return;
         }
         var fleets = SelectedFleets;
-        if (fleets.Count == 0) return;
+        if (fleets.Count == 0)
+        {
+            return;
+        }
+
         var v = ScreenViews.View(Game, fleets[^1], Side);
         foreach (var (pic, on) in new[] { (a ? StrategyBitmaps.FleetEnrouteOverlayAlliance : StrategyBitmaps.FleetEnrouteOverlayEmpire, v.Enroute), (a ? StrategyBitmaps.FleetDamagedOverlayAlliance : StrategyBitmaps.FleetDamagedOverlayEmpire, v.Damaged), (a ? StrategyBitmaps.FleetPictureAlliance : StrategyBitmaps.FleetPictureEmpire, true) })
-            if (on) DrawBitmap(this, pic, new Vector2(100 + (125 - Assets.BitmapSize((ushort)pic, "STRATEGY.DLL").X) / 2, 42));
+        {
+            if (on)
+            {
+                DrawBitmap(this, pic, new Vector2(100 + (125 - Assets.BitmapSize((ushort)pic, "STRATEGY.DLL").X) / 2, 42));
+            }
+        }
     }
 
     /// <summary>Info text: the name of the single selected fleet or ship, (100, 29) 128 x 25, font 5, left / top, clipped to its fixed size.</summary>
     public override void _Draw()
     {
         base._Draw();
-        if (_fleets.Selected.Count != 1 || _fleets.Selected.Min >= _rows.Count) return;
+        if (_fleets.Selected.Count != 1 || _fleets.Selected.Min >= _rows.Count)
+        {
+            return;
+        }
+
         Assets.DrawTextItem(this, new Rect2(100, 29, 128, 25), Screen.ObjectName(_rows[_fleets.Selected.Min].Item.Object), 5, Colors.White, TextFormat.TopLeft, TextItemSize.FixedClipped);
     }
 }
@@ -510,7 +617,8 @@ public partial class MissionsWindow : SystemWindow
         {
             // cell = the mission picture only; the name is the text at (109, 25)
             DrawPicture(l, ScreenViews.View(Game, _missions[i], Side), r, small: false);
-            if (l.Selected.Contains(i)) { l.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(l, r.Grow(-1), Colors.White); }
+            if (l.Selected.Contains(i))
+            { l.DrawRect(r.Grow(-1), Colors.White, filled: false); DrawLog.Frame(l, r.Grow(-1), Colors.White); }
         });
         _list.SelectionChanged = Refresh;
         _team = List(new Rect2(107, 145, 117, 147), new Vector2(115, 43), 0, i => _members.ElementAtOrDefault(i), (l, i, r) =>
@@ -519,7 +627,10 @@ public partial class MissionsWindow : SystemWindow
         _decoyTab = Tab(105 + 61, 127, 61, 16, StrategyBitmaps.DecoysTabUp, StrategyBitmaps.DecoysTabDown, StrategyTexts.DecoysTab, () => { _decoys = true; Refresh(); });
         Active = _list;
         Refresh();
-        if (_missions.Count > 0) _list.Select(0);
+        if (_missions.Count > 0)
+        {
+            _list.Select(0);
+        }
     }
 
     protected override GameObject? ItemOf(CellList list, int i) => list == _list ? _missions.ElementAtOrDefault(i) : _members.ElementAtOrDefault(i);
@@ -528,11 +639,16 @@ public partial class MissionsWindow : SystemWindow
 
     public override void Refresh()
     {
-        if (Screen.Game is null || _agents is null) return;
+        if (Screen.Game is null || _agents is null)
+        {
+            return;
+        }
+
         var keep = Current;
         _missions = ScreenViews.Missions(Game, Sys, Side);
         _list.Count = _missions.Count;
-        if (keep is not null && _missions.IndexOf(keep) is var k && k >= 0) { _list.Selected.Clear(); _list.Selected.Add(k); }
+        if (keep is not null && _missions.IndexOf(keep) is var k && k >= 0)
+        { _list.Selected.Clear(); _list.Selected.Add(k); }
         _members = Current is { } m ? ScreenViews.MissionMembers(m, _decoys) : [];
         _team.Count = _members.Count;
         (_agents.Checked, _decoyTab.Checked) = (!_decoys, _decoys);
@@ -544,13 +660,20 @@ public partial class MissionsWindow : SystemWindow
     public override void SelectObject(GameObject o)
     {
         int i = o is Mission m ? _missions.IndexOf(m) : _missions.FindIndex(m => m.Members.Contains(o));
-        if (i >= 0) _list.Select(i);
+        if (i >= 0)
+        {
+            _list.Select(i);
+        }
     }
 
     public override void _Draw()
     {
         base._Draw();
-        if (Current is not { } m) return;
+        if (Current is not { } m)
+        {
+            return;
+        }
+
         Assets.DrawText(this, new Rect2(109, 25, 113, 16), Screen.ObjectName(m), 5, Colors.White, TextFormat.CentredRow);
         string target = m.Objective is { } o ? Screen.ObjectName(o) : "";
         Assets.DrawText(this, new Rect2(109, 91, 113, 32), target, 10, Colors.White, TextFormat.CentredRow);
@@ -594,13 +717,19 @@ public partial class ManufacturingWindow : SystemWindow
         base._Ready();
         _list = List(new Rect2(8, 77, 222 - 4, 225), new Vector2(69, 40), 0, i => _items.ElementAtOrDefault(i).Object, (l, i, r) =>
         {
-            if (i >= _items.Count) CellList.Centred(l, Bitmap(false, StrategyBitmaps.EmptyDeposit), new Vector2(67, 35), r);
+            if (i >= _items.Count)
+            {
+                CellList.Centred(l, Bitmap(false, StrategyBitmaps.EmptyDeposit), new Vector2(67, 35), r);
+            }
             else
             {
                 int pic = ScreenViews.FacilityPicture(_items[i]);
                 CellList.Centred(l, Bitmap(false, pic), new Vector2(67, 35), r);
                 // selected image: the owner-coloured frame over the centred picture (selected state, Inferred)
-                if (l.Selected.Contains(i)) CellList.Centred(l, Bitmap(false, SkinOwner switch { SimOwner.Alliance => StrategyBitmaps.FacilitySelectedAlliance, SimOwner.Empire => StrategyBitmaps.FacilitySelectedEmpire, _ => StrategyBitmaps.FacilitySelectedNeutral }), new Vector2(67, 35), r);
+                if (l.Selected.Contains(i))
+                {
+                    CellList.Centred(l, Bitmap(false, SkinOwner switch { SimOwner.Alliance => StrategyBitmaps.FacilitySelectedAlliance, SimOwner.Empire => StrategyBitmaps.FacilitySelectedEmpire, _ => StrategyBitmaps.FacilitySelectedNeutral }), new Vector2(67, 35), r);
+                }
             }
         });
         _manufacturing = Tab(0, 20, 36, 33, 0, 0, StrategyTexts.Manufacturing, () => SelectTab(ControlIds.ManufacturingTab));
@@ -626,7 +755,11 @@ public partial class ManufacturingWindow : SystemWindow
 
     public override void Refresh()
     {
-        if (Screen.Game is null || _tabs.Count == 0) return;
+        if (Screen.Game is null || _tabs.Count == 0)
+        {
+            return;
+        }
+
         _managers = ScreenViews.ManagerRows(Sys);
         _selected.RemoveAll(m => !_managers.Contains(m));
         var owner = Knowledge.See(Game, Sys, Side).Owner;
@@ -664,29 +797,46 @@ public partial class ManufacturingWindow : SystemWindow
 
     public override void SelectObject(GameObject o)
     {
-        if (o is ManufacturingManager m) { SelectTab(ControlIds.ManufacturingTab); _selected.Clear(); _selected.Add(m); QueueRedraw(); return; }
+        if (o is ManufacturingManager m)
+        { SelectTab(ControlIds.ManufacturingTab); _selected.Clear(); _selected.Add(m); QueueRedraw(); return; }
         foreach (var t in Tabs)
+        {
             if (ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side).FindIndex(v => v.Object == o) is var i && i >= 0)
             {
                 SelectTab(t.Id);
                 _list.Select(i);
                 return;
             }
+        }
     }
 
     ManufacturingManager? RowAt(Vector2 p)
     {
-        for (int k = 0; k < _managers.Count; k++) if (Row(k).HasPoint(p)) return _managers[k];
+        for (int k = 0; k < _managers.Count; k++)
+        {
+            if (Row(k).HasPoint(p))
+            {
+                return _managers[k];
+            }
+        }
+
         return null;
     }
 
     protected override void WindowInput(InputEvent e)
     {
-        if (_tab != ControlIds.ManufacturingTab) return;
+        if (_tab != ControlIds.ManufacturingTab)
+        {
+            return;
+        }
+
         switch (e)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } b when RowAt(b.Position) is { } m:
-                if (b.ButtonIndex == MouseButton.Left) (_press, _dragging) = (b.Position, false);
+                if (b.ButtonIndex == MouseButton.Left)
+                {
+                    (_press, _dragging) = (b.Position, false);
+                }
                 // second click on the selected shipyard row's product name renames it (rename entry; own dialog)
                 if (b.ButtonIndex == MouseButton.Left && !b.CtrlPressed && _selected is [var only] && only == m && m.Kind == ManufacturingKind.Ship
                     && Knowledge.IsLive(m, Side) && m.Orders.Count > 0 && Product(_managers.IndexOf(m)).HasPoint(b.Position))
@@ -694,7 +844,8 @@ public partial class ManufacturingWindow : SystemWindow
                     Screen.Dispatch((int)CommandType.SetProductName, [(m, GroupMode.Object)]);
                     break;
                 }
-                if (!b.CtrlPressed && !_selected.Contains(m)) { _selected.Clear(); _selected.Add(m); }
+                if (!b.CtrlPressed && !_selected.Contains(m))
+                { _selected.Clear(); _selected.Add(m); }
                 QueueRedraw();
                 break;
             case InputEventMouseMotion mm when _press is { } start && !_dragging && Input.IsMouseButtonPressed(MouseButton.Left)
@@ -707,7 +858,11 @@ public partial class ManufacturingWindow : SystemWindow
             case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } up:
                 if (!_dragging && _press is not null && up.CtrlPressed && RowAt(up.Position) is { } t)
                 {
-                    if (!_selected.Remove(t)) _selected.Add(t);
+                    if (!_selected.Remove(t))
+                    {
+                        _selected.Add(t);
+                    }
+
                     QueueRedraw();
                 }
                 (_press, _dragging) = (null, false);
@@ -721,12 +876,17 @@ public partial class ManufacturingWindow : SystemWindow
     public override void _Draw()
     {
         base._Draw();
-        if (_tab != ControlIds.ManufacturingTab) return;
+        if (_tab != ControlIds.ManufacturingTab)
+        {
+            return;
+        }
+
         var kinds = new[] { (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building), (StrategyTexts.TroopsInTraining, StrategyTexts.NoTroopsTraining, StrategyTexts.Training), (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building) };
         // left strip 10298 (46 x 226, colour-keyed: per kind facility picture 46 x 46 + count box 46 x 16 at y 48, kinds at y 0 / 81 / 161)
         // with "active:total" of each facility type; position from a player screenshot, Inferred
         var strip = new Vector2(6, 72);
-        if (Bitmap(false, StrategyBitmaps.FacilityCountStrip) is { } stripImage) { DrawTextureRect(stripImage, new Rect2(strip, new Vector2(46, 226)), false); DrawLog.Bitmap(this, stripImage, new Rect2(strip, new Vector2(46, 226))); }
+        if (Bitmap(false, StrategyBitmaps.FacilityCountStrip) is { } stripImage)
+        { DrawTextureRect(stripImage, new Rect2(strip, new Vector2(46, 226)), false); DrawLog.Bitmap(this, stripImage, new Rect2(strip, new Vector2(46, 226))); }
         for (int kind = 0; kind < 3; kind++)
         {
             var facilities = ScreenViews.Facilities(Game, Sys, Families.Shipyard + (uint)kind, Families.TrainingFacility + (uint)kind, Side).Where(f => !f.Destroyed).ToList();
@@ -751,7 +911,8 @@ public partial class ManufacturingWindow : SystemWindow
             DrawLog.Segment(this, p + new Vector2(0, 13.5f), p + new Vector2(162, 13.5f), Colors.White);
             // header bar 162 x 13, the first image while the row is selected
             int header = SkinOwner switch { SimOwner.Alliance => StrategyBitmaps.ManagerHeaderAlliance, SimOwner.Empire => StrategyBitmaps.ManagerHeaderEmpire, _ => StrategyBitmaps.ManagerHeaderNeutral } + (_selected.Contains(m) ? 0 : 1);
-            if (Bitmap(false, header) is { } bar0) { DrawTextureRect(bar0, new Rect2(p, new Vector2(162, 13)), false); DrawLog.Bitmap(this, bar0, new Rect2(p, new Vector2(162, 13))); }
+            if (Bitmap(false, header) is { } bar0)
+            { DrawTextureRect(bar0, new Rect2(p, new Vector2(162, 13)), false); DrawLog.Bitmap(this, bar0, new Rect2(p, new Vector2(162, 13))); }
             Assets.DrawText(this, new Rect2(p + new Vector2(5, 1), new Vector2(155, 14)), Assets.Stra(title), 10, Colors.White, TextFormat.Row);
             // lines (player screenshot): "No ... being built" or the product name, then "Building: n", then "Destination: ..." above the bar
             // another side's manager: its frozen view (queue count, TargetKey); the view keeps no queue contents, so no product
@@ -759,9 +920,13 @@ public partial class ManufacturingWindow : SystemWindow
             bool live = Knowledge.IsLive(m, Side);
             int count = Knowledge.QueueCount(Game, m, Side);
             if (count == 0)
+            {
                 Assets.DrawText(this, new Rect2(p + new Vector2(5, 20), new Vector2(155, 14)), Assets.Stra(empty), 10, Colors.White, TextFormat.Row);
+            }
             else if (!live)
+            {
                 Assets.DrawText(this, new Rect2(p + new Vector2(5, 49), new Vector2(90, 14)), Assets.Stra(building) + count, 10, Colors.White, TextFormat.Row);
+            }
             else
             {
                 var v = ScreenViews.View(Game, m.Orders[0], Side) with { Completed = true };
@@ -777,7 +942,11 @@ public partial class ManufacturingWindow : SystemWindow
             DrawRect(bar, Colors.Black);
             DrawLog.Fill(this, bar, Colors.Black);
             int max = !live || m.Orders.Count == 0 ? 0 : Economy.Required(Game, m);
-            if (max <= 0) continue;
+            if (max <= 0)
+            {
+                continue;
+            }
+
             var done = new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(m.CompletedPoints, 0, max) / max, 4));
             DrawRect(done, Color.Color8(255, 255, 110));
             DrawLog.Fill(this, done, Color.Color8(255, 255, 110));

@@ -64,7 +64,11 @@ public static class GameFiles
     /// <summary>Stores the game folder in user://settings.cfg [game] dir (forward slashes: backslashes break ConfigFile parsing).</summary>
     public static void RememberGameDir(string dir)
     {
-        if (SettingsToWrite() is not { } write) return;
+        if (SettingsToWrite() is not { } write)
+        {
+            return;
+        }
+
         write.SetValue("game", "dir", dir.Replace("\\", "/"));
         write.Save(SettingsPath);
     }
@@ -102,7 +106,11 @@ public static class GameFiles
     /// <summary>Writes user://settings.cfg [mods] enabled (the mods screen); the next <see cref="Definitions"/> call loads them.</summary>
     public static void SaveEnabledMods(System.Collections.Generic.IEnumerable<string> ids)
     {
-        if (SettingsToWrite() is not { } settings) return;
+        if (SettingsToWrite() is not { } settings)
+        {
+            return;
+        }
+
         settings.SetValue("mods", "enabled", string.Join(",", ids));
         settings.Save(SettingsPath);
     }
@@ -119,7 +127,11 @@ public static class GameFiles
     {
         var enabled = EnabledMods();
         string modsDir = ModsDir(), key = gameDir + "|" + modsDir + "|" + string.Join(",", enabled);
-        if (_definitions is { } known && known.Key == key) return known.Definitions;
+        if (_definitions is { } known && known.Key == key)
+        {
+            return known.Definitions;
+        }
+
         var definitions = OpenSWR.Data.Mods.ModLoader.Load(gameDir, modsDir, enabled);
         _definitions = (key, definitions);
         return definitions;
