@@ -174,7 +174,7 @@ public static partial class Missions
                     break;
             }
         }
-        foreach ((GameObject? u, Fleet _) in Walk(r, true, true, true, skip: false).ToList())
+        foreach ((GameObject? u, Fleet? _) in Walk(r, true, true, true, skip: false).ToList())
         {
             u.DetectorIsDecoyed = false;
         }

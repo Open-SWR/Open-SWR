@@ -870,7 +870,7 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     public void DeathStarSuperlaserFiresInStepOne()
     {
         (GameState? game, StarSystem? x, GameObject? ds, GameObject? ship,
-            GameObject _) = DeathStarBattle(xwing: false);
+            GameObject? _) = DeathStarBattle(xwing: false);
         var trace = new List<(string Site, int N, int Result)>();
         var steps = new List<string>();
         BattleResult r = RunTraced(game, x, false, trace, steps);
@@ -938,7 +938,7 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     public void UnfinishedDeathStarIsTheScene()
     {
         (GameState? game, StarSystem? x, GameObject? ds, GameObject? ship,
-            GameObject _) = DeathStarBattle(xwing: false);
+            GameObject? _) = DeathStarBattle(xwing: false);
         ds.HullDamage = 1000;
         ManufacturingManager mm = x.Managers[(int)ManufacturingKind.Ship] = new ManufacturingManager(x,
             ManufacturingKind.Ship, game.NextId());
