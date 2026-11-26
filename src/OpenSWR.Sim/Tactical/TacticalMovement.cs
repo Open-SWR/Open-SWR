@@ -280,7 +280,7 @@ public sealed partial class TacticalBattle
 /// <summary>Tactical battle part: jump check, neighbour queries and vertical placement.</summary>
 public sealed partial class TacticalBattle
 {
-    // ---- frames and spatial trees ----
+    // Frames and spatial trees.
 
     /// <summary>
     /// openswr design (not original): the frame update runs at this fixed step, 20 per turn, so a battle is
@@ -477,7 +477,7 @@ public sealed partial class TacticalBattle
         return v;
     }
 
-    // ---- groups and navigators ----
+    // Groups and navigators.
 
     /// <summary>
     /// A navigator for a group: line for a task force, fighter for a fighter group; founded by the first member
@@ -676,7 +676,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- navigator per turn ----
+    // Navigator per turn.
 
     static readonly V3[] Sidesteps = [new(20, 0, 0), new(-20, 10, 5), new(5, 0, 20), new(0, -10, -20)];
 
@@ -734,7 +734,7 @@ public sealed partial class TacticalBattle
         n.Previous = n.Point;
     }
 
-    // ---- movers and the turn function ----
+    // Movers and the turn function.
 
     /// <summary>
     /// Turn: sign -1 when h.x*d.z - h.z*d.x + h.y*d.y &lt; 0; f = R * dt / (angle * 1000); f &lt; 1 then h rotated
@@ -880,7 +880,7 @@ public sealed partial class TacticalBattle
         return false;
     }
 
-    // ---- range band ----
+    // Range band.
 
     /// <summary>
     /// Group range band per turn: mode 1 band [0, 2.5]; mode 2 = the weapon band: own members' intervals
@@ -1021,7 +1021,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- group per frame ----
+    // Group per frame.
 
     /// <summary>
     /// Task force per frame: withdraw (mission 3); else the first nav point (mover r = 1, removed on
@@ -1256,7 +1256,7 @@ public sealed partial class TacticalBattle
         Post(Stamp, TacticalMessage.Retreat, () => Retreat(u));
     }
 
-    // ---- unit frame updates ----
+    // Unit frame updates.
 
     /// <summary>
     /// Desired vector: no group gives 0; mission 3 gives (0, 0, edge - z) (0 within 4.0 of the line); a fighter of
@@ -1520,7 +1520,7 @@ public sealed partial class TacticalBattle
         t.Position = (t.Position with { Y = y }) + t.Velocity * (dt * 0.001);
     }
 
-    // ---- orders that move ----
+    // Orders that move.
 
     /// <summary>Type index of the SD class (its default size is 19.0 instead of 3.6).</summary>
     const int StarDestroyerTypeIndex = 21;

@@ -4,7 +4,7 @@
 /// </summary>
 public static class TacticalModelIds
 {
-    // ---- Capital ships ----
+    // Capital ships.
     /// <summary>Type indexes 0 to 14.</summary>
     public const int CapitalShipBase = 2010;
     /// <summary>Type indexes 15 to 28.</summary>

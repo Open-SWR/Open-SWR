@@ -1,13 +1,13 @@
 /// <summary>TEXTSTRA.DLL string ids (<see cref="Assets.Stra"/>): strategy-screen labels, titles and tooltips.</summary>
 public static class StrategyTexts
 {
-    // ---- Confirmation window ----
+    // Confirmation window.
     /// <summary>STRATEGY text string id of the yes.</summary>
     public const int Yes = 4864;
     /// <summary>STRATEGY text string id of the no.</summary>
     public const int No = 4865;
 
-    // ---- Top bar and frame buttons ----
+    // Top bar and frame buttons.
     /// <summary>Shown instead of the maintenance number when the capacity exceeds 99999.</summary>
     public const int MaintenanceMax = 4866;
     /// <summary>STRATEGY text string id of the game controls.</summary>
@@ -33,7 +33,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the game speed control.</summary>
     public const int GameSpeedControl = 5395;
 
-    // ---- Map display filters (picker rows and titles) ----
+    // Map display filters (picker rows and titles).
     /// <summary>STRATEGY text string id of the filter loyalty.</summary>
     public const int FilterLoyalty = 5632;
     /// <summary>STRATEGY text string id of the filter fleets.</summary>
@@ -119,7 +119,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the legend.</summary>
     public const int Legend = 5948;
 
-    // ---- System windows ----
+    // System windows.
     /// <summary>Planet window tabs.</summary>
     public const int PlanetBatteries = 5952;
     /// <summary>STRATEGY text string id of the planet shields.</summary>
@@ -183,7 +183,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the decoys tab.</summary>
     public const int DecoysTab = 34049;
 
-    // ---- Encyclopedia ----
+    // Encyclopedia.
     /// <summary>STRATEGY text string id of the encyclopedia title.</summary>
     public const int EncyclopediaTitle = 6210;
     /// <summary>STRATEGY text string id of the encyclopedia topic.</summary>
@@ -211,7 +211,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the display topic.</summary>
     public const int DisplayTopic = 6240;
 
-    // ---- Finders ----
+    // Finders.
     /// <summary>Each finder: page title, name-box label, filter tooltips.</summary>
     public const int SystemFinderTitle = 6245;
     /// <summary>STRATEGY text string id of the system finder label.</summary>
@@ -263,7 +263,7 @@ public static class StrategyTexts
     /// <summary>Close button of finder, encyclopedia, status and message windows.</summary>
     public const int Close = 6484;
 
-    // ---- Production window ----
+    // Production window.
     /// <summary>STRATEGY text string id of the items to build.</summary>
     public const int ItemsToBuild = 6406;
     /// <summary>STRATEGY text string id of the increase.</summary>
@@ -291,7 +291,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the not available.</summary>
     public const int NotAvailable = 14358;
 
-    // ---- Battle start, battle report and strike windows ----
+    // Battle start, battle report and strike windows.
     /// <summary>
     /// Summary tab; the battle start tabs are BattleSummary + i (summary, Alliance forces, Empire forces, system
     /// assets).
@@ -344,13 +344,13 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the filters.</summary>
     public const int Filters = 6482;
 
-    // ---- Status window ----
+    // Status window.
     /// <summary>STRATEGY text string id of the galaxy overview.</summary>
     public const int GalaxyOverview = 12563;
     /// <summary>STRATEGY text string id of the objectives.</summary>
     public const int Objectives = 12564;
 
-    // ---- Side names (message placeholders) ----
+    // Side names (message placeholders).
     /// <summary>Side 1 at the id, side 2 at id + 1.</summary>
     public const int SideName = 19792;
     /// <summary>STRATEGY text string id of the side full name.</summary>
@@ -360,7 +360,7 @@ public static class StrategyTexts
     /// <summary>Kinds 16-25: base + 2 * (kind - 16); not in the module.</summary>
     public const int SideNameKindBase = 19840;
 
-    // ---- Message window ----
+    // Message window.
     /// <summary>STRATEGY text string id of the post silently.</summary>
     public const int PostSilently = 32773;
     /// <summary>STRATEGY text string id of the post with alert.</summary>
@@ -400,7 +400,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the advice messages.</summary>
     public const int AdviceMessages = 32818;
 
-    // ---- Mission window ----
+    // Mission window.
     /// <summary>STRATEGY text string id of the begin mission.</summary>
     public const int BeginMission = 34050;
     /// <summary>STRATEGY text string id of the mission cancel.</summary>
@@ -418,7 +418,7 @@ public static class StrategyTexts
     /// <summary>STRATEGY text string id of the selected mission.</summary>
     public const int SelectedMission = 34080;
 
-    // ---- Object names ----
+    // Object names.
     /// <summary>
     /// Rank title before an own character's name: base - command kind (1 Commander, 2 Admiral, 3 General).
     /// </summary>

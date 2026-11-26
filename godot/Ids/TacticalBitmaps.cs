@@ -5,7 +5,7 @@
 /// </summary>
 public static class TacticalBitmaps
 {
-    // ---- Frame and HUD ----
+    // Frame and HUD.
     /// <summary>TACTICAL.DLL bitmap id of the frame.</summary>
     public const int Frame = 1000;
     /// <summary>TACTICAL.DLL bitmap id of the task forces label alliance.</summary>
@@ -93,7 +93,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the pause down.</summary>
     public const int PauseDown = 1061;
 
-    // ---- Right panel buttons ----
+    // Right panel buttons.
     /// <summary>
     /// Right panel button, up frame; the name follows its tooltip (previous ship). Meaning in the original is unknown.
     /// </summary>
@@ -216,7 +216,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the attack fighters empire down.</summary>
     public const int AttackFightersEmpireDown = 1195;
 
-    // ---- Right panel ship page: system icons, base + level (0-4) ----
+    // Right panel ship page: system icons, base + level (0-4).
     /// <summary>TACTICAL.DLL bitmap id of the shield recharge icon base.</summary>
     public const int ShieldRechargeIconBase = 1201;
     /// <summary>TACTICAL.DLL bitmap id of the weapon recharge icon base.</summary>
@@ -228,7 +228,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the hyperdrive icon base.</summary>
     public const int HyperdriveIconBase = 1221;
 
-    // ---- Right panel page backgrounds ----
+    // Right panel page backgrounds.
     /// <summary>Ship and task-force ship pages.</summary>
     public const int ShipPage = 1302;
     /// <summary>TACTICAL.DLL bitmap id of the blank page alliance.</summary>
@@ -246,7 +246,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the withdraw page.</summary>
     public const int WithdrawPage = 1310;
 
-    // ---- Right panel pictures ----
+    // Right panel pictures.
     /// <summary>Unit picture: base + type index.</summary>
     public const int UnitPictureBase = 2001;
     /// <summary>Maneuver diagram: base + (maneuver - 7): left hook, right hook, hammer, anvil, stop.</summary>
@@ -268,7 +268,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the no mission diagram.</summary>
     public const int NoMissionDiagram = 2158;
 
-    // ---- Scene effect images (type 303): first frame of each sequence ----
+    // Scene effect images (type 303): first frame of each sequence.
     /// <summary>TACTICAL.DLL bitmap id of the spark effect.</summary>
     public const int SparkEffect = 3060;
     /// <summary>TACTICAL.DLL bitmap id of the hull explosion effect.</summary>
@@ -286,7 +286,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the tractor loop.</summary>
     public const int TractorLoop = 3620;
 
-    // ---- Fighter images (type 303): blocks by fighter class, chosen by the local player's side ----
+    // Fighter images (type 303): blocks by fighter class, chosen by the local player's side.
     /// <summary>TACTICAL.DLL bitmap id of the x wing alliance view.</summary>
     public const int XWingAllianceView = 4000;
     /// <summary>TACTICAL.DLL bitmap id of the y wing alliance view.</summary>
@@ -320,7 +320,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the empire defender alliance view.</summary>
     public const int EmpireDefenderAllianceView = 4134;
 
-    // ---- Scene background images (type 303) ----
+    // Scene background images (type 303).
     /// <summary>TACTICAL.DLL bitmap id of the death star image.</summary>
     public const int DeathStarImage = 5010;
     /// <summary>TACTICAL.DLL bitmap id of the death star unfinished image.</summary>
@@ -328,7 +328,7 @@ public static class TacticalBitmaps
     /// <summary>TACTICAL.DLL bitmap id of the starfield image.</summary>
     public const int StarfieldImage = 5030;
 
-    // ---- Planets and palettes (type 303) ----
+    // Planets and palettes (type 303).
     /// <summary>Install without the 14000 range: planet image base + picture number (1-26).</summary>
     public const int PlainPlanetImageBase = 5500;
     /// <summary>Install without the 15000 range: planet palette base + picture number (1-26).</summary>

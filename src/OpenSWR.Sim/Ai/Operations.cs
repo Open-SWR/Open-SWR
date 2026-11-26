@@ -115,7 +115,7 @@ public static partial class MissionOps
         };
     }
 
-    // ---- members ----.
+    // Members.
 
     static void Assign(WorldModel m, MissionOp op, AiAgent a)
     {
@@ -167,7 +167,7 @@ public static partial class MissionOps
     static int Combat(AiAgent a) => a.Skill(SkillIndex.Combat);
     static int Leadership(AiAgent a) => a.Skill(SkillIndex.Leadership);
 
-    // ---- produce ----.
+    // Produce.
 
     /// <summary>One state per call; returns (command, finished).</summary>
     public static (Command? Command, bool Finished) Produce(GameState game, WorldModel m, MissionOp op)

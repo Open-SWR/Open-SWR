@@ -7,7 +7,7 @@ public static class AdvisorAlertMenu
     /// <summary>Opens the message window.</summary>
     public const int Messages = 284;
 
-    // ---- Alert toggles, one per message category (checked = alerts on) ----
+    // Alert toggles, one per message category (checked = alerts on).
     /// <summary>Alert toggle row id of the support category.</summary>
     public const int SupportAlerts = 369;
     /// <summary>Alert toggle row id of the fleet category.</summary>

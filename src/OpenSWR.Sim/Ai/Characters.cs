@@ -558,7 +558,7 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
         return new Command(CommandType.Move, side) { Targets = [(a.Agent, GroupMode.Object)], ArgRef = op.Target };
     }
 
-    // ---- types 3-5 ----.
+    // Types 3-5.
 
     static (Command?, bool) FleetProduce(WorldModel m, CharacterOp op, Owner side)
     {

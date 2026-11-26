@@ -111,7 +111,7 @@ public class TacticalTests
         Assert.Equal(autoDraws, tacDraws);
     }
 
-    // ---- simulation core ----
+    // Simulation core.
 
     /// <summary>
     /// Scripted C-rand draws: fire chance (0, 2) answers from <paramref name="fire"/> (then 1), others from
@@ -684,7 +684,7 @@ public class TacticalTests
         Assert.Equal(105, p.Select(x => x.Key).Distinct().Count());
     }
 
-    // ---- movement ----
+    // Movement.
 
     /// <summary>
     /// Worked table (no officers, no crits, no drag): speed = 1 + Unk3C * 0.24 (capital) / 0.4 (fighter), M and turn
@@ -988,7 +988,7 @@ public class TacticalTests
         Assert.Equal(-30, g.NavPoint.X, 0);
     }
 
-    // ---- order core ----
+    // Order core.
 
     /// <summary>
     /// Create from a list: the first unit creates (TaskForceCreate), the others join (TaskForceJoin), a unit in another

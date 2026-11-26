@@ -1,11 +1,11 @@
 /// <summary>Music files under MDATA (WAV).</summary>
 public static class Music
 {
-    // ---- Front end ----
+    // Front end.
     /// <summary>Main menu and load screen while no game exists.</summary>
     public const string Menu = "MDATA.300";
 
-    // ---- Battle windows (by the viewing side) ----
+    // Battle windows (by the viewing side).
     /// <summary>File name of the battle start alliance music.</summary>
     public const string BattleStartAlliance = "MDATA.307";
     /// <summary>File name of the battle victory alliance music.</summary>

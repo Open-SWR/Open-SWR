@@ -1,7 +1,7 @@
 /// <summary>COMMON.DLL WAVE ids (<see cref="Assets.Wave"/>): main-menu click sounds, played on press.</summary>
 public static class CommonSounds
 {
-    // ---- Main menu ----
+    // Main menu.
     /// <summary>COMMON.DLL wave id of the galaxy lever sound.</summary>
     public const ushort GalaxyLever = 8000;
     /// <summary>COMMON.DLL wave id of the head to head sound.</summary>

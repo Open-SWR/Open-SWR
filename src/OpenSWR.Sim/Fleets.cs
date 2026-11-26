@@ -21,7 +21,7 @@ public static class Fleets
     /// <summary>Can travel. Base: Constructed. Fleets need a ready capital ship.</summary>
     internal static bool CanTravel(GameObject o) => o is Fleet f ? HasReadyShip(f) : o.Constructed;
 
-    // ---- departure, travel, arrival ----
+    // Departure, travel, arrival.
 
     /// <summary>
     /// Move (manager 249), the run of the Move order event and of mission travel: an object that cannot travel is only
@@ -243,7 +243,7 @@ public static class Fleets
         }
     }
 
-    // ---- autorouting ----
+    // Autorouting.
 
     /// <summary>
     /// Handler for Autorouting := 1: nothing for a Destroyed object; Completed characters / special forces go
@@ -505,7 +505,7 @@ public static class Fleets
         }
     }
 
-    // ---- system hooks, Battle / Blockade ----
+    // System hooks, Battle / Blockade.
 
     /// <summary>
     /// System content hook: for troops control, Garrisoned, surplus and (a Usable troop) its WithdrawPercent copy in
@@ -614,7 +614,7 @@ public static class Fleets
             && s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != s.Owner));
     }
 
-    // ---- placeholder fleets ----
+    // Placeholder fleets.
 
     /// <summary>
     /// Placeholder upkeep of a system (reserve, then new-fleet), each for sides 1 then 2, any system owner.
@@ -684,7 +684,7 @@ public static class Fleets
         }
     }
 
-    // ---- placement solver ----
+    // Placement solver.
 
     /// <summary>
     /// The validation's sandbox: unit commits per container (add 1 placed, -1 removed) on top of the real contents, so

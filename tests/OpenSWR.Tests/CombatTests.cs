@@ -200,7 +200,7 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.False(Combat.Hits(game, 11));
     }
 
-    // ---- synthetic galaxy: a bare game state with chosen systems (not ready: no notifications) ----
+    // Synthetic galaxy: a bare game state with chosen systems (not ready: no notifications).
 
     static (GameState Game, List<StarSystem> Systems) Galaxy(int count)
     {

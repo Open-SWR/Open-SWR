@@ -122,7 +122,7 @@ public sealed partial class Messages
     static bool Repairable(GameObject o) => !o.Destroyed && Family.Of(o.Type) is >= Families.CapitalShip
         and < Families.Headquarters;
 
-    // ---- store ----
+    // Store.
 
     /// <summary>Expiry: every message whose day of creation + 300 is before today is deleted.</summary>
     public static void Expire(GameState game) => game.Log.RemoveAll(m => m.Day + Expiry < game.Day);
@@ -189,7 +189,7 @@ public sealed partial class Messages
         key == 0 ? null : game.Systems.Cast<GameObject>().Concat(game.Characters).Concat(game.Created)
         .Concat(game.Missions).FirstOrDefault(o => o.Ref == key);
 
-    // ---- builder ----
+    // Builder.
 
     readonly List<GameMessage> _added = [];
 

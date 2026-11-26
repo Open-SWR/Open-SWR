@@ -72,7 +72,7 @@ public sealed record BattleResult(bool Auto, int[] S, IReadOnlyDictionary<GameOb
 /// </summary>
 public static class Combat
 {
-    // ---- strike record (UI only, no draw) ----
+    // Strike record (UI only, no draw).
 
     internal static SideSet LiveSides(GameObject o) => new(Knowledge.IsLive(o, Owner.Alliance),
         Knowledge.IsLive(o, Owner.Empire));
@@ -150,7 +150,7 @@ public static class Combat
     /// <summary>EnhancedLeadership of a commander; 0 without one.</summary>
     static int Lead(GameState game, Character? c) => c is null ? 0 : Missions.Enhanced(game, c, SkillIndex.Leadership);
 
-    // ---- fleet flags ----
+    // Fleet flags.
 
     /// <summary>
     /// Fleet Blockade recompute: every Existing fleet in the system gets the system's value if Usable, else false.
@@ -172,7 +172,7 @@ public static class Combat
         }
     }
 
-    // ---- validation of the Assault command and the bombard commands ----
+    // Validation of the Assault command and the bombard commands.
 
     /// <summary>
     /// Assault fleet check (called by the Assault command; its event code has no name), after the generic object check:
@@ -280,7 +280,7 @@ public static class Combat
                 >= game.Rules.BombardShieldCount ? Refusal.ShieldsBlockBombard : OrderResult.Ok;
     }
 
-    // ---- planetary assault ----
+    // Planetary assault.
 
     /// <summary>
     /// Assault resolver event: attacker = owner of the first Usable fleet (key order) with the Assault flag.
@@ -487,7 +487,7 @@ public static class Combat
         return true;
     }
 
-    // ---- unit damage ----
+    // Unit damage.
 
     static int Hull(GameState game, GameObject ship) => Sd(game, ship, SdField.Hull);
     static int SquadSize(GameState game, GameObject fighter) => Sd(game, fighter, SdField.SquadronSize);
@@ -569,7 +569,7 @@ public static class Combat
         }
     }
 
-    // ---- bombardment ----
+    // Bombardment.
 
     /// <summary>
     /// Capital ship bombardment: B - (B * HullDamage) div Hull, B = SD Bombardment, Hull = SD Hull; 0 while the
@@ -834,7 +834,7 @@ public static class Combat
         }
     }
 
-    // ---- Blockade and WithdrawPercent ----
+    // Blockade and WithdrawPercent.
 
     /// <summary>
     /// Blockade setter and hook (every change after the game-ready flag): fleet Blockade flags; facilities Suspended :=
@@ -998,7 +998,7 @@ public static class Combat
             100 - game.Rules.BlockadeShipPenalty * ships.Count - game.Rules.BlockadeFighterPenalty * fighters);
     }
 
-    // ---- space battle ----
+    // Space battle.
 
     /// <summary>
     /// BattlePending setter; hook on set (no ready test): BattleToHost := 1, BattleWon

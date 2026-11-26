@@ -676,7 +676,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         }
     }
 
-    // ---- headquarters phase, side 1: the HQ machine ----.
+    // Headquarters phase, side 1: the HQ machine.
 
     Command? Headquarters(GameState game, WorldModel m, Owner side)
     {

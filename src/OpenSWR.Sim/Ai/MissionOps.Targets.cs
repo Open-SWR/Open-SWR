@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Mission-op steps, part: target search.</summary>
 public static partial class MissionOps
 {
-    // ---- target search ----.
+    // Target search.
 
     static AiSystem? Pick(params RankedList[] lists)
     {
@@ -387,7 +387,7 @@ public static partial class MissionOps
         return null;
     }
 
-    // ---- staging ----.
+    // Staging.
 
     static bool OwnFree(AiSystem r) => r.Own && !r.Blockade;
 

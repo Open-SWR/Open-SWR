@@ -7,7 +7,7 @@ namespace OpenSWR.Sim;
 /// <summary>Topics part: the advice topic lists, their posting and the used-tip flags.</summary>
 public sealed partial class Advisor
 {
-    // ---- advice topics ----
+    // Advice topics.
 
     /// <summary>The topic list is built.</summary>
     public bool TopicsBuilt { get; private set; }

@@ -1,7 +1,7 @@
 /// <summary>UI-only control, tab and page ids of the front end, the strategy frame and the object windows.</summary>
 public static class ControlIds
 {
-    // ---- Main menu ----
+    // Main menu.
     /// <summary>Control id of the main menu start alliance.</summary>
     public const int MainMenuStartAlliance = 101;
     /// <summary>Control id of the main menu start empire.</summary>
@@ -31,7 +31,7 @@ public static class ControlIds
     /// <summary>Control id of the main menu credits.</summary>
     public const int MainMenuCredits = 115;
 
-    // ---- Options screen ----
+    // Options screen.
     /// <summary>Save button of slot n (1-6) = this + n.</summary>
     public const int OptionsSaveSlotBase = 110;
     /// <summary>Load button of slot n (1-6) = this + n.</summary>
@@ -59,7 +59,7 @@ public static class ControlIds
     /// <summary>Control id of the options display holocube.</summary>
     public const int OptionsDisplayHolocube = 166;
 
-    // ---- Strategy frame buttons ----
+    // Strategy frame buttons.
     /// <summary>Control id of the system finder button.</summary>
     public const int SystemFinderButton = 301;
     /// <summary>Control id of the fleet finder button.</summary>
@@ -75,13 +75,13 @@ public static class ControlIds
     /// <summary>Opens the options screen.</summary>
     public const int GameControlsButton = 307;
 
-    // ---- Speed menu rows (row for speed s = first + s, s 0-4) ----
+    // Speed menu rows (row for speed s = first + s, s 0-4).
     /// <summary>Control id of the speed menu alliance first.</summary>
     public const int SpeedMenuAllianceFirst = 32;
     /// <summary>Control id of the speed menu empire first.</summary>
     public const int SpeedMenuEmpireFirst = 37;
 
-    // ---- Strategy frame message-category buttons ----
+    // Strategy frame message-category buttons.
     /// <summary>Control id of the support messages button.</summary>
     public const int SupportMessagesButton = 310;
     /// <summary>Control id of the fleet messages button.</summary>
@@ -101,7 +101,7 @@ public static class ControlIds
     /// <summary>Control id of the chat messages button.</summary>
     public const int ChatMessagesButton = 318;
 
-    // ---- System manufacturing window tabs ----
+    // System manufacturing window tabs.
     /// <summary>The managers page.</summary>
     public const int ManufacturingTab = 103;
     /// <summary>Control id of the shipyards tab.</summary>
@@ -115,7 +115,7 @@ public static class ControlIds
     /// <summary>Control id of the mines tab.</summary>
     public const int MinesTab = 108;
 
-    // ---- System fleet window tabs (the contents shown of the selected fleets) ----
+    // System fleet window tabs (the contents shown of the selected fleets).
     /// <summary>Control id of the fleet ships tab.</summary>
     public const int FleetShipsTab = 102;
     /// <summary>Control id of the fleet fighters tab.</summary>
@@ -125,7 +125,7 @@ public static class ControlIds
     /// <summary>Control id of the fleet personnel tab.</summary>
     public const int FleetPersonnelTab = 105;
 
-    // ---- System planet window tabs (the unit lists of the system) ----
+    // System planet window tabs (the unit lists of the system).
     /// <summary>Control id of the planet personnel tab.</summary>
     public const int PlanetPersonnelTab = 1;
     /// <summary>Control id of the planet troops tab.</summary>
@@ -137,7 +137,7 @@ public static class ControlIds
     /// <summary>Control id of the planet batteries tab.</summary>
     public const int PlanetBatteriesTab = 5;
 
-    // ---- Encyclopedia topics ----
+    // Encyclopedia topics.
     /// <summary>Control id of the all databases topic.</summary>
     public const int AllDatabasesTopic = 111;
     /// <summary>Control id of the system database topic.</summary>
@@ -153,7 +153,7 @@ public static class ControlIds
     /// <summary>Control id of the personnel database topic.</summary>
     public const int PersonnelDatabaseTopic = 117;
 
-    // ---- Map filter picker group rows (each opens its submenu of filter modes) ----
+    // Map filter picker group rows (each opens its submenu of filter modes).
     /// <summary>Control id of the filter loyalty group.</summary>
     public const int FilterLoyaltyGroup = 16;
     /// <summary>Control id of the filter fleets group.</summary>
@@ -167,7 +167,7 @@ public static class ControlIds
     /// <summary>Control id of the filter defense group.</summary>
     public const int FilterDefenseGroup = 112;
 
-    // ---- Mission window pages ----
+    // Mission window pages.
     /// <summary>Control id of the mission page.</summary>
     public const int MissionPage = 151;
     /// <summary>Control id of the personnel page.</summary>

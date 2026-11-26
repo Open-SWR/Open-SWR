@@ -211,7 +211,7 @@ public static partial class Missions
         }
     }
 
-    // ---- execution ----
+    // Execution.
 
     /// <summary>
     /// Phase 10: class pre-step; characters attempt lowest p first (strictly smaller replaces: ties keep list order)

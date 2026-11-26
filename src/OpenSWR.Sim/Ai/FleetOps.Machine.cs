@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Fleet-op steps, part: the task machine.</summary>
 public static partial class FleetOps
 {
-    // ---- task machine ----.
+    // Task machine.
 
     static (Command?, bool) Machine(GameState game, WorldModel m, FleetOp op, FleetTask task, Owner side)
     {

@@ -5,7 +5,7 @@
 /// </summary>
 public static class StrategyBitmaps
 {
-    // ---- Strategy screen ----
+    // Strategy screen.
     /// <summary>STRATEGY.DLL bitmap id of the frame alliance.</summary>
     public const ushort FrameAlliance = 900;
     /// <summary>STRATEGY.DLL bitmap id of the frame empire.</summary>
@@ -15,7 +15,7 @@ public static class StrategyBitmaps
     /// <summary>Galaxy background while a map display filter is on.</summary>
     public const ushort MapFilterBackground = 903;
 
-    // ---- Frame buttons ----
+    // Frame buttons.
     /// <summary>STRATEGY.DLL bitmap id of the system finder alliance down.</summary>
     public const ushort SystemFinderAllianceDown = 10001;
     /// <summary>STRATEGY.DLL bitmap id of the system finder alliance up.</summary>
@@ -73,7 +73,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the game controls empire up.</summary>
     public const ushort GameControlsEmpireUp = 10028;
 
-    // ---- Message-category buttons of the frame (Lit = a new message, Dark = none) ----
+    // Message-category buttons of the frame (Lit = a new message, Dark = none).
     /// <summary>STRATEGY.DLL bitmap id of the support messages empire dark.</summary>
     public const ushort SupportMessagesEmpireDark = 10030;
     /// <summary>STRATEGY.DLL bitmap id of the fleet messages empire dark.</summary>
@@ -147,7 +147,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the chat messages alliance lit.</summary>
     public const ushort ChatMessagesAllianceLit = 10068;
 
-    // ---- Shared 2-px window frame and window title buttons (14 x 14) ----
+    // Shared 2-px window frame and window title buttons (14 x 14).
     /// <summary>STRATEGY.DLL bitmap id of the window frame top right.</summary>
     public const ushort WindowFrameTopRight = 10100;
     /// <summary>STRATEGY.DLL bitmap id of the window frame top left.</summary>
@@ -181,7 +181,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the minimise down.</summary>
     public const ushort MinimiseDown = 10254;
 
-    // ---- Map display filters: picker row icons, legend button ----
+    // Map display filters: picker row icons, legend button.
     /// <summary>
     /// Several icons serve more than one row (e.g. Fleets is also Idle Fleets); the name is one of its rows.
     /// </summary>
@@ -259,7 +259,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the fleets enroute filter empire.</summary>
     public const ushort FleetsEnrouteFilterEmpire = 11614;
 
-    // ---- Sector window ----
+    // Sector window.
     /// <summary>STRATEGY.DLL bitmap id of the headquarters overlay.</summary>
     public const ushort HeadquartersOverlay = 904;
     /// <summary>STRATEGY.DLL bitmap id of the uprising overlay alliance.</summary>
@@ -291,7 +291,7 @@ public static class StrategyBitmaps
     /// <summary>System picture of the 25th Anniversary install: base + p (p 1-200).</summary>
     public const ushort SystemPictureBase = 14000;
 
-    // ---- System windows: owner skins (by the system's view owner) ----
+    // System windows: owner skins (by the system's view owner).
     /// <summary>STRATEGY.DLL bitmap id of the title strip alliance.</summary>
     public const ushort TitleStripAlliance = 10200;
     /// <summary>STRATEGY.DLL bitmap id of the title strip empire focused.</summary>
@@ -305,7 +305,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the title strip neutral.</summary>
     public const ushort TitleStripNeutral = 10304;
 
-    // ---- System manufacturing window ----
+    // System manufacturing window.
     /// <summary>Empty deposit cell of the Mines tab.</summary>
     public const ushort EmptyDeposit = 9005;
     /// <summary>Selected facility cell frame, by owner.</summary>
@@ -365,7 +365,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the construction yards tab none.</summary>
     public const ushort ConstructionYardsTabNone = 10334;
 
-    // ---- Fleet window ----
+    // Fleet window.
     /// <summary>Selected fleet / ship row, by the fleet's owner.</summary>
     public const ushort FleetRowSelectedAlliance = 10401;
     /// <summary>Starfield panel over the right side while a fleet is selected, by panel side.</summary>
@@ -401,7 +401,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the fleet window background.</summary>
     public const ushort FleetWindowBackground = 10770;
 
-    // ---- System planet window ----
+    // System planet window.
     /// <summary>STRATEGY.DLL bitmap id of the batteries tab up.</summary>
     public const ushort BatteriesTabUp = 10550;
     /// <summary>STRATEGY.DLL bitmap id of the batteries tab down.</summary>
@@ -430,7 +430,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the planet cell selected empire.</summary>
     public const ushort PlanetCellSelectedEmpire = 10579;
 
-    // ---- System missions window ----
+    // System missions window.
     /// <summary>STRATEGY.DLL bitmap id of the missions window background.</summary>
     public const ushort MissionsWindowBackground = 11165;
     /// <summary>STRATEGY.DLL bitmap id of the agents tab up.</summary>
@@ -442,7 +442,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the decoys tab down.</summary>
     public const ushort DecoysTabDown = 11563;
 
-    // ---- Panel windows (470 x 331: battle, report, strike, messages, finders, encyclopedia) ----
+    // Panel windows (470 x 331: battle, report, strike, messages, finders, encyclopedia).
     /// <summary>STRATEGY.DLL bitmap id of the panel frame alliance.</summary>
     public const ushort PanelFrameAlliance = 10335;
     /// <summary>STRATEGY.DLL bitmap id of the panel frame empire.</summary>
@@ -486,7 +486,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the panel strip empire.</summary>
     public const ushort PanelStripEmpire = 10821;
 
-    // ---- Category buttons (49 x 41): report / strike unit filters, encyclopedia topics ----
+    // Category buttons (49 x 41): report / strike unit filters, encyclopedia topics.
     /// <summary>STRATEGY.DLL bitmap id of the all databases category down.</summary>
     public const ushort AllDatabasesCategoryDown = 10339;
     /// <summary>STRATEGY.DLL bitmap id of the all databases category up.</summary>
@@ -540,7 +540,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the fighters category empire up.</summary>
     public const ushort FightersCategoryEmpireUp = 10364;
 
-    // ---- Encyclopedia ----
+    // Encyclopedia.
     /// <summary>STRATEGY.DLL bitmap id of the encyclopedia entry page.</summary>
     public const ushort EncyclopediaEntryPage = 10337;
     /// <summary>STRATEGY.DLL bitmap id of the encyclopedia index page.</summary>
@@ -558,7 +558,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the encyclopedia strip empire.</summary>
     public const ushort EncyclopediaStripEmpire = 10589;
 
-    // ---- Finders ----
+    // Finders.
     /// <summary>Filter buttons: All (systems, fleets), Alliance, Empire, Neutral, Unexplored.</summary>
     public const ushort FinderAllUp = 10500;
     /// <summary>STRATEGY.DLL bitmap id of the finder all down.</summary>
@@ -650,7 +650,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the wide finder strip empire.</summary>
     public const ushort WideFinderStripEmpire = 10590;
 
-    // ---- Production and mission windows ----
+    // Production and mission windows.
     /// <summary>
     /// Encyclopedia button 64 x 33 of the production and mission windows (not a side pair with the 32 x 31 ones).
     /// </summary>
@@ -724,7 +724,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the done disabled.</summary>
     public const ushort DoneDisabled = 11620;
 
-    // ---- Battle-start window ----
+    // Battle-start window.
     /// <summary>STRATEGY.DLL bitmap id of the battle start frame alliance.</summary>
     public const ushort BattleStartFrameAlliance = 10710;
     /// <summary>STRATEGY.DLL bitmap id of the battle start frame empire.</summary>
@@ -774,7 +774,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the retreat alliance disabled.</summary>
     public const ushort RetreatAllianceDisabled = 10976;
 
-    // ---- Battle tabs (start, report, strike windows) ----
+    // Battle tabs (start, report, strike windows).
     // Forces tabs name the forces' side; the Alliance / Empire suffix is the player's side.
     /// <summary>Summary tab; the Empire's also the Display Message button of the message list.</summary>
     public const ushort SummaryTabAllianceUp = 10728;
@@ -821,7 +821,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the display tab alliance down.</summary>
     public const ushort DisplayTabAllianceDown = 10792;
 
-    // ---- Battle report and strike result windows ----
+    // Battle report and strike result windows.
     /// <summary>STRATEGY.DLL bitmap id of the alliance withdrew.</summary>
     public const ushort AllianceWithdrew = 10757;
     /// <summary>STRATEGY.DLL bitmap id of the empire withdrew.</summary>
@@ -851,7 +851,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the no victor.</summary>
     public const ushort NoVictor = 11619;
 
-    // ---- Message window ----
+    // Message window.
     /// <summary>STRATEGY.DLL bitmap id of the message list page.</summary>
     public const ushort MessageListPage = 10823;
     /// <summary>Tabs (both sides unless suffixed).</summary>
@@ -1021,7 +1021,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the encyclopedia disabled.</summary>
     public const ushort EncyclopediaDisabled = 11612;
 
-    // ---- Confirmation window ----
+    // Confirmation window.
     /// <summary>Pictures (400 x 200) by command, then the backgrounds.</summary>
     public const ushort MovePictureAlliance = 1018;
     /// <summary>STRATEGY.DLL bitmap id of the move picture empire.</summary>
@@ -1051,7 +1051,7 @@ public static class StrategyBitmaps
     /// <summary>STRATEGY.DLL bitmap id of the confirm background empire.</summary>
     public const ushort ConfirmBackgroundEmpire = 11126;
 
-    // ---- Status window ----
+    // Status window.
     /// <summary>Background by the player's side, then the object's owner.</summary>
     public const ushort StatusAllianceAllianceObject = 11554;
     /// <summary>STRATEGY.DLL bitmap id of the status alliance empire object.</summary>
@@ -1067,7 +1067,7 @@ public static class StrategyBitmaps
     /// <summary>Picture of the side key (Objectives, Galaxy Overview).</summary>
     public const ushort StatusSidePicture = 11590;
 
-    // ---- Top bar ----
+    // Top bar.
     /// <summary>Speed indicator: base + speed (0 paused - 3); speed 4 has its own image.</summary>
     public const ushort SpeedIndicatorAllianceBase = 11580;
     /// <summary>STRATEGY.DLL bitmap id of the speed indicator empire base.</summary>

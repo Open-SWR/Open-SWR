@@ -1,7 +1,7 @@
 /// <summary>COMMON.DLL bitmap ids: the front-end screens (main menu, options / saved games).</summary>
 public static class CommonBitmaps
 {
-    // ---- Main menu ----
+    // Main menu.
     /// <summary>
     /// Galaxy-size lever: rest image per position (size = 3 - position) and the in-between images of a step.
     /// </summary>
@@ -63,7 +63,7 @@ public static class CommonBitmaps
     /// <summary>COMMON.DLL bitmap id of the main menu background.</summary>
     public const ushort MainMenuBackground = 20001;
 
-    // ---- Options / saved-games screen ----
+    // Options / saved-games screen.
     /// <summary>Return button: up; down = up + 1, disabled = up + 2. By the screen it was opened from.</summary>
     public const ushort ReturnAllianceUp = 10020;
     /// <summary>COMMON.DLL bitmap id of the return empire up.</summary>

@@ -7,7 +7,7 @@ namespace OpenSWR.Sim;
 /// <summary>Request sources part: turns game events, refusals and status rules into advisor requests.</summary>
 public sealed partial class Advisor
 {
-    // ---- request sources ----
+    // Request sources.
 
     // Code maps to (request slot, C-3PO validity, IMP-22 validity); "a / b" validity cells read as C-3PO / IMP
     // (Inferred: the

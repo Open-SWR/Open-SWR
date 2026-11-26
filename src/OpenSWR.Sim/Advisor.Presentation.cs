@@ -7,7 +7,7 @@ namespace OpenSWR.Sim;
 /// <summary>Presentation part: voice and strategy music picks of the advisor.</summary>
 public sealed partial class Advisor
 {
-    // ---- voices ----
+    // Voices.
 
     /// <summary>
     /// Voice variant list pick: sprite-DLL RCDATA [n, wave...]; n = 0 none, 1 the only wave (no draw), else rand(n).
@@ -26,7 +26,7 @@ public sealed partial class Advisor
         return r < n && r + 1 < list.Count ? list[r + 1] : 0;
     }
 
-    // ---- strategy music ----
+    // Strategy music.
 
 
     /// <summary>

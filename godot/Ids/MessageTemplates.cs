@@ -4,7 +4,7 @@
 /// </summary>
 public static class MessageTemplates
 {
-    // ---- Battle report window ----
+    // Battle report window.
     /// <summary>Message template id of the battle result title message.</summary>
     public const int BattleResultTitle = 28673;
     /// <summary>Message template id of the fleet victorious message.</summary>
@@ -50,7 +50,7 @@ public static class MessageTemplates
     /// <summary>Message template id of the blockade broken message.</summary>
     public const int BlockadeBroken = 28694;
 
-    // ---- Battle start window ----
+    // Battle start window.
     /// <summary>Message template id of the battle start title message.</summary>
     public const int BattleStartTitle = 28704;
     /// <summary>Message template id of the fleet threatening message.</summary>
@@ -64,7 +64,7 @@ public static class MessageTemplates
     /// <summary>Message template id of the forces about to engage message.</summary>
     public const int ForcesAboutToEngage = 28709;
 
-    // ---- Confirmations ----
+    // Confirmations.
     /// <summary>Message template id of the confirm scrap message.</summary>
     public const int ConfirmScrap = 28752;
     /// <summary>Message template id of the confirm retire message.</summary>

@@ -10,7 +10,7 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static class Jedi
 {
-    // ---- Force fields ----
+    // Force fields.
 
     /// <summary>
     /// ForceRank setter (clamped, on change). Its hook recomputes Force (rank + training), then runs the Force hook on
@@ -104,7 +104,7 @@ public static class Jedi
         SetForceRank(game, c, (int)level.Base + game.Random.Roll((int)level.Variance, DrawSite.ForceRank));
     }
 
-    // ---- Jedi training ----
+    // Jedi training.
 
     /// <summary>A resolving character: a registry lookup with a parent; Destroyed is not tested.</summary>
     static bool Resolves(Character? c) => c is { Container: not null };
@@ -190,7 +190,7 @@ public static class Jedi
         }
     }
 
-    // ---- duels ----
+    // Duels.
 
     /// <summary>
     /// Pairing, after a successful Force detection of member b by opponent a: only if both EncounterKeys are none:
@@ -337,7 +337,7 @@ public static class Jedi
         }
     }
 
-    // ---- other Force growth ----
+    // Other Force growth.
 
     /// <summary>
     /// Evasion success extra (Luke, Leia), on every success (the base returns nonzero for real characters): ForceRank

@@ -4,13 +4,13 @@
 /// </summary>
 public static class TacticalEffectFlags
 {
-    // ---- Sparks ----
+    // Sparks.
     /// <summary>Effect flag of the ion spark effect.</summary>
     public const int IonSpark = 4;
     /// <summary>Effect flag of the spark effect.</summary>
     public const int Spark = 8;
 
-    // ---- Hull explosions ----
+    // Hull explosions.
     /// <summary>Effect flag of the ion overflow effect.</summary>
     public const int IonOverflow = 16;
     /// <summary>Effect flag of the hull explosion effect.</summary>
@@ -18,7 +18,7 @@ public static class TacticalEffectFlags
     /// <summary>Effect flag of the torpedo hit effect.</summary>
     public const int TorpedoHit = 64;
 
-    // ---- Death ----
+    // Death.
     /// <summary>Effect flag of the death effect.</summary>
     public const int Death = 128;
 }

@@ -186,7 +186,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- Death Star hints ----
+    // Death Star hints.
 
     TacticalHintStep _hintState;
     int _hintPrev;
@@ -275,7 +275,7 @@ public sealed partial class TacticalBattle
         };
     }
 
-    // ---- jump-in intro and jump-out ----
+    // Jump-in intro and jump-out.
 
     const double IntroLength = 1500;
     // World state 2 clock; IntroLength = over (no intro).

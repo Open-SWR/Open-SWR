@@ -1,7 +1,7 @@
 /// <summary>Smacker movie files under MDATA.</summary>
 public static class Movies
 {
-    // ---- Front end ----
+    // Front end.
     /// <summary>File name of the startup movie.</summary>
     public const string Startup = "MDATA.000";
     /// <summary>File name of the intro movie.</summary>

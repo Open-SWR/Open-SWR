@@ -1,7 +1,7 @@
 /// <summary>TEXTCOMM.DLL string ids (<see cref="Assets.Comm"/>): front-end labels and tooltips.</summary>
 public static class CommonTexts
 {
-    // ---- Main menu ----
+    // Main menu.
     /// <summary>COMMON text string id of the select galaxy size.</summary>
     public const int SelectGalaxySize = 4097;
     /// <summary>COMMON text string id of the start alliance.</summary>
@@ -35,7 +35,7 @@ public static class CommonTexts
     /// <summary>COMMON text string id of the headquarters victory.</summary>
     public const int HeadquartersVictory = 4193;
 
-    // ---- Options / saved-games screen ----
+    // Options / saved-games screen.
     /// <summary>Followed by the application name.</summary>
     public const int Version = 4108;
     /// <summary>COMMON text string id of the save game.</summary>

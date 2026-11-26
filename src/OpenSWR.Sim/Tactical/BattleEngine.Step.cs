@@ -5,7 +5,7 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: the battle step.</summary>
 public static partial class BattleEngine
 {
-    // ---- step ----
+    // Step.
 
     /// <summary>
     /// The printed code of a side state in the state trace: the output code of the trace text, kept so the text does

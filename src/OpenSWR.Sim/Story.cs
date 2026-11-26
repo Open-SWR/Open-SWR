@@ -148,7 +148,7 @@ public static class Story
     /// <summary>Held = Captured and Usable and not Adrift and not OnMission and not Autorouting.</summary>
     static bool Held(Character c) => c.Captured && c.Usable && !c.Adrift && !c.OnMission && !c.Autorouting;
 
-    // ---- character flags ----
+    // Character flags.
 
     /// <summary>Sets Luke's KnowsHeritage to 1. Its hook recomputes FinalBattleReady.</summary>
     internal static void SetLukeKnowsHeritage(GameState game, Character luke)
@@ -180,7 +180,7 @@ public static class Story
         Objects.Notify(game, Check);
     }
 
-    // ---- manager 248 flags ----
+    // Manager 248 flags.
 
     /// <summary>Setter for one manager flag. Hooks run on set; one flag also acts on clear.</summary>
     internal static void Set(GameState game, StoryFlag flag, bool value)
@@ -283,7 +283,7 @@ public static class Story
         }
     }
 
-    // ---- story check ----
+    // Story check.
 
     /// <summary>
     /// Manager 248 hooks of the story-relevant notifications (OnExistingChanged, OnUsableChanged, OnParentChanged,
@@ -398,7 +398,7 @@ public static class Story
         }
     }
 
-    // ---- timers ----
+    // Timers.
 
     /// <summary>
     /// Dagobah timer sets LukeDagobahRequired to 1. Its hook runs the Dagobah check, then the slot goes inactive.
@@ -447,7 +447,7 @@ public static class Story
         Notified(game, a);
     }
 
-    // ---- mission classes ----
+    // Mission classes.
 
     /// <summary>
     /// Class probability: Palace EnhEsp div PalaceEspionageDivisor + EnhCombat div PalaceCombatDivisor; Bounty,
@@ -652,7 +652,7 @@ public static class Story
         }
     }
 
-    // ---- final battle ----
+    // Final battle.
 
     /// <summary>
     /// Move creators (the move mission type): ObjectiveKey = TargetKey = objective, origin = the team's common location

@@ -70,7 +70,7 @@ public sealed partial class WorldModel
         Snapshot(game, record: true);
     }
 
-    // ---- views (the AI reads its side's views only) ----.
+    // Views (the AI reads its side's views only).
 
     internal Seen See(GameObject o) => Knowledge.See(_game, o, Side);
     internal bool Live(GameObject o) => Knowledge.IsLive(o, Side);
@@ -113,5 +113,5 @@ public sealed partial class WorldModel
         return [.. contents.OrderBy(x => x.Key)];
     }
 
-    // ---- notifications ----.
+    // Notifications.
 }

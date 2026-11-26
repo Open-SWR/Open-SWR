@@ -177,7 +177,7 @@ public static partial class Missions
         }
     }
 
-    // ---- travel ----
+    // Travel.
 
     /// <summary>
     /// Phase 4: if CompletionStatus = 0, every member (Team, Decoy, Captured; families 48-63) travels from the origin

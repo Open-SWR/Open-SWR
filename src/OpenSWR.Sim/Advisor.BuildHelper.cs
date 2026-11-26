@@ -9,7 +9,7 @@ namespace OpenSWR.Sim;
 /// </summary>
 public sealed partial class Advisor
 {
-    // ---- build helper ----
+    // Build helper.
 
     /// <summary>
     /// Helper kind (<see cref="BuildHelperKind"/>): none, facilities (BuildFacilities), ships (BuildShips), troops

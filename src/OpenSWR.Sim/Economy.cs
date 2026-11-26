@@ -17,7 +17,7 @@ public static class Economy
     /// <summary>Refill events: raw and refined.</summary>
     const int RefinedRefillPriority = 33;
 
-    // ---- facility state machine ----
+    // Facility state machine.
 
     // Facility flag setters: each writes and runs the flag's hook only when the value changes.
 
@@ -278,7 +278,7 @@ public static class Economy
         ActivityCheck(game, f);
     }
 
-    // ---- facility notification handler ----
+    // Facility notification handler.
 
     /// <summary>
     /// Facility state handler: the carried new state selects the action, guards read the facility's current flags.
@@ -416,7 +416,7 @@ public static class Economy
         }
     }
 
-    // ---- systems ----
+    // Systems.
 
     /// <summary>
     /// Garrisoned := >= 1 Usable troop (families 16 to 19, any owner) directly in the system; its hook: on 0 to 1
@@ -488,7 +488,7 @@ public static class Economy
         return o == Owner.Empire ? -v : v;
     }
 
-    // ---- manufacturing managers ----
+    // Manufacturing managers.
 
     /// <summary>
     /// Facility family to manager kind: shipyard (family 40) is ship, training facility (41) is training, construction
@@ -758,7 +758,7 @@ public static class Economy
         }
     }
 
-    // ---- side totals and maintenance ----
+    // Side totals and maintenance.
 
     /// <summary>
     /// Side totals recompute for side 1, then side 2 (during new-game setup, and on the Uprising and Blockade change

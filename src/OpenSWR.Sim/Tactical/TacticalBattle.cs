@@ -264,7 +264,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- placement and groups ----
+    // Placement and groups.
 
     /// <summary>
     /// Line on y = 0: x in list order 0, +5, -5, -10, +10, +15, -15, -20, ...; facing the side's forward vector.
@@ -429,7 +429,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     TacticalUnit? Current(TacticalGroup g) => g.G.Target is { } t ? _byUnit[t] : null;
 
-    // ---- time base ----
+    // Time base.
 
     /// <summary>
     /// <paramref name="ms"/> milliseconds of world time (in world state 4): a turn whenever 1000 ms have elapsed (the
@@ -604,7 +604,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- side turn ----
+    // Side turn.
 
     /// <summary>
     /// Side turn: strength; state 2 countdown (to 3; side index 1 with a live scene: scene-withdraw message); the
@@ -827,7 +827,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- fire ----
+    // Fire.
 
     /// <summary>One arc's three shot slots: (value, target) for turbolaser, laser and ion.</summary>
     sealed class Slots
@@ -1115,7 +1115,7 @@ public sealed partial class TacticalBattle
         Shots.Add(new TacticalShot(Turn, kind, from, to, value));
     }
 
-    // ---- hits ----
+    // Hits.
 
     /// <summary>
     /// Ratio of a fighter target: target / shooter maneuverability, at least 0.1; if the shooter is gone (Inferred:
@@ -1305,7 +1305,7 @@ public sealed partial class TacticalBattle
         }
     });
 
-    // ---- end and exits ----
+    // End and exits.
 
     /// <summary>
     /// End test: counts per side of units in states 2, 4, 6, 7, 8, 10; side 0 &gt; 0 and (side 1 &gt; 0 or a live Death

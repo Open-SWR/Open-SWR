@@ -4,7 +4,7 @@
 /// </summary>
 public static class StrategyRcData
 {
-    // ---- Scroll-bar skins ----
+    // Scroll-bar skins.
     /// <summary>Default skin of the list control: drop-down boxes, status window.</summary>
     public const ushort DefaultScrollSkin = 10650;
     /// <summary>
@@ -18,7 +18,7 @@ public static class StrategyRcData
     /// <summary>Battle-start list, mission window and system missions window lists.</summary>
     public const ushort MissionListScrollSkin = 10748;
 
-    // ---- Map legend panels (by map display filter) ----
+    // Map legend panels (by map display filter).
     /// <summary>STRATEGY.DLL RCDATA id of the popular support legend alliance.</summary>
     public const int PopularSupportLegendAlliance = 10183;
     /// <summary>STRATEGY.DLL RCDATA id of the popular support legend empire.</summary>

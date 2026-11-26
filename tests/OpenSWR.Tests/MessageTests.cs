@@ -779,7 +779,7 @@ public class MessageTests
         Assert.Equal((1050, Messages.Picture(game, luke)), (m.Picture, m.Overlay));
     }
 
-    // ---- Economy and unrest messages ----
+    // Economy and unrest messages.
 
     static StarSystem OwnSystem(GameState game, Owner side) =>
         game.Systems.First(s => s.Owner == side && s.Populated && Knowledge.IsLive(s, side) && !s.Uprising);

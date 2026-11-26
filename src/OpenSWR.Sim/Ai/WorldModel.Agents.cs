@@ -67,7 +67,7 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- agent record (create and update) ----.
+    // Agent record (create and update).
 
     void CreateAgent(Agent a)
     {
@@ -267,5 +267,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- system record ----.
+    // System record.
 }

@@ -3,7 +3,7 @@ namespace OpenSWR.Sim;
 /// <summary>Tactical UI part: selection boxes and list stepping.</summary>
 public sealed partial class TacticalUi
 {
-    // ---- selection rendering ----
+    // Selection rendering.
 
     /// <summary>
     /// Box of a unit, from the flags the mode and the highlight buttons set each frame: selected (the own-ship mode's
@@ -68,7 +68,7 @@ public sealed partial class TacticalUi
         return TacticalNavStyle.Layer;
     }
 
-    // ---- shared rules ----
+    // Shared rules.
 
     void Voice(int alliance, int empire) => Voices.Add(_b.Local == 0 ? alliance : empire);
 

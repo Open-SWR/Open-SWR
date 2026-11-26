@@ -6,7 +6,7 @@ namespace OpenSWR.Sim;
 /// <summary>Mission rules part: encounter resolution.</summary>
 public static partial class Missions
 {
-    // ---- encounters ----
+    // Encounters.
 
     /// <summary>Encounter resolver state: location, pool flags, the foiled flag and the counts.</summary>
     sealed class Resolver(StarSystem location)

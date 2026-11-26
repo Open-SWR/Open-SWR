@@ -22,7 +22,7 @@ public sealed partial class WorldModel(Owner side)
 {
     /// <summary>The side the model belongs to.</summary>
     public Owner Side { get; } = side;
-    // ---- model fields ----.
+    // Model fields.
 
     /// <summary>The side.</summary>
     public int SideNumber { get; set; }
@@ -286,7 +286,7 @@ public sealed partial class WorldModel(Owner side)
 
     GameState _game = null!;
 
-    // ---- init ----.
+    // Init.
 
     /// <summary>
     /// Fleet records by fleet key, created with their first ship record (owner fixed at creation, free flag 4).

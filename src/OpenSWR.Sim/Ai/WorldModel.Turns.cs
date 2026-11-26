@@ -42,5 +42,5 @@ public sealed partial class WorldModel
     /// <summary>The system record of a system object (null for anything else).</summary>
     public AiSystem? Record(GameObject? o) => o is StarSystem s ? Systems.GetValueOrDefault(s) : null;
 
-    // ---- model aggregates over the sectors ----.
+    // Model aggregates over the sectors.
 }

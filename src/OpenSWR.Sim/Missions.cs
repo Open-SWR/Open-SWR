@@ -11,7 +11,7 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static partial class Missions
 {
-    // ---- creation and membership ----
+    // Creation and membership.
 
     /// <summary>
     /// Mission creation: one command serial, one counter id; object created in manager 248 (owner 3 maps to side,

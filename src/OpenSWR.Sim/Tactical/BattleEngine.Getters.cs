@@ -5,7 +5,7 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: unit getters for speed, rates and arcs.</summary>
 public static partial class BattleEngine
 {
-    // ---- unit getters ----
+    // Unit getters.
 
     /// <summary>
     /// Speed: (bonus + base)*(1 - 0.25*SpeedCH) - tractor load, 0 unless &gt; 0; tractor load 0 (no holds in automatic

@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Fleet-op steps, part: target slots.</summary>
 public static partial class FleetOps
 {
-    // ---- target slots ----.
+    // Target slots.
 
     /// <summary>A fleet-op task's claim on its target system.</summary>
     enum ClaimKind { Attack, Assault, Bombard, Move }
@@ -434,7 +434,7 @@ public static partial class FleetOps
         return null;
     }
 
-    // ---- conditions ----.
+    // Conditions.
 
     /// <summary>The attack check: seven rules, applied in order.</summary>
     static bool AttackCheck(WorldModel m, AiFleet f, AiSystem s)

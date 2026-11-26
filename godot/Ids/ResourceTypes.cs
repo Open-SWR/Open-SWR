@@ -3,13 +3,13 @@
 /// </summary>
 public static class ResourceTypes
 {
-    // ---- Standard types ----
+    // Standard types.
     /// <summary>Resource type id of bitmap resources.</summary>
     public const ushort Bitmap = 2;
     /// <summary>Resource type id of accelerator resources.</summary>
     public const ushort Accelerator = 9;
 
-    // ---- Game-specific types ----
+    // Game-specific types.
     /// <summary>TACTICAL.DLL DirectX .x model.</summary>
     public const ushort TacticalModel = 301;
     /// <summary>Advisor sprite DLL delta frame.</summary>

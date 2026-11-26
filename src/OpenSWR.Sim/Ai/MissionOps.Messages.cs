@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Mission-op steps, part: task status and completion messages.</summary>
 public static partial class MissionOps
 {
-    // ---- TaskStatus and CompletionStatus messages ----.
+    // TaskStatus and CompletionStatus messages.
 
     /// <summary>The op of a mission, found by its mission key.</summary>
     public static MissionOp? Of(WorldModel m,

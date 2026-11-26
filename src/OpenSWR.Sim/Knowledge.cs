@@ -789,7 +789,7 @@ public static class Knowledge
         return location is not null ? null : v.Destroyed ? Refusal.TargetLocationDestroyed : Refusal.NoTargetLocation;
     }
 
-    // ---- ObservedBy ----
+    // ObservedBy.
 
     /// <summary>
     /// Classes that inherit ObservedBy: fleets, troops, ships, fighters, facilities (families [8, 48)).
@@ -858,7 +858,7 @@ public static class Knowledge
         }
     }
 
-    // ---- knowledge updates ----
+    // Knowledge updates.
 
     static bool In(GameObject o, uint lo, uint hi) => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi;
 

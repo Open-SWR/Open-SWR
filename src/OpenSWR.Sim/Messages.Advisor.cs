@@ -29,7 +29,7 @@ public sealed partial class Messages
         });
     }
 
-    // ---- advisor codes and voices ----
+    // Advisor codes and voices.
 
     const uint Mothma = 805306944;
 

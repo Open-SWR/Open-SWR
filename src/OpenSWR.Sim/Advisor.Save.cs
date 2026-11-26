@@ -7,7 +7,7 @@ namespace OpenSWR.Sim;
 /// <summary>Save part: the advisor state that a saved game keeps.</summary>
 public sealed partial class Advisor
 {
-    // ---- save / load ----
+    // Save / load.
 
     /// <summary>
     /// Saved advisor state: flags, gate, the secondary display flag, post command, due[], counters (toggle, menu,

@@ -48,7 +48,7 @@ public sealed partial class WorldModel
         Snapshot(game, record: true);
     }
 
-    // ---- observed field changes (messages without a sim notification here) ----.
+    // Observed field changes (messages without a sim notification here).
 
     /// <summary>
     /// Stage 6: the messages of field changes the sim has no hook for, from the side's live views, compared with the
@@ -250,5 +250,5 @@ public sealed partial class WorldModel
     }
 
 
-    // ---- planner queries ----.
+    // Planner queries.
 }

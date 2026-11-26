@@ -120,7 +120,7 @@ public sealed class Clock
     public void Submit(Command command, Action<OrderResult>? done = null) =>
         _commands.Insert(_commands.FindLastIndex(c => c.Command.Sequence <= command.Sequence) + 1, (command, done));
 
-    // ---- save games (SaveGame): state access, no behaviour ----
+    // Save games (SaveGame): state access, no behaviour.
     internal IEnumerable<Command> PendingCommands => _commands.Select(c => c.Command);
     internal IReadOnlyList<GameEvent> TimedEvents => _timed.Events;
     internal bool HasQueuedNotifications => _priority.Count > 0 || _fifo.Count > 0;

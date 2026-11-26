@@ -519,7 +519,7 @@ public partial class TacticalScreen : Control
         }
     }
 
-    // ---- input ----
+    // Input.
 
     /// <summary>
     /// The first shown object hit at logical point <paramref name="p"/> (D3D RM viewport pick; Inferred: the nearest

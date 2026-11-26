@@ -468,5 +468,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- catalogue summary ----.
+    // Catalogue summary.
 }

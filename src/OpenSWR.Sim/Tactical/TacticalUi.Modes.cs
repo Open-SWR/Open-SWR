@@ -3,7 +3,7 @@ namespace OpenSWR.Sim;
 /// <summary>Tactical UI part: selection modes.</summary>
 public sealed partial class TacticalUi
 {
-    // ---- modes ----
+    // Modes.
 
     /// <summary>
     /// A mode object: subject, id, and handlers for unit, nav point, empty task-force button, empty click, Space,

@@ -247,8 +247,8 @@ public sealed partial class Messages
         }
     }
 
-    // ---- economy and unrest: types MessageType.Repaired, MessageType.Smuggling, MessageType.NearUprising,
-    // MessageType.Informants, MessageType.ResourceEvent ----
+    // Economy and unrest: types MessageType.Repaired, MessageType.Smuggling, MessageType.NearUprising,
+    // MessageType.Informants, MessageType.ResourceEvent.
     // Shortcut (types MessageType.Repaired, MessageType.Smuggling, MessageType.NearUprising): diffs between updates
     // stand for the notifications, so a value that changes and changes back inside one update gives no message (the
     // original gives one per notification); upgrade if a recording shows such a case.

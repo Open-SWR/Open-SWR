@@ -1,7 +1,7 @@
 /// <summary>REBDLOG.DLL string ids (<see cref="Assets.Dialog"/>): confirmation dialog texts.</summary>
 public static class DialogTexts
 {
-    // ---- Confirmations: warning line, then question line ----
+    // Confirmations: warning line, then question line.
     /// <summary>REBDLOG text string id of the quit confirm.</summary>
     public const int QuitConfirm = 4610;
     /// <summary>REBDLOG text string id of the restart warning.</summary>

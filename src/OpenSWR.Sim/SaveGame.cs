@@ -36,7 +36,7 @@ public static class SaveGame
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
-    // ---- DTOs ----
+    // DTOs.
 
     sealed class SaveDto
     {
@@ -693,7 +693,7 @@ public static class SaveGame
         public EncounterCodes Encounters { get; set; }
     }
 
-    // ---- save ----
+    // Save.
 
     /// <summary>
     /// Writes the game to <paramref name="stream"/>. Throws if notifications are queued (not a tick boundary).
@@ -1197,7 +1197,7 @@ public static class SaveGame
         return d;
     }
 
-    // ---- load ----
+    // Load.
 
     /// <summary>
     /// Reads a save written by <see cref="Save"/> with the install's definitions. Throws

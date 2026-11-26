@@ -5,7 +5,7 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: damage application, critical hits and destruction.</summary>
 public static partial class BattleEngine
 {
-    // ---- damage, crits, destruction ----
+    // Damage, crits, destruction.
 
     /// <summary>Damage application with 32-bit float arithmetic; nothing when the hull is 0.</summary>
     static void Damage(Unit t, double d, GameRandom rand)

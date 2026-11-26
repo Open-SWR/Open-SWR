@@ -84,7 +84,7 @@ public sealed partial class TacticalBattle
     /// <summary>The UI controller H.</summary>
     public TacticalUi Ui { get; }
 
-    // ---- task forces ----
+    // Task forces.
 
     /// <summary>
     /// Create a task force for the unit: the unit leaves its old task force (task-force leave message); a new task
@@ -168,7 +168,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- targets and nav points: the UI list at once, the simulation list by the message ----
+    // Targets and nav points: the UI list at once, the simulation list by the message.
 
     /// <summary>
     /// A target order: the UI list changes at once (add appends, remove drops, replace makes it [target]), then the
@@ -288,7 +288,7 @@ public sealed partial class TacticalBattle
         return true;
     }
 
-    // ---- mission and tactic setters ----
+    // Mission and tactic setters.
 
     /// <summary>
     /// Mission setter: 1. refused when (the UI or the simulation mission is 2 or 6), the group's side
@@ -364,7 +364,7 @@ public sealed partial class TacticalBattle
         return true;
     }
 
-    // ---- helpers ----
+    // Helpers.
 
     /// <summary>
     /// Nearest enemy: the active unit of the other side than <paramref name="side"/> with the smallest squared 3-D

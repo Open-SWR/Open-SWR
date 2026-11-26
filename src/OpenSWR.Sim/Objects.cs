@@ -58,7 +58,7 @@ public static class Objects
         }
     }
 
-    // ---- stored flags and their hooks ----
+    // Stored flags and their hooks.
 
     /// <summary>Created hook: a Mine or Refinery gets capacity 50, then Existing is recomputed.</summary>
     public static void SetCreated(GameState game, GameObject o)
@@ -191,7 +191,7 @@ public static class Objects
         ReadyTest(game, o);
     }
 
-    // ---- deletion ----
+    // Deletion.
 
     /// <summary>
     /// Deletable classes: the classes that make the final move (<see cref="FinalMoveTest"/>) except every character
@@ -714,7 +714,7 @@ public static class Objects
     public static GameObject Create(GameState game, uint type, Owner owner, GameObject parent, bool completed) =>
         Create(game, NewGame.Instantiate(game, type), owner, parent, created: true, completed);
 
-    // ---- container hooks ----
+    // Container hooks.
 
     /// <summary>
     /// Container hook for an Existing object entering (true) or leaving (false) a container. Systems: a facility [32,
@@ -782,7 +782,7 @@ public static class Objects
         }
     }
 
-    // ---- notification handlers ----
+    // Notification handlers.
 
     static bool IsUnitFamily(GameObject o) => Family.Of(o.Type) is >= Families.Troop and < Families.Mission;
 

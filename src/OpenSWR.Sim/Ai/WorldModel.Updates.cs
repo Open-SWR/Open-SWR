@@ -115,7 +115,7 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- update: agents, fleets, sectors with their systems, aggregates ----.
+    // Update: agents, fleets, sectors with their systems, aggregates.
 
     /// <summary>Refreshes the records and recomputes the aggregates after the views changed.</summary>
     public void Update(GameState game)

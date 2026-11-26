@@ -3,7 +3,7 @@ namespace OpenSWR.Sim;
 /// <summary>Tactical UI part: input queues.</summary>
 public sealed partial class TacticalUi
 {
-    // ---- input ----
+    // Input.
 
     /// <summary>Queue 1: next (Tab, page arrow) or previous ship.</summary>
     public void Cycle(bool next) => _cycle.Add(next);

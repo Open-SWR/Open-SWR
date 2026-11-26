@@ -3,7 +3,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Fleet-op steps, part: task slot and gather system.</summary>
 public static partial class FleetOps
 {
-    // ---- task slot and the gather system ----.
+    // Task slot and the gather system.
 
     /// <summary>
     /// Task slot per type: the op always gets its first mark, a second mark when there is a theater, and a third when

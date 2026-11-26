@@ -175,7 +175,7 @@ public partial class TacticalScreen
             mode is TacticalUi.FighterMode && Battle.InIntro, now);
     }
 
-    // ---- bolts and the superlaser beam ----
+    // Bolts and the superlaser beam.
 
     static readonly Dictionary<(int Style, float Length), ArrayMesh> BoltMeshes = [];
 
@@ -313,7 +313,7 @@ public partial class TacticalScreen
         beam.Node.Transform = new Transform3D(basis, from + dir * (length / 2));
     }
 
-    // ---- hits, explosions, loops ----
+    // Hits, explosions, loops.
 
     Fx FxOf(TacticalUnit u)
     {
@@ -480,7 +480,7 @@ public partial class TacticalScreen
     bool DeadShown(TacticalUnit u) => !u.Fighter && u.State == TacticalUnitState.Destroyed
         && _fx.TryGetValue(u, out Fx? f) && !f.MeshGone && f.Flag == TacticalEffectFlags.Death;
 
-    // ---- background ----
+    // Background.
 
     /// <summary>
     /// Background builder with S = W: lights (directional 0.8 from (5, 5, -1) toward the origin, ambient 0.5, no fog);

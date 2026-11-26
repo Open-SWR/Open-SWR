@@ -3,7 +3,7 @@
 /// </summary>
 public static class MessageArgKinds
 {
-    // ---- Side names ----
+    // Side names.
     /// <summary>Message argument kind: side name.</summary>
     public const int SideName = 1;
     /// <summary>Message argument kind: side full name.</summary>
@@ -17,7 +17,7 @@ public static class MessageArgKinds
     /// <summary>The full name with a suffix; the suffix is left out here.</summary>
     public const int SideFullNameSuffixed = 33;
 
-    // ---- Manager lines ----
+    // Manager lines.
     /// <summary>The name of the manager's current product.</summary>
     public const int ProductName = 5;
     /// <summary>The manager's queue count.</summary>

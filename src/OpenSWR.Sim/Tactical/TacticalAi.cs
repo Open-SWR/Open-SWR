@@ -99,7 +99,7 @@ public sealed partial class TacticalBattle
         _deathStarGiven[side] = DeathStarRun;
     }
 
-    // ---- set mission ----
+    // Set mission.
 
     /// <summary>
     /// Set-mission message: the old mission object is deleted, and old mission 1 clears the simulation target list. The
@@ -171,7 +171,7 @@ public sealed partial class TacticalBattle
         g.More.Clear();
     }
 
-    // ---- per-turn group step ----
+    // Per-turn group step.
 
     /// <summary>Per-turn group step (single player): the mission object's step, then the target refresh.</summary>
     void GroupStep(TacticalGroup g)
@@ -257,7 +257,7 @@ public sealed partial class TacticalBattle
         Order(g, TacticalMessage.ReplaceTargets, _byUnit[t]);
     }
 
-    // ---- hooks ----
+    // Hooks.
 
     /// <summary>
     /// Side centroids, run every frame from the end test: the last frame's results become the centroids, then each
@@ -358,7 +358,7 @@ public sealed partial class TacticalBattle
     IEnumerable<TacticalUnit> TreeOrder(bool fighters) => _units.Where(u => InTree(u) && u.Fighter == fighters)
         .OrderBy(u => u.Position.X).ThenBy(u => u.Key);
 
-    // ---- recover ----
+    // Recover.
 
     /// <summary>
     /// Recover step: per active member without a reservation, its own carrier; else the first active ship of the side's
@@ -452,7 +452,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- tactical targeting objects ----
+    // Tactical targeting objects.
 
     /// <summary>
     /// Candidate build: the other side's ship list (a wanted unit goes to C, else an active one to U), its second
@@ -543,7 +543,7 @@ public sealed partial class TacticalBattle
         new BattleEngine.Scorer(g => Skip(_byGroup[g]), Wanted, TimeToKill,
             (g, t) => Order(_byGroup[g], TacticalMessage.ReplaceTargets, _byUnit[t])), Sides);
 
-    // ---- the computer side ----
+    // The computer side.
 
     /// <summary>
     /// Group rebuild on the first targeting after a switch to computer control: group-delete message for every task

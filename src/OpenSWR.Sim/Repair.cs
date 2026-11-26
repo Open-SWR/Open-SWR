@@ -12,7 +12,7 @@ public static class Repair
     static bool IsFighter(GameObject o) => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
     static int Sd(GameState game, GameObject o, SdField field) => game.Definitions.Resolve(o.Type)!.Get(field);
 
-    // ---- damage setters (every write recomputes Damaged) ----
+    // Damage setters (every write recomputes Damaged).
 
     /// <summary>HullDamage setter. Recomputes Damaged.</summary>
     internal static void SetHullDamage(GameState game, GameObject ship, int value)
@@ -116,7 +116,7 @@ public static class Repair
         }
     }
 
-    // ---- FastRepair updates ----
+    // FastRepair updates.
 
     /// <summary>
     /// For a unit located in <paramref name="s"/>, FastRepair := CombatUnitFastRepair and unit owner = system owner;
@@ -195,7 +195,7 @@ public static class Repair
         s.Managers.FirstOrDefault(m => m?.Kind == ManufacturingKind.Ship) is { } m && Economy.Members(m)
         .Any(f => !f.Suspended);
 
-    // ---- repair step ----
+    // Repair step.
 
     /// <summary>
     /// Repair timer action. Ships / Death Stars: HullDamage -= Hull div 10 (floor 0) if &gt; 0; n = sum of the critical

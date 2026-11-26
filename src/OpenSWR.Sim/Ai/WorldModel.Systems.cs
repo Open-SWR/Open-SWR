@@ -677,5 +677,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- sector record ----.
+    // Sector record.
 }

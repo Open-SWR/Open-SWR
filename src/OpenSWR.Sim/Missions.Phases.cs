@@ -6,7 +6,7 @@ namespace OpenSWR.Sim;
 /// <summary>Mission rules part: phase setter and phase work.</summary>
 public static partial class Missions
 {
-    // ---- phases ----
+    // Phases.
 
     /// <summary>
     /// Phase setter: leaving 8 runs the phase check (a status set there advances at once: the nested 9 gives 11 posts
@@ -166,7 +166,7 @@ public static partial class Missions
         }
     }
 
-    // ---- member clean-up and Return missions ----
+    // Member clean-up and Return missions.
 
     /// <summary>
     /// Member clean-up, rule = the record's CleanUpRule. leave = CompletionStatus != 0 or a resign request; x =

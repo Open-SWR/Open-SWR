@@ -192,7 +192,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     bool SceneBonus(int side) => SceneAlive && (side == 1 || AttackPossible || RunGroup());
 
-    // ---- charge and superlaser ----
+    // Charge and superlaser.
 
     /// <summary>
     /// Charge (step 1000) in side index 1's turn, human or computer, any side state, when a scene exists:
@@ -276,7 +276,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- the computer Alliance ----
+    // The computer Alliance.
 
     /// <summary>
     /// Side index 0's Death Star case: scene alive, side flag 0, no run in progress; attack not possible means
@@ -310,7 +310,7 @@ public sealed partial class TacticalBattle
         SetMission(g, TacticalMissionNumber.AttackDeathStar);
     }
 
-    // ---- scene withdraw ----
+    // Scene withdraw.
 
     /// <summary>
     /// Side index 1 reaching state 3 with a live scene: a local Empire's UI queues drained and refreshed once
@@ -341,7 +341,7 @@ public sealed partial class TacticalBattle
         });
     }
 
-    // ---- the Alliance run, mission 6 ----
+    // The Alliance run, mission 6.
 
     /// The set-mission handler's mission-6 object (the global run flag is set while it lives; request state 2).
     TacticalRun NewRun(TacticalGroup g)

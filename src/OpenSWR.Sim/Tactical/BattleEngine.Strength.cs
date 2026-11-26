@@ -5,7 +5,7 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: strength, withdraw decision and recharge.</summary>
 public static partial class BattleEngine
 {
-    // ---- strength, withdraw, recharge ----
+    // Strength, withdraw, recharge.
 
     /// <summary>
     /// Strength: no state test; sum of the rate against a ship over the non-fighter list (a unit
@@ -106,7 +106,7 @@ public static partial class BattleEngine
         }
     }
 
-    // ---- finish and result ----
+    // Finish and result.
 
     /// <summary>
     /// Hangar dock: accepts while its count is below its capacity (the scene hangar too, Inferred).

@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Mission-op steps, part: the object-kind produce machine.</summary>
 public static partial class MissionOps
 {
-    // ---- object-kind produce ----.
+    // Object-kind produce.
 
     static (Command?, bool) ProduceObject(GameState game, WorldModel m, MissionOp op)
     {

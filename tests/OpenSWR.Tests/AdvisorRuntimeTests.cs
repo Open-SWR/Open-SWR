@@ -594,7 +594,7 @@ public class AdvisorRuntimeTests
         Assert.Null(a.HelperPick(game, target));
     }
 
-    // ---- delegation ----
+    // Delegation.
 
     static GameState Delegation(Owner side) =>
         NewGame.Create(new GameSettings(side, 1, 0, 0, 532947196), OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path));

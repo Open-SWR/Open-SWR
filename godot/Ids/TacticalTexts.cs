@@ -3,7 +3,7 @@
 /// </summary>
 public static class TacticalTexts
 {
-    // ---- HUD: task forces and fighter groups ----
+    // HUD: task forces and fighter groups.
     /// <summary>Task-force button digits "1".."8": base + slot.</summary>
     public const int TaskForceDigitBase = 44417;
     /// <summary>Tactical text string id of the task forces label.</summary>
@@ -19,7 +19,7 @@ public static class TacticalTexts
     /// <summary>Fighter group tooltips: base + colour (red, blue, green, gold).</summary>
     public const int FighterGroupBase = 44445;
 
-    // ---- HUD: Death Star, nav points, highlight, camera ----
+    // HUD: Death Star, nav points, highlight, camera.
     /// <summary>Tactical text string id of the target superlaser.</summary>
     public const int TargetSuperlaser = 44449;
     /// <summary>Nav-point set buttons: base + set.</summary>
@@ -57,7 +57,7 @@ public static class TacticalTexts
     /// <summary>Tactical text string id of the resume battle.</summary>
     public const int ResumeBattle = 44472;
 
-    // ---- Right panel: ship and fighter pages ----
+    // Right panel: ship and fighter pages.
     /// <summary>
     /// Tooltip text id for the previous-ship button on a task force ship page. Meaning in the original is unknown.
     /// </summary>
@@ -87,7 +87,7 @@ public static class TacticalTexts
     /// <summary>Tactical text string id of the cancel.</summary>
     public const int Cancel = 56737;
 
-    // ---- Right panel: tactics, options, withdraw ----
+    // Right panel: tactics, options, withdraw.
     /// <summary>Tactical text string id of the assign maneuver.</summary>
     public const int AssignManeuver = 56761;
     /// <summary>Tactical text string id of the withdraw.</summary>
@@ -139,7 +139,7 @@ public static class TacticalTexts
     /// <summary>Tactical text string id of the take command or observe.</summary>
     public const int TakeCommandOrObserve = 56813;
 
-    // ---- View overlay ----
+    // View overlay.
     /// <summary>Tactical text string id of the battle paused.</summary>
     public const int BattlePaused = 56816;
     /// <summary>Tactical text string id of the observing battle.</summary>

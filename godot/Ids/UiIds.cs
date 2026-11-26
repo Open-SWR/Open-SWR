@@ -3,17 +3,17 @@
 /// </summary>
 public static class UiIds
 {
-    // ---- Cursor groups (REBEXE.EXE) ----
+    // Cursor groups (REBEXE.EXE).
     /// <summary>Default cursor of the whole game.</summary>
     public const ushort DefaultCursor = 1001;
     /// <summary>Strategy-screen targeting cursor.</summary>
     public const ushort TargetingCursor = 1002;
 
-    // ---- Accelerators (TEXTCOMM.DLL) ----
+    // Accelerators (TEXTCOMM.DLL).
     /// <summary>Keyboard shortcuts: key to command id.</summary>
     public const ushort AcceleratorTable = 11;
 
-    // ---- Virtual-key codes ----
+    // Virtual-key codes.
     /// <summary>Virtual-key code of the tab key.</summary>
     public const ushort VirtualKeyTab = 9;
     /// <summary>Virtual-key code of the add key.</summary>

@@ -148,7 +148,7 @@ public sealed partial class WorldModel
     /// <summary>The location system of an object through its view parents (null outside systems).</summary>
     public StarSystem? Where(GameObject o) => LocationOf(o);
 
-    // ---- round 6 containers ----.
+    // Round 6 containers.
 
     StarSystem? LocationOf(GameObject o)
     {

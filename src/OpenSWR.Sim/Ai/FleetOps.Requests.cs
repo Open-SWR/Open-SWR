@@ -3,7 +3,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Fleet-op steps, part: mission requests, status and character-op requests.</summary>
 public static partial class FleetOps
 {
-    // ---- state 4: mission requests, status, character-op requests ----.
+    // State 4: mission requests, status, character-op requests.
 
     /// <summary>
     /// Mission requests for the task's slot. Per rule: a create is set when it applies and none is set yet, else a

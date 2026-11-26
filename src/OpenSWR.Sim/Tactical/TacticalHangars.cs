@@ -111,7 +111,7 @@ public sealed partial class TacticalBattle
         t.U.State = TacticalUnitState.None;
     }
 
-    // ---- setup dock and launch ----
+    // Setup dock and launch.
 
     /// <summary>
     /// Setup dock for every fighter docked by the shared setup (the pending list, in setup order), whose capacity test
@@ -224,7 +224,7 @@ public sealed partial class TacticalBattle
         Sounds.Add(TacticalEffectSound.FighterLaunch);
     }
 
-    // ---- Recover internals ----
+    // Recover internals.
 
     /// Reserve a place for fighter f in the hangar: if the places used are below capacity, add one, mark f as reserved,
     /// add f to the in-flight list, post the carrier-assignment message (f, owner); returns true on success.
@@ -443,7 +443,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- tractor beams ----
+    // Tractor beams.
 
     /// Tractor power: P * hf - P * 0.25 * TractorCH, at least 0 (P = the tractor beam power).
     internal static double TractorPowerOf(TacticalUnit h)
@@ -531,7 +531,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    // ---- damage control ----
+    // Damage control.
 
     /// <summary>
     /// Per-tick timers (step 1000 ms) of an active capital ship: engine-down and tractor-down -1.0 (floor 0); while the

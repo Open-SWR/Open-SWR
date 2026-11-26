@@ -177,7 +177,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         }
     }
 
-    // ---- capital-move phase ----.
+    // Capital-move phase.
 
     Command? Moves(GameState game, WorldModel m, Owner side)
     {

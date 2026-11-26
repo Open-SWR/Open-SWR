@@ -29,7 +29,7 @@ public static class Prisoners
         return a && !e ? Owner.Alliance : e && !a ? Owner.Empire : Owner.None;
     }
 
-    // ---- State and its hooks ----
+    // State and its hooks.
 
     /// <summary>
     /// State setter, hooked only on change. The state hook runs in order: Captured is set to (State = Captured), with
@@ -112,7 +112,7 @@ public static class Prisoners
         }
     }
 
-    // ---- healing ----
+    // Healing.
 
     /// <summary>
     /// CanHeal, only with a direct parent: the parent has the character's owner, and the character is not Captured and
@@ -229,7 +229,7 @@ public static class Prisoners
         c.Captor = null;
     }
 
-    // ---- remove request and adrift notifications ----
+    // Remove request and adrift notifications.
 
     /// <summary>
     /// Sets MissionRemoveRequest. Its hook clears MissionResignRequest and posts the remove request notification
@@ -290,7 +290,7 @@ public static class Prisoners
         }
     }
 
-    // ---- capture and release ----
+    // Capture and release.
 
     /// <summary>
     /// Capture by captor K. The injury check runs first (with the minors' death test) unless Destroyed. If still alive,
@@ -407,7 +407,7 @@ public static class Prisoners
         return destination;
     }
 
-    // ---- autorouting and adrift grouping ----
+    // Autorouting and adrift grouping.
 
     /// <summary>
     /// Manager 248 step for a new value not 0 (Autorouting or Adrift change). Only with Autorouting or Adrift: regroup
@@ -533,7 +533,7 @@ public static class Prisoners
         return true;
     }
 
-    // ---- where prisoners are held ----
+    // Where prisoners are held.
 
     /// <summary>
     /// Holding handler: the manager 248 hook, then manager 250's (Emperor at Coruscant, evaluated on read) and, for
@@ -626,7 +626,7 @@ public static class Prisoners
         }
     }
 
-    // ---- escape ----
+    // Escape.
 
     /// <summary>
     /// Escape timer action: if CanEscape, EscapeAttempt is set to 1, then to 0, posting the escape notification each

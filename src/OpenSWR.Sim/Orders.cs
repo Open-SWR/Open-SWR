@@ -454,7 +454,7 @@ public static class Orders
         return OrderResult.Ok;
     }
 
-    // ---- target resolution ----
+    // Target resolution.
 
     /// <summary>
     /// The resolved target set (<see cref="Resolve"/>) in key order; empty when refused (the scrap confirmation body).
@@ -555,7 +555,7 @@ public static class Orders
 
     static readonly OrderResult Fail = Refusal.WrongClass;
 
-    // ---- check pipeline (per family) ----
+    // Check pipeline (per family).
 
     /// <summary>
     /// Command check pipeline: pre-check (target expansion, empty (NoLocation), per event the pre-check slot then the
@@ -936,7 +936,7 @@ public static class Orders
         return OrderResult.Ok;
     }
 
-    // ---- production ----
+    // Production.
 
     /// <summary>
     /// Accepted manager kind per production type: ProduceFacility construction, ProduceShip shipyard, ProduceTroop
@@ -1160,7 +1160,7 @@ public static class Orders
         }
     }
 
-    // ---- travel time ----
+    // Travel time.
 
     /// <summary>
     /// Days: dist = isqrt'(dx^2 + dy^2) over the systems' SD X/Y; t = ((dist div G TravelDistanceDivisor) * speed)
@@ -1289,7 +1289,7 @@ public static class Orders
         ch.CommandKind = kind;
     }
 
-    // ---- missions ----
+    // Missions.
 
     /// <summary>
     /// Mission creation (CreateMission / CreateMoveMission, one event for the mission manager): team = the targets

@@ -7,7 +7,7 @@ namespace OpenSWR.Sim;
 /// <summary>Delegation part: runs the delegated planners and works out the advisor mood and end-state words.</summary>
 public sealed partial class Advisor
 {
-    // ---- delegation cycle ----
+    // Delegation cycle.
 
     /// <summary>The advisor model, read by the delegated planners; rebuilt from the views (not saved).</summary>
     public AdvisorModel? Model { get; private set; }

@@ -185,7 +185,7 @@ public static class ScreenViews
     public static Owner MissionSide(GameState game, StarSystem s, Owner side) =>
         MissionIcon(game, s, side).Colour is var c && c == Owner.None ? Owner.Neutral : c;
 
-    // ---- system sub-windows: Existing contents of the view, key order, Destroyed views skipped ----
+    // System sub-windows: Existing contents of the view, key order, Destroyed views skipped.
 
     static List<ViewObject> Of(List<ViewObject> list, uint lo,
         uint hi) => [.. list.Where(c => c.In(lo, hi) && !c.Destroyed)];

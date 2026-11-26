@@ -13,7 +13,7 @@ public static partial class FleetOps
     static bool Unavailable(AiShip s) => s.Enroute || s.DamagedMoving || s.NotCompleted || s.OwnCharacter
         || s.DamagedStopped;
 
-    // ---- members ----.
+    // Members.
 
     /// <summary>
     /// The ship joins: the op key and entry are set and it is no longer free. The op's counters gain the ship's
@@ -218,7 +218,7 @@ public static partial class FleetOps
         (op.Base, op.Entry) = (null, 0);
     }
 
-    // ---- produce ----.
+    // Produce.
 
     /// <summary>
     /// Runs one produce cycle of a fleet op; returns the command to issue and whether the op finished.
@@ -442,7 +442,7 @@ public static partial class FleetOps
         op.AntiFighters -= task.AntiFighters;
     }
 
-    // ---- need targets ----.
+    // Need targets.
 
     static int X12(int v) => v * 12 / 10;
     static int X11(int v) => v * 11 / 10;

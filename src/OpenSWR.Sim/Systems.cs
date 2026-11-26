@@ -25,7 +25,7 @@ public static class Systems
 
     static bool Sided(Owner o) => o is Owner.Alliance or Owner.Empire;
 
-    // ---- support ----
+    // Support.
 
     /// <summary>
     /// Support change for side s by delta d. Only sides 1 and 2 on a Populated system count. When a Death Star is
@@ -358,7 +358,7 @@ public static class Systems
         }
     }
 
-    // ---- incidents ----
+    // Incidents.
 
     /// <summary>
     /// InformantIncident pulse. When the owner is not 3, v = T(INFORMTB, roll(G InformantRoll) + G InformantAdd) is
@@ -536,7 +536,7 @@ public static class Systems
         }
     }
 
-    // ---- owner change ----
+    // Owner change.
 
     /// <summary>
     /// Owner change of a system. Every Existing content (key order) first gets its owner-change request. Then
@@ -728,7 +728,7 @@ public static class Systems
         }
     }
 
-    // ---- support control notification and the sector wave ----
+    // Support control notification and the sector wave.
 
     /// <summary>
     /// Support control notification handler. The emperor-at-Coruscant flag of manager 250 is evaluated on read
@@ -829,7 +829,7 @@ public static class Systems
         }
     }
 
-    // ---- galaxy resource events ----
+    // Galaxy resource events.
 
     /// <summary>
     /// System pick: n is the number of Existing systems (registry order). If n is 0 the pick is none, else roll(n - 1)

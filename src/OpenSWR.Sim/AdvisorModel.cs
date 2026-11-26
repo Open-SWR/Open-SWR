@@ -667,7 +667,7 @@ public sealed class AdvisorModel(Owner side)
         }
     }
 
-    // ---- list builders (the marks are never asked for) ----
+    // List builders (the marks are never asked for).
 
     static int Squared(int dx, int dy) => dx * dx + dy * dy;
 

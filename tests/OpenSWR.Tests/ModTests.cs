@@ -267,7 +267,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("larger than 4096 pixels", e.Message);
     }
 
-    // ---- refusals: one temporary mod per case ----
+    // Refusals: one temporary mod per case.
 
     static ModLoadException Refused(string records, string? manifest = null,
         params (string Id, string Manifest, string Records)[] others)

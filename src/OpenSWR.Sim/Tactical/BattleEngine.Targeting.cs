@@ -46,7 +46,7 @@ public static partial class BattleEngine
     internal static Unit? Resolve(Unit? carrier, Side[] sides) => carrier is { Type: TacticalUnitType.DeathStarScene }
         ? sides[1].Scene : carrier;
 
-    // ---- candidates and targeting (no draws) ----
+    // Candidates and targeting (no draws).
 
     /// <summary>
     /// Threat: 15 * strength + 1.0 per passenger record aboard - 0.01 * R /

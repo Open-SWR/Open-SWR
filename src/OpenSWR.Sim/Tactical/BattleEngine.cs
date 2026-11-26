@@ -430,7 +430,7 @@ public static partial class BattleEngine
         return !v1 && RetreatDestination(game, s, side);
     }
 
-    // ---- setup ----
+    // Setup.
 
     /// <summary>
     /// Engine type table:

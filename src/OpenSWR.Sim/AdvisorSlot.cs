@@ -31,7 +31,7 @@ public static class AdvisorSlot
     /// </summary>
     public const int IdleRequests = 6;
 
-    // ---- message codes, in code order ----
+    // Message codes, in code order.
     /// <summary>Request slots of the message codes: one slot per side, in code order.</summary>
     public static readonly SideSlot GoodNews = new(52, 48), BadNews = new(53, 49), Deployed = new(56, 52),
     ResearchComplete = new(58, 54),
@@ -55,7 +55,7 @@ public static class AdvisorSlot
     /// <summary>Random generic: C-3PO 17-18, IMP-22 18-19 (first slot).</summary>
     public static readonly SideSlot GenericFirst = new(17, 18);
 
-    // ---- status rules (the request flags) ----
+    // Status rules (the request flags).
     /// <summary>Request slots of the status rules (the request flags).</summary>
     public static readonly SideSlot Hidden = new(34, 27), Shown = new(33, 26), Briefing = new(41, 74),
     SkipBriefing = new(40, 73),
@@ -69,7 +69,7 @@ public static class AdvisorSlot
     /// <summary>Idle chatter: the first of six lines (C-3PO 80-85, IMP-22 78-83).</summary>
     public static readonly SideSlot IdleFirst = new(80, 78);
 
-    // ---- refusals ----
+    // Refusals.
     /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>
     public static readonly SideSlot RepeatFirst = new(15, 16);
     /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>

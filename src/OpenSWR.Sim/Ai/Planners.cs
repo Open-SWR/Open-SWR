@@ -635,7 +635,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             x => [m.SystemDistanceList(x, manager, r => fallbackSystem(r), RankOrder.Descending)]);
     }
 
-    // ---- facility phase (state machine: TemplateStep) ----.
+    // Facility phase (state machine: TemplateStep).
 
     /// <summary>Back to the unit phase, run finished.</summary>
     protected virtual void Exit() => Finish();

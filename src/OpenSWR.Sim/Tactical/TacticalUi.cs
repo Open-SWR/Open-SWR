@@ -101,7 +101,7 @@ public sealed partial class TacticalUi
     /// <summary>The first free task-force slot, -1 when none.</summary>
     public int FreeSlot() => Array.IndexOf(TaskForces, null);
 
-    // ---- right panel ----
+    // Right panel.
 
     /// <summary>
     /// The page shown (empty to withdraw confirmation page) and the object it shows (a unit or a group).
