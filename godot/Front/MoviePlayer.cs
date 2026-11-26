@@ -147,8 +147,8 @@ public partial class MoviePlayer : Control
             GD.PushWarning($"movie {File}: {ex.Message}");
             return false;
         }
-        var pixels = _video.Pixels;
-        var palette = _video.Palette;
+        byte[] pixels = _video.Pixels;
+        byte[] palette = _video.Palette;
         for (int i = 0; i < pixels.Length; i++)
         {
             int c = pixels[i] * 3;

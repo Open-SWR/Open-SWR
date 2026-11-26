@@ -142,7 +142,7 @@ public partial class Launcher : Control
         row.AddChild(label);
         var box = new OptionButton();
         box.AddThemeFontSizeOverride("font_size", 12);
-        foreach (var item in items)
+        foreach (string item in items)
         {
             box.AddItem(item);
         }

@@ -50,7 +50,7 @@ public static class SdFile
         var records = new List<T>(header.Count);
         for (int i = 0; i < header.Count; i++)
         {
-            var r = file.Slice(HeaderSize + i * recordSize, recordSize);
+            ReadOnlySpan<byte> r = file.Slice(HeaderSize + i * recordSize, recordSize);
             var common = new SdCommon(U32(r, 0), U32(r, 4), U32(r, 8), U32(r, 12), U32(r, 16), U16(r, 20), U16(r, 22));
             records.Add(parse(common, r[CommonSize..]));
         }
@@ -342,7 +342,7 @@ public sealed class SdTable
     /// <summary>Parses a file for editing.</summary>
     public static SdTable Read(ReadOnlySpan<byte> file)
     {
-        var (header, records) = SdRecord.Read(file);
+        (SdHeader header, List<SdRecord>? records) = SdRecord.Read(file);
         int size = header.Count == 0 ? SdFile.CommonSize : (file.Length - SdFile.HeaderSize) / header.Count;
         return new SdTable
         {
@@ -365,7 +365,7 @@ public sealed class SdTable
     public byte[] ToBytes()
     {
         byte[] bytes = new byte[SdFile.HeaderSize + Records.Count * Size];
-        var span = bytes.AsSpan();
+        Span<byte> span = bytes.AsSpan();
         uint[] head = [Header.Unk00, (uint)Records.Count, Header.FamilyMin, Header.FamilyMax];
         for (int i = 0; i < 4; i++)
         {

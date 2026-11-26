@@ -121,7 +121,7 @@ public static class TacticalModels
     public static Node3D Ship(OpenSWR.Data.Dat.GameDefinitions defs, uint type)
     {
         var node = new Node3D();
-        if (defs.Models.TryGetValue(type, out var path) && GltfScene(path)?.Duplicate() is Node3D mod)
+        if (defs.Models.TryGetValue(type, out string? path) && GltfScene(path)?.Duplicate() is Node3D mod)
         {
             node.AddChild(mod);
             // glTF nose points to -z; turn it 180 degrees to +Z.
@@ -219,7 +219,7 @@ public static class TacticalModels
                     continue;
                 }
 
-                var face = x.Faces[f];
+                int[] face = x.Faces[f];
                 int[]? normals = x.NormalFaces.Length > f ? x.NormalFaces[f] : null;
                 for (int k = 1; k + 1 < face.Length; k++)
                 {
@@ -291,7 +291,7 @@ public static class TacticalModels
     {
         Color[] palette = paletteId == TacticalBitmaps.ScenePalette ? _palette ??= Palette(TacticalBitmaps.ScenePalette)
             : Palette(paletteId);
-        var rgba = new byte[image.Width * image.Height * 4];
+        byte[] rgba = new byte[image.Width * image.Height * 4];
         for (int i = 0; i < image.Pixels.Length; i++)
         {
             Color c = palette[image.Pixels[i]];
@@ -307,7 +307,7 @@ public static class TacticalModels
     {
         // An unmodded install has no 15001-15200: 5557 is byte-equal to the mod's 15001.
         PeResources module = Assets.Module(Module);
-        var data = (module.Find(new ResId(ResourceTypes.TacticalImage),
+        byte[] data = (module.Find(new ResId(ResourceTypes.TacticalImage),
             (ushort)id) ?? module.Find(new ResId(ResourceTypes.TacticalImage),
             TacticalBitmaps.PlainScenePalette))?.Data.ToArray() ?? new byte[768];
         return [.. Enumerable.Range(0, 256).Select(i => Color.Color8(data[3 * i], data[3 * i + 1], data[3 * i + 2]))];

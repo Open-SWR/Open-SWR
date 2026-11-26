@@ -72,11 +72,11 @@ public sealed class PeResources
         }
 
         int root = Offset(rsrcRva);
-        foreach (var (type, typeDir) in Directory(root, root))
+        foreach ((ResId type, int typeDir) in Directory(root, root))
         {
-            foreach (var (name, nameDir) in Directory(root, typeDir))
+            foreach ((ResId name, int nameDir) in Directory(root, typeDir))
             {
-                foreach (var (lang, d) in Directory(root, nameDir))
+                foreach ((ResId lang, int d) in Directory(root, nameDir))
                 {
                     var data = new ReadOnlyMemory<byte>(_file, Offset(U32(d)), (int)U32(d + 4));
                     _entries.Add(new PeResource(type, name, lang.Id, data));
@@ -118,7 +118,7 @@ public sealed class PeResources
 
     int Offset(uint rva)
     {
-        foreach (var (va, size, raw) in _sections)
+        foreach ((uint va, uint size, uint raw) in _sections)
         {
             if (rva >= va && rva < va + size)
             {

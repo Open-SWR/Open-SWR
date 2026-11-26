@@ -295,7 +295,7 @@ public sealed class CharacterRecorder
         var missions = runs.SelectMany(x => x.Recorder.Missions.Select(m => (Who: Who(x.Result, m.Side), m))).ToList();
         int games = runs.Count;
         text.AppendLine($"character captures and deaths ({games} games; per game in brackets)");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             var l = losses.Where(x => x.Who == who).Select(x => x.l).ToList();
             text.AppendLine(
@@ -321,7 +321,7 @@ public sealed class CharacterRecorder
         }
         // Measurement: losses of the characters in the enemy's standard victory (Vader, Palpatine, Luke, Mon Mothma).
         text.AppendLine("victory character captures and deaths (per game): by activity / cause / mission kind");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             var l = losses.Where(x => x.Who == who && x.l.VictoryCharacter).Select(x => x.l).ToList();
             text.AppendLine($"  {who}: {l.Count} ({(double)l.Count / games:F2})");
@@ -332,7 +332,7 @@ public sealed class CharacterRecorder
             }
         }
         text.AppendLine("missions per type (created; share succeeded / failed / ended in a capture or death)");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}");
             foreach (IGrouping<uint, MissionRecord> g in missions.Where(x => x.Who == who).Select(x => x.m).GroupBy(m => m.Kind)
@@ -397,7 +397,7 @@ public sealed class CharacterRecorder
         text.AppendLine(
             "team sizes per mission type (average agents / decoys; special forces as agents / decoys, share of "
             + "missions); split minor / major character targets");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine(
                 $"  {who}: special forces lost {(double)runs.Sum(x => x.Recorder.ForcesLost.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR))) / games:F1} per game");
@@ -411,7 +411,7 @@ public sealed class CharacterRecorder
         text.AppendLine(
             "characters per side (alive / captured / dead / not yet in play, average per game), freed later, "
             + "recruited");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             var line = new StringBuilder($"  {who,-9}");
             foreach (int day in new[] { 0, 100, 500, 1000 })

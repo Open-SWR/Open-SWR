@@ -417,7 +417,7 @@ public partial class TacticalPanel : Control
         Bar(103, 81, 37, 10, u.ShieldMax > 0 ? 100 * u.Shield / u.ShieldMax : 0);
         int[] bases = [TacticalBitmaps.ShieldRechargeIconBase, TacticalBitmaps.WeaponRechargeIconBase,
             TacticalBitmaps.TractorBeamIconBase, TacticalBitmaps.EngineIconBase, TacticalBitmaps.HyperdriveIconBase];
-        var levels = Ui.SystemLevels(u);
+        int[] levels = Ui.SystemLevels(u);
         for (int i = 0; i < 5; i++)
         {
             DrawTextureRect(Bmp(bases[i] + levels[i]), new Rect2(10 + 27 * i, 103, 22, 15), false);

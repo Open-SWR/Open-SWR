@@ -383,7 +383,7 @@ public partial class MessageWindow : GameWindow
         }
 
         int last = _rows.Selected.Max - _rows.Selected.Count + 1;
-        foreach (var i in _rows.Selected.Reverse())
+        foreach (int i in _rows.Selected.Reverse())
         {
             Game.Log.Remove(_list[i]);
         }

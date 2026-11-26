@@ -280,7 +280,7 @@ public partial class MainScreen : Node2D
             return;
         }
 
-        if (!Messages.EventMovies.TryGetValue(m.Subject, out var file))
+        if (!Messages.EventMovies.TryGetValue(m.Subject, out string? file))
         {
             PlayEvent();
             return;
@@ -1429,7 +1429,7 @@ public partial class MainScreen : Node2D
     static Rect2I BlueRegion(Image image, Vector2I start)
     {
         int w = image.GetWidth(), h = image.GetHeight();
-        var seen = new bool[w * h];
+        bool[] seen = new bool[w * h];
         var stack = new Stack<Vector2I>([start]);
         Vector2I min = start, max = start;
         while (stack.Count > 0)

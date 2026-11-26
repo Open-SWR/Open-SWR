@@ -319,7 +319,7 @@ public partial class MainScreen
             case SpriteCommand.Hold or 5:
                 return new StillCommand(sprites.Bitmap(dll.Words(command.ResId)[1]), command.W2 > 0 ? command.W2 : 15);
             case SpriteCommand.Relay:
-                var words = dll.Words(command.ResId);
+                ushort[] words = dll.Words(command.ResId);
                 // The secondary's commands are module 9.
                 AdvisorSprites main = _sprites!;
                 return new RelayCommand(sprites.Bitmap(words[1]), _advSecondary!, done =>

@@ -178,7 +178,7 @@ public partial class TacticalScreen : Control
         int[][] faces = [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]];
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        foreach (var f in faces)
+        foreach (int[] f in faces)
         {
             foreach (int i in f)
             {
@@ -712,13 +712,13 @@ public partial class TacticalScreen : Control
     /// </summary>
     public void Demo(string modes)
     {
-        var steps = modes.Split(',').Select(s => s.Trim()).Where(s => s != "").ToArray();
+        string[] steps = modes.Split(',').Select(s => s.Trim()).Where(s => s != "").ToArray();
         if (!steps.Any(s => s.StartsWith("intro")))
         {
             Battle.SkipIntro();
         }
 
-        foreach (var mode in steps)
+        foreach (string mode in steps)
         {
             DemoStep(mode);
         }
@@ -946,7 +946,7 @@ public partial class TacticalScreen : Control
             case var fx when fx.TrimEnd("0123456789".ToCharArray()) is "spark" or "hull" or "explode":
                 if (enemies.FirstOrDefault() is { } victim)
                 {
-                    var kind = fx.TrimEnd("0123456789".ToCharArray());
+                    string kind = fx.TrimEnd("0123456789".ToCharArray());
                     Click(victim, false);
                     Battle.Effects.Add(new TacticalEffect(victim, kind == "spark" ? TacticalWeapon.Ion
                         : TacticalWeapon.Turbolaser,

@@ -291,7 +291,7 @@ public partial class SectorWindow : GameWindow
             {
                 // Only the player's colour has a selected look; other icons show no selection (openswr: no white box).
                 bool selected = _selected.Contains((s.System, icon.Mode)) && icon.Colour == Side;
-                var image = IconImage(icon.Mode, icon.Colour, selected);
+                ushort image = IconImage(icon.Mode, icon.Colour, selected);
                 Overlay(image, new Rect2(IconAt(s, icon.Mode), Assets.BitmapSize(image, "STRATEGY.DLL")));
             }
         }

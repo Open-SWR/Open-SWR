@@ -63,9 +63,9 @@ public static class StringTable
     public static Dictionary<int, string> All(PeResources module)
     {
         var table = new Dictionary<int, string>();
-        foreach (var block in module.OfType(ResId.String))
+        foreach (PeResource block in module.OfType(ResId.String))
         {
-            foreach (var (id, text) in Decode(block.Name.Id, block.Data.Span))
+            foreach ((int id, string? text) in Decode(block.Name.Id, block.Data.Span))
             {
                 table.TryAdd(id, text);
             }
@@ -189,7 +189,7 @@ public readonly record struct Accelerator(ushort Flags, ushort Key, ushort Comma
     /// <summary>The first entry of <paramref name="table"/> that matches (<see cref="Matches"/>), or null.</summary>
     public static Accelerator? Find(IEnumerable<Accelerator> table, ushort vk, char c, bool shift, bool ctrl, bool alt)
     {
-        foreach (var a in table)
+        foreach (Accelerator a in table)
         {
             if (a.Matches(vk, c, shift, ctrl, alt))
             {
@@ -254,7 +254,7 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
         byte[] d = new byte[width * height];
         Array.Fill(d, (byte)fill);
         int key = fill;
-        foreach (var (b, opaque) in layers)
+        foreach ((IndexedBitmap b, bool opaque) in layers)
         {
             int k = b.Key;
             for (int y = 0; y < Math.Min(height, b.Height); y++)

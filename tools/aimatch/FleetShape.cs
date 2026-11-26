@@ -77,7 +77,7 @@ public sealed class FleetShapeRecorder
             "fleet shape (mean per game): fleets with capital ships, line-ship strength of the largest / second / "
             + "median fleet, share in the largest 2, troops aboard; doing: defence / staging / attack / moving / idle "
             + "at base");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             foreach (int day in Days)
             {

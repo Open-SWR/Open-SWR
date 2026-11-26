@@ -22,7 +22,7 @@ public static class Retakes
             + "cause)");
         foreach (bool openswr in new[] { true, false })
         {
-            var counts = new int[Bands.Length];
+            int[] counts = new int[Bands.Length];
             int lost = 0, never = 0;
             foreach (GameResult r in results)
             {

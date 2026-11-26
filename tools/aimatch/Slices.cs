@@ -202,7 +202,7 @@ public sealed class SliceRecorder(int length = 100)
             $"openswr no-launch reasons (per game {(double)all.Count / games:F0} group- or fleet-decisions; share by 200-day slice)"));
         text.AppendLine($"  {"reason",-34}"
             + string.Concat(new[] { 200, 400, 600, 800, 1000 }.Select(d => $" {"<=" + d,7}")));
-        foreach (var r in reasons)
+        foreach (string r in reasons)
         {
             var line = new StringBuilder($"  {r,-34}");
             foreach (int d in new[] { 200, 400, 600, 800, 1000 })
@@ -280,7 +280,7 @@ public sealed class SliceRecorder(int length = 100)
     {
         var text = new StringBuilder();
         int games = Math.Max(1, results.Count);
-        var buckets = new[] { "0-30", "31-100", "101-300", ">300", "never taken" };
+        string[] buckets = new[] { "0-30", "31-100", "101-300", ">300", "never taken" };
         Dictionary<string, int> counts = buckets.ToDictionary(b => b, _ => 0);
         foreach (GameResult r in results)
         {
@@ -302,7 +302,7 @@ public sealed class SliceRecorder(int length = 100)
         int total = counts.Values.Sum();
         text.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"openswr systems lost to uprising, by days since taken (per game; {(double)total / games:F2} in all)"));
-        foreach (var b in buckets)
+        foreach (string b in buckets)
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                 $"  {b,-12} {(double)counts[b] / games,7:F2} {(total == 0 ? 0 : 100.0 * counts[b] / total),6:F1} %"));
@@ -358,7 +358,7 @@ public sealed class SliceRecorder(int length = 100)
                         _ => ManufacturingKind.Construction
                     };
                     ManufacturingManager? m = ScreenViews.Managers(at, side).FirstOrDefault(x => x.Kind == kind);
-                    string reason = m is null ? "no manager" : reasons.TryGetValue(m, out var r)
+                    string reason = m is null ? "no manager" : reasons.TryGetValue(m, out string? r)
                         ? (r == "busy" ? "busy at decision" : r) : "no decision";
                     if (reason == "refused: estimate"
                         && game.Controllers[side] is OpenSWRController { Recorder.RefusedEstimates: { } refused }
@@ -650,7 +650,7 @@ public sealed class SliceRecorder(int length = 100)
             (int fresh, int reach) = OpenSWRController.FreshShare(game, side);
             x["enemy_in_reach"] = reach;
             x["fresh_view_pct"] = reach == 0 ? 0 : 100.0 * fresh / reach;
-            foreach (var name in new[] { "flipped_by_support", "flipped_after_sabotage", "garrison_sabotaged",
+            foreach (string name in new[] { "flipped_by_support", "flipped_after_sabotage", "garrison_sabotaged",
                 "bombard_troops_lost", "bombard_undefended",
                          "leaders_taken_moving", "ships_lost_maintenance", "rebuilt_100d", "retreats_vs_fighters",
                          "chase_days" })

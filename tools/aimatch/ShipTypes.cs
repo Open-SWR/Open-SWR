@@ -28,7 +28,7 @@ public static class ShipTypes
             var ships = game.Created.Skip(startObjects).Where(o => o.Owner == side && Family.IsCapitalShip(o.Type))
                 .ToList();
             var alive = game.Created.Where(o => o.Owner == side && o.Existing && Family.IsCapitalShip(o.Type)).ToList();
-            foreach (var type in ships.Select(o => o.Type).Concat(alive.Select(o => o.Type)).Distinct())
+            foreach (uint type in ships.Select(o => o.Type).Concat(alive.Select(o => o.Type)).Distinct())
             {
                 UnitRoles? r = roles.GetValueOrDefault(type);
                 string role = r is null ? "?" : r.Interdictor ? "interdictor" : r[UnitRole.Bombard] > 0

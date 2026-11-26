@@ -81,7 +81,7 @@ public abstract partial class GameWindow : Control
             return;
         }
 
-        var close = Button(StrategyBitmaps.WindowCloseUp, StrategyBitmaps.WindowCloseDown, (int)Size.X - 14 - 3, 3,
+        int close = Button(StrategyBitmaps.WindowCloseUp, StrategyBitmaps.WindowCloseDown, (int)Size.X - 14 - 3, 3,
             () => Screen.Windows.Close(this));
         if (!SubWindow)
         {

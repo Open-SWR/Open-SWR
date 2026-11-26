@@ -487,7 +487,7 @@ public static class Match
         Line("whole",
             games.SelectMany(g => Enumerable.Range(0, g.Values.Min(t => t.Count))
             .Select(i => g.Values.Sum(t => t[i]))));
-        foreach (var name in games.SelectMany(g => g.Keys).Distinct())
+        foreach (string name in games.SelectMany(g => g.Keys).Distinct())
         {
             Line(name,
             games.SelectMany(g => g.GetValueOrDefault(name) ?? []));
@@ -534,13 +534,13 @@ public static class Match
                 $"  {g.Key.Who,-8} {g.Key.Item2,-7} {(g.Key.Border ? "border" : "interior"),-9} {(g.Key.Orbit ? "yes" : "no"),-6} {g.Count(),6} {g.Average(x => x.a.TroopsBefore),14:F1} {g.Average(x => x.a.Landed),7:F1}"));
         }
 
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             var mine = rows.Where(x => x.Who == who).ToList();
             text.AppendLine(
                 $"  {who} lost by value: <20 {mine.Count(x => x.a.Value < 20)}, 20-60 {mine.Count(x => x.a.Value is >= 20 and <= 60)}, >60 {mine.Count(x => x.a.Value > 60)}");
         }
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             if (rows.Where(x => x.Who == who).ToList() is { Count: > 0 } lost)
             {
@@ -634,7 +634,7 @@ public static class Match
         text.AppendLine(
             "economy (averages per game; mine / refinery allocated of capacity; free raw / energy slots in own "
             + "systems)");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}");
             text.AppendLine(
@@ -725,7 +725,7 @@ public static class Match
             ProductCategory.Refineries => "refineries",
             _ => "deffac",
         };
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}");
             text.AppendLine($"  {"days",-10}" + string.Concat(cats.Select(c => $" {Short(c),14}")));

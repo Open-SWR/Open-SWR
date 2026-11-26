@@ -786,7 +786,7 @@ public partial class StrikeResultWindow : BattleWindow
         foreach ((int x, int[] a, int[]? e, int tip) in filters)
         {
             var filter = (StrikeFilter)_filters.Count;
-            var images2 = A ? a : e;
+            int[] images2 = A ? a : e;
             FrontButton b = Button(36 + x, 59, 49, 41, images2[0], images2[1], 0, tip, () => SelectFilter(filter));
             b.CheckedImage = b.Down;
             _filters.Add(b);

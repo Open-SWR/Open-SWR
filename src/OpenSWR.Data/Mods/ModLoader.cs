@@ -40,14 +40,14 @@ public static class ModLoader
         }
 
         var errors = new List<string>();
-        var mods = ReadManifests(modsDir, enabled, errors);
+        List<ModManifest> mods = ReadManifests(modsDir, enabled, errors);
         if (errors.Count > 0)
         {
             throw new ModLoadException(errors);
         }
 
         var set = new ModSet(GameDefinitions.ReadSd(gameDir), GameDefinitions.ReadTb(gameDir), errors);
-        foreach (var mod in mods)
+        foreach (ModManifest mod in mods)
         {
             set.Apply(mod);
         }
@@ -57,7 +57,7 @@ public static class ModLoader
             throw new ModLoadException(errors);
         }
 
-        var (defs, origins) = set.Finish(mods);
+        (GameDefinitions defs, Dictionary<string, string>? origins) = set.Finish(mods);
         if (errors.Count > 0)
         {
             throw new ModLoadException(errors);
@@ -142,7 +142,7 @@ public static class ModLoader
     public static (int Width, int Height)? PngSize(string path)
     {
         byte[] head = new byte[24];
-        using (var f = File.OpenRead(path))
+        using (FileStream f = File.OpenRead(path))
         {
             if (f.Read(head, 0, 24) < 24)
             {
@@ -193,10 +193,10 @@ public static class ModLoader
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path),
                     new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-                var root = doc.RootElement;
-                string? Str(string key) => root.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String
+                JsonElement root = doc.RootElement;
+                string? Str(string key) => root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String
                     ? v.GetString() : null;
-                string[] Arr(string key) => root.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Array
+                string[] Arr(string key) => root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Array
                     ? v.EnumerateArray().Select(x => x.GetString() ?? "").ToArray() : [];
                 if (Str("id") != id)
                 {
@@ -210,7 +210,7 @@ public static class ModLoader
                     $"{id} mod.json: version: required (a string, e.g. \"1.0\").");
                 }
 
-                string? galaxy = root.TryGetProperty("galaxyPicture", out var g)
+                string? galaxy = root.TryGetProperty("galaxyPicture", out JsonElement g)
                     ? ModFile(dir, g, [".png"], $"{id} mod.json", "galaxyPicture", errors) : null;
                 if (galaxy is not null && PngSize(galaxy) is var (w, h) && (long)w * 437 != (long)h * 607)
                 {
@@ -307,11 +307,11 @@ sealed class ModSet
     public static List<string> BaseIds(GameDefinitions d, IReadOnlyDictionary<int, string> text)
     {
         var lines = new List<string>();
-        foreach (var (file, _, records) in d.SdFiles)
+        foreach ((string file, SdHeader _, List<SdRecord>? records) in d.SdFiles)
         {
             if (Types.FirstOrDefault(t => t.Files.Contains(file)) is { } type)
             {
-                foreach (var r in records)
+                foreach (SdRecord r in records)
                 {
                     lines.Add($"{FamilyNames.BaseId(r.Common.Ref)}\t{type.Name}\t{(r.Common.StringModule == 2 ? text.GetValueOrDefault(r.Common.StringId, "") : "")}");
                 }
@@ -358,7 +358,7 @@ sealed class ModSet
             ("leadership.base", SdField.LeadershipBase), ("leadership.variance", SdField.LeadershipVariance),
             ("loyalty.base", SdField.LoyaltyBase), ("loyalty.variance", SdField.LoyaltyVariance),
         ];
-        var character = Of([("alliance", SdField.Alliance), ("empire", SdField.Empire),
+        Dictionary<string, Field> character = Of([("alliance", SdField.Alliance), ("empire", SdField.Empire),
             ("unk20", SdField.CharacterUnk20), ("unk24", SdField.CharacterUnk24),
             ("unk28", SdField.CharacterUnk28), ("unk2C", SdField.CharacterUnk2C), .. Skills(),
             ("jediProbability", SdField.JediProbability), ("isKnownJedi", SdField.IsKnownJedi),
@@ -367,7 +367,7 @@ sealed class ModSet
             ("canBeCommander", SdField.CanBeCommander),
             ("canBeGeneral", SdField.CanBeGeneral), ("isUnableToBetray", SdField.IsUnableToBetray),
             ("isJediTrainer", SdField.IsJediTrainer)]);
-        var producer = Of([.. Unit(), ("bombardmentDefense", SdField.FacilityBombardmentDefense),
+        Dictionary<string, Field> producer = Of([.. Unit(), ("bombardmentDefense", SdField.FacilityBombardmentDefense),
             ("processingRate", SdField.ProcessingRate)]);
         return new()
         {
@@ -443,7 +443,7 @@ sealed class ModSet
         _errors = errors;
         foreach (string file in Fields.Keys)
         {
-            foreach (var r in _sd[file].Records)
+            foreach (SdEditRecord r in _sd[file].Records)
             {
                 _ids[FamilyNames.BaseId(r.Ref)] = (file, r.Index);
             }
@@ -477,14 +477,14 @@ sealed class ModSet
             using (doc)
             {
                 if (doc.RootElement.ValueKind != JsonValueKind.Object
-                    || !doc.RootElement.TryGetProperty("records", out var records)
+                    || !doc.RootElement.TryGetProperty("records", out JsonElement records)
                     || records.ValueKind != JsonValueKind.Array)
                 {
                     _errors.Add($"{mod.Id} {file}: expected an object {{\"records\": [ … ]}}.");
                     continue;
                 }
                 int i = 0;
-                foreach (var e in records.EnumerateArray())
+                foreach (JsonElement e in records.EnumerateArray())
                 {
                     // A value of the wrong JSON kind or a bad path inside a record: an error of this record, never a
                     // crash.
@@ -504,7 +504,7 @@ sealed class ModSet
 
     void ApplyRecord(ModManifest mod, string file, JsonElement e, int position)
     {
-        string? Str(string key) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out var v)
+        string? Str(string key) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out JsonElement v)
             && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         string where = $"{mod.Id} {file}: record {position}";
         if (e.ValueKind != JsonValueKind.Object)
@@ -521,7 +521,7 @@ sealed class ModSet
         if (typeName is "table" or "seedTable" or "generalParam"
             or "sideParam")
         { ApplyTable(mod, file, e, op, typeName, rawId, where); return; }
-        var type = Types.FirstOrDefault(t => t.Name == typeName);
+        RecordType? type = Types.FirstOrDefault(t => t.Name == typeName);
         if (type is null)
         {
             _errors.Add(
@@ -557,7 +557,7 @@ sealed class ModSet
         }
 
         if (!_ids.TryGetValue(full,
-            out var key))
+            out (string File, uint Index) key))
         {
             _errors.Add(
             $"{where}: id: no record '{full}' (removed, misspelt, or from a mod loaded later).");
@@ -604,8 +604,8 @@ sealed class ModSet
             }
         }
 
-        var words = _sd[key.File].Find(key.Index)!;
-        if (e.TryGetProperty("producer", out var producer))
+        SdEditRecord words = _sd[key.File].Find(key.Index)!;
+        if (e.TryGetProperty("producer", out JsonElement producer))
         {
             SetProducer(words, producer, where);
         }
@@ -650,7 +650,7 @@ sealed class ModSet
     {
         SdEditRecord? source = null;
         string? sourceFile = null;
-        if (e.TryGetProperty("from", out var from))
+        if (e.TryGetProperty("from", out JsonElement from))
         {
             string? fromId = from.ValueKind == JsonValueKind.String ? FullId(mod, from.GetString()!, where) : "";
             if (fromId is null)
@@ -659,7 +659,7 @@ sealed class ModSet
             }
 
             if (!_ids.TryGetValue(fromId,
-                out var fk))
+                out (string File, uint Index) fk))
             {
                 _errors.Add(
                 $"{where}: from: no record '{fromId}' (it must be loaded before this record).");
@@ -674,7 +674,7 @@ sealed class ModSet
         }
 
         uint family = source?.Family ?? type.DefaultFamily;
-        if (e.TryGetProperty("family", out var fam))
+        if (e.TryGetProperty("family", out JsonElement fam))
         {
             if (type.Name == "system")
             {
@@ -706,7 +706,7 @@ sealed class ModSet
             return;
         }
 
-        var table = _sd[target];
+        SdTable table = _sd[target];
         uint index = target == "SYSTEMSD"
             ? Enumerable.Range(100, 200).Select(i => (uint)i).FirstOrDefault(i => table.Find(i) is null)
             : Math.Max(table.Peak, table.Records.Count == 0 ? 0 : table.Records.Max(r => r.Index)) + 1;
@@ -716,7 +716,7 @@ sealed class ModSet
             return;
         }
 
-        var words = source?.Clone() ?? table.NewRecord();
+        SdEditRecord words = source?.Clone() ?? table.NewRecord();
         if (source is null)
         {
             // Always 1.
@@ -735,7 +735,7 @@ sealed class ModSet
         (words.StringId, words.StringModule) = (0, (ushort)ModModule);
         table.Records.Add(words);
         table.Peak = Math.Max(table.Peak, index);
-        var key = (target, index);
+        (string target, uint index) key = (target, index);
         _ids[id] = key;
         _origin[key] = where;
         if (target == "SYSTEMSD")
@@ -743,7 +743,7 @@ sealed class ModSet
             _addedSystems.Add(key);
         }
 
-        if (e.TryGetProperty("producer", out var producer))
+        if (e.TryGetProperty("producer", out JsonElement producer))
         {
             SetProducer(words, producer, where);
         }
@@ -784,9 +784,9 @@ sealed class ModSet
 
     void SetFields(ModManifest mod, JsonElement e, (string File, uint Index) key, SdEditRecord words, string where)
     {
-        var fields = Fields[key.File];
+        Dictionary<string, Field> fields = Fields[key.File];
         var set = new HashSet<string>();
-        foreach (var p in e.EnumerateObject())
+        foreach (JsonProperty p in e.EnumerateObject())
         {
             if (Reserved.Contains(p.Name))
             {
@@ -831,9 +831,9 @@ sealed class ModSet
                 }
                 continue;
             }
-            foreach (var (name, value) in Flatten(p.Name, p.Value))
+            foreach ((string name, JsonElement value) in Flatten(p.Name, p.Value))
             {
-                if (!fields.TryGetValue(name, out var f))
+                if (!fields.TryGetValue(name, out Field f))
                 {
                     _errors.Add($"{where}: {name}: unknown field for {key.File} records.");
                     continue;
@@ -876,7 +876,7 @@ sealed class ModSet
         if (key.File is "CAPSHPSD" or "FIGHTSD"
             && set.Any(s => s.Split('.')[0] is "fore" or "aft" or "port" or "starboard"))
         {
-            foreach (var w in WeaponTypes)
+            foreach ((string Name, SdField Fore, SdField Aft, SdField Port, SdField Starboard, SdField Range, SdField Attack) w in WeaponTypes)
             {
                 if (!set.Contains($"attackStrength.{w.Name}"))
                 {
@@ -946,7 +946,7 @@ sealed class ModSet
             if (op != "override")
             { _errors.Add($"{where}: op: parameters can only be overridden."); return; }
             bool general = type == "generalParam";
-            var list = general ? _tb.General : _tb.Side;
+            List<ParamTableEntry> list = general ? _tb.General : _tb.Side;
             uint pid;
             bool known = general ? ParamIds.TryParse<GeneralParam>(id, out pid)
                 : ParamIds.TryParse<SideParam>(id, out pid);
@@ -958,7 +958,7 @@ sealed class ModSet
                 return;
             }
             int[] values = (int[])list[at].Values.Clone();
-            if (e.TryGetProperty("value", out var one))
+            if (e.TryGetProperty("value", out JsonElement one))
             {
                 if (!TryNumber(one, int.MaxValue, out uint n))
                 {
@@ -967,11 +967,11 @@ sealed class ModSet
                 }
                 Array.Fill(values, (int)n);
             }
-            else if (e.TryGetProperty("values", out var many) && many.ValueKind == JsonValueKind.Array
+            else if (e.TryGetProperty("values", out JsonElement many) && many.ValueKind == JsonValueKind.Array
                 && many.GetArrayLength() == values.Length)
             {
                 int i = 0;
-                foreach (var v in many.EnumerateArray())
+                foreach (JsonElement v in many.EnumerateArray())
                 {
                     if (v.ValueKind != JsonValueKind.Number
                         || !v.TryGetInt32(out values[i]))
@@ -999,7 +999,7 @@ sealed class ModSet
         }
         if (op != "replace")
         { _errors.Add($"{where}: op: tables can only be replaced as a whole."); return; }
-        if (!e.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array
+        if (!e.TryGetProperty("entries", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array
             || entries.GetArrayLength() == 0)
         {
             _errors.Add($"{where}: entries: a non-empty array.");
@@ -1007,10 +1007,10 @@ sealed class ModSet
         }
         var raw = new List<RawEntry>();
         int k = 0;
-        foreach (var x in entries.EnumerateArray())
+        foreach (JsonElement x in entries.EnumerateArray())
         {
             string at = $"{where}: entries[{k++}]";
-            if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("key", out var keyEl)
+            if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("key", out JsonElement keyEl)
                 || !keyEl.TryGetInt32(out int key))
             {
                 _errors.Add($"{at}: key: an integer.");
@@ -1023,13 +1023,13 @@ sealed class ModSet
             if (seed)
             {
                 uint count = 1;
-                if (x.TryGetProperty("count", out var c)
+                if (x.TryGetProperty("count", out JsonElement c)
                     && !TryNumber(c, 1000, out count))
                 {
                     _errors.Add($"{at}: count: an integer 0–1000.");
                 }
 
-                if (!x.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array
+                if (!x.TryGetProperty("items", out JsonElement items) || items.ValueKind != JsonValueKind.Array
                     || items.GetArrayLength() == 0)
                 {
                     _errors.Add($"{at}: items: a non-empty array (first item = container ship / fleet id, or null).");
@@ -1039,7 +1039,7 @@ sealed class ModSet
             }
             else
             {
-                raw.Add(new RawEntry(key, x.TryGetProperty("value", out var v) ? Value(v) : 0, 0, []));
+                raw.Add(new RawEntry(key, x.TryGetProperty("value", out JsonElement v) ? Value(v) : 0, 0, []));
             }
         }
         _tables[name] = (type, raw, where);
@@ -1052,23 +1052,23 @@ sealed class ModSet
     /// </summary>
     public (GameDefinitions, Dictionary<string, string>) Finish(IReadOnlyList<ModManifest> mods)
     {
-        foreach (var (file, index, field, id, where) in _refs)
+        foreach ((string file, uint index, SdField field, string? id, string? where) in _refs)
         {
-            var words = _sd[file].Find(index);
+            SdEditRecord? words = _sd[file].Find(index);
             // The referring record was removed later.
             if (words is null)
             {
                 continue;
             }
 
-            if (!_ids.TryGetValue(id, out var target))
+            if (!_ids.TryGetValue(id, out (string File, uint Index) target))
             { _errors.Add($"{where}: no record '{id}'."); continue; }
             if (target.File != "SECTORSD")
             { _errors.Add($"{where}: '{id}' is not a sector."); continue; }
             words.Set(field, target.Index);
         }
         var sectors = _sd["SECTORSD"].Records.ToDictionary(r => r.Index, r => r.Get(SdField.SectorGroup));
-        foreach (var key in _addedSystems)
+        foreach ((string File, uint Index) key in _addedSystems)
         {
             if (_sd["SYSTEMSD"].Find(key.Index) is { } words)
             {
@@ -1085,14 +1085,14 @@ sealed class ModSet
                     return 0;
                 case int i:
                     return (uint)i;
-                case string id when _ids.TryGetValue(id, out var key):
+                case string id when _ids.TryGetValue(id, out (string File, uint Index) key):
                     return RefOf(key);
                 default:
                     _errors.Add($"{where}: no record '{v}'.");
                     return 0;
             }
         }
-        foreach (var (name, (type, entries, where)) in _tables)
+        foreach ((string name, (string type, List<RawEntry>? entries, string? where)) in _tables)
         {
             if (type == "seedTable")
             {
@@ -1116,7 +1116,7 @@ sealed class ModSet
             _models.ToDictionary(x => RefOf(x.Key), x => x.Value),
             mods.LastOrDefault(m => m.GalaxyPicture is not null)?.GalaxyPicture);
         var origins = new Dictionary<string, string>(_tableOrigin);
-        foreach (var (key, where) in _origin)
+        foreach (((string File, uint Index) key, string? where) in _origin)
         {
             origins[FamilyNames.BaseId(RefOf(key))] = where;
         }

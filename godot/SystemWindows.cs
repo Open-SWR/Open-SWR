@@ -595,7 +595,7 @@ public partial class FleetWindow : SystemWindow
         { Dots(2, 0, 2, 6); Dots(2, 6, 5, 6); }
         // shortcut: the name's rect is not specced in the original. Ship rows put the name above the picture, fleets
         // put it under. Icons are drawn over.
-        var name = Screen.ObjectName(v.Object);
+        string name = Screen.ObjectName(v.Object);
         Rect2 text = ship ? new Rect2(p.X, p.Y, r.Size.X, 15) : new Rect2(p.X, p.Y + 30, r.Size.X, 20);
         Assets.DrawCellText(l, text, name, 10, Colors.White, Assets.TextWidth(10, name) > r.Size.X - 5 ? TextFormat.Row
             : TextFormat.CentredRow);
@@ -616,7 +616,7 @@ public partial class FleetWindow : SystemWindow
         ViewObject v = _contents[i];
         Vector2 p = r.Position;
         DrawLayers(l, v, p + new Vector2(28, 4));
-        var name = Screen.ObjectName(v.Object);
+        string name = Screen.ObjectName(v.Object);
         Assets.DrawCellText(l, new Rect2(p.X, p.Y + 34, r.Size.X, 16), name, 9, Colors.White,
             Assets.TextWidth(9, name) > r.Size.X - 5 ? TextFormat.Row : TextFormat.CentredRow);
         DrawPresence(l, p, _contentMasks.ElementAtOrDefault(i), v.Owner, 23);

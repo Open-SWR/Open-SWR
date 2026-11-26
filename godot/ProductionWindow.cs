@@ -268,7 +268,7 @@ public partial class ProductionWindow : GameWindow
         Texture2D back = StrategyArt.ProductionBackground;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
-        var strip = (ushort)(A ? StrategyBitmaps.ProductionTitleStripAlliance
+        ushort strip = (ushort)(A ? StrategyBitmaps.ProductionTitleStripAlliance
             : StrategyBitmaps.ProductionTitleStripEmpire);
         (Texture2D stripImage, Rect2 stripAt) = (Assets.Strategy(strip),
             new Rect2(new Vector2(2, 2), Assets.BitmapSize(strip, "STRATEGY.DLL")));

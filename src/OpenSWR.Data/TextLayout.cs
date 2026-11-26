@@ -146,7 +146,7 @@ public static class TextLayout
     {
         lock (Metrics)
         {
-            if (!Metrics.TryGetValue(font, out var m))
+            if (!Metrics.TryGetValue(font, out (int[] Widths, int Average)? m))
             {
                 Metrics[font] = m = GdiText.Measure(FontTable[font].Height,
                 FontTable[font].Weight, font == SystemFont);
@@ -239,7 +239,7 @@ public static class TextLayout
         var glyphs = new List<Glyph>();
         int line = LineHeight(font);
         bool single = format.SingleLine, clip = !format.NoClip, noPrefix = format.NoPrefix;
-        var lines = single ? [text.Replace("\r", "").Replace("\n", "")]
+        List<string> lines = single ? [text.Replace("\r", "").Replace("\n", "")]
             : Lines(font, text, format.WordBreak ? (int)width : -1, noPrefix, !format.Center && !format.Right);
         float y = top, right = left + width;
         if (single && format.VCenter)
@@ -258,10 +258,10 @@ public static class TextLayout
                 break;
             }
 
-            var chars = noPrefix ? l.Select(c => (c, false)).ToList() : Prefixed(l);
+            List<(char, bool)> chars = noPrefix ? l.Select(c => (c, false)).ToList() : Prefixed(l);
             int w = chars.Sum(c => Advance(font, c.Item1));
             float x = format.Center ? left + (int)(width - w) / 2 : format.Right ? right - w : left;
-            foreach (var (c, u) in chars)
+            foreach ((char c, bool u) in chars)
             {
                 int a = Advance(font, c);
                 if ((c != ' ' || u) && (!clip || x >= left && x + a <= right))
@@ -287,7 +287,7 @@ public static class TextLayout
         string text, int font, TextFormat format, TextItemSize size)
     {
         bool single = format.SingleLine, noPrefix = format.NoPrefix;
-        var lines = single ? [text.Replace("\r", "").Replace("\n", "")]
+        List<string> lines = single ? [text.Replace("\r", "").Replace("\n", "")]
             : Lines(font, text, format.WordBreak && size.FixedWidth ? (int)width : -1, noPrefix);
         if (!size.FixedWidth)
         {
@@ -456,7 +456,7 @@ public static class TextLayout
     /// </summary>
     public static int ThumbPosition(int font, string text, int width, int height, int start)
     {
-        var (position, range) = ScrollRange(font, text, width, start);
+        (int position, int range) = ScrollRange(font, text, width, start);
         return Math.Min(position, Math.Max(0, range - height));
     }
 
@@ -478,7 +478,7 @@ public static class TextLayout
 
         while (Position(top) < target)
         {
-            var layout = ScrollField(font, text, width, height, bar, top);
+            ScrollLayout layout = ScrollField(font, text, width, height, bar, top);
             if (layout.Lines.Count <= layout.Visible || layout.Starts.Count < 2 || layout.Starts[1] == top)
             {
                 return;

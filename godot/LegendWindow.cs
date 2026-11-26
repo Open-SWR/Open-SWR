@@ -65,7 +65,7 @@ public partial class LegendWindow : Control
                     break;
                 case LegendText t:
                     var colour = Color.Color8((byte)t.R, (byte)t.G, (byte)t.B);
-                    var h = Assets.LineHeight(t.Font);
+                    int h = Assets.LineHeight(t.Font);
                     // Title: centred over the width.
                     if (t.Y == 1)
                     {

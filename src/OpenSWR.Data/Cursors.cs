@@ -24,7 +24,7 @@ public static class Cursors
         var list = new List<(ushort, int)>();
         for (int k = 0; k < n; k++)
         {
-            var e = group.Slice(6 + 14 * k, 14);
+            ReadOnlySpan<byte> e = group.Slice(6 + 14 * k, 14);
             list.Add((BinaryPrimitives.ReadUInt16LittleEndian(e[12..]),
                 BinaryPrimitives.ReadUInt16LittleEndian(e[6..])));
         }
@@ -42,13 +42,13 @@ public static class Cursors
             return null;
         }
 
-        var entries = Entries(g.Data.Span);
+        List<(ushort Image, int Bpp)> entries = Entries(g.Data.Span);
         if (entries.Count == 0)
         {
             return null;
         }
 
-        var best = entries.MaxBy(e => e.Bpp);
+        (ushort Image, int Bpp) best = entries.MaxBy(e => e.Bpp);
         return module.Find(ImageType, best.Image) is { } image ? Decode(best.Image, image.Data.Span) : null;
     }
 
@@ -61,7 +61,7 @@ public static class Cursors
     {
         int hotX = BinaryPrimitives.ReadUInt16LittleEndian(data),
             hotY = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
-        var h = data[4..];
+        ReadOnlySpan<byte> h = data[4..];
         int w = BinaryPrimitives.ReadInt32LittleEndian(h[4..]),
             height = BinaryPrimitives.ReadInt32LittleEndian(h[8..]) / 2;
         int bpp = BinaryPrimitives.ReadUInt16LittleEndian(h[14..]);
@@ -71,10 +71,10 @@ public static class Cursors
         }
 
         int colours = BinaryPrimitives.ReadInt32LittleEndian(h[32..]) is var c && c != 0 ? c : 1 << bpp;
-        var table = h.Slice(40, 4 * colours);
+        ReadOnlySpan<byte> table = h.Slice(40, 4 * colours);
         int xs = (w * bpp + 31) / 32 * 4, ands = (w + 31) / 32 * 4;
-        var xor = h.Slice(40 + 4 * colours, xs * height);
-        var and = h.Slice(40 + 4 * colours + xs * height, ands * height);
+        ReadOnlySpan<byte> xor = h.Slice(40 + 4 * colours, xs * height);
+        ReadOnlySpan<byte> and = h.Slice(40 + 4 * colours + xs * height, ands * height);
         byte[] rgba = new byte[w * height * 4];
         for (int y = 0; y < height; y++)
         {

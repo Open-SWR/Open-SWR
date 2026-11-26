@@ -59,14 +59,14 @@ public static class UiRcData
             list.Insert(at < 0 ? list.Count : at, row);
             return row;
         }
-        foreach (var (id, enabled, check) in ids)
+        foreach ((int id, bool enabled, bool check) in ids)
         {
             if (entry(id) is not { } item)
             {
                 continue;
             }
 
-            var target = rows;
+            List<MenuRow> target = rows;
             if (item.Parent != 0)
             {
                 if (entry(item.Parent) is not { } parent || Add(rows, parent, true, false) is not { } group)
@@ -165,7 +165,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
     public byte[] ToBytes()
     {
         var w = new List<ushort> { Width, Height, ImageModule, TextModule };
-        foreach (var item in Items)
+        foreach (LegendItem item in Items)
         {
             w.AddRange(item switch
             {

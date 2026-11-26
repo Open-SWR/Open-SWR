@@ -109,9 +109,9 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
     /// <summary>Adds this delta to a frame of palette indices (row-major, Width x Height).</summary>
     public void ApplyTo(Span<byte> frame)
     {
-        foreach (var run in Runs)
+        foreach (SpriteRun run in Runs)
         {
-            var row = frame.Slice(run.Y * Width + run.X, run.Values.Length);
+            Span<byte> row = frame.Slice(run.Y * Width + run.X, run.Values.Length);
             for (int i = 0; i < row.Length; i++)
             {
                 row[i] += run.Values[i];

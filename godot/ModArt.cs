@@ -39,7 +39,7 @@ public static class ModArt
     /// <summary>The mod picture of a record, or null.</summary>
     public static Texture2D? Texture(GameDefinitions d, uint sdRef)
     {
-        if (!d.Pictures.TryGetValue(sdRef, out var path))
+        if (!d.Pictures.TryGetValue(sdRef, out string? path))
         {
             return null;
         }

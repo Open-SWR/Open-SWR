@@ -112,7 +112,7 @@ public sealed class AgentRecorder
                 && m.CompletionStatus == MissionCompletion.None).SelectMany(m => m.Team.Concat(m.Decoys)).ToHashSet();
             var mine = game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner == side && o.Existing).ToList();
             Dictionary<uint, (int Count, int OnMission, int Idle, int Lost)> table = Forces[(game.Day, side)] = [];
-            foreach (var type in mine.Select(o => o.Type)
+            foreach (uint type in mine.Select(o => o.Type)
                 .Concat(_lost.Keys.Where(k => k.Item1 == side).Select(k => k.Item2)).Distinct())
             {
                 var of = mine.Where(o => o.Type == type).ToList();
@@ -142,7 +142,7 @@ public sealed class AgentRecorder
         var days = runs.SelectMany(x => x.Recorder.Forces.Keys.Select(k => k.Day)).Distinct().Order().ToList();
         text.AppendLine(
             $"special forces by type (mean per game: count / on a mission / idle / lost in the slice), {runs.Count} games");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             foreach (Owner played in Sides)
             {
@@ -156,7 +156,7 @@ public sealed class AgentRecorder
                 text.AppendLine($"  {who} as {side} ({mine.Count} games)");
                 var types = mine.SelectMany(x => x.Recorder.Forces.Where(e => e.Key.Side == side)
                     .SelectMany(e => e.Value.Keys)).Distinct().Order().ToList();
-                foreach (var type in types)
+                foreach (uint type in types)
                 {
                     var line = new StringBuilder($"    {typeName(type),-28}");
                     foreach (int day in days)
@@ -172,7 +172,7 @@ public sealed class AgentRecorder
         }
 
         text.AppendLine("missions created per kind and agent kind (per game, all slices; decoys per mission)");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine($"  {who}");
             var all = runs.SelectMany(x => x.Recorder.Created.Where(e => Who(x.Result, e.Key.Side) == who)
@@ -198,7 +198,7 @@ public sealed class AgentRecorder
         text.AppendLine(
             "retries (a mission at an objective where the side had a foiled mission before; ended missions): success / "
             + "any member lost");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             var ended = runs.SelectMany(x => x.Recorder._all.Where(r => r.Ended && Who(x.Result, r.Side) == who))
                 .ToList();

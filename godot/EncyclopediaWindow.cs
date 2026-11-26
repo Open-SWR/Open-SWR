@@ -271,7 +271,7 @@ public partial class EncyclopediaWindow : GameWindow
         _entry = e;
         _page = 2;
         // A mod description wins; mod records never read the install's texts (their StringId is 0).
-        var bytes = e.Mod || Game.Definitions.Descriptions.ContainsKey(e.Ref) ? null
+        byte[]? bytes = e.Mod || Game.Definitions.Descriptions.ContainsKey(e.Ref) ? null
             : Assets.RcData(e.Id, "ENCYTEXT.DLL");
         _text.Text = Game.Definitions.Descriptions.GetValueOrDefault(e.Ref)
             ?? (bytes is null ? ""

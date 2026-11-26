@@ -122,7 +122,7 @@ public sealed class MaintenanceProbe
                 $"  {who,-8} days over {Avg(p => p.Probe.DaysOver[p.Side]):F1}; scrapped {string.Join(", ", scraps.Select(x => string.Create(CultureInfo.InvariantCulture, $"{x.c} {x.n:F2}")))}"));
             IOrderedEnumerable<string> causes = probes.SelectMany(p => p.Probe.Drops.Where(d => d.Key.Side == p.Side).Select(d => d.Key.Cause))
                 .Distinct().Order();
-            foreach (var cause in causes)
+            foreach (string cause in causes)
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-8} drops by {cause}: {Avg(p => p.Probe.Drops.GetValueOrDefault((p.Side, cause)).Drops):F1} drops, {Avg(p => p.Probe.Drops.GetValueOrDefault((p.Side, cause)).Lost):F0} capacity"));

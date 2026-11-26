@@ -285,9 +285,9 @@ public sealed record XMesh(float[] Positions, int[][] Faces, float[] Normals, in
     /// <summary>Builds the typed view from a Mesh node.</summary>
     public static XMesh From(XNode mesh)
     {
-        var (positions, faces) = VectorsAndFaces(mesh);
-        var normals = mesh.Child("MeshNormals");
-        var (normalVectors, normalFaces) = normals is null ? ([], []) : VectorsAndFaces(normals);
+        (float[] positions, int[][]? faces) = VectorsAndFaces(mesh);
+        XNode? normals = mesh.Child("MeshNormals");
+        (float[] normalVectors, int[][]? normalFaces) = normals is null ? ([], []) : VectorsAndFaces(normals);
 
         float[] uv = [];
         if (mesh.Child("MeshTextureCoords") is { } coords)
@@ -300,7 +300,7 @@ public sealed record XMesh(float[] Positions, int[][] Faces, float[] Normals, in
         if (mesh.Child("MeshMaterialList") is { } list)
         {
             faceMaterials = Enumerable.Range(2, list.Int(1)).Select(list.Int).ToArray();
-            foreach (var m in list.Children.Where(c => c.Type == "Material"))
+            foreach (XNode m in list.Children.Where(c => c.Type == "Material"))
             {
                 materials.Add(new XMaterial(
                     Enumerable.Range(0, 4).Select(m.Float).ToArray(), m.Float(4),

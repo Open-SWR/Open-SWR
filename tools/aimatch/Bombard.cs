@@ -241,7 +241,7 @@ public sealed class BombardRecorder
         var all = runs.SelectMany(x => x.Recorder.Strikes.Select(s => (x.Result, s))).ToList();
         text.AppendLine(
             $"bombardments (measurement; per game over {runs.Count} games; strikes from the sim's strike records, orders = accepted 544–547)");
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             bool Mine(GameResult r, Owner o) => who == "openswr" ? o == r.OpenSWR : o != r.OpenSWR;
             var l = all.Where(x => Mine(x.Result, x.s.Attacker)).Select(x => (x.Result, x.s)).ToList();
@@ -283,7 +283,7 @@ public sealed class BombardRecorder
                 + $"bombardments with an own assault within 10 days {F((double)soon.Count / games)} (won {F((double)soon.Count(x => x.s.LandingWon) / games)})");
         }
         // The target side's garrison troops: bombardment against assault.
-        foreach (var who in new[] { "openswr", "original" })
+        foreach (string who in new[] { "openswr", "original" })
         {
             bool Mine(GameResult r, Owner o) => who == "openswr" ? o == r.OpenSWR
                 : o is (Owner.Alliance or Owner.Empire) && o != r.OpenSWR;

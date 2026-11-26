@@ -205,7 +205,7 @@ void Emit((GameResult Result, SliceRecorder? Recorder, string Text, List<string>
     Console.Write(done.Text);
     if (output is not null)
     {
-        foreach (var line in done.Csv)
+        foreach (string line in done.Csv)
         {
             output.WriteLine(line);
         }
@@ -214,7 +214,7 @@ void Emit((GameResult Result, SliceRecorder? Recorder, string Text, List<string>
     results.Add(done.Result);
     if (slicesOutput is not null)
     {
-        foreach (var line in SliceRecorder.Csv(done.Result))
+        foreach (string line in SliceRecorder.Csv(done.Result))
         {
             slicesOutput.WriteLine(line);
         }

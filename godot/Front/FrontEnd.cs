@@ -63,7 +63,7 @@ public partial class FrontEnd : Node
         Assets.GameDir = GameDir = dir;
         GameCursors.Install(this);
         // Modder tool: `-- --list-ids <file>` writes every base: id with its type and name, then quits.
-        var args = OS.GetCmdlineUserArgs();
+        string[] args = OS.GetCmdlineUserArgs();
         if (Array.IndexOf(args, "--list-ids") is var at and >= 0)
         {
             string path = at + 1 < args.Length ? args[at + 1] : "base-ids.txt";
@@ -211,7 +211,7 @@ public partial class FrontEnd : Node
         string demo = _demo;
         // Once.
         _demo = "";
-        foreach (var id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_PRESS") ?? "").Split(',',
+        foreach (string id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_PRESS") ?? "").Split(',',
             StringSplitOptions.RemoveEmptyEntries))
         {
             _menu.Controls[int.Parse(id.Trim())].Click();
@@ -308,7 +308,7 @@ public partial class FrontEnd : Node
         };
         Show(options);
         // Demo: OPENSWR_DEMO_OPTIONS = options control ids clicked once, e.g. "111" save slot 1, "121" load slot 1.
-        foreach (var id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPTIONS") ?? "").Split(',',
+        foreach (string id in (System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_OPTIONS") ?? "").Split(',',
             StringSplitOptions.RemoveEmptyEntries))
         {
             options.Controls[int.Parse(id.Trim())].Click();

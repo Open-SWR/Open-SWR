@@ -745,7 +745,7 @@ public sealed class ObjectivesRecorder
                 : $" (days {string.Join(" ", won.Select(x => x.Recorder.VictoryDay).OrderBy(d => d))})"));
             if (wanting == Owner.Empire)
             {
-                foreach (var why in g.SelectMany(x => x.Recorder.LastSystems.Keys).Distinct().Order())
+                foreach (string why in g.SelectMany(x => x.Recorder.LastSystems.Keys).Distinct().Order())
                 {
                     text.AppendLine(
                         $"    last systems held: {why} {string.Join(" ", g.Select(x => x.Recorder.LastSystems.GetValueOrDefault(why)))}");
@@ -787,7 +787,7 @@ public sealed class ObjectivesRecorder
             + $", bombardments {F((double)asEmpire.Sum(x => x.Recorder.Hq.Bombardments) / en)}, landings {F((double)asEmpire.Sum(x => x.Recorder.Hq.Landings) / en)} (won {asEmpire.Sum(x => x.Recorder.Hq.LandingsWon)}), HQ destroyed in {P(asEmpire.Count(x => x.Recorder.Hq.DestroyedDay is not null), asEmpire.Count)} of games"
             + (asEmpire.Any(x => x.Recorder.Hq.DestroyedDay is not null)
             ? $" (days {string.Join(" ", asEmpire.Where(x => x.Recorder.Hq.DestroyedDay is not null).Select(x => x.Recorder.Hq.DestroyedDay).OrderBy(d => d))})" : ""));
-        foreach (var why in asEmpire.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
+        foreach (string why in asEmpire.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
         {
             text.AppendLine(
                 $"    siege decisions with own fleets at or bound for the HQ system: {why,-40} {F((double)asEmpire.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / en)} per game");
@@ -805,7 +805,7 @@ public sealed class ObjectivesRecorder
         text.AppendLine($"    BareSingle: one-troop landings {F(E(x => x.BareSingleUses))} per game");
         text.AppendLine(
             $"    TailBombard: bombardments {F(E(x => x.TailBombards))}, followed by an own landing there within 10 days {F(E(x => x.TailBombardLandings))} per game");
-        foreach (var key in asEmpire.SelectMany(x => x.Recorder.LukeTakes.Keys).Distinct().Order())
+        foreach (string key in asEmpire.SelectMany(x => x.Recorder.LukeTakes.Keys).Distinct().Order())
         {
             text.AppendLine(
                 $"      takes under Luke: {key,-50} {F(E(x => x.LukeTakes.GetValueOrDefault(key)))} per game");
@@ -818,7 +818,7 @@ public sealed class ObjectivesRecorder
                 $"      Luke when the Alliance first falls to one system or none: {key.Key,-40} {key.Count()} games");
         }
 
-        foreach (var key in asEmpire.SelectMany(x => x.Recorder.LukeAutorouting.Keys).Distinct().Order())
+        foreach (string key in asEmpire.SelectMany(x => x.Recorder.LukeAutorouting.Keys).Distinct().Order())
         {
             text.AppendLine(
                 $"      Luke autorouting missions ended: {key,-50} {F(E(x => x.LukeAutorouting.GetValueOrDefault(key)))} per game");
@@ -852,7 +852,7 @@ public sealed class ObjectivesRecorder
             }
         }
 
-        foreach (var fall in runs.SelectMany(x
+        foreach (string fall in runs.SelectMany(x
             => x.Recorder.CoruscantFalls.Select(f
             => $"    Coruscant (openswr {x.Result.OpenSWR}) {f}")))
         {
@@ -860,7 +860,7 @@ public sealed class ObjectivesRecorder
         }
 
         var asAlliance = runs.Where(x => x.Result.OpenSWR == Owner.Alliance).ToList();
-        foreach (var why in asAlliance.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
+        foreach (string why in asAlliance.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
         {
             text.AppendLine(
                 $"    siege decisions with own fleets at or bound for Coruscant: {why,-40} {F((double)asAlliance.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / Math.Max(1, asAlliance.Count))} per game");
@@ -957,7 +957,7 @@ public sealed class ObjectivesRecorder
         text.AppendLine("  where the four characters sat (share of days, by the side that owns them)");
         foreach (uint r in Characters)
         {
-            foreach (var who in new[] { "openswr", "original" })
+            foreach (string who in new[] { "openswr", "original" })
             {
                 // The character's side: Luke and Mon Mothma Alliance, Vader and Palpatine Empire.
                 Owner side = r is Refs.Luke or Refs.Mothma ? Owner.Alliance : Owner.Empire;

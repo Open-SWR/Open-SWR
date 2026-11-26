@@ -135,7 +135,7 @@ public sealed class GameDefinitions
             MinorCharacters = CharacterRecord.Read(Dat("MNCHARSD")),
             SpecialForces = SpecialForceRecord.Read(Dat("SPECFCSD")),
             Missions = MissionRecord.Read(Dat("MISSNSD")),
-            SdFiles = LoadedSd.Select(f => { var (h, r) = SdRecord.Read(Dat(f)); return (f, h, r); }).ToList(),
+            SdFiles = LoadedSd.Select(f => { (SdHeader h, List<SdRecord>? r) = SdRecord.Read(Dat(f)); return (f, h, r); }).ToList(),
             Tables = tb.Tables,
             SeedFamilies = tb.SeedFamilies,
             GeneralParams = tb.General,
@@ -162,7 +162,7 @@ public sealed class GameDefinitions
         _byIndex ??= [.. SdFiles.Select(f =>
         {
             var map = new Dictionary<uint, SdRecord>();
-            foreach (var r in f.Records) { map.TryAdd(r.Common.Index, r); } return map;
+            foreach (SdRecord r in f.Records) { map.TryAdd(r.Common.Index, r); } return map;
         })];
         for (int i = 0; i < SdFiles.Count; i++)
         {

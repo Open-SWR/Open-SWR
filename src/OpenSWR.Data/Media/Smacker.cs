@@ -137,7 +137,7 @@ public sealed class SmackerVideo
             }
 
             int length = (int)U32(at);
-            var track = AudioTracks.FirstOrDefault(a => a.Track == t);
+            SmackerAudioTrack track = AudioTracks.FirstOrDefault(a => a.Track == t);
             Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track)
                 : _file.AsSpan(at + 4, length - 4).ToArray();
             at += length;

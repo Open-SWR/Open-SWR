@@ -95,19 +95,19 @@ public static class ModValidator
         void Err(uint sdRef, string field, string message) => errors.Add($"{At(sdRef)}: {field}: {message}");
 
         // Index unique per file, family registered and inside the file's range.
-        foreach (var (file, header, records) in d.SdFiles)
+        foreach ((string file, SdHeader header, List<SdRecord>? records) in d.SdFiles)
         {
             if (!Registered.TryGetValue(file, out uint[]? families))
             {
                 continue;
             }
 
-            foreach (var g in records.GroupBy(r => r.Common.Index).Where(g => g.Count() > 1))
+            foreach (IGrouping<uint, SdRecord> g in records.GroupBy(r => r.Common.Index).Where(g => g.Count() > 1))
             {
                 Err(g.First().Common.Ref, "index", $"Index {g.Key} used {g.Count()} times in {file}.");
             }
 
-            foreach (var r in records)
+            foreach (SdRecord r in records)
             {
                 if (!families.Contains(r.Common.Family))
                 {
@@ -126,7 +126,7 @@ public static class ModValidator
             }
         }
 
-        foreach (var (p, side) in FixedCharacters)
+        foreach ((uint p, int side) in FixedCharacters)
         {
             if (d.MajorCharacters.Concat(d.MinorCharacters).FirstOrDefault(c => c.Common.Ref == p) is { } c
                 && (side == 1 ? (c.Alliance == 0 || c.Empire != 0) : (c.Empire == 0 || c.Alliance != 0)))
@@ -145,7 +145,7 @@ public static class ModValidator
     static void Galaxy(GameDefinitions d, List<string> errors, Action<uint, string, string> err)
     {
         var sectors = new Dictionary<uint, SectorRecord>();
-        foreach (var s in d.Sectors)
+        foreach (SectorRecord s in d.Sectors)
         {
             sectors.TryAdd(s.Common.Index, s);
             if (s.Group is < 1 or > 3)
@@ -170,7 +170,7 @@ public static class ModValidator
             errors.Add($"SYSTEMSD: {d.Systems.Count} systems, at most 200.");
         }
 
-        foreach (var s in d.Systems)
+        foreach (SystemRecord s in d.Systems)
         {
             uint r = s.Common.Ref;
             if (s.Common.Index is < 100 or > 299)
@@ -178,7 +178,7 @@ public static class ModValidator
                 err(r, "index", "system Index must be 100–299.");
             }
 
-            if (!sectors.TryGetValue(s.SectorIndex, out var sector))
+            if (!sectors.TryGetValue(s.SectorIndex, out SectorRecord? sector))
             {
                 err(r, "sector",
                 $"no sector with Index {s.SectorIndex}.");
@@ -207,7 +207,7 @@ public static class ModValidator
             }
         }
         // The AI's and the advisor's sector records hold 10 system records: an 11th system would never be seen.
-        foreach (var g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex)).GroupBy(s => s.SectorIndex)
+        foreach (IGrouping<uint, SystemRecord> g in d.Systems.Where(s => sectors.ContainsKey(s.SectorIndex)).GroupBy(s => s.SectorIndex)
             .Where(g => g.Count() > 10))
         {
             err(sectors[g.Key].Common.Ref, "systems",
@@ -217,7 +217,7 @@ public static class ModValidator
         foreach (uint must in new[] { Refs.Coruscant, Refs.Yavin })
         {
             if (d.Systems.FirstOrDefault(s => s.Common.Ref == must) is { } s
-                && sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize != 1)
+                && sectors.TryGetValue(s.SectorIndex, out SectorRecord? sec) && sec.GalaxySize != 1)
             {
                 err(must, "sector", "its sector must have galaxySize 1 (the system exists in every galaxy size).");
             }
@@ -226,9 +226,9 @@ public static class ModValidator
         // Timer bases and divisors: a base below 1 puts a timer back in the queue already due (the day never ends) and
         // a zero divisor throws on the first use; a negative variance is nonsense. The limits are this project's
         // checks, not the game's.
-        foreach (var (id, min) in GeneralMinimums)
+        foreach ((uint id, int min) in GeneralMinimums)
         {
-            foreach (var g in d.GeneralParams.Where(g => g.ParamId == id))
+            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == id))
             {
                 // Column 0 is not a settings column.
                 for (int col = 1; col < g.Values.Length; col++)
@@ -247,7 +247,7 @@ public static class ModValidator
         var minors = d.MinorCharacters.Where(c => c.Common.Family == Families.MinorCharacter).ToList();
         for (int size = 1; size <= 3; size++)
         {
-            var placed = d.Systems.Where(s => sectors.TryGetValue(s.SectorIndex, out var sec) && sec.GalaxySize <= size)
+            var placed = d.Systems.Where(s => sectors.TryGetValue(s.SectorIndex, out SectorRecord? sec) && sec.GalaxySize <= size)
                 .ToList();
             int n = placed.Count(s => sectors[s.SectorIndex].Group == 1), rim = placed.Count - n;
             if (rim < 2)
@@ -296,14 +296,14 @@ public static class ModValidator
 
     static void Units(GameDefinitions d, List<string> errors, Action<uint, string, string> err)
     {
-        foreach (var (file, _, records) in d.SdFiles)
+        foreach ((string file, SdHeader _, List<SdRecord>? records) in d.SdFiles)
         {
-            if (!Producer.TryGetValue(file, out var pair))
+            if (!Producer.TryGetValue(file, out (uint, uint) pair))
             {
                 continue;
             }
 
-            foreach (var r in records)
+            foreach (SdRecord r in records)
             {
                 uint p = r.Common.Ref;
                 if ((r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax) is var got && got != (0u, 0u)
@@ -332,7 +332,7 @@ public static class ModValidator
         {
             foreach (uint f in new uint[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard })
             {
-                foreach (var g in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
+                foreach (IGrouping<uint, SdRecord> g in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
                     && r.U32At(side == 1 ? 24 : 28) != 0 && r.U32At(40) >= 1)
                              .GroupBy(r => r.U32At(40)).Where(g => g.Count() > 1))
                 {
@@ -342,23 +342,23 @@ public static class ModValidator
             }
         }
 
-        foreach (var s in d.CapitalShips.Where(s => s.Hull == 0))
+        foreach (CapitalShipRecord s in d.CapitalShips.Where(s => s.Hull == 0))
         {
             err(s.Common.Ref, "hull", "must be > 0.");
         }
 
-        foreach (var s in d.Fighters.Where(s => s.UnkA0 == 0))
+        foreach (FighterRecord s in d.Fighters.Where(s => s.UnkA0 == 0))
         {
             err(s.Common.Ref, "squadronSize", "must be > 0.");
         }
 
-        foreach (var f in d.Facilities.Where(f => f.ProcessingRate == 0))
+        foreach (FacilityRecord f in d.Facilities.Where(f => f.ProcessingRate == 0))
         {
             err(f.Common.Ref, "processingRate",
             "must be > 0 (production cycle length).");
         }
 
-        foreach (var c in d.MajorCharacters.Concat(d.MinorCharacters))
+        foreach (CharacterRecord c in d.MajorCharacters.Concat(d.MinorCharacters))
         {
             if ((c.Alliance != 0) == (c.Empire != 0))
             {
@@ -371,8 +371,8 @@ public static class ModValidator
                 err(c.Common.Ref, "jediProbability", "0–100.");
             }
         }
-        var forces = d.SpecialForces;
-        foreach (var s in forces)
+        List<SpecialForceRecord> forces = d.SpecialForces;
+        foreach (SpecialForceRecord s in forces)
         {
             if (s.MissionMask == 0)
             {
@@ -380,7 +380,7 @@ public static class ModValidator
                 "needs one bit of its own (missions open to it set that bit in their specialForceMask).");
             }
 
-            foreach (var o in forces.Where(o => o != s && o.SharesMissions(s) && o.Common.Index < s.Common.Index))
+            foreach (SpecialForceRecord o in forces.Where(o => o != s && o.SharesMissions(s) && o.Common.Index < s.Common.Index))
             {
                 err(s.Common.Ref, "missionMask",
                     $"{s.MissionMask} shares bits with {FamilyNames.BaseId(o.Common.Ref)} ({o.MissionMask}); each force needs its own bit.");
@@ -399,7 +399,7 @@ public static class ModValidator
 
     static void Tables(GameDefinitions d, List<string> errors, Func<string, string> at)
     {
-        foreach (var (name, entries) in d.Tables)
+        foreach ((string name, List<TableEntry>? entries) in d.Tables)
         {
             for (int i = 1; i < entries.Count; i++)
             {
@@ -410,7 +410,7 @@ public static class ModValidator
 
             if (name is "SYFCCRTB" or "SYFCRMTB")
             {
-                foreach (var e in entries.Where(e => e.Value != 0))
+                foreach (TableEntry e in entries.Where(e => e.Value != 0))
                 {
                     if (d.Resolve((uint)e.Value) is null
                         || new SdRef((uint)e.Value).Family is < Families.Headquarters or >= Families.MajorCharacter)
@@ -424,43 +424,43 @@ public static class ModValidator
         // The side availability and maintenance cost of every unit type (the first record of a ref, as Resolve); a
         // character's place for the cost is its Unk24.
         var units = new Dictionary<uint, (uint Alliance, uint Empire, uint Maintenance)>();
-        foreach (var u in d.CapitalShips)
+        foreach (CapitalShipRecord u in d.CapitalShips)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.Fighters)
+        foreach (FighterRecord u in d.Fighters)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.Troops)
+        foreach (TroopRecord u in d.Troops)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.Facilities)
+        foreach (FacilityRecord u in d.Facilities)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.DefenseFacilities)
+        foreach (DefenseFacilityRecord u in d.DefenseFacilities)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.SpecialForces)
+        foreach (SpecialForceRecord u in d.SpecialForces)
         {
             units.TryAdd(u.Common.Ref, (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
-        foreach (var u in d.MajorCharacters.Concat(d.MinorCharacters))
+        foreach (CharacterRecord u in d.MajorCharacters.Concat(d.MinorCharacters))
         {
             units.TryAdd(u.Common.Ref,
             (u.Alliance, u.Empire, u.Unk24));
         }
 
-        foreach (var (name, entries) in d.SeedFamilies)
+        foreach ((string name, List<SeedFamilyTableEntry>? entries) in d.SeedFamilies)
         {
             if (entries.Count == 0)
             { errors.Add($"{at(name)}: {name}: needs at least one entry."); continue; }
@@ -471,7 +471,7 @@ public static class ModValidator
                 { errors.Add($"{at(name)}: {name} entries[{i}].key: keys must ascend."); break; }
             }
 
-            foreach (var e in entries)
+            foreach (SeedFamilyTableEntry e in entries)
             {
                 string where = $"{at(name)}: {name} key {e.Key}";
                 if (e.Items.Length == 0)
@@ -501,7 +501,7 @@ public static class ModValidator
                         $"{where}: items[{i}]: {FamilyNames.BaseId(r)} is not a unit type.");
                         continue;
                     }
-                    if (SeedSide.TryGetValue(name, out int side) && units.TryGetValue(r, out var unit)
+                    if (SeedSide.TryGetValue(name, out int side) && units.TryGetValue(r, out (uint Alliance, uint Empire, uint Maintenance) unit)
                         && (side == 1 ? unit.Alliance : unit.Empire) == 0)
                     {
                         errors.Add(
@@ -511,7 +511,7 @@ public static class ModValidator
                 // The starting-unit budget loop subtracts each entry's cost and stops below zero.
                 if (name is "CMUNALTB" or "CMUNEMTB"
                     && e.Unk0C
-                    * e.Items.Sum(it => units.TryGetValue(it.Ref.Value, out var unit) ? unit.Maintenance : 0) == 0)
+                    * e.Items.Sum(it => units.TryGetValue(it.Ref.Value, out (uint Alliance, uint Empire, uint Maintenance) unit) ? unit.Maintenance : 0) == 0)
                 {
                     errors.Add($"{where}: costs no maintenance; the starting-unit budget loop would not end.");
                 }

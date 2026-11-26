@@ -352,7 +352,7 @@ public partial class GalaxyMap : Node2D
             }
 
             Vector2 count = offset + (offset.X < 0 ? new Vector2(-6f, 4f) : new Vector2(5f, 4f));
-            var text = n.ToString();
+            string text = n.ToString();
             DrawString(font, count, text, fontSize: 7, modulate: OwnerColor(owner));
             DrawLog.String(this, font, count, text, 7, OwnerColor(owner), xf);
         }
@@ -467,7 +467,7 @@ public partial class GalaxyMap : Node2D
     public string? Text(int id) => _names.GetValueOrDefault(id);
 
     /// <summary>Name of a record: the mod's name when a mod set one, else the game text.</summary>
-    public string DisplayName(SdCommon c) => _modNames.TryGetValue(c.Ref, out var name) ? name
+    public string DisplayName(SdCommon c) => _modNames.TryGetValue(c.Ref, out string? name) ? name
         : _names.GetValueOrDefault(c.StringId, $"#{c.StringId}");
 
     /// <summary>A system's position in canvas (logical screen) coordinates.</summary>

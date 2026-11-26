@@ -64,7 +64,7 @@ public partial class ResearchPanel : Control
         }
 
         SideState side = game.Sides[_side];
-        var sums = Research.AccrualSums(game, _side);
+        int[]? sums = Research.AccrualSums(game, _side);
         var lines = new List<string> { $"RESEARCH  {_side}   day {game.Day}   cost scale {side.CostScale}", "" };
         foreach ((int k, string title, string? facilities) in Lines)
         {
