@@ -114,4 +114,7 @@ public interface IAiRecorder
 
     /// <summary>Leader moves of the guarded rest (Mon Mothma and Luke to a guarded own system).</summary>
     int GuardedRestMoves { get; set; }
+
+    /// <summary>The day of the first guarded rest move (null: none yet).</summary>
+    int? GuardedRestFirstDay { get; set; }
 }

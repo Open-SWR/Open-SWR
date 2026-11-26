@@ -136,4 +136,7 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int GuardedRestMoves { get; set; }
+
+    /// <inheritdoc/>
+    public int? GuardedRestFirstDay { get; set; }
 }

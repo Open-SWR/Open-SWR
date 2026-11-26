@@ -46,7 +46,7 @@ public class OpenSWRAiGuardedRestTests
             $"{t.Command.Type} {string.Join(",", t.Command.Targets.Select(x => x.Target.Ref))} {t.Command.ArgRef?.Ref}")];
 
     /// <summary>
-    /// As the Alliance a leader is moved to a guarded own system out of the enemy's reach; as the Empire the flag
+    /// As the Alliance a leader is moved to a guarded own system with more detecting units; as the Empire the flag
     /// changes no order.
     /// </summary>
     [GameFact]

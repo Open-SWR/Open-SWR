@@ -247,6 +247,8 @@ public sealed partial class ObjectivesRecorder
     public int HqOrbitMothmaDays;
     /// <summary>Leader moves of the openswr side's guarded rest (zero without the flag).</summary>
     public int GuardedRestMoves;
+    /// <summary>The day of the openswr side's first guarded rest move (null: none).</summary>
+    public int? GuardedRestFirstDay;
     /// <summary>
     /// The Alliance's last systems (truth, per day the Alliance owns 2 or fewer systems): system-days by the first
     /// reason a zero-defender Empire landing there would fail or not happen (shields, no Empire fleet in orbit, not
@@ -340,6 +342,7 @@ public sealed partial class ObjectivesRecorder
         (SiegeDays, SiegeTries, SiegeBombards) = (ai.SiegeDays, ai.SiegeBombardTries, ai.SiegeBombards);
         BareSingleUses = ai.BareSingleUses;
         GuardedRestMoves = ai.GuardedRestMoves;
+        GuardedRestFirstDay = ai.GuardedRestFirstDay;
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System
             && l.Day >= b.Day && l.Day <= b.Day + 10));

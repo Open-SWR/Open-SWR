@@ -10,8 +10,8 @@ namespace OpenSWR.Sim.Ai;
 internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 {
     /// <summary>
-    /// A leader leaves a guarded system that is out of the enemy's reach only for one with at least this many more
-    /// detecting units, so two near-equal systems do not trade the leader back and forth.
+    /// A leader moves only to a system with at least this many more detecting units than its own, so two near-equal
+    /// systems do not trade the leader back and forth.
     /// </summary>
     internal const int GuardedRestMargin = 2;
 
@@ -51,21 +51,18 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 
     /// <summary>
     /// Mon Mothma and Luke, when no step gave them an order this decision, move to a guarded own system: no force
-    /// coming, no known enemy fleet, out of reach of every known enemy system and fleet, ranked by detecting units in
-    /// orbit (ties: fewer travel days). Enemy abduction teams are foiled by the units in orbit, and Mon Mothma has no
-    /// combat skill to beat a team that is not foiled. A leader in reach of the enemy always moves; otherwise only
-    /// for <see cref="GuardedRestMargin"/> more detecting units. No guarded system: the leader stays.
+    /// coming and no known enemy fleet, ranked by detecting units in orbit (ties: fewer travel days). Enemy abduction
+    /// teams are foiled by the units in orbit, and Mon Mothma has no combat skill to beat a team that is not foiled.
+    /// The leader moves only for <see cref="GuardedRestMargin"/> more detecting units than where it is; otherwise it
+    /// stays.
     /// </summary>
     void GuardedRest(DecisionContext context)
     {
         GameState game = context.Game;
         Known known = context.K;
         context.Used.Current = "guardedRest";
-        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
-        bool OutOfReach(StarSystem system) =>
-            places.All(e => Orders.TravelDays(game, e, system, 100) > OpenSWRController.ReachDays);
         List<StarSystem> guarded = [.. ai.Queries.Own(game)
-            .Where(s => !context.Incomings.ContainsKey(s) && known.Fleets(s, ai.Enemy).Count == 0 && OutOfReach(s))];
+            .Where(s => !context.Incomings.ContainsKey(s) && known.Fleets(s, ai.Enemy).Count == 0)];
         foreach (Character leader in game.Characters.Where(c => c.Ref is Refs.Mothma or Refs.Luke).OrderBy(c => c.Key))
         {
             if (!ai.Queries.Free(leader, context.Used) || Missions.Location(leader) is not StarSystem at)
@@ -83,13 +80,12 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
                 continue;
             }
 
-            bool inReach = !OutOfReach(at);
-            bool stronger = DetectingUnits(best, ai.Side) >= DetectingUnits(at, ai.Side) + GuardedRestMargin;
-            if ((inReach || stronger)
+            if (DetectingUnits(best, ai.Side) >= DetectingUnits(at, ai.Side) + GuardedRestMargin
                 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, leader, best), context.Used)
                 && ai.Recorder is { } recorder)
             {
                 recorder.GuardedRestMoves++;
+                recorder.GuardedRestFirstDay ??= game.Day;
             }
         }
     }
