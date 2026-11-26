@@ -52,5 +52,5 @@ csharp_style_implicit_object_creation_when_type_is_apparent = true:error
 dotnet_diagnostic.IDE0090.severity = error
 
 # XML docs on public members; unused usings.
-dotnet_diagnostic.CS1591.severity = warning
-dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.CS1591.severity = error
+dotnet_diagnostic.IDE0005.severity = error
