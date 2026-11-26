@@ -4,7 +4,8 @@ using static OpenSWR.Sim.GameMath;
 namespace OpenSWR.Sim;
 
 /// <summary>The production window's four numbers and whether the order would pass.</summary>
-public readonly record struct ProductionEstimate(int Maintenance, int Refined, int BuildDays, int DeliveryDays, bool Valid);
+public readonly record struct ProductionEstimate(int Maintenance, int Refined, int BuildDays, int DeliveryDays,
+    bool Valid);
 
 /// <summary>
 /// Material points, processing facilities, maintenance and manufacturing managers.
@@ -48,8 +49,8 @@ public static class Economy
     }
 
     /// <summary>
-    /// Suspended setter; hook: set gives IDLE, and for a Mine/Refinery the activity check and the allocation reset (allocation := 0
-    /// while suspended, capacity kept), so un-suspending wakes it with allocation 0.
+    /// Suspended setter; hook: set gives IDLE, and for a Mine/Refinery the activity check and the allocation reset
+    /// (allocation := 0 while suspended, capacity kept), so un-suspending wakes it with allocation 0.
     /// </summary>
     public static void SetSuspended(GameState game, Facility f, bool value)
     {
@@ -59,7 +60,7 @@ public static class Economy
         }
 
         f.Suspended = value;
-        // base hook (set gives IDLE); Mine/Refinery: the Usable hook's tail (activity check, allocation := 0)
+        // Base hook (set gives IDLE); Mine/Refinery: the Usable hook's tail (activity check, allocation := 0).
         if (value)
         {
             SetState(game, f, FacilityState.Idle);
@@ -113,8 +114,8 @@ public static class Economy
     /// <summary>
     /// State change from old to new (also balancing's wake and idle), in this order:
     /// 1. wait counter += 1 if old or new is WAITING; 2. OnStartupCycle := (old = IDLE) on new WAITING, 0 on new IDLE;
-    /// 3. Processing := (new = PROCESSING); 4. state recompute (may recurse); 5. the OnStateChanged notification carrying new.
-    /// Steps 2 and 3 never recompute the state (their hooks do not).
+    /// 3. Processing := (new = PROCESSING); 4. state recompute (may recurse); 5. the OnStateChanged notification
+    /// carrying new. Steps 2 and 3 never recompute the state (their hooks do not).
     /// </summary>
     public static void SetState(GameState game, Facility f, FacilityState next)
     {
@@ -144,7 +145,10 @@ public static class Economy
         Objects.Notify(game, g => OnStateChanged(g, f, next));
     }
 
-    /// <summary>Processing set: start the facility cycle timer with Base = cycle length, ETC = Day + cycle length; cleared: stop it, ETC = 0.</summary>
+    /// <summary>
+    /// Processing set: start the facility cycle timer with Base = cycle length, ETC = Day + cycle length; cleared: stop
+    /// it, ETC = 0.
+    /// </summary>
     static void ProcessingChanged(GameState game, Facility f, bool on)
     {
         TimerSlot timer = TimerCatalogue.Slot(game, TimerType.FacilityCycle, f.Ref, f);
@@ -170,8 +174,8 @@ public static class Economy
     }
 
     /// <summary>
-    /// Mine/Refinery cycle length: d = max(1, pct(capacity, CycleCapacityPercent)), k = ceildiv(allocated, d), p = pct(rate + k, modifier);
-    /// with OnStartupCycle p = roll(p) + p div 2. No failure case.
+    /// Mine/Refinery cycle length: d = max(1, pct(capacity, CycleCapacityPercent)), k = ceildiv(allocated, d), p =
+    /// pct(rate + k, modifier); with OnStartupCycle p = roll(p) + p div 2. No failure case.
     /// </summary>
     public static void RecomputeCycle(GameState game, Facility f)
     {
@@ -204,8 +208,9 @@ public static class Economy
 
     /// <summary>
     /// Facility Usable flag hook. Base: cleared gives IDLE. Mine/Refinery, after the base hook: activity
-    /// check (active iff Usable and not Suspended and owner is not 3; IDLE and active gives WAITING, which sets OnStartupCycle and
-    /// draws the cycle), then not Usable, Suspended or owner 3 gives allocation := 0 (capacity unchanged).
+    /// check (active iff Usable and not Suspended and owner is not 3; IDLE and active gives WAITING, which sets
+    /// OnStartupCycle and draws the cycle), then not Usable, Suspended or owner 3 gives allocation := 0 (capacity
+    /// unchanged).
     /// </summary>
     internal static void FacilityUsableChanged(GameState game, Facility f)
     {
@@ -220,7 +225,10 @@ public static class Economy
         }
     }
 
-    /// <summary>Mine/Refinery tail of the Usable, Suspended and owner hooks: activity check, then the allocation reset (allocation := 0 unless active).</summary>
+    /// <summary>
+    /// Mine/Refinery tail of the Usable, Suspended and owner hooks: activity check, then the allocation reset
+    /// (allocation := 0 unless active).
+    /// </summary>
     static void ActivityTail(GameState game, Facility f)
     {
         ActivityCheck(game, f);
@@ -231,8 +239,8 @@ public static class Economy
     }
 
     /// <summary>
-    /// Mine/Refinery activity check: active iff Usable and not Suspended and owner is not 3 (the facility's own extra check always
-    /// holds); IDLE and active gives WAITING; not active and not IDLE gives IDLE.
+    /// Mine/Refinery activity check: active iff Usable and not Suspended and owner is not 3 (the facility's own extra
+    /// check always holds); IDLE and active gives WAITING; not active and not IDLE gives IDLE.
     /// </summary>
     static void ActivityCheck(GameState game, Facility f)
     {
@@ -249,8 +257,8 @@ public static class Economy
 
     /// <summary>
     /// Owner hook part for processing facilities. Mine/Refinery: set IDLE, pair reset to (50, 0) (one write, a
-    /// cycle recompute if it changed), activity check (a wake draws the startup cycle with the current modifier); shipyards,
-    /// training facilities, construction yards: set IDLE only.
+    /// cycle recompute if it changed), activity check (a wake draws the startup cycle with the current modifier);
+    /// shipyards, training facilities, construction yards: set IDLE only.
     /// </summary>
     internal static void FacilityOwnerChanged(GameState game, Facility f)
     {
@@ -271,15 +279,16 @@ public static class Economy
     // ---- facility notification handler ----
 
     /// <summary>
-    /// Facility state handler: the carried new state selects the action, guards read the facility's current flags. Owner 1/2
-    /// only; every stock change goes to the owner's side except a smuggled Mine/Refinery DONE point (opponent). Also run
-    /// directly during new-game setup (registration).
+    /// Facility state handler: the carried new state selects the action, guards read the facility's current flags.
+    /// Owner 1/2 only; every stock change goes to the owner's side except a smuggled Mine/Refinery DONE point
+    /// (opponent). Also run directly during new-game setup (registration).
     /// </summary>
     public static void OnStateChanged(GameState game, Facility f, FacilityState state)
     {
+        // Target must resolve.
         if (f.Owner is not (Owner.Alliance or Owner.Empire) || f.Destroyed)
         {
-            return; // target must resolve
+            return;
         }
 
         SideState side = game.Sides[f.Owner];
@@ -290,9 +299,9 @@ public static class Economy
             {
                 return;
             }
-
+            // From nowhere, state not checked.
             if (family == Families.Mine)
-            { SetPointPresent(game, f, true); return; } // from nowhere, state not checked
+            { SetPointPresent(game, f, true); return; }
             if (f.State != FacilityState.Waiting)
             {
                 return;
@@ -300,9 +309,10 @@ public static class Economy
 
             if (family == Families.Refinery)
             {
+                // Free before the game-ready flag.
                 if (!game.Ready)
                 {
-                    SetPointPresent(game, f, true); // free before the game-ready flag
+                    SetPointPresent(game, f, true);
                 }
                 else if (side.RawStock > 0)
                 { SetRaw(game, side, side.RawStock - 1); SetPointPresent(game, f, true); }
@@ -323,9 +333,10 @@ public static class Economy
             // Smuggling draw: success = smuggled, the point goes to the opponent of the owner.
             bool smuggled = f.IsMineOrRefinery && f.Container is StarSystem { SmugglingPercent: not 0 } system
                 && game.Random.Chance(Math.Abs(system.SmugglingPercent), DrawSite.Smuggling);
+            // A stale DONE still delivers while PointProcessed is set.
             if (!f.PointProcessed)
             {
-                return; // a stale DONE still delivers while PointProcessed is set
+                return;
             }
 
             SetPointPresent(game, f, false);
@@ -373,8 +384,10 @@ public static class Economy
     /// </summary>
     sealed class RefillEvent(SideState side, bool raw) : GameEvent
     {
+        /// <summary>Priority of the refill in the event queue, raw or refined.</summary>
         public override int Priority => raw ? RawRefillPriority : RefinedRefillPriority;
 
+        /// <summary>Serves the head waiting entry with one point of stock.</summary>
         public override bool Run(GameState game)
         {
             List<WaitEntry> waiting = raw ? side.RefineryWaitList : side.ManufacturingWaitList;
@@ -405,9 +418,9 @@ public static class Economy
 
     /// <summary>
     /// Garrisoned := >= 1 Usable troop (families 16 to 19, any owner) directly in the system; its hook: on 0 to 1
-    /// after the game-ready flag in a Populated system owned by side 1/2, support change for the owner of 0 if its share >= LowSupportThreshold,
-    /// else GeneralParam.LowSupportDelta; then the garrison support timer Active := Garrisoned (GarrisonSupportDays, no variance). Recomputed by the final init and
-    /// the contents-change hook.
+    /// after the game-ready flag in a Populated system owned by side 1/2, support change for the owner of 0 if its
+    /// share >= LowSupportThreshold, else GeneralParam.LowSupportDelta; then the garrison support timer Active :=
+    /// Garrisoned (GarrisonSupportDays, no variance). Recomputed by the final init and the contents-change hook.
     /// </summary>
     public static void UpdateGarrison(GameState game, StarSystem system)
     {
@@ -436,7 +449,8 @@ public static class Economy
     }
 
     /// <summary>SmugglingPercent recompute (on a contents re-evaluation or a support change).</summary>
-    public static void UpdateSmuggling(GameState game, StarSystem system) => system.SmugglingPercent = SmugglingPercent(game, system);
+    public static void UpdateSmuggling(GameState game,
+        StarSystem system) => system.SmugglingPercent = SmugglingPercent(game, system);
 
     /// <summary>
     /// SmugglingPercent. Every count keeps only objects with the Usable flag and the
@@ -454,7 +468,8 @@ public static class Economy
         RuleSettings g = game.Rules;
         int s = system.SupportFor(o);
         IEnumerable<GameObject> Own(GameObject container) => container.Contents.Where(x => x.Usable && x.Owner == o);
-        var inFleets = Own(system).Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop).SelectMany(Own).ToList();
+        var inFleets = Own(system).Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop)
+            .SelectMany(Own).ToList();
         int a = inFleets.Count(x => Family.Of(x.Type) is >= Families.DeathStar and < Families.Fighter);
         int d = inFleets.Count(x => Family.Of(x.Type) is >= Families.CapitalShip and < Families.Fighter);
         int c = Own(system).Count(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters);
@@ -463,15 +478,20 @@ public static class Economy
         int v = 0;
         if (s <= g.SmugglingMaxSupport && a == 0)
         {
-            int @base = s <= g.SmugglingHighSupport ? g.SmugglingHighRate : s <= g.SmugglingMidSupport ? g.SmugglingMidRate : g.SmugglingLowRate;
-            v = Clamp(@base - d * g.SmugglingShipPenalty - c * g.SmugglingFighterPenalty - e * g.SmugglingTroopPenalty, 0, 100);
+            int @base = s <= g.SmugglingHighSupport ? g.SmugglingHighRate : s <= g.SmugglingMidSupport
+                ? g.SmugglingMidRate : g.SmugglingLowRate;
+            v = Clamp(@base - d * g.SmugglingShipPenalty - c * g.SmugglingFighterPenalty - e * g.SmugglingTroopPenalty,
+                0, 100);
         }
         return o == Owner.Empire ? -v : v;
     }
 
     // ---- manufacturing managers ----
 
-    /// <summary>Facility family to manager kind: shipyard (family 40) is ship, training facility (41) is training, construction yard (42) is construction.</summary>
+    /// <summary>
+    /// Facility family to manager kind: shipyard (family 40) is ship, training facility (41) is training, construction
+    /// yard (42) is construction.
+    /// </summary>
     public static ManufacturingKind KindOf(Facility f) => Family.Of(f.Type) switch
     {
         Families.Shipyard => ManufacturingKind.Ship,
@@ -480,9 +500,14 @@ public static class Economy
         var x => throw new InvalidOperationException($"Family {x} has no manufacturing manager."),
     };
 
-    /// <summary>RequiredPointCount = RefinedMaterialCost of the head; TotalRequiredPointCount = sum over the queue.</summary>
-    public static int Required(GameState game, ManufacturingManager m) => m.Orders.Count > 0 ? game.RefinedMaterialCost(m.Orders[0].Type) : 0;
-    public static int TotalRequired(GameState game, ManufacturingManager m) => m.Orders.Sum(o => game.RefinedMaterialCost(o.Type));
+    /// <summary>
+    /// RequiredPointCount = RefinedMaterialCost of the head; TotalRequiredPointCount = sum over the queue.
+    /// </summary>
+    public static int Required(GameState game, ManufacturingManager m) => m.Orders.Count > 0
+        ? game.RefinedMaterialCost(m.Orders[0].Type) : 0;
+    /// <summary>Refined material needed for the whole queue of the manager.</summary>
+    public static int TotalRequired(GameState game,
+        ManufacturingManager m) => m.Orders.Sum(o => game.RefinedMaterialCost(o.Type));
 
     /// <summary>
     /// Members: Usable facilities [40, 44) directly in the
@@ -490,15 +515,17 @@ public static class Economy
     /// facilities not Completed or Enroute are never members. Used by balancing, the order split and research accrual.
     /// </summary>
     public static List<Facility> Members(ManufacturingManager m) =>
-        m.System.Contents.OfType<Facility>().Where(f => f.Usable && Family.Of(f.Type) is >= Families.Shipyard and < Families.Mine && KindOf(f) == m.Kind && f.Owner == m.Owner).ToList();
+        m.System.Contents.OfType<Facility>()
+            .Where(f => f.Usable && Family.Of(f.Type) is >= Families.Shipyard and < Families.Mine && KindOf(f) == m.Kind
+                && f.Owner == m.Owner).ToList();
 
     /// <summary>
     /// UI build-time estimate E(m, type, n, withProgress), a display value only, never sim state: over the
-    /// non-suspended members, need = RefinedMaterialCost * n (minus Overflow + Completed with progress, floor 0); R = sum 100 div
-    /// ProcessingRate; P(d) = sum t_f div ProcessingRate_f (with progress and a running cycle t_f = d + rate - (ETC - Day)); d0 =
-    /// ceildiv(need * 100, R); P(d0) &lt; need: the first d up to d0 + max rate with P(d) >= need (else that bound); otherwise
-    /// the smallest d below d0 still producing need. Null = no non-suspended member ((160, 3 / 4)). Queue position k (1-based):
-    /// E(m, head type, k, true).
+    /// non-suspended members, need = RefinedMaterialCost * n (minus Overflow + Completed with progress, floor 0); R =
+    /// sum 100 div ProcessingRate; P(d) = sum t_f div ProcessingRate_f (with progress and a running cycle t_f = d +
+    /// rate - (ETC - Day)); d0 = ceildiv(need * 100, R); P(d0) &lt; need: the first d up to d0 + max rate with P(d) >=
+    /// need (else that bound); otherwise the smallest d below d0 still producing need. Null = no non-suspended member
+    /// ((160, 3 / 4)). Queue position k (1-based): E(m, head type, k, true).
     /// </summary>
     public static int? EstimateDays(GameState game, ManufacturingManager m, uint type, int n, bool withProgress)
     {
@@ -516,7 +543,8 @@ public static class Economy
 
         need = Math.Max(0, need);
         int r = fs.Sum(f => 100 / f.ProcessingRate);
-        int P(int d) => fs.Sum(f => (withProgress && f.CompletionDay != 0 ? d + f.ProcessingRate - (f.CompletionDay - game.Day) : d) / f.ProcessingRate);
+        int P(int d) => fs.Sum(f => (withProgress
+            && f.CompletionDay != 0 ? d + f.ProcessingRate - (f.CompletionDay - game.Day) : d) / f.ProcessingRate);
         int d0 = r == 0 ? 0 : GameMath.CeilDiv(need * 100, r);
         if (P(d0) < need)
         {
@@ -543,11 +571,11 @@ public static class Economy
     }
 
     /// <summary>
-    /// Production window estimate: validation of the ProduceFacility, ProduceShip or ProduceTroop command first (valid = (1, -1)); totals
-    /// MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target managers of E(m, product, count, 0);
-    /// delivery days = max over the managers of the travel days from the manager's system to its TargetKey's system with speed = the
-    /// SD speed field for families [20, 32) if nonzero, else 100. A manager without a non-suspended member also makes it invalid.
-    /// UI only.
+    /// Production window estimate: validation of the ProduceFacility, ProduceShip or ProduceTroop command first (valid
+    /// = (1, -1)); totals MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target
+    /// managers of E(m, product, count, 0); delivery days = max over the managers of the travel days from the manager's
+    /// system to its TargetKey's system with speed = the SD speed field for families [20, 32) if nonzero, else 100. A
+    /// manager without a non-suspended member also makes it invalid. UI only.
     /// </summary>
     public static ProductionEstimate ProductionEstimate(GameState game, Command c)
     {
@@ -556,7 +584,8 @@ public static class Economy
         bool valid = Orders.Validate(game, c).Success;
         int build = 0, delivery = 0;
         SdRecord? record = game.Definitions.Resolve(product);
-        int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
+        int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters
+            && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
         foreach (ManufacturingManager m in c.Targets.Select(t => t.Target).OfType<ManufacturingManager>())
         {
             if (EstimateDays(game, m, product, count, false) is { } d)
@@ -573,10 +602,13 @@ public static class Economy
                 delivery = Math.Max(delivery, Orders.TravelDays(game, m.System, to, speed));
             }
         }
-        return new(record is null ? 0 : game.MaintenanceCost(product) * count, record is null ? 0 : game.RefinedMaterialCost(product) * count, build, delivery, valid);
+        return new(record is null ? 0 : game.MaintenanceCost(product) * count,
+            record is null ? 0 : game.RefinedMaterialCost(product) * count, build, delivery, valid);
     }
 
-    /// <summary>Delivered point: Completed &lt; Required gives Completed += 1, else Overflow += 1; then balancing.</summary>
+    /// <summary>
+    /// Delivered point: Completed &lt; Required gives Completed += 1, else Overflow += 1; then balancing.
+    /// </summary>
     static void DeliverPoint(GameState game, Facility f)
     {
         ManufacturingManager m = ((StarSystem)f.Container!).Managers[(int)KindOf(f)];
@@ -595,7 +627,8 @@ public static class Economy
     /// <summary>
     /// Completed setter: stores and runs its hook only when the value changes. Hook: Completed is not 0 and
     /// >= Required gives the head unit completion: Constructed is set, EnrouteActive is set if the unit's location
-    /// and the manager's are both set and differ, and Completed is set (Usable recompute, then the Completed notification (OnCompleted)).
+    /// and the manager's are both set and differ, and Completed is set (Usable recompute, then the Completed
+    /// notification (OnCompleted)).
     /// </summary>
     static void SetCompleted(GameState game, ManufacturingManager m, int value)
     {
@@ -623,7 +656,8 @@ public static class Economy
     /// <summary>
     /// Queue update for one unit: member iff Created and not Completed and not Destroyed and not Enroute and
     /// BuilderKey = m. On a membership change the unit joins (key order) or leaves the queue; the count setter's
-    /// change to 0 resets TargetKey to the own system, then Completed and Overflow. Then k = min(Required, Overflow), Completed := k, Overflow -= k, balancing.
+    /// change to 0 resets TargetKey to the own system, then Completed and Overflow. Then k = min(Required, Overflow),
+    /// Completed := k, Overflow -= k, balancing.
     /// </summary>
     public static void UpdateQueue(GameState game, ManufacturingManager m, GameObject unit)
     {
@@ -639,9 +673,9 @@ public static class Economy
             {
                 m.Orders.Remove(unit);
             }
-
+            // Count setter hook.
             if (m.Orders.Count == 0)
-            { m.TargetKey = m.System; SetCompleted(game, m, 0); m.Overflow = 0; } // Count setter hook
+            { m.TargetKey = m.System; SetCompleted(game, m, 0); m.Overflow = 0; }
         }
         int k = Math.Min(Required(game, m), m.Overflow);
         SetCompleted(game, m, k);
@@ -650,8 +684,9 @@ public static class Economy
     }
 
     /// <summary>
-    /// TargetKey reset, from the OnOwnerChanged handler of any object, OnExistingChanged of a Destroyed one, and OnBlockadeChanged of a Blockade set: every manager with an empty queue
-    /// whose TargetKey is the object gets its own system back; managers with a queue keep it.
+    /// TargetKey reset, from the OnOwnerChanged handler of any object, OnExistingChanged of a Destroyed one, and
+    /// OnBlockadeChanged of a Blockade set: every manager with an empty queue whose TargetKey is the object gets its
+    /// own system back; managers with a queue keep it.
     /// </summary>
     internal static void ResetTargets(GameState game, GameObject o)
     {
@@ -692,7 +727,8 @@ public static class Economy
         {
             for (int i = Math.Min(need - active, usable.Count(f => f.State == FacilityState.Idle)); i > 0; i--)
             {
-                Facility? pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate); // first of equal minima
+                // First of equal minima.
+                Facility? pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate);
                 if (pick is null)
                 {
                     break;
@@ -709,7 +745,8 @@ public static class Economy
             int x = active - need;
             foreach (FacilityState state in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
             {
-                while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick) // first of equal maxima
+                // First of equal maxima.
+                while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick)
                 {
                     SetState(game, pick, FacilityState.Idle);
                     x--;
@@ -720,7 +757,10 @@ public static class Economy
 
     // ---- side totals and maintenance ----
 
-    /// <summary>Side totals recompute for side 1, then side 2 (during new-game setup, and on the Uprising and Blockade change notifications).</summary>
+    /// <summary>
+    /// Side totals recompute for side 1, then side 2 (during new-game setup, and on the Uprising and Blockade change
+    /// notifications).
+    /// </summary>
     public static void RecomputeSideTotals(GameState game)
     {
         RecomputeSide(game, Owner.Alliance);
@@ -754,8 +794,8 @@ public static class Economy
     }
 
     /// <summary>
-    /// Spreads min(demand, C) - T over the side's Usable, non-suspended facilities of one family in registry order, in passes;
-    /// every changed pair recomputes that facility's cycle length. Returns the final (C, T).
+    /// Spreads min(demand, C) - T over the side's Usable, non-suspended facilities of one family in registry order, in
+    /// passes; every changed pair recomputes that facility's cycle length. Returns the final (C, T).
     /// </summary>
     static (int Capacity, int Allocated) Reallocate(GameState game, Owner side, uint family, int demand)
     {
@@ -785,7 +825,8 @@ public static class Economy
                     break;
                 }
 
-                int delta = c == 0 ? 0 : increase ? t * f.Capacity / c - f.Allocated + 1 : f.Allocated - (t - 1) * f.Capacity / c;
+                int delta = c == 0 ? 0 : increase ? t * f.Capacity / c - f.Allocated + 1
+                    : f.Allocated - (t - 1) * f.Capacity / c;
                 delta = Clamp(delta, 0, increase ? Math.Min(d, f.Capacity - f.Allocated) : d);
                 if (delta > 0)
                 {
@@ -802,7 +843,10 @@ public static class Economy
         return (c, t);
     }
 
-    /// <summary>exceeded := demand &gt; capacity; a change starts (MaintenanceEnforcementDays, no variance) or stops the maintenance timer.</summary>
+    /// <summary>
+    /// Exceeded := demand &gt; capacity; a change starts (MaintenanceEnforcementDays, no variance) or stops the
+    /// maintenance timer.
+    /// </summary>
     static void UpdateExceeded(GameState game, SideState side)
     {
         bool exceeded = side.Demand > side.MaintenanceCapacity;
@@ -824,16 +868,18 @@ public static class Economy
     }
 
     /// <summary>
-    /// Maintenance timer (fires only while exceeded: clearing the flag stops the timer): candidates = the side's Existing, Completed
-    /// objects of families [16, 64) with MaintenanceCost != 0 in registry order; roll(n - 1) picks one for autoscrap, which is then
-    /// destroyed as a maintenance scrap. Inferred: the destruction right after the request (the original has the maintenance-scrap
-    /// destroyed reason, its view message and its "Maintenance Shortfall" game message; the step from request to destruction is not
-    /// verified).
+    /// Maintenance timer (fires only while exceeded: clearing the flag stops the timer): candidates = the side's
+    /// Existing, Completed objects of families [16, 64) with MaintenanceCost != 0 in registry order; roll(n - 1) picks
+    /// one for autoscrap, which is then destroyed as a maintenance scrap. Inferred: the destruction right after the
+    /// request (the original has the maintenance-scrap destroyed reason, its view message and its "Maintenance
+    /// Shortfall" game message; the step from request to destruction is not verified).
     /// </summary>
     internal static void Autoscrap(GameState game, SideState side)
     {
         Owner owner = game.Sides.First(s => s.Value == side).Key;
-        var candidates = Placed(game).Where(o => o.Existing && o.Completed && o.Owner == owner && Family.Of(o.Type) is >= Families.Troop and < Families.Mission
+        var candidates = Placed(game)
+            .Where(o => o.Existing && o.Completed && o.Owner == owner
+                && Family.Of(o.Type) is >= Families.Troop and < Families.Mission
             && game.MaintenanceCost(o.Type) != 0).OrderBy(o => o.Key).ToList();
         if (candidates.Count == 0)
         {
@@ -857,7 +903,9 @@ public static class Economy
         return placed;
     }
 
-    /// <summary>Maintenance demand of the owner's Existing objects of families [16, 64) inside a container, at any depth.</summary>
+    /// <summary>
+    /// Maintenance demand of the owner's Existing objects of families [16, 64) inside a container, at any depth.
+    /// </summary>
     static int Demand(GameState game, GameObject container, Owner owner)
     {
         int sum = 0;

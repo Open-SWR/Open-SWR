@@ -4,15 +4,18 @@ using static OpenSWR.Sim.GameMath;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// Force fields and their hooks, the Force-rank roll, Jedi training (the Jedi training mission), Force duels (pairing and resolution), Force
-/// growth outside Dagobah and the discovery of Force users (Force discovery timer).
+/// Force fields and their hooks, the Force-rank roll, Jedi training (the Jedi training mission), Force duels (pairing
+/// and resolution), Force growth outside Dagobah and the discovery of Force users (Force discovery timer).
 /// Not modelled: UI messages.
 /// </summary>
 public static class Jedi
 {
     // ---- Force fields ----
 
-    /// <summary>ForceRank setter (clamped, on change). Its hook recomputes Force (rank + training), then runs the Force hook on change.</summary>
+    /// <summary>
+    /// ForceRank setter (clamped, on change). Its hook recomputes Force (rank + training), then runs the Force hook on
+    /// change.
+    /// </summary>
     public static void SetForceRank(GameState game, Character c, int value)
     {
         value = Math.Clamp(value, 0, 32767);
@@ -29,7 +32,9 @@ public static class Jedi
         }
     }
 
-    /// <summary>ForceTraining setter (clamped, on change). Its hook recomputes Force, then runs the Force hook on change.</summary>
+    /// <summary>
+    /// ForceTraining setter (clamped, on change). Its hook recomputes Force, then runs the Force hook on change.
+    /// </summary>
     public static void SetForceTraining(GameState game, Character c, int value)
     {
         value = Math.Clamp(value, 0, 32767);
@@ -46,7 +51,9 @@ public static class Jedi
         }
     }
 
-    /// <summary>Force changed: UI StoryPostKind.ForceChanged (old, new) from the character's live views, then the Force hook.</summary>
+    /// <summary>
+    /// Force changed: UI StoryPostKind.ForceChanged (old, new) from the character's live views, then the Force hook.
+    /// </summary>
     static void Changed(GameState game, Character c, int old)
     {
         game.StoryPost(StoryPostKind.ForceChanged, c, old, c.Force);
@@ -82,7 +89,10 @@ public static class Jedi
         RankRoll(game, c);
     }
 
-    /// <summary>Force-rank roll: when ForceRank = 0 and ForcePotential and ForceAware, ForceRank := JediLevel base + roll(JediLevel variance).</summary>
+    /// <summary>
+    /// Force-rank roll: when ForceRank = 0 and ForcePotential and ForceAware, ForceRank := JediLevel base +
+    /// roll(JediLevel variance).
+    /// </summary>
     static void RankRoll(GameState game, Character c)
     {
         if (c.ForceRank != 0 || !c.JediPotential || !c.KnownJedi)
@@ -104,9 +114,14 @@ public static class Jedi
     /// Force >= JediTeacherMinForce.
     /// </summary>
     static Character? FindTeacher(GameState game, Mission m) =>
-        m.Team.OfType<Character>().FirstOrDefault(c => Resolves(c) && c.Definition.IsJediTrainer != 0 && c.Force >= game.Rules.JediTeacherMinForce);
+        m.Team.OfType<Character>()
+            .FirstOrDefault(c => Resolves(c) && c.Definition.IsJediTrainer != 0
+                && c.Force >= game.Rules.JediTeacherMinForce);
 
-    /// <summary>Phase hook, after the standard one: entering phase 2, teacher := the rule's character if one is found (else unchanged).</summary>
+    /// <summary>
+    /// Phase hook, after the standard one: entering phase 2, teacher := the rule's character if one is found (else
+    /// unchanged).
+    /// </summary>
     internal static void TrainingPhase(GameState game, Mission m, int phase)
     {
         if (phase == 2 && FindTeacher(game, m) is { } t)
@@ -115,13 +130,17 @@ public static class Jedi
         }
     }
 
-    /// <summary>Probability: Force(teacher) - Force(student) for a character with a resolving teacher, else 0 (the teacher itself: 0).</summary>
+    /// <summary>
+    /// Probability: Force(teacher) - Force(student) for a character with a resolving teacher, else 0 (the teacher
+    /// itself: 0).
+    /// </summary>
     internal static int Probability(Mission m, Agent a) =>
         a is Character s && Resolves(m.Teacher) && m.Teacher != s ? m.Teacher!.Force - s.Force : 0;
 
     /// <summary>
-    /// Attempt, for every collected member, never stops: chance(p); on success for a character with a resolving teacher:
-    /// f' = Fs if Fs >= Ft, else Fs + roll(pct(Ft - Fs, JediTrainingForcePercent)); f' != Fs gives ForceTraining += f' - Fs, TaskStatus := 3.
+    /// Attempt, for every collected member, never stops: chance(p); on success for a character with a resolving
+    /// teacher: f' = Fs if Fs >= Ft, else Fs + roll(pct(Ft - Fs, JediTrainingForcePercent)); f' != Fs gives
+    /// ForceTraining += f' - Fs, TaskStatus := 3.
     /// </summary>
     internal static void Attempt(GameState game, Mission m, Agent a, int p)
     {
@@ -131,7 +150,8 @@ public static class Jedi
         }
 
         int fs = s.Force, ft = m.Teacher!.Force;
-        int f = fs >= ft ? fs : fs + game.Random.Roll(Pct(ft - fs, game.Rules.JediTrainingForcePercent), DrawSite.JediGain);
+        int f = fs >= ft ? fs
+            : fs + game.Random.Roll(Pct(ft - fs, game.Rules.JediTrainingForcePercent), DrawSite.JediGain);
         if (f == fs)
         {
             return;
@@ -141,7 +161,9 @@ public static class Jedi
         m.TaskStatus = MissionTaskStatus.Succeeded;
     }
 
-    /// <summary>Leave, after the standard leave: when the teacher left a running mission, CompletionStatus is 11.</summary>
+    /// <summary>
+    /// Leave, after the standard leave: when the teacher left a running mission, CompletionStatus is 11.
+    /// </summary>
     internal static void Left(GameState game, Mission m, Agent a)
     {
         if (m.Kind == MissionKind.JediTraining && m.Teacher == a && m.CompletionStatus == MissionCompletion.None)
@@ -151,12 +173,14 @@ public static class Jedi
     }
 
     /// <summary>
-    /// System Bombard (status 9) / Assault (status 10) set (the 1 to 0 posts have no effect): every Usable Jedi-training mission (key order) whose
-    /// TargetLocationKey is the system and whose Phase &gt; 6, while CompletionStatus = 0, gets the status.
+    /// System Bombard (status 9) / Assault (status 10) set (the 1 to 0 posts have no effect): every Usable
+    /// Jedi-training mission (key order) whose TargetLocationKey is the system and whose Phase &gt; 6, while
+    /// CompletionStatus = 0, gets the status.
     /// </summary>
     internal static void Abort(GameState game, StarSystem s, MissionCompletion status)
     {
-        foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
+        foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining
+            && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
         {
             if (m.CompletionStatus == MissionCompletion.None)
             {
@@ -169,7 +193,8 @@ public static class Jedi
 
     /// <summary>
     /// Pairing, after a successful Force detection of member b by opponent a: only if both EncounterKeys are none:
-    /// one command serial; knowledge mode 6 of b's location for both sides; the keys point at each other, both encounter serials := it.
+    /// one command serial; knowledge mode 6 of b's location for both sides; the keys point at each other, both
+    /// encounter serials := it.
     /// </summary>
     internal static void Pair(GameState game, Character b, Character a)
     {
@@ -181,7 +206,7 @@ public static class Jedi
         uint serial = game.Clock.NextSerial();
         Knowledge.UpdateAt(game, b, 6, Owner.Alliance, Owner.Empire);
         (b.EncounterKey, a.EncounterKey, b.EncounterSerial, a.EncounterSerial) = (a, b, serial, serial);
-        // UI encounter sets: the pairing starts a new context, so both posts form one group (Inferred)
+        // UI encounter sets: the pairing starts a new context, so both posts form one group (Inferred).
         game.StoryGroup = game.NextStoryGroup();
         game.StoryPost(StoryPostKind.ForceEncounter, b, 0, 1, a);
         game.StoryPost(StoryPostKind.ForceEncounter, a, 0, 1, b);
@@ -191,13 +216,15 @@ public static class Jedi
 
     /// <summary>
     /// Duel, only for a mutual pair with equal nonzero serials: 1. evasion of A chance(T(RLEVADTB, EnhCombat(A) -
-    /// EnhCombat(B))): success is an evasion, failure a capture (captor B); dA = A's Injury gain. 2.-4. wounds: on A only if
-    /// dA = 0, q = max(DuelWoundMinChance, eB - eA); on B always, q = max(DuelWoundMinChance, eA - eB). 5. base Combat += DuelCombatGain for A if dB != 0, for
-    /// B if dA != 0. 6. keys and serials cleared. 7. Force growth by role.
+    /// EnhCombat(B))): success is an evasion, failure a capture (captor B); dA = A's Injury gain. 2.-4. wounds: on A
+    /// only if dA = 0, q = max(DuelWoundMinChance, eB - eA); on B always, q = max(DuelWoundMinChance, eA - eB). 5. base
+    /// Combat += DuelCombatGain for A if dB != 0, for B if dA != 0. 6. keys and serials cleared. 7. Force growth by
+    /// role.
     /// </summary>
     internal static void Duel(GameState game, Character a, Character b)
     {
-        if (a.EncounterKey != b || b.EncounterKey != a || a.EncounterSerial == 0 || a.EncounterSerial != b.EncounterSerial)
+        if (a.EncounterKey != b || b.EncounterKey != a || a.EncounterSerial == 0
+            || a.EncounterSerial != b.EncounterSerial)
         {
             return;
         }
@@ -233,7 +260,7 @@ public static class Jedi
         }
 
         (a.EncounterKey, b.EncounterKey, a.EncounterSerial, b.EncounterSerial) = (null, null, 0, 0);
-        // UI encounter clears and Luke's heritage post form the resolution's group (Inferred context)
+        // UI encounter clears and Luke's heritage post form the resolution's group (Inferred context).
         game.StoryGroup = game.NextStoryGroup();
         game.StoryPost(StoryPostKind.ForceEncounter, a, 1, 0);
         game.StoryPost(StoryPostKind.ForceEncounter, b, 1, 0);
@@ -241,7 +268,10 @@ public static class Jedi
         game.StoryGroup = 0;
     }
 
-    /// <summary>Duel wound: q = max(DuelWoundMinChance, d), chance(q); success gives w = roll(q) + roll(DuelWoundRoll) + DuelWoundAdd, and the character takes a wound of w.</summary>
+    /// <summary>
+    /// Duel wound: q = max(DuelWoundMinChance, d), chance(q); success gives w = roll(q) + roll(DuelWoundRoll) +
+    /// DuelWoundAdd, and the character takes a wound of w.
+    /// </summary>
     static int Wound(GameState game, Character c, int d)
     {
         RuleSettings g = game.Rules;
@@ -251,15 +281,18 @@ public static class Jedi
             return 0;
         }
 
-        int w = game.Random.Roll(q, DrawSite.DuelWound) + game.Random.Roll(g.DuelWoundRoll, DrawSite.DuelWound) + g.DuelWoundAdd;
+        int w = game.Random.Roll(q, DrawSite.DuelWound) + game.Random.Roll(g.DuelWoundRoll, DrawSite.DuelWound)
+            + g.DuelWoundAdd;
         Missions.ApplyWound(game, c, w);
         return w;
     }
 
     /// <summary>
-    /// Step 7: Luke with Vader (KnowsHeritage; heritage wound roll(HeritageWoundRoll) + HeritageWoundAdd while not Captured and Force &lt; HeritageWoundMaxForce;
-    /// rank + max(LukeVaderForceMinGain, pct(delta F, LukeVaderForcePercent))), Luke with Palpatine (LukePalpatineForceMinGain, LukePalpatineForcePercent), Leia (ForceAware) with Vader (LeiaVaderForceMinGain,
-    /// LeiaVaderForcePercent) or Palpatine (LeiaPalpatineForceMinGain, LeiaPalpatineForcePercent); gains only while not Captured; the pct term only for delta F &gt; 0. A pair counts
+    /// Step 7: Luke with Vader (KnowsHeritage; heritage wound roll(HeritageWoundRoll) + HeritageWoundAdd while not
+    /// Captured and Force &lt; HeritageWoundMaxForce; rank + max(LukeVaderForceMinGain, pct(delta F,
+    /// LukeVaderForcePercent))), Luke with Palpatine (LukePalpatineForceMinGain, LukePalpatineForcePercent), Leia
+    /// (ForceAware) with Vader (LeiaVaderForceMinGain, LeiaVaderForcePercent) or Palpatine (LeiaPalpatineForceMinGain,
+    /// LeiaPalpatineForcePercent); gains only while not Captured; the pct term only for delta F &gt; 0. A pair counts
     /// with either character as A or B.
     /// </summary>
     static void Growth(GameState game, Character a, Character b)
@@ -277,7 +310,8 @@ public static class Jedi
             Story.SetLukeKnowsHeritage(game, luke);
             if (!luke.Captured && luke.Force < g.HeritageWoundMaxForce)
             {
-                Missions.ApplyWound(game, luke, game.Random.Roll(g.HeritageWoundRoll, DrawSite.HeritageWound) + g.HeritageWoundAdd);
+                Missions.ApplyWound(game, luke,
+                    game.Random.Roll(g.HeritageWoundRoll, DrawSite.HeritageWound) + g.HeritageWoundAdd);
             }
 
             if (!luke.Captured)
@@ -303,7 +337,10 @@ public static class Jedi
 
     // ---- other Force growth ----
 
-    /// <summary>Evasion success extra (Luke, Leia), on every success (the base returns nonzero for real characters): ForceRank += LukeEvasionForceGain (Luke) / LeiaEvasionForceGain (Leia, only if ForceAware).</summary>
+    /// <summary>
+    /// Evasion success extra (Luke, Leia), on every success (the base returns nonzero for real characters): ForceRank
+    /// += LukeEvasionForceGain (Luke) / LeiaEvasionForceGain (Leia, only if ForceAware).
+    /// </summary>
     internal static void EvasionGain(GameState game, Agent a)
     {
         if (a is not Character c)
@@ -323,9 +360,10 @@ public static class Jedi
 
     /// <summary>
     /// Force discovery timer action, discoverer T with DiscoveringForceUser: every character [48, 60) directly
-    /// in T's parent, Usable, of T's owner (key order), not Captured, not OnMission, != T, ForcePotential and not ForceAware: Leia
-    /// only when T is Luke knowing his heritage (Leia KnowsHeritage := 1); then ForceAware := 1 (rank roll) and
-    /// T's ForceUserDiscoveredKey := it (written on the discoverer; a change posts UI discovered from T's live views).
+    /// in T's parent, Usable, of T's owner (key order), not Captured, not OnMission, != T, ForcePotential and not
+    /// ForceAware: Leia only when T is Luke knowing his heritage (Leia KnowsHeritage := 1); then ForceAware := 1 (rank
+    /// roll) and T's ForceUserDiscoveredKey := it (written on the discoverer; a change posts UI discovered from T's
+    /// live views).
     /// </summary>
     internal static void Discover(GameState game, Character t)
     {
@@ -334,7 +372,8 @@ public static class Jedi
             return;
         }
 
-        foreach (Character c in parent.Contents.OfType<Character>().Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == t.Owner).ToList())
+        foreach (Character c in parent.Contents.OfType<Character>()
+            .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Usable && c.Owner == t.Owner).ToList())
         {
             if (c.Captured || c.OnMission || c == t || !c.JediPotential || c.KnownJedi)
             {

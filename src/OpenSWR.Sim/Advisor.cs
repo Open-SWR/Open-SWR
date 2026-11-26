@@ -6,24 +6,31 @@ namespace OpenSWR.Sim;
 
 /// <summary>
 /// The human player's advisor: request slots with expiry and
-/// cooldown, option and request flags, the gate, the post-action command, the refusal memory and the counters. UI-side runtime: the
-/// Sim never runs it; MainScreen builds one for the human
-/// controller and calls <see cref="Tick"/> once per frame. Every draw goes through <see cref="Rand"/> (default the shared UI
-/// generator). Time = the strategic clock's tick counter (<see cref="Now"/>).
+/// cooldown, option and request flags, the gate, the post-action command, the refusal memory and the counters. UI-side
+/// runtime: the Sim never runs it; MainScreen builds one for the human
+/// controller and calls <see cref="Tick"/> once per frame. Every draw goes through <see cref="Rand"/> (default the
+/// shared UI generator). Time = the strategic clock's tick counter (<see cref="Now"/>).
 /// </summary>
 public sealed partial class Advisor
 {
-    /// <summary>Delegation records: Production (Manage Production), Garrisons (Manage Garrisons), Helper (build helper).</summary>
+    /// <summary>
+    /// Delegation records: Production (Manage Production), Garrisons (Manage Garrisons), Helper (build helper).
+    /// </summary>
     public const int Production = 20, Garrisons = 21, Helper = 23;
 
     /// <summary>Record states: enabled and idle, has work, disabled.</summary>
     public const int RecordEnabled = 0, RecordHasWork = 1, Disabled = 2;
 
-    /// <summary>Ticks after a played line before a new line may play; the idle chatter counts this many ticks since the last action.</summary>
+    /// <summary>
+    /// Ticks after a played line before a new line may play; the idle chatter counts this many ticks since the last
+    /// action.
+    /// </summary>
     const int CooldownTicks = 60, IdleTicks = 50;
     /// <summary>Ticks between two tip timer posts.</summary>
     const int TipInterval = 300;
-    /// <summary>Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.</summary>
+    /// <summary>
+    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
+    /// </summary>
     const int MusicRepeat = 3, MusicDraw = 6, MoodDraw = 3;
 
     readonly int[] _due, _cooldown;
@@ -35,11 +42,12 @@ public sealed partial class Advisor
     /// <param name="side">The human side: Alliance gives C-3PO (88 slots), Empire gives IMP-22 (86 slots).</param>
     /// <param name="now">The strategic clock's tick counter (<see cref="Clock.Tick"/>).</param>
     /// <param name="briefing">
-    /// New game with the briefing DLL (module 13) present: pre-request action 41 / 74 at the absolute tick 40000. New game
-    /// without it: the openswr adaptation posts (2, BriefingLastStep) once at the first gate open (Inferred). Null = a loaded game
-    /// without saved advisor state: no briefing at all.
+    /// New game with the briefing DLL (module 13) present: pre-request action 41 / 74 at the absolute tick 40000. New
+    /// game without it: the openswr adaptation posts (2, BriefingLastStep) once at the first gate open (Inferred). Null
+    /// = a loaded game without saved advisor state: no briefing at all.
     /// </param>
-    /// <param name="tips">Agent Advice on (<see cref="TipsOff"/> clear): default only for settings column 1 or 4.</param>
+    /// <param name="tips">Agent Advice on (<see cref="TipsOff"/> clear): default only for settings column 1 or
+    /// 4.</param>
     public Advisor(Owner side, Func<int> now, bool? briefing, bool tips, Func<int, int>? rand = null)
     {
         Side = side;
@@ -47,7 +55,8 @@ public sealed partial class Advisor
         Rand = rand ?? (n => UiRandom.Shared.Rand(n));
         _due = new int[Slots];
         _cooldown = new int[Slots];
-        Translate = true; // on by default (both ctors)
+        // On by default (both ctors).
+        Translate = true;
         TipsOff = !tips;
         if (briefing == true)
         {
@@ -57,37 +66,51 @@ public sealed partial class Advisor
         _briefingFallback = briefing == false;
     }
 
+    /// <summary>The side this advisor speaks for.</summary>
     public Owner Side { get; }
+    /// <summary>True for the Empire advisor (IMP-22), false for C-3PO.</summary>
     public bool Imp => Side == Owner.Empire;
     /// <summary>Request slots: C-3PO 88 (ids 1-87), IMP-22 86 (ids 1-85).</summary>
     public int Slots => Imp ? AdvisorSlot.ImpSlots : AdvisorSlot.C3poSlots;
+    /// <summary>Game clock in ticks, read by the cooldowns and the gate.</summary>
     public Func<int> Now { get; set; }
     /// <summary>
-    /// Clock of the idle-chatter test; null = <see cref="Now"/>. openswr: the screen passes real time in 250 ms ticks, so
-    /// the advisor also chatters while the game is paused (the original counts game ticks and starts a game running).
+    /// Clock of the idle-chatter test; null = <see cref="Now"/>. openswr: the screen passes real time in 250 ms ticks,
+    /// so the advisor also chatters while the game is paused (the original counts game ticks and starts a game
+    /// running).
     /// </summary>
     public Func<int>? IdleNow { get; set; }
+    /// <summary>Random source of the advisor draws: 0 up to n - 1.</summary>
     public Func<int, int> Rand { get; set; }
 
-    // option and request flags; the status rules take the request flags in this order: Hidden, Shown, SkipBriefing, HelperDone,
-    // ManageGarrisonsOn, ManageProductionOn, ManageGarrisonsOff, ManageProductionOff, ToggledOften, MenuOpened, Idle
+    // Option and request flags; the status rules take the request flags in this order: Hidden, Shown, SkipBriefing,
+    // HelperDone,
+    // ManageGarrisonsOn, ManageProductionOn, ManageGarrisonsOff, ManageProductionOff, ToggledOften, MenuOpened, Idle.
     /// <summary>The build helper's watched Build command was accepted.</summary>
     public bool HelperDone { get; private set; }
+    /// <summary>Manage Garrisons was switched on.</summary>
     public bool ManageGarrisonsOn { get; private set; }
+    /// <summary>Manage Production was switched on.</summary>
     public bool ManageProductionOn { get; private set; }
+    /// <summary>Manage Garrisons was switched off.</summary>
     public bool ManageGarrisonsOff { get; private set; }
+    /// <summary>Manage Production was switched off.</summary>
     public bool ManageProductionOff { get; private set; }
     /// <summary>Translate Counterpart (commentary steps play).</summary>
     public bool Translate { get; private set; }
+    /// <summary>The briefing was skipped.</summary>
     public bool SkipBriefing { get; private set; }
+    /// <summary>The message window is open.</summary>
     public bool MessageWindowOpen { get; private set; }
     /// <summary>Agent Advice off.</summary>
     public bool TipsOff { get; private set; }
     /// <summary>A delegation toggle was enabled with the toggle counter above 3.</summary>
     public bool ToggledOften { get; private set; }
+    /// <summary>The advisor window menu was opened.</summary>
     public bool MenuOpened { get; private set; }
     /// <summary>Advisor shown / hidden requests (no setter in this build).</summary>
     public bool Shown { get; private set; }
+    /// <summary>The advisor was hidden.</summary>
     public bool Hidden { get; private set; }
     /// <summary>The production window holds the build helper's command (<see cref="Watched"/>).</summary>
     public bool Watching { get; private set; }
@@ -101,7 +124,9 @@ public sealed partial class Advisor
     public (int P1, int P2)? PostCommand { get; private set; }
     /// <summary>Menu-click counter, delegation toggle counter, music counter.</summary>
     public int MenuClicks { get; private set; }
+    /// <summary>Counts the delegation toggles.</summary>
     public int ToggleCounter { get; private set; }
+    /// <summary>Counts the strategy music picks.</summary>
     public int MusicCounter { get; private set; }
     /// <summary>Mood byte, recomputed at every DayDue; read only by the music pick.</summary>
     public AdvisorMood Mood { get; internal set; } = AdvisorMood.Neutral;
@@ -110,11 +135,15 @@ public sealed partial class Advisor
     /// the cycle's model update (state 5, every cycle whatever the toggles). Zero until the first cycle (model ctor).
     /// </summary>
     public int StandingOwn { get; private set; }
+    /// <summary>Systems whose player view the other side owns.</summary>
     public int StandingEnemy { get; private set; }
-    /// <summary>Main-screen state word set by the game-over status mask (Inferred meaning: the game-over UI state).</summary>
+    /// <summary>
+    /// Main-screen state word set by the game-over status mask (Inferred meaning: the game-over UI state).
+    /// </summary>
     public bool GameOverUi { get; private set; }
     /// <summary>Record states of Production / Garrisons / Helper; all start disabled.</summary>
-    public Dictionary<int, int> Records { get; } = new() { [Production] = Disabled, [Garrisons] = Disabled, [Helper] = Disabled };
+    public Dictionary<int, int> Records { get; } = new()
+    { [Production] = Disabled, [Garrisons] = Disabled, [Helper] = Disabled };
 
     /// <summary>Play action <c>id</c> of the side's script.</summary>
     public Action<int>? Play { get; set; }
@@ -125,6 +154,7 @@ public sealed partial class Advisor
 
     /// <summary>A due request (0 = none) per slot id.</summary>
     public int Due(int id) => _due[id];
+    /// <summary>True while a request is due in the slot.</summary>
     public bool Pending(int id) => _due[id] != 0;
 
     /// <summary>Request: due[id] := now + validity.</summary>
@@ -138,13 +168,15 @@ public sealed partial class Advisor
 
     void Request(SideSlot slot, int validity) => Request(slot.For(Imp), validity);
 
-    /// <summary>Whether a step plays: a commentary step needs Translate Counterpart on and the message window closed.</summary>
+    /// <summary>
+    /// Whether a step plays: a commentary step needs Translate Counterpart on and the message window closed.
+    /// </summary>
     public bool Plays(bool commentary) => !commentary || Translate && !MessageWindowOpen;
 
     /// <summary>
     /// Advisor tick: a pending post command runs and ends the tick; with the gate open the slots are
-    /// scanned in ascending id (expired requests cleared; the first due one is cleared and plays unless on cooldown, a cooled one
-    /// is lost and the scan goes on); if nothing started, the status rules.
+    /// scanned in ascending id (expired requests cleared; the first due one is cleared and plays unless on cooldown, a
+    /// cooled one is lost and the scan goes on); if nothing started, the status rules.
     /// </summary>
     public void Tick()
     {
@@ -174,10 +206,10 @@ public sealed partial class Advisor
                 {
                     continue;
                 }
-
+                // On cooldown: the request is lost.
                 if (_cooldown[id] >= now)
                 {
-                    continue; // on cooldown: the request is lost
+                    continue;
                 }
 
                 _cooldown[id] = now + CooldownTicks;
@@ -195,8 +227,8 @@ public sealed partial class Advisor
     public void Posted(int p1, int p2) => PostCommand = (p1, p2);
 
     /// <summary>
-    /// Main display idle completion: the gate opens; more than 50 ticks since the last action sets <see cref="Idle"/>. The
-    /// first opening of a new game without the briefing DLL posts the briefing's last step (2, BriefingLastStep).
+    /// Main display idle completion: the gate opens; more than 50 ticks since the last action sets <see cref="Idle"/>.
+    /// The first opening of a new game without the briefing DLL posts the briefing's last step (2, BriefingLastStep).
     /// </summary>
     public void GateOpen()
     {
@@ -213,7 +245,10 @@ public sealed partial class Advisor
         }
     }
 
-    /// <summary>Status step: closes the gate, then the first set request flag (in table order) is cleared and raises its request.</summary>
+    /// <summary>
+    /// Status step: closes the gate, then the first set request flag (in table order) is cleared and raises its
+    /// request.
+    /// </summary>
     void Rules(int now)
     {
         Gate = false;
@@ -266,7 +301,7 @@ public sealed partial class Advisor
         else if (MenuOpened)
         {
             MenuOpened = false;
-            // the first two clicks both request the first row; the clicks wrap after the last of the three rows
+            // The first two clicks both request the first row; the clicks wrap after the last of the three rows.
             int lo = AdvisorSlot.MenuFirst.For(Imp), hi = lo + MenuLastOffset, slot = MenuClicks + lo - MenuClickBase;
             if (slot > hi)
             {
@@ -288,24 +323,36 @@ public sealed partial class Advisor
         }
     }
 
-    /// <summary>Last offset of the window-menu request rows (lo to lo + 2) and the clicks before the first row (click 1 and 2 request lo).</summary>
+    /// <summary>
+    /// Last offset of the window-menu request rows (lo to lo + 2) and the clicks before the first row (click 1 and 2
+    /// request lo).
+    /// </summary>
     const int MenuLastOffset = 2, MenuClickBase = 2;
 
     /// <summary>Toggles counted before a toggle sets ToggledOften (the counter above this).</summary>
     const int ToggleLimit = 3;
 
+    /// <summary>Most delegated orders issued per day; the build helper is not counted.</summary>
     public const int DailyBudget = 5;
 
     static readonly int[] RecordKeys = [Production, Garrisons, Helper];
-    int _urgent = -1, _roundRobin = -1; // pick cursors (-1 = none)
+    // Pick cursors (-1 = none).
+    int _urgent = -1, _roundRobin = -1;
 
-    /// <summary>Mood scale: the share is own * 100 div enemy (own * 10 without enemy systems); thresholds 300, 200 and 50 per cent.</summary>
-    const int MoodShareScale = 100, MoodShareScaleNoEnemy = 10, MoodShareHigh = 300, MoodShareMid = 200, MoodShareLow = 50;
+    /// <summary>
+    /// Mood scale: the share is own * 100 div enemy (own * 10 without enemy systems); thresholds 300, 200 and 50 per
+    /// cent.
+    /// </summary>
+    const int MoodShareScale = 100, MoodShareScaleNoEnemy = 10, MoodShareHigh = 300, MoodShareMid = 200,
+        MoodShareLow = 50;
 
     List<AdviceTopic> _topics = [];
 
-    List<int>? _savedTopics; // remaining topic numbers of a loaded game, resolved against the source on first use
+    // Remaining topic numbers of a loaded game, resolved against the source on first use.
+    List<int>? _savedTopics;
 
-    /// <summary>MDATA music file numbers (MDATA.3xx) by track slot 0 to 9; the pick uses slots 1 to 9 (slot 0 unused).</summary>
+    /// <summary>
+    /// MDATA music file numbers (MDATA.3xx) by track slot 0 to 9; the pick uses slots 1 to 9 (slot 0 unused).
+    /// </summary>
     static readonly int[] Tracks = [300, 301, 302, 303, 304, 305, 306, 310, 311, 312];
 }

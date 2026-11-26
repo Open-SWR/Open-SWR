@@ -4,13 +4,15 @@ using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Presentation part: voice and strategy music picks of the advisor.</summary>
 public sealed partial class Advisor
 {
     // ---- voices ----
 
     /// <summary>
-    /// Voice variant list pick: sprite-DLL RCDATA [n, wave...]; n = 0 none, 1 the only wave (no draw), else rand(n). The
-    /// out-of-range result n reads the word after the list, never a WAVE in the shipped DLLs: silence, the draw consumed.
+    /// Voice variant list pick: sprite-DLL RCDATA [n, wave...]; n = 0 none, 1 the only wave (no draw), else rand(n).
+    /// The out-of-range result n reads the word after the list, never a WAVE in the shipped DLLs: silence, the draw
+    /// consumed.
     /// </summary>
     public static int Voice(IReadOnlyList<ushort> list, Func<int, int> rand)
     {
@@ -29,8 +31,9 @@ public sealed partial class Advisor
 
     /// <summary>
     /// Music pick: counter &gt; 0 gives counter -1, t = rand(6) div 2 + 1; else counter := 3 and t by the
-    /// mood (Ahead gives 4, SlightlyAhead 5, Strong 6, Weak 7, SlightlyBehind 8, Behind 9, else rand(3) + 1). Returns the MDATA file number (301 ...).
-    /// Unguarded: the out-of-range results rand(6) = 6 and rand(3) = 3 both give t = 4, MDATA.304.
+    /// mood (Ahead gives 4, SlightlyAhead 5, Strong 6, Weak 7, SlightlyBehind 8, Behind 9, else rand(3) + 1). Returns
+    /// the MDATA file number (301 ...). Unguarded: the out-of-range results rand(6) = 6 and rand(3) = 3 both give t =
+    /// 4, MDATA.304.
     /// </summary>
     public int MusicTrack()
     {

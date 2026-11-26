@@ -8,11 +8,15 @@ namespace OpenSWR.Sim;
 public static class Fleets
 {
     /// <summary>Fleet type SdRef of placeholders.</summary>
-    const uint FleetType = 134217732; // family 8, index 4
+    // Family 8, index 4.
+    const uint FleetType = 134217732;
 
-    /// <summary>A capital ship (20-27) of the fleet's owner that is Existing, Completed and not EnrouteActive.</summary>
+    /// <summary>
+    /// A capital ship (20-27) of the fleet's owner that is Existing, Completed and not EnrouteActive.
+    /// </summary>
     internal static bool HasReadyShip(Fleet f) =>
-        f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Owner == f.Owner && x.Existing && x.Completed && !x.EnrouteActive);
+        f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Owner == f.Owner && x.Existing && x.Completed
+            && !x.EnrouteActive);
 
     /// <summary>Can travel. Base: Constructed. Fleets need a ready capital ship.</summary>
     internal static bool CanTravel(GameObject o) => o is Fleet f ? HasReadyShip(f) : o.Constructed;
@@ -41,8 +45,8 @@ public static class Fleets
 
     /// <summary>
     /// Set parent with the fleet override: a fleet accepts a system; moved into a fleet it stays and every content
-    /// that is Existing and Completed is re-parented into the destination fleet (each with its own handler); other destinations are
-    /// refused.
+    /// that is Existing and Completed is re-parented into the destination fleet (each with its own handler); other
+    /// destinations are refused.
     /// </summary>
     public static void SetParent(GameState game, GameObject o, GameObject destination)
     {
@@ -63,7 +67,8 @@ public static class Fleets
     /// Travel start (249) from the location of <paramref name="from"/> to that of <paramref name="to"/>: only if the
     /// object can travel, HyperdriveActive is clear and both locations exist and differ. t = travel days between
     /// two systems, else (an abode end) 1; EnrouteActive := 1, travel timer Base := t (Variance 0), DepDest := the
-    /// destination location, HyperdriveActive := 1 (slot Active to roll(0), post the HyperdriveChanged notification), ETA := Day + t.
+    /// destination location, HyperdriveActive := 1 (slot Active to roll(0), post the HyperdriveChanged notification),
+    /// ETA := Day + t.
     /// </summary>
     public static void Travel(GameState game, GameObject o, GameObject? from, GameObject? to)
     {
@@ -87,9 +92,9 @@ public static class Fleets
     }
 
     /// <summary>
-    /// HyperdriveChanged handler: skipped for a Destroyed object. Characters and special forces (48-63): on 1 to 0 their
-    /// mission runs its arrival check. Others: if <see cref="NewLeg"/> reports arrival, EnrouteActive := 0 (Usable
-    /// cascade, notifications); no container change, no deployment.
+    /// HyperdriveChanged handler: skipped for a Destroyed object. Characters and special forces (48-63): on 1 to 0
+    /// their mission runs its arrival check. Others: if <see cref="NewLeg"/> reports arrival, EnrouteActive := 0
+    /// (Usable cascade, notifications); no container change, no deployment.
     /// </summary>
     internal static void OnHyperdriveChanged(GameState game, GameObject o, bool value)
     {
@@ -114,8 +119,8 @@ public static class Fleets
     }
 
     /// <summary>
-    /// Manager 249 new-leg check: if the location differs from DepDest (re-parented in hyperspace), a new leg from DepDest to the
-    /// location; returns arrived = not HyperdriveActive.
+    /// Manager 249 new-leg check: if the location differs from DepDest (re-parented in hyperspace), a new leg from
+    /// DepDest to the location; returns arrived = not HyperdriveActive.
     /// </summary>
     internal static bool NewLeg(GameState game, GameObject o)
     {
@@ -128,13 +133,14 @@ public static class Fleets
     }
 
     /// <summary>
-    /// Deployment check (249), no RNG: 1. not Destroyed but the parent is: the parent-destroyed hook (Completed and not EnrouteActive:
-    /// Inferred "destroyed with the parent", not modelled; else Autorouting; characters by their own rule); 2. unless Autorouting or Destroyed: the parent's
-    /// acceptance (same owner; systems also accept troops of any owner when unpopulated) refused to capture; 3. unless Autorouting or
-    /// Destroyed: sandbox side = owner, type 1008, mode 1 (Usable), the object placed into its current parent (its own demand
-    /// counts only if it is not Usable, Inferred), refused to overflow; 4. unless Autorouting or Destroyed: if (not Completed and located
-    /// away from its BuilderKey's system) or Enroute, in a blockaded system whose blockading side differs from its owner, and not a
-    /// fleet or capital ship to overflow.
+    /// Deployment check (249), no RNG: 1. not Destroyed but the parent is: the parent-destroyed hook (Completed and not
+    /// EnrouteActive: Inferred "destroyed with the parent", not modelled; else Autorouting; characters by their own
+    /// rule); 2. unless Autorouting or Destroyed: the parent's acceptance (same owner; systems also accept troops of
+    /// any owner when unpopulated) refused to capture; 3. unless Autorouting or Destroyed: sandbox side = owner, type
+    /// 1008, mode 1 (Usable), the object placed into its current parent (its own demand counts only if it is not
+    /// Usable, Inferred), refused to overflow; 4. unless Autorouting or Destroyed: if (not Completed and located away
+    /// from its BuilderKey's system) or Enroute, in a blockaded system whose blockading side differs from its owner,
+    /// and not a fleet or capital ship to overflow.
     /// </summary>
     internal static void DeploymentCheck(GameState game, GameObject o)
     {
@@ -160,9 +166,10 @@ public static class Fleets
         }
 
         var sandbox = new Sandbox(mode: 1);
+        // Already counted in the parent: adds nothing (Inferred).
         if (o.Usable)
         {
-            sandbox.Commit(parent, o.Type, -1); // already counted in the parent: adds nothing (Inferred)
+            sandbox.Commit(parent, o.Type, -1);
         }
 
         if (!CanPlace(game, parent, o.Type, o.Owner, CommandType.DestroyedParentPlacement, sandbox, o))
@@ -185,9 +192,9 @@ public static class Fleets
     /// <summary>
     /// Parent destroyed, object hook (<paramref name="cascade"/> = argument 1 from the parent's Destroyed hook,
     /// else 0 from the deployment check): characters (<see cref="Prisoners.ParentDestroyed"/>); fleets:
-    /// nothing; special forces: cascade to not EnrouteActive and not Destroyed to destroyed with the parent, deployment to 
-    /// not OnMission and not Destroyed to Autorouting; others (argument ignored): Completed and not EnrouteActive to destroyed with
-    /// the parent, else Autorouting unless Destroyed.
+    /// nothing; special forces: cascade to not EnrouteActive and not Destroyed to destroyed with the parent, deployment
+    /// to  not OnMission and not Destroyed to Autorouting; others (argument ignored): Completed and not EnrouteActive
+    /// to destroyed with the parent, else Autorouting unless Destroyed.
     /// </summary>
     internal static void ParentDestroyed(GameState game, GameObject o, bool cascade)
     {
@@ -239,9 +246,10 @@ public static class Fleets
 
     /// <summary>
     /// Handler for Autorouting := 1: nothing for a Destroyed object; Completed characters / special forces go
-    /// to manager 248 (<see cref="Prisoners.Autoroute"/>) and stop there. Seed: in production, the BuilderKey's system if it
-    /// differs from the object's; Completed and EnrouteActive, DepDest unless it is the parent. In a system: destination search
-    /// (flag 0, stay 1), none to DestroyedReason.NoDestination; Completed, another system and speed 0 to DestroyedReason.CannotTravel; else move there.
+    /// to manager 248 (<see cref="Prisoners.Autoroute"/>) and stop there. Seed: in production, the BuilderKey's system
+    /// if it differs from the object's; Completed and EnrouteActive, DepDest unless it is the parent. In a system:
+    /// destination search (flag 0, stay 1), none to DestroyedReason.NoDestination; Completed, another system and speed
+    /// 0 to DestroyedReason.CannotTravel; else move there.
     /// </summary>
     internal static void OnAutorouting(GameState game, GameObject o)
     {
@@ -257,8 +265,8 @@ public static class Fleets
             {
                 Prisoners.Autoroute(game, a);
             }
-
-            Story.Notified(game, o); // 248: after the grouping
+            // 248: after the grouping.
+            Story.Notified(game, o);
             return;
         }
         GameObject? seed = null;
@@ -294,21 +302,25 @@ public static class Fleets
 
     /// <summary>
     /// Destination search, no RNG. Candidate test: sandbox side = owner, type CreateMoveMission for characters /
-    /// special forces, else MoveObject, mode 3; with flag 0 the object's current parent refuses every category Refusal.DestinationClosed; the solver's
-    /// choice is the result. Stages while nothing is found: 1 stay (if <paramref name="stay"/>): the parent chain; 2 the seed's
-    /// chain (unless it is the parent); over the distance list of <paramref name="from"/>: 3 own unblockaded systems, 4 own
-    /// Existing fleets per system, 5 own blockaded systems, 6 neutral systems, 7 (owner != 3) enemy systems. Stages 2-7 test with
-    /// flag 0. Abodes (stage 1 / 2 skip) are not modelled.
+    /// special forces, else MoveObject, mode 3; with flag 0 the object's current parent refuses every category
+    /// Refusal.DestinationClosed; the solver's choice is the result. Stages while nothing is found: 1 stay (if
+    /// <paramref name="stay"/>): the parent chain; 2 the seed's chain (unless it is the parent); over the distance list
+    /// of <paramref name="from"/>: 3 own unblockaded systems, 4 own Existing fleets per system, 5 own blockaded
+    /// systems, 6 neutral systems, 7 (owner != 3) enemy systems. Stages 2-7 test with flag 0. Abodes (stage 1 / 2 skip)
+    /// are not modelled.
     /// </summary>
-    internal static GameObject? Search(GameState game, GameObject o, StarSystem from, GameObject? seed, bool flag, bool stay)
+    internal static GameObject? Search(GameState game, GameObject o, StarSystem from, GameObject? seed, bool flag,
+        bool stay)
     {
-        CommandType type = Family.Of(o.Type) is >= Families.MajorCharacter and < Families.Mission ? CommandType.CreateMoveMission : CommandType.MoveObject;
+        CommandType type = Family.Of(o.Type) is >= Families.MajorCharacter and < Families.Mission
+            ? CommandType.CreateMoveMission : CommandType.MoveObject;
         GameObject? Test(GameObject candidate, bool f)
         {
             var sandbox = new Sandbox();
+            // Flag 0 closes o's current parent.
             if (!f && o.Container is { } parent)
             {
-                sandbox.Close(parent); // flag 0 closes o's current parent
+                sandbox.Close(parent);
             }
 
             return Place(game, candidate, o.Type, o.Owner, type, sandbox, o);
@@ -352,7 +364,7 @@ public static class Fleets
 
         return null;
 
-        // P if a capital ship, fleet or system; P's parent if P is a ship or fleet; P's grandparent if P is a ship
+        // P if a capital ship, fleet or system; P's parent if P is a ship or fleet; P's grandparent if P is a ship.
         static IEnumerable<GameObject> Chain(GameObject p)
         {
             bool ship = Family.IsCapitalShip(p.Type), fleet = p is Fleet;
@@ -392,7 +404,8 @@ public static class Fleets
             entries[b.Id - 100] = (b, Orders.Distance(a, b));
         }
 
-        Qsort(entries, (x, y) => (x.S, y.S) switch { (null, null) => 0, (null, _) => 1, (_, null) => -1, _ => x.D.CompareTo(y.D) });
+        Qsort(entries, (x, y) => (x.S, y.S) switch
+        { (null, null) => 0, (null, _) => 1, (_, null) => -1, _ => x.D.CompareTo(y.D) });
         return game.DistanceLists[a] = [.. entries.Where(e => e.S is not null).Select(e => e.S!)];
     }
 
@@ -493,16 +506,18 @@ public static class Fleets
     /// <summary>
     /// System content hook: for troops control, Garrisoned, surplus and (a Usable troop) its WithdrawPercent copy in
     /// that order (others: Garrisoned); a fighter reported Usable directly here sets BattleReady; for fleets, the
-    /// placeholder upkeep, BattleReady, the fleet Blockade flags and the system flag pulse (post the pulse, priority 1024).
-    /// ObservedBy; the BattleWithdrew step; facilities: the Mine / Refinery modifier copy and manager balancing. Inferred: a UsableChanged notification of a Usable fleet /
-    /// fighter into the system also sets BattleReady.
+    /// placeholder upkeep, BattleReady, the fleet Blockade flags and the system flag pulse (post the pulse, priority
+    /// 1024). ObservedBy; the BattleWithdrew step; facilities: the Mine / Refinery modifier copy and manager balancing.
+    /// Inferred: a UsableChanged notification of a Usable fleet / fighter into the system also sets BattleReady.
     /// </summary>
     internal static void SystemContentUsableChanged(GameState game, StarSystem s, GameObject o)
     {
         if (Family.IsFacility(o.Type) && s.Destroyed && s.Populated)
         {
-            s.Populated = false; // Destroyed to Populated := 0
-            PulseBattle(game, s); // Populated hook pulses the system flag, not gated
+            // Destroyed to Populated := 0.
+            s.Populated = false;
+            // Populated hook pulses the system flag, not gated.
+            PulseBattle(game, s);
         }
         if (Family.IsTroop(o.Type))
         {
@@ -520,20 +535,21 @@ public static class Fleets
         }
         if (o is Facility f)
         {
-            // A Mine / Refinery turning Usable takes the system's ProductionModifier
+            // A Mine / Refinery turning Usable takes the system's ProductionModifier.
             if (f.IsMineOrRefinery && f.Usable && f.Modifier != s.ProductionModifier)
             {
                 f.Modifier = s.ProductionModifier;
                 Economy.RecomputeCycle(game, f);
             }
-            // either direction: a shipyard first writes CombatUnitFastRepair, then the balancing of
+            // Either direction: a shipyard first writes CombatUnitFastRepair, then the balancing of
             // the matching manager. Balancing runs on a change to a member's Usable state.
             if (Family.Of(f.Type) == Families.Shipyard)
             {
                 Repair.SetCombatUnitFastRepair(game, s, Repair.ShipyardActive(s));
             }
 
-            if (Family.Of(f.Type) is >= Families.Shipyard and < Families.ManufacturingEnd && s.Managers.FirstOrDefault(m => m?.Kind == Economy.KindOf(f)) is { } manager)
+            if (Family.Of(f.Type) is >= Families.Shipyard and < Families.ManufacturingEnd
+                && s.Managers.FirstOrDefault(m => m?.Kind == Economy.KindOf(f)) is { } manager)
             {
                 Economy.Balance(game, manager);
             }
@@ -544,14 +560,16 @@ public static class Fleets
             s.BattleReady = o.Owner;
         }
         // A fleet / fighter turning un-Usable while Enroute and Existing in a BattlePending system,
-        // owner != the BattleWon record: the first such owner (side 1 / 2) becomes BattleWithdrew. A departure reaches it through the UsableChanged notification
+        // owner != the BattleWon record: the first such owner (side 1 / 2) becomes BattleWithdrew. A departure reaches
+        // it through the UsableChanged notification
         // on the parent captured at post time, i.e. the departure system. Its place in the hook order is Inferred.
-        if ((o is Fleet || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters) && !o.Usable && s.BattlePending && o.Enroute && o.Existing
+        if ((o is Fleet || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters) && !o.Usable
+            && s.BattlePending && o.Enroute && o.Existing
             && o.Owner != s.BattleWon && s.BattleWithdrew == Owner.None && o.Owner is Owner.Alliance or Owner.Empire)
         {
             s.BattleWithdrew = o.Owner;
         }
-        // fighter branch [28, 32) (this hook = the direct parent captured at post time): system flag pulse, not gated
+        // Fighter branch [28, 32) (this hook = the direct parent captured at post time): system flag pulse, not gated.
         if (Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters)
         {
             PulseBattle(game, s);
@@ -574,33 +592,37 @@ public static class Fleets
     }
 
     /// <summary>System flag pulse (a hook): post the pulse (priority 1024) to Battle/Blockade evaluation.</summary>
-    internal static void PulseBattle(GameState game, StarSystem s) => Objects.Notify(game, g => EvaluateBattle(g, s), Objects.SystemPulsePriority);
+    internal static void PulseBattle(GameState game, StarSystem s) => Objects.Notify(game, g => EvaluateBattle(g, s),
+        Objects.SystemPulsePriority);
 
     /// <summary>
-    /// Pulse handler: p_s = side s has a Usable fleet or Usable fighter directly in the system; BattlePending := p_1 and p_2;
-    /// Blockade := not BattlePending and (Populated or owner != 3) and a Usable fleet with owner != the system's owner; both through their
-    /// hooks (<see cref="Combat.SetBattlePending"/>, <see cref="Combat.SetBlockade"/>). One system flag (Inferred) is not kept.
+    /// Pulse handler: p_s = side s has a Usable fleet or Usable fighter directly in the system; BattlePending := p_1
+    /// and p_2; Blockade := not BattlePending and (Populated or owner != 3) and a Usable fleet with owner != the
+    /// system's owner; both through their hooks (<see cref="Combat.SetBattlePending"/>,
+    /// <see cref="Combat.SetBlockade"/>). One system flag (Inferred) is not kept.
     /// </summary>
     static void EvaluateBattle(GameState game, StarSystem s)
     {
-        bool Present(Owner side) => s.Contents.Any(x => x.Owner == side && x.Usable && (x is Fleet || Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters));
+        bool Present(Owner side) => s.Contents.Any(x => x.Owner == side && x.Usable
+            && (x is Fleet || Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters));
         Combat.SetBattlePending(game, s, Present(Owner.Alliance) && Present(Owner.Empire));
-        Combat.SetBlockade(game, s, !s.BattlePending && (s.Populated || s.Owner != Owner.Neutral) && s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != s.Owner));
+        Combat.SetBlockade(game, s, !s.BattlePending && (s.Populated || s.Owner != Owner.Neutral)
+            && s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != s.Owner));
     }
 
     // ---- placeholder fleets ----
 
     /// <summary>
     /// Placeholder upkeep of a system (reserve, then new-fleet), each for sides 1 then 2, any system owner.
-    /// Over the system's fleets in key order: a reserve keeps its flag unless Destroyed; a new-fleet placeholder keeps it only while
-    /// empty and not Destroyed; a side without one gets a new placeholder (one counter id). No RNG.
+    /// Over the system's fleets in key order: a reserve keeps its flag unless Destroyed; a new-fleet placeholder keeps
+    /// it only while empty and not Destroyed; a side without one gets a new placeholder (one counter id). No RNG.
     /// </summary>
     internal static void Upkeep(GameState game, StarSystem s)
     {
         Pass(reserve: true, f => !f.Destroyed);
         Pass(reserve: false, f => !f.Destroyed && f.Contents.Count == 0);
 
-        // one pass over the reserve placeholders, or over the new-fleet ones
+        // One pass over the reserve placeholders, or over the new-fleet ones.
         void Pass(bool reserve, Func<Fleet, bool> keeps)
         {
             var sides = new HashSet<Owner>();
@@ -624,7 +646,8 @@ public static class Fleets
             {
                 if (!sides.Contains(side))
                 {
-                    Fleet created = Objects.Create(game, new Fleet(FleetType, Owner.Neutral, game.NextId()), side, s, created: false, completed: false);
+                    Fleet created = Objects.Create(game, new Fleet(FleetType, Owner.Neutral, game.NextId()), side, s,
+                        created: false, completed: false);
                     if (reserve)
                     {
                         created.Reserve = true;
@@ -640,7 +663,8 @@ public static class Fleets
 
     /// <summary>
     /// Fleet state when a capital ship enters or leaves: with a capital ship of its owner (Existing) the fleet
-    /// becomes real (the Real flag, Created, Completed); without one a real fleet is destroyed (DestroyedReason.Scrapped).
+    /// becomes real (the Real flag, Created, Completed); without one a real fleet is destroyed
+    /// (DestroyedReason.Scrapped).
     /// </summary>
     internal static void ShipsChanged(GameState game, Fleet f)
     {
@@ -659,8 +683,8 @@ public static class Fleets
     // ---- placement solver ----
 
     /// <summary>
-    /// The validation's sandbox: unit commits per container (add 1 placed, -1 removed) on top of the real contents, so the units
-    /// of one order compete for the same capacity; contents count by the sandbox mode (1 Usable, 3 Existing).
+    /// The validation's sandbox: unit commits per container (add 1 placed, -1 removed) on top of the real contents, so
+    /// the units of one order compete for the same capacity; contents count by the sandbox mode (1 Usable, 3 Existing).
     /// </summary>
     public sealed class Sandbox(int mode = 3)
     {
@@ -671,6 +695,7 @@ public static class Fleets
         public Owner? Second { get; init; }
         readonly List<(GameObject Container, uint Type, int Add)> _commits = [];
         readonly HashSet<GameObject> _closed = [];
+        /// <summary>Records that a container gains or loses units of a type in the trial.</summary>
         public void Commit(GameObject container, uint type, int add) => _commits.Add((container, type, add));
         /// <summary>All nine category records of the container := error Refusal.DestinationClosed.</summary>
         internal void Close(GameObject container) => _closed.Add(container);
@@ -683,27 +708,33 @@ public static class Fleets
             return copy;
         }
 
-        /// <summary>Units of families [lo, hi) in the container: direct contents matching the mode plus the commits.</summary>
+        /// <summary>
+        /// Units of families [lo, hi) in the container: direct contents matching the mode plus the commits.
+        /// </summary>
         internal int Count(GameObject container, uint lo, uint hi) =>
-            container.Contents.Count(x => (mode == 1 ? x.Usable : x.Existing) && Family.Of(x.Type) >= lo && Family.Of(x.Type) < hi)
-            + _commits.Where(c => c.Container == container && Family.Of(c.Type) >= lo && Family.Of(c.Type) < hi).Sum(c => c.Add);
+            container.Contents.Count(x => (mode == 1 ? x.Usable : x.Existing) && Family.Of(x.Type) >= lo
+                && Family.Of(x.Type) < hi)
+            + _commits.Where(c => c.Container == container && Family.Of(c.Type) >= lo && Family.Of(c.Type) < hi)
+                .Sum(c => c.Add);
     }
 
     /// <summary>
-    /// Solver: candidates = the destination; for a system the side's placeholder fleet there (new-fleet for CreateFleet, else
-    /// reserve; first in key order, not Destroyed), then, only while the best so far is invalid, the capital ships of the side's
-    /// Usable fleets; for a fleet its capital ships (the side's, Usable, key order). The destination is the initial best; every
-    /// later candidate replaces it only if strictly better (<see cref="Better"/>). A valid best is committed to the
-    /// sandbox. Null = no container.
+    /// Solver: candidates = the destination; for a system the side's placeholder fleet there (new-fleet for
+    /// CreateFleet, else reserve; first in key order, not Destroyed), then, only while the best so far is invalid, the
+    /// capital ships of the side's Usable fleets; for a fleet its capital ships (the side's, Usable, key order). The
+    /// destination is the initial best; every later candidate replaces it only if strictly better
+    /// (<see cref="Better"/>). A valid best is committed to the sandbox. Null = no container.
     /// </summary>
-    public static GameObject? Place(GameState game, GameObject destination, uint type, Owner side, CommandType commandType, Sandbox? sandbox = null, GameObject? unit = null) =>
+    public static GameObject? Place(GameState game, GameObject destination, uint type, Owner side,
+        CommandType commandType, Sandbox? sandbox = null, GameObject? unit = null) =>
         Place(game, destination, type, side, commandType, out _, sandbox, unit);
 
     /// <summary>
     /// Solver with its error: no valid candidate to the kept best's error (<see cref="Better"/>);
     /// the solver itself fails (destination not a system, fleet, capital ship or abode) gives Refusal.WrongClass.
     /// </summary>
-    public static GameObject? Place(GameState game, GameObject destination, uint type, Owner side, CommandType commandType, out OrderResult error, Sandbox? sandbox = null, GameObject? unit = null)
+    public static GameObject? Place(GameState game, GameObject destination, uint type, Owner side,
+        CommandType commandType, out OrderResult error, Sandbox? sandbox = null, GameObject? unit = null)
     {
         GameObject? place = Solve(destination, side, commandType, c =>
         {
@@ -719,13 +750,15 @@ public static class Fleets
     }
 
     static bool Supported(GameObject destination) =>
-        destination is StarSystem or Fleet || Family.IsCapitalShip(destination.Type) || Family.Of(destination.Type) == Families.Abode;
+        destination is StarSystem or Fleet || Family.IsCapitalShip(destination.Type)
+            || Family.Of(destination.Type) == Families.Abode;
 
     /// <summary>
     /// Candidate loop over <paramref name="evaluate"/> (error, remaining capacity; int.MaxValue = unlimited).
     /// Returns the valid best, or null with the kept best's error.
     /// </summary>
-    static GameObject? Solve(GameObject destination, Owner side, CommandType commandType, Func<GameObject, (OrderResult Error, int Left)> evaluate, out OrderResult error)
+    static GameObject? Solve(GameObject destination, Owner side, CommandType commandType,
+        Func<GameObject, (OrderResult Error, int Left)> evaluate, out OrderResult error)
     {
         error = Refusal.WrongClass;
         if (!Supported(destination))
@@ -743,7 +776,8 @@ public static class Fleets
                 (best, bestError, bestLeft) = (c, e, left);
             }
         }
-        List<GameObject> Ships(Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Owner == side && x.Usable).ToList();
+        List<GameObject> Ships(Fleet f) => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Owner == side
+            && x.Usable).ToList();
         if (destination is StarSystem)
         {
             var fleets = destination.Contents.OfType<Fleet>().Where(f => f.Owner == side).ToList();
@@ -752,7 +786,7 @@ public static class Fleets
             {
                 Try(placeholder);
             }
-            // the capital-ship stage only while the best so far is invalid; once it runs every ship is compared
+            // The capital-ship stage only while the best so far is invalid; once it runs every ship is compared.
             if (!bestError.Success)
             {
                 foreach (GameObject? ship in fleets.Where(f => f.Usable).SelectMany(Ships).ToList())
@@ -775,11 +809,12 @@ public static class Fleets
 
     /// <summary>
     /// The new candidate against the best: a candidate with an acceptance error never wins; one with acceptance OK
-    /// beats a best whose acceptance failed (even with its own capacity error); both accepted: a capacity error never wins, capacity
-    /// OK beats a capacity error; both valid: unlimited beats limited, two unlimited never replace, two limited to strictly larger
-    /// remaining. Refusal.WrongDestinationKind is an acceptance error. So with no valid candidate the destination's own
-    /// error is kept unless a later candidate with only a capacity error replaced a destination whose acceptance failed (e.g. a
-    /// fighter to an own fleet with full ships gives the first ship's Refusal.NoFighterRoom).
+    /// beats a best whose acceptance failed (even with its own capacity error); both accepted: a capacity error never
+    /// wins, capacity OK beats a capacity error; both valid: unlimited beats limited, two unlimited never replace, two
+    /// limited to strictly larger remaining. Refusal.WrongDestinationKind is an acceptance error. So with no valid
+    /// candidate the destination's own error is kept unless a later candidate with only a capacity error replaced a
+    /// destination whose acceptance failed (e.g. a fighter to an own fleet with full ships gives the first ship's
+    /// Refusal.NoFighterRoom).
     /// </summary>
     static bool Better(OrderResult e, int left, OrderResult best, int bestLeft)
     {
@@ -802,8 +837,8 @@ public static class Fleets
     }
 
     /// <summary>
-    /// Remaining capacity of a valid candidate for the unit; int.MaxValue = unlimited (a system's facility limit is left out: no
-    /// other candidate takes facilities).
+    /// Remaining capacity of a valid candidate for the unit; int.MaxValue = unlimited (a system's facility limit is
+    /// left out: no other candidate takes facilities).
     /// </summary>
     static int Remaining(GameState game, GameObject container, uint type, Sandbox? sandbox)
     {
@@ -814,11 +849,17 @@ public static class Fleets
 
         sandbox ??= new Sandbox();
         SdRecord r = game.Definitions.Resolve(container.Type)!;
-        return Family.Of(type) is >= Families.Fighter and < Families.Headquarters ? r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
-            : Family.IsTroop(type) ? r.Get(SdField.TroopCapacity) - sandbox.Count(container, Families.Troop, Families.CapitalShip) : int.MaxValue;
+        return Family.Of(type) is >= Families.Fighter and < Families.Headquarters
+            ? r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
+            : Family.IsTroop(type)
+                ? r.Get(SdField.TroopCapacity)
+                    - sandbox.Count(container, Families.Troop, Families.CapitalShip) : int.MaxValue;
     }
 
-    /// <summary>Capacity category index: 0 capital ships, 1 Death-Star class, 2 fighters, 3 facilities (4 Mines), 5 characters / special forces, 6 troops, 7 fleets, 8 missions; -1 none.</summary>
+    /// <summary>
+    /// Capacity category index: 0 capital ships, 1 Death-Star class, 2 fighters, 3 facilities (4 Mines), 5 characters /
+    /// special forces, 6 troops, 7 fleets, 8 missions; -1 none.
+    /// </summary>
     internal static int Category(uint type) => Family.Of(type) switch
     {
         >= Families.CapitalShip and < Families.DeathStar => 0,
@@ -833,21 +874,25 @@ public static class Fleets
         _ => -1,
     };
 
-    static bool IsCapacityError(OrderResult e) => e == Refusal.NoEnergy || e == Refusal.NoRawMaterials || e == Refusal.DeathStarLimit || e.Category == Families.CapitalShip;
+    static bool IsCapacityError(OrderResult e) => e == Refusal.NoEnergy || e == Refusal.NoRawMaterials
+        || e == Refusal.DeathStarLimit || e.Category == Families.CapitalShip;
 
     /// <summary>
     /// One solver run for a group placed together (mission Team then Decoy lists): one unit record built
-    /// in list order (per member: in no category Refusal.NotPlaceable, Destroyed Refusal.Missing, not Created Refusal.NotCreated; the build stops at the
-    /// first); the demand per category = the Existing members of it (sandbox mode 3); the members leave their places; then the
-    /// candidate loop of <see cref="Place"/> once with the summed demand (a candidate's error: acceptance errors before capacity
-    /// errors, in category order; characters / special forces are unlimited wherever accepted); unsupported destination gives Refusal.WrongClass.
+    /// in list order (per member: in no category Refusal.NotPlaceable, Destroyed Refusal.Missing, not Created
+    /// Refusal.NotCreated; the build stops at the first); the demand per category = the Existing members of it (sandbox
+    /// mode 3); the members leave their places; then the candidate loop of <see cref="Place"/> once with the summed
+    /// demand (a candidate's error: acceptance errors before capacity errors, in category order; characters / special
+    /// forces are unlimited wherever accepted); unsupported destination gives Refusal.WrongClass.
     /// </summary>
-    public static GameObject? PlaceGroup(GameState game, GameObject destination, IReadOnlyList<GameObject> units, Owner side, CommandType commandType, out OrderResult error, Sandbox sandbox)
+    public static GameObject? PlaceGroup(GameState game, GameObject destination, IReadOnlyList<GameObject> units,
+        Owner side, CommandType commandType, out OrderResult error, Sandbox sandbox)
     {
         error = OrderResult.Ok;
         foreach (GameObject u in units)
         {
-            error = Category(u.Type) < 0 ? Refusal.NotPlaceable : u.Destroyed ? Refusal.Missing : !u.Created ? Refusal.NotCreated : OrderResult.Ok;
+            error = Category(u.Type) < 0 ? Refusal.NotPlaceable : u.Destroyed ? Refusal.Missing : !u.Created
+                ? Refusal.NotCreated : OrderResult.Ok;
             if (!error.Success)
             {
                 return null;
@@ -874,14 +919,16 @@ public static class Fleets
                 Sandbox trial = sandbox.Copy();
                 var members = g.Where(u => u.Existing).ToList();
                 GameObject first = members.FirstOrDefault() ?? g.First();
+                // Summed demand: the others first, then the fit of one.
                 foreach (GameObject? u in members.Skip(1))
                 {
-                    trial.Commit(c, u.Type, 1); // summed demand: the others first, then the fit of one
+                    trial.Commit(c, u.Type, 1);
                 }
 
                 return Accept(game, c, first.Type, side, commandType, trial, first);
             }).Where(e => !e.Success).ToList();
-            return (results.FirstOrDefault(e => !IsCapacityError(e), results.FirstOrDefault(OrderResult.Ok)), int.MaxValue);
+            return (results.FirstOrDefault(e => !IsCapacityError(e), results.FirstOrDefault(OrderResult.Ok)),
+                int.MaxValue);
         }
         GameObject? place = Solve(destination, side, commandType, Fit, out error);
         if (place is not null)
@@ -897,57 +944,74 @@ public static class Fleets
 
     /// <summary>
     /// Capacity model (demand 1 per unit and category). Systems: capital ships not accepted; base acceptance
-    /// (Inferred: owner = the side) forgiven for fleets under MoveObject, characters / special forces under CreateMission, troops under
-    /// MoveObject in an Explored, unpopulated, owner-3 system, never under CreateMoveMission; Blockade refuses
-    /// Refusal.Blockaded except fleets under MoveObject, characters / special forces under CreateMission / CreateMoveMission and type 1008; facilities [32, 48)
-    /// need Energy - Existing facilities (any owner) - 1 >= 0, Mines also RawMaterial - Existing Mines - 1 >= 0. Fleets and capital
-    /// ships first need the base acceptance (never forgiven). Fleets: capital ships only. Capital ships: fighters up to FighterCapacity, troops up to TroopCapacity, characters and special
-    /// forces without limit. Nothing else holds units.
+    /// (Inferred: owner = the side) forgiven for fleets under MoveObject, characters / special forces under
+    /// CreateMission, troops under MoveObject in an Explored, unpopulated, owner-3 system, never under
+    /// CreateMoveMission; Blockade refuses Refusal.Blockaded except fleets under MoveObject, characters / special
+    /// forces under CreateMission / CreateMoveMission and type 1008; facilities [32, 48) need Energy - Existing
+    /// facilities (any owner) - 1 >= 0, Mines also RawMaterial - Existing Mines - 1 >= 0. Fleets and capital ships
+    /// first need the base acceptance (never forgiven). Fleets: capital ships only. Capital ships: fighters up to
+    /// FighterCapacity, troops up to TroopCapacity, characters and special forces without limit. Nothing else holds
+    /// units.
     /// </summary>
-    public static bool CanPlace(GameState game, GameObject container, uint type, Owner side, CommandType commandType, Sandbox? sandbox = null, GameObject? unit = null) =>
+    public static bool CanPlace(GameState game, GameObject container, uint type, Owner side, CommandType commandType,
+        Sandbox? sandbox = null, GameObject? unit = null) =>
         Accept(game, container, type, side, commandType, sandbox, unit).Success;
 
     /// <summary>
-    /// <see cref="CanPlace"/> with the candidate's error, acceptance errors before capacity errors: system destroyed Refusal.NoDestination,
-    /// other owner Refusal.DestinationOtherOwner, Blockade Refusal.Blockaded; class does not take the category Refusal.WrongDestinationKind; Energy Refusal.NoEnergy, RawMaterial
-    /// Refusal.NoRawMaterials (Inferred), then the second-record Death Star limit Refusal.DeathStarLimit; fleets / capital ships: base acceptance
-    /// owner Refusal.DestinationOtherOwner, not Completed Refusal.DestinationNotCompleted, Destroyed Refusal.NoDestination, Enroute Refusal.DestinationEnroute; capital ship full: fighters Refusal.NoFighterRoom,
+    /// <see cref="CanPlace"/> with the candidate's error, acceptance errors before capacity errors: system destroyed
+    /// Refusal.NoDestination, other owner Refusal.DestinationOtherOwner, Blockade Refusal.Blockaded; class does not
+    /// take the category Refusal.WrongDestinationKind; Energy Refusal.NoEnergy, RawMaterial Refusal.NoRawMaterials
+    /// (Inferred), then the second-record Death Star limit Refusal.DeathStarLimit; fleets / capital ships: base
+    /// acceptance owner Refusal.DestinationOtherOwner, not Completed Refusal.DestinationNotCompleted, Destroyed
+    /// Refusal.NoDestination, Enroute Refusal.DestinationEnroute; capital ship full: fighters Refusal.NoFighterRoom,
     /// troops Refusal.NoTroopRoom.
     /// </summary>
-    internal static OrderResult Accept(GameState game, GameObject container, uint type, Owner side, CommandType commandType, Sandbox? sandbox = null, GameObject? unit = null)
+    internal static OrderResult Accept(GameState game, GameObject container, uint type, Owner side,
+        CommandType commandType, Sandbox? sandbox = null, GameObject? unit = null)
     {
         sandbox ??= new Sandbox();
+        // Closed parent of a flag-0 destination search.
         if (sandbox.Closed(container))
         {
-            return Refusal.DestinationClosed; // closed parent of a flag-0 destination search
+            return Refusal.DestinationClosed;
         }
 
         uint t = Family.Of(type);
-        bool fleet = t is >= Families.Fleet and < Families.Troop, agent = t is >= Families.MajorCharacter and < Families.Mission, troop = Family.IsTroop(type);
+        bool fleet = t is >= Families.Fleet and < Families.Troop,
+            agent = t is >= Families.MajorCharacter and < Families.Mission, troop = Family.IsTroop(type);
         OrderResult ok = OrderResult.Ok, wrongKind = Refusal.WrongDestinationKind;
-        // abode: characters / special forces only, unlimited, else Refusal.WrongDestinationKind; base acceptance owner != side
-        // Refusal.DestinationOtherOwner, forgiven only for them under CreateMission; no Blockade test
+        // Abode: characters / special forces only, unlimited, else Refusal.WrongDestinationKind; base acceptance owner
+        // != side
+        // Refusal.DestinationOtherOwner, forgiven only for them under CreateMission; no Blockade test.
         if (Family.Of(container.Type) == Families.Abode)
         {
-            return !agent ? wrongKind : container.Owner == side && container.Owner == (sandbox.Second ?? side) || commandType == CommandType.CreateMission ? ok
+            return !agent ? wrongKind : container.Owner == side && container.Owner == (sandbox.Second ?? side)
+                || commandType == CommandType.CreateMission ? ok
                 : container.Owner != side ? Refusal.DestinationOtherOwner : Refusal.DestinationRefused;
         }
 
         if (container is StarSystem s)
         {
-            // error priority: acceptance errors (accept slot), then the capacity slot's "does not take the
+            // Error priority: acceptance errors (accept slot), then the capacity slot's "does not take the
             // category" Refusal.WrongDestinationKind, then first-record capacity errors, then second-record ones.
-            // Accept slot: destroyed system Refusal.NoDestination unless forgiven (fleets under MoveObject, characters / special forces under CreateMission,
-            // base acceptance owner Refusal.DestinationOtherOwner unless forgiven; Blockade Refusal.Blockaded only without an
+            // Accept slot: destroyed system Refusal.NoDestination unless forgiven (fleets under MoveObject, characters
+            // / special forces under CreateMission,
+            // base acceptance owner Refusal.DestinationOtherOwner unless forgiven; Blockade Refusal.Blockaded only
+            // without an
             // acceptance error and unless exempt.
-            if (s.Destroyed && !(fleet && commandType == CommandType.MoveObject || agent && commandType == CommandType.CreateMission))
+            if (s.Destroyed
+                && !(fleet && commandType == CommandType.MoveObject || agent
+                    && commandType == CommandType.CreateMission))
             {
                 return Refusal.NoDestination;
             }
-            // base acceptance (owner != first side Refusal.DestinationOtherOwner, != second side Refusal.DestinationRefused; Completed / Enroute never fire for a
-            // system), cleared by the command-type forgiveness
-            bool forgiven = fleet && commandType == CommandType.MoveObject || agent && commandType == CommandType.CreateMission
-                || troop && commandType == CommandType.MoveObject && s.Explored && s.Owner == Owner.Neutral && !s.Populated;
+            // Base acceptance (owner != first side Refusal.DestinationOtherOwner, != second side
+            // Refusal.DestinationRefused; Completed / Enroute never fire for a
+            // system), cleared by the command-type forgiveness.
+            bool forgiven = fleet && commandType == CommandType.MoveObject || agent
+                && commandType == CommandType.CreateMission
+                || troop && commandType == CommandType.MoveObject && s.Explored && s.Owner == Owner.Neutral
+                    && !s.Populated;
             if (!forgiven && s.Owner != side)
             {
                 return Refusal.DestinationOtherOwner;
@@ -958,7 +1022,10 @@ public static class Fleets
                 return Refusal.DestinationRefused;
             }
 
-            if (s.Blockade && !(fleet && commandType == CommandType.MoveObject || agent && commandType is CommandType.CreateMission or CommandType.CreateMoveMission || commandType == CommandType.DestroyedParentPlacement))
+            if (s.Blockade
+                && !(fleet && commandType == CommandType.MoveObject || agent
+                    && commandType is CommandType.CreateMission or CommandType.CreateMoveMission
+                        || commandType == CommandType.DestroyedParentPlacement))
             {
                 return Refusal.Blockaded;
             }
@@ -968,7 +1035,8 @@ public static class Fleets
                 return wrongKind;
             }
 
-            if (Family.IsFacility(type) && s.Energy - sandbox.Count(s, Families.Headquarters, Families.MajorCharacter) - 1 < 0)
+            if (Family.IsFacility(type)
+                && s.Energy - sandbox.Count(s, Families.Headquarters, Families.MajorCharacter) - 1 < 0)
             {
                 return Refusal.NoEnergy;
             }
@@ -977,10 +1045,10 @@ public static class Fleets
             {
                 return Refusal.NoRawMaterials;
             }
-
-            return DeathStar.Room(s, sandbox, unit, type) ? ok : Refusal.DeathStarLimit; // second record
+            // Second record.
+            return DeathStar.Room(s, sandbox, unit, type) ? ok : Refusal.DeathStarLimit;
         }
-        // base acceptance for fleets and capital ships, every category and command type: owner = side (second side
+        // Base acceptance for fleets and capital ships, every category and command type: owner = side (second side
         // the same), Completed (fleets: only when not a placeholder), not Destroyed, not Enroute.
         bool placeholder = container is Fleet fp && (fp.Reserve || fp.NewFleet);
         if (container is Fleet || Family.IsCapitalShip(container.Type))
@@ -1010,9 +1078,10 @@ public static class Fleets
                 return Refusal.DestinationEnroute;
             }
         }
+        // A Death Star into a fleet: the fleet's records only (unlimited).
         if (container is Fleet)
         {
-            return Family.IsCapitalShip(type) ? ok : wrongKind; // a Death Star into a fleet: the fleet's records only (unlimited)
+            return Family.IsCapitalShip(type) ? ok : wrongKind;
         }
 
         if (!Family.IsCapitalShip(container.Type))
@@ -1023,12 +1092,14 @@ public static class Fleets
         SdRecord r = game.Definitions.Resolve(container.Type)!;
         if (t is >= Families.Fighter and < Families.Headquarters)
         {
-            return r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters) >= 1 ? ok : Refusal.NoFighterRoom;
+            return r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
+                >= 1 ? ok : Refusal.NoFighterRoom;
         }
 
         if (troop)
         {
-            return r.Get(SdField.TroopCapacity) - sandbox.Count(container, Families.Troop, Families.CapitalShip) >= 1 ? ok : Refusal.NoTroopRoom;
+            return r.Get(SdField.TroopCapacity) - sandbox.Count(container, Families.Troop, Families.CapitalShip) >= 1
+                ? ok : Refusal.NoTroopRoom;
         }
 
         return agent ? ok : wrongKind;

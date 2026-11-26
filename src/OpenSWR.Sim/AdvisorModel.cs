@@ -7,8 +7,10 @@ namespace OpenSWR.Sim;
 public enum AdvisorValue
 {
     /// <summary>100 for an own system, the side's support share when Populated.</summary>
-    Support, Energy, RawMaterial, Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores, DeathStarShields, Batteries,
-    FreeRaw, FreeEnergy, Troops, Fighters, TroopMaintenance, DefenceMaintenance, ProducerMaintenance, FighterMaintenance,
+    Support, Energy, RawMaterial, Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores,
+    DeathStarShields, Batteries,
+    FreeRaw, FreeEnergy, Troops, Fighters, TroopMaintenance, DefenceMaintenance, ProducerMaintenance,
+    FighterMaintenance,
     /// <summary>Own only.</summary>
     TroopNeed,
     /// <summary>Own only: troops minus max(producer need, troop need).</summary>
@@ -21,8 +23,9 @@ public enum AdvisorValue
 public enum AdvisorSectorValue
 {
     Explored, Populated, OwnSystems, EnemySystems, NeutralSystems, Destroyed,
-    // own systems' sums (i = 6 ... 22)
-    Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores, DeathStarShields, Batteries, Fighters, FreeRaw, FreeEnergy,
+    // Own systems' sums (i = 6 ... 22).
+    Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores, DeathStarShields, Batteries,
+    Fighters, FreeRaw, FreeEnergy,
     TroopMaintenance, DefenceMaintenance, ProducerMaintenance, FighterMaintenance, TotalMaintenance, Support,
     /// <summary>Neutral systems' support.</summary>
     NeutralSupport,
@@ -35,16 +38,23 @@ public enum AdvisorSectorValue
 /// <summary>Advisor system record.</summary>
 public sealed class AdvisorSystem(StarSystem system)
 {
+    /// <summary>The star system this record describes.</summary>
     public StarSystem System { get; } = system;
     /// <summary>Its sector record.</summary>
     public AdvisorSector? Sector { get; set; }
+    /// <summary>Rank key of the system in the model lists.</summary>
     public int Key { get; set; }
     /// <summary>The view owner.</summary>
     public int Owner { get; set; }
+    /// <summary>The system is in uprising.</summary>
     public bool Uprising { get; set; }
+    /// <summary>The system is blockaded.</summary>
     public bool Blockade { get; set; }
+    /// <summary>The system belongs to the advisor side.</summary>
     public bool Own { get; set; }
+    /// <summary>The system belongs to the other side.</summary>
     public bool Enemy { get; set; }
+    /// <summary>The system belongs to neither side.</summary>
     public bool Neutral { get; set; }
     /// <summary>Free energy &gt; 0.</summary>
     public bool FreeEnergy { get; set; }
@@ -56,7 +66,9 @@ public sealed class AdvisorSystem(StarSystem system)
     public bool IdleTraining { get; set; }
     /// <summary>An idle construction manager over a Usable construction yard.</summary>
     public bool IdleConstruction { get; set; }
-    /// <summary>Mixes several "has something spare" cases (also a reserved ship manager); no planner reads it.</summary>
+    /// <summary>
+    /// Mixes several "has something spare" cases (also a reserved ship manager); no planner reads it.
+    /// </summary>
     public bool Spare { get; set; }
     /// <summary>The training manager is reserved (CommandType.SetReserved).</summary>
     public bool ReservedTraining { get; set; }
@@ -64,22 +76,27 @@ public sealed class AdvisorSystem(StarSystem system)
     public bool ReservedConstruction { get; set; }
     /// <summary>Own with a troop shortfall.</summary>
     public bool TroopShortfall { get; set; }
+    /// <summary>The system is explored.</summary>
     public bool Explored { get; set; }
+    /// <summary>The system is populated.</summary>
     public bool Populated { get; set; }
     /// <summary>An HQ of the owner.</summary>
     public bool Headquarters { get; set; }
-    // marks, only ever set (kept across updates)
+    // Marks, only ever set (kept across updates).
     /// <summary>A core system.</summary>
     public bool Core { get; set; }
     /// <summary>Inferred: Destroyed, as the AI twin.</summary>
     public bool Destroyed { get; set; }
+    /// <summary>The system is Coruscant.</summary>
     public bool Coruscant { get; set; }
 
     /// <summary>Clears what an update rebuilds (the marks are kept).</summary>
     internal void Clear()
     {
-        (Uprising, Blockade, Own, Enemy, Neutral, FreeEnergy, FreeRaw, IdleShipyard, IdleTraining) = (false, false, false, false, false, false, false, false, false);
-        (IdleConstruction, Spare, ReservedTraining, ReservedConstruction, TroopShortfall, Explored, Populated, Headquarters) = (false, false, false, false, false, false, false, false);
+        (Uprising, Blockade, Own, Enemy, Neutral, FreeEnergy, FreeRaw, IdleShipyard, IdleTraining) = (false, false,
+            false, false, false, false, false, false, false);
+        (IdleConstruction, Spare, ReservedTraining, ReservedConstruction, TroopShortfall, Explored, Populated,
+            Headquarters) = (false, false, false, false, false, false, false, false);
     }
     /// <summary>The day the last Blockade was seen (enemy / neutral).</summary>
     public int BlockadeDay { get; set; }
@@ -91,20 +108,31 @@ public sealed class AdvisorSystem(StarSystem system)
 /// <summary>Advisor sector record: its systems in slot order.</summary>
 public sealed class AdvisorSector(Sector sector)
 {
+    /// <summary>The sector this record describes.</summary>
     public Sector Sector { get; } = sector;
+    /// <summary>The systems of the sector.</summary>
     public List<AdvisorSystem> Systems { get; } = [];
+    /// <summary>Rank key of the sector in the model lists.</summary>
     public int Key { get; set; }
+    /// <summary>Every system of the sector is explored.</summary>
     public bool AllExplored { get; set; }
+    /// <summary>Every system of the sector is populated.</summary>
     public bool AllPopulated { get; set; }
+    /// <summary>The sector holds systems of the advisor side.</summary>
     public bool Own { get; set; }
+    /// <summary>The sector holds systems of the other side.</summary>
     public bool Enemy { get; set; }
+    /// <summary>The sector holds systems of neither side.</summary>
     public bool Neutral { get; set; }
     /// <summary>An own system with free energy.</summary>
     public bool FreeEnergy { get; set; }
     /// <summary>An own system with free raw material.</summary>
     public bool FreeRaw { get; set; }
+    /// <summary>The sector has an own system with an idle shipyard.</summary>
     public bool IdleShipyard { get; set; }
+    /// <summary>The sector has an own system with an idle training facility.</summary>
     public bool IdleTraining { get; set; }
+    /// <summary>The sector has an own system with an idle construction yard.</summary>
     public bool IdleConstruction { get; set; }
     /// <summary>An own system with <see cref="AdvisorSystem.Spare"/>.</summary>
     public bool Spare { get; set; }
@@ -114,13 +142,15 @@ public sealed class AdvisorSector(Sector sector)
     public bool NoReservedTraining { get; set; }
     /// <summary>An own system without <see cref="AdvisorSystem.ReservedConstruction"/>.</summary>
     public bool NoReservedConstruction { get; set; }
+    /// <summary>The sector has an own system with a troop shortfall.</summary>
     public bool TroopShortfall { get; set; }
+    /// <summary>The sector holds a headquarters of the advisor side.</summary>
     public bool Headquarters { get; set; }
     /// <summary>An own system with Blockade.</summary>
     public bool Blockade { get; set; }
     /// <summary>An own system with Uprising.</summary>
     public bool Uprising { get; set; }
-    // marks, only ever set (kept across updates)
+    // Marks, only ever set (kept across updates).
     /// <summary>A core sector.</summary>
     public bool Core { get; set; }
     /// <summary>The sector holds Coruscant.</summary>
@@ -129,8 +159,10 @@ public sealed class AdvisorSector(Sector sector)
     /// <summary>Clears what an update rebuilds (the marks are kept).</summary>
     internal void Clear()
     {
-        (AllExplored, AllPopulated, Own, Enemy, Neutral, FreeEnergy, FreeRaw, IdleShipyard, IdleTraining) = (false, false, false, false, false, false, false, false, false);
-        (IdleConstruction, Spare, NoSpare, NoReservedTraining, NoReservedConstruction, TroopShortfall, Headquarters, Blockade, Uprising)
+        (AllExplored, AllPopulated, Own, Enemy, Neutral, FreeEnergy, FreeRaw, IdleShipyard, IdleTraining) = (false,
+            false, false, false, false, false, false, false, false);
+        (IdleConstruction, Spare, NoSpare, NoReservedTraining, NoReservedConstruction, TroopShortfall, Headquarters,
+            Blockade, Uprising)
             = (false, false, false, false, false, false, false, false, false);
     }
     /// <summary>Value i.</summary>
@@ -139,18 +171,23 @@ public sealed class AdvisorSector(Sector sector)
 }
 /// <summary>
 /// The advisor's world model: one record per system and per sector from the player's views,
-/// cap / dem and the totals over the sectors (own Mines and Refineries among them). Draws nothing on update; the list builders
-/// draw rand(10) per tie on <see cref="Rand"/>. shortcut: every record is recomputed in each update (the original updates only
-/// records dirtied by the human controller's notifications); it differs only where a dirty mark is missed (Inferred harmless,
-/// no recording exists); the marks are kept across updates but lost on load (unread by the planners).
+/// cap / dem and the totals over the sectors (own Mines and Refineries among them). Draws nothing on update; the list
+/// builders draw rand(10) per tie on <see cref="Rand"/>. shortcut: every record is recomputed in each update (the
+/// original updates only records dirtied by the human controller's notifications); it differs only where a dirty mark
+/// is missed (Inferred harmless, no recording exists); the marks are kept across updates but lost on load (unread by
+/// the planners).
 /// </summary>
 public sealed class AdvisorModel(Owner side)
 {
+    /// <summary>The side the model is built for.</summary>
     public Owner Side { get; } = side;
+    /// <summary>Random source of the list ties: 0 up to n - 1.</summary>
     public Func<int, int> Rand { get; set; } = n => UiRandom.Shared.Rand(n);
+    /// <summary>System records by system.</summary>
     public Dictionary<StarSystem, AdvisorSystem> Systems { get; } = [];
     /// <summary>Sector records in key order.</summary>
     public List<AdvisorSector> Sectors { get; } = [];
+    /// <summary>Product catalogue used to pick products; null until the first update.</summary>
     public Catalogue? Catalogue { get; private set; }
     /// <summary>The side's maintenance capacity (cap).</summary>
     public int MaintenanceCapacity { get; set; }
@@ -159,24 +196,32 @@ public sealed class AdvisorModel(Owner side)
     /// <summary>Own Mines (sum of sector values).</summary>
     public int Mines { get => Total(AdvisorSectorValue.Mines); set => Total(AdvisorSectorValue.Mines) = value; }
     /// <summary>Own Refineries.</summary>
-    public int Refineries { get => Total(AdvisorSectorValue.Refineries); set => Total(AdvisorSectorValue.Refineries) = value; }
+    public int Refineries
+    { get => Total(AdvisorSectorValue.Refineries); set => Total(AdvisorSectorValue.Refineries) = value; }
     /// <summary>The sum of sector value i over the sectors.</summary>
     public ref int Total(AdvisorSectorValue i) => ref _totals[(int)i];
     /// <summary>The support share of a side in per cent: the sum of the two sides' shares.</summary>
     const int SupportShareTotal = 100;
     /// <summary>The Index of Coruscant's SD record (family 144, index 265).</summary>
     const int CoruscantIndex = 265;
-    /// <summary>Troop need: a support below SupportNeedLimit gives (SupportNeedBase - support) / SupportNeedStep + 1, else 1 (Inferred meaning of the constants).</summary>
+    /// <summary>
+    /// Troop need: a support below SupportNeedLimit gives (SupportNeedBase - support) / SupportNeedStep + 1, else 1
+    /// (Inferred meaning of the constants).
+    /// </summary>
     const int SupportNeedLimit = 60, SupportNeedBase = 69, SupportNeedStep = 10;
     /// <summary>The sector values summed into the totals: Explored to ProducerMaintenance.</summary>
     const int SummedValues = (int)AdvisorSectorValue.ProducerMaintenance + 1;
     readonly int[] _totals = new int[SummedValues];
     /// <summary>The sums of the sectors' own, neutral and enemy support.</summary>
     public int OwnSupport { get; set; }
+    /// <summary>Summed support of the neutral systems.</summary>
     public int NeutralSupport { get; set; }
+    /// <summary>Summed support of the enemy systems.</summary>
     public int EnemySupport { get; set; }
 
-    /// <summary>The update in one call: records built on first use (init steps 2-3), cap / dem, every sector, the totals.</summary>
+    /// <summary>
+    /// The update in one call: records built on first use (init steps 2-3), cap / dem, every sector, the totals.
+    /// </summary>
     public void Update(GameState game)
     {
         if (Catalogue is null)
@@ -195,7 +240,8 @@ public sealed class AdvisorModel(Owner side)
                     r.Core = true;
                 }
 
-                foreach (StarSystem s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref).Take(AiSector.SystemsPerSector))
+                foreach (StarSystem s in game.Systems.Where(s => s.Sector == sector).OrderBy(s => s.Ref)
+                    .Take(AiSector.SystemsPerSector))
                 {
                     Systems[s].Sector = r;
                     r.Systems.Add(Systems[s]);
@@ -203,7 +249,7 @@ public sealed class AdvisorModel(Owner side)
                 Sectors.Add(r);
             }
         }
-        // cap / dem
+        // Cap / dem.
         (MaintenanceCapacity, MaintenanceDemand) = (game.Sides[Side].MaintenanceCapacity, game.Sides[Side].Demand);
         foreach (AdvisorSector r in Sectors)
         {
@@ -218,7 +264,7 @@ public sealed class AdvisorModel(Owner side)
             {
                 Total((AdvisorSectorValue)i) += r[(AdvisorSectorValue)i];
             }
-            // the support sums (own, neutral, enemy)
+            // The support sums (own, neutral, enemy).
             OwnSupport += r[AdvisorSectorValue.Support];
             NeutralSupport += r[AdvisorSectorValue.NeutralSupport];
             EnemySupport += r[AdvisorSectorValue.EnemySupport];
@@ -242,7 +288,7 @@ public sealed class AdvisorModel(Owner side)
         }
 
         r.Owner = (int)v.Owner;
-        // 1. Inferred: Destroyed, as the AI twin
+        // 1. Inferred: Destroyed, as the AI twin.
         if (v.Destroyed)
         {
             r.Destroyed = true;
@@ -266,8 +312,9 @@ public sealed class AdvisorModel(Owner side)
         {
             r.Core = true;
         }
-        // 2. shortcut: views keep no energy / raw material / used counts; the real system's values and stored used counts are read
-        // for every view
+        // 2. shortcut: views keep no energy / raw material / used counts; the real system's values and stored used
+        // counts are read
+        // for every view.
         if (!v.Explored)
         {
             return;
@@ -284,7 +331,7 @@ public sealed class AdvisorModel(Owner side)
                 r.FreeRaw = true;
             }
         }
-        // 3
+        // 3.
         if (v.Blockade)
         {
             r.Blockade = true;
@@ -297,7 +344,7 @@ public sealed class AdvisorModel(Owner side)
         {
             r[AdvisorValue.Support] = SupportShareTotal;
         }
-        // 4. troops (mode 3)
+        // 4. troops (mode 3).
         List<ViewObject> contents = ScreenViews.Existing(game, s, Side);
         bool troopUsable = false;
         foreach (ViewObject t in contents.Where(x => x.In(Families.Troop, Families.CapitalShip)))
@@ -309,7 +356,7 @@ public sealed class AdvisorModel(Owner side)
                 troopUsable = true;
             }
         }
-        // 5
+        // 5.
         if (!v.Populated)
         {
             return;
@@ -319,10 +366,10 @@ public sealed class AdvisorModel(Owner side)
         {
             r.Coruscant = true;
         }
-
+        // An HQ of the owner.
         if (contents.Any(x => x.In(Families.Headquarters, Families.IonCannon) && x.Owner == v.Owner))
         {
-            r.Headquarters = true; // an HQ of the owner
+            r.Headquarters = true;
         }
 
         if (v.Uprising)
@@ -331,14 +378,18 @@ public sealed class AdvisorModel(Owner side)
         }
 
         r.Populated = true;
-        r[AdvisorValue.Support] = Side == Owner.Alliance ? v.Support : SupportShareTotal - v.Support; // the side's support share
+        // The side's support share.
+        r[AdvisorValue.Support] = Side == Owner.Alliance ? v.Support : SupportShareTotal - v.Support;
         r[AdvisorValue.Mines] = contents.Count(x => x.Family == Families.Mine && x.Owner == v.Owner);
         r[AdvisorValue.Refineries] = contents.Count(x => x.Family == Families.Refinery && x.Owner == v.Owner);
-        // production facilities with their manager: reserved (CommandType.SetReserved) gives the kind's reserved flag; empty queue gives idle (also Spare
-        // with more than one facility, not for yards)
+        // Production facilities with their manager: reserved (CommandType.SetReserved) gives the kind's reserved flag;
+        // empty queue gives idle (also Spare
+        // with more than one facility, not for yards).
         Producers(game, r, contents, Families.Shipyard, AdvisorValue.Shipyards, ManufacturingKind.Ship, true);
-        Producers(game, r, contents, Families.TrainingFacility, AdvisorValue.TrainingFacilities, ManufacturingKind.Training, true);
-        Producers(game, r, contents, Families.ConstructionYard, AdvisorValue.ConstructionYards, ManufacturingKind.Construction, false);
+        Producers(game, r, contents, Families.TrainingFacility, AdvisorValue.TrainingFacilities,
+            ManufacturingKind.Training, true);
+        Producers(game, r, contents, Families.ConstructionYard, AdvisorValue.ConstructionYards,
+            ManufacturingKind.Construction, false);
         foreach (ViewObject x in contents)
         {
             switch (x.Family)
@@ -367,7 +418,8 @@ public sealed class AdvisorModel(Owner side)
             r.Spare = true;
         }
 
-        if (contents.Any(x => x.Family is Families.IonCannon or Families.Gun && x.Usable) && r[AdvisorValue.Batteries] > 1)
+        if (contents.Any(x => x.Family is Families.IonCannon or Families.Gun && x.Usable)
+            && r[AdvisorValue.Batteries] > 1)
         {
             r.Spare = true;
         }
@@ -376,13 +428,14 @@ public sealed class AdvisorModel(Owner side)
         {
             r.Spare = true;
         }
-        // 6. own: troop need / surplus, total maintenance
+        // 6. own: troop need / surplus, total maintenance.
         if (!own)
         {
             return;
         }
 
-        int support = r[AdvisorValue.Support], need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
+        int support = r[AdvisorValue.Support],
+            need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
         if (v.Uprising)
         {
             need *= 2;
@@ -393,7 +446,8 @@ public sealed class AdvisorModel(Owner side)
             r.Spare = true;
         }
 
-        int f = (r[AdvisorValue.Mines] + r[AdvisorValue.Refineries]) / 2 + r[AdvisorValue.ConstructionYards] + r[AdvisorValue.Shipyards]
+        int f = (r[AdvisorValue.Mines] + r[AdvisorValue.Refineries]) / 2 + r[AdvisorValue.ConstructionYards]
+            + r[AdvisorValue.Shipyards]
             + r[AdvisorValue.TrainingFacilities];
         r[AdvisorValue.TroopNeed] = need;
         r[AdvisorValue.TroopSurplus] = r[AdvisorValue.Troops] - Math.Max(f, need);
@@ -402,20 +456,23 @@ public sealed class AdvisorModel(Owner side)
             r.TroopShortfall = true;
         }
 
-        r[AdvisorValue.TotalMaintenance] = r[AdvisorValue.FighterMaintenance] + r[AdvisorValue.ProducerMaintenance] + r[AdvisorValue.DefenceMaintenance]
+        r[AdvisorValue.TotalMaintenance] = r[AdvisorValue.FighterMaintenance] + r[AdvisorValue.ProducerMaintenance]
+            + r[AdvisorValue.DefenceMaintenance]
             + r[AdvisorValue.TroopMaintenance];
     }
 
     /// <summary>
-    /// One producer family: count, maintenance and the manager marks (a Usable facility, no Uprising or Blockade): reserved (a
-    /// reserved ship manager counts as spare), then idle.
+    /// One producer family: count, maintenance and the manager marks (a Usable facility, no Uprising or Blockade):
+    /// reserved (a reserved ship manager counts as spare), then idle.
     /// </summary>
-    void Producers(GameState game, AdvisorSystem r, List<ViewObject> contents, uint family, AdvisorValue count, ManufacturingKind kind, bool more)
+    void Producers(GameState game, AdvisorSystem r, List<ViewObject> contents, uint family, AdvisorValue count,
+        ManufacturingKind kind, bool more)
     {
         var list = contents.Where(x => x.Family == family).ToList();
         r[count] = list.Count;
         r[AdvisorValue.ProducerMaintenance] += list.Sum(x => Cost(x.Object));
-        if (list.Count > 0 && list.Any(x => x.Usable) && !r.Uprising && !r.Blockade && Manager(game, r.System, kind) is { } m)
+        if (list.Count > 0 && list.Any(x => x.Usable) && !r.Uprising && !r.Blockade
+            && Manager(game, r.System, kind) is { } m)
         {
             if (Knowledge.Reserved(m, Side))
             {
@@ -603,7 +660,10 @@ public sealed class AdvisorModel(Owner side)
 
     static int Squared(int dx, int dy) => dx * dx + dy * dy;
 
-    /// <summary>The system reached by walking the player's view parents up from <paramref name="o"/> (a manager's parent is its system).</summary>
+    /// <summary>
+    /// The system reached by walking the player's view parents up from <paramref name="o"/> (a manager's parent is its
+    /// system).
+    /// </summary>
     public StarSystem? SystemOf(GameState game, GameObject? o) => o switch
     {
         null => null,
@@ -616,7 +676,9 @@ public sealed class AdvisorModel(Owner side)
     public RankedList Sectorwise(Func<AdvisorSector, bool> pass, AdvisorSectorValue i, RankOrder dir) =>
         new(Sectors.Where(pass).Select(x => ((object)x, x[i])), dir, Rand);
 
-    /// <summary>Sector records by squared distance to the sector of <paramref name="from"/>; none without a system.</summary>
+    /// <summary>
+    /// Sector records by squared distance to the sector of <paramref name="from"/>; none without a system.
+    /// </summary>
     public RankedList? SectorsNear(GameState game, GameObject? from, Func<AdvisorSector, bool> pass, RankOrder dir)
     {
         if (SystemOf(game, from) is not { } at)
@@ -625,15 +687,19 @@ public sealed class AdvisorModel(Owner side)
         }
 
         SectorRecord p = at.Sector.Definition;
-        return new(Sectors.Where(pass).Select(x => ((object)x, Squared(x.Sector.Definition.X - p.X, x.Sector.Definition.Y - p.Y))), dir, Rand);
+        return new(Sectors.Where(pass)
+            .Select(x => ((object)x, Squared(x.Sector.Definition.X - p.X, x.Sector.Definition.Y - p.Y))), dir, Rand);
     }
 
-    /// <summary>The sector's systems (slot order) by system value k; none when <paramref name="sector"/> is no sector record.</summary>
+    /// <summary>
+    /// The sector's systems (slot order) by system value k; none when <paramref name="sector"/> is no sector record.
+    /// </summary>
     public RankedList? Systemwise(object? sector, Func<AdvisorSystem, bool> pass, AdvisorValue k, RankOrder dir) =>
         sector is AdvisorSector r ? new(r.Systems.Where(pass).Select(x => ((object)x, x[k])), dir, Rand) : null;
 
     /// <summary>The sector's systems by squared distance to the system of <paramref name="from"/>.</summary>
-    public RankedList? SystemsNear(GameState game, object? sector, GameObject? from, Func<AdvisorSystem, bool> pass, RankOrder dir)
+    public RankedList? SystemsNear(GameState game, object? sector, GameObject? from, Func<AdvisorSystem, bool> pass,
+        RankOrder dir)
     {
         if (sector is not AdvisorSector r || SystemOf(game, from) is not { } at)
         {
@@ -641,7 +707,8 @@ public sealed class AdvisorModel(Owner side)
         }
 
         SystemRecord p = at.Definition;
-        return new(r.Systems.Where(pass).Select(x => ((object)x, Squared(x.System.Definition.X - p.X, x.System.Definition.Y - p.Y))), dir, Rand);
+        return new(r.Systems.Where(pass)
+            .Select(x => ((object)x, Squared(x.System.Definition.X - p.X, x.System.Definition.Y - p.Y))), dir, Rand);
     }
 
     /// <summary>Push the lists (none skipped), pick, empty the stack.</summary>

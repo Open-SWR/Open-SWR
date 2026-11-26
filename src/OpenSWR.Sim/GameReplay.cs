@@ -4,32 +4,43 @@ using OpenSWR.Sim.Ai;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// Plays a logged game (<see cref="GameLog"/>) again from its seed: before every clock step the commands the log executed on
-/// that tick are submitted, the logged battle floats and commanded-battle results are fed to the battles, and every day's
-/// checksum is compared with the log's. By default both sides' commands come from the log. With live computer sides the
-/// computer player decides again and its commands are compared with the logged ones instead; only the human's come from the log.
+/// Plays a logged game (<see cref="GameLog"/>) again from its seed: before every clock step the commands the log
+/// executed on that tick are submitted, the logged battle floats and commanded-battle results are fed to the battles,
+/// and every day's checksum is compared with the log's. By default both sides' commands come from the log. With live
+/// computer sides the computer player decides again and its commands are compared with the logged ones instead; only
+/// the human's come from the log.
 /// </summary>
 public sealed class GameReplay
 {
-    /// <summary>Stands in for a logged side: no decisions, no acknowledgements (both are logged commands), the logged battle float.</summary>
+    /// <summary>
+    /// Stands in for a logged side: no decisions, no acknowledgements (both are logged commands), the logged battle
+    /// float.
+    /// </summary>
     sealed class ReplayController : Controller
     {
         readonly int _kind;
+        /// <summary>Creates a stand-in controller for a logged side.</summary>
         public ReplayController(Owner side, int kind) : base(side)
         {
             _kind = kind;
-            // the tick token keeps its place after the side's commands: the logged commands carry the sequences of the first game
+            // The tick token keeps its place after the side's commands: the logged commands carry the sequences of the
+            // first game.
             NextSequence = side == Owner.Alliance ? 1900000000u : 4000000000u;
         }
+        /// <summary>Kind of the logged controller.</summary>
         public override int Kind => _kind;
+        /// <summary>Battle float of the next battle.</summary>
         public double Float { get; set; }
         protected override void Start(GameState game) { }
-        internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b) { }
+        internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a,
+            GameObject? b)
+        { }
         internal override double BattleFloat(GameState game, StarSystem s) => Float;
     }
 
     const int MaxListed = 10;
 
+    /// <summary>Header of the replayed log.</summary>
     public LogHeader Header { get; }
     readonly List<LogCommand> _commands = [];
     readonly List<LogBattle> _battles = [];
@@ -44,10 +55,16 @@ public sealed class GameReplay
     public int LastDay { get; }
     /// <summary>The clock tick of the log's last line: the replay has nothing to feed or compare after it.</summary>
     public int LastTick { get; }
-    /// <summary>The first differences from the log, in the order found (at most a few are kept; <see cref="DifferenceCount"/> counts all).</summary>
+    /// <summary>
+    /// The first differences from the log, in the order found (at most a few are kept; <see cref="DifferenceCount"/>
+    /// counts all).
+    /// </summary>
     public IReadOnlyList<string> Differences => _differences;
+    /// <summary>Number of differences found.</summary>
     public int DifferenceCount { get; private set; }
+    /// <summary>Number of days whose checksum was compared.</summary>
     public int DaysCompared { get; private set; }
+    /// <summary>Number of logged commands submitted.</summary>
     public int CommandsSubmitted { get; private set; }
 
     GameReplay(LogHeader header, IEnumerable<LogLine> lines)
@@ -69,7 +86,8 @@ public sealed class GameReplay
             }
         }
         LastDay = Math.Max(_commands.Count == 0 ? 0 : _commands[^1].Day, _days.Count == 0 ? 0 : _days.Keys.Max());
-        LastTick = _commands.Select(c => c.Tick).Concat(_battles.Select(b => b.Tick)).Concat(_days.Values.Select(d => d.Tick)).DefaultIfEmpty(0).Max();
+        LastTick = _commands.Select(c => c.Tick).Concat(_battles.Select(b => b.Tick))
+            .Concat(_days.Values.Select(d => d.Tick)).DefaultIfEmpty(0).Max();
     }
 
     /// <summary>Reads a log. A cut-off last line (the game ended in a crash) is dropped.</summary>
@@ -84,14 +102,16 @@ public sealed class GameReplay
             {
                 if (text.Length > 0)
                 {
-                    lines.Add(JsonSerializer.Deserialize<LogLine>(text, GameLog.Options) ?? throw new JsonException("empty line"));
+                    lines.Add(JsonSerializer.Deserialize<LogLine>(text, GameLog.Options)
+                        ?? throw new JsonException("empty line"));
                 }
             }
             catch (JsonException e) when (next is not null || lines.Count == 0)
             {
                 throw new InvalidDataException($"Game log line {lines.Count + 1} cannot be read: {e.Message}");
             }
-            catch (JsonException) { } // the last line, cut off
+            // The last line, cut off.
+            catch (JsonException) { }
             text = next;
         }
         if (lines.Count == 0 || lines[0].Header is not { } header || header.Format != GameLog.Format)
@@ -109,8 +129,8 @@ public sealed class GameReplay
 
     /// <summary>
     /// The logged game's new game, ready to step: call <see cref="BeforeStep"/> before every clock step.
-    /// <paramref name="live"/> gives the controller of a logged computer side that decides again (null = that side replays its
-    /// logged commands); <see cref="LiveController"/> builds one from the log.
+    /// <paramref name="live"/> gives the controller of a logged computer side that decides again (null = that side
+    /// replays its logged commands); <see cref="LiveController"/> builds one from the log.
     /// </summary>
     public GameState Create(GameDefinitions definitions, Func<LogController, Controller?>? live = null)
     {
@@ -126,7 +146,8 @@ public sealed class GameReplay
         }
 
         LogHeader h = Header;
-        GameState game = NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed, h.HeadToHead, h.Opponent), definitions);
+        GameState game = NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed,
+            h.HeadToHead, h.Opponent), definitions);
         foreach (LogController c in h.Controllers)
         {
             game.Sides[c.Side].Speed = c.Speed;
@@ -136,16 +157,21 @@ public sealed class GameReplay
                 _liveExpected[c.Side] = new(_commands.Where(x => x.Side == c.Side));
             }
 
-            game.Controllers[c.Side] = controller ?? new ReplayController(c.Side, c.Kind == LogControllerKind.Human ? 1 : 3);
+            game.Controllers[c.Side] = controller
+                ?? new ReplayController(c.Side, c.Kind == LogControllerKind.Human ? 1 : 3);
         }
         game.BattleResults = NextBattle;
-        game.BattleTrace ??= []; // the battle reports are compared with the logged battles
+        // The battle reports are compared with the logged battles.
+        game.BattleTrace ??= [];
         game.Clock.Executed += Executed;
         (_game, _day) = (game, game.Day);
         return game;
     }
 
-    /// <summary>The computer controller a logged side had: the OpenSWR AI with its logged settings, or the original AI drawing from the logged generator state.</summary>
+    /// <summary>
+    /// The computer controller a logged side had: the OpenSWR AI with its logged settings, or the original AI drawing
+    /// from the logged generator state.
+    /// </summary>
     public Controller LiveController(LogController c)
     {
         if (c.Kind == LogControllerKind.Original)
@@ -170,8 +196,8 @@ public sealed class GameReplay
     }
 
     /// <summary>
-    /// Runs the logged commands the strategy screen dispatched since the last clock step, then submits the ones the coming
-    /// step executed (those of a live side excepted).
+    /// Runs the logged commands the strategy screen dispatched since the last clock step, then submits the ones the
+    /// coming step executed (those of a live side excepted).
     /// </summary>
     public void BeforeStep()
     {
@@ -198,7 +224,8 @@ public sealed class GameReplay
             CommandsSubmitted++;
             game.Clock.Submit(command, result =>
             {
-                if (result.Success != c.Ok || !c.Ok && (result.Category, result.Code) != (c.RefusalCategory, c.RefusalCode))
+                if (result.Success != c.Ok || !c.Ok
+                    && (result.Category, result.Code) != (c.RefusalCategory, c.RefusalCode))
                 {
                     Differ($"day {game.Day}: {c.Side} {c.Type} gave {Text(result)}; the log has {(c.Ok ? "ok" : $"refusal ({c.RefusalCategory}, {c.RefusalCode})")}");
                 }
@@ -257,7 +284,8 @@ public sealed class GameReplay
                 Add(inside);
             }
         }
-        foreach (GameObject o in game.Systems.Concat<GameObject>(game.Systems.SelectMany(s => s.Managers)).Concat(game.Created).Concat(game.Characters).Concat(game.Fleets).Concat(game.Facilities).Concat(game.Missions)
+        foreach (GameObject o in game.Systems.Concat<GameObject>(game.Systems.SelectMany(s => s.Managers)).Concat(game.Created)
+            .Concat(game.Characters).Concat(game.Fleets).Concat(game.Facilities).Concat(game.Missions)
                      .Append(game.Staging).Append(game.MissionManager))
         {
             Add(o);
@@ -299,7 +327,10 @@ public sealed class GameReplay
         }
     }
 
-    /// <summary>The battle start asks for a recorded result: sets the logged floats and gives the logged result of a commanded battle.</summary>
+    /// <summary>
+    /// The battle start asks for a recorded result: sets the logged floats and gives the logged result of a commanded
+    /// battle.
+    /// </summary>
     BattleResult? NextBattle(StarSystem s)
     {
         GameState game = _game!;
@@ -308,7 +339,8 @@ public sealed class GameReplay
         {
             c.Float = 0.0;
         }
-        // the logged game was left at this battle's request (the log ends before its result): nothing to feed or compare
+        // The logged game was left at this battle's request (the log ends before its result): nothing to feed or
+        // compare.
         if (_nextBattle >= _battles.Count && game.Clock.Tick >= LastTick)
         {
             return null;
@@ -322,7 +354,7 @@ public sealed class GameReplay
         LogBattle b = _battles[_nextBattle++];
         foreach (ReplayController c in stands)
         {
-            // a commanded battle that ended in a withdraw read the floats twice: the replay only makes the second read
+            // A commanded battle that ended in a withdraw read the floats twice: the replay only makes the second read.
             if (b.Floats.LastOrDefault(f => f.Side == c.Side) is { } last)
             {
                 c.Float = last.Value;
@@ -333,21 +365,27 @@ public sealed class GameReplay
             return null;
         }
 
-        GameObject Unit(uint reference) => Find(reference) ?? throw new InvalidDataException($"day {game.Day}: the logged battle result names unit {reference}, which this game does not have");
+        GameObject Unit(uint reference) => Find(reference)
+            ?? throw new InvalidDataException($"day {game.Day}: the logged battle result names unit {reference}, which this game does not have");
         return new BattleResult(false, r.Summary,
-            r.Fighters.ToDictionary(f => Unit(f.Unit), f => new FighterResult(f.Left, f.Carrier is { } carrier ? Unit(carrier) : null)),
-            r.Ships.ToDictionary(x => Unit(x.Unit), x => new ShipResult(x.Hull, x.Speed, x.Shield, x.Hyperdrive, x.Tractor, x.Weapon)),
+            r.Fighters.ToDictionary(f => Unit(f.Unit),
+            f => new FighterResult(f.Left, f.Carrier is { } carrier ? Unit(carrier) : null)),
+            r.Ships.ToDictionary(x => Unit(x.Unit),
+            x => new ShipResult(x.Hull, x.Speed, x.Shield, x.Hyperdrive, x.Tractor, x.Weapon)),
             r.DeathStars.ToDictionary(x => Unit(x.Unit), x => new DeathStarResult(x.Hull, x.Alive)));
     }
 
-    /// <summary>Every battle hosted since the last call against the logged battle of the same number: winner and units lost.</summary>
+    /// <summary>
+    /// Every battle hosted since the last call against the logged battle of the same number: winner and units lost.
+    /// </summary>
     void CompareBattles()
     {
         List<BattleReport> reports = _game?.BattleTrace ?? [];
         for (; _battlesCompared < reports.Count && _battlesCompared < _battles.Count; _battlesCompared++)
         {
             (BattleReport now, LogBattle? logged) = (reports[_battlesCompared], _battles[_battlesCompared]);
-            if ((now.System.Ref, now.Won, now.AllianceLost, now.EmpireLost) != (logged.System, logged.Won, logged.AllianceLost, logged.EmpireLost))
+            if ((now.System.Ref, now.Won, now.AllianceLost, now.EmpireLost)
+                != (logged.System, logged.Won, logged.AllianceLost, logged.EmpireLost))
             {
                 Differ($"day {now.Day}: the battle at system {now.System.Ref} was won by {now.Won} with {now.AllianceLost} Alliance and {now.EmpireLost} Empire units lost; "
                     + $"the log has system {logged.System}, {logged.Won}, {logged.AllianceLost} and {logged.EmpireLost}");
@@ -369,6 +407,7 @@ public sealed class GameReplay
     {
         CompareBattles();
         string head = $"replay: {CommandsSubmitted} logged commands submitted, {DaysCompared} days and {_battlesCompared} battles compared, {DifferenceCount} differences";
-        return DifferenceCount == 0 ? head : head + Environment.NewLine + string.Join(Environment.NewLine, _differences.Select(d => "  " + d));
+        return DifferenceCount == 0 ? head
+            : head + Environment.NewLine + string.Join(Environment.NewLine, _differences.Select(d => "  " + d));
     }
 }

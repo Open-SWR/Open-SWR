@@ -1,8 +1,8 @@
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// Mood byte (<see cref="Advisor.Mood"/>), set at each day change; the strategy music pick reads it. Names are Inferred from the
-/// conditions of <see cref="Advisor.MoodByte"/>; the meaning in the original is unknown.
+/// Mood byte (<see cref="Advisor.Mood"/>), set at each day change; the strategy music pick reads it. Names are Inferred
+/// from the conditions of <see cref="Advisor.MoodByte"/>; the meaning in the original is unknown.
 /// </summary>
 public enum AdvisorMood
 {

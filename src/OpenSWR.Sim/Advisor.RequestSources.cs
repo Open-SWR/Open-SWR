@@ -4,12 +4,14 @@ using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Request sources part: turns game events, refusals and status rules into advisor requests.</summary>
 public sealed partial class Advisor
 {
     // ---- request sources ----
 
-    // Code maps to (request slot, C-3PO validity, IMP-22 validity); "a / b" validity cells read as C-3PO / IMP (Inferred: the
-    // validity lives in the per-advisor handler, the message carries only the code)
+    // Code maps to (request slot, C-3PO validity, IMP-22 validity); "a / b" validity cells read as C-3PO / IMP
+    // (Inferred: the
+    // validity lives in the per-advisor handler, the message carries only the code).
     static readonly Dictionary<AdvisorCode, (SideSlot Slot, int Cv, int Iv)> Codes = new()
     {
         [AdvisorCode.GoodNews] = (AdvisorSlot.GoodNews, Validity.Normal, Validity.Normal),
@@ -55,7 +57,8 @@ public sealed partial class Advisor
     {
         switch (code)
         {
-            case AdvisorCode.Tip: // tip: 69-72 / 66-69 by rand(4), only when none of the four is pending (IMP guard Inferred)
+            // Tip: 69-72 / 66-69 by rand(4), only when none of the four is pending (IMP guard Inferred).
+            case AdvisorCode.Tip:
                 int first = AdvisorSlot.Tip.For(Imp);
                 if (Enumerable.Range(first, AdvisorSlot.TipCount).Any(Pending))
                 {
@@ -63,13 +66,15 @@ public sealed partial class Advisor
                 }
 
                 int r = Rand(AdvisorSlot.TipCount);
+                // r = 4 (rare out-of-range result): nothing (Inferred).
                 if (r < AdvisorSlot.TipCount)
                 {
-                    Request(first + r, Validity.Normal); // r = 4 (rare out-of-range result): nothing (Inferred)
+                    Request(first + r, Validity.Normal);
                 }
 
                 return;
-            case AdvisorCode.RandomTip: // no setter in this build
+            // No setter in this build.
+            case AdvisorCode.RandomTip:
                 int s = Rand(AdvisorSlot.RandomTipCount);
                 if (s < AdvisorSlot.RandomTipCount)
                 {
@@ -98,8 +103,8 @@ public sealed partial class Advisor
     /// A refused player order: the same refusal as the previous one requests the repeat slots
     /// (the second repeat forgets it); otherwise the refusal is stored and dispatched by its family with the exact
     /// tests. <paramref name="game"/> gives the advisor side's views (null: every view test fails). Inferred:
-    /// openswr's views keep no manager TargetKey, so the Refusal.DestinationOtherOwner / Refusal.DestinationRefused side-1 manager test reads the real TargetKey while
-    /// side 1's view of the manager is live and fails otherwise.
+    /// openswr's views keep no manager TargetKey, so the Refusal.DestinationOtherOwner / Refusal.DestinationRefused
+    /// side-1 manager test reads the real TargetKey while side 1's view of the manager is live and fails otherwise.
     /// </summary>
     public void Refused(OrderResult result, Command? command, GameState? game = null)
     {
@@ -117,8 +122,10 @@ public sealed partial class Advisor
         (_pair, _repeated) = (result, false);
         GameObject? arg = command?.ArgRef;
         uint argFamily = arg is null ? 0 : Family.Of(arg.Type);
-        bool fleet = argFamily is >= Families.Fleet and < Families.Troop, system = argFamily is >= Families.CoreSystem and < Families.Abode;
-        // refusal families: the first match decides; the family ranges of the refusal categories are the family ranges of their objects
+        bool fleet = argFamily is >= Families.Fleet and < Families.Troop,
+            system = argFamily is >= Families.CoreSystem and < Families.Abode;
+        // Refusal families: the first match decides; the family ranges of the refusal categories are the family ranges
+        // of their objects.
         if (result.Category == Families.CoreSystem)
         {
             if (result == Refusal.NoEnergy)
@@ -161,20 +168,23 @@ public sealed partial class Advisor
 
             return;
         }
-        if (result.Category is >= (int)Families.Fleet and < (int)Families.Troop or >= (int)Families.CoreSystem and < (int)Families.Abode
-            or >= (int)Families.ConstructionManager and < (int)Families.ManagerEnd or >= (int)Families.CapitalShip + 1 and < (int)Families.Fighter)
+        if (result.Category is >= (int)Families.Fleet and < (int)Families.Troop or >= (int)Families.CoreSystem
+            and < (int)Families.Abode
+            or >= (int)Families.ConstructionManager and < (int)Families.ManagerEnd or >= (int)Families.CapitalShip + 1
+                and < (int)Families.Fighter)
         {
             Generic();
             return;
         }
         if (result.Category == Families.CapitalShip)
         {
-            // V = the advisor side's capital-ship view of the ArgRef (every object has one; only families [20, 28))
+            // V = the advisor side's capital-ship view of the ArgRef (every object has one; only families [20, 28)).
             bool room = result == Refusal.NoFighterRoom || result == Refusal.NoTroopRoom;
             if (room && argFamily is >= Families.CapitalShip and < Families.Fighter)
             {
                 CapitalShipRecord? ship = game?.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == arg!.Type);
-                uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity : ship.TroopCapacity;
+                uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity
+                    : ship.TroopCapacity;
                 Request(capacity != 0 ? AdvisorSlot.ShipHasCapacity : AdvisorSlot.ShipHasNoCapacity, Validity.Brief);
             }
             else if (room && fleet)
@@ -221,7 +231,8 @@ public sealed partial class Advisor
         }
         if (result == Refusal.NoFreeAgent)
         {
-            if (arg is not null && command!.Type == CommandType.CreateMission && command.Targets.Count == 0 && command.Decoys.Count > 0)
+            if (arg is not null && command!.Type == CommandType.CreateMission && command.Targets.Count == 0
+                && command.Decoys.Count > 0)
             {
                 Request(AdvisorSlot.NoFreeAgent, Validity.Normal);
             }
@@ -237,7 +248,8 @@ public sealed partial class Advisor
             Request(AdvisorSlot.CannotTravel, Validity.Normal);
             return;
         }
-        if (result == Refusal.NoDestination) // a Destroyed system view gives 6; otherwise nothing at all (no generic line, no draw)
+        // A Destroyed system view gives 6; otherwise nothing at all (no generic line, no draw).
+        if (result == Refusal.NoDestination)
         {
             if (system && game is not null && Knowledge.See(game, arg!, Side).Destroyed)
             {
@@ -263,11 +275,13 @@ public sealed partial class Advisor
         }
         if (result == Refusal.DestinationOtherOwner || result == Refusal.DestinationRefused)
         {
-            // side 1's view of a manager first target
-            // the view's TargetKey of its last refresh: a frozen Empire manager view normally holds its own system
-            bool managerAimed = command?.Targets.FirstOrDefault().Target is ManufacturingManager m && Knowledge.TargetKey(m, Owner.Alliance) is { } key
+            // Side 1's view of a manager first target
+            // the view's TargetKey of its last refresh: a frozen Empire manager view normally holds its own system.
+            bool managerAimed = command?.Targets.FirstOrDefault().Target is ManufacturingManager m
+                && Knowledge.TargetKey(m, Owner.Alliance) is { } key
                 && Family.Of(key.Type) is >= Families.CoreSystem and < Families.Abode;
-            Request(system || managerAimed ? AdvisorSlot.SystemOwner : AdvisorSlot.FallbackDestination, Validity.Normal);
+            Request(system || managerAimed ? AdvisorSlot.SystemOwner : AdvisorSlot.FallbackDestination,
+                Validity.Normal);
             return;
         }
         Generic();
@@ -278,13 +292,14 @@ public sealed partial class Advisor
 
     /// <summary>
     /// An accepted player order: refusal memory and menu-click counter cleared; the helper's watched Build command
-    /// sets <see cref="HelperDone"/> (action 35 / 28); <see cref="Watching"/> cleared. The production window builds a new command from the prepared one, so
-    /// "the watched command" = the same type for the same manager (Inferred).
+    /// sets <see cref="HelperDone"/> (action 35 / 28); <see cref="Watching"/> cleared. The production window builds a
+    /// new command from the prepared one, so "the watched command" = the same type for the same manager (Inferred).
     /// </summary>
     public void Accepted(Command command)
     {
         (_pair, _repeated, MenuClicks) = (null, false, 0);
-        if (Watching && Watched is { } w && command.Type == w.Type && command.Targets.Select(t => t.Target).SequenceEqual(w.Targets.Select(t => t.Target)))
+        if (Watching && Watched is { } w && command.Type == w.Type
+            && command.Targets.Select(t => t.Target).SequenceEqual(w.Targets.Select(t => t.Target)))
         {
             HelperDone = true;
         }

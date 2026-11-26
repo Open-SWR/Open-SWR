@@ -4,6 +4,7 @@ using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Sim;
 
+/// <summary>Topics part: the advice topic lists, their posting and the used-tip flags.</summary>
 public sealed partial class Advisor
 {
     // ---- advice topics ----
@@ -12,9 +13,13 @@ public sealed partial class Advisor
     public bool TopicsBuilt { get; private set; }
     /// <summary>Tip triggers used (<see cref="AdvisorTip"/>).</summary>
     public bool GoToTipUsed { get; private set; }
+    /// <summary>The production tip was used.</summary>
     public bool ManufacturingTipUsed { get; private set; }
+    /// <summary>The fleet tip was used.</summary>
     public bool FleetTipUsed { get; private set; }
+    /// <summary>The planet tip was used.</summary>
     public bool PlanetTipUsed { get; private set; }
+    /// <summary>The missions tip was used.</summary>
     public bool MissionsTipUsed { get; private set; }
     /// <summary>Last tip tick (starts at 0, Inferred).</summary>
     public int LastTip { get; private set; }
@@ -27,8 +32,9 @@ public sealed partial class Advisor
     bool TipsOn => !TipsOff;
 
     /// <summary>
-    /// Topic list, built once on the first need: every <see cref="AdviceKind.Immediate"/> topic is posted at once from the
-    /// largest key down (so the newest-first list shows them in key order) and removed. Returns the posted messages.
+    /// Topic list, built once on the first need: every <see cref="AdviceKind.Immediate"/> topic is posted at once from
+    /// the largest key down (so the newest-first list shows them in key order) and removed. Returns the posted
+    /// messages.
     /// </summary>
     public List<GameMessage> BuildTopics(GameState game)
     {
@@ -101,9 +107,9 @@ public sealed partial class Advisor
     }
 
     /// <summary>
-    /// Tip trigger: with tips on and the trigger not used yet, the trigger is marked used, the list built if needed, the first
-    /// topic (key order) of the trigger's kind posted, the tip timer reset. Triggers: go-to helper, manufacturing, fleet, planet,
-    /// missions sub-window.
+    /// Tip trigger: with tips on and the trigger not used yet, the trigger is marked used, the list built if needed,
+    /// the first topic (key order) of the trigger's kind posted, the tip timer reset. Triggers: go-to helper,
+    /// manufacturing, fleet, planet, missions sub-window.
     /// </summary>
     public List<GameMessage> TipTrigger(GameState game, AdvisorTip tip)
     {
@@ -137,7 +143,8 @@ public sealed partial class Advisor
         }
 
         List<GameMessage> posted = BuildTopics(game);
-        bool Available(AdviceTopic t) => t.Kind is < AdviceKind.Manufacturing or > AdviceKind.GoTo || Enum.GetValues<AdvisorTip>().Any(x => KindOf(x) == t.Kind && Used(x));
+        bool Available(AdviceTopic t) => t.Kind is < AdviceKind.Manufacturing or > AdviceKind.GoTo
+            || Enum.GetValues<AdvisorTip>().Any(x => KindOf(x) == t.Kind && Used(x));
         if (_topics.FirstOrDefault(Available) is { N: > 0 } topic)
         {
             posted.Add(PostTopic(game, topic));

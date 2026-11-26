@@ -13,9 +13,13 @@ public sealed class GameRandom
     /// <summary>Number of generator steps taken (for replay checks).</summary>
     public long Draws { get; private set; }
 
-    /// <summary>When set, every rand(n) call is appended as (site, n, result), including n <= 1 calls that do not step (for differential tests).</summary>
+    /// <summary>
+    /// When set, every rand(n) call is appended as (site, n, result), including n <= 1 calls that do not step (for
+    /// differential tests).
+    /// </summary>
     public List<(string Site, int N, int Result)>? Trace { get; set; }
 
+    /// <summary>Starts the generator with state = seed.</summary>
     public GameRandom(int seed)
     {
         if (seed < 1 || seed > 2147483646)
@@ -35,7 +39,9 @@ public sealed class GameRandom
         return State;
     }
 
-    /// <summary>n <= 1 gives 0 without stepping; else floor(x / floor(2147483646 / n)), which can rarely return n itself.</summary>
+    /// <summary>
+    /// N <= 1 gives 0 without stepping; else floor(x / floor(2147483646 / n)), which can rarely return n itself.
+    /// </summary>
     public int Rand(int n, string site = "")
     {
         int result = n <= 1 ? 0 : Step() / (2147483646 / n);
@@ -43,13 +49,15 @@ public sealed class GameRandom
         return result;
     }
 
-    /// <summary>k >= 0 gives 0..k (rarely k + 1); k &lt; 0 gives -rand(1 - k). roll(0) draws nothing.</summary>
+    /// <summary>K >= 0 gives 0..k (rarely k + 1); k &lt; 0 gives -rand(1 - k). roll(0) draws nothing.</summary>
     public int Roll(int k, string site = "") => k >= 0 ? Rand(k + 1, site) : -Rand(1 - k, site);
 
+    /// <summary>Random number from lo to hi, both included.</summary>
     public int Between(int lo, int hi, string site = "") => lo + Roll(hi - lo, site);
 
     /// <summary>roll(99): 0..99 (rarely 100).</summary>
     public int Percent(string site = "") => Roll(99, site);
 
+    /// <summary>True with the given chance in per cent.</summary>
     public bool Chance(int percent, string site = "") => Percent(site) < percent;
 }
