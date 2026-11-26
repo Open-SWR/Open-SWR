@@ -57,4 +57,30 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
         Assert.NotNull(LukeOrder(with));
         Assert.NotEqual(LukeOrder(Orders(Owner.Alliance, false)), LukeOrder(with));
     }
+
+    /// <summary>
+    /// The Coruscant finish: with Vader and Palpatine both held by the Alliance, Coruscant is the Alliance siege target
+    /// only with the step on, and never for the Empire.
+    /// </summary>
+    [GameFact]
+    public void CoruscantFinishTargetsCoruscantOnceBothLeadersAreHeld()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
+        game.Clock.Step(game);
+        StarSystem coruscant = game.Known.Coruscant!;
+        Knowledge.Update(game, coruscant, 10, Owner.Alliance);
+        game.Clock.Flush(game);
+        OpenSWRController Ai(Owner side, bool stepOn) => new(side)
+        {
+            Features = stepOn ? [OpenSWRController.V7.CoruscantFinish] : [],
+        };
+        Assert.Null(Ai(Owner.Alliance, true).Swarm.FinishTarget(game));
+        Prisoners.Capture(game, game.Known.Vader!, game.Known.Luke!);
+        Prisoners.Capture(game, game.Known.Palpatine!, game.Known.Luke!);
+        Assert.True(SwarmStep.LeadersHeld(game));
+        Assert.Same(coruscant, Ai(Owner.Alliance, true).Swarm.FinishTarget(game));
+        Assert.Null(Ai(Owner.Alliance, false).Swarm.FinishTarget(game));
+        Assert.Null(Ai(Owner.Empire, true).Swarm.FinishTarget(game));
+    }
 }

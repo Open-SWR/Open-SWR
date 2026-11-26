@@ -13,7 +13,7 @@ internal sealed partial class MissionStep
     bool _lukeTrialSending;
 
     /// <summary>
-    /// Luke's trial: stage A (Force below the final battle win Force, heritage unknown) raids the system where a view
+    /// Luke's trial, from his return from Dagobah until he knows his heritage: stage A (Force below the final battle win Force, heritage unknown) raids the system where a view
     /// at most <see cref="HuntAgeDays"/> old shows Palpatine and the same views show Vader elsewhere; while no such
     /// system is known, one special force spies on Palpatine's last known system once its view is older than
     /// <see cref="FreshDays"/>. Stage B (win Force reached, heritage unknown) goes to the system where a fresh view shows
@@ -28,10 +28,7 @@ internal sealed partial class MissionStep
         Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
-        if (free.FirstOrDefault(c => c.Ref == Refs.Luke) is not { } luke
-            || used.Contains(luke)
-            || !luke.DagobahCompleted
-            || luke.KnowsHeritage
+        if (game.Known.Luke is not { DagobahCompleted: true, KnowsHeritage: false, Captured: false } luke
             || game.Known.Vader is not { } vader
             || game.Known.Palpatine is not { } palpatine)
         {
@@ -40,17 +37,18 @@ internal sealed partial class MissionStep
 
         bool winForce = luke.Force >= game.Rules.FinalBattleWinForce;
         StarSystem? palpatineAt = SeenSystem(game, palpatine, HuntAgeDays);
-        StarSystem? vaderAt = SeenSystem(game, vader, winForce ? FreshDays : HuntAgeDays);
+        // Below the win Force any view of Vader keeps Luke away: a capture by him would end in a lost final battle.
         StarSystem? target = winForce
-            ? (PalpatineIdleAtHome(game, palpatine) ? vaderAt : null)
-            : (palpatineAt is not null && palpatineAt != vaderAt ? palpatineAt : null);
-        if (target is null)
+            ? (PalpatineIdleAtHome(game, palpatine) ? SeenSystem(game, vader, FreshDays) : null)
+            : (palpatineAt is not null && palpatineAt != SeenSystem(game, vader, int.MaxValue) ? palpatineAt : null);
+        // The spy goes while Luke is busy too, so the view is fresh by the time he is free.
+        if (target is null && !winForce)
         {
-            if (!winForce)
-            {
-                SpyOnPalpatine(game, palpatine, targeted, used);
-            }
+            SpyOnPalpatine(game, palpatine, targeted, used);
+        }
 
+        if (target is null || !free.Contains(luke) || used.Contains(luke))
+        {
             return;
         }
 
