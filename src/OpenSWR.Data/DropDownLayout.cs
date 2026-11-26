@@ -2,8 +2,8 @@ namespace OpenSWR.Data;
 
 /// <summary>
 /// Drop-down box pop-up geometry. Plain .NET so the rule is testable. The pop-up at the box's x, directly below the
-/// box, the box's width, height = row height * visible rows + 4; when its bottom passes <paramref name="bottomBound"/>
-/// it goes above the box (y = box y - height), clamped at <paramref name="topBound"/> with the height shrunk to fit.
+/// box, the box's width, height = row height * visible rows + 4; when its bottom passes <c>bottomBound</c>
+/// it goes above the box (y = box y - height), clamped at <c>topBound</c> with the height shrunk to fit.
 /// Inside: the cell list at (2, 2), (w - 4) x (h - 4), cells (w - 4) x row height.
 /// </summary>
 public static class DropDownLayout

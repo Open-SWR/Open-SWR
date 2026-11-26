@@ -14,6 +14,12 @@ public sealed class ModLoadException(IReadOnlyList<string> errors) : Exception(s
 }
 
 /// <summary>mods/&lt;id&gt;/mod.json.</summary>
+/// <param name="Id">Mod id, also the name of its folder.</param>
+/// <param name="Name">Name shown in the mods screen.</param>
+/// <param name="Version">Version text of the mod.</param>
+/// <param name="Requires">Ids of the mods that must be enabled before this one.</param>
+/// <param name="Conflicts">Ids of the mods that cannot be enabled together with this one.</param>
+/// <param name="Dir">Absolute path of the mod's folder.</param>
 /// <param name="GalaxyPicture">Absolute path of the mod's galaxy background PNG (mod.json "galaxyPicture"), or
 /// null.</param>
 public sealed record ModManifest(string Id, string Name, string Version, string[] Requires, string[] Conflicts,
@@ -29,6 +35,7 @@ public sealed record ModManifest(string Id, string Name, string Version, string[
 /// </summary>
 public static class ModLoader
 {
+    /// <param name="gameDir">The original game install folder.</param>
     /// <param name="modsDir">Folder holding one sub-folder per mod (named as the mod id).</param>
     /// <param name="enabled">Mod ids in load order.</param>
     /// <exception cref="ModLoadException">Any manifest, record or validation error.</exception>

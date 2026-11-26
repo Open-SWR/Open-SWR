@@ -12,7 +12,23 @@ namespace OpenSWR.Data;
 public sealed class StringField(int font, int width, int limit = 0)
 {
     /// <summary>The editing keys the front end passes in.</summary>
-    public enum Keys { Home, End, Left, Right, Backspace, Delete, Insert }
+    public enum Keys
+    {
+        /// <summary>Moves the caret to the start.</summary>
+        Home,
+        /// <summary>Moves the caret to the end.</summary>
+        End,
+        /// <summary>Moves the caret one character left.</summary>
+        Left,
+        /// <summary>Moves the caret one character right.</summary>
+        Right,
+        /// <summary>Deletes the character before the caret, or the selection.</summary>
+        Backspace,
+        /// <summary>Deletes the character after the caret, or the selection.</summary>
+        Delete,
+        /// <summary>Toggles between insert and overwrite mode.</summary>
+        Insert,
+    }
 
     /// <summary>The text in the field.</summary>
     public string Text { get; private set; } = "";
@@ -97,7 +113,7 @@ public sealed class StringField(int font, int width, int limit = 0)
         }
     }
 
-    /// <summary>String delete: nothing unless 0 <= from &lt; to <= length.</summary>
+    /// <summary>String delete: nothing unless 0 &lt;= from &lt; to &lt;= length.</summary>
     void Delete(int from, int to)
     {
         if (from >= 0 && from < to && to <= Text.Length)
@@ -365,7 +381,7 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// before the caret (0 if none), end := the first separator after the caret + 1 (the separator is included), the
     /// length when there is none; caret := end. Separators = isspace union ispunct. The two tests are asymmetric: a
     /// word start counts only at an index
-    /// <= the caret, a separator ends the walk only at an index &gt; the caret (with the caret directly before a
+    /// &lt;= the caret, a separator ends the walk only at an index &gt; the caret (with the caret directly before a
     /// separator, the walk goes on to the next one). Selecting is left as it is.
     /// </summary>
     public void DoubleClick()

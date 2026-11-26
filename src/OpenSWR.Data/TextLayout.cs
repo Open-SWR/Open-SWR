@@ -5,7 +5,7 @@ namespace OpenSWR.Data;
 /// <summary>
 /// How DrawText places a text in its rect. Center / Right: horizontal alignment (else left). VCenter / Bottom: vertical
 /// alignment, single line only (else top). WordBreak: wrap at the rect width (the only wrapping). SingleLine: line
-/// feeds do not break. NoClip: draws past its rect. NoPrefix: "&" drawn literally; only the edit field and the text
+/// feeds do not break. NoClip: draws past its rect. NoPrefix: "&amp;" drawn literally; only the edit field and the text
 /// scroll field's words pass it, every other DrawText site processes prefixes.
 /// </summary>
 public readonly record struct TextFormat
@@ -68,8 +68,9 @@ public readonly record struct TextItemSize(bool FixedWidth = false, bool FixedHe
 public static class TextLayout
 {
     /// <summary>
-    /// DrawText prefix processing:"&&" gives "&"; a single "&" is not drawn and the next character is underlined; a
-    /// single "&" as the last character draws nothing. The characters drawn, each with its underline flag.
+    /// DrawText prefix processing:"&amp;&amp;" gives "&amp;"; a single "&amp;" is not drawn and the next character is
+    /// underlined; a single "&amp;" as the last character draws nothing. The characters drawn, each with its underline
+    /// flag.
     /// </summary>
     public static List<(char C, bool Underline)> Prefixed(string text)
     {
@@ -94,8 +95,9 @@ public static class TextLayout
     public static string Unprefixed(string text) => string.Concat(Prefixed(text).Select(c => c.C));
 
     /// <summary>
-    /// Tooltip text (the Win32 tooltip control without TTS_NOPREFIX; Inferred comctl32 behaviour): every single "&"
-    /// removed, "&&" gives "&", no underline. E.g. TEXTTACT 56781 "Maneuvers & Tactics" gives "Maneuvers  Tactics".
+    /// Tooltip text (the Win32 tooltip control without TTS_NOPREFIX; Inferred comctl32 behaviour): every single "&amp;"
+    /// removed, "&amp;&amp;" gives "&amp;", no underline. E.g. TEXTTACT 56781 "Maneuvers &amp; Tactics" gives
+    /// "Maneuvers Tactics".
     /// </summary>
     public static string Tooltip(string text) => text.Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&");
 
@@ -184,11 +186,11 @@ public static class TextLayout
     /// <summary>
     /// The lines DrawText lays out: split at line feeds; with <paramref name="width"/> >= 0 (DT_WORDBREAK) each
     /// paragraph is broken between words where the next word would pass the width (a longer word stays whole on its
-    /// line). Widths with prefix processing unless <paramref name="noPrefix"/> ; the lines keep their "&", processed
-    /// per laid-out line: an unpaired "&" before the break space keeps that space on its line (it draws as an
-    /// underlined space advance at the line end), nothing carries to the next line. Centred and right-aligned lines
-    /// (<paramref name="keepBreak"/> false) never keep the break space: they are positioned on their width without it
-    /// and that "&" underlines nothing (measured).
+    /// line). Widths with prefix processing unless <paramref name="noPrefix"/> ; the lines keep their "&amp;",
+    /// processed per laid-out line: an unpaired "&amp;" before the break space keeps that space on its line (it draws
+    /// as an underlined space advance at the line end), nothing carries to the next line. Centred and right-aligned
+    /// lines (<paramref name="keepBreak"/> false) never keep the break space: they are positioned on their width
+    /// without it and that "&amp;" underlines nothing (measured).
     /// </summary>
     public static List<string> Lines(int font, string text, int width = -1, bool noPrefix = false,
         bool keepBreak = true)
@@ -222,15 +224,15 @@ public static class TextLayout
     }
 
     /// <summary>
-    /// One drawn glyph: left of its GDI cell, line top, the character, its advance, underlined (a prefix "&" before
+    /// One drawn glyph: left of its GDI cell, line top, the character, its advance, underlined (a prefix "&amp;" before
     /// it).
     /// </summary>
     public readonly record struct Glyph(float X, float Y, char C, int Advance, bool Underline = false);
 
     /// <summary>
     /// DrawText emulation: the glyphs drawn for <paramref name="text"/> in the rect as <paramref name="format"/> places
-    /// them ("&" prefixes processed unless NoPrefix). Lines are tmHeight apart; never ellipsized; clipped at the rect
-    /// unless NoClip. Spaces draw nothing (an underlined one draws its underline). shortcut: the clip drops whole
+    /// them ("&amp;" prefixes processed unless NoPrefix). Lines are tmHeight apart; never ellipsized; clipped at the
+    /// rect unless NoClip. Spaces draw nothing (an underlined one draws its underline). shortcut: the clip drops whole
     /// glyphs that pass the rect (GDI clips pixels); upgrade with a clip rect per call.
     /// </summary>
     public static List<Glyph> Glyphs(float left, float top, float width, float height, string text, int font,
@@ -352,7 +354,7 @@ public static class TextLayout
     /// character), then the line always breaks (an over-long word at a line start leaves that line empty), the piece
     /// goes on the new line and the rest continues as a new word. A new line starts at the word that did not fit (or
     /// after the space / tab / line feed). Lines are tmHeight apart; only whole lines are drawn (y + tmHeight
-    /// <= height). Scroll test: the whole text measured with DT_WORDBREAK at the full width; the width loses
+    /// &lt;= height). Scroll test: the whole text measured with DT_WORDBREAK at the full width; the width loses
     /// <paramref name="bar"/>
     /// only when it scrolls.
     /// </summary>
@@ -508,7 +510,7 @@ public static class TextLayout
     /// <summary>
     /// Edit field hit test: <paramref name="x"/> = mouse x + s; the caret index = (smallest n >= 1 with width(first n
     /// characters) >= x) - 1, the length when x is past the end, 0 when x
-    /// <= 0: before the character under the pointer. Widths are the prefix measured on one line without prefix
+    /// &lt;= 0: before the character under the pointer. Widths are the prefix measured on one line without prefix
     /// processing = <see cref="TextWidth"/>.
     /// </summary>
     public static int FieldHit(int font, string text, float x)

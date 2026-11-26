@@ -45,7 +45,7 @@ public static class Refs
     public const uint Veers = 939524995;
     /// <summary>Family 56, index 908.</summary>
     public const uint Needa = 939525004;
-    /// <summary>Troop regiment types (AllianceArmy, EmpireArmy and Stormtroopers above).</summary>
+    // Troop regiment types (AllianceArmy, EmpireArmy and Stormtroopers above).
     // Family 16, index 1.
     /// <summary>The Alliance fleet regiment, a troop record.</summary>
     public const uint AllianceFleetRegiment = 268435457;
@@ -61,7 +61,7 @@ public static class Refs
     public const uint WarDroidRegiment = 268435465;
     /// <summary>Family 16, index 10.</summary>
     public const uint DarkTrooperRegiment = 268435466;
-    /// <summary>Special force types (BountyHunter is the bounty hunter type).</summary>
+    // Special force types (BountyHunter is the bounty hunter type).
     // Family 60, index 1.
     /// <summary>The guerrillas, a special force record.</summary>
     public const uint Guerrillas = 1006632961;
@@ -87,13 +87,13 @@ public static class Refs
     public const uint Refinery = 754974722;
     /// <summary>Family 16, index 6.</summary>
     public const uint Stormtroopers = 268435462;
-    /// <summary>Capital ship types the mod validator protects.</summary>
+    // Capital ship types the mod validator protects.
     // Family 20, index 74.
     /// <summary>The CC-7700 frigate, a capital ship record.</summary>
     public const uint CC7700Frigate = 335544394;
     /// <summary>Family 20, index 130.</summary>
     public const uint ImmobilizerCruiser = 335544450;
-    /// <summary>The headquarters type, and the fixed object ref of the headquarters facility.</summary>
+    // The headquarters type, and the fixed object ref of the headquarters facility.
     // Family 32, index 1.
     /// <summary>The headquarters facility record, not the placed headquarters object.</summary>
     public const uint HeadquartersType = 536870913;
@@ -103,10 +103,8 @@ public static class Refs
     public const uint IonCannonType = 570425345;
     /// <summary>Family 37, index 4.</summary>
     public const uint DeathStarShieldType = 620756996;
-    /// <summary>
-    /// Death Star object type; XWingSquadron is the fighter squadron type the scene adds four of to the Alliance's
-    /// first capital ship. Meaning in the original is unknown.
-    /// </summary>
+    // Death Star object type; XWingSquadron is the fighter squadron type the scene adds four of to the Alliance's
+    // first capital ship. Meaning in the original is unknown.
     // Family 24, index 136.
     /// <summary>The Death Star capital ship record.</summary>
     public const uint DeathStarType = 402653320;
@@ -154,7 +152,7 @@ public static class Refs
     public const uint ShipyardManager = 2717908998u;
     /// <summary>Family 164, index 7.</summary>
     public const uint TrainingManager = 2751463431u;
-    /// <summary>The staging container (unknown parent).</summary>
+    // The staging container (unknown parent).
     // Family 242, index 3.
     /// <summary>The staging container object.</summary>
     public const uint Staging = 4060086275u;

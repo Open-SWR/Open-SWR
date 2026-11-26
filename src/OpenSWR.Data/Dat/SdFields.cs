@@ -8,7 +8,17 @@ namespace OpenSWR.Data.Dat;
 public enum SdField
 {
     // Every unit, facility, character and special force.
-    Alliance = 24, Empire = 28, RefinedMaterialCost = 32, MaintenanceCost = 36, ResearchOrder = 40,
+    /// <summary>Nonzero when the Alliance can build or use the record.</summary>
+    Alliance = 24,
+    /// <summary>Nonzero when the Empire can build or use the record.</summary>
+    Empire = 28,
+    /// <summary>Refined material cost to build.</summary>
+    RefinedMaterialCost = 32,
+    /// <summary>Maintenance points the unit or facility uses.</summary>
+    MaintenanceCost = 36,
+    /// <summary>Research level that unlocks the record.</summary>
+    ResearchOrder = 40,
+    /// <summary>Research cost of the next level (exact use Inferred).</summary>
     ResearchDifficulty = 44,
 
     // Capital ships, fighters and troops.
@@ -18,40 +28,101 @@ public enum SdField
     Detection = 52,
 
     // Capital ships and fighters.
+    /// <summary>Shield strength.</summary>
     ShieldStrength = 56,
     /// <summary>Sublight speed (Inferred).</summary>
     Speed = 60,
-    Maneuverability = 64, Hyperdrive = 68, HyperdriveIfDamaged = 72,
-    ForeTurbolaser = 76, ForeIonCannon = 80, ForeLaserCannon = 84,
-    AftTurbolaser = 88, AftIonCannon = 92, AftLaserCannon = 96,
-    PortTurbolaser = 100, PortIonCannon = 104, PortLaserCannon = 108,
-    StarboardTurbolaser = 112, StarboardIonCannon = 116, StarboardLaserCannon = 120,
-    TurbolaserRange = 124, IonCannonRange = 128, LaserCannonRange = 132,
-    /// <summary>Attack strength per weapon type: the sum of its four arcs in the shipped data.</summary>
-    TurbolaserAttackStrength = 136, IonCannonAttackStrength = 140, LaserCannonAttackStrength = 144,
+    /// <summary>Maneuverability.</summary>
+    Maneuverability = 64,
+    /// <summary>Hyperdrive rating.</summary>
+    Hyperdrive = 68,
+    /// <summary>Backup hyperdrive rating.</summary>
+    HyperdriveIfDamaged = 72,
+    /// <summary>Fore turbolaser attack strength.</summary>
+    ForeTurbolaser = 76,
+    /// <summary>Fore ion cannon attack strength.</summary>
+    ForeIonCannon = 80,
+    /// <summary>Fore laser cannon attack strength.</summary>
+    ForeLaserCannon = 84,
+    /// <summary>Aft turbolaser attack strength.</summary>
+    AftTurbolaser = 88,
+    /// <summary>Aft ion cannon attack strength.</summary>
+    AftIonCannon = 92,
+    /// <summary>Aft laser cannon attack strength.</summary>
+    AftLaserCannon = 96,
+    /// <summary>Port turbolaser attack strength.</summary>
+    PortTurbolaser = 100,
+    /// <summary>Port ion cannon attack strength.</summary>
+    PortIonCannon = 104,
+    /// <summary>Port laser cannon attack strength.</summary>
+    PortLaserCannon = 108,
+    /// <summary>Starboard turbolaser attack strength.</summary>
+    StarboardTurbolaser = 112,
+    /// <summary>Starboard ion cannon attack strength.</summary>
+    StarboardIonCannon = 116,
+    /// <summary>Starboard laser cannon attack strength.</summary>
+    StarboardLaserCannon = 120,
+    /// <summary>Turbolaser range.</summary>
+    TurbolaserRange = 124,
+    /// <summary>Ion cannon range.</summary>
+    IonCannonRange = 128,
+    /// <summary>Laser cannon range.</summary>
+    LaserCannonRange = 132,
+    /// <summary>Turbolaser attack strength: the sum of its four arcs in the shipped data.</summary>
+    TurbolaserAttackStrength = 136,
+    /// <summary>Ion cannon attack strength: the sum of its four arcs in the shipped data.</summary>
+    IonCannonAttackStrength = 140,
+    /// <summary>Laser cannon attack strength: the sum of its four arcs in the shipped data.</summary>
+    LaserCannonAttackStrength = 144,
     /// <summary>The sum of the three attack strengths in the shipped data.</summary>
     TotalAttackStrength = 148,
 
     // Capital ships.
-    Hull = 152, TractorBeamPower = 156, TractorBeamRange = 160,
+    /// <summary>Hull strength.</summary>
+    Hull = 152,
+    /// <summary>Tractor beam power.</summary>
+    TractorBeamPower = 156,
+    /// <summary>Tractor beam range.</summary>
+    TractorBeamRange = 160,
     /// <summary>Gravity well (Inferred): nonzero on interdictors.</summary>
     GravityWell = 164,
-    InterdictionStrength = 168, Bombardment = 172, DamageControl = 176, WeaponRechargeRate = 180,
+    /// <summary>Interdiction strength: nonzero on interdictors (Inferred).</summary>
+    InterdictionStrength = 168,
+    /// <summary>Bombardment strength against planets.</summary>
+    Bombardment = 172,
+    /// <summary>Damage control rating.</summary>
+    DamageControl = 176,
+    /// <summary>Weapon recharge rate.</summary>
+    WeaponRechargeRate = 180,
+    /// <summary>Shield recharge rate.</summary>
     ShieldRechargeRate = 184,
-    FighterCapacity = 188, TroopCapacity = 192, CapitalShipUnkC4 = 196,
+    /// <summary>Fighter squadrons carried.</summary>
+    FighterCapacity = 188,
+    /// <summary>Troop regiments carried.</summary>
+    TroopCapacity = 192,
+    /// <summary>Always 0 in the shipped data; meaning in the original is unknown.</summary>
+    CapitalShipUnkC4 = 196,
 
     // Fighters.
     /// <summary>Torpedoes per fighter (Inferred).</summary>
     Torpedoes = 152,
     /// <summary>Torpedo range (Inferred).</summary>
     TorpedoRange = 156,
+    /// <summary>Fighters in one squadron.</summary>
     SquadronSize = 160,
+    /// <summary>Bombardment strength of a fighter squadron.</summary>
     FighterBombardment = 164,
 
     // Troops.
-    TroopBombardmentDefense = 56, TroopAttackStrength = 60, TroopDefenseStrength = 64,
+    /// <summary>Defence of a troop regiment against bombardment.</summary>
+    TroopBombardmentDefense = 56,
+    /// <summary>Attack strength of a troop regiment.</summary>
+    TroopAttackStrength = 60,
+    /// <summary>Defence strength of a troop regiment.</summary>
+    TroopDefenseStrength = 64,
 
     // Facilities.
+    /// <summary>Defence of a facility against bombardment.</summary>
     FacilityBombardmentDefense = 48,
     /// <summary>Manufacturing and processing facilities.</summary>
     ProcessingRate = 52,
@@ -61,28 +132,97 @@ public enum SdField
     DefenseShieldStrength = 56,
 
     // Sectors; X and Y are u16.
-    SectorGroup = 24, SectorGalaxySize = 28, SectorX = 32, SectorY = 34,
+    /// <summary>Sector group: 1 for the core, the rim otherwise.</summary>
+    SectorGroup = 24,
+    /// <summary>Smallest galaxy size that includes the sector.</summary>
+    SectorGalaxySize = 28,
+    /// <summary>Map X of the sector.</summary>
+    SectorX = 32,
+    /// <summary>Map Y of the sector.</summary>
+    SectorY = 34,
 
     // Systems; X and Y are u16.
     /// <summary>The Index of the system's sector.</summary>
     SystemSector = 24,
-    SystemPicture = 28, SystemUnk20 = 32, SystemX = 36, SystemY = 38, SystemUnk28 = 40,
+    /// <summary>Picture number of the system.</summary>
+    SystemPicture = 28,
+    /// <summary>Always 1; meaning in the original is unknown.</summary>
+    SystemUnk20 = 32,
+    /// <summary>Map X of the system.</summary>
+    SystemX = 36,
+    /// <summary>Map Y of the system.</summary>
+    SystemY = 38,
+    /// <summary>Always 0; meaning in the original is unknown.</summary>
+    SystemUnk28 = 40,
 
     // Characters and special forces: skill base and variance.
-    DiplomacyBase = 48, DiplomacyVariance = 52, EspionageBase = 56, EspionageVariance = 60,
-    ShipDesignBase = 64, ShipDesignVariance = 68, TroopTrainingBase = 72, TroopTrainingVariance = 76,
-    FacilityDesignBase = 80, FacilityDesignVariance = 84, CombatBase = 88, CombatVariance = 92,
-    LeadershipBase = 96, LeadershipVariance = 100, LoyaltyBase = 104, LoyaltyVariance = 108,
+    /// <summary>Diplomacy skill base.</summary>
+    DiplomacyBase = 48,
+    /// <summary>Diplomacy skill variance.</summary>
+    DiplomacyVariance = 52,
+    /// <summary>Espionage skill base.</summary>
+    EspionageBase = 56,
+    /// <summary>Espionage skill variance.</summary>
+    EspionageVariance = 60,
+    /// <summary>Ship design skill base.</summary>
+    ShipDesignBase = 64,
+    /// <summary>Ship design skill variance.</summary>
+    ShipDesignVariance = 68,
+    /// <summary>Troop training skill base.</summary>
+    TroopTrainingBase = 72,
+    /// <summary>Troop training skill variance.</summary>
+    TroopTrainingVariance = 76,
+    /// <summary>Facility design skill base.</summary>
+    FacilityDesignBase = 80,
+    /// <summary>Facility design skill variance.</summary>
+    FacilityDesignVariance = 84,
+    /// <summary>Combat skill base.</summary>
+    CombatBase = 88,
+    /// <summary>Combat skill variance.</summary>
+    CombatVariance = 92,
+    /// <summary>Leadership skill base.</summary>
+    LeadershipBase = 96,
+    /// <summary>Leadership skill variance.</summary>
+    LeadershipVariance = 100,
+    /// <summary>Loyalty skill base.</summary>
+    LoyaltyBase = 104,
+    /// <summary>Loyalty skill variance.</summary>
+    LoyaltyVariance = 108,
 
     // Characters.
-    CharacterUnk20 = 32, CharacterUnk24 = 36, CharacterUnk28 = 40, CharacterUnk2C = 44,
-    JediProbability = 112, IsKnownJedi = 116, JediLevelBase = 120, JediLevelVariance = 124,
-    CanBeAdmiral = 128, CanBeCommander = 132, CanBeGeneral = 136, IsUnableToBetray = 140, IsJediTrainer = 144,
+    /// <summary>Always 0; meaning in the original is unknown.</summary>
+    CharacterUnk20 = 32,
+    /// <summary>Always 0; meaning in the original is unknown.</summary>
+    CharacterUnk24 = 36,
+    /// <summary>Always 0; meaning in the original is unknown.</summary>
+    CharacterUnk28 = 40,
+    /// <summary>Always 0; meaning in the original is unknown.</summary>
+    CharacterUnk2C = 44,
+    /// <summary>Percent chance of Force potential, rolled once at placement.</summary>
+    JediProbability = 112,
+    /// <summary>Nonzero when the character is a known Force user at placement.</summary>
+    IsKnownJedi = 116,
+    /// <summary>Force rank base.</summary>
+    JediLevelBase = 120,
+    /// <summary>Force rank variance.</summary>
+    JediLevelVariance = 124,
+    /// <summary>Nonzero when the character can be an admiral.</summary>
+    CanBeAdmiral = 128,
+    /// <summary>Nonzero when the character can be a commander.</summary>
+    CanBeCommander = 132,
+    /// <summary>Nonzero when the character can be a general.</summary>
+    CanBeGeneral = 136,
+    /// <summary>Nonzero when the character never betrays its side.</summary>
+    IsUnableToBetray = 140,
+    /// <summary>Nonzero when the character can train Force users.</summary>
+    IsJediTrainer = 144,
 
     // Special forces.
+    /// <summary>Identifies the special force type: one distinct number per force.</summary>
     SpecialForceMissionMask = 112,
 
     // Missions.
+    /// <summary>The special force types that can do the mission, combined into one number.</summary>
     MissionSpecialForceMask = 32,
 }
 

@@ -85,6 +85,7 @@ public static class ModValidator
         ["FACLCRTB"] = 2,
     };
 
+    /// <param name="d">The install definitions with the enabled mods applied.</param>
     /// <param name="origins">Where a record (its <see cref="FamilyNames.BaseId"/>) or table (name) was last changed;
     /// absent = the install.</param>
     public static List<string> Validate(GameDefinitions d, IReadOnlyDictionary<string, string>? origins = null)
