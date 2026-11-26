@@ -51,7 +51,7 @@ internal sealed partial class AttackStep
                         Orders.Validate(game, probe) is { Success: false } r
                             ? $"refused ({r.Category}, {r.Code})"
                             : "valid")}"
-                : ai.EnemyGarrisonSeen(known, target) ? "bombard"
+                : ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
                 : Orders.Validate(game, probe) is { Success: false } refused
                     ? $"assault refused ({refused.Category}, {refused.Code})"
                     : "assault";
@@ -65,7 +65,7 @@ internal sealed partial class AttackStep
             ArgRef = target,
         }, used))
         {
-            ai.RecordAge(game, "assault", target);
+            ai.Queries.RecordAge(game, "assault", target);
             // Measurement only.
             RecordOwnLanding(game, target, landing, ai.Queries.AttackTroopsFor(known, target));
         }
@@ -90,7 +90,7 @@ internal sealed partial class AttackStep
         var ships = gathered
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key))
             .ToList();
-        var room = ships.ToDictionary(x => x, x => TroopRoom(game, x));
+        var room = ships.ToDictionary(x => x, x => AiQueries.TroopRoom(game, x));
         if (attackGroup.Fleet is not null && ai.Recorder is not null)
         {
             // Measurement only.
@@ -145,9 +145,9 @@ internal sealed partial class AttackStep
         // Measurement.
         bool single = lowered && ai.Queries.TroopsAboard(gathered) == 1;
         // An unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1).
-        Func<List<Fleet>, bool>? accept = attackGroup.Fleet is not null && !ai.Fresh(game, target)
+        Func<List<Fleet>, bool>? accept = attackGroup.Fleet is not null && !ai.Queries.Fresh(game, target)
             ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))
-                && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Unscouted(game, target))
+                && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target))
             : null;
         if (siege)
         {
@@ -172,7 +172,7 @@ internal sealed partial class AttackStep
             known,
             accept))
         {
-            ai.RecordAge(game, "attack", target);
+            ai.Queries.RecordAge(game, "attack", target);
             if (siege)
             {
                 // Measurement.
@@ -270,7 +270,7 @@ internal sealed partial class AttackStep
         }
 
         var valid = gathered.Where(f => ai.Desk.Valid(game, OrderDesk.Move(ai.Side, f, target))).ToList();
-        if (!Ready(valid) || Budget - ai.Desk.Issued < valid.Count)
+        if (!Ready(valid) || OrderDesk.Budget - ai.Desk.Issued < valid.Count)
         {
             return false;
         }
@@ -285,7 +285,7 @@ internal sealed partial class AttackStep
 
     /// <summary>The view shows the enemy system bare: no troops, defence facilities, yards or shields.</summary>
     bool BareView(Known known, StarSystem system) =>
-        !ai.EnemyGarrisonSeen(known, system) && ViewShields(known, system) == 0 && ViewYards(known, system) == 0;
+        !ai.Queries.EnemyGarrisonSeen(known, system) && ViewShields(known, system) == 0 && ViewYards(known, system) == 0;
 
     /// <summary>
     /// The troops a landing at an enemy system needs: its attack troops, one for the Empire side where the need is two

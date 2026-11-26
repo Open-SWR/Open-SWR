@@ -70,18 +70,18 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing);
         var others = game.Systems.Where(s => s.Owner == Owner.Alliance).Take(4)
             .Select((s, i) => new OpenSWRController.Covert(MissionKind.Sabotage, s, [agent], 5 + i, 0.7)).ToList();
-        var pivot = new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, OpenSWRController.MinChance / 100.0, []);
+        var pivot = new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, MissionStep.MinChance / 100.0, []);
         ai.CharacterMissions.StartPivots(game, [.. others, pivot]);
         Assert.Single(ai.CharacterMissions.Pivots);
         int start = game.Day;
-        while (ai.CharacterMissions.Pivots.Count > 0 && game.Day <= start + OpenSWRController.PivotDays)
+        while (ai.CharacterMissions.Pivots.Count > 0 && game.Day <= start + MissionStep.PivotDays)
         {
             game.Clock.Step(game);
             ai.CharacterMissions.EndPivots(game);
         }
         output.WriteLine(string.Join("; ", ai.Recorded().PivotEvents!.Select(e => $"day {e.Day} {(e.Started ? "start" : "end")} {e.Reason}")));
         Assert.Empty(ai.CharacterMissions.Pivots);
-        Assert.InRange(ai.Recorded().PivotEvents!.Last().Day - start, 0, OpenSWRController.PivotDays);
+        Assert.InRange(ai.Recorded().PivotEvents!.Last().Day - start, 0, MissionStep.PivotDays);
         // a low chance starts none
         ai.CharacterMissions.StartPivots(game, [.. others, pivot with { Success = 0.1 }]);
         Assert.Empty(ai.CharacterMissions.Pivots);

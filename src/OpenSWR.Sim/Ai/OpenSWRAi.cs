@@ -5,15 +5,13 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// openswr's own computer opponent, selectable instead of <see cref="ComputerController"/>. Not the
-/// original's behaviour. It reads only what its side knows: own objects, the side's views (<see cref="Knowledge"/>,
-/// <see cref="ScreenViews"/>) and the player-side queries; it acts only through outbox commands that pass
-/// <see cref="Orders.Validate"/>, at most <see cref="Budget"/> per day, and draws nothing. Called every tick (stage 8);
-/// it decides
-/// once per day, on the day's first think, so the commands of one decision have run before the next. Rules in order:
-/// garrisons,
-/// defence, production, attack. Never takes tactical command; characters, missions, research and the Death Star are
-/// left alone.
+/// openswr's own computer opponent, selectable instead of <see cref="ComputerController"/>. Not the original's
+/// behaviour. It reads only what its side knows: own objects, the side's views (<see cref="Knowledge"/>, <see
+/// cref="ScreenViews"/>) and the player-side queries; it acts only through outbox commands that pass <see
+/// cref="Orders.Validate"/>, at most <see cref="OrderDesk.Budget"/> per day, and draws nothing. Called every tick
+/// (stage 8); it decides once per day, on the day's first think, so the commands of one decision have run before the
+/// next. Rules in order: garrisons, defence, production, attack. Never takes tactical command; characters, missions,
+/// research and the Death Star are left alone.
 /// </summary>
 public sealed partial class OpenSWRController : Controller
 {
@@ -32,6 +30,7 @@ public sealed partial class OpenSWRController : Controller
         Board = new AttackBoard();
         Memory = new CovertMemory(this);
         Chat = new ChatLines(this);
+        Sightings = new AssaultSightings(this);
         Defences = new DefenceStep(this);
         Bombards = new BombardStep(this);
         RimDrop = new RimDropStep(this);
@@ -80,6 +79,9 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The chat lines to a human opponent and their state.</summary>
     internal ChatLines Chat { get; }
 
+    /// <summary>The assault sightings measurement (aimatch only; no effect on play).</summary>
+    internal AssaultSightings Sightings { get; }
+
     /// <summary>The defence step: hold or evacuate, the defence rule, the watch starts.</summary>
     internal DefenceStep Defences { get; }
 
@@ -119,30 +121,23 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The controller kind number of the OpenSWR AI.</summary>
     public override int Kind => 4;
 
-    /// <summary>Counted commands per day.</summary>
-    public const int Budget = 10;
-    /// <summary>Days a refused command (type, first target, argument) is not issued again.</summary>
-    public const int RefusalDays = 5;
     /// <summary>
     /// Attack targets within this many travel days at speed 100 (the slowest speed; real fleets are faster) of the
     /// staging system.
     /// </summary>
     public const int ReachDays = 60;
+
+    /// <summary>The most days a fresh view is old.</summary>
+    public const int FreshDays = 30;
+
     /// <summary>
-    /// Support share below which an own system counts as at risk: the map filter's support glyph threshold (the
-    /// PopularSupport filter, level 2 starts at 60).
+    /// An objective abduction goes only at this estimated success or more (benchmark variants 0.25 and 0.4:
+    /// <see cref="HuntGate"/>).
     /// </summary>
-    public const int SafeShare = 60;
-    /// <summary>
-    /// Days between two chat lines to a human opponent (<see cref="OpenSWRTaunts"/>); an occasion inside the pause gets
-    /// none.
-    /// </summary>
-    public const int TauntCooldownDays = 10;
-    /// <summary>
-    /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
-    /// passed over.
-    /// </summary>
-    public const int TargetPatienceDays = 10, PassDays = 30;
+    public const double MinHuntSuccess = 0.25;
+
+    /// <summary>The lowest win chance at which a troop-free fleet fights a fighters-only defence.</summary>
+    public const double FighterFightWin = 0.25;
 
     /// <summary>
     /// A system's display name for the chat lines (set by the strategy screen; null = "that system").
@@ -185,10 +180,359 @@ public sealed partial class OpenSWRController : Controller
     /// </summary>
     public ImmutableHashSet<V7> Features { get => Settings.Features; set => Settings.Features = value; }
 
-    // Own objects (own data: real values).
+    /// <summary>The gate in use (default <see cref="MinHuntSuccess"/>). Not saved (a run setting).</summary>
+    public double HuntGate { get => Settings.HuntGate; set => Settings.HuntGate = value; }
 
-    /// <summary>The troop need of the current decision (<see cref="TroopNeed"/>); not saved.</summary>
+    /// <summary>The troop need of the current decision (<see cref="SetupStep.TroopNeed"/>); not saved.</summary>
     internal TroopNeeds Need { get; set; } = TroopNeeds.None;
+
+    // Read-outs for aimatch and the tests.
+
+    /// <summary>Forwards to <see cref="AttackBoard.Staging"/>.</summary>
+    public StarSystem? Staging => Board.Staging;
+
+    /// <summary>Forwards to <see cref="AttackBoard.StagingSystems"/>.</summary>
+    public IEnumerable<StarSystem> StagingSystems => Board.StagingSystems;
+
+    /// <summary>The defence targets the troops cover at the last decision (for the aimatch measurement).</summary>
+    public IEnumerable<StarSystem> DefendedSystems => Need.Defend.Keys;
+
+    /// <summary>Forwards to <see cref="AttackBoard.Target"/>.</summary>
+    public StarSystem? Target => Board.Target;
+
+    /// <summary>Forwards to <see cref="AttackBoard.AttackTargets"/>.</summary>
+    public IEnumerable<StarSystem> AttackTargets => Board.AttackTargets;
+
+    /// <summary>The fleets on a blockade now (aimatch and tests).</summary>
+    public IReadOnlyCollection<uint> BlockadeFleetRefs => Blockades.FleetRefs;
+
+    /// <summary>The home sector of a side (forwards to <see cref="Ai.SystemValues.HomeSector"/>).</summary>
+    public static Sector? HomeSector(GameState game, Owner side) => Ai.SystemValues.HomeSector(game, side);
+
+    /// <summary>The value of an own system (forwards to <see cref="Ai.SystemValues.SystemValue"/>).</summary>
+    public static int SystemValue(
+        GameState game,
+        Owner side,
+        StarSystem system,
+        Sector? home,
+        Func<StarSystem, (Owner Owner, bool Populated)> see) =>
+        Ai.SystemValues.SystemValue(game, side, system, home, see);
+
+    /// <summary>
+    /// Measurement (aimatch): the side's known enemy systems in reach and how many of them have a fresh view.
+    /// </summary>
+    public static (int Fresh, int Total) FreshShare(GameState game, Owner side)
+    {
+        var controller = new OpenSWRController(side);
+        List<StarSystem> reach = controller.CharacterMissions.IntelReach(game, controller.Queries.Sectors(game));
+        return (reach.Count(s => controller.Queries.Fresh(game, s)), reach.Count);
+    }
+
+    // The decision.
+
+    /// <summary>Nothing to set up at the game start.</summary>
+    protected override void Start(GameState game) { }
+
+    /// <summary>A new day: the command budget starts again.</summary>
+    internal override void DayDue() => Issued = 0;
+
+    /// <summary>
+    /// One decision a day: runs the steps in their fixed order, announcing each part to the recorder.
+    /// </summary>
+    internal override void Think(GameState game)
+    {
+        if (game.Day == Decided || game.GameOver)
+        {
+            return;
+        }
+
+        Decided = game.Day;
+        var context = new DecisionContext(game);
+        string? part = null;
+        foreach (IAiStep step in _steps)
+        {
+            // A part is announced once, by the first step in it.
+            if (step.Part != part)
+            {
+                part = step.Part;
+                Recorder?.Part(part);
+            }
+            if (step.ShouldRun(context))
+            {
+                step.Run(context);
+            }
+        }
+        Recorder?.Part(null);
+    }
+
+    /// <summary>
+    /// Fight (0.0 = never withdraw) when the own known strength is at least the enemy's, or (Empire side, before the
+    /// late game) when a
+    /// troop-free fleet against fighters only wins with at least <see cref="FighterFightWin"/>; else withdraw at once.
+    /// </summary>
+    internal override double BattleFloat(GameState game, StarSystem s)
+    {
+        var known = new Known(game, Side);
+        int own = known.Strength(s, Side);
+        if (own > 0 || s.Owner == Side)
+        {
+            // Taking part: the result is read when the battle is done.
+            Chat.Battle = (game, s);
+        }
+        // The fighter rule: the Empire side only, before the late game.
+        bool fighterRule = IsEmpire && !Queries.LateGame(game);
+        if (!fighterRule)
+        {
+            return own >= known.Strength(s, Enemy) ? 0.0 : 10000.0;
+        }
+
+        if (own >= known.Strength(s, Enemy))
+        {
+            // The strength test first, then the fighter rule below.
+            return 0.0;
+        }
+
+        SpacePrediction prediction = Predictor.PredictSpace(
+            game, known, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), known.Fleets(s, Enemy));
+        // A fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25,
+        // trading
+        // ships for squadrons.
+        bool fightFighters = fighterRule && prediction.Win >= FighterFightWin
+            && Queries.TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
+            && !known.Fleets(s, Enemy).Any(f => known.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
+        return fightFighters ? 0.0 : 10000.0;
+    }
+
+    /// <summary>A battle the side took part in has run (forwards to <see cref="ChatLines.BattleDone"/>).</summary>
+    internal override void BattleDone() => Chat.BattleDone();
+
+    /// <summary>
+    /// Espionage and reconnaissance refresh only the side's frozen view of their system, so a success (the
+    /// mission's TaskStatus message with TaskStatus 3) stamps its system as seen, and an espionage's extra system
+    /// (EspionageExtraSystem message)
+    /// too. Then the base acknowledgement.
+    /// </summary>
+    internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
+    {
+        if (type == ViewMessageType.TaskStatus
+            && o is Mission
+            {
+                Kind: MissionKind.Espionage or MissionKind.Reconnaissance,
+                TaskStatus: MissionTaskStatus.Succeeded,
+                Objective: StarSystem system
+            } mission
+            && mission.Owner == Side)
+        {
+            Memory.Seen[system.Ref] = game.Day;
+        }
+
+        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus
+            && o is Mission seen
+            && seen.Owner == Side)
+        {
+            // The covert experience counts.
+            Memory.ObserveMission(seen);
+        }
+
+        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus
+            && o is Mission retried
+            && retried.Owner == Side)
+        {
+            // Measurement.
+            CharacterMissions.ObserveRetry(retried);
+        }
+
+        if (type == ViewMessageType.TaskStatus
+            && o is Mission { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded } recruited
+            && recruited.Owner == Side)
+        {
+            // Counts against the characters left to recruit.
+            CharacterMissions.Recruited++;
+        }
+
+        if (type == ViewMessageType.EspionageExtraSystem
+            && o is Mission espionage
+            && espionage.Owner == Side
+            && a is StarSystem extra)
+        {
+            Memory.Seen[extra.Ref] = game.Day;
+        }
+        // Rule 4: every foiled own mission (espionage too) marks its objective.
+        if (type == ViewMessageType.CompletionStatus
+            && o is Mission
+            {
+                CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,
+                Objective: { } foiledAt
+            } any
+            && any.Owner == Side)
+        {
+            CharacterMissions.MarkFoiledTarget(foiledAt);
+        }
+        // A covert mission foiled (CompletionStatus 3 / 4 in the CompletionStatus message): its kind and objective wait
+        // CovertRetryDays.
+        if (type == ViewMessageType.CompletionStatus
+            && o is Mission
+            {
+                CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,
+                Objective: { } objective
+            } foiled
+            && foiled.Owner == Side
+            && CovertKinds.Contains(foiled.Kind))
+        {
+            Memory.Foiled[(foiled.Kind, objective.Ref)] = game.Day;
+            if ((foiled.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at)
+            {
+                Memory.MarkFoil(at, game.Day);
+            }
+
+            Memory.KindFoiled(foiled.Kind, game.Day);
+        }
+        base.Receive(game, type, o, a, b);
+    }
+
+    // Decision records.
+
+    /// <summary>
+    /// The troop need of one decision: the total, the defended systems' target garrisons (those the troops cover), the
+    /// attack troops
+    /// per target.
+    /// </summary>
+    internal sealed record TroopNeeds(int Total, Dictionary<StarSystem, int> Defend, Dictionary<StarSystem, int> Attack)
+    {
+        /// <summary>No need.</summary>
+        public static readonly TroopNeeds None = new(0, [], []);
+    }
+
+    /// <summary>The production need of one decision: a weighted shortfall per category, and the phase.</summary>
+    internal sealed record ProductionPlan(
+        string Phase, double Troops, double CapitalShips, double Fighters, double SpecialForces, double Defence);
+
+    /// <summary>A space prediction: the own side's win chance and the expected value lost by each side.</summary>
+    internal readonly record struct SpacePrediction(double Win, double OwnLost, double EnemyLost);
+
+    /// <summary>
+    /// The side's sector picture of one decision: home sector, ring per sector, power base, frontier.
+    /// </summary>
+    internal sealed record SectorMap(
+        Sector? Home, Dictionary<Sector, int> Ring, HashSet<Sector> PowerBase, HashSet<Sector> Frontier)
+    {
+        /// <summary>The ring of the system's sector (int.MaxValue when the sector has no ring).</summary>
+        public int RingOf(StarSystem system) => Ring.GetValueOrDefault(system.Sector, int.MaxValue);
+    }
+
+    // Measurement records (aimatch only; no effect on play).
+
+    /// <summary>
+    /// One own troop move order (measurement): day, troop, the system it left, the step that ordered it.
+    /// </summary>
+    public sealed record TroopMove(int Day, uint Troop, uint From, string Step);
+
+    /// <summary>
+    /// One production order turned down by the estimate (measurement, recorded only while
+    /// <see cref="IAiRecorder.IdleReasons"/> is on): the
+    /// validation result, whether the build-day estimate failed (no non-suspended member) while validation passed, the
+    /// estimate's
+    /// maintenance over the AI's free, the product and count, the AI's free against the side's real free maintenance,
+    /// the manager's
+    /// system against its TargetKey, the TargetKey's owner, and whether the queue was non-empty.
+    /// </summary>
+    public sealed record RefusedEstimate(
+        int Day, ManufacturingManager Manager, uint Product, int Count, OrderResult Validation, bool EstimateNull,
+        bool MaintenanceOver, int AiFree, int RealFree, bool SameSystem, Owner TargetOwner, bool QueueNonEmpty);
+
+    /// <summary>
+    /// One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c),
+    /// and whether it holds the siege target.
+    /// </summary>
+    public sealed record SwarmTroopDecision(
+        int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
+
+    /// <summary>
+    /// One own troop landing: troops landed against the target's need, and the outcome (null while open).
+    /// </summary>
+    public sealed class AssaultLanding(int day, uint target, int landed, int need)
+    {
+        /// <summary>The landing day.</summary>
+        public int Day { get; } = day;
+
+        /// <summary>The target system's ref.</summary>
+        public uint Target { get; } = target;
+
+        /// <summary>The troops landed.</summary>
+        public int Landed { get; } = landed;
+
+        /// <summary>The troops the target needed.</summary>
+        public int Need { get; } = need;
+
+        /// <summary>The assault won; null while it is open.</summary>
+        public bool? Won { get; set; }
+    }
+
+    /// <summary>One decision's first reason a group or an idle fleet launched no assault (measurement).</summary>
+    public sealed record NoLaunch(int Day, bool Group, string Reason);
+
+    /// <summary>
+    /// One openswr decision against a system and the side's view age there (measurement; aimatch only).
+    /// </summary>
+    public sealed record IntelDecision(int Day, string Decision, int Age);
+
+    /// <summary>One own system lost to troop assault, as the side saw it coming (measurement).</summary>
+    public sealed record AssaultSeen(
+        int Day,
+        uint System,
+        bool Seen,
+        int WarningDays,
+        int AttackerStrength,
+        int AttackerTroops,
+        int FleetStrength,
+        int FleetDays);
+
+    /// <summary>
+    /// Measurement (aimatch only): one mission order as the AI decided it: kind, target, team, the estimated
+    /// chance (percent; -1 = no estimate for the kind) and worth (-1 = none), and the known enemy defences at the
+    /// target's
+    /// system (troops, special forces, characters, fleets) from the side's views.
+    /// </summary>
+    public sealed record MissionEstimate(
+        int Day, MissionKind Kind, GameObject Target, IReadOnlyList<Agent> Team, double Chance, double Worth,
+        int Troops, int SpecialForces, int Characters, int Fleets);
+
+    /// <summary>One decision's probe; set by aimatch before the decision, filled by it.</summary>
+    public sealed class IdleProbe
+    {
+        /// <summary>The decision day.</summary>
+        public int Day { get; internal set; }
+        /// <summary>
+        /// Per idle special force: type, system ref (0: none), the reason letter (a-i) and its detail.
+        /// </summary>
+        public List<(uint Type, uint System, string Reason, string Detail)> Idle { get; } = [];
+        /// <summary>
+        /// Covert candidates per kind before the pivots, the decoy waits and the abduction / assassination band rule.
+        /// </summary>
+        public Dictionary<MissionKind, int> CandidatesBefore { get; } = [];
+        /// <summary>Covert candidates per kind after the pivots, the decoy waits and the band rule.</summary>
+        public Dictionary<MissionKind, int> CandidatesAfter { get; } = [];
+        /// <summary>Missions sent per kind.</summary>
+        public Dictionary<MissionKind, int> Sent { get; } = [];
+        /// <summary>The maintenance of the side's special-force pool.</summary>
+        public int PoolMaintenance { get; internal set; }
+        /// <summary>The pool target in maintenance points.</summary>
+        public double PoolTarget { get; internal set; }
+        /// <summary>The espionage targets and their outcome in this decision.</summary>
+        internal List<(StarSystem Target, string Outcome)> Espionage { get; } = [];
+        /// <summary>The reconnaissance targets and their outcome in this decision.</summary>
+        internal List<(StarSystem Target, string Outcome)> Recon { get; } = [];
+        /// <summary>The covert targets considered and their outcome.</summary>
+        public List<(MissionKind Kind, GameObject Target, string Outcome)> Considered { get; } = [];
+        /// <summary>The covert candidates left after the band rule.</summary>
+        internal List<Covert> Final { get; } = [];
+        /// <summary>The covert candidates a cap dropped, with the cap's name.</summary>
+        internal Dictionary<(MissionKind Kind, uint Target), string> Dropped { get; } = [];
+        /// <summary>The special forces left out as decoys because they would lower the estimated success.</summary>
+        internal HashSet<Agent> SuccessSkipped { get; } = [];
+        /// <summary>Why the covert step did not run at this decision (null: it ran).</summary>
+        internal string? CovertSkipped { get; set; }
+    }
 
     /// <summary>
     /// What the side knows of contents and strength, for one decision: the side's view contents of a container (real

@@ -11,6 +11,27 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
 {
+    /// <summary>The days the HQ's last system stays the siege target after the HQ is gone.</summary>
+    public const int HqRuinsDays = 90;
+
+    /// <summary>The first day the merge acts before the late game.</summary>
+    public const int EarlyMergeDay = 250;
+
+    /// <summary>
+    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
+    /// and the days enemy fleet strengths are remembered.
+    /// </summary>
+    public const int IdleDays = 10, SwarmTroops = 4, SwarmGarrison = 2, SwarmMemoryDays = 60;
+
+    /// <summary>The most groups sharing one target.</summary>
+    public const int MaxShareGroups = 2;
+
+    /// <summary>The sweep: the most enemy systems left and the most groups on one of them.</summary>
+    public const int SweepSystems = 6, SweepGroups = 3;
+
+    /// <summary>The most enemy systems the view shows for the troop-room rules to act.</summary>
+    public const int LastReloadSystems = 2;
+
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;
 
@@ -145,7 +166,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // the last targets take up to SweepGroups groups and are never passed over.
         _lastReload = ai.IsEmpire && enemies.Count <= LastReloadSystems;
         bool Bare(StarSystem system) =>
-            !ai.EnemyGarrisonSeen(known, system) && AttackStep.ViewShields(known, system) == 0;
+            !ai.Queries.EnemyGarrisonSeen(known, system) && AttackStep.ViewShields(known, system) == 0;
         _sweep = ai.IsEmpire
             && ai.Queries.LateGame(game)
             && enemies.Count > 0
@@ -502,24 +523,25 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     }
 
     /// <summary>Writes the idle days and the enemy fleet strengths ("idleSince", "enemyStrengths").</summary>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (_idleSince.Count > 0)
         {
-            j["idleSince"] = new JsonArray([.. _idleSince.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+            json["idleSince"] =
+                new JsonArray([.. _idleSince.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         }
 
         if (_enemyStrengths.Count > 0)
         {
-            j["enemyStrengths"] = new JsonArray([.. _enemyStrengths
+            json["enemyStrengths"] = new JsonArray([.. _enemyStrengths
                 .Select(e => (JsonNode)new JsonArray([e.Key, .. e.Value.Select(v => (JsonNode)v)]))]);
         }
     }
 
     /// <summary>Restores <see cref="Save"/>.</summary>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        if (j["idleSince"] is JsonArray idle)
+        if (json["idleSince"] is JsonArray idle)
         {
             foreach (JsonNode? e in idle)
             {
@@ -527,7 +549,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
         }
 
-        if (j["enemyStrengths"] is JsonArray strengths)
+        if (json["enemyStrengths"] is JsonArray strengths)
         {
             foreach (JsonNode? e in strengths)
             {

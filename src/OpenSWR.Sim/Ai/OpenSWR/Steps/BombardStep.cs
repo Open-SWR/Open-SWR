@@ -12,6 +12,9 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
+    /// <summary>Days between two bombardments of one system.</summary>
+    public const int BombardDays = 5;
+
     /// <summary>System ref, mapped to the day of the last bombardment issued there. Saved.</summary>
     readonly SortedDictionary<uint, int> _bombarded = [];
 
@@ -19,13 +22,13 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     public string Part => "attack";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => ai.IsEmpire && ai.HqDown(c.Game);
+    public bool ShouldRun(DecisionContext context) => ai.IsEmpire && ai.Queries.HqDown(context.Game);
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
-        c.Used.Current = "attack";
-        Bombard(c.Game, c.K, c.Used);
+        context.Used.Current = "attack";
+        Bombard(context.Game, context.K, context.Used);
     }
 
     /// <summary>
@@ -52,7 +55,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 .Where(f => f.Container == system && f.Usable && !f.Enroute && !used.Contains(f)
                     && Combat.FleetBombard(game, f) > 0)
                 .OrderBy(f => f.Key).ToList();
-            if (there.Count == 0 || !ai.EnemyGarrisonSeen(known, system)
+            if (there.Count == 0 || !ai.Queries.EnemyGarrisonSeen(known, system)
                 || known.Fleets(system, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy))
                     > there.Sum(f => known.Strength(f, ai.Side)))
             {
@@ -104,18 +107,19 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
             used);
 
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (_bombarded.Count > 0)
         {
-            j["bombarded"] = new JsonArray([.. _bombarded.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+            json["bombarded"] =
+                new JsonArray([.. _bombarded.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        if (j["bombarded"] is JsonArray bombarded)
+        if (json["bombarded"] is JsonArray bombarded)
         {
             foreach (JsonNode? entry in bombarded)
             {

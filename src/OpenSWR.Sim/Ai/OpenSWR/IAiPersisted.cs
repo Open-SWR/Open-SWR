@@ -6,8 +6,8 @@ namespace OpenSWR.Sim.Ai;
 internal interface IAiPersisted
 {
     /// <summary>Writes the part's keys into the controller's save object.</summary>
-    void Save(JsonObject j);
+    void Save(JsonObject json);
 
     /// <summary>Reads the part's keys back from the controller's save object.</summary>
-    void Load(GameState game, JsonObject j);
+    void Load(GameState game, JsonObject json);
 }

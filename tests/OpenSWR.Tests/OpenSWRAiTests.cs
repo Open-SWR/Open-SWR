@@ -65,7 +65,7 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         while (game.Day < days && !game.GameOver)
         {
             int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
-            var map = ai.Sectors(game);
+            var map = ai.Queries.Sectors(game);
             while (game.Day == day && !game.GameOver) game.Clock.Step(game);
             foreach (var m in game.Missions.Where(m => m.Owner == Owner.Empire && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.Objective is StarSystem))
                 seen.TryAdd(m, ((StarSystem)m.Objective!, day)); // the day the scouting succeeded

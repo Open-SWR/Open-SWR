@@ -10,6 +10,26 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class CovertMemory(OpenSWRController ai)
 {
+    /// <summary>Days a covert kind waits before it goes for the same objective again after a foil.</summary>
+    public const int CovertRetryDays = 30;
+
+    /// <summary>
+    /// Until this many of a kind have ended, the observed rate is the prior <see cref="ExperiencePrior"/>.
+    /// </summary>
+    public const int ExperienceSeen = 5;
+
+    /// <summary>The observed success rate of a kind until <see cref="ExperienceSeen"/> of it have ended.</summary>
+    public const double ExperiencePrior = 0.1;
+
+    /// <summary>
+    /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
+    /// <see cref="PauseDays"/>.
+    /// </summary>
+    public const int PauseFoils = 3, PauseDays = 90;
+
+    /// <summary>Days a foil mark lasts after the system's last foil.</summary>
+    public const int FoilMarkDays = 60;
+
     /// <summary>
     /// The last decision day each system's view was live for the side. Missing = never seen
     /// since the AI started keeping it: views store no "last seen" day, so the controller records it at each decision.
@@ -63,9 +83,9 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// </summary>
     internal double ObservedRate(MissionKind kind) =>
         _experience.TryGetValue(kind, out (int Succeeded, int Ended) counts)
-        && counts.Ended >= OpenSWRController.ExperienceSeen
+        && counts.Ended >= ExperienceSeen
             ? (double)counts.Succeeded / counts.Ended
-            : OpenSWRController.ExperiencePrior;
+            : ExperiencePrior;
 
     /// <summary>Test hook: one ended mission of the kind.</summary>
     internal void RecordExperience(MissionKind kind, bool succeeded)
@@ -156,14 +176,14 @@ internal sealed class CovertMemory(OpenSWRController ai)
             _kindFoils[kind] = days = [];
         }
 
-        days.RemoveAll(d => day - d >= OpenSWRController.PauseDays);
+        days.RemoveAll(d => day - d >= PauseDays);
         days.Add(day);
-        if (days.Count < OpenSWRController.PauseFoils)
+        if (days.Count < PauseFoils)
         {
             return;
         }
 
-        _paused[kind] = day + OpenSWRController.PauseDays;
+        _paused[kind] = day + PauseDays;
         days.Clear();
     }
 
@@ -215,7 +235,7 @@ internal sealed class CovertMemory(OpenSWRController ai)
 
         foreach (List<int> days in _kindFoils.Values)
         {
-            days.RemoveAll(d => day - d >= OpenSWRController.PauseDays);
+            days.RemoveAll(d => day - d >= PauseDays);
         }
 
         foreach (MissionKind kind in _kindFoils.Where(e => e.Value.Count == 0).Select(e => e.Key).ToList())
@@ -225,17 +245,17 @@ internal sealed class CovertMemory(OpenSWRController ai)
     }
 
     /// <summary>
-    /// A system not seen within <see cref="ScoutAgainDays"/> (its view not live, not stamped since).
+    /// A system not seen within <see cref="MissionStep.ScoutAgainDays"/> (its view not live, not stamped since).
     /// </summary>
     internal bool Stale(GameState game, StarSystem system) => !Knowledge.IsLive(system, ai.Side)
-        && (!_seen.TryGetValue(system.Ref, out int day) || game.Day - day >= OpenSWRController.ScoutAgainDays);
+        && (!_seen.TryGetValue(system.Ref, out int day) || game.Day - day >= MissionStep.ScoutAgainDays);
 
     /// <summary>
     /// A foil at the system: a new mark, or one more foil on a running one (its 60 days start again).
     /// </summary>
     internal void MarkFoil(StarSystem system, int day) =>
         _foilMarks[system.Ref] = _foilMarks.TryGetValue(system.Ref, out (int Day, int Count) mark)
-            && day - mark.Day < OpenSWRController.FoilMarkDays
+            && day - mark.Day < FoilMarkDays
             ? (day, mark.Count + 1)
             : (day, 1);
 
@@ -245,7 +265,7 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// </summary>
     internal double FoilMark(StarSystem system, int day) =>
         _foilMarks.TryGetValue(system.Ref, out (int Day, int Count) mark)
-        && day - mark.Day < OpenSWRController.FoilMarkDays
+        && day - mark.Day < FoilMarkDays
             ? Math.Min(0.9, 0.5 + 0.15 * (mark.Count - 1))
             : 0;
 
@@ -259,13 +279,13 @@ internal sealed class CovertMemory(OpenSWRController ai)
     internal void PruneFoils(GameState game)
     {
         foreach ((MissionKind Kind, uint Target) key in _foiled
-            .Where(e => game.Day - e.Value >= OpenSWRController.CovertRetryDays).Select(e => e.Key).ToList())
+            .Where(e => game.Day - e.Value >= CovertRetryDays).Select(e => e.Key).ToList())
         {
             _foiled.Remove(key);
         }
 
         foreach (uint key in _foilMarks
-            .Where(e => game.Day - e.Value.Day >= OpenSWRController.FoilMarkDays).Select(e => e.Key).ToList())
+            .Where(e => game.Day - e.Value.Day >= FoilMarkDays).Select(e => e.Key).ToList())
         {
             _foilMarks.Remove(key);
         }

@@ -26,11 +26,11 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
     [Fact]
     public void TargetBounds()
     {
-        Assert.Equal(2, OpenSWRController.WingTarget(1));
-        Assert.Equal(2, OpenSWRController.WingTarget(8));
-        Assert.Equal(3, OpenSWRController.WingTarget(9));
-        Assert.Equal(8, OpenSWRController.WingTarget(32));
-        Assert.Equal(OpenSWRController.WingsMax, OpenSWRController.WingTarget(500));
+        Assert.Equal(2, ProductionStep.WingTarget(1));
+        Assert.Equal(2, ProductionStep.WingTarget(8));
+        Assert.Equal(3, ProductionStep.WingTarget(9));
+        Assert.Equal(8, ProductionStep.WingTarget(32));
+        Assert.Equal(ProductionStep.WingsMax, ProductionStep.WingTarget(500));
     }
 
     /// <summary>
@@ -49,28 +49,28 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, s, completed: true);
         for (int i = 0; i < 40; i++) Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
         game.Clock.Flush(game);
-        ai.RefreshValues(game);
+        ai.SystemValues.RefreshValues(game);
         ai.Recorded().IdleReasons = [];
         var k = new OpenSWRController.Known(game, Owner.Alliance);
         var needs = ai.Productions.WingNeeds(game, k);
         output.WriteLine(string.Join(", ", needs.Select(x => $"{Family.Of(x.System.Ref)}:{SdRef.IndexOf(x.System.Ref)} {x.Want}")));
-        Assert.Contains(needs, x => x.System == s && x.Want == OpenSWRController.WingsMax);
-        Assert.All(needs, x => Assert.InRange(x.Want, 1, OpenSWRController.WingsMax));
+        Assert.Contains(needs, x => x.System == s && x.Want == ProductionStep.WingsMax);
+        Assert.All(needs, x => Assert.InRange(x.Want, 1, ProductionStep.WingsMax));
 
         int from = ai.Recorded().IssueTrace!.Count;
         ai.DayDue();
-        ai.Productions.Production(game, k, new Claims(), 0, ai.Sectors(game));
+        ai.Productions.Production(game, k, new Claims(), 0, ai.Queries.Sectors(game));
         foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
         var order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
             && t.Command.Targets[0].Target is ManufacturingManager { TargetKey: var target } && target == s);
-        Assert.InRange((int)order.Command.Fields[1], 1, OpenSWRController.WingsMax);
+        Assert.InRange((int)order.Command.Fields[1], 1, ProductionStep.WingsMax);
 
         // once executed, the queued fighters sit in s (placed at the order): its shortfall drops by them, so the cap holds across decisions
         game.Clock.Step(game);
         int queued = s.Contents.Count(y => y.Owner == Owner.Alliance && Fighter(y));
         output.WriteLine($"{queued} fighters in {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} after the tick");
         Assert.Equal((int)order.Command.Fields[1], queued);
-        Assert.DoesNotContain(ai.Productions.WingNeeds(game, new OpenSWRController.Known(game, Owner.Alliance)), x => x.System == s && x.Want > OpenSWRController.WingsMax - queued);
+        Assert.DoesNotContain(ai.Productions.WingNeeds(game, new OpenSWRController.Known(game, Owner.Alliance)), x => x.System == s && x.Want > ProductionStep.WingsMax - queued);
     }
 }

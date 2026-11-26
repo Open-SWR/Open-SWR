@@ -12,8 +12,8 @@ internal interface IAiStep
     string Part { get; }
 
     /// <summary>True when the step acts in this decision.</summary>
-    bool ShouldRun(DecisionContext c);
+    bool ShouldRun(DecisionContext context);
 
     /// <summary>Runs the step.</summary>
-    void Run(DecisionContext c);
+    void Run(DecisionContext context);
 }

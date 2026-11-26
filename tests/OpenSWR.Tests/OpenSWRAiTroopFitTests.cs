@@ -53,8 +53,8 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         EnemyTroops(game, targets[1], 0); // at least 2
         var fleet = FleetWithRoom(game, game.Systems.First(s => s.Owner == Owner.Empire), 2);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        Assert.Equal(6, ai.AttackTroopsFor(k, targets[0]));
-        Assert.Equal(2, ai.AttackTroopsFor(k, targets[1]));
+        Assert.Equal(6, ai.Queries.AttackTroopsFor(k, targets[0]));
+        Assert.Equal(2, ai.Queries.AttackTroopsFor(k, targets[1]));
         Assert.False(ai.Swarm.FitsRoom(game, k, fleet, targets[0]));
         Assert.True(ai.Swarm.FitsRoom(game, k, fleet, targets[1]));
     }
@@ -72,7 +72,7 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         var target = game.Systems.First(s => s.Owner == Owner.Alliance);
         ai.Swarm.AddSwarmGroup(target, empty, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var reload = ai.Swarm.ReloadBase(game, k, ai.Groups[^1], fleet, new Claims());
+        var reload = ai.Swarm.ReloadBase(game, k, ai.Board.Groups[^1], fleet, new Claims());
         output.WriteLine($"base {Family.Of(empty.Ref)}:{SdRef.IndexOf(empty.Ref)} → {reload?.Ref}");
         Assert.NotNull(reload);
         Assert.True(ai.Swarm.SwarmSpareForTest(game, reload!).Count >= 1);

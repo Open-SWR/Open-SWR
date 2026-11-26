@@ -24,12 +24,12 @@ internal sealed partial class MissionStep
     /// </summary>
     internal double HuntEstimate(
         GameState game,
-        Known knownObjects,
+        Known known,
         List<Agent> team,
         List<Agent> decoys,
         Character target,
-        CovertKnown known) =>
-        (1 - FoilChance(game, team, known, decoys))
+        CovertKnown covertKnown) =>
+        (1 - FoilChance(game, team, covertKnown, decoys))
         * Math.Clamp(
             Missions.Table(
                 game,
@@ -67,7 +67,7 @@ internal sealed partial class MissionStep
     /// view shows it elsewhere. Highest estimate first.
     /// </summary>
     internal List<Covert> HuntAbductions(
-        GameState game, Known knownObjects, List<Character> free, ISet<GameObject?> targeted, Claims used)
+        GameState game, Known known, List<Character> free, ISet<GameObject?> targeted, Claims used)
     {
         var result = new List<Covert>();
         if (TypeOf(game, MissionKind.Abduction) is not { } type)
@@ -75,7 +75,7 @@ internal sealed partial class MissionStep
             return result;
         }
 
-        StarSystem? median = MedianSystem(game, knownObjects);
+        StarSystem? median = MedianSystem(game, known);
         List<Agent> forces = FreeSpecialForces(game, used);
         foreach (Character? character in game.Characters.Where(EnemyObjective).OrderBy(c => c.Key))
         {
@@ -98,11 +98,11 @@ internal sealed partial class MissionStep
 
                 _huntWait.Remove(character.Ref);
             }
-            CovertKnown known = Assume(
+            CovertKnown covertKnown = Assume(
                 game,
-                knownObjects,
+                known,
                 at,
-                KnownAt(game, knownObjects, at, Knowledge.ViewParent(game, character, ai.Side) is StarSystem, median),
+                KnownAt(game, known, at, Knowledge.ViewParent(game, character, ai.Side) is StarSystem, median),
                 median);
             var pool = free.Cast<Agent>()
                 .Concat(forces)
@@ -121,13 +121,14 @@ internal sealed partial class MissionStep
             }
 
             List<Agent> team = [agent], decoys = [];
-            if (AgentDecoys(game, MissionKind.Abduction, character, known, team, [], pool.Where(a => a != agent), Valid,
-                    out _, knownObjects) is { } planned)
+            if (AgentDecoys(
+                    game, MissionKind.Abduction, character, covertKnown, team, [], pool.Where(a => a != agent), Valid,
+                    out _, known) is { } planned)
             {
                 (team, decoys) = planned;
             }
 
-            double estimate = HuntEstimate(game, knownObjects, team, decoys, character, known);
+            double estimate = HuntEstimate(game, known, team, decoys, character, covertKnown);
             if (estimate < ai.HuntGate)
             {
                 _huntWait[character.Ref] = at.Ref;
@@ -143,7 +144,7 @@ internal sealed partial class MissionStep
     /// </summary>
     void HuntMothma(
         GameState game,
-        Known knownObjects,
+        Known known,
         List<Character> free,
         List<Mission> running,
         ISet<GameObject?> targeted,
@@ -155,7 +156,7 @@ internal sealed partial class MissionStep
             return;
         }
 
-        sendCovert(HuntAbductions(game, knownObjects, free, targeted, used)
+        sendCovert(HuntAbductions(game, known, free, targeted, used)
             .Where(x => x.Target.Ref == MonMothma)
             .Take(1));
     }
@@ -169,7 +170,7 @@ internal sealed partial class MissionStep
     /// </summary>
     void VaderAbduct(
         GameState game,
-        Known knownObjects,
+        Known known,
         List<Character> free,
         ISet<GameObject?> targeted,
         Claims used,
@@ -182,7 +183,7 @@ internal sealed partial class MissionStep
             return;
         }
 
-        StarSystem? median = MedianSystem(game, knownObjects);
+        StarSystem? median = MedianSystem(game, known);
         List<Agent> forces = FreeSpecialForces(game, used);
         Covert? best = null;
         double bestValue = 0;
@@ -217,15 +218,15 @@ internal sealed partial class MissionStep
                 continue;
             }
 
-            CovertKnown known = Assume(game, knownObjects, at, KnownAt(game, knownObjects, at, true, median), median);
+            CovertKnown covertKnown = Assume(game, known, at, KnownAt(game, known, at, true, median), median);
             IEnumerable<Agent> pool = free.Cast<Agent>().Concat(forces).Where(a => a != vader && !used.Contains(a));
             (List<Agent>? team, List<Agent>? decoys) =
                 AgentDecoys(
-                    game, MissionKind.Abduction, character, known, [vader], [], pool, Valid, out _, knownObjects)
+                    game, MissionKind.Abduction, character, covertKnown, [vader], [], pool, Valid, out _, known)
                     is { } planned
                     ? planned
                     : ([vader], []);
-            double estimate = HuntEstimate(game, knownObjects, team, decoys, character, known);
+            double estimate = HuntEstimate(game, known, team, decoys, character, covertKnown);
             if (estimate >= MinVaderSuccess && (best is null || estimate > bestValue))
             {
                 best = new(MissionKind.Abduction, character, team, 0, estimate, decoys);

@@ -62,13 +62,13 @@ public class DoctrineTests(ITestOutputHelper output)
         var d = Modded(Picket(from));
         uint picket = d.CapitalShips.Single(r => r.Common.Ref != 0 && !Definitions.CapitalShips.Any(b => b.Common.Ref == r.Common.Ref)).Common.Ref;
         var (game, ai) = Game(d, Owner.Alliance);
-        var roles = ai.BuildableRoles(game);
+        var roles = ai.Doctrine.BuildableRoles(game);
         Assert.True(roles.ContainsKey(picket), "the invented ship is not buildable");
         var r = roles[picket];
         output.WriteLine($"picket: main {r.Main}, " + string.Join(" ", r.Scores.Select(e => $"{e.Key}={e.Value:F2}")));
         Assert.Equal(UnitRole.Screen, r.Main);
         Assert.False(r.Dominated);
-        Assert.Equal(picket, ai.BestFor(game, UnitKind.CapitalShip, UnitRole.Screen, 1000)!.Common.Ref);
+        Assert.Equal(picket, ai.Doctrine.BestFor(game, UnitKind.CapitalShip, UnitRole.Screen, 1000)!.Common.Ref);
         // a group with a large line fleet at its staging system (line met) and no screening ship: the screen short
         var target = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
         var staging = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).First();
@@ -78,13 +78,13 @@ public class DoctrineTests(ITestOutputHelper output)
         for (int i = 0; i < 20; i++) Objects.Create(game, heavy, Owner.Alliance, fleet, completed: true);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Alliance);
-        ai.AddGroup(target, staging);
-        var shortfall = ai.RoleShortfall(game, k);
+        ai.Board.AddGroup(target, staging);
+        var shortfall = ai.Doctrine.RoleShortfall(game, k);
         output.WriteLine("shortfall " + string.Join(" ", shortfall.Select(e => $"{e.Key}={e.Value:F2}")));
         Assert.Equal(1, shortfall[UnitRole.Screen]);
         Assert.Equal(0, shortfall[UnitRole.Line]);
         if (shortfall.GetValueOrDefault(UnitRole.Durability) == 0) // no interdictor slot open
-            Assert.Equal(picket, ai.DoctrineShip(game, k, 1000)!.Common.Ref);
+            Assert.Equal(picket, ai.Doctrine.DoctrineShip(game, k, 1000)!.Common.Ref);
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ public class DoctrineTests(ITestOutputHelper output)
         var d = Modded(string.Join(", ", Ship("bomber", 20, 3000), Ship("plain", 0, 3100), Ship("weak", 30, 2900)));
         var added = d.CapitalShips.Where(r => !Definitions.CapitalShips.Any(b => b.Common.Ref == r.Common.Ref)).OrderBy(r => r.Common.Ref).Select(r => r.Common.Ref).ToList();
         var (game, ai) = Game(d, Owner.Alliance);
-        var roles = ai.BuildableRoles(game);
+        var roles = ai.Doctrine.BuildableRoles(game);
         var (bomber, plain, weak) = (roles[added[0]], roles[added[1]], roles[added[2]]);
         output.WriteLine($"bomber {bomber.Main} {bomber.Dominated}, plain {plain.Main} {plain.Dominated}, weak {weak.Main} {weak.Dominated}");
         Assert.Equal(UnitRole.Line, bomber.Main);
@@ -127,10 +127,10 @@ public class DoctrineTests(ITestOutputHelper output)
         var d = Modded(records);
         uint dud = d.DefenseFacilities.Single(r => !Definitions.DefenseFacilities.Any(b => b.Common.Ref == r.Common.Ref)).Common.Ref;
         var (game, ai) = Game(d, Owner.Alliance);
-        var roles = ai.BuildableRoles(game);
+        var roles = ai.Doctrine.BuildableRoles(game);
         Assert.True(roles.ContainsKey(dud));
         Assert.True(roles[dud].Dominated);
-        Assert.NotEqual(dud, ai.BestFor(game, UnitKind.Defence, UnitRole.Gun, 1000)!.Common.Ref);
+        Assert.NotEqual(dud, ai.Doctrine.BestFor(game, UnitKind.Defence, UnitRole.Gun, 1000)!.Common.Ref);
         game.Controllers[Owner.Empire] = new ComputerController(Owner.Empire) { Rand = _ => 0 };
         while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
         Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.ProduceFacility && t.Command.Fields[0] == dud);
@@ -145,31 +145,31 @@ public class DoctrineTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Empire); // no groups of its own
         var target = game.Systems.Where(s => s.Owner == Owner.Alliance && !s.Contents.OfType<Fleet>().Any(f => f.Usable)).OrderBy(s => s.Key).First();
         var staging = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).First();
-        ai.AddGroup(target, staging);
+        ai.Board.AddGroup(target, staging);
         // the side sees the target: an own fleet there
         var eye = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, target, completed: true);
         // two screening ships there (main role screen, from the computed roles)
-        uint screen = ai.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Screen).MinBy(x => x.Type)!.Type;
+        uint screen = ai.Doctrine.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Screen).MinBy(x => x.Type)!.Type;
         for (int i = 0; i < 2; i++) Objects.Create(game, screen, Owner.Empire, eye, completed: true);
         // and enough line ships to keep the screens below MaxScreenShare of the group's maintenance
-        uint heavy = ai.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Line).MaxBy(x => x.Maintenance)!.Type;
+        uint heavy = ai.Doctrine.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Line).MaxBy(x => x.Maintenance)!.Type;
         for (int i = 0; i < 10; i++) Objects.Create(game, heavy, Owner.Empire, eye, completed: true);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        double none = ai.RoleShortfall(game, k).GetValueOrDefault(UnitRole.Screen);
+        double none = ai.Doctrine.RoleShortfall(game, k).GetValueOrDefault(UnitRole.Screen);
         uint fighter = Definitions.Fighters.First(r => r.Alliance != 0).Common.Ref;
         for (int i = 0; i < 12; i++) Objects.Create(game, fighter, Owner.Alliance, target, completed: true);
         game.Clock.Flush(game);
         k = new OpenSWRController.Known(game, Owner.Empire);
-        var roles = ai.BuildableRoles(game);
+        var roles = ai.Doctrine.BuildableRoles(game);
         // the group's ships: own fleets at its staging system and at its target
         int screensThere = game.Systems.Where(x => x == staging || x == target).SelectMany(x => x.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Existing)
             .SelectMany(f => f.Contents).Count(x => roles.TryGetValue(x.Type, out var r) && r.Main == UnitRole.Screen);
-        double many = ai.RoleShortfall(game, k).GetValueOrDefault(UnitRole.Screen);
+        double many = ai.Doctrine.RoleShortfall(game, k).GetValueOrDefault(UnitRole.Screen);
         output.WriteLine($"screen shortfall without fighters {none:F2}, with 12 squadrons {many:F2} (screens there {screensThere})");
         int squadrons = k.Contents(target).Count(v => v.Owner == Owner.Alliance && v.In(Families.Fighter, Families.Headquarters)); // the 12 and any already there
         Assert.True(squadrons >= 12);
-        int wanted = (int)Math.Ceiling(1.2 * squadrons / OpenSWRController.SquadronsPerScreen);
+        int wanted = (int)Math.Ceiling(1.2 * squadrons / DoctrineService.SquadronsPerScreen);
         Assert.True(screensThere >= 2);
         Assert.Equal(0, none, 3); // one wanted, two or more there
         Assert.Equal((double)(wanted - screensThere) / wanted, many, 3);

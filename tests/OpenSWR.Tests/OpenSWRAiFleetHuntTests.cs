@@ -36,7 +36,7 @@ public class OpenSWRAiFleetHuntTests
         Assert.Contains(new OpenSWRController.Known(game, Owner.Empire).Fleets(target, Owner.Alliance), _ => true);
         var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Existing
             && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-        Assert.InRange(ai.Hunt.FleetHunters.Count, 1, fleets.Count / OpenSWRController.HuntShare);
+        Assert.InRange(ai.Hunt.FleetHunters.Count, 1, fleets.Count / HuntStep.HuntShare);
         var from = Assert.IsType<StarSystem>(Assert.Single(strike.Targets.Select(x => x.Target.Container).Distinct())); // they leave from one base
         Assert.Equal(Owner.Empire, from.Owner);
         Assert.NotEqual(from, target);

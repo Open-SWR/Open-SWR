@@ -106,7 +106,7 @@ internal sealed partial class MissionStep
             return "budget";
         }
 
-        return ai.ViewAge(game, target) > CoverDays
+        return ai.Queries.ViewAge(game, target) > CoverDays
             || _plannedAt.Contains(target.Ref)
             || ai.Board.Targets().Contains(target)
             ? null
@@ -208,18 +208,18 @@ internal sealed partial class MissionStep
         GameState game,
         MissionKind kind,
         GameObject target,
-        CovertKnown known,
+        CovertKnown covertKnown,
         List<Agent> team,
         List<Agent> decoys,
         IEnumerable<Agent> pool,
         Func<List<Agent>, List<Agent>, bool> valid,
         out int shortBy,
-        Known? knownObjects = null,
+        Known? known = null,
         int value = 0,
         double? successCap = null)
     {
         return StepDecoys(
-            game, kind, target, known, team, decoys, pool, valid, out shortBy, knownObjects, value, successCap);
+            game, kind, target, covertKnown, team, decoys, pool, valid, out shortBy, known, value, successCap);
     }
 
     /// <summary>
@@ -227,18 +227,18 @@ internal sealed partial class MissionStep
     /// </summary>
     internal double TeamSuccess(
         GameState game,
-        Known knownObjects,
+        Known known,
         MissionKind kind,
         GameObject target,
         IReadOnlyList<Agent> team,
         IReadOnlyList<Agent> decoys,
-        CovertKnown known,
+        CovertKnown covertKnown,
         double? cap)
     {
         double none = team.Aggregate(
             1.0,
-            (product, a) => product * (1 - Math.Clamp(Attempt(game, knownObjects, kind, a, target), 0, 100) / 100.0));
-        return Math.Min((1 - FoilChance(game, team, known, decoys)) * (1 - none), cap ?? 1);
+            (product, a) => product * (1 - Math.Clamp(Attempt(game, known, kind, a, target), 0, 100) / 100.0));
+        return Math.Min((1 - FoilChance(game, team, covertKnown, decoys)) * (1 - none), cap ?? 1);
     }
 
     /// <summary>
@@ -341,16 +341,16 @@ internal sealed partial class MissionStep
     /// commander, on TDECOYTB. Inferred: planning only. The foil mark stays.
     /// </summary>
     internal CovertKnown Assume(
-        GameState game, Known knownObjects, StarSystem at, CovertKnown known, StarSystem? median)
+        GameState game, Known known, StarSystem at, CovertKnown covertKnown, StarSystem? median)
     {
-        if (known.Count >= AssumedDetectors || Knowledge.See(game, at, ai.Side).Owner != ai.Enemy)
+        if (covertKnown.Count >= AssumedDetectors || Knowledge.See(game, at, ai.Side).Owner != ai.Enemy)
         {
-            return known;
+            return covertKnown;
         }
 
-        if (median is not null && median != at && Pools(game, knownObjects, median, true) is { Count: > 0 } pools)
+        if (median is not null && median != at && Pools(game, known, median, true) is { Count: > 0 } pools)
         {
-            return pools with { MinFoil = known.MinFoil };
+            return pools with { MinFoil = covertKnown.MinFoil };
         }
 
         TroopRecord? troop = game.Definitions.Troops
@@ -359,8 +359,8 @@ internal sealed partial class MissionStep
             .ThenBy(t => t.Common.Ref)
             .FirstOrDefault();
         return troop is null
-            ? known
-            : new CovertKnown([], [new Detector(Detection(game, troop.Common.Ref))], known.MinFoil);
+            ? covertKnown
+            : new CovertKnown([], [new Detector(Detection(game, troop.Common.Ref))], covertKnown.MinFoil);
     }
 
     /// <summary>
@@ -368,7 +368,7 @@ internal sealed partial class MissionStep
     /// can run its kind first, then the lowest worth for it; reserved ones are kept out of every other mission's
     /// decoys.
     /// </summary>
-    internal void ReserveForPivots(GameState game, Known knownObjects, Claims used)
+    internal void ReserveForPivots(GameState game, Known known, Claims used)
     {
         _reserved.Clear();
         List<Agent> free = FreeSpecialForces(game, used);
@@ -380,7 +380,7 @@ internal sealed partial class MissionStep
                 continue;
             }
 
-            CovertKnown known = KnownAt(game, knownObjects, at, true, null);
+            CovertKnown covertKnown = KnownAt(game, known, at, true, null);
             int value = CharacterValue(target, ScreenViews.Sees(target, ai.Side));
             bool Capable(Agent candidate) =>
                 game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == candidate.Type) is { } definition
@@ -388,7 +388,7 @@ internal sealed partial class MissionStep
             foreach (Agent? agent in free.Where(a => !_reserved.ContainsKey(a))
                          .OrderBy(a => Capable(a) ? 0 : 1)
                          .ThenBy(a => Worth(
-                             game, pivot.Kind, [a], Attempt(game, knownObjects, pivot.Kind, a, target), value, known))
+                             game, pivot.Kind, [a], Attempt(game, known, pivot.Kind, a, target), value, covertKnown))
                          .ThenBy(a => a.Key)
                          .Take(pivot.Team)
                          .ToList())
@@ -410,13 +410,13 @@ internal sealed partial class MissionStep
         GameState game,
         MissionKind kind,
         GameObject target,
-        CovertKnown known,
+        CovertKnown covertKnown,
         List<Agent> team,
         List<Agent> decoys,
         IEnumerable<Agent> pool,
         Func<List<Agent>, List<Agent>, bool> valid,
         out int shortBy,
-        Known? knownObjects,
+        Known? known,
         int value,
         double? successCap)
     {
@@ -426,7 +426,7 @@ internal sealed partial class MissionStep
         int want = character
             ? CharacterTarget(kind, target)
             : kind == MissionKind.Espionage && IdleShare(game) > IdleReserve ? 1 : 0;
-        int retry = _foiledTargets.Contains(target.Ref) ? Math.Max(1, known.Count) : 0;
+        int retry = _foiledTargets.Contains(target.Ref) ? Math.Max(1, covertKnown.Count) : 0;
         want = Math.Min(Math.Max(want, retry), room);
         retry = Math.Min(retry, room);
         var picked = new List<Agent>(decoys);
@@ -437,8 +437,8 @@ internal sealed partial class MissionStep
                 && !picked.Contains(a)
                 && (!_reserved.TryGetValue(a, out uint pivot) || pivot == target.Ref));
             // The lowest worth as agents for this mission first (espionage: the lowest espionage skill).
-            order = knownObjects is not null && kind != MissionKind.Espionage
-                ? order.OrderBy(a => Worth(game, kind, [a], Attempt(game, knownObjects, kind, a, target), value, known))
+            order = known is not null && kind != MissionKind.Espionage
+                ? order.OrderBy(a => Worth(game, kind, [a], Attempt(game, known, kind, a, target), value, covertKnown))
                     .ThenBy(a => a.Key)
                 : order.OrderBy(a => Missions.Enhanced(game, a, SkillIndex.Espionage)).ThenBy(a => a.Key);
             foreach (Agent? candidate in order.ToList())
@@ -453,9 +453,9 @@ internal sealed partial class MissionStep
                     continue;
                 }
                 // A decoy never lowers a character team's estimated success (rounding: equal counts as not lower).
-                if (character && knownObjects is not null && kind != MissionKind.Espionage
-                    && TeamSuccess(game, knownObjects, kind, target, team, [.. picked, candidate], known, successCap)
-                        < TeamSuccess(game, knownObjects, kind, target, team, picked, known, successCap) - 1e-9)
+                if (character && known is not null && kind != MissionKind.Espionage
+                    && TeamSuccess(game, known, kind, target, team, [.. picked, candidate], covertKnown, successCap)
+                        < TeamSuccess(game, known, kind, target, team, picked, covertKnown, successCap) - 1e-9)
                 {
                     // Measurement only.
                     ai.Recorder?.Probe?.SuccessSkipped.Add(candidate);

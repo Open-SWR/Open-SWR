@@ -31,11 +31,11 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         bool launched = ai.Attacks.Launch(game, fleets, target, 0, _ => 1, new Claims());
         var issued = ai.Outbox.Skip(before).ToList();
         output.WriteLine($"launched {launched}, issued {issued.Count}, carrying {fleets.Count(f => f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type))))}");
-        Assert.True(ai.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target })
+        Assert.True(ai.Desk.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target })
             || !launched, "the group order is refused (Enroute fleet) or nothing launched");
         Assert.DoesNotContain(issued, c => c.Targets.Count > 1);
         Assert.DoesNotContain(issued, c => c.Targets.Any(t => t.Target == bad));
-        Assert.False(ai.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [(fleets[0], 0)], ArgRef = target }));
+        Assert.False(ai.Desk.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [(fleets[0], 0)], ArgRef = target }));
         if (launched) Assert.Equal(fleets.Take(fleets.Count - 1).Select(f => f.Ref), issued.Select(c => c.Targets[0].Target.Ref));
         else Assert.Empty(issued);
     }
@@ -84,13 +84,13 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         foreach (var (day, map, target) in scouts) output.WriteLine($"day {day}: scout {Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)} ring {map.RingOf(target)} (home {map.Home?.Ref})");
         Assert.NotEmpty(scouts);
         Assert.All(scouts.Zip(scouts.Skip(1)).Where(p => p.First.Day == p.Second.Day), p => Assert.True(p.First.Map.RingOf(p.First.Target) <= p.Second.Map.RingOf(p.Second.Target)));
-        Assert.All(days, d => Assert.InRange(d.Scouting, 0, OpenSWRController.MaxScouts));
-        Assert.All(days, d => Assert.InRange(d.Missions.Count(c => Kind(c) is MissionKind.Espionage or MissionKind.Reconnaissance && c.Targets[0].Target is Character), 0, OpenSWRController.MaxScouts));
+        Assert.All(days, d => Assert.InRange(d.Scouting, 0, MissionStep.MaxScouts));
+        Assert.All(days, d => Assert.InRange(d.Missions.Count(c => Kind(c) is MissionKind.Espionage or MissionKind.Reconnaissance && c.Targets[0].Target is Character), 0, MissionStep.MaxScouts));
         // a successful scouting counts as a sighting: no system is scouted again within ScoutAgainDays of it (a failed one, as
         // 90000104's day-1 espionage since the issue-1 fix, is no sighting)
         foreach (var (day, _, target) in scouts)
             foreach (int success in seen.Values.Where(e => e.Target == target && e.Day <= day).Select(e => e.Day))
-                Assert.True(day - success >=OpenSWRController.ScoutAgainDays, $"{Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)} seen on day {success}, scouted again on day {day}");
+                Assert.True(day - success >=MissionStep.ScoutAgainDays, $"{Family.Of(target.Ref)}:{SdRef.IndexOf(target.Ref)} seen on day {success}, scouted again on day {day}");
         Assert.NotEmpty(seen);
     }
 
@@ -109,7 +109,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var game = NewGame(874334749, side);
         var ai = (OpenSWRController)game.Controllers[side];
         game.Clock.Step(game);
-        var home = ai.Sectors(game).Home!;
+        var home = ai.Queries.Sectors(game).Home!;
         bool Unseen(StarSystem s) => s.Owner != side && !Knowledge.IsLive(s, side);
         var sectors = game.Systems.GroupBy(s => s.Sector).Where(g => g.Key != home && g.Count(Unseen) >= 3).Select(g => g.Key).OrderBy(x => x.Ref).ToList();
         var p = sectors.First();
@@ -117,7 +117,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         View(game, inP[0], side, side, 90);
         View(game, inP[1], side, side, 90);
         View(game, inP[2], side, Owner.Neutral, 40);
-        var map = ai.Sectors(game);
+        var map = ai.Queries.Sectors(game);
         Assert.Contains(p, map.PowerBase);
         var f = map.Frontier.OrderBy(x => x.Ref).First(x => game.Systems.Any(s => s.Sector == x && Unseen(s)));
         var inF = game.Systems.First(s => s.Sector == f && Unseen(s));
@@ -126,19 +126,19 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         // free character is left for the system beyond the frontier
         foreach (var s in game.Systems.Where(s => s.Sector == home && Unseen(s) && Knowledge.See(game, s, side).Owner == Owner.Neutral).OrderBy(s => s.Key))
             View(game, s, side, Owner.Neutral, 100);
-        map = ai.Sectors(game);
+        map = ai.Queries.Sectors(game);
         Assert.Contains(f, map.Frontier);
         // one known neutral system beyond the frontier (neither home, power base nor frontier)
         var far = game.Systems.First(s => s.Sector != home && !map.PowerBase.Contains(s.Sector) && !map.Frontier.Contains(s.Sector) && Unseen(s) && s.Populated);
         View(game, far, side, Owner.Neutral, 40);
-        map = ai.Sectors(game);
+        map = ai.Queries.Sectors(game);
         Assert.DoesNotContain(far.Sector, map.Frontier);
         // the other power-base and frontier neutrals at share 100 too, so the last free character is left for it
         foreach (var s in game.Systems.Where(s => s != inP[2] && s != inF && s.Sector != home && (map.PowerBase.Contains(s.Sector) || map.Frontier.Contains(s.Sector))
                      && Knowledge.See(game, s, side).Owner == Owner.Neutral))
             View(game, s, side, Owner.Neutral, 100);
         // only diplomacy: no scouting (every system counts as seen today), plenty of budget
-        foreach (var s in game.Systems) ai.MarkSeen(s, game.Day);
+        foreach (var s in game.Systems) ai.Memory.MarkSeen(s, game.Day);
         foreach (var s in game.Systems) ai.Defences.MarkWatched(s, game.Day); // version 7: no watch either
         ai.CharacterMissions.SetRecruitCounts(0, 0); // nothing left to recruit: recruitment would take the characters first
         ai.DayDue();
@@ -227,7 +227,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             {
                 game.Clock.Step(game);
                 var running = game.Missions.Where(m => m.Owner == side && !m.Deleted && m.CompletionStatus == MissionCompletion.None).ToList();
-                Assert.InRange(running.Count(m => m.Kind is MissionKind.InciteUprising or MissionKind.JediTraining or MissionKind.Rescue or MissionKind.Abduction or MissionKind.Assassination or MissionKind.Sabotage), 0, OpenSWRController.MaxCovert);
+                Assert.InRange(running.Count(m => m.Kind is MissionKind.InciteUprising or MissionKind.JediTraining or MissionKind.Rescue or MissionKind.Abduction or MissionKind.Assassination or MissionKind.Sabotage), 0, MissionStep.MaxCovert);
                 Assert.InRange(running.Count(m => m.Kind == MissionKind.JediTraining), 0, 1);
             }
         }
@@ -269,12 +269,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         uint diplomacy = game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Diplomacy).Common.Ref;
         var refused = new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }; // a character is no espionage target
         ai.DayDue();
-        Assert.False(ai.Issue(game, refused, new Claims()));
+        Assert.False(ai.Desk.Issue(game, refused, new Claims()));
         int traced = ai.Recorded().IssueTrace!.Count;
-        Assert.True(ai.Refused(refused));
-        Assert.False(ai.Issue(game, new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, new Claims()));
+        Assert.True(ai.Desk.Refused(refused));
+        Assert.False(ai.Desk.Issue(game, new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, espionage] }, new Claims()));
         Assert.Equal(traced, ai.Recorded().IssueTrace!.Count); // not validated again
-        Assert.False(ai.Refused(new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, diplomacy] }));
+        Assert.False(ai.Desk.Refused(new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(c, GroupMode.Object)], ArgRef = c, Fields = [0, 0, diplomacy] }));
     }
 
     /// <summary>
@@ -297,7 +297,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         while (game.Day < 150 && !game.GameOver)
         {
             int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
-            var map = ai.Sectors(game);
+            var map = ai.Queries.Sectors(game);
             var explored = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, side).Explored);
             while (game.Day == day && !game.GameOver) game.Clock.Step(game);
             var issued = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
@@ -411,7 +411,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             game.Clock.Step(game);
             if (ai.Decided == decided || game.Day % 10 != 0) continue;
             var k = new OpenSWRController.Known(game, Owner.Alliance);
-            var map = ai.Sectors(game);
+            var map = ai.Queries.Sectors(game);
             var free = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission && !c.Captured && c.Injury == 0 && c.CommandKind == 0).ToList();
             foreach (var x in ai.CharacterMissions.CovertCandidates(game, k, map, free, new HashSet<GameObject?>(), rescueOnly: false))
             {
@@ -429,18 +429,18 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         // the type pause (a fresh controller: the game's own foils do not count here)
         var fresh = new OpenSWRController(Owner.Alliance);
         int day = 100;
-        fresh.KindFoiled(MissionKind.Abduction, day);
-        fresh.KindFoiled(MissionKind.Abduction, day + 10);
-        Assert.False(fresh.Paused(MissionKind.Abduction, day + 10));
-        fresh.KindFoiled(MissionKind.Assassination, day);
-        fresh.KindFoiled(MissionKind.Assassination, day + OpenSWRController.PauseDays); // the first one is out of the window
-        fresh.KindFoiled(MissionKind.Assassination, day + OpenSWRController.PauseDays + 1);
-        Assert.False(fresh.Paused(MissionKind.Assassination, day + OpenSWRController.PauseDays + 1));
-        fresh.KindFoiled(MissionKind.Abduction, day + 20);
-        Assert.True(fresh.Paused(MissionKind.Abduction, day + 20));
-        Assert.True(fresh.Paused(MissionKind.Abduction, day + 20 + OpenSWRController.PauseDays - 1));
-        Assert.False(fresh.Paused(MissionKind.Abduction, day + 20 + OpenSWRController.PauseDays));
-        for (int i = 0; i < OpenSWRController.PauseFoils; i++) ai.KindFoiled(MissionKind.Sabotage, game.Day); // a pause in the game's controller, for the save
+        fresh.Memory.KindFoiled(MissionKind.Abduction, day);
+        fresh.Memory.KindFoiled(MissionKind.Abduction, day + 10);
+        Assert.False(fresh.Memory.Paused(MissionKind.Abduction, day + 10));
+        fresh.Memory.KindFoiled(MissionKind.Assassination, day);
+        fresh.Memory.KindFoiled(MissionKind.Assassination, day + CovertMemory.PauseDays); // the first one is out of the window
+        fresh.Memory.KindFoiled(MissionKind.Assassination, day + CovertMemory.PauseDays + 1);
+        Assert.False(fresh.Memory.Paused(MissionKind.Assassination, day + CovertMemory.PauseDays + 1));
+        fresh.Memory.KindFoiled(MissionKind.Abduction, day + 20);
+        Assert.True(fresh.Memory.Paused(MissionKind.Abduction, day + 20));
+        Assert.True(fresh.Memory.Paused(MissionKind.Abduction, day + 20 + CovertMemory.PauseDays - 1));
+        Assert.False(fresh.Memory.Paused(MissionKind.Abduction, day + 20 + CovertMemory.PauseDays));
+        for (int i = 0; i < CovertMemory.PauseFoils; i++) ai.Memory.KindFoiled(MissionKind.Sabotage, game.Day); // a pause in the game's controller, for the save
         var first = Save(game);
         Assert.Contains("\"paused\":", System.Text.Encoding.UTF8.GetString(first));
         Assert.Equal(Text(first), Text(Save(Load(first))));

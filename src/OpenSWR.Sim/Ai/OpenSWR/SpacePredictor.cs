@@ -10,6 +10,9 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class SpacePredictor(OpenSWRController ai)
 {
+    /// <summary>Runs per prediction.</summary>
+    public const int PredictRuns = 5;
+
     readonly Dictionary<(uint System, int Day, int Forces), SpacePrediction> _spaceCache = [];
     int _cacheDay = -1;
 
@@ -127,7 +130,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         bool anyOwn = values.Values.Any(v => v.Own), anyEnemy = values.Values.Any(v => !v.Own);
         if (!anyEnemy)
         {
-            (wins, ownLost, enemyLost) = (OpenSWRController.PredictRuns, 0, 0);
+            (wins, ownLost, enemyLost) = (PredictRuns, 0, 0);
         }
         else if (!anyOwn)
         {
@@ -135,7 +138,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         }
         else
         {
-            for (int run = 0; run < OpenSWRController.PredictRuns; run++)
+            for (int run = 0; run < PredictRuns; run++)
             {
                 BattleResult result =
                     BattleEngine.Predict(game, sandbox, RunSeed(game, game.Day, system.Ref, forces, run));
@@ -168,9 +171,9 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         }
 
         var prediction = new SpacePrediction(
-            wins / OpenSWRController.PredictRuns,
-            ownLost / OpenSWRController.PredictRuns,
-            enemyLost / OpenSWRController.PredictRuns);
+            wins / PredictRuns,
+            ownLost / PredictRuns,
+            enemyLost / PredictRuns);
         _spaceCache[(system.Ref, game.Day, forces)] = prediction;
         return prediction;
     }

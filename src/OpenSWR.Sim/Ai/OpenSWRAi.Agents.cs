@@ -4,19 +4,12 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Covert agents: special-force capabilities from the masks, a broad pool of every buildable type, the pivot to a
-/// vulnerable major character, retries only with decoys, ranking by chance then worth, a mission budget, the agent by
-/// worth with
-/// special-force decoys for character agents. Views only; no draws.
+/// Mission kinds and types, and covert agents: special-force capabilities from the masks, a broad pool of every
+/// buildable type, the pivot to a vulnerable major character, retries only with decoys, ranking by chance then worth, a
+/// mission budget, the agent by worth with special-force decoys for character agents. Views only; no draws.
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>The pool target and the cap, as shares of the maintenance capacity.</summary>
-    public const double AgentPool = 0.03, AgentShare = 0.05;
-    /// <summary>A pivot lasts at most this many days.</summary>
-    public const int PivotDays = 60;
-    /// <summary>Running sabotage / incite missions at most.</summary>
-    public const int MaxSabotage = 2, MaxIncite = 1;
 
     /// <summary>
     /// The mission kinds a special force may serve in (espionage, reconnaissance and the covert kinds).
@@ -101,4 +94,48 @@ public sealed partial class OpenSWRController
             .ThenByDescending(x => x.Worth)
             .ThenBy(x => x.Kind)
             .ThenBy(x => x.Target.Key)];
+
+    /// <summary>
+    /// The decoys wanted with a character-led team (against a major character: <see cref="DecoysMajor"/>).
+    /// </summary>
+    public const int DecoysCharacter = 2, DecoysMajor = 3;
+
+    /// <summary>
+    /// Rule 2's decoy target for a character-led team: <see cref="DecoysMajor"/> against a major character's abduction,
+    /// rescue or assassination, else <see cref="DecoysCharacter"/>.
+    /// </summary>
+    internal static int CharacterTarget(MissionKind kind, GameObject target) =>
+        Major(target) && kind is MissionKind.Rescue or MissionKind.Abduction or MissionKind.Assassination
+            ? DecoysMajor
+            : DecoysCharacter;
+
+    /// <summary>The mission kind of a mission type.</summary>
+    static MissionKind KindOf(uint missionType) => (MissionKind)Family.Of(missionType);
+
+    /// <summary>The playable type of a mission kind.</summary>
+    internal static MissionRecord? TypeOf(GameState game, MissionKind kind) =>
+        game.Definitions.Missions
+            .Where(r => !r.Unlisted && KindOf(r.Common.Ref) == kind)
+            .OrderBy(r => r.Common.Ref)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// The special-force types the reconnaissance mission accepts for the side: the eligibility list's mask and side
+    /// check
+    /// (MissionEligibility: MissionMask subset of the type's SpecialForceMask, the side's flag), i.e. what the mission
+    /// window would offer.
+    /// </summary>
+    internal static HashSet<uint> ReconTypes(GameState game, Owner side)
+    {
+        if (TypeOf(game, MissionKind.Reconnaissance) is not { } recon)
+        {
+            return [];
+        }
+
+        return [.. game.Definitions.SpecialForces
+            .Where(f => f.MissionMask != 0
+                && recon.AllowsSpecialForce(f.MissionMask)
+                && (side == Owner.Alliance ? f.Alliance : f.Empire) != 0)
+            .Select(f => f.Common.Ref)];
+    }
 }

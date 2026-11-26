@@ -59,8 +59,8 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
             double alone = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, []);
             double decoyed = OpenSWRController.TeamWorth(game, [agent], [attempt], value, known, [sf]);
             var (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, value, known, null, agent, [sf], (_, _) => true);
-            output.WriteLine($"value {value}: worth {alone:F2} → with decoy {decoyed:F2} (gain {decoyed - alone:F2}, min {OpenSWRController.MinJoinGain * value:F2}); decoys {decoys.Count}");
-            bool joins = decoyed > alone && decoyed - alone >= OpenSWRController.MinJoinGain * value;
+            output.WriteLine($"value {value}: worth {alone:F2} → with decoy {decoyed:F2} (gain {decoyed - alone:F2}, min {MissionStep.MinJoinGain * value:F2}); decoys {decoys.Count}");
+            bool joins = decoyed > alone && decoyed - alone >= MissionStep.MinJoinGain * value;
             Assert.Equal(joins, decoys.Contains(sf));
             Assert.Equal([agent], team);
             if (value == 5000) Assert.True(joins, "the decoy does not join a high-value target");
@@ -115,9 +115,9 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         Assert.Equal(1, game.Day);
         var enemy = game.Systems.Where(s => s.Owner == Owner.Alliance && !Knowledge.IsLive(s, Owner.Empire)).ToList();
         Assert.NotEmpty(enemy);
-        Assert.All(enemy, s => Assert.True(ai.Unscouted(game, s)));
-        Assert.All(enemy, s => Assert.False(ai.Fresh(game, s)));
+        Assert.All(enemy, s => Assert.True(ai.Queries.Unscouted(game, s)));
+        Assert.All(enemy, s => Assert.False(ai.Queries.Fresh(game, s)));
         var own = game.Systems.First(s => s.Owner == Owner.Empire && Knowledge.IsLive(s, Owner.Empire));
-        Assert.True(ai.Fresh(game, own));
+        Assert.True(ai.Queries.Fresh(game, own));
     }
 }

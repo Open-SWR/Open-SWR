@@ -12,8 +12,6 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed partial class OpenSWRController
 {
-    /// <summary>At most this many covert missions run at a time (at most one of them Jedi training).</summary>
-    public const int MaxCovert = 3;
 
     /// <summary>The covert mission kinds: a foil of one of them makes its kind and objective wait.</summary>
     internal static readonly MissionKind[] CovertKinds =
@@ -22,8 +20,6 @@ public sealed partial class OpenSWRController
         MissionKind.Assassination, MissionKind.Sabotage,
     ];
 
-    /// <summary>Days a covert kind waits before it goes for the same objective again after a foil.</summary>
-    public const int CovertRetryDays = 30;
 
     /// <summary>
     /// One detecting unit the side's views show: its detection value (foil a4) and the defender for its kind
@@ -35,9 +31,9 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// What the side knows of the defence at a target system: the unit pools of the encounter resolver's phase 7 (at
-    /// the target
-    /// after travel) and phase 9 (execution), from the side's views. A system not seen within
-    /// <see cref="ScoutAgainDays"/> takes the pools of the median known enemy system (<see cref="MedianSystem"/>).
+    /// the target after travel) and phase 9 (execution), from the side's views. A system not seen within <see
+    /// cref="MissionStep.ScoutAgainDays"/> takes the pools of the median known enemy system (<see
+    /// cref="MissionStep.MedianSystem"/>).
     /// </summary>
     public sealed record CovertKnown(IReadOnlyList<Detector> Phase7, IReadOnlyList<Detector> Phase9, double MinFoil = 0)
     {
@@ -184,11 +180,6 @@ public sealed partial class OpenSWRController
     /// <summary>A special force's value per maintenance point.</summary>
     public const double SpecialForceValueFactor = 1.0;
 
-    /// <summary>
-    /// A team member joins when its worth gain is at least this share of the target's value; its expected loss is
-    /// inside worth already.
-    /// </summary>
-    public const double MinJoinGain = 0.01;
 
     /// <summary>
     /// Decoy check p (0-1) of the decoys against one known unit: one decoy is picked at random
@@ -260,13 +251,7 @@ public sealed partial class OpenSWRController
     internal static readonly MissionKind[] ExperienceKinds =
         [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction];
 
-    /// <summary>
-    /// Until this many of a kind have ended, the observed rate is the prior <see cref="ExperiencePrior"/>.
-    /// </summary>
-    public const int ExperienceSeen = 5;
 
-    /// <summary>The observed success rate of a kind until <see cref="ExperienceSeen"/> of it have ended.</summary>
-    public const double ExperiencePrior = 0.1;
 
     /// <summary>
     /// The team cap: <see cref="MaxTeamSmall"/> for espionage, reconnaissance,
@@ -296,11 +281,6 @@ public sealed partial class OpenSWRController
 
     /// <summary>The least p_success of a gated covert kind, and of the rescue of a major character.</summary>
     public const double MinCovertSuccess = 0.5, MinMajorRescueSuccess = 0.3;
-    /// <summary>
-    /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
-    /// <see cref="PauseDays"/>.
-    /// </summary>
-    public const int PauseFoils = 3, PauseDays = 90;
 
     /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>
     internal static double MinSuccess(MissionKind kind, GameObject target) =>
@@ -310,8 +290,6 @@ public sealed partial class OpenSWRController
 
     // Foil marks per system.
 
-    /// <summary>Days a foil mark lasts after the system's last foil.</summary>
-    public const int FoilMarkDays = 60;
 
     /// <summary>One covert candidate: kind, target, team, the target's value, worth.</summary>
     internal readonly record struct Covert(
@@ -322,24 +300,4 @@ public sealed partial class OpenSWRController
         double Success = -1,
         List<Agent>? Decoys = null);
 
-    /// <summary>Forwards to <see cref="CovertMemory.RecordExperience"/>.</summary>
-    internal void RecordExperience(MissionKind kind, bool succeeded) => Memory.RecordExperience(kind, succeeded);
-
-    /// <summary>Forwards to <see cref="CovertMemory.ObservedRate"/>.</summary>
-    internal double ObservedRate(MissionKind kind) => Memory.ObservedRate(kind);
-
-    /// <summary>Forwards to <see cref="CovertMemory.MarkSeen"/>.</summary>
-    internal void MarkSeen(StarSystem system, int day) => Memory.MarkSeen(system, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.KindFoiled"/>.</summary>
-    internal void KindFoiled(MissionKind kind, int day) => Memory.KindFoiled(kind, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.Paused"/>.</summary>
-    internal bool Paused(MissionKind kind, int day) => Memory.Paused(kind, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.MarkFoil"/>.</summary>
-    internal void MarkFoil(StarSystem system, int day) => Memory.MarkFoil(system, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.FoilMark"/>.</summary>
-    internal double FoilMark(StarSystem system, int day) => Memory.FoilMark(system, day);
 }

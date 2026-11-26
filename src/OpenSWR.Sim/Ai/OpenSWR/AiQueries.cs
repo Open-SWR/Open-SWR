@@ -11,6 +11,18 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class AiQueries(OpenSWRController ai)
 {
+    /// <summary>
+    /// Support share below which an own system counts as at risk: the map filter's support glyph threshold (the
+    /// PopularSupport filter, level 2 starts at 60).
+    /// </summary>
+    public const int SafeShare = 60;
+
+    /// <summary>
+    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
+    /// NinetySystems).
+    /// </summary>
+    public const int LateDay = 800, LaterLateDay = 1000, LateSystems = 80, NinetySystems = 90;
+
     /// <summary>Own systems, not destroyed, in key order.</summary>
     internal List<StarSystem> Own(GameState game) =>
         [.. game.Systems.Where(s => s.Owner == ai.Side && !s.Destroyed).OrderBy(s => s.Key)];
@@ -55,7 +67,7 @@ internal sealed class AiQueries(OpenSWRController ai)
 
     /// <summary>An own populated system below the safe support share or in uprising.</summary>
     internal bool AtRisk(StarSystem system) =>
-        system.Populated && (system.SupportFor(ai.Side) < OpenSWRController.SafeShare || system.Uprising);
+        system.Populated && (system.SupportFor(ai.Side) < SafeShare || system.Uprising);
 
     /// <summary>
     /// The order troops leave in: key order; with an assault's game the highest attack strength first.
@@ -119,8 +131,8 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// NinetySystems).
     /// </summary>
     internal bool LateGame(GameState game) =>
-        game.Day >= (ai.IsEmpire ? OpenSWRController.LaterLateDay : OpenSWRController.LateDay)
-        || Own(game).Count >= (ai.IsEmpire ? OpenSWRController.NinetySystems : OpenSWRController.LateSystems);
+        game.Day >= (ai.IsEmpire ? LaterLateDay : LateDay)
+        || Own(game).Count >= (ai.IsEmpire ? NinetySystems : LateSystems);
 
     /// <summary>
     /// Home sector: the Empire's is Coruscant's sector, the Alliance's its HQ system's (else its first own system's).
@@ -240,4 +252,80 @@ internal sealed class AiQueries(OpenSWRController ai)
 
         return true;
     }
+
+    /// <summary>
+    /// The places of known enemy troops and fleets: systems the views show an enemy system or an enemy fleet at.
+    /// </summary>
+    internal List<StarSystem> EnemyPlaces(GameState game, Known known) =>
+        [.. game.Systems.Where(s =>
+            (Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
+            || known.Fleets(s, ai.Enemy).Count > 0)];
+
+    /// <summary>
+    /// A rim system more than <see cref="OpenSWRController.ReachDays"/> from every known enemy system and fleet
+    /// (<paramref name="places"/> = <see cref="EnemyPlaces"/>).
+    /// </summary>
+    internal bool RimSafe(GameState game, StarSystem system, List<StarSystem> places) =>
+        !system.Sector.IsCore && places.All(e => Orders.TravelDays(game, e, system, 100) > OpenSWRController.ReachDays);
+
+    /// <summary>Days since the side's view of the system was last updated (never: the day itself).</summary>
+    internal int ViewAge(GameState game, StarSystem system) => game.Day - Knowledge.UpdatedDay(game, system, ai.Side);
+
+    /// <summary>
+    /// The side's view of the system was never refreshed after game setup: not live, and its frozen view never written
+    /// or written
+    /// only on day 1 (the setup refresh). Its contents are unknown, so it is never fresh (GitHub issue 1: early attacks
+    /// at
+    /// unscouted systems counted as fresh for the first <see cref="OpenSWRController.FreshDays"/>).
+    /// </summary>
+    internal bool Unscouted(GameState game, StarSystem system) =>
+        !Knowledge.IsLive(system, ai.Side) && Knowledge.UpdatedDay(game, system, ai.Side) <= 1;
+
+    /// <summary>
+    /// The side's view of the system is fresh: updated within <see cref="OpenSWRController.FreshDays"/> and not
+    /// unscouted.
+    /// </summary>
+    internal bool Fresh(GameState game, StarSystem system) =>
+        ViewAge(game, system) <= OpenSWRController.FreshDays && !Unscouted(game, system);
+
+    /// <summary>
+    /// Measurement (aimatch only): records a decision against a system with the side's view age there.
+    /// </summary>
+    internal void RecordAge(GameState game, string decision, StarSystem? system)
+    {
+        if (ai.Recorder?.IntelAges is { } ages && system is not null)
+        {
+            ages.Add(new(game.Day, decision, ViewAge(game, system)));
+        }
+    }
+
+    /// <summary>The Empire view shows the Alliance HQ destroyed (or there is no HQ object).</summary>
+    internal bool HqDown(GameState game) => HqObject(game) is not { } hq || Knowledge.See(game, hq, ai.Side).Destroyed;
+
+    /// <summary>
+    /// The view shows enemy troops (families 16 to 19) or defence facilities (families 34 to 39) in the system.
+    /// </summary>
+    internal bool EnemyGarrisonSeen(Known known, StarSystem system) =>
+        known.Contents(system).Any(v => v.Owner == ai.Enemy
+            && (v.In(Families.Troop, Families.CapitalShip) || v.In(Families.IonCannon, Families.Shipyard)));
+
+    /// <summary>
+    /// The Alliance HQ: the first object of families 32 and 33 by key (as Victory.Recompute; the real registry, its
+    /// view is read through Knowledge).
+    /// </summary>
+    internal static GameObject? HqObject(GameState game) =>
+        game.Created
+            .Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
+            .MinBy(o => o.Key);
+
+    /// <summary>Free fighter places over a fleet's capital ships (own fleet: real contents).</summary>
+    internal static int FighterRoom(GameState game, Fleet fleet) =>
+        fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(ship =>
+            (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0)
+            - ship.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
+
+    /// <summary>Free troop places on a capital ship (own ship: real contents).</summary>
+    internal static int TroopRoom(GameState game, GameObject ship) =>
+        (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.TroopCapacity ?? 0)
+        - ship.Contents.Count(y => Family.IsTroop(y.Type));
 }

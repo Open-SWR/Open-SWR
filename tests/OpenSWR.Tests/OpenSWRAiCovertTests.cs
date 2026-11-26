@@ -98,8 +98,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     public void FailedAbductionsStopAbductions()
     {
         var (game, ai) = Game(Owner.Empire);
-        for (int i = 0; i < OpenSWRController.ExperienceSeen; i++) ai.RecordExperience(MissionKind.Abduction, false);
-        Assert.Equal(0, ai.ObservedRate(MissionKind.Abduction));
+        for (int i = 0; i < CovertMemory.ExperienceSeen; i++) ai.Memory.RecordExperience(MissionKind.Abduction, false);
+        Assert.Equal(0, ai.Memory.ObservedRate(MissionKind.Abduction));
         while (game.Day < 200 && !game.GameOver) game.Clock.Step(game);
         Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 98);
         // the counts in the save
@@ -108,7 +108,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         var loaded = Load(save);
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(save), Text(Save(loaded)));
-        Assert.Equal(0, ((OpenSWRController)loaded.Controllers[Owner.Empire]).ObservedRate(MissionKind.Abduction));
+        Assert.Equal(0, ((OpenSWRController)loaded.Controllers[Owner.Empire]).Memory.ObservedRate(MissionKind.Abduction));
     }
 
     /// <summary>The decoy estimate is the table: T(TDECOYTB, or FDECOYTB through a fleet, EnhancedEspionage - the unit's value - pct(the defender's espionage, GeneralParam.DecoyKeyPercent)).</summary>
@@ -154,7 +154,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         double single = OpenSWRController.TeamWorth(game, [sf[0]], [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, []);
         output.WriteLine($"special forces: team {team.Count}, decoys {decoys.Count}, worth {single:F1} → {worth:F1}");
         Assert.True(worth >= single);
-        double minGain = OpenSWRController.MinJoinGain * 400; // the join rule
+        double minGain = MissionStep.MinJoinGain * 400; // the join rule
         if (team.Count + decoys.Count > 1) Assert.True(worth - single >= minGain);
         else Assert.True(OpenSWRController.TeamWorth(game, [sf[0]], [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, [sf[1]]) - single < minGain
             && OpenSWRController.TeamWorth(game, sf, [.. sf.Select(a => ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, target))], 400, detector, []) - single < minGain);

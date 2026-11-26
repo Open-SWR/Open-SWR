@@ -83,7 +83,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         Knowledge.Update(game, hq, 10, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        int attack = ai.AttackTroopsFor(k, hq), requirement = Systems.BaseRequirement(game, 100 - Knowledge.See(game, hq, Owner.Empire).Support);
+        int attack = ai.Queries.AttackTroopsFor(k, hq), requirement = Systems.BaseRequirement(game, 100 - Knowledge.See(game, hq, Owner.Empire).Support);
         output.WriteLine($"attack troops {attack}, requirement {requirement}");
         Assert.True(requirement > 0);
         Assert.Equal(attack + requirement, ai.Swarm.SiegeTroopsFor(game, k, hq));

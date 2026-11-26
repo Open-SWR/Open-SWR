@@ -1,7 +1,7 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
 using TroopNeeds = OpenSWR.Sim.Ai.OpenSWRController.TroopNeeds;
-using Incoming = OpenSWR.Sim.Ai.OpenSWRController.Incoming;
+using Incoming = OpenSWR.Sim.Ai.DefenceStep.Incoming;
 
 namespace OpenSWR.Sim.Ai;
 

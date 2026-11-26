@@ -9,6 +9,12 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class ChatLines(OpenSWRController ai)
 {
+    /// <summary>
+    /// Days between two chat lines to a human opponent (<see cref="OpenSWRTaunts"/>); an occasion inside the pause gets
+    /// none.
+    /// </summary>
+    public const int TauntCooldownDays = 10;
+
     (GameState, StarSystem)? _battle;
     int? _lastTaunt;
     readonly int[] _taunts = new int[OpenSWRTaunts.Keys.Length];
@@ -45,7 +51,7 @@ internal sealed class ChatLines(OpenSWRController ai)
                     // A counter-attack target.
                     ai.Attacks.MarkLost(lost, game.Day);
                     // Measurement (aimatch only).
-                    ai.RecordAssaultSeen(game, known, lost);
+                    ai.Sightings.RecordAssaultSeen(game, known, lost);
                     Taunt(game, OpenSWRTaunts.Occasion.SystemLost, lost);
                 }
             }
@@ -100,7 +106,7 @@ internal sealed class ChatLines(OpenSWRController ai)
             return;
         }
 
-        if (_lastTaunt is { } last && game.Day - last < OpenSWRController.TauntCooldownDays)
+        if (_lastTaunt is { } last && game.Day - last < TauntCooldownDays)
         {
             return;
         }

@@ -18,12 +18,12 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     public string Part => "missions";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => ai.IsEmpire;
+    public bool ShouldRun(DecisionContext context) => ai.IsEmpire;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
-        PostIdleGenerals(c.Game, c.Used);
+        PostIdleGenerals(context.Game, context.Used);
     }
 
     /// <summary>A system general made by this step (Empire side), still free for missions.</summary>
@@ -65,18 +65,18 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     }
 
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (_idleGenerals.Count > 0)
         {
-            j["idleGenerals"] = new JsonArray([.. _idleGenerals.Select(r => (JsonNode)r)]);
+            json["idleGenerals"] = new JsonArray([.. _idleGenerals.Select(r => (JsonNode)r)]);
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        if (j["idleGenerals"] is JsonArray generals)
+        if (json["idleGenerals"] is JsonArray generals)
         {
             foreach (JsonNode? entry in generals)
             {

@@ -63,6 +63,6 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         Assert.Contains(troop, s.Contents);
         // the rim defence sites: a shield and a gun ordered there (energy room permitting), so none is wanted any more
         foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun }) Assert.Contains(s.Contents, y => y.Owner == Owner.Alliance && y.Existing && Family.Of(y.Type) == family);
-        Assert.DoesNotContain(ai.RimDefenceSites(game), x => x.Site == s);
+        Assert.DoesNotContain(ai.Defences.RimDefenceSites(game), x => x.Site == s);
     }
 }

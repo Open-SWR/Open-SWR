@@ -10,6 +10,12 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class OrderDesk(OpenSWRController ai)
 {
+    /// <summary>Counted commands per day.</summary>
+    public const int Budget = 10;
+
+    /// <summary>Days a refused command (type, first target, argument) is not issued again.</summary>
+    public const int RefusalDays = 5;
+
     /// <summary>Counted commands of the current day.</summary>
     public int Issued { get; set; }
 
@@ -24,8 +30,8 @@ internal sealed class OrderDesk(OpenSWRController ai)
 
     /// <summary>
     /// Refusal key: type, first target, argument, and in the last slot the product (production) or the mission type
-    /// (CreateMission command); a command with several targets keeps its own key (the high bit set, with the target
-    /// count in that slot), apart from the lead target's single command.
+    /// (CreateMission command); a command with several targets keeps its own key (2147483648 plus the target count in
+    /// that slot), apart from the lead target's single command.
     /// </summary>
     internal static (CommandType, uint, uint, uint) KeyOf(Command command) => (
         command.Type,
@@ -57,12 +63,12 @@ internal sealed class OrderDesk(OpenSWRController ai)
 
         // Refusals here; an issued command is traced by Issue.
         ai.Recorder?.IssueTrace?.Add((command, result));
-        _refused[key] = game.Day + OpenSWRController.RefusalDays;
+        _refused[key] = game.Day + RefusalDays;
         return false;
     }
 
     /// <summary>Budget left this day.</summary>
-    internal bool Room => Issued < OpenSWRController.Budget;
+    internal bool Room => Issued < Budget;
 
     /// <summary>Validate, then the outbox (counted); a refusal is remembered for <see cref="RefusalDays"/>.</summary>
     internal bool Issue(GameState game, Command command, Claims used)

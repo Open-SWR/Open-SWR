@@ -16,12 +16,12 @@ internal sealed partial class SwarmStep
     /// </summary>
     internal StarSystem? SiegeTarget(GameState game)
     {
-        StarSystem? target = HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
+        StarSystem? target = AiQueries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side) as StarSystem
             : null;
         // Once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for
         // at most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it.
-        bool hqDown = HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
+        bool hqDown = AiQueries.HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
         if (!hqDown && target is not null)
         {
             _ruinsAt = target.Ref;
@@ -126,7 +126,7 @@ internal sealed partial class SwarmStep
             .Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f))
             .OrderBy(f => f.Key)
             .ToList();
-        if (there.Count == 0 || EnemyFleetBars(known, target) || !ai.EnemyGarrisonSeen(known, target))
+        if (there.Count == 0 || EnemyFleetBars(known, target) || !ai.Queries.EnemyGarrisonSeen(known, target))
         {
             return false;
         }
@@ -146,38 +146,38 @@ internal sealed partial class SwarmStep
     }
 
     /// <summary>Writes the siege state ("lastSiege", "ruinsAt", "ruinsFellDay").</summary>
-    internal void SaveSiege(JsonObject j)
+    internal void SaveSiege(JsonObject json)
     {
         if (_lastSiege is { } siege)
         {
-            j["lastSiege"] = siege;
+            json["lastSiege"] = siege;
         }
 
         if (_ruinsAt is { } ruinsAt)
         {
-            j["ruinsAt"] = ruinsAt;
+            json["ruinsAt"] = ruinsAt;
         }
 
         if (_ruinsFellDay is { } ruinsFellDay)
         {
-            j["ruinsFellDay"] = ruinsFellDay;
+            json["ruinsFellDay"] = ruinsFellDay;
         }
     }
 
     /// <summary>Restores <see cref="SaveSiege"/>.</summary>
-    internal void LoadSiege(JsonObject j)
+    internal void LoadSiege(JsonObject json)
     {
-        if (j["lastSiege"] is { } siege)
+        if (json["lastSiege"] is { } siege)
         {
             _lastSiege = (uint)siege;
         }
 
-        if (j["ruinsAt"] is { } ruinsAt)
+        if (json["ruinsAt"] is { } ruinsAt)
         {
             _ruinsAt = (uint)ruinsAt;
         }
 
-        if (j["ruinsFellDay"] is { } ruinsFellDay)
+        if (json["ruinsFellDay"] is { } ruinsFellDay)
         {
             _ruinsFellDay = (int)ruinsFellDay;
         }

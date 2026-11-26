@@ -16,11 +16,11 @@ internal sealed partial class MissionStep
     /// </summary>
     internal (List<Agent> Team, List<Agent> Decoys, double Worth) GrowTeam(
         GameState game,
-        Known knownObjects,
+        Known known,
         MissionKind kind,
         GameObject target,
         int value,
-        CovertKnown known,
+        CovertKnown covertKnown,
         double? cap,
         Agent first,
         IReadOnlyList<Agent> pool,
@@ -31,15 +31,15 @@ internal sealed partial class MissionStep
         var attempts = new Dictionary<Agent, int>();
         var losses = new Dictionary<Agent, double>();
         double Loss(Agent agent) =>
-            losses.TryGetValue(agent, out double loss) ? loss : losses[agent] = MemberLoss(game, agent, known);
+            losses.TryGetValue(agent, out double loss) ? loss : losses[agent] = MemberLoss(game, agent, covertKnown);
         double WorthOf(List<Agent> members, List<Agent> withDecoys) => TeamWorth(
             game,
             members,
             [.. members.Select(a => attempts.TryGetValue(a, out int attempt)
                 ? attempt
-                : attempts[a] = Attempt(game, knownObjects, kind, a, target))],
+                : attempts[a] = Attempt(game, known, kind, a, target))],
             value,
-            known,
+            covertKnown,
             withDecoys,
             cap,
             Loss);
@@ -52,7 +52,7 @@ internal sealed partial class MissionStep
             foreach (Agent? candidate in pool.Where(a => !team.Contains(a) && !decoys.Contains(a)))
             {
                 bool force = Family.IsSpecialForce(candidate.Type);
-                foreach (bool decoy in force && known.Count > 0 ? new[] { false, true } : [false])
+                foreach (bool decoy in force && covertKnown.Count > 0 ? new[] { false, true } : [false])
                 {
                     if (rejected.Contains((candidate, decoy)))
                     {
@@ -112,11 +112,11 @@ internal sealed partial class MissionStep
     /// </summary>
     internal Covert? FirstAgent(
         GameState game,
-        Known knownObjects,
+        Known known,
         MissionKind kind,
         GameObject target,
         int value,
-        CovertKnown known,
+        CovertKnown covertKnown,
         double? cap,
         IEnumerable<Agent> characters,
         IEnumerable<Agent> forces,
@@ -125,15 +125,15 @@ internal sealed partial class MissionStep
         Covert? Try(Agent agent)
         {
             List<Agent> team = [agent];
-            int attempt = Attempt(game, knownObjects, kind, agent, target);
-            double success = Math.Min(Success(game, team, attempt, known), cap ?? 1);
+            int attempt = Attempt(game, known, kind, agent, target);
+            double success = Math.Min(Success(game, team, attempt, covertKnown), cap ?? 1);
             if (success < MinSuccess(kind, target))
             {
                 // The stricter gate.
                 return null;
             }
 
-            double worth = Worth(game, kind, team, attempt, value, known, cap: cap);
+            double worth = Worth(game, kind, team, attempt, value, covertKnown, cap: cap);
             if (worth <= 0 || !valid(team))
             {
                 return null;
@@ -185,19 +185,19 @@ internal sealed partial class MissionStep
     /// <paramref name="median"/>'s pools (none without one).
     /// </summary>
     internal CovertKnown KnownAt(
-        GameState game, Known knownObjects, StarSystem system, bool objectiveInSystem, StarSystem? median) =>
+        GameState game, Known known, StarSystem system, bool objectiveInSystem, StarSystem? median) =>
         (ai.Memory.Stale(game, system)
             ? median is null || median == system
                 ? CovertKnown.None
-                : Pools(game, knownObjects, median, objectiveInSystem)
-            : Pools(game, knownObjects, system, objectiveInSystem))
+                : Pools(game, known, median, objectiveInSystem)
+            : Pools(game, known, system, objectiveInSystem))
         with
         { MinFoil = ai.Memory.FoilMark(system, game.Day) };
 
     /// <summary>The pools of <see cref="KnownAt"/> at a system the side has seen (no foil mark).</summary>
-    CovertKnown Pools(GameState game, Known knownObjects, StarSystem system, bool objectiveInSystem)
+    CovertKnown Pools(GameState game, Known known, StarSystem system, bool objectiveInSystem)
     {
-        IReadOnlyList<ViewObject> here = knownObjects.Contents(system);
+        IReadOnlyList<ViewObject> here = known.Contents(system);
         bool owned = Knowledge.See(game, system, ai.Side).Owner == ai.Enemy;
         bool cannon = here.Any(v => v.Owner == ai.Side && v.Usable && v.Object.Type == Refs.IonCannonType);
         var commanders = here.Where(v => v.Object is Character && ScreenViews.Sees(v.Object, ai.Side))
@@ -215,17 +215,17 @@ internal sealed partial class MissionStep
         var fleet = new List<Detector>();
         foreach (ViewObject fleetView in here.Where(v => v.Object is Fleet && v.Owner == ai.Enemy && v.Usable))
         {
-            var ships = knownObjects.Contents(fleetView.Object)
+            var ships = known.Contents(fleetView.Object)
                 .Where(v => Family.IsCapitalShip(v.Object.Type) && v.Usable)
                 .ToList();
-            var aboard = ships.SelectMany(x => knownObjects.Contents(x.Object))
+            var aboard = ships.SelectMany(x => known.Contents(x.Object))
                 .Where(v => v.Object is Character && ScreenViews.Sees(v.Object, ai.Side))
                 .Select(v => (Character)v.Object)
                 .ToList();
             foreach (ViewObject ship in ships)
             {
                 fleet.Add(Unit(ship.Object, 2, aboard) with { Fleet = true });
-                fleet.AddRange(knownObjects.Contents(ship.Object)
+                fleet.AddRange(known.Contents(ship.Object)
                     .Where(v => v.In(Families.Fighter, Families.Headquarters) && v.Usable)
                     .Select(v => Unit(v.Object, 1, aboard) with { Fleet = true }));
             }
@@ -244,13 +244,13 @@ internal sealed partial class MissionStep
     /// The median known enemy system of this decision by the size of its known pools (seen within
     /// <see cref="ScoutAgainDays"/>), for stale targets.
     /// </summary>
-    internal StarSystem? MedianSystem(GameState game, Known knownObjects)
+    internal StarSystem? MedianSystem(GameState game, Known known)
     {
         var ranked = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
                 && owner == ai.Enemy
                 && !ai.Memory.Stale(game, s))
-            .Select(s => (s, Pools(game, knownObjects, s, true).Count))
+            .Select(s => (s, Pools(game, known, s, true).Count))
             .OrderBy(x => x.Count)
             .ThenBy(x => x.s.Key)
             .ToList();
@@ -261,7 +261,7 @@ internal sealed partial class MissionStep
     /// The success rule's p for one member at the target, from the side's knowledge (enemy skills: live values, else
     /// the definition's).
     /// </summary>
-    internal int Attempt(GameState game, Known knownObjects, MissionKind kind, Agent agent, GameObject target)
+    internal int Attempt(GameState game, Known known, MissionKind kind, Agent agent, GameObject target)
     {
         int AgentSkill(int skill) => Missions.Enhanced(game, agent, skill);
         int Lookup(string table, int key) => Missions.Table(game, table, key) ?? 0;
@@ -274,7 +274,7 @@ internal sealed partial class MissionStep
             : Knowledge.See(game, system, ai.Side).Support;
         int st = system is null
             ? 0
-            : knownObjects.Contents(system)
+            : known.Contents(system)
                 .Count(v => v.Object.Type == Refs.Stormtroopers && v.Owner == Owner.Empire && v.Usable);
         return kind switch
         {
@@ -297,7 +297,7 @@ internal sealed partial class MissionStep
     /// </summary>
     internal List<Covert> CovertCandidates(
         GameState game,
-        Known knownObjects,
+        Known known,
         SectorMap map,
         List<Character> free,
         ISet<GameObject?> targeted,
@@ -313,7 +313,7 @@ internal sealed partial class MissionStep
         // Grows the pending teams, best single-agent worth first (members are not taken from a better mission).
         void GrowPending()
         {
-            foreach ((int index, int value, CovertKnown? known, double? cap, uint typeRef, GameObject? target)
+            foreach ((int index, int value, CovertKnown? covertKnown, double? cap, uint typeRef, GameObject? target)
                      in pending.OrderByDescending(x => result[x.Index].Worth).ThenBy(x => x.Index))
             {
                 Covert chosen = result[index];
@@ -330,11 +330,11 @@ internal sealed partial class MissionStep
                     .ToList();
                 (List<Agent>? team, List<Agent>? decoys, double worth) = GrowTeam(
                     game,
-                    knownObjects,
+                    known,
                     chosen.Kind,
                     target,
                     value,
-                    known,
+                    covertKnown,
                     cap,
                     chosen.Team[0],
                     pool,
@@ -347,14 +347,14 @@ internal sealed partial class MissionStep
                         game,
                         chosen.Kind,
                         target,
-                        known,
+                        covertKnown,
                         team,
                         decoys,
                         left,
                         (members, withDecoys) => MissionEligibility.Validate(
                             game, CommandType.CreateMission, ai.Side, typeRef, members, withDecoys, target) is null,
                         out int shortBy,
-                        knownObjects,
+                        known,
                         value,
                         cap) is not { } agents)
                 {
@@ -367,14 +367,14 @@ internal sealed partial class MissionStep
                 worth = TeamWorth(
                     game,
                     team,
-                    [.. team.Select(a => Attempt(game, knownObjects, chosen.Kind, a, target))],
+                    [.. team.Select(a => Attempt(game, known, chosen.Kind, a, target))],
                     value,
-                    known,
+                    covertKnown,
                     decoys,
                     cap);
                 chosen = chosen with
                 {
-                    Success = TeamSuccess(game, knownObjects, chosen.Kind, target, team, decoys, known, cap)
+                    Success = TeamSuccess(game, known, chosen.Kind, target, team, decoys, covertKnown, cap)
                 };
                 result[index] = chosen with { Team = team, Decoys = decoys, Worth = worth };
                 foreach (Agent? member in team.Concat(decoys))
@@ -393,7 +393,7 @@ internal sealed partial class MissionStep
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false } && owner == ai.Enemy)
             .ToList();
         // Stale targets take its pools; the foil is computed per candidate team.
-        StarSystem? median = MedianSystem(game, knownObjects);
+        StarSystem? median = MedianSystem(game, known);
         bool Important(StarSystem system) => ai.Board.Targets().Contains(system)
             || map.PowerBase.Contains(system.Sector)
             || map.Frontier.Contains(system.Sector);
@@ -412,20 +412,21 @@ internal sealed partial class MissionStep
                     : "no value or type");
                 return;
             }
-            if (ai.Memory.Foiled.TryGetValue((kind, target.Ref), out int foiled) && game.Day - foiled < CovertRetryDays)
+            if (ai.Memory.Foiled.TryGetValue((kind, target.Ref), out int foiled)
+                && game.Day - foiled < CovertMemory.CovertRetryDays)
             {
                 Note("foiled within CovertRetryDays");
                 return;
             }
             // T: the objective is the system or sits directly in it (its view parent).
-            CovertKnown known = KnownAt(
+            CovertKnown covertKnown = KnownAt(
                 game,
-                knownObjects,
+                known,
                 at,
                 target is StarSystem || Knowledge.ViewParent(game, target, ai.Side) is StarSystem,
                 median);
             // Assumed detectors on enemy-held systems.
-            known = Assume(game, knownObjects, at, known, median);
+            covertKnown = Assume(game, known, at, covertKnown, median);
             // The observed success rate caps the chance.
             double? cap = ExperienceKinds.Contains(kind) ? ai.Memory.ObservedRate(kind) : null;
             bool teams = TeamKinds.Contains(kind);
@@ -433,7 +434,7 @@ internal sealed partial class MissionStep
             bool Fits(List<Agent> team) =>
                 MissionEligibility.Validate(
                     game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [], target) is null;
-            Covert? best = FirstAgent(game, knownObjects, kind, target, value, known, cap, free, forces, Fits);
+            Covert? best = FirstAgent(game, known, kind, target, value, covertKnown, cap, free, forces, Fits);
             // Then decoys and further agents while they raise the worth.
             if (teams)
             {
@@ -444,7 +445,7 @@ internal sealed partial class MissionStep
                 // The greedy team grows after every candidate is known, in worth order.
                 if (best is not null)
                 {
-                    pending.Add((result.Count, value, known, cap, type.Common.Ref, target));
+                    pending.Add((result.Count, value, covertKnown, cap, type.Common.Ref, target));
                 }
             }
             if (best is { } pick)
@@ -494,17 +495,17 @@ internal sealed partial class MissionStep
             int Score(GameObject unit) =>
                 (Family.Of(unit.Type) is >= Families.Headquarters and < Families.MajorCharacter
                     ? game.MaintenanceCost(unit.Type) * 5
-                    : knownObjects.Value(unit.Type))
+                    : known.Value(unit.Type))
                 * (Important(system) ? 2 : 1);
-            IEnumerable<GameObject> units = knownObjects.Contents(system)
+            IEnumerable<GameObject> units = known.Contents(system)
                 .Where(v => v.Owner == ai.Enemy
                     && v.Completed
                     && Family.Of(v.Object.Type) is >= Families.Troop and < Families.MajorCharacter
                     && !DeathStar.IsDeathStar(v.Object.Type))
                 .Select(v => v.Object)
-                .Concat(knownObjects.Contents(system)
+                .Concat(known.Contents(system)
                     .Where(v => v.Owner == ai.Enemy && v.Object is Fleet)
-                    .SelectMany(fleetView => knownObjects.Contents(fleetView.Object))
+                    .SelectMany(fleetView => known.Contents(fleetView.Object))
                     .Where(v => v.Completed
                         && Family.IsCapitalShip(v.Object.Type)
                         && !DeathStar.IsDeathStar(v.Object.Type))

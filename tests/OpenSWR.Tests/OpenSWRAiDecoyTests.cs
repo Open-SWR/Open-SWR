@@ -40,7 +40,7 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         var target = game.Systems.First(s => Knowledge.See(game, s, Owner.Empire).Owner == Owner.Alliance);
         var known = ai.CharacterMissions.Assume(game, k, target, OpenSWRController.CovertKnown.None, ai.CharacterMissions.MedianSystem(game, k));
         output.WriteLine($"assumed detectors {known.Count}");
-        Assert.True(known.Count >= OpenSWRController.AssumedDetectors);
+        Assert.True(known.Count >= MissionStep.AssumedDetectors);
         var agent = game.Characters.First(c => c.Owner == Owner.Empire && c.Existing && !c.Captured);
         var sf = Forces(game, 2);
         var team = ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [agent], [], sf, Any, out _, k, 200, null);

@@ -9,25 +9,25 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
     public string Part => "garrison";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => true;
+    public bool ShouldRun(DecisionContext context) => true;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "garrison";
         }
 
-        c.Used.Current = "garrison";
-        c.Deficit = Garrisons(c.Game, c.Used);
+        context.Used.Current = "garrison";
+        context.Deficit = Garrisons(context.Game, context.Used);
     }
 
     /// <summary>
-    /// Rule 1: every own system at risk (support share below <see cref="SafeShare"/> or an Uprising) needs max(1,
-    /// garrison requirement) troops, counting those on the way and under construction; spare troops of the nearest own
-    /// systems move there. Then the defended systems short of their target garrison, in priority order. Returns the
-    /// troops still missing at the systems at risk (rule 3 trains them first).
+    /// Rule 1: every own system at risk (support share below <see cref="AiQueries.SafeShare"/> or an Uprising) needs
+    /// max(1, garrison requirement) troops, counting those on the way and under construction; spare troops of the
+    /// nearest own systems move there. Then the defended systems short of their target garrison, in priority order.
+    /// Returns the troops still missing at the systems at risk (rule 3 trains them first).
     /// </summary>
     int Garrisons(GameState game, Claims used)
     {

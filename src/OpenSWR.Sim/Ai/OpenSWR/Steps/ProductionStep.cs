@@ -10,6 +10,9 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
+    /// <summary>The least and the most fighter squadrons a system's fighter garrison target asks for.</summary>
+    public const int WingsMin = 2, WingsMax = 8;
+
     /// <summary>
     /// Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above
     /// 25 %; saved).
@@ -39,14 +42,14 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// <summary>
     /// Rule 3. Construction yards first, then the other managers by their category's weighted shortfall (training:
     /// troops or special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training
-    /// facility when the side has none; else a shield or battery for a system that wants one
-    /// (<see cref="DefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a production
-    /// facility (<see cref="ProductionFacility"/>) at the safe own system with room, interior before border, highest
-    /// value first; else, below 25 %, whichever of Mine / Refinery has the lower total capacity, nearest the yard.
-    /// Training facilities: troops for the garrisons still missing at the systems at risk, then the higher shortfall of
-    /// scouting units and troops. Shipyards: the higher shortfall of capital ships (the strongest that fits) and
-    /// fighters (for an own carrier in its system with room). Every order fits the free maintenance (the production
-    /// window's estimate).
+    /// facility when the side has none; else a shield or battery for a system that wants one (<see
+    /// cref="DefenceStep.DefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a
+    /// production facility (<see cref="ProductionFacility"/>) at the safe own system with room, interior before border,
+    /// highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total capacity, nearest the
+    /// yard. Training facilities: troops for the garrisons still missing at the systems at risk, then the higher
+    /// shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the strongest that
+    /// fits) and fighters (for an own carrier in its system with room). Every order fits the free maintenance (the
+    /// production window's estimate).
     /// </summary>
     internal void Production(GameState game, Known known, Claims used, int deficit, SectorMap map)
     {
@@ -80,11 +83,11 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         var agentsOrdered = new HashSet<uint>();
         List<(StarSystem? Site, SdRecord? Product)> defenceSites = ai.Doctrine.DoctrineDefenceSites(game, known);
         // A shield and a gun at the rim drops before facilities.
-        defenceSites.AddRange(ai.RimDefenceSites(game));
+        defenceSites.AddRange(ai.Defences.RimDefenceSites(game));
         // Fighters ordered into each carrier this decision: the orders run only after the decision, so two yards would
         // otherwise both fill the same free room and the later order is refused at execution (category 20, code 1).
         var hangarOrdered = new Dictionary<Fleet, int>();
-        int HangarLeft(Fleet fleet) => FighterRoom(game, fleet) - hangarOrdered.GetValueOrDefault(fleet);
+        int HangarLeft(Fleet fleet) => AiQueries.FighterRoom(game, fleet) - hangarOrdered.GetValueOrDefault(fleet);
         int BuildFighters(ManufacturingManager manager, SdRecord fighter, Fleet carrier, int count, ref int free)
         {
             int ordered = Build(
@@ -388,7 +391,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             }
                             else
                             {
-                                BuildFighters(manager, jumper, remote, FighterRoom(game, remote), ref free);
+                                BuildFighters(manager, jumper, remote, AiQueries.FighterRoom(game, remote), ref free);
                             }
 
                             break;
@@ -570,7 +573,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// A carrier fleet's free fighter room minus the fighters already queued for it (own shipyards aimed at it).
     /// </summary>
     int FreeHangar(GameState game, Fleet carrier) =>
-        FighterRoom(game, carrier) - ai.Queries.Own(game)
+        AiQueries.FighterRoom(game, carrier) - ai.Queries.Own(game)
             .SelectMany(x => ScreenViews.Managers(x, ai.Side))
             .Where(x => x.Kind == ManufacturingKind.Ship && x.TargetKey == carrier)
             .Sum(x => x.Orders.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters));
@@ -613,7 +616,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
 
         ordered.Add(type.Record.Common.Ref);
         // Measurement only.
-        ai.NoteTrained(game);
+        NoteTrained(game);
         Why(manager, "ordered");
         return true;
     }
@@ -625,7 +628,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// </summary>
     internal List<(StarSystem System, int Want)> WingNeeds(GameState game, Known known)
     {
-        var places = ai.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
+        var places = ai.Queries.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
         var needs = new List<(StarSystem System, int Want, int Enemy)>();
         foreach (StarSystem? system in ai.Queries.Own(game).Where(s => !s.Blockade))
         {
@@ -739,18 +742,32 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         return built > 0;
     }
 
+    /// <summary>
+    /// Measurement: counts a special-force training order placed while more than half of the pool was idle.
+    /// </summary>
+    internal void NoteTrained(GameState game)
+    {
+        if (ai.CharacterMissions.IdleShare(game) > 0.5 && ai.Recorder is not null)
+        {
+            ai.Recorder.TrainedWhileIdle++;
+        }
+    }
+
+    /// <summary>The fighter garrison target for this many known enemy fighters and capital ships in reach.</summary>
+    internal static int WingTarget(int enemy) => Math.Clamp((enemy + 3) / 4, WingsMin, WingsMax);
+
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (EconomyOnly)
         {
-            j["economyOnly"] = true;
+            json["economyOnly"] = true;
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        EconomyOnly = (bool?)j["economyOnly"] ?? false;
+        EconomyOnly = (bool?)json["economyOnly"] ?? false;
     }
 }

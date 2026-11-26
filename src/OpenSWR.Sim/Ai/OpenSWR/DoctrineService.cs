@@ -13,6 +13,15 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class DoctrineService(OpenSWRController ai)
 {
+    /// <summary>
+    /// Fighter squadrons one screening ship answers (Inferred: the template's "anti-fighter >= 1.2 x the known fighter
+    /// attack" in ships).
+    /// </summary>
+    public const int SquadronsPerScreen = 5;
+
+    /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
+    public const double MaxScreenShare = 0.25;
+
     Dictionary<uint, UnitRoles>? _roles;
     string _rolesKey = "";
     // While the side decides the state does not change (its orders run after the decision), so the buildable roles and
@@ -109,7 +118,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         int screenMaintenance = allShips.Where(x => RolesOf(game, x.Type)?.Main == UnitRole.Screen)
             .Sum(x => game.MaintenanceCost(x.Type));
         bool screensFull = screenMaintenance > 0
-            && screenMaintenance >= OpenSWRController.MaxScreenShare * fleetMaintenance;
+            && screenMaintenance >= MaxScreenShare * fleetMaintenance;
         foreach (AttackGroup group in _groups)
         {
             var fleets = ai.Queries.Fleets(game)
@@ -125,14 +134,14 @@ internal sealed class DoctrineService(OpenSWRController ai)
                     ? known.Contents(f).SelectMany(c => known.Contents(c.Object).Prepend(c))
                     : [v]);
             int squadrons = seen.Count(v => v.In(Families.Fighter, Families.Headquarters));
-            int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / OpenSWRController.SquadronsPerScreen));
+            int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / SquadronsPerScreen));
             if (!screensFull)
             {
                 Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen)) / screens);
             }
 
             int troops = ai.Queries.AttackTroopsFor(known, group.Target),
-                places = ships.Sum(x => OpenSWRController.TroopRoom(game, x)
+                places = ships.Sum(x => AiQueries.TroopRoom(game, x)
                     + x.Contents.Count(y => Family.IsTroop(y.Type)));
             Max(UnitRole.Transport, (double)(troops - places) / troops);
             if (interdictorBuildable && !roles.Any(r => r.Interdictor))
@@ -253,7 +262,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known known)
     {
-        List<StarSystem> places = ai.EnemyPlaces(game, known);
+        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
@@ -321,12 +330,13 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>
     /// The plan: per category the shortfall (need - have) / need (0 when nothing is needed) x the phase's weight.
-    /// Needs: troops the troop need (<see cref="TroopNeed"/>); capital ships a fleet value of max(1.2 x the known enemy
-    /// fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the fighter room
-    /// of own capital ships; special forces their maintenance against <see cref="AgentPool"/> x the maintenance
-    /// capacity; defence facilities the systems that want one (<see cref="DefenceSites"/>). Phases: expansion (day
-    /// &lt; 150, or under 30 % of the known populated systems own): special forces 1.5; build-up (own fleet value below
-    /// the known enemy's): capital ships 1.5; else hold: troops 1.5, defence facilities 1.2.
+    /// Needs: troops the troop need (<see cref="SetupStep.TroopNeed"/>); capital ships a fleet value of max(1.2 x the
+    /// known enemy fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the
+    /// fighter room of own capital ships; special forces their maintenance against <see cref="MissionStep.AgentPool"/>
+    /// x the maintenance capacity; defence facilities the systems that want one (<see
+    /// cref="DefenceStep.DefenceSites"/>). Phases: expansion (day &lt; 150, or under 30 % of the known populated
+    /// systems own): special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else
+    /// hold: troops 1.5, defence facilities 1.2.
     /// </summary>
     internal ProductionPlan Plan(GameState game, Known known, SectorMap map)
     {
@@ -357,10 +367,10 @@ internal sealed class DoctrineService(OpenSWRController ai)
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
             Short(
-                OpenSWRController.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
+                MissionStep.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
                 ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
                 * (expansion ? 1.5 : 1),
-            (ai.DefenceSites(game, known).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
+            (ai.Defences.DefenceSites(game, known).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
     }
 
     /// <summary>

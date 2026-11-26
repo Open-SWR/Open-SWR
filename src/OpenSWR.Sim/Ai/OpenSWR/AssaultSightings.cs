@@ -1,14 +1,13 @@
 using OpenSWR.Data.Dat;
+using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Measurement: for
-/// own systems lost to troop assault, how the side saw the attack coming. Recorded only when aimatch asks; no effect on
-/// play.
-/// Views and own data only; no draws.
+/// Measurement: for own systems lost to troop assault, how the side saw the attack coming. Recorded only when aimatch
+/// asks; no effect on play. Views and own data only; no draws.
 /// </summary>
-public sealed partial class OpenSWRController
+internal sealed class AssaultSightings(OpenSWRController ai)
 {
     /// <summary>
     /// A threat: the own system, the known enemy fleets with troops Enroute to or in orbit there, their known strength
@@ -16,17 +15,6 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal sealed record AssaultThreat(
         StarSystem System, List<GameObject> Fleets, int Strength, int Troops, int LandingDays);
-
-    /// <summary>One own system lost to troop assault, as the side saw it coming (measurement).</summary>
-    public sealed record AssaultSeen(
-        int Day,
-        uint System,
-        bool Seen,
-        int WarningDays,
-        int AttackerStrength,
-        int AttackerTroops,
-        int FleetStrength,
-        int FleetDays);
 
     /// <summary>
     /// Measurement: per own system, the first decision day a threat was known, its strength and troops, and the own
@@ -46,7 +34,7 @@ public sealed partial class OpenSWRController
     {
         var result = new List<AssaultThreat>();
         var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy)
+            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
         int Capacity(GameObject fleet) => known.Contents(fleet)
             .Where(v => Family.IsCapitalShip(v.Object.Type))
@@ -55,10 +43,10 @@ public sealed partial class OpenSWRController
             + known.Contents(fleet)
                 .SelectMany(v => known.Contents(v.Object))
                 .Count(v => v.In(Families.Troop, Families.CapitalShip));
-        foreach (StarSystem system in Queries.Own(game))
+        foreach (StarSystem system in ai.Queries.Own(game))
         {
             var views = known.Contents(system)
-                .Where(v => v.Object is Fleet && v.Owner == Enemy && Capacity(v.Object) > 0)
+                .Where(v => v.Object is Fleet && v.Owner == ai.Enemy && Capacity(v.Object) > 0)
                 .ToList();
             if (views.Count == 0)
             {
@@ -70,7 +58,7 @@ public sealed partial class OpenSWRController
                 ? 1
                 : Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, system, 100)).DefaultIfEmpty(1).Min());
             var fleets = views.Select(v => v.Object).ToList();
-            result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, Enemy)), fleets.Sum(Capacity), landing));
+            result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, ai.Enemy)), fleets.Sum(Capacity), landing));
         }
         return result;
     }
@@ -80,7 +68,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal void WatchThreats(GameState game, Known known)
     {
-        if (Recorder?.AssaultLossesSeen is null)
+        if (ai.Recorder?.AssaultLossesSeen is null)
         {
             return;
         }
@@ -88,7 +76,7 @@ public sealed partial class OpenSWRController
         List<AssaultThreat> threats = Threats(game, known);
         foreach (uint systemRef in _threatSeen.Keys
                      .Where(r => threats.All(t => t.System.Ref != r)
-                         && game.Systems.First(s => s.Ref == r).Owner == Side)
+                         && game.Systems.First(s => s.Ref == r).Owner == ai.Side)
                      .ToList())
         {
             _threatSeen.Remove(systemRef);
@@ -96,12 +84,12 @@ public sealed partial class OpenSWRController
 
         foreach (AssaultThreat threat in threats)
         {
-            var fleets = Queries.Fleets(game)
+            var fleets = ai.Queries.Fleets(game)
                 .Where(f => f.Container is StarSystem at && at != threat.System && f.Usable)
                 .Select(f => (
                     Days: Orders.TravelDays(
                         game, (StarSystem)f.Container!, threat.System, Math.Max(1, Orders.Speed(game, f))),
-                    Strength: known.Strength(f, Side)))
+                    Strength: known.Strength(f, ai.Side)))
                 .ToList();
             if (_threatSeen.TryGetValue(
                 threat.System.Ref,
@@ -126,7 +114,9 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal void RecordAssaultSeen(GameState game, Known? known, StarSystem lost)
     {
-        if (Recorder?.AssaultLossesSeen is not { } lossesSeen || known is null || Queries.EnemyTroops(known, lost) == 0)
+        if (ai.Recorder?.AssaultLossesSeen is not { } lossesSeen
+            || known is null
+            || ai.Queries.EnemyTroops(known, lost) == 0)
         {
             return;
         }
@@ -135,7 +125,14 @@ public sealed partial class OpenSWRController
             lost.Ref, out (int First, int Strength, int Troops, List<(int Days, int Strength)> Fleets) seen))
         {
             lossesSeen.Add(new(
-                game.Day, lost.Ref, false, 0, known.Strength(lost, Enemy), Queries.EnemyTroops(known, lost), 0, 0));
+                game.Day,
+                lost.Ref,
+                false,
+                0,
+                known.Strength(lost, ai.Enemy),
+                ai.Queries.EnemyTroops(known, lost),
+                0,
+                0));
             return;
         }
         int warning = game.Day - seen.First;

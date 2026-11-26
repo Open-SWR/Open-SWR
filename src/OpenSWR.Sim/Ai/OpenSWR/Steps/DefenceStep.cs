@@ -11,6 +11,15 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
+    /// <summary>Days between two watches of one system.</summary>
+    public const int WatchDays = 15;
+
+    /// <summary>Systems watched: the top this many high-value border systems by priority.</summary>
+    public const int WatchTop = 5;
+
+    /// <summary>Hold when the defence reaches this many times the incoming force.</summary>
+    public const double HoldFactor = 1.2;
+
     /// <summary>Per system ref, the decision day of its last watch start (saved as "watched").</summary>
     readonly SortedDictionary<uint, int> _watched = [];
 
@@ -18,21 +27,21 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
     public string Part => "defence";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => true;
+    public bool ShouldRun(DecisionContext context) => true;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "defence";
         }
 
-        c.Used.Current = "defence";
-        HoldOrEvacuate(c.Game, c.K, c.Used);
-        c.Threatened = Defence(c.Game, c.K, c.Used);
+        context.Used.Current = "defence";
+        HoldOrEvacuate(context.Game, context.K, context.Used);
+        context.Threatened = Defence(context.Game, context.K, context.Used);
         // Measurement (aimatch only; no effect on play).
-        ai.WatchThreats(c.Game, c.K);
+        ai.Sightings.WatchThreats(context.Game, context.K);
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "other";
@@ -57,7 +66,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
     internal void HoldOrEvacuate(GameState game, Known known, Claims used)
     {
         List<StarSystem> own = ai.Queries.Own(game);
-        foreach (Incoming? incoming in ai.Incomings.Values
+        foreach (Incoming? incoming in Incomings.Values
             .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.System.Ref)).ThenBy(x => x.System.Key))
         {
             if (!ai.Desk.Room)
@@ -71,7 +80,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 int mine = ai.Queries.Fleets(game).Where(f => f.Container == system)
                     .Sum(f => known.Strength(f, ai.Side));
                 foreach (Fleet? fleet in ai.Queries.Fleets(game)
-                    .Where(f => f.Container is StarSystem at && at != system && !ai.Incomings.ContainsKey(at)
+                    .Where(f => f.Container is StarSystem at && at != system && !Incomings.ContainsKey(at)
                         && ai.Queries.Idle(game, f, used)
                         && Orders.TravelDays(game, at, system, Orders.Speed(game, f)) < incoming.Days)
                     .OrderBy(f => Orders.TravelDays(game, (StarSystem)f.Container!, system, Orders.Speed(game, f)))
@@ -96,7 +105,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 continue;
             }
             StarSystem? safe = own
-                .Where(o => o != system && !ai.Incomings.ContainsKey(o) && known.Fleets(o, ai.Enemy).Count == 0)
+                .Where(o => o != system && !Incomings.ContainsKey(o) && known.Fleets(o, ai.Enemy).Count == 0)
                 .OrderBy(o => Orders.Distance(o, system)).ThenBy(o => o.Key).FirstOrDefault();
             if (safe is null)
             {
@@ -143,7 +152,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
         var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
-        List<StarSystem> places = ai.EnemyPlaces(game, known);
+        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         return [.. ai.Queries.Own(game)
             .Where(s => ai.SystemValues.HighValue(s)
                 && enemies.Any(e => Orders.TravelDays(game, s, e, 100) <= ReachDays))
@@ -227,19 +236,217 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
         return threatened;
     }
 
+    /// <summary>
+    /// An incoming force at an own system: the enemy fleets seen Enroute there, their force, the estimated days to
+    /// arrival.
+    /// </summary>
+    internal sealed record Incoming(
+        StarSystem System, List<GameObject> Fleets, int Force, int Troops, int Days, int Defence, bool Hold);
+
+    /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
+    internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
+
+    /// <summary>
+    /// The incoming forces: every own system whose view shows enemy fleets Enroute there. Force = Known.Strength of
+    /// those fleets +
+    /// their troop capacity (view contents). Days to arrival: the views keep no arrival day, so the travel days (speed
+    /// 100) from the
+    /// nearest system seen as the enemy's (Inferred: the fleet's origin is unknown; at least 1). Defence = the side's
+    /// known strength
+    /// there (garrison, fleets, defence facilities) + the idle own fleets elsewhere that arrive in fewer days
+    /// (reported). Hold:
+    /// high value and a defence of at least <see cref="HoldFactor"/> x the force; otherwise evacuate.
+    /// </summary>
+    internal void RefreshIncoming(GameState game, Known known)
+    {
+        var result = new Dictionary<StarSystem, Incoming>();
+        var enemies = game.Systems
+            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
+            .ToList();
+        var used = new Claims();
+        foreach (StarSystem system in ai.Queries.Own(game))
+        {
+            var fleets = known.Contents(system)
+                .Where(v => v.Object is Fleet && v.Owner == ai.Enemy && v.Enroute)
+                .Select(v => v.Object)
+                .ToList();
+            if (fleets.Count == 0)
+            {
+                continue;
+            }
+
+            int troops = fleets.Sum(f => known.Contents(f)
+                .Where(v => Family.IsCapitalShip(v.Object.Type))
+                .Sum(v => (int)(game.Definitions.CapitalShips
+                    .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0)));
+            int force = fleets.Sum(f => known.Strength(f, ai.Enemy)) + troops;
+            int days = Math.Max(
+                1, enemies.Select(e => Orders.TravelDays(game, e, system, 100)).DefaultIfEmpty(1).Min());
+            int defence = known.Strength(system, ai.Side) + ai.Queries.Fleets(game)
+                .Where(f => f.Container is StarSystem at
+                    && at != system
+                    && ai.Queries.Idle(game, f, used)
+                    && Orders.TravelDays(game, at, system, Orders.Speed(game, f)) < days)
+                .Sum(f => known.Strength(f, ai.Side));
+            // The value sums.
+            result[system] = new(
+                system,
+                fleets,
+                force,
+                troops,
+                days,
+                defence,
+                ai.SystemValues.HighValue(system) && defence >= HoldFactor * force);
+        }
+        Incomings = result;
+    }
+
+    /// <summary>
+    /// Defence by value: every high-value own system with threat &gt; 0 gets a target garrison of ceil(threat x 1.2 +
+    /// 1), in priority
+    /// order (value x (1 + threat)); the side's troops cover them in that order after the uprising garrisons of rule 1
+    /// (a system they
+    /// cannot cover is skipped, the next one tried). Returns all targets and the covered ones (both in priority order).
+    /// </summary>
+    internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(
+        GameState game, Known known)
+    {
+        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
+        var targets = new Dictionary<StarSystem, int>();
+        // A held system first, with at least the incoming troop capacity + 1; an evacuated one gets no target.
+        foreach (Incoming? incoming in Incomings.Values
+                     .Where(x => x.Hold && x.System.Populated)
+                     .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.System.Ref))
+                     .ThenBy(x => x.System.Key))
+        {
+            targets[incoming.System] = incoming.Troops + 1;
+        }
+        // Threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
+        // more as attack troops than as garrisons).
+        bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
+        foreach ((StarSystem? system, double threat) in ai.Queries.Own(game)
+                     .Where(s => !lean && s.Populated && ai.SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
+                     .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
+                     .Where(x => x.threat > 0)
+                     .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
+                     .ThenBy(x => x.s.Key))
+        {
+            int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
+            targets[system] = target;
+        }
+        int available = ai.Queries.OwnTroops(game)
+            - ai.Queries.Own(game).Where(ai.Queries.AtRisk).Sum(ai.Queries.Garrison);
+        var covered = new Dictionary<StarSystem, int>();
+        foreach ((StarSystem? system, int target) in targets)
+        {
+            if (available >= target)
+            {
+                covered[system] = target;
+                available -= target;
+            }
+        }
+
+        return (targets, covered);
+    }
+
+    /// <summary>Threat garrisons are kept only with troops of at most this maintenance.</summary>
+    public const int LeanTroopMaintenance = 1;
+
+    /// <summary>The maintenance of the side's cheapest buildable troop (int.MaxValue when none is buildable).</summary>
+    internal int CheapestTroopMaintenance(GameState game) =>
+        Research.Buildable(game, ai.Side, Families.TrainingFacility)
+            .Where(r => Family.IsTroop(r.Common.Ref))
+            .Select(r => game.MaintenanceCost(r.Common.Ref))
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
+
+    /// <summary>
+    /// The systems that want a shield or battery: of the top 3 own systems by priority with
+    /// threat &gt; 0, each without an own shield (family 36) gets one, else each without an own battery (family 35)
+    /// one, when the
+    /// construction yards can build it. In priority order.
+    /// </summary>
+    internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> DefenceSites(GameState game, Known known)
+    {
+        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
+        List<SdRecord> buildable = Research.Buildable(game, ai.Side, Families.ConstructionYard);
+        var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
+        foreach ((StarSystem? system, double _) in ai.Queries.Own(game)
+                     .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
+                     .Where(x => x.threat > 0)
+                     .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
+                     .ThenBy(x => x.s.Key)
+                     .Take(3))
+        {
+            foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
+            {
+                if (system.Contents.Any(x => x.Owner == ai.Side && x.Existing && Family.Of(x.Type) == family))
+                {
+                    continue;
+                }
+
+                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product
+                    && system.Energy > system.UsedEnergy)
+                {
+                    result.Add((system, product));
+                }
+
+                break;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The rim defence sites: each own unpopulated rim system wants a shield (family 36), then a gun (family 35), where
+    /// its
+    /// energy has room and the construction yards can build them. Appended after the threat-driven sites.
+    /// </summary>
+    internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> RimDefenceSites(GameState game)
+    {
+        List<SdRecord> buildable = Research.Buildable(game, ai.Side, Families.ConstructionYard);
+        var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
+        foreach (StarSystem? system in ai.Queries.Own(game).Where(s => !s.Populated && !s.Sector.IsCore))
+        {
+            int room = system.Energy - system.UsedEnergy;
+            foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
+            {
+                if (room <= 0)
+                {
+                    break;
+                }
+
+                if (system.Contents.Any(x => x.Owner == ai.Side && x.Existing && Family.Of(x.Type) == family))
+                {
+                    continue;
+                }
+
+                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is not { } product)
+                {
+                    continue;
+                }
+
+                result.Add((system, product));
+                room--;
+            }
+        }
+        return result;
+    }
+
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (_watched.Count > 0)
         {
-            j["watched"] = new JsonArray([.. _watched.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+            json["watched"] = new JsonArray([.. _watched.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        if (j["watched"] is JsonArray watched)
+        if (json["watched"] is JsonArray watched)
         {
             foreach (JsonNode? entry in watched)
             {

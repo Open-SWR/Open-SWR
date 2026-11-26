@@ -15,6 +15,15 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
 {
+    /// <summary>A blockade is at most this many days from its base.</summary>
+    public const int BlockadeTravelDays = 30;
+
+    /// <summary>The days in which the blockades are wider and also aim at the enemy's yards.</summary>
+    public const int EarlyBlockadeDays = 400, EarlyBlockadeShare = 2;
+
+    /// <summary>Of the side's fleets at most one in this many is on a blockade.</summary>
+    public const int BlockadeShareWide = 3;
+
     /// <summary>The fleets on a blockade, each with its system (saved as "blockades").</summary>
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
 
@@ -39,12 +48,12 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             : 0);
 
     /// <summary>
-    /// The blockades' turn, after the strikes and before the swarm (fleets on a blockade are put in
-    /// <paramref name="used"/>, so the swarm leaves them alone). First the blockades whose system is no longer the
-    /// enemy's, or where the view shows enemy fleets stronger than the blockade, go to the nearest base. Then the enemy
-    /// systems with the most known mines and refineries get the weakest idle fleet near enough that is
-    /// <see cref="HuntFactor"/> times the enemy's known strength in space there, the one with the fewest troops aboard
-    /// first.
+    /// The blockades' turn, after the strikes and before the swarm (fleets on a blockade are put in <paramref
+    /// name="used"/>, so the swarm leaves them alone). First the blockades whose system is no longer the enemy's, or
+    /// where the view shows enemy fleets stronger than the blockade, go to the nearest base. Then the enemy systems
+    /// with the most known mines and refineries get the weakest idle fleet near enough that is <see
+    /// cref="HuntStep.HuntFactor"/> times the enemy's known strength in space there, the one with the fewest troops
+    /// aboard first.
     /// </summary>
     internal void BlockadeFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
@@ -96,14 +105,14 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
         bool early = EarlyBlockading(game);
         int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShareWide);
         // Early on, not the system the view places the enemy HQ in (fleets in its orbit make it relocate).
-        GameObject? hqAt = EarlyBlockading(game) && HqObject(game) is { } hq
+        GameObject? hqAt = EarlyBlockading(game) && AiQueries.HqObject(game) is { } hq
             && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side)
             : null;
         var targets = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
                 && !_blockades.ContainsValue(s)
-                && !ai.Unscouted(game, s) && BlockadeValue(game, known, s) > 0 && s != hqAt)
+                && !ai.Queries.Unscouted(game, s) && BlockadeValue(game, known, s) > 0 && s != hqAt)
             .OrderByDescending(s => BlockadeValue(game, known, s)).ThenBy(s => s.Key).ToList();
         foreach (StarSystem? target in targets)
         {
@@ -112,7 +121,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
                 break;
             }
 
-            double needed = HuntFactor * ai.Hunt.SpaceStrength(known, target);
+            double needed = HuntStep.HuntFactor * ai.Hunt.SpaceStrength(known, target);
             Fleet? fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref)
                     && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
                     && f.Container is StarSystem { } at && at.Owner == ai.Side
@@ -138,18 +147,18 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     }
 
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         if (_blockades.Count > 0)
         {
-            j["blockades"] = new JsonArray([.. _blockades.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+            json["blockades"] = new JsonArray([.. _blockades.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        if (j["blockades"] is JsonArray blockades)
+        if (json["blockades"] is JsonArray blockades)
         {
             foreach (JsonNode? entry in blockades)
             {

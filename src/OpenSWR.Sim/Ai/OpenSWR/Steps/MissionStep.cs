@@ -61,11 +61,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// skill (an own unit), the opponent's share and the Stormtrooper Regiments (nST) from the side's view of the
     /// system.
     /// </summary>
-    internal int Chance(GameState game, Known knownObjects, MissionKind kind, Agent agent, StarSystem system)
+    internal int Chance(GameState game, Known known, MissionKind kind, Agent agent, StarSystem system)
     {
         Seen view = Knowledge.See(game, system, ai.Side);
         int opp = ai.Side == Owner.Alliance ? 100 - view.Support : view.Support;
-        int st = knownObjects.Contents(system)
+        int st = known.Contents(system)
             .Count(x => x.Object.Type == Refs.Stormtroopers && x.Owner == Owner.Empire && x.Usable);
         return kind == MissionKind.Diplomacy
             ? Missions.Table(game, "DIPLMSTB", Missions.Enhanced(game, agent, SkillIndex.Diplomacy) - opp + st) ?? 0
@@ -79,7 +79,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// share has reached <see cref="ReleaseShare"/> (a mission there runs on to full support), so the diplomat is free
     /// for the contested neutrals.
     /// </summary>
-    void Recall(GameState game, Known knownObjects, List<Mission> running, Claims used)
+    void Recall(GameState game, Known known, List<Mission> running, Claims used)
     {
         // The Empire's commando subdue missions are left out: they are kept for the incident key.
         var watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
@@ -112,7 +112,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 continue;
             }
             int best = mission.Team
-                .Select(a => Chance(game, knownObjects, mission.Kind, a, (StarSystem)mission.Objective!))
+                .Select(a => Chance(game, known, mission.Kind, a, (StarSystem)mission.Objective!))
                 .DefaultIfEmpty(0)
                 .Max();
             if (best >= RecallChance)
@@ -125,7 +125,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 && mission.Objective is StarSystem { } held
                 && held.Owner == ai.Side
                 && ai.SystemValues.HighValue(held)
-                && held.SupportFor(ai.Side) < SafeShare)
+                && held.SupportFor(ai.Side) < AiQueries.SafeShare)
             {
                 continue;
             }
@@ -151,7 +151,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// </summary>
     void RecordEstimate(
         GameState game,
-        Known knownObjects,
+        Known known,
         MissionKind kind,
         GameObject target,
         IReadOnlyList<Agent> team,
@@ -164,7 +164,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         StarSystem? at = target as StarSystem ?? Knowledge.Location(game, target, ai.Side) as StarSystem;
-        List<ViewObject> seen = at is null ? [] : knownObjects.Contents(at).Where(v => v.Owner == ai.Enemy).ToList();
+        List<ViewObject> seen = at is null ? [] : known.Contents(at).Where(v => v.Owner == ai.Enemy).ToList();
         estimates.Add(new(
             game.Day,
             kind,
@@ -211,18 +211,18 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// recruit. Per target the best-suited free character for whom the type passes there; a target with an own mission
     /// running is skipped.
     /// </summary>
-    internal void Assign(GameState game, Known knownObjects, SectorMap map, Claims used)
+    internal void Assign(GameState game, Known known, SectorMap map, Claims used)
     {
         ai.Memory.RecordSeen(game);
         EndPivots(game);
-        ReserveForPivots(game, knownObjects, used);
+        ReserveForPivots(game, known, used);
         _decoyShort = 0;
         var free = game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList();
         var scoutUnits = ScoutUnits(game).Where(a => ai.Queries.FreeUnit(a, used)).ToList();
         var running = game.Missions
             .Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)
             .ToList();
-        Recall(game, knownObjects, running, used);
+        Recall(game, known, running, used);
         // Idle special forces alone can still go.
         if ((free.Count == 0 && scoutUnits.Count == 0 && !(FreeSpecialForces(game, used).Count > 0)) || !ai.Desk.Room)
         {
@@ -251,10 +251,10 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     target,
                     Assume(
                         game,
-                        knownObjects,
+                        known,
                         target,
-                        KnownAt(game, knownObjects, target, true, null),
-                        MedianSystem(game, knownObjects)),
+                        KnownAt(game, known, target, true, null),
+                        MedianSystem(game, known)),
                     [agent],
                     [],
                     pool,
@@ -337,7 +337,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                             continue;
                         }
 
-                        RecordEstimate(game, knownObjects, kind, target, [force], -1, -1);
+                        RecordEstimate(game, known, kind, target, [force], -1, -1);
                         targeted.Add(target);
                         if (views[target].Owner != ai.Side)
                         {
@@ -365,7 +365,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     }
 
                     if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                        && Chance(game, knownObjects, kind, character, target) < MinChance)
+                        && Chance(game, known, kind, character, target) < MinChance)
                     {
                         // Chance too low: a race target tries the next character; else the best-suited one is too low,
                         // so the target is skipped.
@@ -414,12 +414,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                     RecordEstimate(
                         game,
-                        knownObjects,
+                        known,
                         kind,
                         target,
                         [character],
                         kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                            ? Chance(game, knownObjects, kind, character, target)
+                            ? Chance(game, known, kind, character, target)
                             : -1,
                         -1);
                     free.Remove(character);
@@ -488,7 +488,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                 RecordEstimate(
                     game,
-                    knownObjects,
+                    known,
                     candidate.Kind,
                     candidate.Target,
                     candidate.Team,
@@ -496,7 +496,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     candidate.Worth);
                 if (candidate.Kind != MissionKind.JediTraining)
                 {
-                    ai.RecordAge(
+                    ai.Queries.RecordAge(
                         game,
                         "covert",
                         candidate.Target as StarSystem
@@ -538,12 +538,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // The Empire: Mon Mothma's abduction comes before every other mission.
         if (ai.IsEmpire)
         {
-            HuntMothma(game, knownObjects, free, running, targeted, used, SendCovert);
+            HuntMothma(game, known, free, running, targeted, used, SendCovert);
         }
 
         if (ai.IsEmpire)
         {
-            VaderAbduct(game, knownObjects, free, targeted, used, SendCovert);
+            VaderAbduct(game, known, free, targeted, used, SendCovert);
         }
 
         // 1. Hold home: subdue every own system with an Uprising, home sector first.
@@ -594,13 +594,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     continue;
                 }
 
-                RecordEstimate(game, knownObjects, MissionKind.Recruitment, at, [character], -1, -1);
+                RecordEstimate(game, known, MissionKind.Recruitment, at, [character], -1, -1);
                 free.Remove(character);
                 waiting--;
             }
         }
 
-        SendCovert(CovertCandidates(game, knownObjects, map, free, targeted, rescueOnly: true, used));
+        SendCovert(CovertCandidates(game, known, map, free, targeted, rescueOnly: true, used));
 
         // 1c. Espionage on the own high-value border systems (at most MaxWatches running; they count as scouting).
         int watches = running.Count(m => m.Kind == MissionKind.Espionage
@@ -609,7 +609,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             sentWatches = 0;
         int scouting = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance
             && m.Team.Any(a => a is Character));
-        foreach (StarSystem system in ai.Defences.WatchTargets(game, knownObjects))
+        foreach (StarSystem system in ai.Defences.WatchTargets(game, known))
         {
             if (watches >= MaxWatches || scouting + sentWatches >= MaxScouts || free.Count == 0 || !ai.Desk.Room)
             {
@@ -707,7 +707,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // 3. Strengthen: every own system below the safe share, highest value first, then the home sector's neutral
         // systems, lowest support for the side first.
         var own = game.Systems
-            .Where(s => views[s].Owner == ai.Side && views[s].Populated && Share(s) < SafeShare)
+            .Where(s => views[s].Owner == ai.Side && views[s].Populated && Share(s) < AiQueries.SafeShare)
             .OrderByDescending(s => ai.SystemValues.Values.GetValueOrDefault(s.Ref))
             .ThenBy(Share)
             .ThenBy(s => s.Key)
@@ -731,8 +731,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // 4. Expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support
         // for the side (also the safe rim systems anywhere, and those first; then every other known neutral, so free
         // characters do not sit idle while neutrals beyond the frontier are left to the enemy).
-        List<StarSystem> rimPlaces = ai.EnemyPlaces(game, knownObjects);
-        bool RimSafeAt(StarSystem system) => ai.RimSafe(game, system, rimPlaces);
+        List<StarSystem> rimPlaces = ai.Queries.EnemyPlaces(game, known);
+        bool RimSafeAt(StarSystem system) => ai.Queries.RimSafe(game, system, rimPlaces);
         IEnumerable<StarSystem> expand = game.Systems
             .Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed);
         // The Empire, early on: a populated neutral near a known enemy system, where the enemy's share is at most
@@ -783,7 +783,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         if (covert < MaxCovert)
         {
             List<Covert> candidates =
-                CovertCandidates(game, knownObjects, map, free, targeted, rescueOnly: false, used);
+                CovertCandidates(game, known, map, free, targeted, rescueOnly: false, used);
             if (JediTraining(game, free) is { } jedi)
             {
                 candidates.Add(jedi);

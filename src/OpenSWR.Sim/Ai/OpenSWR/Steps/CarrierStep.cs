@@ -10,13 +10,13 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
     public string Part => "attack";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => true;
+    public bool ShouldRun(DecisionContext context) => true;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
-        c.Used.Current = "carriers";
-        Carriers(c.Game, c.Used, c.Threatened);
+        context.Used.Current = "carriers";
+        Carriers(context.Game, context.Used, context.Threatened);
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
 
         var staging = ai.Board.StagingSystems.ToHashSet();
         foreach (Fleet? fleet in ai.Queries.Fleets(game)
-            .Where(f => ai.Queries.Idle(game, f, used) && FighterRoom(game, f) > 0 && !ai.Queries.Carrying(f))
+            .Where(f => ai.Queries.Idle(game, f, used) && AiQueries.FighterRoom(game, f) > 0 && !ai.Queries.Carrying(f))
             .OrderBy(f => f.Key).ToList())
         {
             if (!ai.Desk.Room)

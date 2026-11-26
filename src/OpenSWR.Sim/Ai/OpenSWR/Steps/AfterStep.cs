@@ -9,13 +9,13 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
     public string Part => "after";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => true;
+    public bool ShouldRun(DecisionContext context) => true;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
-        ai.Chat.OwnerChanges(c.Game, c.K);
-        ai.Chat.Arrivals(c.Game);
+        ai.Chat.OwnerChanges(context.Game, context.K);
+        ai.Chat.Arrivals(context.Game);
         ai.Doctrine.Deciding(false);
     }
 }

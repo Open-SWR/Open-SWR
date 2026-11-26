@@ -11,18 +11,30 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
 {
+    /// <summary>Drop trips at once (the Empire side: <see cref="WideDropMax"/>).</summary>
+    public const int RimDropMax = 1;
+
+    /// <summary>The most troops a drop fleet loads at once.</summary>
+    public const int DropLoadMax = 3;
+
+    /// <summary>Empire side: drop trips at once.</summary>
+    public const int WideDropMax = 2;
+
+    /// <summary>The extra late drop trips at once while the targets outnumber what the open trips can carry.</summary>
+    public const int LateTripsMostExtra = 6;
+
     /// <inheritdoc/>
     public string Part => "attack";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext c) => true;
+    public bool ShouldRun(DecisionContext context) => true;
 
     /// <inheritdoc/>
-    public void Run(DecisionContext c)
+    public void Run(DecisionContext context)
     {
         // The bombard step sets the same label when it runs; it is set here too for the decisions it does not.
-        c.Used.Current = "attack";
-        RimDrops(c.Game, c.K, c.Used);
+        context.Used.Current = "attack";
+        RimDrops(context.Game, context.K, context.Used);
     }
 
     /// <summary>
@@ -31,7 +43,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     /// </summary>
     internal List<StarSystem> RimDropTargets(GameState game, Known known)
     {
-        List<StarSystem> places = ai.EnemyPlaces(game, known);
+        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         bool wide = ai.IsEmpire;
         List<StarSystem> enemySystems = wide
             ? game.Systems
@@ -48,7 +60,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             : [];
         bool Bare(StarSystem system) => ai.IsEmpire
             && Knowledge.See(game, system, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
-            && !ai.EnemyGarrisonSeen(known, system)
+            && !ai.Queries.EnemyGarrisonSeen(known, system)
             && AttackStep.ViewShields(known, system) == 0
             && fleetsAt.All(e => Orders.TravelDays(game, e, system, 100) > ReachDays);
         return [.. game.Systems
@@ -56,7 +68,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
                     is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }
                 && (wide
                     ? DropSafe(game, s, enemySystems, enemyFleets)
-                    : (s.Energy > 0 && ai.RimSafe(game, s, places))))
+                    : (s.Energy > 0 && ai.Queries.RimSafe(game, s, places))))
                 || Bare(s))
             .OrderBy(s => s.Key)];
     }
@@ -146,7 +158,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         }
         // Late in the game no new trip into the sector the view places the enemy HQ in (a fleet in its sector moves the
         // HQ away).
-        if (NearBorder(game) && HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
+        if (NearBorder(game) && AiQueries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
             && Knowledge.Location(game, hq, ai.Side) is StarSystem hqAt)
         {
             targets = [.. targets.Where(t => t.Sector != hqAt.Sector)];
@@ -182,7 +194,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         foreach (Fleet? fleet in idle)
         {
             GameObject? ship = fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key)
-                .FirstOrDefault(x => TroopRoom(game, x) > 0);
+                .FirstOrDefault(x => AiQueries.TroopRoom(game, x) > 0);
             if (ship is null || ai.Queries.Spare((StarSystem)fleet.Container!, used).FirstOrDefault() is not { } troop)
             {
                 continue;
@@ -193,7 +205,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
                 // Up to DropLoadMax troops at once, so the fleet drops on the next targets in turn without coming back
                 // to load.
                 int room = fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
-                    .Sum(x => TroopRoom(game, x));
+                    .Sum(x => AiQueries.TroopRoom(game, x));
                 bool loaded = false;
                 foreach (GameObject? spareTroop in ai.Queries.Spare((StarSystem)fleet.Container!, used)
                     .Take(Math.Min(Math.Min(DropLoadMax, room), targets.Count)).ToList())

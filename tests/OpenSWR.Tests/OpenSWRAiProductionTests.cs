@@ -30,7 +30,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             var side = game.Sides[Owner.Empire];
             side.MaintenanceAllocated = side.MaintenanceCapacity; // free 0: below the cheapest unit, so a Mine or Refinery is wanted
             ai.DayDue(); // a fresh budget
-            ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0, ai.Sectors(game));
+            ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Empire), new Claims(), 0, ai.Queries.Sectors(game));
         }
         int from = ai.Recorded().IssueTrace!.Count;
         Decide();
@@ -69,7 +69,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             .Select(r => game.MaintenanceCost(r.Common.Ref)).Where(c => c > 0).Min();
         side.MaintenanceAllocated = side.MaintenanceCapacity - (Math.Min(cost, cheapest) - 1);
         ai.DayDue();
-        ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Sectors(game));
+        ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Queries.Sectors(game));
         var issued = ai.Recorded().IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (var c in issued) output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility);
@@ -135,17 +135,17 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             if (ai.Decided == decided) continue;
             var k = new OpenSWRController.Known(game, Owner.Empire);
             var own = game.Systems.Where(s => s.Owner == Owner.Empire).ToList();
-            int high = own.Count(ai.HighValue);
+            int high = own.Count(ai.SystemValues.HighValue);
             Assert.InRange(high, own.Count / 3, (own.Count + 2) / 3);
-            var (t, c) = ai.Defence(game, k);
+            var (t, c) = ai.Defences.Defence(game, k);
             foreach (var (s, n) in t)
             {
-                Assert.True(ai.HighValue(s) && s.Owner == Owner.Empire, $"day {game.Day}: target {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} not high-value own");
+                Assert.True(ai.SystemValues.HighValue(s) && s.Owner == Owner.Empire, $"day {game.Day}: target {Family.Of(s.Ref)}:{SdRef.IndexOf(s.Ref)} not high-value own");
                 Assert.True(n >= 2);
             }
             Assert.All(c, e => Assert.Equal(t[e.Key], e.Value));
-            Assert.True(c.Values.Sum() <= ai.OwnTroops(game));
-            foreach (var (site, product) in ai.DefenceSites(game, k))
+            Assert.True(c.Values.Sum() <= ai.Queries.OwnTroops(game));
+            foreach (var (site, product) in ai.Defences.DefenceSites(game, k))
             {
                 Assert.Equal(Owner.Empire, site!.Owner);
                 uint family = Family.Of(product!.Common.Ref);
@@ -153,7 +153,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 Assert.DoesNotContain(site.Contents, x => x.Owner == Owner.Empire && x.Existing && Family.Of(x.Type) == family);
                 sites++;
             }
-            Assert.True(ai.DefenceSites(game, k).Count <= 3);
+            Assert.True(ai.Defences.DefenceSites(game, k).Count <= 3);
             targets += t.Count;
             covered += c.Count;
         }
@@ -162,7 +162,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         // a lost enemy system in reach keeps its value at the loss through a save
         var mine = game.Systems.Where(s => s.Owner == Owner.Empire).ToList();
         var inReach = game.Systems.Where(s => Knowledge.See(game, s, Owner.Empire) is { Owner: Owner.Alliance, Destroyed: false }
-            && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays) && ai.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
+            && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays) && ai.Board.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
         Assert.NotEmpty(inReach);
         ai.Attacks.MarkLost(inReach[^1], game.Day, 50);
         var first = Save(game);
@@ -180,8 +180,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     {
         var (game, ai) = AllianceGame(Owner.Empire);
         var alliance = new OpenSWRController(Owner.Alliance);
-        Assert.True(ai.CheapestTroopMaintenance(game) > OpenSWRController.LeanTroopMaintenance);
-        Assert.True(alliance.CheapestTroopMaintenance(game) > OpenSWRController.LeanTroopMaintenance);
+        Assert.True(ai.Defences.CheapestTroopMaintenance(game) > DefenceStep.LeanTroopMaintenance);
+        Assert.True(alliance.Defences.CheapestTroopMaintenance(game) > DefenceStep.LeanTroopMaintenance);
         int threatened = 0;
         while (game.Day < 300 && !game.GameOver)
         {
@@ -189,16 +189,16 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             game.Clock.Step(game);
             if (ai.Decided == decided) continue;
             var k = new OpenSWRController.Known(game, Owner.Empire);
-            var (targets, _) = ai.Defence(game, k);
-            var held = ai.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System).ToHashSet();
-            Assert.True(ai.CheapestTroopMaintenance(game) > OpenSWRController.LeanTroopMaintenance);
+            var (targets, _) = ai.Defences.Defence(game, k);
+            var held = ai.Defences.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System).ToHashSet();
+            Assert.True(ai.Defences.CheapestTroopMaintenance(game) > DefenceStep.LeanTroopMaintenance);
             Assert.All(targets.Keys, s => Assert.Contains(s, held));
             // the defence sites are own systems with threat: a populated high-value one not held would be a threat target with cheap troops
-            threatened += ai.DefenceSites(game, k).Select(x => x.Site!).Distinct().Count(s => s.Populated && ai.HighValue(s) && !ai.Incomings.ContainsKey(s));
+            threatened += ai.Defences.DefenceSites(game, k).Select(x => x.Site!).Distinct().Count(s => s.Populated && ai.SystemValues.HighValue(s) && !ai.Defences.Incomings.ContainsKey(s));
         }
-        output.WriteLine($"day {game.Day}: high-value systems with threat left without a target {threatened}; cheapest troop maintenance Empire {ai.CheapestTroopMaintenance(game)}, Alliance {alliance.CheapestTroopMaintenance(game)}");
+        output.WriteLine($"day {game.Day}: high-value systems with threat left without a target {threatened}; cheapest troop maintenance Empire {ai.Defences.CheapestTroopMaintenance(game)}, Alliance {alliance.Defences.CheapestTroopMaintenance(game)}");
         Assert.True(threatened > 0);
-        Assert.True(alliance.CheapestTroopMaintenance(game) <= OpenSWRController.LeanTroopMaintenance);
+        Assert.True(alliance.Defences.CheapestTroopMaintenance(game) <= DefenceStep.LeanTroopMaintenance);
     }
 
     /// <summary>
@@ -304,7 +304,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             if (ai.Decided != decided) (decided, count) = (ai.Decided, 0);
             count += now - total;
             total = now;
-            Assert.InRange(count, 0, OpenSWRController.Budget);
+            Assert.InRange(count, 0, OrderDesk.Budget);
         }
         Assert.True(total > 0);
     }

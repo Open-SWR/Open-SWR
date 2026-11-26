@@ -89,11 +89,11 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         Assert.Single(Bombards(ai));
         int first = game.Day;
         // both sides are human controllers: the AI's orders never run, nothing is bombarded
-        while (game.Day < first + OpenSWRController.BombardDays - 1) game.Clock.Step(game);
+        while (game.Day < first + BombardStep.BombardDays - 1) game.Clock.Step(game);
         Fresh();
         ai.Bombards.Bombard(game, K(), new Claims());
         Assert.Single(Bombards(ai));
-        while (game.Day < first + OpenSWRController.BombardDays) game.Clock.Step(game);
+        while (game.Day < first + BombardStep.BombardDays) game.Clock.Step(game);
         Fresh();
         output.WriteLine($"day {first} → {game.Day}, {Bombards(ai).Count} bombardments");
         ai.Bombards.Bombard(game, K(), new Claims());

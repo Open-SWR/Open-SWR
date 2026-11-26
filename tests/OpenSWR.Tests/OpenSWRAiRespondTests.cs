@@ -33,10 +33,10 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
         game.Clock.Step(game);
         Assert.True(fleet.Enroute);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        Assert.DoesNotContain(ai.Threats(game, k), t => t.System == target); // not seen yet
+        Assert.DoesNotContain(ai.Sightings.Threats(game, k), t => t.System == target); // not seen yet
         Knowledge.Update(game, target, 10, Owner.Empire); // the watch's update (WatchEspionageShowsIncomingFleets runs the real mission)
         k = new OpenSWRController.Known(game, Owner.Empire);
-        var threat = Assert.Single(ai.Threats(game, k), t => t.System == target);
+        var threat = Assert.Single(ai.Sightings.Threats(game, k), t => t.System == target);
         output.WriteLine($"threat: strength {threat.Strength}, troops {threat.Troops}, landing in {threat.LandingDays} days");
         Assert.Contains(fleet, threat.Fleets);
         Assert.True(threat.Troops > 0 && threat.LandingDays >= 1);

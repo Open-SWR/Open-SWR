@@ -15,6 +15,31 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 {
+    /// <summary>
+    /// A strike is this many times the known strength of the enemy fleets and fighters in the target system.
+    /// </summary>
+    public const double HuntFactor = 1.5;
+
+    /// <summary>
+    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
+    /// at most one in this many is on a strike.
+    /// </summary>
+    public const int HuntSeenDays = 60, HuntTravelDays = 30, HuntShare = 3;
+
+    /// <summary>
+    /// A strike stays this many days in the target's orbit (the battle is fought after the arrival, not on it) before
+    /// it goes home.
+    /// </summary>
+    public const int HuntStayDays = 3;
+
+    /// <summary>
+    /// A fleet called to a rally base waits there this many days after its arrival for a strike before it swarms again.
+    /// </summary>
+    public const int HuntRallyDays = 15;
+
+    /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
+    public const int HuntScoutDays = 30, HuntScoutsMax = 6;
+
     /// <summary>The fleets on a strike, each with its target system (saved as "hunters").</summary>
     readonly SortedDictionary<uint, StarSystem> _hunters = [];
     /// <summary>Per target system ref, the day until which no new strike goes there (one is on its way).</summary>
@@ -69,9 +94,9 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false }
                 && o == ai.Enemy
                 && !Knowledge.IsLive(s, ai.Side)
-                && ai.ViewAge(game, s) > HuntScoutDays
+                && ai.Queries.ViewAge(game, s) > HuntScoutDays
                 && !targeted.Contains(s))
-            .OrderByDescending(s => ai.ViewAge(game, s))
+            .OrderByDescending(s => ai.Queries.ViewAge(game, s))
             .ThenBy(s => s.Key))
         {
             if (left <= 0 || !ai.Desk.Room)
@@ -191,8 +216,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         int limit = all.Count / HuntShare;
         var targets = game.Systems
             .Where(s => !_huntBusy.ContainsKey(s.Ref)
-                && !ai.Unscouted(game, s)
-                && ai.ViewAge(game, s) <= HuntSeenDays
+                && !ai.Queries.Unscouted(game, s)
+                && ai.Queries.ViewAge(game, s) <= HuntSeenDays
                 && StrongestEnemyFleet(known, s) > 0)
             .OrderBy(s => CapitalThreat(game, known, s) ? 0 : 1)
             .ThenBy(s => CapitalThreat(game, known, s) && game.Known.Coruscant is { } cor
@@ -334,33 +359,33 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     }
 
     /// <inheritdoc/>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
         static JsonArray Days(SortedDictionary<uint, int> map) =>
             new([.. map.Select(e => (JsonNode)new JsonArray(e.Key, e.Value))]);
         if (_hunters.Count > 0)
         {
-            j["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+            json["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
         }
 
         if (_huntBusy.Count > 0)
         {
-            j["huntBusy"] = Days(_huntBusy);
+            json["huntBusy"] = Days(_huntBusy);
         }
 
         if (_huntArrived.Count > 0)
         {
-            j["huntArrived"] = Days(_huntArrived);
+            json["huntArrived"] = Days(_huntArrived);
         }
 
         if (_rallied.Count > 0)
         {
-            j["rallied"] = Days(_rallied);
+            json["rallied"] = Days(_rallied);
         }
     }
 
     /// <inheritdoc/>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
         static void Days(JsonNode? node, SortedDictionary<uint, int> map)
         {
@@ -372,7 +397,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 }
             }
         }
-        if (j["hunters"] is JsonArray hunters)
+        if (json["hunters"] is JsonArray hunters)
         {
             foreach (JsonNode? e in hunters)
             {
@@ -380,8 +405,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             }
         }
 
-        Days(j["huntBusy"], _huntBusy);
-        Days(j["huntArrived"], _huntArrived);
-        Days(j["rallied"], _rallied);
+        Days(json["huntBusy"], _huntBusy);
+        Days(json["huntArrived"], _huntArrived);
+        Days(json["rallied"], _rallied);
     }
 }

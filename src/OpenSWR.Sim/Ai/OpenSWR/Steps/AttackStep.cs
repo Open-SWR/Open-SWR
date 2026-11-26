@@ -11,6 +11,15 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
+    /// <summary>A system lost to the enemy is a counter-attack target for this many days.</summary>
+    public const int CounterDays = 60;
+
+    /// <summary>
+    /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
+    /// passed over.
+    /// </summary>
+    public const int TargetPatienceDays = 10, PassDays = 30;
+
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;
 
@@ -114,12 +123,12 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// The losses for the save, after the groups: groups [target, staging (0 none), held since (-1 none)], losses
     /// [system, day].
     /// </summary>
-    public void Save(JsonObject j)
+    public void Save(JsonObject json)
     {
-        ai.Board.Save(j);
+        ai.Board.Save(json);
         if (_lost.Count > 0)
         {
-            j["lost"] = new JsonArray(
+            json["lost"] = new JsonArray(
                 [.. _lost.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Value))]);
         }
     }
@@ -128,10 +137,10 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// Restores <see cref="Save"/>; a save from before the multi-group format holds one group as "target" / "staging" /
     /// "heldSince".
     /// </summary>
-    public void Load(GameState game, JsonObject j)
+    public void Load(GameState game, JsonObject json)
     {
-        ai.Board.Load(game, j);
-        if (j["lost"] is JsonArray lost)
+        ai.Board.Load(game, json);
+        if (json["lost"] is JsonArray lost)
         {
             foreach (JsonNode? e in lost)
             {
@@ -141,18 +150,18 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     }
 
     /// <summary>Writes the targets passed over ("passed": [system, first day they count again]).</summary>
-    internal void SavePassed(JsonObject j)
+    internal void SavePassed(JsonObject json)
     {
         if (_passed.Count > 0)
         {
-            j["passed"] = new JsonArray([.. _passed.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
+            json["passed"] = new JsonArray([.. _passed.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         }
     }
 
     /// <summary>Restores <see cref="SavePassed"/>.</summary>
-    internal void LoadPassed(JsonObject j)
+    internal void LoadPassed(JsonObject json)
     {
-        if (j["passed"] is JsonArray passed)
+        if (json["passed"] is JsonArray passed)
         {
             foreach (JsonNode? e in passed)
             {

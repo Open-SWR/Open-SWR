@@ -61,7 +61,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         var chat = game.Log.Where(m => m.Category == MessageCategory.Chat).OrderBy(m => m.Id).ToList();
         foreach (var m in chat) output.WriteLine($"day {m.Day}: {m.Text}");
         Assert.NotEmpty(chat);
-        Assert.All(chat.Zip(chat.Skip(1)), p => Assert.True(p.Second.Day - p.First.Day >= OpenSWRController.TauntCooldownDays));
+        Assert.All(chat.Zip(chat.Skip(1)), p => Assert.True(p.Second.Day - p.First.Day >= ChatLines.TauntCooldownDays));
         Assert.All(chat, m => Assert.DoesNotContain("{system}", m.Text));
         var against = NewGame(874334749, Owner.Empire);
         ((OpenSWRController)against.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
@@ -107,7 +107,7 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         var b = (OpenSWRController)loaded.Controllers[Owner.Empire];
         b.Taunts = OpenSWRTaunts.Parse("{ \"battleWon\": [\"W {system}\"], \"battleLost\": [\"L {system}\"], \"systemTaken\": [\"T {system}\"], \"systemLost\": [\"S {system}\"], \"attackLaunched\": [\"A {system}\"] }");
         int resume = loaded.Day;
-        while (loaded.Day < resume + OpenSWRController.TauntCooldownDays && !loaded.GameOver) loaded.Clock.Step(loaded); // past the cooldown
+        while (loaded.Day < resume + ChatLines.TauntCooldownDays && !loaded.GameOver) loaded.Clock.Step(loaded); // past the cooldown
         b.Chat.OwnerChanges(loaded);
         var lost = loaded.Systems.First(x => x.Owner == Owner.Empire);
         Systems.StoreControl(loaded, lost, lost.Control with { Owner = Owner.Alliance }); // an own system lost to the human side
