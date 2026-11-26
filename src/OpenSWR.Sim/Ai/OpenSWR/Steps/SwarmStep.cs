@@ -191,7 +191,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             && enemies.All(Bare);
         _sweepTargets = _sweep ? [.. enemies] : [];
         // With the enemy down to its last systems, only targets whose attack troops fit the fleet's troop room.
-        _siege = ai.IsEmpire ? SiegeTarget(game) : null;
+        _siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
         // With no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there.
         if (_siege is null && _lastReload && enemies.Count == 1)

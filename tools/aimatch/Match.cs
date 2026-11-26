@@ -213,6 +213,8 @@ public static partial class Match
         if (slices is not null)
         {
             (state.StrikeTrace, state.AssaultTrace) = ([], []);
+            // Story and Force posts (no sim effect): the Jedi path measurement reads Luke's duels from them.
+            state.StoryTrace = [];
         }
         // Mission TaskStatus changes; read and cleared every tick.
         state.FactTrace = [];

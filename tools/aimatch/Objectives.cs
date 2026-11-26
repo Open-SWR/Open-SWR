@@ -343,6 +343,7 @@ public sealed partial class ObjectivesRecorder
         BareSingleUses = ai.BareSingleUses;
         GuardedRestMoves = ai.GuardedRestMoves;
         GuardedRestFirstDay = ai.GuardedRestFirstDay;
+        LukeTrial = (ai.LukeTrialRaids, ai.LukeTrialSpies);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System
             && l.Day >= b.Day && l.Day <= b.Day + 10));

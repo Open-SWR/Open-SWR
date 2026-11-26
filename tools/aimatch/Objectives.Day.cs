@@ -375,5 +375,7 @@ public sealed partial class ObjectivesRecorder
         {
             (VictoryDay, Winner) = (game.Day, game.Winner);
         }
+
+        JediDay(game);
     }
 }

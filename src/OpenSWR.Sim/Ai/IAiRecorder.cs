@@ -117,4 +117,10 @@ public interface IAiRecorder
 
     /// <summary>The day of the first guarded rest move (null: none yet).</summary>
     int? GuardedRestFirstDay { get; set; }
+
+    /// <summary>Jedi path raids sent with Luke.</summary>
+    int LukeTrialRaids { get; set; }
+
+    /// <summary>Jedi path espionage sent on Palpatine's system while Luke waits.</summary>
+    int LukeTrialSpies { get; set; }
 }

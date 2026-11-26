@@ -124,6 +124,12 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int? GuardedRestFirstDay { get; set; }
+
+    /// <inheritdoc/>
+    public int LukeTrialRaids { get; set; }
+
+    /// <inheritdoc/>
+    public int LukeTrialSpies { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>

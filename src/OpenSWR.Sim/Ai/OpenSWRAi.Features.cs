@@ -16,6 +16,15 @@ public sealed partial class OpenSWRController
         /// in orbit, out of the enemy's reach (Alliance only).
         /// </summary>
         GuardedRest,
+
+        /// <summary>
+        /// Alliance: after Dagobah, Luke raids the system where the view shows Palpatine without Vader, to gain Force
+        /// from the duels he evades, then meets Vader for his heritage, so a capture sets up a final battle he wins.
+        /// </summary>
+        JediPath,
+
+        /// <summary>Alliance: while it holds both Vader and Palpatine, Coruscant becomes the siege target.</summary>
+        CoruscantFinish,
     }
 
     /// <summary>
@@ -57,7 +66,7 @@ public sealed partial class OpenSWRController
     /// The steps under test that act only when this AI plays the Alliance; as the Empire the AI plays without them.
     /// Empty when none is being tested.
     /// </summary>
-    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures = [V7.GuardedRest];
+    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures = [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

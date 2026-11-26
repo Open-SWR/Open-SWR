@@ -376,7 +376,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         break;
                     }
                     if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref,
-                            [character], [], target) is not null)
+                            [character], [], target) is not null
+                        || LukeHeldBack(game, known, character, target))
                     {
                         continue;
                     }
@@ -468,7 +469,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 if ((candidate.Kind == MissionKind.JediTraining && training)
                     || targeted.Contains(candidate.Target)
                     || candidate.Team.Any(a => a is Character c ? !free.Contains(c) : used.Contains(a))
-                    || (candidate.Decoys ?? []).Any(used.Contains))
+                    || (candidate.Decoys ?? []).Any(used.Contains)
+                    || candidate.Team.Any(a => LukeHeldBack(
+                        game,
+                        known,
+                        a,
+                        candidate.Target as StarSystem
+                            ?? Knowledge.Location(game, candidate.Target, ai.Side) as StarSystem)))
                 {
                     continue;
                 }
@@ -545,6 +552,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             VaderAbduct(game, known, free, targeted, used, SendCovert);
         }
 
+        if (ai.On(V7.JediPath))
+        {
+            LukeTrial(game, known, free, targeted, used, SendCovert);
+        }
+
         // 1. Hold home: subdue every own system with an Uprising, home sector first.
         foreach (StarSystem? system in game.Systems
                      .Where(s => views[s].Owner == ai.Side && views[s].Uprising && !views[s].Destroyed)
@@ -577,7 +589,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                 if (Missions.Location(character) is not StarSystem at
                     || MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, recruit.Common.Ref, [character], [], at) is not null)
+                        game, CommandType.CreateMission, ai.Side, recruit.Common.Ref, [character], [], at) is not null
+                    || LukeHeldBack(game, known, character, at))
                 {
                     continue;
                 }

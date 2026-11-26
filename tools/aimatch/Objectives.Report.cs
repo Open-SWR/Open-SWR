@@ -157,6 +157,7 @@ public sealed partial class ObjectivesRecorder
 
             if (wanting == Owner.Alliance)
             {
+                JediLines(text, g);
                 foreach ((GameResult Result, ObjectivesRecorder Recorder) x in won)
                 {
                     text.AppendLine(

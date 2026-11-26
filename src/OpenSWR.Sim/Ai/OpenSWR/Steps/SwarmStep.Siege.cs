@@ -52,6 +52,26 @@ internal sealed partial class SwarmStep
         return target;
     }
 
+    /// <summary>
+    /// The Alliance siege target under the Coruscant finish: Coruscant, while the Alliance holds both Vader and
+    /// Palpatine and the view shows Coruscant Empire-held and not destroyed; the last victory condition left.
+    /// </summary>
+    internal StarSystem? FinishTarget(GameState game) =>
+        ai.On(V7.CoruscantFinish)
+        && LeadersHeld(game)
+        && game.Known.Coruscant is { } coruscant
+        && Knowledge.See(game, coruscant, ai.Side) is { Owner: var owner, Destroyed: false }
+        && owner == ai.Enemy
+            ? coruscant
+            : null;
+
+    /// <summary>
+    /// Vader and Palpatine are both prisoners of the Alliance (a captured character takes the captor's side).
+    /// </summary>
+    internal static bool LeadersHeld(GameState game) =>
+        game.Known.Vader is { Captured: true, Owner: Owner.Alliance }
+        && game.Known.Palpatine is { Captured: true, Owner: Owner.Alliance };
+
     /// <summary>This decision's siege target.</summary>
     StarSystem? _siege;
 
@@ -111,7 +131,7 @@ internal sealed partial class SwarmStep
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
     {
-        _siege = ai.IsEmpire ? SiegeTarget(game) : null;
+        _siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
         return SiegeReach(game, from) ? _siege : null;
     }
 
