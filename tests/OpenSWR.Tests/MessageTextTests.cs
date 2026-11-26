@@ -67,7 +67,10 @@ public class MessageTextTests
         var before = (field.Text, field.SelectionBegin, field.SelectionEnd, field.Caret);
         void Press(ushort vk, char c, bool ctrl, bool alt)
         {
-            if (Accelerator.Find(table, vk, c, false, ctrl, alt) is null && StringField.Typed(c, ctrl, alt)) field.Type(c);
+            if (Accelerator.Find(table, vk, c, false, ctrl, alt) is null && StringField.Typed(c, ctrl, alt))
+            {
+                field.Type(c);
+            }
         }
         Press('X', '\x18', true, false);
         Assert.Equal(before, (field.Text, field.SelectionBegin, field.SelectionEnd, field.Caret));

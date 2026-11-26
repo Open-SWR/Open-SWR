@@ -46,7 +46,11 @@ public class AiMatchTests(ITestOutputHelper output)
             var rows = new List<Checkpoint>();
             var r = Match.Play(definitions, results.Count + 1, 874334749, side, 1, 0, 30, every: 10, row: rows.Add);
             results.Add(r);
-            foreach (var c in rows) output.WriteLine(Match.Row(c));
+            foreach (var c in rows)
+            {
+                output.WriteLine(Match.Row(c));
+            }
+
             Assert.Equal(rows, r.Checkpoints);
             Assert.Equal([10, 20, 30], rows.Select(c => c.Day)); // every 10 days; day 30 is also the end
             Assert.All(rows, c => Assert.Equal(side, c.OpenSWR));
@@ -78,7 +82,11 @@ public class AiMatchTests(ITestOutputHelper output)
     {
         var definitions = GameDefinitions.Load(GameDir.Path);
         var r = Match.Play(definitions, 1, 532947196, Owner.Alliance, 2, 0, 150, every: 50);
-        foreach (var c in r.Changes) output.WriteLine($"day {c.Day}: {c.System} {c.From} → {c.To} {c.Cause}");
+        foreach (var c in r.Changes)
+        {
+            output.WriteLine($"day {c.Day}: {c.System} {c.From} → {c.To} {c.Cause}");
+        }
+
         Assert.NotEmpty(r.Changes);
         Assert.All(r.Changes, c => Assert.NotEqual(c.From, c.To));
         Assert.Contains(r.Changes, c => c.Cause != ChangeCause.Other);

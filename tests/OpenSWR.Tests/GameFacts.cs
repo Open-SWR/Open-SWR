@@ -23,10 +23,19 @@ public static class GameDir
     /// </summary>
     internal static string? MissingInput(string[] extraEnvVars)
     {
-        if (Environment.GetEnvironmentVariable("OPENSWR_REQUIRE_GAME") == "1") return null;
+        if (Environment.GetEnvironmentVariable("OPENSWR_REQUIRE_GAME") == "1")
+        {
+            return null;
+        }
+
         foreach (var name in extraEnvVars.Prepend(EnvVar))
+        {
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)))
+            {
                 return $"{name} not set";
+            }
+        }
+
         return null;
     }
 }

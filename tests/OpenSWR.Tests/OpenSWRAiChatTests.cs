@@ -25,8 +25,14 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
                 {
                     seen = m.Id;
                     output.WriteLine($"{openswr} day {m.Day}: {m.Text}");
-                    if (m.Text!.Contains("NAMED")) Assert.True(ScreenViews.Sees(game.Systems.First(x => x.Ref == m.Subject), Other(openswr)));
-                    else Assert.Equal(0u, m.Subject);
+                    if (m.Text!.Contains("NAMED"))
+                    {
+                        Assert.True(ScreenViews.Sees(game.Systems.First(x => x.Ref == m.Subject), Other(openswr)));
+                    }
+                    else
+                    {
+                        Assert.Equal(0u, m.Subject);
+                    }
                 }
             }
         }
@@ -57,15 +63,27 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         var game = NewGame(874334749, Owner.Empire);
         ((OpenSWRController)game.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance) { Rand = _ => 0 };
-        while (game.Day < 300 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 300 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         var chat = game.Log.Where(m => m.Category == MessageCategory.Chat).OrderBy(m => m.Id).ToList();
-        foreach (var m in chat) output.WriteLine($"day {m.Day}: {m.Text}");
+        foreach (var m in chat)
+        {
+            output.WriteLine($"day {m.Day}: {m.Text}");
+        }
+
         Assert.NotEmpty(chat);
         Assert.All(chat.Zip(chat.Skip(1)), p => Assert.True(p.Second.Day - p.First.Day >= ChatLines.TauntCooldownDays));
         Assert.All(chat, m => Assert.DoesNotContain("{system}", m.Text));
         var against = NewGame(874334749, Owner.Empire);
         ((OpenSWRController)against.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
-        while (against.Day < 100 && !against.GameOver) against.Clock.Step(against);
+        while (against.Day < 100 && !against.GameOver)
+        {
+            against.Clock.Step(against);
+        }
+
         Assert.DoesNotContain(against.Log, m => m.Category == MessageCategory.Chat);
     }
 
@@ -101,13 +119,21 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         ai.Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance) { Rand = _ => 0 };
-        while (game.Day < 100 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 100 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         int before = game.Log.Count(m => m.Category == MessageCategory.Chat);
         var loaded = Load(Save(game));
         var b = (OpenSWRController)loaded.Controllers[Owner.Empire];
         b.Taunts = OpenSWRTaunts.Parse("{ \"battleWon\": [\"W {system}\"], \"battleLost\": [\"L {system}\"], \"systemTaken\": [\"T {system}\"], \"systemLost\": [\"S {system}\"], \"attackLaunched\": [\"A {system}\"] }");
         int resume = loaded.Day;
-        while (loaded.Day < resume + ChatLines.TauntCooldownDays && !loaded.GameOver) loaded.Clock.Step(loaded); // past the cooldown
+        while (loaded.Day < resume + ChatLines.TauntCooldownDays && !loaded.GameOver)
+        {
+            loaded.Clock.Step(loaded); // past the cooldown
+        }
+
         b.Chat.OwnerChanges(loaded);
         var lost = loaded.Systems.First(x => x.Owner == Owner.Empire);
         Systems.StoreControl(loaded, lost, lost.Control with { Owner = Owner.Alliance }); // an own system lost to the human side
@@ -116,7 +142,11 @@ public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         Assert.NotEmpty(after);
         Assert.All(after, m => Assert.Matches("^[WLTSA] ", m.Text));
         var silent = Load(Save(game)); // Taunts not set: no chat lines
-        while (silent.Day < 300 && !silent.GameOver) silent.Clock.Step(silent);
+        while (silent.Day < 300 && !silent.GameOver)
+        {
+            silent.Clock.Step(silent);
+        }
+
         Assert.Equal(before, silent.Log.Count(m => m.Category == MessageCategory.Chat));
     }
 }

@@ -71,7 +71,11 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         ai.DayDue();
         ai.Productions.Production(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), 0, ai.Queries.Sectors(game));
         var issued = ai.Recorded().IssueTrace!.Where(t => t.Result.Success).Select(t => t.Command).ToList();
-        foreach (var c in issued) output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
+        foreach (var c in issued)
+        {
+            output.WriteLine($"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
+        }
+
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility);
         Assert.Contains(issued, c => c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) is Families.Mine or Families.Refinery);
     }
@@ -94,12 +98,23 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         {
             int decided = ai.Decided;
             game.Clock.Step(game);
-            if (ai.Decided == decided) continue;
+            if (ai.Decided == decided)
+            {
+                continue;
+            }
+
             plan = ai.Productions.CurrentPlan;
             Assert.All(new[] { plan.Troops, plan.CapitalShips, plan.Fighters, plan.SpecialForces, plan.Defence }, x => Assert.InRange(x, 0, 1.5));
-            if (game.Day < 150) Assert.Equal("expansion", plan.Phase);
+            if (game.Day < 150)
+            {
+                Assert.Equal("expansion", plan.Phase);
+            }
+
             var side = game.Sides[Owner.Empire];
-            if (game.Day > 200 && side.MaintenanceCapacity > 0) unused.Add(1 - (double)side.MaintenanceAllocated / side.MaintenanceCapacity);
+            if (game.Day > 200 && side.MaintenanceCapacity > 0)
+            {
+                unused.Add(1 - (double)side.MaintenanceAllocated / side.MaintenanceCapacity);
+            }
             // the facility order
             var managers = game.Systems.Where(s => s.Owner == Owner.Empire).SelectMany(s => ScreenViews.Managers(s, Owner.Empire))
                 .Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
@@ -109,7 +124,9 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 var kind = Family.Of(facility.Common.Ref) switch { Families.Shipyard => ManufacturingKind.Ship, Families.TrainingFacility => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
                 Assert.False(Idle(kind));
                 foreach (var before in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction }.TakeWhile(x => x != kind))
+                {
                     Assert.True(Idle(before));
+                }
             }
         }
         int yards = game.Facilities.Count(f => f.Owner == Owner.Empire && f.Usable && Family.Of(f.Type) == Families.Shipyard);
@@ -132,7 +149,11 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         {
             int decided = ai.Decided;
             game.Clock.Step(game);
-            if (ai.Decided == decided) continue;
+            if (ai.Decided == decided)
+            {
+                continue;
+            }
+
             var k = new OpenSWRController.Known(game, Owner.Empire);
             var own = game.Systems.Where(s => s.Owner == Owner.Empire).ToList();
             int high = own.Count(ai.SystemValues.HighValue);
@@ -187,7 +208,11 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         {
             int decided = ai.Decided;
             game.Clock.Step(game);
-            if (ai.Decided == decided) continue;
+            if (ai.Decided == decided)
+            {
+                continue;
+            }
+
             var k = new OpenSWRController.Known(game, Owner.Empire);
             var (targets, _) = ai.Defences.Defence(game, k);
             var held = ai.Defences.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System).ToHashSet();
@@ -216,24 +241,51 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         {
             int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
             game.Clock.Step(game);
-            if (ai.Decided == decided) continue;
-            if (ai.Productions.EconomyOnly) economyOnlyDays++;
+            if (ai.Decided == decided)
+            {
+                continue;
+            }
+
+            if (ai.Productions.EconomyOnly)
+            {
+                economyOnlyDays++;
+            }
+
             foreach (var m in game.Systems.Where(x => x.Owner == Owner.Empire).SelectMany(x => ScreenViews.Managers(x, Owner.Empire)).Where(m => m.Kind == ManufacturingKind.Construction && Economy.Members(m).Any(f => !f.Suspended)))
+            {
                 (yardDays, idleDays) = (yardDays + 1, idleDays + (m.Orders.Count == 0 ? 1 : 0));
+            }
+
             var side = game.Sides[Owner.Empire];
             foreach (var t in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
                 if (t.Command.Type == CommandType.SetProductionTarget)
                 {
-                    if (!retargets.TryGetValue(m, out var l)) retargets[m] = l = [];
+                    if (!retargets.TryGetValue(m, out var l))
+                    {
+                        retargets[m] = l = [];
+                    }
+
                     l.Add(t.Command.ArgRef!.Ref);
                 }
-                if (t.Command.Type != CommandType.ProduceFacility) continue;
+                if (t.Command.Type != CommandType.ProduceFacility)
+                {
+                    continue;
+                }
+
                 builds++;
                 uint family = Family.Of(t.Command.Fields[0]);
-                if (ai.Productions.EconomyOnly) Assert.True(family is Families.Mine or Families.Refinery, $"day {game.Day}: {t.Command.Fields[0]} while economy-only");
-                if (family is not (Families.Mine or Families.Refinery)) continue;
+                if (ai.Productions.EconomyOnly)
+                {
+                    Assert.True(family is Families.Mine or Families.Refinery, $"day {game.Day}: {t.Command.Fields[0]} while economy-only");
+                }
+
+                if (family is not (Families.Mine or Families.Refinery))
+                {
+                    continue;
+                }
+
                 economy++;
                 var site = (StarSystem)m.TargetKey!;
                 Assert.True(site.Energy > site.UsedEnergy - 1 && (family == Families.Refinery || site.RawMaterials > site.UsedRaw - 1), $"day {game.Day}: no room at {Family.Of(site.Ref)}:{SdRef.IndexOf(site.Ref)}");
@@ -301,7 +353,11 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         {
             game.Clock.Step(game);
             int now = ai.Recorded().IssueTrace!.Count(t => t.Result.Success);
-            if (ai.Decided != decided) (decided, count) = (ai.Decided, 0);
+            if (ai.Decided != decided)
+            {
+                (decided, count) = (ai.Decided, 0);
+            }
+
             count += now - total;
             total = now;
             Assert.InRange(count, 0, OrderDesk.Budget);

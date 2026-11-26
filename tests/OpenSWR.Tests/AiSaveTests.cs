@@ -35,7 +35,10 @@ public class AiSaveTests(ITestOutputHelper output)
     internal static void RunDays(GameState game, int days)
     {
         int end = game.Day + days;
-        while (game.Day < end && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < end && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
     }
 
     internal static byte[] Save(GameState game)
@@ -62,7 +65,10 @@ public class AiSaveTests(ITestOutputHelper output)
             var list = root[name]!.AsArray();
             var sorted = list.OrderBy(x => key(x!).Item1, StringComparer.Ordinal).ThenBy(x => key(x!).Item2).Select(x => x!.DeepClone()).ToList();
             list.Clear();
-            foreach (var x in sorted) list.Add(x);
+            foreach (var x in sorted)
+            {
+                list.Add(x);
+            }
         }
         Sort("timers", t => ((string)t["type"]!, (uint)t["target"]!));
         Sort("views", v => (((uint)v["object"]!).ToString("D10"), v["side"] is { } side ? (long)Enum.Parse<Owner>((string)side!) : 0));
@@ -113,9 +119,16 @@ public class AiSaveTests(ITestOutputHelper output)
         var save = Save(a);
 
         // the same UI-generator state in both branches
-        foreach (var side in uiA.Keys.ToList()) uiA[side] = new UiRandom(() => 4242 + (int)side);
+        foreach (var side in uiA.Keys.ToList())
+        {
+            uiA[side] = new UiRandom(() => 4242 + (int)side);
+        }
+
         var uiB = new Dictionary<Owner, UiRandom> { [Owner.Alliance] = new(() => 4242 + 1), [Owner.Empire] = new(() => 4242 + 2) };
-        foreach (var side in uiA.Keys) (uiA[side].Trace, uiB[side].Trace) = ([], []);
+        foreach (var side in uiA.Keys)
+        {
+            (uiA[side].Trace, uiB[side].Trace) = ([], []);
+        }
 
         Controller.AfterLoad(a);
         var b = Load(save, side => n => uiB[side].Rand(n));
@@ -132,7 +145,11 @@ public class AiSaveTests(ITestOutputHelper output)
         }
         RunDays(a, 200);
         RunDays(b, 200);
-        foreach (var side in uiA.Keys) Assert.Equal(uiA[side].Trace!, uiB[side].Trace!);
+        foreach (var side in uiA.Keys)
+        {
+            Assert.Equal(uiA[side].Trace!, uiB[side].Trace!);
+        }
+
         Assert.Equal(log[a], log[b]);
         Assert.Equal(a.FactTrace!, b.FactTrace!);
         Assert.Equal(a.Random.Trace!, b.Random.Trace!);

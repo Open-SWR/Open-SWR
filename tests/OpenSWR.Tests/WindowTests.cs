@@ -14,7 +14,8 @@ public class WindowTests
     static void Run(GameState game, Command c)
     {
         Assert.True(Orders.Execute(game, c).Success);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
     }
 
     // Totals = cost * count. Build days = E(m, product, count, 0). Delivery days = travel to the TargetKey's system with

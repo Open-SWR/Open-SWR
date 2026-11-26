@@ -16,7 +16,11 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
@@ -99,9 +103,17 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         int ui = 200000;
         var rand = new UiRandom(() => ui);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = n => rand.Rand(n) };
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
-        while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 150 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         var j = ai.Save().ToJsonString();
         output.WriteLine(j.Length > 400 ? j[..400] : j);
         Assert.Contains("\"huntWait\"", j);

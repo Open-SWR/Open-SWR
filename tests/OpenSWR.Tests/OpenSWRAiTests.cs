@@ -66,9 +66,16 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         {
             int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
             var map = ai.Queries.Sectors(game);
-            while (game.Day == day && !game.GameOver) game.Clock.Step(game);
+            while (game.Day == day && !game.GameOver)
+            {
+                game.Clock.Step(game);
+            }
+
             foreach (var m in game.Missions.Where(m => m.Owner == Owner.Empire && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded && m.Objective is StarSystem))
+            {
                 seen.TryAdd(m, ((StarSystem)m.Objective!, day)); // the day the scouting succeeded
+            }
+
             int scouting = game.Missions.Count(m => m.Owner == Owner.Empire && !m.Deleted && m.CompletionStatus == MissionCompletion.None && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character)); // character scouts (special-force scouts come on top, version 3)
             list.Add((day, map, [.. ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission).Select(t => t.Command)], scouting));
         }
@@ -80,7 +87,11 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
     /// <summary>Gives the side's frozen view of a system the values (a constructed knowledge state; the real system is unchanged).</summary>
     internal static void View(GameState game, StarSystem s, Owner side, Owner owner, int share)
     {
-        if (!game.Views.TryGetValue((s, side), out var v)) game.Views[(s, side)] = v = new View();
+        if (!game.Views.TryGetValue((s, side), out var v))
+        {
+            game.Views[(s, side)] = v = new View();
+        }
+
         (v.Owner, v.Populated, v.Explored, v.Completed, v.Created, v.Usable) = (owner, true, true, true, true, true);
         v.Support = side == Owner.Alliance ? share : 100 - share;
     }
@@ -97,7 +108,11 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         var ui = new UiRandom(() => state);
         game.Controllers[side] = ai;
         game.Controllers[other] = new ComputerController(other) { Rand = n => ui.Rand(n) };
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         return (game, ai);
     }
@@ -108,7 +123,13 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         get
         {
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, "OpenSWR.sln"))) return Path.Combine(dir.FullName, "godot", "Data", "openswr-taunts.json");
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "OpenSWR.sln")))
+                {
+                    return Path.Combine(dir.FullName, "godot", "Data", "openswr-taunts.json");
+                }
+            }
+
             throw new FileNotFoundException("OpenSWR.sln not found above the test binaries.");
         }
     }

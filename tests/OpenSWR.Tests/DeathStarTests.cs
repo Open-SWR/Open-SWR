@@ -42,7 +42,10 @@ public class DeathStarTests
         Assert.False(Fleets.CanPlace(game, s, other.Type, Owner.Empire, CommandType.MoveObject, unit: other));
         Assert.True(Fleets.CanPlace(game, s, other.Type, Owner.Empire, CommandType.MoveObject, unit: game.Fleets.First(f => f.Owner == Owner.Empire && f != fleet && f != other)));
         s.Owner = Owner.Alliance;
-        foreach (var x in other.Contents.Where(x => DeathStar.IsDeathStar(x.Type)).ToList()) Objects.Destroy(game, x, DestroyedReason.Scrapped);
+        foreach (var x in other.Contents.Where(x => DeathStar.IsDeathStar(x.Type)).ToList())
+        {
+            Objects.Destroy(game, x, DestroyedReason.Scrapped);
+        }
 
         Objects.Destroy(game, ship, DestroyedReason.Battle);
         game.Clock.Flush(game);

@@ -267,7 +267,8 @@ public class StoryMessageTests
             pal.Captured = false;
             Assert.True(game.EmperorAtCoruscant);
             var added = Stories(log);
-            if (side == Owner.Alliance) { Assert.Empty(added); continue; }
+            if (side == Owner.Alliance)
+            { Assert.Empty(added); continue; }
             var m = Assert.Single(added);
             Assert.Equal((MessageType.EmperorArrives, TextId.EmperorArrivesCoruscant, TextId.ReturnedToSeatOfPower, 1068, 1147, AdvisorCode.PalpatineMessage, pal.Ref), (m.Type, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
             Assert.Equal([304], voices);
@@ -303,7 +304,8 @@ public class StoryMessageTests
             palace.Leader = leia;
             Post(game, StoryPostKind.PalaceAgentEnroute, leia, SideSet.Both, 0, 1, palace);
             var added = Stories(log);
-            if (side == Owner.Empire) { Assert.Empty(added); continue; }
+            if (side == Owner.Empire)
+            { Assert.Empty(added); continue; }
             var m = Assert.Single(added);
             Assert.Equal((MessageType.PalaceRescue, 8, MessageCategory.None, TextId.RescueAttempt, N(leia), TextId.HanTakenToJabbasPalace, 1042, 1148, Pic(game, leia), AdvisorCode.LeiaMessage, leia.Ref),
                 (m.Type, m.Kind, m.Category, m.Title!.Template, m.Title.Args[0].Text, m.Body![0].Template, m.Picture, m.Sound, m.Overlay, m.AdvisorCode, m.Subject));

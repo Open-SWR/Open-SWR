@@ -83,7 +83,11 @@ public class SaveGameTests
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
         var plain = Save(game);
         var zipped = new MemoryStream();
-        using (var z = new System.IO.Compression.GZipStream(zipped, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(plain);
+        using (var z = new System.IO.Compression.GZipStream(zipped, System.IO.Compression.CompressionLevel.Optimal, true))
+        {
+            z.Write(plain);
+        }
+
         Assert.True(zipped.Length * 5 < plain.Length);
         Assert.Equal(plain, Save(SaveGame.Load(new MemoryStream(zipped.ToArray()), Definitions)));
         Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(zipped.ToArray()[..(int)(zipped.Length / 2)]), Definitions));
@@ -116,7 +120,9 @@ public class SaveGameTests
             }),
         ];
         foreach (var c in cases)
+        {
             Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(c)), Definitions));
+        }
     }
 
     /// <summary>A save refused while a battle request is open writes nothing.</summary>

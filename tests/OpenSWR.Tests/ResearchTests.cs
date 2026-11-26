@@ -129,7 +129,11 @@ public class ResearchTests
         var side = game.Sides[Owner.Empire];
         var system = game.SystemsOf(Owner.Empire).First(s => s.Contents.OfType<Facility>().Any(f => Family.Of(f.Type) == Families.Shipyard));
         var team = game.Characters.Where(c => c.Owner == Owner.Empire && c.Placed && c.Existing).Take(2).Cast<Agent>().ToList();
-        foreach (var a in team) a.Skills[SkillIndex.ShipDesign] = 60;
+        foreach (var a in team)
+        {
+            a.Skills[SkillIndex.ShipDesign] = 60;
+        }
+
         var m = Missions.Create(game, Refs.ShipResearchMission, Owner.Empire, system, team, [], 0, mandatory: false);
         Assert.Equal(MissionCompletion.None, Missions.ResearchRecruitCheck(game, m));
 
@@ -149,7 +153,11 @@ public class ResearchTests
 
         side.ResearchExhausted[0] = true;
         Assert.Equal(MissionCompletion.ResearchExhausted, Missions.ResearchRecruitCheck(game, m));
-        foreach (var f in system.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.Shipyard)) f.Suspended = true;
+        foreach (var f in system.Contents.OfType<Facility>().Where(f => Family.Of(f.Type) == Families.Shipyard))
+        {
+            f.Suspended = true;
+        }
+
         Assert.Equal(MissionCompletion.NoResearchFacility, Missions.ResearchRecruitCheck(game, m));
     }
 }

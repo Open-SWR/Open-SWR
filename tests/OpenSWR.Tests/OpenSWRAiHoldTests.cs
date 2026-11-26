@@ -16,14 +16,26 @@ public class OpenSWRAiHoldTests
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         // the system "just taken": an own populated system with the given own share and own troops there
         var taken = game.Systems.Where(s => s.Owner == Owner.Empire && s.Populated).OrderBy(s => s.Key).First();
         var troop = game.Definitions.Troops.First(t => t.Empire != 0).Common.Ref;
-        foreach (var t in taken.Contents.Where(x => Family.IsTroop(x.Type)).ToList()) Objects.Destroy(game, t, DestroyedReason.Scrapped);
-        for (int i = 0; i < troops; i++) Objects.Create(game, troop, Owner.Empire, taken, completed: true);
+        foreach (var t in taken.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
+        for (int i = 0; i < troops; i++)
+        {
+            Objects.Create(game, troop, Owner.Empire, taken, completed: true);
+        }
+
         game.Clock.Flush(game);
         taken.Support = 100 - share; // the Alliance's support; the Empire's share is the rest (set after the flush, which moves it)
         return (game, ai, taken);

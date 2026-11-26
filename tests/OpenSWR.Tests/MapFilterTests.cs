@@ -35,7 +35,10 @@ public class MapFilterTests
             var view = Knowledge.See(game, s, Owner.Alliance);
             Assert.Equal(!view.Explored, support[s].Hidden);
             Assert.False(active[s].Hidden);
-            if (view.Explored) Assert.Equal(MapFilter.Glyph(view.Support, view.Owner, 81, 80, 60, 59, 50), support[s].Glyph);
+            if (view.Explored)
+            {
+                Assert.Equal(MapFilter.Glyph(view.Support, view.Owner, 81, 80, 60, 59, 50), support[s].Glyph);
+            }
         }
         Assert.Contains(support.Values, c => c.Hidden);
         // Mines of an own system: the owner's Usable Mines directly in it, default thresholds
@@ -80,7 +83,8 @@ public class MapFilterTests
     public void FilterModeSaved()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        static byte[] Save(GameState g) { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
+        static byte[] Save(GameState g)
+        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         var off = Save(game);
         Assert.DoesNotContain("filterMode", System.Text.Encoding.UTF8.GetString(off));
         Assert.Equal(MapFilter.Off, SaveGame.Load(new MemoryStream(off), Definitions).FilterMode);
@@ -97,7 +101,8 @@ public class MapFilterTests
     public void WindowListSaved()
     {
         var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        static byte[] Save(GameState g) { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
+        static byte[] Save(GameState g)
+        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         var none = Save(game);
         Assert.DoesNotContain("windows", System.Text.Encoding.UTF8.GetString(none));
         Assert.Empty(SaveGame.Load(new MemoryStream(none), Definitions).Windows);

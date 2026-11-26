@@ -15,7 +15,11 @@ public class TacticalPresentationTests
         public Func<string, int, bool> Have = (_, _) => true;
         public object? Start(string module, int wave)
         {
-            if (!Have(module, wave)) return null;
+            if (!Have(module, wave))
+            {
+                return null;
+            }
+
             Started.Add((module, wave));
             return Started.Count - 1;
         }
@@ -31,7 +35,11 @@ public class TacticalPresentationTests
         var sink = new Sink();
         var picks = new List<int>();
         var m = new TacticalSounds(0, sink, n => { picks.Add(n); return n - 1; });
-        for (int i = 0; i < 5; i++) Assert.NotNull(m.Play(12, true, 0));
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.NotNull(m.Play(12, true, 0));
+        }
+
         Assert.Equal(5, sink.Started.Count);
         Assert.Equal([3, 3, 3, 3, 3], picks); // one pick per start, 3 variants
         Assert.Equal(("TACTICAL.DLL", 13032), sink.Started[0]); // shield-hit class 12: 13030 + variant 2
@@ -62,7 +70,11 @@ public class TacticalPresentationTests
     {
         var sink = new Sink();
         var m = new TacticalSounds(0, sink, _ => 0);
-        for (int i = 0; i < 5; i++) m.Play(27, false, 0); // the effect class is full
+        for (int i = 0; i < 5; i++)
+        {
+            m.Play(27, false, 0); // the effect class is full
+        }
+
         int? h = m.Selection(null, 21, false, false, 0);
         Assert.Null(h); // dropped
         sink.Finish(0);
@@ -92,7 +104,11 @@ public class TacticalPresentationTests
         var m = new TacticalSounds(0, sink, _ => 0);
         m.Play(32, true, 0);
         m.Play(288, true, 0);
-        for (int i = 0; i < 5; i++) m.Play(0, true, 0);
+        for (int i = 0; i < 5; i++)
+        {
+            m.Play(0, true, 0);
+        }
+
         Assert.Equal(7, sink.Started.Count); // one voice, one commentary line, five effects
         m.Play(33, true, 100);
         m.Play(34, true, 200);
@@ -153,7 +169,10 @@ public class TacticalPresentationTests
             int n = b.Ui.Voices.Count;
             b.Hints(50);
             at.AddRange(b.Ui.Voices.Skip(n).Select(v => (ms, v)));
-            if (ms == 18050) Assert.Equal(TacticalHintStep.Monitor, b.HintState);
+            if (ms == 18050)
+            {
+                Assert.Equal(TacticalHintStep.Monitor, b.HintState);
+            }
         }
         Assert.Equal([(50, 32), (6050, 144), (12050, 147)], at);
     }
@@ -167,7 +186,11 @@ public class TacticalPresentationTests
         b.Hints(50);
         Assert.Empty(b.Ui.Voices);
         b.SkipIntro();
-        for (int i = 0; i < 100; i++) b.Hints(50);
+        for (int i = 0; i < 100; i++)
+        {
+            b.Hints(50);
+        }
+
         Assert.Equal([154], b.Ui.Voices);
         Assert.Equal(TacticalHintStep.Waiting, b.HintState);
     }
@@ -187,7 +210,11 @@ public class TacticalPresentationTests
         double d = ((u.Key + u.TypeIndex) % 4) switch { 0 => 400, 1 => 575, 2 => 650, _ => 325 };
         Assert.Equal(new V3(0, 0, -d), b.IntroOffset(u)); // side index 0: F = +z
         b.Advance(100); // 40
-        for (int i = 0; i < 7; i++) b.Advance(1000); // + 7 * min(400, 200) = 1440
+        for (int i = 0; i < 7; i++)
+        {
+            b.Advance(1000); // + 7 * min(400, 200) = 1440
+        }
+
         Assert.True(b.InIntro);
         Assert.Equal(0, b.Turn);
         b.Advance(1000);
@@ -207,7 +234,11 @@ public class TacticalPresentationTests
         Place(target, 0, 30);
         Tf(b, shooter).G.Target = target.U;
         double s0 = target.Shield;
-        for (int turn = 0; turn <= 5; turn++) b.Step();
+        for (int turn = 0; turn <= 5; turn++)
+        {
+            b.Step();
+        }
+
         var shot = b.Shots[0];
         Assert.Equal(TacticalMessage.TurbolaserShot, shot.Kind);
         Assert.Equal(s0 - target.Shield, shot.Value, 3); // the shield is stored in f32
@@ -249,7 +280,11 @@ public class TacticalPresentationTests
         g.G.Target = e[0].U;
         g.UiTargetList.Add(e[0]);
         b.Destroy(e[0]);
-        for (int i = 0; i < 5; i++) b.Advance(1000);
+        for (int i = 0; i < 5; i++)
+        {
+            b.Advance(1000);
+        }
+
         Assert.Empty(g.UiTargets);
         Assert.Equal([73 + k], b.Ui.Voices);
     }
@@ -259,9 +294,13 @@ public class TacticalPresentationTests
     public void WithdrawJumpScuttleAndEndVoice()
     {
         int n = 0;
-        var (_, b, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) o.SetCritical(3, 4); });
+        var (_, b, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
         b.Withdraw(1);
-        while (!b.Ending && b.Turn < 300) b.Advance(1000);
+        while (!b.Ending && b.Turn < 300)
+        {
+            b.Advance(1000);
+        }
+
         Assert.Equal((TacticalUnitState.Withdrawn, TacticalUnitState.Destroyed), (e[0].State, e[1].State));
         Assert.Contains(31, b.Sounds);
         Assert.Contains(new TacticalEffect(e[1], TacticalWeapon.Superlaser, TacticalEffectKind.Death), b.Effects);
@@ -276,7 +315,11 @@ public class TacticalPresentationTests
     public void SuperlaserSoundsAndCharged()
     {
         var (_, b, _) = TacticalDeathStarTests.Make(Owner.Alliance, [SdRef.Make(Families.CapitalShip, 66)], [Refs.DeathStarType]);
-        for (int i = 0; i < 6; i++) b.Step();
+        for (int i = 0; i < 6; i++)
+        {
+            b.Step();
+        }
+
         var target = b.Superlasers[0].To;
         Assert.Contains(20, b.Sounds);
         Assert.Contains(new TacticalEffect(target, TacticalWeapon.Superlaser, TacticalEffectKind.Death), b.Effects);

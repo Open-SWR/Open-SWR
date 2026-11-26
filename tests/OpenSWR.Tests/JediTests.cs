@@ -14,7 +14,10 @@ public class JediTests
 
     static void NextChanceSucceeds(GameState game, int p)
     {
-        while (new GameRandom(game.Random.State).Percent() >= p) game.Random.Percent();
+        while (new GameRandom(game.Random.State).Percent() >= p)
+        {
+            game.Random.Percent();
+        }
     }
 
     // Setting ForceAware later runs the rank roll when the rank is 0 and ForcePotential is set: JediLevel base + roll(JediLevel variance).

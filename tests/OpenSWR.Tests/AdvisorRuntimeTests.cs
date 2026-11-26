@@ -200,7 +200,11 @@ public class AdvisorRuntimeTests
     {
         var r = new Rig();
         r.Now = 10;
-        for (int i = 0; i < 20; i++) r.Draws.Enqueue(11); // idle chatter draws: no request
+        for (int i = 0; i < 20; i++)
+        {
+            r.Draws.Enqueue(11); // idle chatter draws: no request
+        }
+
         var got = new List<int>();
         for (int i = 0; i < 6; i++)
         {
@@ -224,7 +228,11 @@ public class AdvisorRuntimeTests
     {
         var r = new Rig();
         r.Draws.Enqueue(2);
-        for (int i = 0; i < 9; i++) r.A.MessageCode(AdvisorCode.Tip);
+        for (int i = 0; i < 9; i++)
+        {
+            r.A.MessageCode(AdvisorCode.Tip);
+        }
+
         Assert.Equal([4], r.Rolls);
         Assert.True(r.A.Pending(71));
     }
@@ -299,7 +307,11 @@ public class AdvisorRuntimeTests
     public void Music()
     {
         var r = new Rig();
-        foreach (int d in new[] { 2, 5, 0, 3, 1 }) r.Draws.Enqueue(d);
+        foreach (int d in new[] { 2, 5, 0, 3, 1 })
+        {
+            r.Draws.Enqueue(d);
+        }
+
         var tracks = Enumerable.Range(0, 5).Select(_ => r.A.MusicTrack()).ToList();
         Assert.Equal([3, 6, 6, 6, 3], r.Rolls);
         Assert.Equal([303, 303, 301, 302, 302], tracks);
@@ -320,7 +332,8 @@ public class AdvisorRuntimeTests
     {
         var rolls = new List<int>();
         int draw = 0;
-        int Rand(int n) { rolls.Add(n); return draw; }
+        int Rand(int n)
+        { rolls.Add(n); return draw; }
         Assert.Equal(0, Advisor.Voice([0], Rand));
         Assert.Equal(11, Advisor.Voice([1, 11], Rand));
         Assert.Empty(rolls);
@@ -399,7 +412,11 @@ public class AdvisorRuntimeTests
         r.A.HelperStart(273);
         Assert.Null(r.A.HelperPick(game, null));
         Assert.Equal(BuildHelperKind.None, r.A.HelperKind);
-        foreach (var s in game.Systems.Where(s => s.Owner == Owner.Alliance)) s.Uprising = true; // no idle producer anywhere
+        foreach (var s in game.Systems.Where(s => s.Owner == Owner.Alliance))
+        {
+            s.Uprising = true; // no idle producer anywhere
+        }
+
         r.Now += 100;
         r.A.HelperStart(272);
         Assert.Null(r.A.HelperPick(game, own));
@@ -416,7 +433,8 @@ public class AdvisorRuntimeTests
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Empire);
         game.Controllers[Owner.Empire] = human;
         game.Controllers[Owner.Alliance] = new OpenSWR.Sim.Ai.ComputerController(Owner.Alliance);
-        static byte[] Save(GameState g) { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
+        static byte[] Save(GameState g)
+        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         var plain = SaveGame.Load(new MemoryStream(Save(game)), definitions);
         Assert.Null(((OpenSWR.Sim.Ai.HumanController)plain.Controllers[Owner.Empire]).Advisor);
 
@@ -456,7 +474,10 @@ public class AdvisorRuntimeTests
         var target = game.Systems.First(x => x.Owner == Owner.Empire);
         Assert.NotNull(a.Producer(game, BuildHelperKind.Ships, target));
         foreach (var m in game.Systems.Where(x => x.Owner == Owner.Empire).Select(x => x.Managers[(int)ManufacturingKind.Ship]).OfType<ManufacturingManager>())
+        {
             m.Orders.Add(new GameObject(SdRef.Make(Families.CapitalShip, 70), Owner.Empire, game.NextId()));
+        }
+
         Assert.Null(a.Producer(game, BuildHelperKind.Ships, target));
         a.HelperStart(272);
         Assert.Null(a.HelperPick(game, target));
@@ -481,7 +502,11 @@ public class AdvisorRuntimeTests
         for (int frame = 0; frame < 10; frame++)
         {
             var c = p.Step(game, m, 1);
-            if (p.Done) return c;
+            if (p.Done)
+            {
+                return c;
+            }
+
             Assert.Null(c);
         }
         throw new InvalidOperationException("the record never finished");
@@ -565,7 +590,10 @@ public class AdvisorRuntimeTests
             Assert.True(Orders.Validate(game, build).Success);
         }
         foreach (var mm in game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Construction]).OfType<ManufacturingManager>())
+        {
             mm.Orders.Add(new GameObject(Refs.Mine, Owner.Alliance, game.NextId()));
+        }
+
         var busy = new ProductionDelegate();
         Assert.Null(Run(busy, game, Model(game, Owner.Alliance)));
         Assert.Equal(0, busy.Machine);
@@ -600,12 +628,23 @@ public class AdvisorRuntimeTests
             Assert.Equal((CommandType.SetProductionTarget, ManufacturingKind.Training, 5, 1), (destination.Type, manager.Kind, p.Machine, p.Priority));
             Assert.True(m.Systems[manager.System] is { IdleTraining: true, Own: true });
             Assert.True(m.Systems[target] is { TroopShortfall: true, Own: true });
-            if (expected is not null) Assert.Same(expected, target);
+            if (expected is not null)
+            {
+                Assert.Same(expected, target);
+            }
+
             var build = Run(p, game, m)!;
             Assert.Equal((CommandType.ProduceTroop, (GameObject)manager, 1u, 0), (build.Type, build.Targets[0].Target, build.Fields[1], p.Machine));
             var product = catalogue[build.Fields[0]]!;
-            if (uprising) Assert.Equal(classes.Min(x => x.MaintenanceCost), product.MaintenanceCost); // cheapest
-            else Assert.Equal(classes.Max(x => x.DefenseStrength), product.DefenseStrength);           // strongest
+            if (uprising)
+            {
+                Assert.Equal(classes.Min(x => x.MaintenanceCost), product.MaintenanceCost); // cheapest
+            }
+            else
+            {
+                Assert.Equal(classes.Max(x => x.DefenseStrength), product.DefenseStrength);           // strongest
+            }
+
             Assert.True(Orders.Validate(game, destination).Success);
             Assert.True(Orders.Validate(game, build).Success);
             // a loaded game keeps the target as the system itself (Advisor.LoadedKey): state 3 still reads its record (audit 2026-10-26 #14)
@@ -617,7 +656,10 @@ public class AdvisorRuntimeTests
             Assert.Equal(build.Fields[0], Run(loaded, game, m)!.Fields[0]);
             Assert.Equal(0, draws);
             m.Rand = _ => 0;
-            if (expected is not null) expected.Uprising = false;
+            if (expected is not null)
+            {
+                expected.Uprising = false;
+            }
         }
         game.Sides[Owner.Alliance].Demand = game.Sides[Owner.Alliance].MaintenanceCapacity; // no free maintenance
         var none = new GarrisonDelegate();
@@ -636,13 +678,18 @@ public class AdvisorRuntimeTests
         static OrderResult Exec(GameState g, Command c)
         {
             var r = Orders.Execute(g, c);
-            while (g.Clock.DispatchOne(g)) { }
+            while (g.Clock.DispatchOne(g))
+            { }
             return r;
         }
         var yards = game.Systems.Select(s => s.Managers[(int)ManufacturingKind.Construction]).OfType<ManufacturingManager>()
             .Where(m => m.Owner == Owner.Alliance && m.Existing).ToList();
         var producer = (ManufacturingManager)Run(new ProductionDelegate(), game, Model(game, Owner.Alliance))!.Targets[0].Target;
-        foreach (var mm in yards.Where(m => m != producer)) mm.Orders.Add(new GameObject(Refs.Mine, Owner.Alliance, game.NextId()));
+        foreach (var mm in yards.Where(m => m != producer))
+        {
+            mm.Orders.Add(new GameObject(Refs.Mine, Owner.Alliance, game.NextId()));
+        }
+
         Assert.Same(producer, Run(new ProductionDelegate(), game, Model(game, Owner.Alliance))!.Targets[0].Target); // the only idle one
         var other = game.Systems.SelectMany(s => s.Managers).OfType<ManufacturingManager>().First(m => m != producer && m.Owner == Owner.Alliance && Economy.Members(m).Count > 0); // a training or ship manager
         Command Reserve(params ManufacturingManager[] ms) => new(CommandType.SetReserved, Owner.Alliance) { Targets = [.. ms.Select(m => ((GameObject)m, GroupMode.Object))] };
@@ -707,7 +754,11 @@ public class AdvisorRuntimeTests
         yard.Orders.Clear();
         var m = Model(game, Owner.Alliance);
         p.Done = false;
-        while (p.Machine != 3) Assert.Null(p.Step(game, m, 1));
+        while (p.Machine != 3)
+        {
+            Assert.Null(p.Step(game, m, 1));
+        }
+
         var site = ((AdvisorSystem)p.Target!).System;
         var owner = site.Owner;
         site.Owner = Owner.Empire;
@@ -773,7 +824,8 @@ public class AdvisorRuntimeTests
         game.Clock.Step(game); // the SetProductionTarget decided
         var p = human.Advisor.Planners[Advisor.Garrisons];
         Assert.Equal(5, p.Machine);
-        static byte[] Save(GameState g) { using var s = new MemoryStream(); SaveGame.Save(g, s); return s.ToArray(); }
+        static byte[] Save(GameState g)
+        { using var s = new MemoryStream(); SaveGame.Save(g, s); return s.ToArray(); }
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         var bytes = Save(game);
         var loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
@@ -821,7 +873,11 @@ public class AdvisorRuntimeTests
         OpenSWR.Sim.Ai.Controller.StartGame(game);
         Assert.Equal(AdvisorMood.Neutral, a.Mood);
         int day = game.Day;
-        while (game.Day == day) game.Clock.Step(game);
+        while (game.Day == day)
+        {
+            game.Clock.Step(game);
+        }
+
         int own = game.Systems.Count(s => Knowledge.See(game, s, Owner.Alliance).Owner == Owner.Alliance);
         int enemy = game.Systems.Count(s => Knowledge.See(game, s, Owner.Alliance).Owner == Owner.Empire);
         Assert.Equal((own, enemy), (a.StandingOwn, a.StandingEnemy));

@@ -108,7 +108,11 @@ public class TacticalTests
         public int Draw(int lo, int hi)
         {
             int r = lo == 0 && hi == 2 ? (_fire.Count > 0 ? _fire.Dequeue() : 1) : _rest.Count > 0 ? _rest.Dequeue() : hi;
-            if (!(lo == 0 && hi == 2)) Log.Add((lo, hi, r));
+            if (!(lo == 0 && hi == 2))
+            {
+                Log.Add((lo, hi, r));
+            }
+
             return r;
         }
     }
@@ -122,9 +126,11 @@ public class TacticalTests
         var x = new StarSystem(r0, sectors[r0.SectorIndex]) { Explored = true };
         game.Systems.Add(x);
         var a = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId()));
-        foreach (var t in alliance) { var o = a.Add(new GameObject(t, Owner.Alliance, game.NextId())); setup?.Invoke(o); }
+        foreach (var t in alliance)
+        { var o = a.Add(new GameObject(t, Owner.Alliance, game.NextId())); setup?.Invoke(o); }
         var e = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
-        foreach (var t in empire) { var o = e.Add(new GameObject(t, Owner.Empire, game.NextId())); setup?.Invoke(o); }
+        foreach (var t in empire)
+        { var o = e.Add(new GameObject(t, Owner.Empire, game.NextId())); setup?.Invoke(o); }
         var battle = new TacticalBattle(game, x, Owner.Alliance, script.Draw);
         battle.Computer[1] = false;
         return (game, battle, [.. battle.Units.Where(u => u.Side == 0)], [.. battle.Units.Where(u => u.Side == 1)]);
@@ -168,7 +174,11 @@ public class TacticalTests
         Assert.Equal(1, battle.Queued(TacticalMessage.IonHit, 5));
         Assert.False(shooter.U.Ready[0]);
         Assert.Contains(0, shooter.U.Queue);
-        for (int turn = 1; turn <= 4; turn++) battle.Step();
+        for (int turn = 1; turn <= 4; turn++)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(s0, target.Shield);
         Assert.Equal([(4, TacticalMessage.TurbolaserShot, shooter, target)], battle.Shots.Select(s => (s.Turn, s.Kind, s.From, s.To)));
         battle.Step(); // turn 5: turbolaser hit
@@ -189,7 +199,8 @@ public class TacticalTests
         var u = a[0];
         Place(u, 0, 0);
         u.Heading = (0, 1);
-        int Arc(double x, double z) { Place(a[1], x, z); return TacticalBattle.ArcOf(u, a[1]); }
+        int Arc(double x, double z)
+        { Place(a[1], x, z); return TacticalBattle.ArcOf(u, a[1]); }
         Assert.Equal([0, 1, 2, 3, 0, 1], new[] { Arc(0, 10), Arc(10, 0), Arc(0, -10), Arc(-10, 0), Arc(5, 10), Arc(10, 5) });
     }
 
@@ -201,7 +212,7 @@ public class TacticalTests
     public void AimedShotTakesTheWeaponsInRange()
     {
         var script = new Script([0, 0, 0], []);
-        var (_, battle, a, e) = Scene(script, [SdRef.Make(Families.CapitalShip, 67)], [SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) o.SetCritical(1, 4); });
+        var (_, battle, a, e) = Scene(script, [SdRef.Make(Families.CapitalShip, 67)], [SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
         var (u, t) = (a[0], e[0]);
         Tf(battle, u).G.Target = t.U;
         Place(u, 0, 0);
@@ -232,7 +243,11 @@ public class TacticalTests
         game.Systems.Add(x);
         x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId())).Add(new GameObject(SdRef.Make(Families.CapitalShip, 66), Owner.Alliance, game.NextId()));
         x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId())).Add(new GameObject(SdRef.Make(Families.CapitalShip, 133), Owner.Empire, game.NextId()));
-        for (int i = 0; i < 4; i++) x.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        for (int i = 0; i < 4; i++)
+        {
+            x.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, x, Owner.Alliance, new Script([], []).Draw);
         var shooter = battle.Units.First(u => u.Side == 0);
         var ship = battle.Units.First(u => u.Side == 1 && !u.Fighter);
@@ -240,7 +255,11 @@ public class TacticalTests
         Place(shooter, 0, 0);
         Place(ship, 0.5, 0);
         double[] xs = [-3, -1, 1, 5];
-        for (int i = 0; i < 4; i++) Place(f[i], xs[i], 0);
+        for (int i = 0; i < 4; i++)
+        {
+            Place(f[i], xs[i], 0);
+        }
+
         Assert.Equal([f[1], f[0], f[2]], battle.FireQuery(shooter, 4));
     }
 
@@ -298,16 +317,23 @@ public class TacticalTests
     public void CritActsFourTurnsAfterTheHit()
     {
         var script = new Script([0], [0]);
-        var (_, battle, a, e) = Scene(script, [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) o.SetCritical(1, 4); });
+        var (_, battle, a, e) = Scene(script, [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
         var (shooter, t) = (a[0], e[0]);
         Place(shooter, 0, 0);
         Place(t, 0, 30);
         Tf(battle, shooter).G.Target = t.U;
         battle.Step(); // turn 0: the decision
-        for (int turn = 1; turn <= 5; turn++) battle.Step();
+        for (int turn = 1; turn <= 5; turn++)
+        {
+            battle.Step();
+        }
         // turn 5: the hit, rand 0 <= p gives crit 0 posted with base 8
         Assert.Equal(1, battle.Queued(TacticalMessage.CriticalHitShield, 8));
-        for (int turn = 6; turn <= 8; turn++) battle.Step();
+        for (int turn = 6; turn <= 8; turn++)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(0, t.U.ShieldCh);
         battle.Step(); // turn 9
         Assert.Equal(1, t.U.ShieldCh);
@@ -330,7 +356,11 @@ public class TacticalTests
         Assert.Equal((0.0, hull), (t.Shield, t.Hull));
         Assert.Equal([(1, 10, 1), (30, 50, 40), (1, 10, 2), (30, 50, 35), (1, 10, 9)], script.Log);
         Assert.Equal(1, battle.Queued(TacticalMessage.ShieldOverflow, battle.Stamp));
-        for (int i = 0; i < 5; i++) battle.Step(); // stamp 3 runs at turn 4 (the fifth step), then the unit update counts down once
+        for (int i = 0; i < 5; i++)
+        {
+            battle.Step(); // stamp 3 runs at turn 4 (the fifth step), then the unit update counts down once
+        }
+
         Assert.Equal((34.0, 39.0), (t.U.EngineDown, t.U.TractorDown));
         Assert.False(t.U.Ready[3]);
         Assert.Equal(0, BattleEngine.Speed(t.U, battle.Sides[1]));
@@ -410,7 +440,7 @@ public class TacticalTests
     [GameFact]
     public void TargetOrdersChangeTheUiListAtOnceAndTheSimulationListLater()
     {
-        var (_, battle, a, e) = Scene(new Script([1, 1, 1, 1, 0], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 134), SdRef.Make(Families.CapitalShip, 132)], o => { if (o.Owner == Owner.Empire) o.SetCritical(1, 4); });
+        var (_, battle, a, e) = Scene(new Script([1, 1, 1, 1, 0], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 134), SdRef.Make(Families.CapitalShip, 132)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
         var g = Tf(battle, a[0]);
         Place(a[0], 0, 0);
         Place(e[0], 0, 200);
@@ -424,7 +454,11 @@ public class TacticalTests
         Assert.Equal([e[0], e[1]], g.UiTargets);
         Assert.Empty(battle.TargetList(g));
         Assert.Equal([TacticalMessage.ReplaceTargets, TacticalMessage.AddTarget, TacticalMessage.AddTarget, TacticalMessage.RemoveTarget], battle.QueuedKinds());
-        for (int i = 0; i < 4; i++) battle.Step();
+        for (int i = 0; i < 4; i++)
+        {
+            battle.Step();
+        }
+
         Assert.Empty(battle.TargetList(g));
         battle.Step(); // turn 4: the stamp-3 messages, then the fire: e[0] out of every range (r = 2) gives aimed at e[1]
         Assert.Equal([e[1]], g.NearestEnemy);
@@ -445,8 +479,16 @@ public class TacticalTests
         var rand = new GameRandom(4242);
         var battle = new TacticalBattle(game, x, Owner.Alliance, (lo, hi) => rand.Between(lo, hi));
         battle.SetComputer(0, true);
-        foreach (var u in battle.Units.Where(u => u.Side == 1)) u.Position = (u.Position.X, 0, u.Position.Z - battle.Size + 30);
-        for (int i = 0; i < 3000 && !battle.Done; i++) battle.Advance(1000);
+        foreach (var u in battle.Units.Where(u => u.Side == 1))
+        {
+            u.Position = (u.Position.X, 0, u.Position.Z - battle.Size + 30);
+        }
+
+        for (int i = 0; i < 3000 && !battle.Done; i++)
+        {
+            battle.Advance(1000);
+        }
+
         Assert.True(battle.Done);
         Assert.NotEmpty(battle.Shots);
         Assert.Equal(1, battle.S[1] + battle.S[3]);
@@ -473,15 +515,35 @@ public class TacticalTests
             battle.Withdraw(0);
             Assert.Equal(TacticalSideState.WithdrawOrdered, battle.SideState(0));
             Assert.False(battle.RetreatPossible(0));
-            while (battle.Turn < 29) battle.Advance(TacticalBattle.FrameMs);
+            while (battle.Turn < 29)
+            {
+                battle.Advance(TacticalBattle.FrameMs);
+            }
+
             Assert.Equal(TacticalSideState.WithdrawOrdered, battle.SideState(0));
-            while (a[0].State == TacticalUnitState.Active) battle.Advance(TacticalBattle.FrameMs);
+            while (a[0].State == TacticalUnitState.Active)
+            {
+                battle.Advance(TacticalBattle.FrameMs);
+            }
+
             Assert.Equal((TacticalSideState.Jumping, 30, TacticalUnitState.JumpOrdered), (battle.SideState(0), battle.Turn, a[0].State));
-            while (a[0].State == TacticalUnitState.JumpOrdered) battle.Advance(TacticalBattle.FrameMs);
+            while (a[0].State == TacticalUnitState.JumpOrdered)
+            {
+                battle.Advance(TacticalBattle.FrameMs);
+            }
+
             Assert.Equal((TacticalUnitState.Accelerating, 35), (a[0].State, battle.Turn));
-            while (a[0].State == TacticalUnitState.Accelerating) battle.Advance(TacticalBattle.FrameMs);
+            while (a[0].State == TacticalUnitState.Accelerating)
+            {
+                battle.Advance(TacticalBattle.FrameMs);
+            }
+
             Assert.Equal((TacticalUnitState.InHyperspace, 39), (a[0].State, battle.Turn)); // the 80th frame (at 38000 ms) and turn 38 in the same call
-            while (a[0].State == TacticalUnitState.InHyperspace) battle.Advance(TacticalBattle.FrameMs);
+            while (a[0].State == TacticalUnitState.InHyperspace)
+            {
+                battle.Advance(TacticalBattle.FrameMs);
+            }
+
             Assert.Equal((TacticalUnitState.Withdrawn, 43), (a[0].State, battle.Turn));
             Assert.True(battle.Ending);
             Assert.Equal([1, 0, 0, 1, 0, 0, 0], battle.S);
@@ -616,11 +678,18 @@ public class TacticalTests
         Assert.Equal(new V3(0, 0, 12.5), Sphere(1));
         Assert.Equal(new V3(0, 0, -12.5), Sphere(2));
         double k = 12.5 / Math.Sqrt(3);
-        foreach (double c in new[] { Sphere(7).X, Sphere(7).Y, Sphere(7).Z }) Assert.Equal(k, c, 9);
+        foreach (double c in new[] { Sphere(7).X, Sphere(7).Y, Sphere(7).Z })
+        {
+            Assert.Equal(k, c, 9);
+        }
+
         Assert.Equal(new V3(0, 0, 15.625), Sphere(23));
         var fighter = new Navigator(TacticalFormation.Fighter, 1);
         Assert.Equal(V3.Zero, TacticalBattle.SlotOffset(fighter, 1, u));
-        for (int n = 2; n < 8; n++) Assert.Equal(1, TacticalBattle.SlotOffset(fighter, n, u).Length, 9);
+        for (int n = 2; n < 8; n++)
+        {
+            Assert.Equal(1, TacticalBattle.SlotOffset(fighter, n, u).Length, 9);
+        }
     }
 
     /// <summary>
@@ -638,13 +707,21 @@ public class TacticalTests
         Assert.Equal((60.0, 50.0), (rt, rm));
         Assert.Equal([(0.0, 17.0), (17, 35), (35, 50), (50, 60)], pieces.Select(p => (p.Lo, p.Hi)));
         double[] values = [2920, 3040, 1040, -960];
-        for (int i = 0; i < 4; i++) Assert.InRange(pieces[i].V, values[i] - 5, values[i] + 5); // the float factors (0.167 for 1/6)
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.InRange(pieces[i].V, values[i] - 5, values[i] + 5); // the float factors (0.167 for 1/6)
+        }
+
         battle.UpdateBand(isd);
         Assert.Equal((17.0, 35.0, 23.0), (isd.Range.Lo, isd.Range.Hi, isd.Range.Distance));
         battle.UpdateBand(viscount);
         Assert.Equal((17.0, 40.0, 10.0), (viscount.Range.Lo, viscount.Range.Hi, viscount.Range.Distance));
         Assert.True(battle.OrderMode(isd, TacticalTactic.Surround));
-        for (int i = 0; i < 5; i++) battle.Step(); // the tactic order stamped 3 runs at turn 4: the surround range object, sphere formation
+        for (int i = 0; i < 5; i++)
+        {
+            battle.Step(); // the tactic order stamped 3 runs at turn 4: the surround range object, sphere formation
+        }
+
         Assert.Equal((0.0, 2.5, 5.0, TacticalFormation.Sphere), (isd.Range.Lo, isd.Range.Hi, isd.Range.Distance, isd.Formation));
     }
 
@@ -692,13 +769,22 @@ public class TacticalTests
     public void VerticalSeparation()
     {
         var (_, battle, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a) { battle.SetBox(u, 1.18, 0.54, 2.14); Tf(battle, u); }
+        foreach (var u in a)
+        { battle.SetBox(u, 1.18, 0.54, 2.14); Tf(battle, u); }
         a[0].Position = (0, 0, 0);
         a[1].Position = (2.5, 0, 0);
         battle.Advance(2000); // turns 0-2: no frame update yet
         Assert.Equal((V3)(0, 0, 0), a[0].Position);
-        foreach (var u in a) u.Group!.Nav!.Point = u.Position + new V3(0, 0, 100);
-        for (int i = 0; i < 12; i++) battle.Frame(TacticalBattle.FrameMs);
+        foreach (var u in a)
+        {
+            u.Group!.Nav!.Point = u.Position + new V3(0, 0, 100);
+        }
+
+        for (int i = 0; i < 12; i++)
+        {
+            battle.Frame(TacticalBattle.FrameMs);
+        }
+
         Assert.InRange(a[1].Position.Y - a[0].Position.Y, 0.9, 0.99);
         Assert.Equal(-12 * 0.4 * 1.96 * 0.05, a[0].Position.Y, 6);
         battle.Frame(TacticalBattle.FrameMs);
@@ -726,7 +812,10 @@ public class TacticalTests
         for (int t = 0; t < 80; t++)
         {
             battle.Advance(1000);
-            if (stopped < 0 && g.Nav!.Velocity.IsZero && battle.Turn > 6) stopped = battle.Turn;
+            if (stopped < 0 && g.Nav!.Velocity.IsZero && battle.Turn > 6)
+            {
+                stopped = battle.Turn;
+            }
         }
         Assert.InRange(L(), 32.9, 33.0);
         Assert.InRange(stopped, 41, 44);
@@ -748,11 +837,19 @@ public class TacticalTests
         Assert.Equal(new V3(12.875, 0, -12.875), wp.Position);
         Assert.True(battle.OrderNav(g, TacticalMessage.ReplaceNavPoints, wp));
         Assert.Equal([wp], g.UiNav);
-        for (int i = 0; i < 4; i++) battle.Step();
+        for (int i = 0; i < 4; i++)
+        {
+            battle.Step();
+        }
+
         Assert.Empty(g.Waypoints);
         battle.Step(); // turn 4: stamp 3 dispatched
         Assert.Equal([wp], g.Waypoints);
-        for (int t = 0; t < 60 && g.Waypoints.Count > 0; t++) battle.Advance(1000);
+        for (int t = 0; t < 60 && g.Waypoints.Count > 0; t++)
+        {
+            battle.Advance(1000);
+        }
+
         Assert.Empty(g.Waypoints);
         Assert.Empty(g.UiNav);
         Assert.InRange((g.NavPoint - wp.Position).Length, 0, 1.0);

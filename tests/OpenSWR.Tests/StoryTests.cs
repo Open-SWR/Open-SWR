@@ -15,7 +15,10 @@ public class StoryTests(ITestOutputHelper output)
 
     static void NextChanceFails(GameState game, int p)
     {
-        while (new GameRandom(game.Random.State).Percent() < p) game.Random.Percent();
+        while (new GameRandom(game.Random.State).Percent() < p)
+        {
+            game.Random.Percent();
+        }
     }
 
     // The Dagobah timer: LukeDagobahRequired is set and a Dagobah mission starts for the idle Luke (slot off). After the
@@ -75,7 +78,11 @@ public class StoryTests(ITestOutputHelper output)
         Objects.SetEnrouteActive(game, luke, false);
 
         // the Return mission's arrival, condensed: Han off missions, held in the palace
-        if (han.Mission is { } x) Missions.Leave(game, x, han);
+        if (han.Mission is { } x)
+        {
+            Missions.Leave(game, x, han);
+        }
+
         palace.Add(han);
         int missions = game.Missions.Count;
         game.Clock.Flush(game);
@@ -128,7 +135,11 @@ public class StoryTests(ITestOutputHelper output)
 
         // the approach, condensed: Vader arrives and leaves the Move mission
         Objects.SetHyperdriveActive(game, vader, false);
-        if (vader.Mission is { } vm) Missions.Leave(game, vm, vader);
+        if (vader.Mission is { } vm)
+        {
+            Missions.Leave(game, vm, vader);
+        }
+
         Objects.SetEnrouteActive(game, vader, false);
         coruscant.Add(vader);
         Story.Check(game);
@@ -154,7 +165,11 @@ public class StoryTests(ITestOutputHelper output)
         game.Clock.Flush(game);
         Assert.True(han.Captured);
         var hunter = (Agent)Objects.Create(game, Story.BountyHunter, Owner.Empire, palace, completed: true);
-        foreach (var o in new GameObject[] { han, hunter }) Fleets.DeploymentCheck(game, o);
+        foreach (var o in new GameObject[] { han, hunter })
+        {
+            Fleets.DeploymentCheck(game, o);
+        }
+
         Assert.Equal((Owner.Empire, palace, false, false), (han.Owner, han.Container, han.Destroyed, han.Autorouting));
         Assert.Equal((palace, false, false), (hunter.Container, hunter.Destroyed, hunter.Autorouting));
 
@@ -189,12 +204,23 @@ public class StoryTests(ITestOutputHelper output)
                 var alliance = game.Systems.Where(x => x.Owner == Owner.Alliance && x.Populated).ToList();
                 var s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
                 var elsewhere = alliance.First(x => x != s);
-                foreach (var o in s.Contents.Where(Military).ToList()) elsewhere.Add(o); // the Alliance garrison and fleets leave first
+                foreach (var o in s.Contents.Where(Military).ToList())
+                {
+                    elsewhere.Add(o); // the Alliance garrison and fleets leave first
+                }
+
                 var fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
                 var ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
                 s.Add(fleet);
-                if (run.Vader) ship.Add(vader);
-                else coruscant.Add(vader); // the control keeps Vader away from the fleet, which may carry him at setup
+                if (run.Vader)
+                {
+                    ship.Add(vader);
+                }
+                else
+                {
+                    coruscant.Add(vader); // the control keeps Vader away from the fleet, which may carry him at setup
+                }
+
                 coruscant.Add(pal);
                 s.Add(luke);
                 Jedi.SetForceRank(game, luke, run.Force - luke.ForceBonus);
@@ -209,8 +235,15 @@ public class StoryTests(ITestOutputHelper output)
                 {
                     output.WriteLine($"  {run.Name} seed {seed} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
                     foreach (var m in game.Missions.Skip(before))
+                    {
                         output.WriteLine($"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
-                    foreach (var e in game.StoryTrace) output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
+                    }
+
+                    foreach (var e in game.StoryTrace)
+                    {
+                        output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
+                    }
+
                     output.WriteLine($"  draws: {string.Join(" ", draws.Where(d => d.Site is DrawSite.ForceDetect or DrawSite.EncounterCheck or DrawSite.UnitPick or DrawSite.HeritageWound).Select(d => $"{d.Site}({d.N})={d.Result}"))}");
                 }
 
@@ -230,10 +263,21 @@ public class StoryTests(ITestOutputHelper output)
                     seen[5] |= Story.Has(game, StoryFlag.FinalBattle);
                     seen[6] |= luke.Captured && !luke.CanEscape;
                     string now = $"at {luke.Container?.Ref} mission {luke.Mission?.Kind} captured {luke.Captured} escape {luke.CanEscape} heritage {luke.KnowsHeritage} force {luke.Force} owner {luke.Owner}; vader at {vader.Container?.Ref} mission {vader.Mission?.Kind}";
-                    if (now != last) trace.Add($"  day {game.Day}: {now}");
+                    if (now != last)
+                    {
+                        trace.Add($"  day {game.Day}: {now}");
+                    }
+
                     last = now;
                 }
-                for (int i = 0; i < steps.Length; i++) if (seen[i]) n[i]++;
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    if (seen[i])
+                    {
+                        n[i]++;
+                    }
+                }
+
                 output.WriteLine($"{run.Name} seed {seed}: {string.Join(" ", seen.Select(b => b ? 1 : 0))}");
             }
             counts[run.Name] = n;

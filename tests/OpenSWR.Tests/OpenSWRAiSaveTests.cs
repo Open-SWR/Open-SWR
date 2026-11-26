@@ -13,7 +13,11 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void SaveAndLoadKeepTheController()
     {
         var game = NewGame(874334749, Owner.Empire);
-        while (game.Day < 60 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 60 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         output.WriteLine($"day {game.Day}: commands {ai.Recorded().IssueTrace!.Count(t => t.Result.Success)}, refused {ai.Recorded().IssueTrace!.Count(t => !t.Result.Success)}, " +
             $"staging {ai.Staging?.Ref}, target {ai.Target?.Ref}, refusals remembered {ai.Refusals}");
@@ -27,7 +31,11 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
             (b.Issued, b.Decided, b.Staging?.Ref, b.Target?.Ref, b.Refusals, b.Save().ToJsonString()));
         Assert.Equal(Text(first), Text(Save(loaded)));
         // the loaded game goes on
-        while (loaded.Day < 70 && !loaded.GameOver) loaded.Clock.Step(loaded);
+        while (loaded.Day < 70 && !loaded.GameOver)
+        {
+            loaded.Clock.Step(loaded);
+        }
+
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 
@@ -37,13 +45,21 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     {
         var game = NewGame(532947196, Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance) { Rand = _ => 0 };
-        while (game.Day < 40 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 40 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         var first = Save(game);
         var loaded = Load(first);
         Assert.IsType<HumanController>(loaded.Controllers[Owner.Alliance]);
         Assert.IsType<OpenSWRController>(loaded.Controllers[Owner.Empire]);
         Assert.Equal(Text(first), Text(Save(loaded)));
-        while (loaded.Day < 50 && !loaded.GameOver) loaded.Clock.Step(loaded);
+        while (loaded.Day < 50 && !loaded.GameOver)
+        {
+            loaded.Clock.Step(loaded);
+        }
+
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 
@@ -52,7 +68,11 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void FoilMarksSaveByteEqual()
     {
         var (game, ai) = AllianceGame();
-        while (game.Day < 400 && !game.GameOver && !ai.Save().ContainsKey("foilMarks")) game.Clock.Step(game);
+        while (game.Day < 400 && !game.GameOver && !ai.Save().ContainsKey("foilMarks"))
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.True(ai.Save().ContainsKey("foilMarks"), "no foil by day 400");
         output.WriteLine($"day {game.Day}: {ai.Save()["foilMarks"]!.ToJsonString()}");
         var first = Save(game);
@@ -66,13 +86,20 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void OldSaveWithoutSeenLoads()
     {
         var game = NewGame(874334749, Owner.Empire);
-        while (game.Day < 20 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 20 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         string text = System.Text.Encoding.UTF8.GetString(Save(game));
         string old = Regex.Replace(text, ",\"seen\":\\[(\\[[0-9]+,[0-9]+\\],?)*\\]", "");
         Assert.NotEqual(text, old);
         var loaded = Load(System.Text.Encoding.UTF8.GetBytes(old));
         Assert.IsType<OpenSWRController>(loaded.Controllers[Owner.Empire]);
-        while (loaded.Day < 30 && !loaded.GameOver) loaded.Clock.Step(loaded);
+        while (loaded.Day < 30 && !loaded.GameOver)
+        {
+            loaded.Clock.Step(loaded);
+        }
     }
 
     /// <summary>Save gives load gives save byte-equal after chat lines were posted (the chat state is saved).</summary>
@@ -80,13 +107,21 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void SaveAndLoadWithChatLines()
     {
         var (game, _) = AgainstHuman(874334749, Owner.Empire);
-        while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 150 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.Contains(game.Log, m => m.Category == MessageCategory.Chat);
         var first = Save(game);
         var loaded = Load(first);
         Assert.Equal(Text(first), Text(Save(loaded)));
         ((OpenSWRController)loaded.Controllers[Owner.Empire]).Taunts = OpenSWRTaunts.Parse(File.ReadAllText(TauntFile));
-        while (loaded.Day < 200 && !loaded.GameOver) loaded.Clock.Step(loaded);
+        while (loaded.Day < 200 && !loaded.GameOver)
+        {
+            loaded.Clock.Step(loaded);
+        }
+
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
     }
 

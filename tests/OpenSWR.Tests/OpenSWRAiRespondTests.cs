@@ -22,7 +22,11 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Empire);
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         var target = game.Systems.Where(s => s.Owner == Owner.Empire && s.Populated).OrderBy(s => s.Key).First();
@@ -52,15 +56,25 @@ public class OpenSWRAiRespondTests(ITestOutputHelper output)
             var ai = new OpenSWRController(Owner.Empire) { Recorder = measure ? TestRecorder.AllOn() : null };
             game.Controllers[Owner.Empire] = ai;
             game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-            foreach (var s in game.Sides.Values) s.Speed = 12;
+            foreach (var s in game.Sides.Values)
+            {
+                s.Speed = 12;
+            }
+
             game.BattleResults = _ => null;
             var orders = new List<string>();
             game.Clock.Executed += (c, r) =>
             {
                 if (c.Side == Owner.Empire && c.Type is not (CommandType.TickToken or CommandType.GameSpeed))
+                {
                     orders.Add($"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
+                }
             };
-            while (game.Day < 120 && !game.GameOver) game.Clock.Step(game);
+            while (game.Day < 120 && !game.GameOver)
+            {
+                game.Clock.Step(game);
+            }
+
             return orders;
         }
         var off = Orders(false);

@@ -78,7 +78,10 @@ public class MissionEligibilityTests
         Assert.Equal(Refusal.TargetUnexplored, Validate(game, 81, a, rim));
         Assert.Equal(Refusal.TargetUnexplored, Validate(game, 82, a, rim));
         foreach (uint family in new uint[] { (uint)MissionKind.Research, (uint)MissionKind.Recruitment, (uint)MissionKind.SubdueUprising, (uint)MissionKind.InciteUprising })
+        {
             Assert.Equal(Refusal.ObjectiveOwnerRefused, Validate(game, family, a, rim));
+        }
+
         var probeType = Definitions.SpecialForces.First(r => r.Common.Index == 3 && r.Alliance != 0).Common.Ref;
         var probe = Objects.Create(game, probeType, Owner.Alliance, a.Container!, completed: true);
         Assert.Null(MissionEligibility.Validate(game, CommandType.CreateMission, Owner.Alliance, TypeOf((uint)MissionKind.Reconnaissance), [probe], [], rim));

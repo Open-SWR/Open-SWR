@@ -18,7 +18,11 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         return (game, ai);
     }
@@ -63,7 +67,10 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
             bool joins = decoyed > alone && decoyed - alone >= MissionStep.MinJoinGain * value;
             Assert.Equal(joins, decoys.Contains(sf));
             Assert.Equal([agent], team);
-            if (value == 5000) Assert.True(joins, "the decoy does not join a high-value target");
+            if (value == 5000)
+            {
+                Assert.True(joins, "the decoy does not join a high-value target");
+            }
         }
         // no detector known: no decoy
         Assert.Empty(ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, OpenSWRController.CovertKnown.None, null, agent, [sf], (_, _) => true).Decoys);
@@ -77,7 +84,11 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         var (game, ai) = Game(Owner.Empire);
         Assert.Equal(3, OpenSWRController.TeamCap(MissionKind.Espionage, game.Systems[0]));
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-        while (game.Day < 200 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 200 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         var spying = ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 82).Select(t => t.Command).ToList();
         output.WriteLine($"espionage orders {spying.Count}");
         Assert.NotEmpty(spying);
@@ -89,7 +100,11 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     public void ViewUpdatedSetAndSaved()
     {
         var (game, _) = Game(Owner.Alliance);
-        while (game.Day < 5) game.Clock.Step(game);
+        while (game.Day < 5)
+        {
+            game.Clock.Step(game);
+        }
+
         var s = game.Systems.First(x => x.Owner == Owner.Empire && !Knowledge.IsLive(x, Owner.Alliance));
         int before = Knowledge.UpdatedDay(game, s, Owner.Alliance);
         Assert.True(before < game.Day);

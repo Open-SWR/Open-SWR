@@ -55,11 +55,30 @@ public class NewGameTests
         {
             Assert.InRange(s.Energy, 0, 15);
             Assert.InRange(s.RawMaterials, 0, s.Energy);
-            if (!s.Populated) continue;
-            if (s.IsCore && s.Owner == Owner.Neutral) Assert.InRange(s.Support, 41, 59);
-            if (s.IsCore && s.Owner == Owner.Alliance && !s.Disloyal) Assert.InRange(s.Support, 60, 90);
-            if (s.IsCore && s.Owner == Owner.Empire && !s.Disloyal && s.Type != Refs.Coruscant) Assert.InRange(s.Support, 10, 40);
-            if (!s.IsCore && s.Owner == Owner.Neutral) Assert.Equal(50, s.Support);
+            if (!s.Populated)
+            {
+                continue;
+            }
+
+            if (s.IsCore && s.Owner == Owner.Neutral)
+            {
+                Assert.InRange(s.Support, 41, 59);
+            }
+
+            if (s.IsCore && s.Owner == Owner.Alliance && !s.Disloyal)
+            {
+                Assert.InRange(s.Support, 60, 90);
+            }
+
+            if (s.IsCore && s.Owner == Owner.Empire && !s.Disloyal && s.Type != Refs.Coruscant)
+            {
+                Assert.InRange(s.Support, 10, 40);
+            }
+
+            if (!s.IsCore && s.Owner == Owner.Neutral)
+            {
+                Assert.Equal(50, s.Support);
+            }
         }
         // Garrisons: disloyal systems with owner share < 60 hold ceil((60 - share) / 10) army regiments
         foreach (var s in game.Systems.Where(s => s.Disloyal))

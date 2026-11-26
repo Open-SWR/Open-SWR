@@ -61,7 +61,8 @@ public class MessageTests
         {
             var game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
             var lists = new List<int>();
-            var log = new Messages(game, Owner.Alliance, Name, picker ? list => { lists.Add(list); return 7; } : null);
+            var log = new Messages(game, Owner.Alliance, Name, picker ? list => { lists.Add(list); return 7; }
+            : null);
             var ship = OwnShip(game, Owner.Alliance);
             var mothma = game.Known.Mothma!;
             Fact(game, FactKind.Completed, ship, 0, 1);
@@ -117,7 +118,8 @@ public class MessageTests
         foreach (var c in new[] { new Command(CommandType.SetProductionTarget, Owner.Empire) { Targets = [(m, GroupMode.Object)], ArgRef = fleet }, new Command(CommandType.ProduceShip, Owner.Empire) { Targets = [(m, GroupMode.Object)], Fields = [type, 1] } })
         {
             Assert.True(Orders.Execute(game, c).Success);
-            while (game.Clock.DispatchOne(game)) { }
+            while (game.Clock.DispatchOne(game))
+            { }
         }
         var ship = Assert.Single(m.Orders);
         var arrivals = new List<GameMessage>();
@@ -145,10 +147,18 @@ public class MessageTests
             .GroupBy(o => (o.Container, o.Type)).First(g => g.Count() >= 2).Take(2).ToList();
         var yards = ((StarSystem)troops[0].Container!).Managers;
         (ship.BuilderKey, squadron.BuilderKey) = (yards[0], yards[1]);
-        foreach (var t in troops) t.BuilderKey = yards[2];
+        foreach (var t in troops)
+        {
+            t.BuilderKey = yards[2];
+        }
+
         Fact(game, FactKind.Completed, ship, 0, 1);
         Fact(game, FactKind.Completed, squadron, 0, 1);
-        foreach (var t in troops) Fact(game, FactKind.Completed, t, 0, 1);
+        foreach (var t in troops)
+        {
+            Fact(game, FactKind.Completed, t, 0, 1);
+        }
+
         var agent = game.Characters.First(c => c.Owner == Owner.Alliance && c.Placed && c.Existing && c.Container is StarSystem);
         Fact(game, FactKind.HyperdriveChanged, fleet, 1, 0);
         Fact(game, FactKind.HyperdriveChanged, agent, 1, 0);
@@ -668,7 +678,8 @@ public class MessageTests
             var s = OwnSystem(game, Owner.Alliance);
             Systems.Informant(game, s);
             var added = log.Update().Where(x => x.Type == MessageType.Informants).ToList();
-            if (side == Owner.Alliance) { Assert.Empty(added); continue; }
+            if (side == Owner.Alliance)
+            { Assert.Empty(added); continue; }
             var m = Assert.Single(added);
             Assert.Equal((MessageCategory.Support, 3, TextId.InformantsProvideInformation, TextId.InformantsProvidedUsInformation, 1000, 1100, AdvisorCode.ResourceEvent, s.Ref), (m.Category, m.Kind, m.Title!.Template, m.Body![0].Template, m.Picture, m.Sound, m.AdvisorCode, m.Subject));
         }
@@ -708,7 +719,11 @@ public class MessageTests
 
         // the Sim records its galaxy events: a disaster at a system with resources
         game.ResourceTrace!.Clear();
-        for (int i = 0; i < 200 && game.ResourceTrace.Count == 0; i++) Systems.DisasterEvent(game);
+        for (int i = 0; i < 200 && game.ResourceTrace.Count == 0; i++)
+        {
+            Systems.DisasterEvent(game);
+        }
+
         var r = Assert.Single(game.ResourceTrace);
         Assert.True(r.Disaster && (r.EnergyNew < r.EnergyOld || r.RawNew < r.RawOld));
         Assert.Equal((r.System.Energy, r.System.RawMaterials, r.System.Owner), (r.EnergyNew, r.RawNew, r.Owner));
@@ -727,9 +742,17 @@ public class MessageTests
         ship.Add(aboard);
         var home = (StarSystem)ship.Container!.Container!;
         home.Add(fighters[1]);
-        foreach (var o in new[] { ship, aboard, fighters[1] }) o.Damaged = true;
+        foreach (var o in new[] { ship, aboard, fighters[1] })
+        {
+            o.Damaged = true;
+        }
+
         log.Update();
-        foreach (var o in new[] { ship, aboard, fighters[1] }) o.Damaged = false;
+        foreach (var o in new[] { ship, aboard, fighters[1] })
+        {
+            o.Damaged = false;
+        }
+
         var added = log.Update().Where(x => x.Type == MessageType.Repaired).ToList();
         string N(GameObject o) => $"#{Definitions.Resolve(o.Type)!.Common.StringId}";
         var cap = Assert.Single(added, x => x.Subject == ship.Ref);

@@ -26,17 +26,23 @@ public class ProductionTargetTests
     /// <summary>Owner change through the control: no troops left, Alliance support 100.</summary>
     static void ToAlliance(GameState game, StarSystem s)
     {
-        foreach (var troop in s.Contents.Where(o => Family.IsTroop(o.Type)).ToList()) troop.Remove();
+        foreach (var troop in s.Contents.Where(o => Family.IsTroop(o.Type)).ToList())
+        {
+            troop.Remove();
+        }
+
         s.Populated = true;
         Systems.SetSupport(game, s, 100);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal(Owner.Alliance, s.Owner);
     }
 
     static OrderResult Run(GameState game, Command c)
     {
         var r = Orders.Execute(game, c);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         return r;
     }
 
@@ -114,7 +120,8 @@ public class ProductionTargetTests
         Assert.Equal((true, false, 1), (Knowledge.IsLive(m, Owner.Empire), Knowledge.IsLive(m, Owner.Alliance), Knowledge.QueueCount(game, m, Owner.Empire)));
 
         ToAlliance(game, home);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal(Owner.Alliance, home.Owner);
         Assert.Equal((true, DestroyedReason.ProductionCancelled), (unit.Destroyed, unit.DestroyedReason));
         Assert.Empty(m.Orders);
@@ -179,10 +186,15 @@ public class ProductionTargetTests
         Assert.True(Order(game, m, ShipType).Success);
         empire = new Messages(game, Owner.Empire, c => $"#{c.StringId}");
         alliance = new Messages(game, Owner.Alliance, c => $"#{c.StringId}");
-        foreach (var troop in home.Contents.Where(o => Family.IsTroop(o.Type)).ToList()) troop.Remove();
+        foreach (var troop in home.Contents.Where(o => Family.IsTroop(o.Type)).ToList())
+        {
+            troop.Remove();
+        }
+
         home.Populated = false; // the Populated path: support control 3, no troops gives owner 3
         Systems.StoreControl(game, home, Systems.Control(game, home));
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal((Owner.Neutral, 0), (home.Owner, m.Orders.Count));
         Assert.DoesNotContain(empire.Update(), x => x.Type == MessageType.QueueEmpty);
         Assert.DoesNotContain(alliance.Update(), x => x.Type == MessageType.QueueEmpty);
@@ -200,7 +212,8 @@ public class ProductionTargetTests
         Assert.Same(other, unit.Container);
 
         ToAlliance(game, other);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.False(unit.Destroyed);
         Assert.Same(home, unit.Container);
         Assert.False(unit.EnrouteActive);
@@ -292,7 +305,8 @@ public class ProductionTargetTests
         var fleet = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).First(f => f.Owner == Owner.Empire && f.Usable);
         Assert.True(Target(game, m, fleet).Success);
         Objects.Destroy(game, fleet, DestroyedReason.Scrapped);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Same(home, m.TargetKey);
 
         var neutral = game.SystemsOf(Owner.Neutral).First(s => !s.Blockade);
@@ -312,7 +326,8 @@ public class ProductionTargetTests
         Assert.True(Order(game, m, ShipType).Success);
         var unit = m.Orders.Single();
         Objects.Destroy(game, m, DestroyedReason.Other);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal((true, DestroyedReason.ProductionCancelled), (unit.Destroyed, unit.DestroyedReason));
         Assert.Empty(m.Orders);
         Assert.Equal(Owner.Neutral, m.Owner);
@@ -344,7 +359,8 @@ public class ProductionTargetTests
         Objects.Create(game, deathStar, Owner.Empire, here, completed: true);
         var other = game.Systems.First(x => x != home).Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()) { Real = true });
         Objects.Create(game, deathStar, Owner.Empire, other, completed: true);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal(Refusal.DeathStarLimit, Error(home, other.Type, CommandType.MoveObject, other));
         home.Blockade = true;
         Assert.Equal(Refusal.DeathStarLimit, Error(home, other.Type, CommandType.MoveObject, other)); // a fleet under the move-object command ignores Blockade
@@ -356,7 +372,8 @@ public class ProductionTargetTests
         game.Sides[Owner.Empire].MaintenanceCapacity += 100_000; // recomputed since Setup
         Assert.Equal(OrderResult.Ok, Order(game, m, ShipType));
         Objects.Destroy(game, here, DestroyedReason.Scrapped);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.NotEmpty(m.Orders);
         Assert.Same(here, m.TargetKey);
         game.Sides[Owner.Empire].MaintenanceCapacity += 100_000;
@@ -435,9 +452,16 @@ public class ProductionTargetTests
         Assert.Equal(Refusal.NotCompleted, Order(game, m, ShipType));
         m.Completed = true;
         var members = Economy.Members(m);
-        foreach (var f in members) f.Suspended = true;
+        foreach (var f in members)
+        {
+            f.Suspended = true;
+        }
+
         Assert.Equal(Refusal.AllSuspended, Order(game, m, ShipType));
-        foreach (var f in members) f.Suspended = false;
+        foreach (var f in members)
+        {
+            f.Suspended = false;
+        }
 
         var troop = home.Add(new GameObject(Refs.EmpireArmy, Owner.Empire, game.NextId()));
         var facility = home.Contents.First(o => Family.IsFacility(o.Type));
@@ -463,7 +487,11 @@ public class ProductionTargetTests
         var hqType = Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == Families.Headquarters).Common.Ref;
         var hq = home.Add(new GameObject(hqType, Owner.Empire, game.NextId()));
         home.Blockade = true;
-        for (int i = 0; i < 35; i++) home.Add(new GameObject(FighterType, Owner.Alliance, game.NextId())); // withdraw 100 - 2*35 = 30
+        for (int i = 0; i < 35; i++)
+        {
+            home.Add(new GameObject(FighterType, Owner.Alliance, game.NextId())); // withdraw 100 - 2*35 = 30
+        }
+
         Assert.Equal(Refusal.Blockaded, Move(game, hq, other)); // the headquarters is movable (generic check)
         home.Blockade = false;
 

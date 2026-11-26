@@ -13,7 +13,11 @@ public class ObjectMenuTests
 
     static Func<int, MenuItem?> Entries()
     {
-        if (_entries is not null) return _entries;
+        if (_entries is not null)
+        {
+            return _entries;
+        }
+
         var strategy = PeResources.Load(GameDir.File("STRATEGY.DLL"));
         return _entries = id => id is (>= 32 and <= 41) or (>= 256 and <= 624) && strategy.Find(ResId.RcData, (ushort)id) is { } r ? MenuItem.Decode(r.Data.Span) : null;
     }
@@ -127,7 +131,8 @@ public class ObjectMenuTests
         void Give(Character ch, CommandType id)
         {
             Orders.Submit(game, ObjectCommands.Build(id, Owner.Alliance, [(ch, GroupMode.Object)]));
-            while (game.Clock.DispatchOne(game)) { }
+            while (game.Clock.DispatchOne(game))
+            { }
         }
         Give(a, CommandType.MakeGeneral);
         Give(b, CommandType.MakeAdmiral);

@@ -39,7 +39,11 @@ public class DeletionTests
         var fighterType = game.Created.First(x => x.Owner == own && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters).Type;
         Objects.Create(game, fighterType, own, fleet.Contents.First(Hangar), completed: true);
         var all = new List<GameObject> { fleet };
-        for (int i = 0; i < all.Count; i++) all.AddRange(all[i].Contents);
+        for (int i = 0; i < all.Count; i++)
+        {
+            all.AddRange(all[i].Contents);
+        }
+
         var model = game.Fleets.First(x => x.Owner == other && x.Usable);
         var enemy = Objects.Create(game, model.Type, other, fleet.Container!, completed: true);
         Objects.Create(game, model.Contents.First(x => Family.IsCapitalShip(x.Type)).Type, other, enemy, completed: true);
@@ -67,7 +71,10 @@ public class DeletionTests
         internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
         {
             Got.Add((type, o, a, b));
-            if (autoAck) base.Receive(game, type, o, a, b);
+            if (autoAck)
+            {
+                base.Receive(game, type, o, a, b);
+            }
         }
         public bool Heard(GameObject o, params ViewMessageType[] types) => Got.Any(m => m.Object == o && types.Contains(m.Type));
     }
@@ -92,7 +99,10 @@ public class DeletionTests
             var before = Acks(o);
             game.Clock.Step(game);
             Assert.Empty(invariants.Check($"tick {game.Clock.Tick}"));
-            if (o.Deleted) return before;
+            if (o.Deleted)
+            {
+                return before;
+            }
         }
         throw new Xunit.Sdk.XunitException("not deleted");
     }
@@ -133,7 +143,11 @@ public class DeletionTests
         Assert.True(Gone(game, m));
         Assert.DoesNotContain(m, game.Missions);
         // a timer slot kept for its queued event goes when that event drops
-        for (int i = 0; i < 12 * 60 && game.Clock.TimedEvents.OfType<TimerEvent>().Any(e => e.Slot.Target == m.Ref); i++) game.Clock.Step(game);
+        for (int i = 0; i < 12 * 60 && game.Clock.TimedEvents.OfType<TimerEvent>().Any(e => e.Slot.Target == m.Ref); i++)
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.DoesNotContain(game.Timers.Keys, k => k.Target == m.Ref);
     }
 
@@ -366,7 +380,11 @@ public class DeletionTests
         }
         var lf = loaded.Fleets.Single(x => x.Ref == fleet.Ref);
         Assert.Equal(RealOnly, Acks(lf));
-        for (int i = 0; i < 12 && !lf.Deleted; i++) loaded.Clock.Step(loaded);
+        for (int i = 0; i < 12 && !lf.Deleted; i++)
+        {
+            loaded.Clock.Step(loaded);
+        }
+
         Assert.True(Gone(loaded, lf));
         Assert.All(all.Skip(1), x => Assert.DoesNotContain(loaded.Created, y => y.Ref == x.Ref)); // ships and fighter too
         var again = Save(loaded);

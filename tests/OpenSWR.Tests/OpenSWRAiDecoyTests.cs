@@ -17,7 +17,11 @@ public class OpenSWRAiDecoyTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { PivotEvents = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai, new OpenSWRController.Known(game, Owner.Empire));

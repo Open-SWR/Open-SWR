@@ -9,9 +9,22 @@ public class DayTickTests
     /// <summary>A game with no install data: G CycleCapacityPercent = 20 (shipped value), every other parameter 0.</summary>
     static GameState Bare() => new(new GameSettings(Owner.Alliance, 1, 0, 0, 1), new GameDefinitions
     {
-        Sectors = [], Systems = [], CapitalShips = [], Fighters = [], Troops = [], Facilities = [], DefenseFacilities = [],
-        MajorCharacters = [], MinorCharacters = [], SpecialForces = [], Missions = [], SdFiles = [], Tables = [], SeedFamilies = [],
-        GeneralParams = [new ParamTableEntry(1, 1, 4096, [20, 20, 20, 20, 20, 20, 20, 20])], SideParams = [],
+        Sectors = [],
+        Systems = [],
+        CapitalShips = [],
+        Fighters = [],
+        Troops = [],
+        Facilities = [],
+        DefenseFacilities = [],
+        MajorCharacters = [],
+        MinorCharacters = [],
+        SpecialForces = [],
+        Missions = [],
+        SdFiles = [],
+        Tables = [],
+        SeedFamilies = [],
+        GeneralParams = [new ParamTableEntry(1, 1, 4096, [20, 20, 20, 20, 20, 20, 20, 20])],
+        SideParams = [],
     });
 
     static ActionEvent Log(List<string> log, string name, int priority = 0) => new(priority, _ => log.Add(name));
@@ -29,7 +42,8 @@ public class DayTickTests
         clock.Post(Log(log, "prio2", 2));
         clock.Post(Log(log, "prio16-b", 16));
         clock.Schedule(Log(log, "timed0-b"), 0);
-        while (clock.DispatchOne(game)) { }
+        while (clock.DispatchOne(game))
+        { }
         Assert.Equal(["prio2", "prio16-a", "prio16-b", "timed0-a", "timed0-b", "fifo"], log); // timed+1 not due on Day 1
     }
 
@@ -41,7 +55,8 @@ public class DayTickTests
         var log = new List<string>();
         clock.Schedule(new ActionEvent(0, g => { log.Add("A"); g.Clock.Post(Log(log, "A-note", 16)); }), 0);
         clock.Schedule(Log(log, "B"), 0);
-        while (clock.DispatchOne(game)) { }
+        while (clock.DispatchOne(game))
+        { }
         Assert.Equal(["A", "A-note", "B"], log);
     }
 
@@ -58,7 +73,8 @@ public class DayTickTests
         game.Sides[Owner.Empire].Speed = ticksPerDay; // max over both sides
         game.Clock.Step(game);
         Assert.Equal((3, 2, ticksPerDay), (game.Clock.Tick, game.Day, game.Clock.TicksPerDay));
-        for (int i = 0; i < ticksPerDay; i++) { Assert.Equal(2, game.Day); game.Clock.Step(game); }
+        for (int i = 0; i < ticksPerDay; i++)
+        { Assert.Equal(2, game.Day); game.Clock.Step(game); }
         Assert.Equal((2, true), (game.Day, game.Clock.DayDue));
         game.Clock.Step(game);
         Assert.Equal(3, game.Day);
@@ -148,7 +164,8 @@ public class DayTickTests
         clock.Submit(new Command(CommandType.GameSpeed, Owner.Alliance), _ => log.Add("cmd2"));
         clock.PostFifo(Log(log, "fifo"));
         clock.Schedule(Log(log, "timed"), 0);
-        while (clock.DispatchOne(game)) { }
+        while (clock.DispatchOne(game))
+        { }
         Assert.Equal(["timed", "fifo", "cmd1", "cmd1-note", "cmd1-msg", "cmd2"], log);
     }
 
@@ -190,21 +207,29 @@ public class DayTickTests
         game.Ready = true;
         var side = game.Sides[Owner.Alliance];
         var (a, b, c) = (Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance), Refinery(game, Owner.Alliance));
-        foreach (var f in new[] { a, b, c }) Economy.SetState(game, f, FacilityState.Waiting);
-        while (game.Clock.DispatchOne(game)) { } // processing notification WAITING with raw stock 0: all three join the raw wait list
+        foreach (var f in new[] { a, b, c })
+        {
+            Economy.SetState(game, f, FacilityState.Waiting);
+        }
+
+        while (game.Clock.DispatchOne(game))
+        { } // processing notification WAITING with raw stock 0: all three join the raw wait list
         Assert.Equal([a, b, c], side.RefineryWaitList.Select(e => e.Facility));
         Economy.SetState(game, b, FacilityState.Idle);   // b's entry goes stale (wait counter changed)
         Economy.SetState(game, b, FacilityState.Waiting); // and it queues again at the tail
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal([a, b, c, b], side.RefineryWaitList.Select(e => e.Facility));
 
         // A Mine delivering raw (stock 0 gives 1) posts the raw refill event.
         var mine = new Facility(Refs.Mine, Owner.Alliance, game.NextId(), 5) { Capacity = 50 };
         Economy.SetState(game, mine, FacilityState.Waiting);
-        while (game.Clock.DispatchOne(game)) { } // the Mine takes its point gives PROCESSING
+        while (game.Clock.DispatchOne(game))
+        { } // the Mine takes its point gives PROCESSING
         Assert.Equal(FacilityState.Processing, mine.State);
         Economy.SetPointProcessed(game, mine, true); // cycle done gives DONE gives raw + 1 gives refill
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal(FacilityState.Processing, a.State);                 // one point: head served
         Assert.Equal(0, side.RawStock);
         Assert.Equal([b, c, b], side.RefineryWaitList.Select(e => e.Facility));
@@ -218,7 +243,8 @@ public class DayTickTests
         var f = new Facility(SdRef.Make(Families.ConstructionYard, 1), Owner.Alliance, game.NextId(), 4) { CycleLength = 4 };
         game.Sides[Owner.Alliance].RefinedStock = 1;
         Economy.SetState(game, f, FacilityState.Waiting);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.Equal((FacilityState.Processing, 1 + 4), (f.State, f.CompletionDay));
         game.Clock.RunUntilDay(game, 3);
         Economy.SetState(game, f, FacilityState.Idle); // Going IDLE keeps PointPresent
@@ -245,7 +271,11 @@ public class DayTickTests
         // firing (the unit destroyed as a maintenance scrap, demand recomputed; the timer stops once demand fits).
         var yavin = game.Known.Yavin!;
         int cost = game.MaintenanceCost(Refs.AllianceArmy);
-        for (int i = (side.MaintenanceCapacity - side.Demand) / cost + 1; i > 0; i--) yavin.Add(new GameObject(Refs.AllianceArmy, Owner.Alliance, game.NextId()));
+        for (int i = (side.MaintenanceCapacity - side.Demand) / cost + 1; i > 0; i--)
+        {
+            yavin.Add(new GameObject(Refs.AllianceArmy, Owner.Alliance, game.NextId()));
+        }
+
         Economy.RecomputeSideTotals(game);
         Assert.True(side.Exceeded);
         Assert.Equal(side.MaintenanceCapacity, side.MaintenanceAllocated);
@@ -280,7 +310,8 @@ public class DayTickTests
         // own system); its existing notification joins the queue and balancing wakes the yard, whose processing notification takes a refined point gives PROCESSING.
         var result = Orders.Execute(game, new Command(CommandType.ProduceFacility, Owner.Empire) { Targets = [(manager, GroupMode.Object)], Fields = [Refs.Mine, 1] });
         Assert.True(result.Success);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         var unit = Assert.Single(manager.Orders);
         Assert.Same(coruscant, unit.Container);
         Assert.Equal(FacilityState.Processing, yard.State);

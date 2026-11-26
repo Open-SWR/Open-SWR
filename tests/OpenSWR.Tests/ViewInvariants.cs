@@ -40,18 +40,43 @@ sealed class ViewInvariants
         if (deleted.Count > 0)
         {
             foreach (var ((x, side), v) in _game.Views)
+            {
                 if (!Knowledge.IsLive(x, side) && v.Parent is { } p && deleted.Contains(p))
+                {
                     errors.Add($"{where}: {side} view of {x.Ref} parented to deleted {p.Ref}");
+                }
+            }
+
             foreach (var (a, side, m) in Held(_game))
-                if (deleted.Contains(m)) errors.Add($"{where}: {side} view of {a.Ref} holds deleted mission {m.Ref}");
+            {
+                if (deleted.Contains(m))
+                {
+                    errors.Add($"{where}: {side} view of {a.Ref} holds deleted mission {m.Ref}");
+                }
+            }
         }
         var count = Held(_game).GroupBy(h => h.Mission).ToDictionary(g => g.Key, g => g.Count());
         foreach (var m in _game.Missions)
-            if (m.Objective is Mission om) count[om] = count.GetValueOrDefault(om) + 1;
+        {
+            if (m.Objective is Mission om)
+            {
+                count[om] = count.GetValueOrDefault(om) + 1;
+            }
+        }
+
         foreach (var m in _game.Missions)
+        {
             if (m.LockCount != count.GetValueOrDefault(m))
+            {
                 errors.Add($"{where}: mission {m.Ref} lock {m.LockCount}, views {count.GetValueOrDefault(m)}");
-        foreach (var o in _floored) errors.Add($"{where}: lock of {o.Ref} decremented at 0");
+            }
+        }
+
+        foreach (var o in _floored)
+        {
+            errors.Add($"{where}: lock of {o.Ref} decremented at 0");
+        }
+
         errors.AddRange(_game.Views.CheckIndex().Select(e => $"{where}: {e}"));
         _floored.Clear();
         return errors;

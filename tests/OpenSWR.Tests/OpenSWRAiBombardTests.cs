@@ -20,7 +20,11 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         var k0 = new OpenSWRController.Known(game, Owner.Alliance);
@@ -30,7 +34,11 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
             && s.Contents.Any(x => Family.IsTroop(x.Type) && x.Owner == Owner.Empire && x.Existing)).OrderBy(s => s.Key).First();
         // the Empire's fleets there leave for another Empire system: a weak (empty) orbit
         var elsewhere = game.Systems.Where(s => s.Owner == Owner.Empire && s != target).OrderBy(s => s.Key).First();
-        foreach (var f in target.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire).ToList()) Objects.SetParent(game, f, elsewhere);
+        foreach (var f in target.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Empire).ToList())
+        {
+            Objects.SetParent(game, f, elsewhere);
+        }
+
         Objects.SetParent(game, fleet, target);
         Knowledge.RecomputeSystem(game, target); // the own fleet makes the system's view live (no flush: no arrival handling)
         return (game, ai, fleet, target);
@@ -89,11 +97,19 @@ public class OpenSWRAiBombardTests(ITestOutputHelper output)
         Assert.Single(Bombards(ai));
         int first = game.Day;
         // both sides are human controllers: the AI's orders never run, nothing is bombarded
-        while (game.Day < first + BombardStep.BombardDays - 1) game.Clock.Step(game);
+        while (game.Day < first + BombardStep.BombardDays - 1)
+        {
+            game.Clock.Step(game);
+        }
+
         Fresh();
         ai.Bombards.Bombard(game, K(), new Claims());
         Assert.Single(Bombards(ai));
-        while (game.Day < first + BombardStep.BombardDays) game.Clock.Step(game);
+        while (game.Day < first + BombardStep.BombardDays)
+        {
+            game.Clock.Step(game);
+        }
+
         Fresh();
         output.WriteLine($"day {first} → {game.Day}, {Bombards(ai).Count} bombardments");
         ai.Bombards.Bombard(game, K(), new Claims());

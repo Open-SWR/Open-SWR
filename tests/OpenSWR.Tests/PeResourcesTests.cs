@@ -46,13 +46,21 @@ public class PeResourcesTests
         foreach (var moduleDir in Directory.GetDirectories(dumpDir))
         {
             string module = Path.GetFileName(moduleDir);
-            if (module.StartsWith('_') || !module.Contains('_')) continue; // dumps are NAME_EXT; skips e.g. traces/
+            if (module.StartsWith('_') || !module.Contains('_'))
+            {
+                continue; // dumps are NAME_EXT; skips e.g. traces/
+            }
+
             var pe = PeResources.Load(GameDir.File(module.Replace('_', '.')));
 
             foreach (var group in pe.Entries.GroupBy(e => e.Type))
             {
                 string typeName = TypeName(group.Key);
-                if (typeName is "RT_VERSION" or "RT_GROUP_ICON" or "RT_GROUP_CURSOR" or "301" or "303") continue;
+                if (typeName is "RT_VERSION" or "RT_GROUP_ICON" or "RT_GROUP_CURSOR" or "301" or "303")
+                {
+                    continue;
+                }
+
                 string typeDir = Path.Combine(moduleDir, typeName);
 
                 if (group.Key == ResId.String)
@@ -60,7 +68,10 @@ public class PeResourcesTests
                     var lines = group.SelectMany(b => StringTable.Decode(b.Name.Id, b.Data.Span)).Select(s => $"{s.Id}\t{s.Text}");
                     string expected = string.Join("\n", lines).Replace("\n", "\r\n"); // Python text mode on Windows
                     if (File.ReadAllText(Path.Combine(typeDir, "strings.tsv"), Encoding.UTF8) != expected)
+                    {
                         failures.Add($"{module}/{typeName}/strings.tsv");
+                    }
+
                     compared++;
                     continue;
                 }
@@ -78,7 +89,10 @@ public class PeResourcesTests
                     };
                     string file = Path.Combine(typeDir, stem + ext);
                     if (!File.Exists(file) || !File.ReadAllBytes(file).AsSpan().SequenceEqual(bytes))
+                    {
                         failures.Add($"{module}/{typeName}/{stem}{ext}");
+                    }
+
                     compared++;
                 }
             }
@@ -91,10 +105,27 @@ public class PeResourcesTests
     // pefile's names for standard resource types, as used for dumpres.py folder names.
     static string TypeName(ResId type) => type.Name ?? type.Id switch
     {
-        1 => "RT_CURSOR", 2 => "RT_BITMAP", 3 => "RT_ICON", 4 => "RT_MENU", 5 => "RT_DIALOG", 6 => "RT_STRING",
-        7 => "RT_FONTDIR", 8 => "RT_FONT", 9 => "RT_ACCELERATOR", 10 => "RT_RCDATA", 11 => "RT_MESSAGETABLE",
-        12 => "RT_GROUP_CURSOR", 14 => "RT_GROUP_ICON", 16 => "RT_VERSION", 17 => "RT_DLGINCLUDE",
-        19 => "RT_PLUGPLAY", 20 => "RT_VXD", 21 => "RT_ANICURSOR", 22 => "RT_ANIICON", 23 => "RT_HTML", 24 => "RT_MANIFEST",
+        1 => "RT_CURSOR",
+        2 => "RT_BITMAP",
+        3 => "RT_ICON",
+        4 => "RT_MENU",
+        5 => "RT_DIALOG",
+        6 => "RT_STRING",
+        7 => "RT_FONTDIR",
+        8 => "RT_FONT",
+        9 => "RT_ACCELERATOR",
+        10 => "RT_RCDATA",
+        11 => "RT_MESSAGETABLE",
+        12 => "RT_GROUP_CURSOR",
+        14 => "RT_GROUP_ICON",
+        16 => "RT_VERSION",
+        17 => "RT_DLGINCLUDE",
+        19 => "RT_PLUGPLAY",
+        20 => "RT_VXD",
+        21 => "RT_ANICURSOR",
+        22 => "RT_ANIICON",
+        23 => "RT_HTML",
+        24 => "RT_MANIFEST",
         _ => type.Id.ToString(),
     };
 }

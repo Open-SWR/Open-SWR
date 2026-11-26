@@ -9,7 +9,9 @@ public class GameRandomTests
     public void StateFollowsLehmerSequenceFromSeed()
     {
         var rng = new GameRandom(1);
-        rng.Rand(2); rng.Rand(2); rng.Rand(2);
+        rng.Rand(2);
+        rng.Rand(2);
+        rng.Rand(2);
         Assert.Equal(1945238885, rng.State); // 41358, 1710484164, 1945238885
         Assert.Equal(3, rng.Draws);
     }

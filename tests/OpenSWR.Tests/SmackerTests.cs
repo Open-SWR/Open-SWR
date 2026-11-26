@@ -23,9 +23,15 @@ public class SmackerTests
         while (smk.NextFrame())
         {
             for (int i = 0; i < smk.Pixels.Length; i++)
+            {
                 smk.Palette.AsSpan(smk.Pixels[i] * 3, 3).CopyTo(rgb.AsSpan(i * 3));
+            }
+
             video.AppendData(rgb);
-            if (smk.Audio[0] is { } pcm) audio.AppendData(pcm);
+            if (smk.Audio[0] is { } pcm)
+            {
+                audio.AppendData(pcm);
+            }
         }
         Assert.Equal(frames - 1, smk.FrameIndex);
         Assert.Equal(videoMd5, Digest.Decimal(video.GetHashAndReset()));

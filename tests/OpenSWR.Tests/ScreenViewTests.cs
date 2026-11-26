@@ -42,7 +42,9 @@ public class ScreenViewTests
         var empire = OwnFleet(game, Owner.Empire);
         var at = (StarSystem)empire.Container!;
         if (!Knowledge.IsLive(empire, Owner.Alliance) && !game.Views.ContainsKey((empire, Owner.Alliance)))
+        {
             Assert.DoesNotContain(ScreenViews.Fleets(game, at, Owner.Alliance), v => v.Object == empire);
+        }
     }
 
     // Slot rule: none open gives right when SD X >= 511. One open gives the other slot. Both gives the sector's half.
@@ -139,7 +141,10 @@ public class ScreenViewTests
                 var layers = ScreenViews.Picture(game, v, ship.Owner, small, overlays: true);
                 var @base = Size(layers.Single(l => l.Role == ScreenViews.PictureRole.Base).Id);
                 foreach (var l in layers.Where(l => l.Gokres && l.Role == ScreenViews.PictureRole.Overlay))
-                    if (Size(l.Id) is { } s) { Assert.Equal(@base, s); checkedLayers++; }
+                {
+                    if (Size(l.Id) is { } s)
+                    { Assert.Equal(@base, s); checkedLayers++; }
+                }
             }
         }
         Assert.True(checkedLayers > 0);
@@ -186,7 +191,8 @@ public class ScreenViewTests
         Assert.True(Orders.Validate(game, command).Success);
         OrderResult? result = null;
         Orders.Submit(game, command, r => result = r);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.True(result!.Value.Success);
         Assert.True(fleet.Enroute || fleet.Container == to || fleet.Destination == to);
 
@@ -225,8 +231,13 @@ public class ScreenViewTests
             foreach (var (id, selection, target) in ScreenViews.Drop(game, Owner.Alliance, WindowKind.SystemPlanet, [.. units.Select(u => (u, GroupMode.Object))], from, fleet, ctrl: false))
             {
                 OrderResult? r = Orders.Validate(game, ObjectCommands.Build(id, Owner.Alliance, selection, target));
-                if (r.Value.Success) Orders.Submit(game, ObjectCommands.Build(id, Owner.Alliance, selection, target), x => r = x);
-                while (game.Clock.DispatchOne(game)) { }
+                if (r.Value.Success)
+                {
+                    Orders.Submit(game, ObjectCommands.Build(id, Owner.Alliance, selection, target), x => r = x);
+                }
+
+                while (game.Clock.DispatchOne(game))
+                { }
                 results.Add(r!.Value);
             }
             return results;
@@ -274,11 +285,15 @@ public class ScreenViewTests
         var side = game.Sides[Owner.Alliance];
         static IEnumerable<GameObject> Within(GameObject o) => o.Contents.SelectMany(c => Within(c).Prepend(c));
         foreach (var t in game.Systems.Where(s => s != home && s != other).SelectMany(Within).Where(o => o.Owner == Owner.Alliance && o.Existing && game.MaintenanceCost(o.Type) > 0).ToList())
+        {
             if (side.Demand > side.MaintenanceCapacity)
             {
                 Objects.Destroy(game, t, DestroyedReason.Scrapped);
-                while (game.Clock.DispatchOne(game)) { }
+                while (game.Clock.DispatchOne(game))
+                { }
             }
+        }
+
         Assert.True(side.Demand <= side.MaintenanceCapacity, $"demand {side.Demand} capacity {side.MaintenanceCapacity} exceeded {side.Exceeded}");
         game.Clock.RunUntilDay(game, game.Clock.Day + 40);
         Assert.True(Aboard(farAgent), $"agent in {farAgent.Container?.Type}");

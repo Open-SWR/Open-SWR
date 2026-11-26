@@ -129,7 +129,10 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(Combat.Collateral(game, s));                      // t = 2: r = 0 the Mine, r = 1 Energy
         Assert.Equal([(DrawSite.CollateralPick, 1, 0), (DrawSite.CollateralPick, 2, draws[1].Result)], draws);
         Assert.Equal(draws[1].Result == 0 ? (true, 1) : (false, 0), (mine.Destroyed, s.Energy));
-        if (mine.Destroyed) Assert.Equal(DestroyedReason.Assault, mine.DestroyedReason);
+        if (mine.Destroyed)
+        {
+            Assert.Equal(DestroyedReason.Assault, mine.DestroyedReason);
+        }
     }
 
     // Bombardment shots = max(0, B - Sh); a shot hits iff defense < between(G BombardHitMin = 1, G BombardHitMax = 10)
@@ -297,7 +300,11 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
             Assert.Equal((DrawSite.CriticalHit, 51), (draws[0].Site, draws[0].N));
             bool table = draws[0].Result + 100 * x / (h + x) >= 50;
             Assert.Equal(table ? 2 : 1, draws.Count);
-            if (half) Assert.True(table);
+            if (half)
+            {
+                Assert.True(table);
+            }
+
             int kind = table ? Missions.Table(game, "CSCRHTTB", draws[1].Result) ?? 0 : 1;
             var expected = kind switch
             {
@@ -334,7 +341,11 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
             [aboard[1]] = new(0, ship),       // destroyed (Battle)
             [enemy] = new(12, ship),          // repaired; carrier of another owner gives stays in the system
         };
-        foreach (var f in aboard.Skip(2)) fighters[f] = new(12, ship);
+        foreach (var f in aboard.Skip(2))
+        {
+            fighters[f] = new(12, ship);
+        }
+
         var ships = new Dictionary<GameObject, ShipResult>
         {
             [ship] = new(hull - 10, Speed: 3, Shield: 2, Hyperdrive: 1, Tractor: 0, Weapon: 1),
@@ -377,7 +388,10 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         var allianceShipType = Ship(r => r.Alliance != 0 && Field(r.Common.Ref, SdField.CombatValue) != 0).Common.Ref;
         foreach (var (type, owner, reason) in new[] { (shipType, Owner.Empire, DestroyedReason.Battle), (shipType, Owner.Empire, DestroyedReason.Battle), (allianceShipType, Owner.Alliance, DestroyedReason.Battle),
             (shipType, Owner.Empire, DestroyedReason.Assault), (shipType, Owner.Empire, DestroyedReason.Bombardment), (shipType, Owner.Empire, DestroyedReason.CannotTravel) })
+        {
             Objects.Destroy(game, Objects.Create(game, type, owner, s, completed: true), reason);
+        }
+
         game.Clock.Flush(game);
         int e = Field(shipType, SdField.CombatValue), a = Field(allianceShipType, SdField.CombatValue);
         Assert.Equal([a, 2 * e, 0], s.BattleLoss);
@@ -564,7 +578,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         from.BattleWon = Owner.Empire;
         OrderResult? result = null;
         Orders.Submit(game, new Command(CommandType.Move, Owner.Alliance) { Targets = [(fleet, GroupMode.Object)], ArgRef = to }, r => result = r);
-        while (game.Clock.DispatchOne(game)) { }
+        while (game.Clock.DispatchOne(game))
+        { }
         Assert.True(result?.Success);
         Assert.Equal(Owner.Alliance, from.BattleWithdrew);
         Assert.Equal(Owner.None, to.BattleWithdrew);
@@ -669,7 +684,11 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         var ds = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId())).Add(new GameObject(Refs.DeathStarType, Owner.Empire, game.NextId()));
         var ship = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId())).Add(new GameObject(SdRef.Make(Families.CapitalShip, 70), Owner.Alliance, game.NextId()));
         var wing = xwing ? x.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId())) : null;
-        if (shield) x.Add(new GameObject(Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, game.NextId()));
+        if (shield)
+        {
+            x.Add(new GameObject(Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, game.NextId()));
+        }
+
         x.BattleReady = Owner.Empire;
         return (game, x, ds, ship, wing);
     }
@@ -677,7 +696,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     static BattleResult RunTraced(GameState game, StarSystem x, bool retreat, List<(string Site, int N, int Result)> trace, List<string>? steps = null)
     {
         (BattleEngine.Trace, BattleEngine.StateTrace, BattleEngine.RetreatAllowedOverride) = (trace, steps, (_, _) => retreat);
-        try { return BattleEngine.Run(game, x); }
+        try
+        { return BattleEngine.Run(game, x); }
         finally { (BattleEngine.Trace, BattleEngine.StateTrace, BattleEngine.RetreatAllowedOverride) = (null, null, null); }
     }
 

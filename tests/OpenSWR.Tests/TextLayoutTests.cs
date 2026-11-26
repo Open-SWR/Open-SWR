@@ -40,7 +40,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void Font13IsTheBoldFace()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         Assert.Equal(220, TextLayout.TextWidth(13, Pangram));
         Assert.Equal(218, TextLayout.TextWidth(10, Pangram));
         Assert.Equal(286, TextLayout.TextWidth(5, Pangram));
@@ -51,7 +55,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void CellTextClipsAtTheInset()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         string text = string.Concat(Enumerable.Repeat("W", 20));
         var (x, y, w, h, flags) = TextLayout.CellText(10, 0, 100, 16, TextFormat.Row); // left: text offset + 1, right - 3
         Assert.Equal((11f, 97f), (x, w));
@@ -71,7 +79,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void ScrollFieldShowsWholeLines()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int h = TextLayout.LineHeight(10), k = 3, height = k * h + h - 1;
         var fits = TextLayout.ScrollField(10, "a\nb\nc", 200, height, 16);
         Assert.False(fits.Scrolls);
@@ -85,7 +97,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void ScrollFieldWraps()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int a = TextLayout.TextWidth(10, "ab"), space = TextLayout.Advance(10, ' '), t = 4 * TextLayout.AverageCharWidth(10);
         var line = TextLayout.ScrollField(10, "ab ab\tab", 400, 100, 16).Lines[0];
         int tab = 2 * a + space;
@@ -107,7 +123,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void ScrollFieldScrollsByCharacters()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
         var fits = TextLayout.ScrollField(10, "ab ab ab ab", w, 2 * h, 16);
         Assert.False(fits.Scrolls);
@@ -134,7 +154,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void ScrollRangeMeasuresTheTopCharacters()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
         foreach (var (text, start) in new[] { ("a\nbb\nc", 0), ("a\nbb\nc", 2), ("a\nbb\nc", 5), ("ab ab ab ab", 6), ("a\n\nb", 2), ("a\n\nb", 3) }) // no tab: Lines measures it unlike GDI
         {
@@ -150,7 +174,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void ScrollToStepsThroughTheStarts()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int h = TextLayout.LineHeight(10);
         const string text = "a\nb\nc\nd\ne";
         var tops = new Stack<int>();
@@ -173,7 +201,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void TextItemsAreSizedByTheirText()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var name = TextLayout.TextItem(26, 9, 97, 9, "Red Group", 8, TextFormat.Centred, new TextItemSize(Clipped: true));
         var g = TextLayout.Glyphs(name.Left, name.Top, name.Width, name.Height, "Red Group", 8, name.Format);
         Assert.Equal((25f, 9f), (g[0].X, g[0].Y));
@@ -197,7 +229,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void SystemFontMetrics()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         Assert.Equal(65, TextLayout.TextWidth(TextLayout.SystemFont, "Coruscant"));
         Assert.Equal((16, 13), (TextLayout.LineHeight(TextLayout.SystemFont), TextLayout.Ascent(TextLayout.SystemFont)));
     }
@@ -207,7 +243,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void PrefixPerLine()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         const int f = TextLayout.SystemFont;
         var wrapped = TextLayout.Glyphs(0, 0, 25, 32, "AB& CD", f, TextFormat.Wrap);
         Assert.Equal([('A', 0, false), ('B', 0, false), (' ', 0, true), ('C', 16, false), ('D', 16, false)], wrapped.Select(g => (g.C, (int)g.Y, g.Underline)));
@@ -230,7 +270,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void CentredLinesDropTheBreakSpace()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         const int f = TextLayout.SystemFont;
         float First(string text, int w, TextFormat format) => TextLayout.Glyphs(0, 0, w, 32, text, f, format).First().X;
         Assert.Equal(3, First("AB", 25, TextFormat.CentredWrap));
@@ -251,7 +295,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void MenuRowsAndFilterTitleInSystemFont()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         Assert.Equal(65, TextLayout.DrawnWidth(TextLayout.SystemFont, "Coruscant"));
         Assert.Equal(TextLayout.LineHeight(0), TextLayout.LineHeight(TextLayout.SystemFont));
         var a = OpenSWR.Sim.MapFilter.Title(true, "Support");
@@ -315,7 +363,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void FieldHitBeforeTheGlyph()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         const int font = TextLayout.SystemFont;
         string text = "Coruscant";
         int c = TextLayout.TextWidth(font, "Co"), r = TextLayout.Advance(font, 'r');
@@ -355,9 +407,17 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void NameBoxEditing()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var f = new StringField(TextLayout.SystemFont, 250);
-        foreach (char c in "Coruscant Bothawui Corellia Kuat Fondor") f.Type(c);
+        foreach (char c in "Coruscant Bothawui Corellia Kuat Fondor")
+        {
+            f.Type(c);
+        }
+
         Assert.True(f.X(f.Text.Length) > 250);
         Assert.Equal(249, f.CaretX);
         f.Key(StringField.Keys.Left, false);
@@ -382,7 +442,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void NameBoxEditModel()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         int font = TextLayout.SystemFont;
         var f = new StringField(font, 250);
         f.SetText("Kuat");
@@ -424,8 +488,16 @@ public class TextLayoutTests(ITestOutputHelper output)
 
         // a set text narrower than s: s := its width (only the caret at x 0 shows)
         var g = new StringField(font, 250);
-        foreach (char c in "Coruscant Bothawui Corellia Kuat Fondor") g.Type(c);
-        foreach (char c in " Coruscant Bothawui") g.Type(c);
+        foreach (char c in "Coruscant Bothawui Corellia Kuat Fondor")
+        {
+            g.Type(c);
+        }
+
+        foreach (char c in " Coruscant Bothawui")
+        {
+            g.Type(c);
+        }
+
         int s = g.Scroll;
         g.SetText("Kuat");
         Assert.True(g.X(4) < s);
@@ -470,7 +542,11 @@ public class TextLayoutTests(ITestOutputHelper output)
             var f = new StringField(10, 400);
             f.SetText(text);
             f.Key(StringField.Keys.Home, false);
-            for (int i = 0; i < caret; i++) f.Key(StringField.Keys.Right, false);
+            for (int i = 0; i < caret; i++)
+            {
+                f.Key(StringField.Keys.Right, false);
+            }
+
             f.DoubleClick();
             Assert.Equal(f.SelectionEnd, f.Caret);
             return (f.SelectionBegin, f.SelectionEnd);
@@ -485,7 +561,11 @@ public class TextLayoutTests(ITestOutputHelper output)
     [Fact]
     public void TypedCharacters()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var f = new StringField(TextLayout.SystemFont, 250);
         Assert.True(f.Type('é'));
         Assert.Equal("é", f.Text);

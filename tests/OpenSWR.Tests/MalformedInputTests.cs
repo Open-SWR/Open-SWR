@@ -11,7 +11,11 @@ public class MalformedInputTests
     static byte[] Bytes(params uint[] words)
     {
         var b = new byte[words.Length * 4];
-        for (int i = 0; i < words.Length; i++) BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(i * 4), words[i]);
+        for (int i = 0; i < words.Length; i++)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(i * 4), words[i]);
+        }
+
         return b;
     }
 
@@ -54,14 +58,22 @@ public class MalformedInputTests
         var file = new byte[1024];
         void W16(int at, int v) => BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(at), (ushort)v);
         void W32(int at, uint v) => BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(at), v);
-        W16(0, 23117); W32(60, 64);
-        W32(64, 17744); W16(64 + 6, 1); W16(64 + 20, 224);
+        W16(0, 23117);
+        W32(60, 64);
+        W32(64, 17744);
+        W16(64 + 6, 1);
+        W16(64 + 20, 224);
         int opt = 64 + 24;
-        W16(opt, 267); W32(opt + 96 + 16, 4096); // resource directory RVA
+        W16(opt, 267);
+        W32(opt + 96 + 16, 4096); // resource directory RVA
         int sec = opt + 224;
-        W32(sec + 8, 512); W32(sec + 12, 4096); W32(sec + 16, 512); W32(sec + 20, 512);
+        W32(sec + 8, 512);
+        W32(sec + 12, 4096);
+        W32(sec + 16, 512);
+        W32(sec + 20, 512);
         W16(512 + 14, 1); // one id entry
-        W32(512 + 16, 1); W32(512 + 20, 2147483648u); // type 1, subdirectory at offset 0 = the root
+        W32(512 + 16, 1);
+        W32(512 + 20, 2147483648u); // type 1, subdirectory at offset 0 = the root
         Assert.Throws<InvalidDataException>(() => new PeResources(file));
     }
 

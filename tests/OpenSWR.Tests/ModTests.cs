@@ -24,7 +24,11 @@ public class ModTests(ITestOutputHelper output)
     public void InstallDefinitionsPassTheValidator()
     {
         var errors = ModValidator.Validate(Definitions);
-        foreach (var e in errors) output.WriteLine(e);
+        foreach (var e in errors)
+        {
+            output.WriteLine(e);
+        }
+
         Assert.Empty(errors);
     }
 
@@ -45,7 +49,10 @@ public class ModTests(ITestOutputHelper output)
             Assert.Equal([("empty", "0")], d.Mods);
             Assert.Equal(Dump(Definitions), Dump(GameDefinitions.Build(GameDefinitions.LoadedSd.ToDictionary(f => f, f => Bytes(d, f)),
                 new GameDefinitions.TbSet(d.Tables, d.SeedFamilies, d.GeneralParams, d.SideParams))));
-            foreach (string f in GameDefinitions.LoadedSd) Assert.Equal(File.ReadAllBytes(Path.Combine(GameDir.Path, "GData", f + ".DAT")), Bytes(d, f));
+            foreach (string f in GameDefinitions.LoadedSd)
+            {
+                Assert.Equal(File.ReadAllBytes(Path.Combine(GameDir.Path, "GData", f + ".DAT")), Bytes(d, f));
+            }
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -55,13 +62,24 @@ public class ModTests(ITestOutputHelper output)
     {
         var (_, h, records) = d.SdFiles.Single(x => x.File == file);
         var bytes = new List<byte>();
-        foreach (uint w in new[] { h.Unk00, (uint)h.Count, h.FamilyMin, h.FamilyMax }) bytes.AddRange(BitConverter.GetBytes(w));
+        foreach (uint w in new[] { h.Unk00, (uint)h.Count, h.FamilyMin, h.FamilyMax })
+        {
+            bytes.AddRange(BitConverter.GetBytes(w));
+        }
+
         foreach (var r in records)
         {
-            foreach (uint w in new[] { r.Common.Index, r.Common.Unk04, r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax, r.Common.Family }) bytes.AddRange(BitConverter.GetBytes(w));
+            foreach (uint w in new[] { r.Common.Index, r.Common.Unk04, r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax, r.Common.Family })
+            {
+                bytes.AddRange(BitConverter.GetBytes(w));
+            }
+
             bytes.AddRange(BitConverter.GetBytes(r.Common.StringId));
             bytes.AddRange(BitConverter.GetBytes(r.Common.StringModule));
-            foreach (uint w in r.Body) bytes.AddRange(BitConverter.GetBytes(w));
+            foreach (uint w in r.Body)
+            {
+                bytes.AddRange(BitConverter.GetBytes(w));
+            }
         }
         return [.. bytes];
     }
@@ -166,7 +184,11 @@ public class ModTests(ITestOutputHelper output)
             Directory.CreateDirectory(Path.Combine(dir, "m"));
             File.WriteAllText(Path.Combine(dir, "m", "mod.json"), "{\"id\": \"m\", \"version\": \"1\"}");
             File.WriteAllText(Path.Combine(dir, "m", "defs.json"), $"{{\"records\": [{records}]}}");
-            foreach (var (path, bytes) in files) File.WriteAllBytes(Path.Combine(dir, "m", path), bytes);
+            foreach (var (path, bytes) in files)
+            {
+                File.WriteAllBytes(Path.Combine(dir, "m", path), bytes);
+            }
+
             return load(dir);
         }
         finally { Directory.Delete(dir, true); }
@@ -206,7 +228,11 @@ public class ModTests(ITestOutputHelper output)
         }
         try
         {
-            foreach (var o in others) Write(o.Id, o.Manifest, o.Records);
+            foreach (var o in others)
+            {
+                Write(o.Id, o.Manifest, o.Records);
+            }
+
             Write("bad", manifest ?? "{\"id\": \"bad\", \"version\": \"1\"}", records);
             return Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, [.. others.Select(o => o.Id), "bad"]));
         }
@@ -356,10 +382,15 @@ public class ModTests(ITestOutputHelper output)
         Assert.Equal("base:espionage:19", FamilyNames.BaseId(SdRef.Make((uint)MissionKind.Espionage, 19)));
         Assert.Equal("base:200:5", FamilyNames.BaseId(SdRef.Make(200, 5))); // a family without a name: its number
         foreach (uint sdRef in new[] { SdRef.Make(Families.CapitalShip, 65), SdRef.Make(Families.CoreSystem, 265), SdRef.Make(Families.Sector, 22), SdRef.Make(200, 5) })
+        {
             Assert.True(FamilyNames.TryParseBaseId(FamilyNames.BaseId(sdRef), out uint back) && back == sdRef);
+        }
+
         Assert.True(FamilyNames.TryParseBaseId("base:20:65", out uint byNumber) && byNumber == SdRef.Make(Families.CapitalShip, 65));
         foreach (string bad in new[] { "base:14000041", "base:capitalShip:4A", "base:capitalShip:+65", "base:capitalShip:16777216", "base:nosuch:1", "base:capitalShip", "capitalShip:65" })
+        {
             Assert.False(FamilyNames.TryParseBaseId(bad, out _), bad);
+        }
     }
 
     [GameFact]
@@ -389,7 +420,11 @@ public class ModTests(ITestOutputHelper output)
                   {"op": "override", "type": "generalParam", "id": "CorePopulatedChance", "values": [50, 50, 50, 50, 50, 50, 50, 50]}
                 ]}
                 """);
-            foreach (var sub in Directory.GetDirectories(ModsDir)) CopyDir(sub, Path.Combine(dir, Path.GetFileName(sub)));
+            foreach (var sub in Directory.GetDirectories(ModsDir))
+            {
+                CopyDir(sub, Path.Combine(dir, Path.GetFileName(sub)));
+            }
+
             var d = ModLoader.Load(GameDir.Path, dir, ["testmod", "second"]);
             var warden = d.CapitalShips.Single(s => s.Common.Ref == SdRef.Make(Families.CapitalShip, 143));
             Assert.Equal((1200u, "Warden Mk II"), (warden.Hull, d.Names[warden.Common.Ref]));
@@ -404,7 +439,14 @@ public class ModTests(ITestOutputHelper output)
     static void CopyDir(string from, string to)
     {
         Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
-        foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+        foreach (var f in Directory.GetFiles(from))
+        {
+            File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        }
+
+        foreach (var d in Directory.GetDirectories(from))
+        {
+            CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+        }
     }
 }

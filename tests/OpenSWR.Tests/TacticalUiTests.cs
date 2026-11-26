@@ -15,7 +15,11 @@ public class TacticalUiTests
     {
         var (_, b, a, e) = Scene(new Script([], []), [.. Enumerable.Repeat(SdRef.Make(Families.CapitalShip, 66), ships)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
         b.Computer[1] = true;
-        foreach (var u in a) b.LeaveTaskForce(u);
+        foreach (var u in a)
+        {
+            b.LeaveTaskForce(u);
+        }
+
         b.RunQueued();
         Assert.All(b.Ui.TaskForces, Assert.Null);
         return (b, b.Ui, a, e);
@@ -36,7 +40,11 @@ public class TacticalUiTests
 
     static TacticalNavPoint ShownNav(TacticalBattle b, TacticalUi ui, int i = 0)
     {
-        if (!ui.NavShown[0]) Do(ui, TacticalCommand.NavList1); // nav button 4 gives list 0 (set 1)
+        if (!ui.NavShown[0])
+        {
+            Do(ui, TacticalCommand.NavList1); // nav button 4 gives list 0 (set 1)
+        }
+
         return b.NavPoints.Where(p => p.Set == 1).ElementAt(i);
     }
 
@@ -185,7 +193,11 @@ public class TacticalUiTests
     {
         var (b, ui, a, e) = Setup();
         var spare = Tf(b, a[2]);
-        for (int i = 0; i < 8; i++) ui.Bind(i, spare);
+        for (int i = 0; i < 8; i++)
+        {
+            ui.Bind(i, spare);
+        }
+
         Left(ui, a[0]);
         Left(ui, a[1], ctrl: true);
         Right(ui, e[0]);
@@ -391,7 +403,11 @@ public class TacticalUiTests
         Assert.Equal((0.2 * 0.9 * 0.9, 3), (c.Field, c.Zoom));
         c.Operate(TacticalCameraOperation.RotateLeft);
         Assert.Equal(-33, c.Yaw);
-        for (int i = 0; i < 60; i++) c.Operate(TacticalCameraOperation.RotateLeft);
+        for (int i = 0; i < 60; i++)
+        {
+            c.Operate(TacticalCameraOperation.RotateLeft);
+        }
+
         Assert.Equal(-33 - 180 + 360, c.Yaw);
         c.Operate(TacticalCameraOperation.Remember);
         c.Operate(TacticalCameraOperation.TiltUp);
@@ -407,7 +423,11 @@ public class TacticalUiTests
         c.FollowGroup(0, ui);
         Assert.Equal((a[0], e[0], 0.1), (c.Follow!.Subject, c.Follow.LookAt, c.Follow.Field));
         Assert.Equal(TacticalBox.Hidden, ui.Box(a[0]));
-        for (int i = 0; i < 8; i++) c.Operate(TacticalCameraOperation.ZoomOut);
+        for (int i = 0; i < 8; i++)
+        {
+            c.Operate(TacticalCameraOperation.ZoomOut);
+        }
+
         Assert.Equal(0.2, c.Follow.Field);
         c.Operate(TacticalCameraOperation.RotateLeft); // ignored
         Assert.Equal(147, c.Yaw);

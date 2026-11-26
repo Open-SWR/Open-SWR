@@ -21,7 +21,11 @@ public class AdvisorTests
         foreach (var step in steps)
         {
             var command = dll.Command(step.RcId);
-            if (!Registered.Contains(command.Type)) continue; // type 3: no prototype, plays nothing
+            if (!Registered.Contains(command.Type))
+            {
+                continue; // type 3: no prototype, plays nothing
+            }
+
             switch (command.Type)
             {
                 case SpriteCommand.Clip or SpriteCommand.VoiceClip:
@@ -30,7 +34,11 @@ public class AdvisorTests
                     Assert.Equal(clip.FrameCount, frames.Frames.Count);
                     Assert.Equal(9, clip.VoiceModule);
                     clips++;
-                    if (dll.Wave(clip.VoiceWave) is null) silent++;
+                    if (dll.Wave(clip.VoiceWave) is null)
+                    {
+                        silent++;
+                    }
+
                     break;
                 case SpriteCommand.Still or SpriteCommand.SecondaryStill:
                     dll.Bitmap(dll.Words(command.ResId)[0]);

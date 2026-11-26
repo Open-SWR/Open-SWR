@@ -39,9 +39,20 @@ public class UiRcDataTests
                 // the 13-word read shifts the modules (text 0 / images 2); the real image module is the raw 14th word
                 Assert.Equal((0, 2, 7), (m.TextModule, m.ImageModule, m.Extra.Single()));
             }
-            else Assert.Equal((2, 7), (m.TextModule, m.ImageModule));
-            if (m.Label != 0) Assert.Contains(m.Label, strings);
-            foreach (var b in new[] { m.Image, m.HotImage, m.DisabledImage, m.CheckImage }.Where(b => b != 0)) Assert.Contains(b, bitmaps);
+            else
+            {
+                Assert.Equal((2, 7), (m.TextModule, m.ImageModule));
+            }
+
+            if (m.Label != 0)
+            {
+                Assert.Contains(m.Label, strings);
+            }
+
+            foreach (var b in new[] { m.Image, m.HotImage, m.DisabledImage, m.CheckImage }.Where(b => b != 0))
+            {
+                Assert.Contains(b, bitmaps);
+            }
         }
 
         foreach (var (id, (_, value)) in legends)
@@ -50,12 +61,23 @@ public class UiRcDataTests
             Assert.Empty(l.Trailing); // ends exactly at the 0 terminator
             Assert.Equal((180, 7, 2), (l.Width, l.ImageModule, l.TextModule));
             foreach (var item in l.Items)
-                if (item is LegendImage i) Assert.Contains(i.Bitmap, bitmaps);
-                else Assert.Contains(((LegendText)item).String, strings);
+            {
+                if (item is LegendImage i)
+                {
+                    Assert.Contains(i.Bitmap, bitmaps);
+                }
+                else
+                {
+                    Assert.Contains(((LegendText)item).String, strings);
+                }
+            }
         }
 
         foreach (var (_, (_, value)) in skins)
+        {
             Assert.All(((ScrollSkin)value).Bitmaps.Where(b => b != 0), b => Assert.Contains(b, bitmaps));
+        }
+
         Assert.Equal(Enumerable.Range(10749, 8), ((ScrollSkin)decoded[10748].Value).Bitmaps.Select(b => (int)b).Order());
         Assert.Equal([10656, 10685, 10686, 10687, 10688, 10689, 10690, 10691], ((ScrollSkin)decoded[10653].Value).Bitmaps.Select(b => (int)b).Order());
 

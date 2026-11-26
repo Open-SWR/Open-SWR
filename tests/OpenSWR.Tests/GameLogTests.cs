@@ -18,19 +18,30 @@ public class GameLogTests
         var rand = new UiRandom(() => Seed);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = n => rand.Rand(n) };
         game.Controllers[Owner.Empire] = new OpenSWRController(Owner.Empire);
-        foreach (var side in game.Controllers.Keys) game.Sides[side].Speed = TicksPerDay;
+        foreach (var side in game.Controllers.Keys)
+        {
+            game.Sides[side].Speed = TicksPerDay;
+        }
+
         var text = new StringWriter();
         bool ordered = false;
         using (GameLog.Attach(game, text))
+        {
             while (game.Day < Days && !game.GameOver)
             {
                 game.Clock.Step(game);
-                if (ordered || game.Day < 20) continue;
+                if (ordered || game.Day < 20)
+                {
+                    continue;
+                }
                 // as the strategy screen does with a player's order: dispatched at once, between two clock steps
                 ordered = true;
                 game.Clock.Submit(new Command(CommandType.GameSpeed, Owner.Alliance) { ArgInt = 2 * TicksPerDay });
-                while (game.Clock.DispatchOne(game)) { }
+                while (game.Clock.DispatchOne(game))
+                { }
             }
+        }
+
         Assert.Null(game.DebugLog);
         return text.ToString();
     }

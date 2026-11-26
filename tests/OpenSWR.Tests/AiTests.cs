@@ -70,7 +70,10 @@ public class AiTests
             Assert.Equal(game.Clock.DayDue ? 0 : ai.Issued, ai.Issued); // reset on the DayDue tick
         }
         foreach (var g in decided.GroupBy(d => d.Day).Where(g => g.Count() == 4))
+        {
             Assert.Equal(10, g.Sum(d => d.Counted));
+        }
+
         Assert.Equal((10, 9), (decided[0].Counted, decided[0].Renames)); // the first cycle spends the day's budget; renames do not count
     }
 
@@ -185,7 +188,8 @@ public class AiTests
     {
         var flips = new Queue<int>([7, 2]);
         int draws = 0;
-        int Rand(int n) { Assert.Equal(10, n); draws++; return flips.Dequeue(); }
+        int Rand(int n)
+        { Assert.Equal(10, n); draws++; return flips.Dequeue(); }
         var a = new RankedList([("x", 5), ("y", 3), ("z", 5)], RankOrder.Ascending, Rand); // z vs y: no draw; z vs x: equal gives 7 >= 5 gives after x
         Assert.Equal(["y", "x", "z"], a.Entries.Select(e => (string)e.Key));
         Assert.Equal(1, draws);
@@ -275,7 +279,9 @@ public class AiTests
         Assert.Equal(op.Theater.TheaterKind, op.TaskKind);
         // types 1-3 clear C 196608; types 4-6 mark 327680 / 393216 (type 5)
         if (m.Record(op.Base) is { } b)
+        {
             Assert.True(b.Own && b.Base && (op.Task!.Type switch { FleetTaskType.Strike or FleetTaskType.Scout or FleetTaskType.Reserve => !(b.AssaultBase || b.DefenseBase), FleetTaskType.Defence => b.DefenseBase, _ => b.AssaultBase }));
+        }
         // the task targets make shortfalls: the op takes own ships, each record keyed to the op
         Assert.NotEmpty(op.Ships);
         Assert.All(op.Ships, s => Assert.True(s.Own && s.OpKey == op.Key));

@@ -21,9 +21,17 @@ public class TacticalDeathStarTests
         var x = new StarSystem(r0, sectors[r0.SectorIndex]) { Explored = true };
         game.Systems.Add(x);
         var a = x.Add(new Fleet(Refs.Fleet, Owner.Alliance, game.NextId()));
-        foreach (var t in alliance) a.Add(new GameObject(t, Owner.Alliance, game.NextId()));
+        foreach (var t in alliance)
+        {
+            a.Add(new GameObject(t, Owner.Alliance, game.NextId()));
+        }
+
         var e = x.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
-        foreach (var t in empire) e.Add(new GameObject(t, Owner.Empire, game.NextId()));
+        foreach (var t in empire)
+        {
+            e.Add(new GameObject(t, Owner.Empire, game.NextId()));
+        }
+
         extra?.Invoke(game, x);
         return (game, new TacticalBattle(game, x, local, script.Draw), script);
     }
@@ -32,12 +40,27 @@ public class TacticalDeathStarTests
 
     internal static Action<GameState, StarSystem> XWings(int n, int ties = 0, bool shield = false) => (g, x) =>
     {
-        for (int i = 0; i < n; i++) x.Add(new GameObject(XWing, Owner.Alliance, g.NextId()));
-        for (int i = 0; i < ties; i++) DeathStarOf(x).Add(new GameObject(Tie, Owner.Empire, g.NextId()));
-        if (shield) x.Add(new GameObject(Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, g.NextId()));
+        for (int i = 0; i < n; i++)
+        {
+            x.Add(new GameObject(XWing, Owner.Alliance, g.NextId()));
+        }
+
+        for (int i = 0; i < ties; i++)
+        {
+            DeathStarOf(x).Add(new GameObject(Tie, Owner.Empire, g.NextId()));
+        }
+
+        if (shield)
+        {
+            x.Add(new GameObject(Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == Families.DeathStarShield).Common.Ref, Owner.Empire, g.NextId()));
+        }
     };
 
-    static void Steps(TacticalBattle b, int n) { for (int i = 0; i < n; i++) b.Step(); }
+    static void Steps(TacticalBattle b, int n) { for (int i = 0; i < n; i++)
+        {
+            b.Step();
+        }
+    }
 
     // ---- the scene ----
 
@@ -321,7 +344,11 @@ public class TacticalDeathStarTests
         g.Nav!.Point = b.ScenePoint + new V3(0.5, 0, 0);
         b.Frame(TacticalBattle.FrameMs);
         Assert.False(g.Object!.Done);
-        for (int i = 0; i < 40 && !g.Object!.Done; i++) b.Frame(TacticalBattle.FrameMs);
+        for (int i = 0; i < 40 && !g.Object!.Done; i++)
+        {
+            b.Frame(TacticalBattle.FrameMs);
+        }
+
         Assert.True(g.Object!.Done);
         Assert.True(((TacticalRun)g.Object).Pending);
         Assert.Equal(new V3(-1, 0, 0), g.Nav.Heading);
@@ -380,7 +407,10 @@ public class TacticalDeathStarTests
             Assert.True(b.SceneAlive);
             Steps(b, 4);
             Assert.False(b.SceneAlive);
-            if (local == Owner.Alliance) Assert.Equal(TacticalUnitState.Recovered, tie.State);
+            if (local == Owner.Alliance)
+            {
+                Assert.Equal(TacticalUnitState.Recovered, tie.State);
+            }
         }
     }
 

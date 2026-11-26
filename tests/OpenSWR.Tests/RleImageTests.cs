@@ -13,7 +13,8 @@ public class RleImageTests
         var failed = new List<ResId>();
         foreach (var e in entries.Where(e => !RleImage.IsPalette(e.Data.Span)))
         {
-            try { RleImage.Decode(e.Data.Span); }
+            try
+            { RleImage.Decode(e.Data.Span); }
             catch (InvalidDataException) { failed.Add(e.Name); }
         }
         Assert.Equal(652, entries.Count - 227 - failed.Count);
@@ -39,7 +40,9 @@ public class RleImageTests
         Assert.Equal((67, 116), (bitmap.Width, bitmap.Height));
         var frame = bitmap.Pixels;
         for (ushort id = 2002; id <= 2007; id++)
+        {
             DeltaSprite.Decode(pe.Find(new ResId(302), id)!.Data.Span).ApplyTo(frame);
+        }
         // C-3PO raising an arm; reference from an independent implementation, checked visually
         Assert.Equal("223831342680543915035766949218346307024", Digest.Md5(frame));
     }

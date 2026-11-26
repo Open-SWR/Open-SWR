@@ -16,7 +16,11 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { RimDropped = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
@@ -54,15 +58,27 @@ public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
         Assert.True(Orders.Validate(game, drop).Success);
         Assert.Equal([s.Ref], ai.Recorded().RimDropped);
 
-        for (int i = 0; i < 400 && s.Owner != Owner.Alliance; i++) game.Clock.Step(game);
+        for (int i = 0; i < 400 && s.Owner != Owner.Alliance; i++)
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.Equal(Owner.Alliance, s.Owner);
         int day = game.Day;
-        while (game.Day < day + 30) game.Clock.Step(game);
+        while (game.Day < day + 30)
+        {
+            game.Clock.Step(game);
+        }
+
         output.WriteLine($"day {game.Day}: contents {string.Join(",", s.Contents.Select(y => Family.Of(y.Type).ToString()))}");
         Assert.Equal(Owner.Alliance, s.Owner); // the troop stays (garrison 1), so Swarm does not take it away
         Assert.Contains(troop, s.Contents);
         // the rim defence sites: a shield and a gun ordered there (energy room permitting), so none is wanted any more
-        foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun }) Assert.Contains(s.Contents, y => y.Owner == Owner.Alliance && y.Existing && Family.Of(y.Type) == family);
+        foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
+        {
+            Assert.Contains(s.Contents, y => y.Owner == Owner.Alliance && y.Existing && Family.Of(y.Type) == family);
+        }
+
         Assert.DoesNotContain(ai.Defences.RimDefenceSites(game), x => x.Site == s);
     }
 }

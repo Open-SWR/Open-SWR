@@ -18,7 +18,11 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = control ? ai : new HumanController(side);
         game.Controllers[other] = new HumanController(other);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         return (game, ai);
     }
@@ -53,7 +57,11 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         int lastEspionage = shortfall.FindLastIndex(x => x.Type.Espionage), firstOther = shortfall.FindIndex(x => !x.Type.Espionage);
         Assert.True(lastEspionage >= 0 && (firstOther < 0 || lastEspionage < firstOther));
         List<uint> Ordered() => [.. ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.ProduceTroop && Family.IsSpecialForce(t.Command.Fields[0])).Select(t => t.Command.Fields[0])];
-        while (game.Day < 400 && !types.All(t => Ordered().Contains(t.Record.Common.Ref))) game.Clock.Step(game);
+        while (game.Day < 400 && !types.All(t => Ordered().Contains(t.Record.Common.Ref)))
+        {
+            game.Clock.Step(game);
+        }
+
         var ordered = Ordered();
         output.WriteLine($"day {game.Day}");
         output.WriteLine("ordered " + string.Join(", ", ordered.Select(r => r.ToString())));
@@ -150,11 +158,19 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
     {
         var (game, ai) = Game(Owner.Empire);
         game.Controllers[Owner.Alliance] = new ComputerController(Owner.Alliance) { Rand = _ => 0 };
-        while ((game.Day < 200 || ai.CharacterMissions.PlannedAt.Count == 0) && game.Day < 800 && !game.GameOver) game.Clock.Step(game);
+        while ((game.Day < 200 || ai.CharacterMissions.PlannedAt.Count == 0) && game.Day < 800 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.NotEmpty(ai.CharacterMissions.PlannedAt);
         output.WriteLine($"day {game.Day}: decoy shortfall {ai.CharacterMissions.DecoyShort}, pivots {ai.CharacterMissions.Pivots.Count}, planned {ai.CharacterMissions.PlannedAt.Count}");
         // what the run left empty is set through the hooks
-        if (ai.CharacterMissions.DecoyShort == 0) ai.CharacterMissions.DecoyShort = 2;
+        if (ai.CharacterMissions.DecoyShort == 0)
+        {
+            ai.CharacterMissions.DecoyShort = 2;
+        }
+
         ai.CharacterMissions.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance));
         if (ai.CharacterMissions.Pivots.Count == 0)
         {
@@ -177,7 +193,11 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         static string Text(byte[] b) => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b), "\"uiRngState\":-?[0-9]+", "");
         var save = Save(game);
         var text = System.Text.Encoding.UTF8.GetString(save);
-        foreach (var key in new[] { "decoyShort", "foiledTargets", "plannedAt", "pivots" }) Assert.Contains($"\"{key}\":", text);
+        foreach (var key in new[] { "decoyShort", "foiledTargets", "plannedAt", "pivots" })
+        {
+            Assert.Contains($"\"{key}\":", text);
+        }
+
         var loaded = Load(save);
         Assert.Equal(Text(save), Text(Save(loaded)));
         var back = (OpenSWRController)loaded.Controllers[Owner.Empire];

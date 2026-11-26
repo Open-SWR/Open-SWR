@@ -17,7 +17,11 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
@@ -28,8 +32,16 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
     /// <summary>The known enemy troops at an Alliance system set to <paramref name="n"/> (real troops, view refreshed).</summary>
     static void EnemyTroops(GameState game, StarSystem s, int n)
     {
-        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList()) Objects.Destroy(game, t, DestroyedReason.Scrapped);
-        for (int i = 0; i < n; i++) Objects.Create(game, Troop(game, Owner.Alliance), Owner.Alliance, s, completed: true);
+        foreach (var t in s.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            Objects.Create(game, Troop(game, Owner.Alliance), Owner.Alliance, s, completed: true);
+        }
+
         game.Clock.Flush(game);
         Knowledge.Update(game, s, 10, Owner.Empire);
     }
@@ -66,8 +78,16 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         var (game, ai) = Game();
         var own = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => s.Key).ToList();
         var (empty, full) = (own[0], own.First(s => s != own[0] && s.Populated));
-        foreach (var t in empty.Contents.Where(x => Family.IsTroop(x.Type)).ToList()) Objects.Destroy(game, t, DestroyedReason.Scrapped);
-        for (int i = 0; i < 8; i++) Objects.Create(game, Troop(game, Owner.Empire), Owner.Empire, full, completed: true);
+        foreach (var t in empty.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
+        for (int i = 0; i < 8; i++)
+        {
+            Objects.Create(game, Troop(game, Owner.Empire), Owner.Empire, full, completed: true);
+        }
+
         var fleet = FleetWithRoom(game, empty, game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4).Min(r => (int)r.TroopCapacity));
         var target = game.Systems.First(s => s.Owner == Owner.Alliance);
         ai.Swarm.AddSwarmGroup(target, empty, fleet);

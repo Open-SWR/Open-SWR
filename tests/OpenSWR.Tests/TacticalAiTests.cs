@@ -21,24 +21,44 @@ public class TacticalAiTests
     public void RefreshTakesTheNearestEnemyOfTheLeadersType()
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), LaserShip, UnarmedShip], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
-        for (int i = 0; i < 2; i++) b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        for (int i = 0; i < 2; i++)
+        {
+            b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         var a = battle.Units.Where(u => u.Side == 0).ToList();
         var ships = battle.Units.Where(u => u.Side == 1 && !u.Fighter).ToList();
         var ties = battle.Units.Where(u => u.Side == 1 && u.Fighter).ToList();
         var (heavy, laser, unarmed) = (a[0].Group!, a[1].Group!, a[2].Group!);
         Assert.Equal(3, new[] { heavy, laser, unarmed }.Distinct().Count());
-        foreach (var g in new[] { heavy, laser, unarmed }) g.Nav!.Point = (0, 0, 0);
+        foreach (var g in new[] { heavy, laser, unarmed })
+        {
+            g.Nav!.Point = (0, 0, 0);
+        }
+
         Place(ships[0], 0, 40);
         Place(ships[1], 0, 20);
         Place(ties[0], 0, 10);
         Place(ties[1], 0, 5);
-        foreach (var g in new[] { heavy, laser, unarmed }) battle.RefreshTargets(g);
+        foreach (var g in new[] { heavy, laser, unarmed })
+        {
+            battle.RefreshTargets(g);
+        }
+
         Assert.Equal([ships[1]], heavy.NearestEnemy);
         Assert.Equal([ties[1]], laser.NearestEnemy);
         Assert.Empty(unarmed.NearestEnemy);
-        foreach (var s in ships) s.U.State = TacticalUnitState.Destroyed;
-        foreach (var t in ties) t.U.State = TacticalUnitState.Withdrawn;
+        foreach (var s in ships)
+        {
+            s.U.State = TacticalUnitState.Destroyed;
+        }
+
+        foreach (var t in ties)
+        {
+            t.U.State = TacticalUnitState.Withdrawn;
+        }
+
         battle.RefreshTargets(heavy);
         battle.RefreshTargets(laser);
         Assert.Empty(heavy.NearestEnemy); // fighters left, but no fallback
@@ -54,7 +74,11 @@ public class TacticalAiTests
     public void TacticalCandidatesScorerAndAssignment()
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)]);
-        for (int i = 0; i < 2; i++) b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        for (int i = 0; i < 2; i++)
+        {
+            b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         var a = battle.Units.Single(u => u.Side == 0);
         var e = battle.Units.Where(u => u.Side == 1 && !u.Fighter).ToList();
@@ -109,15 +133,27 @@ public class TacticalAiTests
         Assert.All(fresh, g => Assert.Empty(g.Units));
         Assert.All(old, g => Assert.Single(g.UiTargets));
         Assert.Equal(at, e.Select(u => u.Position));
-        while (battle.Turn < 5) battle.Step(); // turns 1-4
+        while (battle.Turn < 5)
+        {
+            battle.Step(); // turns 1-4
+        }
+
         Assert.All(old, g => Assert.DoesNotContain(g, battle.Groups));
         Assert.All(fresh, g => Assert.NotEmpty(g.Units));
         Assert.All(fresh, g => Assert.Empty(g.UiTargets));
-        while (battle.Turn < 7) battle.Step(); // turns 5-6
+        while (battle.Turn < 7)
+        {
+            battle.Step(); // turns 5-6
+        }
+
         Assert.All(fresh, g => Assert.Single(g.UiTargets));
         Assert.Equal(fresh.Count, battle.Queued(TacticalMessage.ReplaceTargets, 9));
         Assert.All(fresh, g => Assert.Empty(battle.TargetList(g)));
-        while (battle.Turn < 11) battle.Step(); // turns 7-10
+        while (battle.Turn < 11)
+        {
+            battle.Step(); // turns 7-10
+        }
+
         Assert.All(fresh, g => Assert.Equal(g.UiTargets, battle.TargetList(g)));
     }
 
@@ -126,7 +162,11 @@ public class TacticalAiTests
     public void AFifthFighterTypeJoinsAGroupInsteadOfSittingIdle()
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var r in Definitions.Fighters.Take(5)) b0.System.Add(new GameObject(r.Common.Ref, Owner.Alliance, game.NextId()));
+        foreach (var r in Definitions.Fighters.Take(5))
+        {
+            b0.System.Add(new GameObject(r.Common.Ref, Owner.Alliance, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         var fighters = battle.Units.Where(u => u.Side == 0 && u.Fighter).ToList();
         Assert.Equal(5, fighters.Count);
@@ -144,21 +184,37 @@ public class TacticalAiTests
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
         b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
-        for (int i = 0; i < 2; i++) b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        for (int i = 0; i < 2; i++)
+        {
+            b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         battle.Computer[1] = false;
         var wing = battle.Ui.Fighters[0]!;
-        while (battle.Turn < 10) battle.Step();
+        while (battle.Turn < 10)
+        {
+            battle.Step();
+        }
+
         Assert.True(battle.SetMission(wing, TacticalMissionNumber.AttackFighters));
         Assert.Equal(1, battle.Queued(TacticalMessage.SetMission, 13));
-        while (battle.Turn < 14) battle.Step();
+        while (battle.Turn < 14)
+        {
+            battle.Step();
+        }
+
         Assert.Null(wing.Object);
         battle.Step(); // turn 14
         var tie = battle.Candidates(0).First(u => u.Fighter);
         Assert.Equal((TacticalMissionNumber.AttackFighters, true), (wing.Mission, wing.Object!.Done));
         Assert.Equal([tie], wing.UiTargets);
         Assert.Equal(1, battle.Queued(TacticalMessage.ReplaceTargets, 17));
-        while (battle.Turn < 18) battle.Step();
+        while (battle.Turn < 18)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(1, battle.Queued(TacticalMessage.ReplaceTargets));
         battle.Step(); // turn 18
         Assert.Equal([tie], battle.TargetList(wing));
@@ -176,7 +232,11 @@ public class TacticalAiTests
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
         b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
-        for (int i = 0; i < 2; i++) b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        for (int i = 0; i < 2; i++)
+        {
+            b0.System.Add(new GameObject(SdRef.Make(Families.Fighter, 5), Owner.Empire, game.NextId()));
+        }
+
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         battle.Computer[1] = false;
         var wing = battle.Ui.Fighters[0]!;
@@ -194,7 +254,11 @@ public class TacticalAiTests
         battle.Frame(TacticalBattle.FrameMs); // finds it dead: notification, still moves this frame
         Assert.NotEqual(moved, wing.NavPoint);
         var held = wing.NavPoint;
-        for (int i = 0; i < 5; i++) battle.Frame(TacticalBattle.FrameMs);
+        for (int i = 0; i < 5; i++)
+        {
+            battle.Frame(TacticalBattle.FrameMs);
+        }
+
         Assert.Equal(held, wing.NavPoint);
         battle.Order(wing, TacticalMessage.AddTarget, ties[1]); // the add-target order does not clear the target-dead flag
         battle.RunQueued();
@@ -220,8 +284,16 @@ public class TacticalAiTests
             grp.Nav!.Point = n;
             grp.G.Target = targets.Length > 0 ? targets[0].U.U : null;
             grp.More.Clear();
-            foreach (var (u, p) in targets) u.Position = p;
-            foreach (var (u, _) in targets.Skip(1)) grp.More.Add(u);
+            foreach (var (u, p) in targets)
+            {
+                u.Position = p;
+            }
+
+            foreach (var (u, _) in targets.Skip(1))
+            {
+                grp.More.Add(u);
+            }
+
             battle.Hook(grp, c);
             Assert.True(grp.Object!.Hooked);
             return grp.UiNav.Single().Position;
@@ -270,10 +342,18 @@ public class TacticalAiTests
             }
             Assert.Equal(TacticalRecovery.PlaceReserved, x.Recovery);
             Assert.Equal(1, battle.Queued(TacticalMessage.CarrierAssignment, 3));
-            while (battle.Turn < 5) battle.Step(); // turn 4: the reserve message, then the step posts the dock message
+            while (battle.Turn < 5)
+            {
+                battle.Step(); // turn 4: the reserve message, then the step posts the dock message
+            }
+
             Assert.Equal((TacticalRecovery.Docking, ship.U), (x.Recovery, x.U.Carrier));
             Assert.Equal(1, battle.Queued(TacticalMessage.FighterDock, 7));
-            while (battle.Turn < 9) battle.Step();
+            while (battle.Turn < 9)
+            {
+                battle.Step();
+            }
+
             Assert.Equal((TacticalRecovery.Docked, TacticalUnitState.Recovered, 1), (x.Recovery, x.State, ship.U.Docked));
             Assert.Empty(wing.Units);
             Assert.DoesNotContain(wing, battle.Groups);
@@ -301,13 +381,21 @@ public class TacticalAiTests
         Assert.NotNull(ui.TaskForces[0]);
         Assert.NotSame(before[0], ui.TaskForces[0]);
         Assert.Same(ui.TaskForces[0], a[0].UiGroup);
-        while (battle.Turn < 5) battle.Step();
+        while (battle.Turn < 5)
+        {
+            battle.Step();
+        }
+
         Assert.DoesNotContain(before[0], battle.Groups);
         var second = ui.TaskForces.ToArray();
         ui.Command(TacticalCommand.ComputerControl);
         ui.Frame();
         Assert.False(battle.Computer[0]);
-        for (int i = 0; i < 8; i++) battle.Step();
+        for (int i = 0; i < 8; i++)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(second, ui.TaskForces);
         ui.Command(TacticalCommand.ComputerControl);
         ui.Frame();
@@ -331,7 +419,11 @@ public class TacticalAiTests
                 var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
                 Assert.True(battle.Computer[1]);
                 battle.Units.Single(u => u.Side == 1).U.Hull = 0; // own / E = 0 (no controllers: threshold 0)
-                if (run) battle.MissionMessage(battle.Ui.Fighters[0]!, TacticalMissionNumber.AttackDeathStar);
+                if (run)
+                {
+                    battle.MissionMessage(battle.Ui.Fighters[0]!, TacticalMissionNumber.AttackDeathStar);
+                }
+
                 Assert.Equal(run, battle.DeathStarRun);
                 battle.Step();
                 Assert.Equal(run ? TacticalSideState.Fighting : TacticalSideState.WithdrawOrdered, battle.SideState(1));

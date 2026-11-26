@@ -26,7 +26,11 @@ public class TacticalHangarTests
     {
         var (game, b0, _, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [carrier]);
         var ship = b0.System.Contents.OfType<Fleet>().Single(f => f.Owner == Owner.Empire).Contents.Single();
-        for (int i = 0; i < ties; i++) ship.Add(new GameObject(Tie, Owner.Empire, game.NextId()));
+        for (int i = 0; i < ties; i++)
+        {
+            ship.Add(new GameObject(Tie, Owner.Empire, game.NextId()));
+        }
+
         extra?.Invoke(game, b0.System);
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, script.Draw);
         battle.Computer[1] = false;
@@ -56,7 +60,11 @@ public class TacticalHangarTests
         Assert.All(ties, t => Assert.DoesNotContain(t, battle.Taking));
         Assert.All(ties, t => Assert.NotNull(t.Group));
         Assert.Contains(extra.U, battle.Sides[0].Pending);
-        while (battle.Turn < 200) battle.Step();
+        while (battle.Turn < 200)
+        {
+            battle.Step();
+        }
+
         Assert.All(ties.SkipLast(1), t => Assert.Equal(TacticalUnitState.Active, t.State));
         Assert.Equal(TacticalUnitState.Docked, extra.State);
         Assert.Contains(extra.U, battle.Sides[0].Pending);
@@ -78,7 +86,10 @@ public class TacticalHangarTests
         for (int turn = 0; turn < 9; turn++)
         {
             battle.Step();
-            if (turn == 5) Assert.Equal(1, battle.Queued(TacticalMessage.FighterLaunch, 8));
+            if (turn == 5)
+            {
+                Assert.Equal(1, battle.Queued(TacticalMessage.FighterLaunch, 8));
+            }
         }
         Assert.Equal((TacticalUnitState.Docked, TacticalUnitState.Docked), (a.State, b.State));
         Assert.Equal([(0, 8, 0), (0, 8, 2)], script.Log);
@@ -92,12 +103,20 @@ public class TacticalHangarTests
         Assert.DoesNotContain(a.U, battle.Sides[0].Pending);
         Assert.Same(carrier.U, a.U.Carrier);
         Assert.Equal(1, carrier.U.Docked);
-        while (battle.Turn < 16) battle.Step();
+        while (battle.Turn < 16)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(TacticalUnitState.Docked, b.State);
         Assert.Equal([(0, 8, 0), (0, 8, 2), (0, 8, 3)], script.Log);
         battle.Step(); // turn 16
         Assert.Equal(TacticalUnitState.Active, b.State);
-        while (battle.Turn < 40) battle.Step();
+        while (battle.Turn < 40)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(3, script.Log.Count);
         Assert.Equal(2, battle.Sounds.Count(n => n == 27)); // one launch sound each
     }
@@ -134,7 +153,11 @@ public class TacticalHangarTests
         Assert.Equal(TacticalUnitState.Withdrawn, c2.State);
         Assert.All(t2, t => Assert.Equal(TacticalUnitState.Recovered, t.State));
         Assert.Equal(2, c2.U.Docked);
-        while (b2.Turn < 30) b2.Step();
+        while (b2.Turn < 30)
+        {
+            b2.Step();
+        }
+
         Assert.All(t2, t => Assert.Equal(TacticalUnitState.Recovered, t.State));
     }
 
@@ -147,11 +170,15 @@ public class TacticalHangarTests
     public void WithdrawTimelineAndScuttle()
     {
         int n = 0;
-        var (_, battle, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) o.SetCritical(3, 4); });
+        var (_, battle, _, e) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
         var (jumper, stuck) = (e[0], e[1]);
         Assert.Same(jumper.Group, stuck.Group);
         var old = jumper.Group!;
-        while (battle.Turn < 5) battle.Advance(1000);
+        while (battle.Turn < 5)
+        {
+            battle.Advance(1000);
+        }
+
         battle.Withdraw(1);
         Assert.Equal([TacticalMessage.SetMission, TacticalMessage.TaskForceLeave, TacticalMessage.TaskForceCreate, TacticalMessage.SetMission, TacticalMessage.TaskForceLeave, TacticalMessage.TaskForceCreate, TacticalMessage.SetMission], battle.QueuedKinds());
         Assert.Equal(TacticalSideState.WithdrawOrdered, battle.SideState(1));
@@ -159,8 +186,16 @@ public class TacticalHangarTests
         while (!battle.Ending && battle.Turn < 300)
         {
             battle.Advance(1000);
-            if (three < 0 && battle.SideState(1) == TacticalSideState.Jumping) three = battle.Turn - 1;
-            if (four < 0 && battle.SideState(1) == TacticalSideState.JumpFinished) four = battle.Turn - 1;
+            if (three < 0 && battle.SideState(1) == TacticalSideState.Jumping)
+            {
+                three = battle.Turn - 1;
+            }
+
+            if (four < 0 && battle.SideState(1) == TacticalSideState.JumpFinished)
+            {
+                four = battle.Turn - 1;
+            }
+
             if (battle.Turn == 10)
             {
                 Assert.NotSame(jumper.Group, stuck.Group);
@@ -195,7 +230,11 @@ public class TacticalHangarTests
         battle.Step(); // turn 0: T draws 1 (no fire), H draws 0 gives aimed shot, then the tractor request
         Assert.Equal(1, battle.Queued(TacticalMessage.TractorHold, 3));
         Assert.True(h.TractorPending);
-        while (battle.Turn < 5) battle.Step();
+        while (battle.Turn < 5)
+        {
+            battle.Step();
+        }
+
         Assert.Same(t, h.Holding);
         Assert.Equal([h], t.HeldBy);
         Assert.False(h.TractorPending);
@@ -268,26 +307,46 @@ public class TacticalHangarTests
     {
         uint type = Definitions.CapitalShips.First(r => r.Alliance != 0 && Family.Of(r.Common.Ref) < Families.DeathStar && r.DamageControl is >= 7 and <= 54).Common.Ref;
         var script = new Script([], [7, 55]);
-        var (_, battle, a, _) = Scene(script, [type], [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) o.SetCritical(0, 1); });
+        var (_, battle, a, _) = Scene(script, [type], [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) { o.SetCritical(0, 1); } });
         var t = a[0];
         Assert.Equal(1, t.CritTotal);
         battle.Step(); // turn 0
         Assert.Equal([(1, 100, 7)], script.Log);
         Assert.Equal(1, battle.Queued(TacticalMessage.RepairShield, 3));
-        while (battle.Turn < 4) battle.Step();
+        while (battle.Turn < 4)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(1, t.U.ShieldCh);
         battle.Step(); // turn 4
         Assert.Equal((0, 0), (t.U.ShieldCh, t.CritTotal));
-        while (battle.Turn < 16) battle.Step();
+        while (battle.Turn < 16)
+        {
+            battle.Step();
+        }
+
         battle.CritMessage(t, CriticalKind.Weapon); // stamp 19: runs at turn 20
-        while (battle.Turn < 21) battle.Step();
+        while (battle.Turn < 21)
+        {
+            battle.Step();
+        }
+
         Assert.Equal((1, 1), (t.U.WeaponCh, t.CritTotal));
-        while (battle.Turn < 66) battle.Step();
+        while (battle.Turn < 66)
+        {
+            battle.Step();
+        }
+
         Assert.Single(script.Log);
         battle.Step(); // turn 66
         Assert.Equal([(1, 100, 7), (1, 100, 55)], script.Log);
         Assert.Equal(0, battle.Queued(TacticalMessage.RepairWeapon));
-        while (battle.Turn < 116) battle.Step();
+        while (battle.Turn < 116)
+        {
+            battle.Step();
+        }
+
         Assert.Equal(2, script.Log.Count);
         battle.Step(); // turn 116
         Assert.Equal(3, script.Log.Count);
@@ -392,7 +451,11 @@ public class TacticalHangarTests
     public void DestroyedShipsEmptyAndDeleteTheirTaskForce()
     {
         var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a) b.LeaveTaskForce(u);
+        foreach (var u in a)
+        {
+            b.LeaveTaskForce(u);
+        }
+
         b.RunQueued();
         var g = Tf(b, a[0], a[1]);
         b.Ui.Bind(0, g);
@@ -479,7 +542,11 @@ public class TacticalHangarTests
     public void DestroyedFounderHandsTheThreeLeadersOver()
     {
         var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a) b.LeaveTaskForce(u);
+        foreach (var u in a)
+        {
+            b.LeaveTaskForce(u);
+        }
+
         b.RunQueued();
         var k = a.OrderBy(u => u.Key).ToList();
         var g = Tf(b, k[1], k[0], k[2]);
@@ -501,7 +568,11 @@ public class TacticalHangarTests
     public void PendingJoinKeepsItsUiGroup()
     {
         var (_, b, a, _) = Scene(new Script([], []), [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        foreach (var u in a) b.LeaveTaskForce(u);
+        foreach (var u in a)
+        {
+            b.LeaveTaskForce(u);
+        }
+
         b.RunQueued();
         var g1 = Tf(b, a[0]);
         var g2 = Tf(b, a[1]);

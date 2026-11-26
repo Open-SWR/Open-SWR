@@ -23,7 +23,11 @@ public class UprisingTests
     static StarSystem Disloyal(GameState game)
     {
         var s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60);
-        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement)) Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
         game.Clock.Flush(game);
         return s;
     }
@@ -80,7 +84,11 @@ public class UprisingTests
         Assert.True(game.Timers[(TimerType.UprisingSupport, s.Ref)].Active && game.Timers[(TimerType.UprisingIncident, s.Ref)].Active);
         Assert.Contains(draws, d => d is { Site: DrawSite.Timer, N: 71 }); // uprising timer start roll(70)
 
-        for (int i = req - 1; i < 2 * req; i++) Objects.Create(game, Refs.EmpireArmy, Owner.Empire, s, completed: true);
+        for (int i = req - 1; i < 2 * req; i++)
+        {
+            Objects.Create(game, Refs.EmpireArmy, Owner.Empire, s, completed: true);
+        }
+
         game.Clock.Flush(game);
         Assert.Equal((true, true, 0), (s.Uprising, s.Suppressing, s.GarrisonSurplus));
         Assert.True(game.Timers[(TimerType.Suppress, s.Ref)].Active);
@@ -138,7 +146,11 @@ public class UprisingTests
         var troops = Troops(s, Owner.Empire);
         var characters = Characters(s, Owner.Empire);
         Assert.NotEmpty(troops);
-        foreach (var c in characters.Take(2)) (c.State, c.Captured) = (PrisonerState.Captured, true);
+        foreach (var c in characters.Take(2))
+        {
+            (c.State, c.Captured) = (PrisonerState.Captured, true);
+        }
+
         var clone = AimKey(game, s, 30);
         int k = clone.Roll(troops.Count - 1);
 
@@ -156,13 +168,25 @@ public class UprisingTests
     {
         var game = Game();
         var s = game.Known.Coruscant!;
-        foreach (var c in game.Characters.Where(c => c.Owner == Owner.Empire && c.Usable).Take(3)) s.Add(c);
+        foreach (var c in game.Characters.Where(c => c.Owner == Owner.Empire && c.Usable).Take(3))
+        {
+            s.Add(c);
+        }
+
         var characters = Characters(s, Owner.Empire);
         Assert.True(characters.Count >= 3);
-        foreach (var c in characters.Skip(1).Take(2)) (c.State, c.Captured) = (PrisonerState.Captured, true);
+        foreach (var c in characters.Skip(1).Take(2))
+        {
+            (c.State, c.Captured) = (PrisonerState.Captured, true);
+        }
+
         var clone = AimKey(game, s, 11);
         int troops = Troops(s, Owner.Empire).Count;
-        if (troops > 0) clone.Roll(troops - 1);
+        if (troops > 0)
+        {
+            clone.Roll(troops - 1);
+        }
+
         int k = clone.Roll(1);
         var picked = characters[k == 0 ? 0 : 2];
 
@@ -183,7 +207,10 @@ public class UprisingTests
     /// <summary>Burns draws until the next chance(99) succeeds (the table's maximum p).</summary>
     static void NextChanceSucceeds(GameState game)
     {
-        while (Clone(game).Percent() >= 99) game.Random.Percent();
+        while (Clone(game).Percent() >= 99)
+        {
+            game.Random.Percent();
+        }
     }
 
     // Incite success: the incident runs on the target (calm) system. TaskStatus 2, with a troop of its owner there.
@@ -264,7 +291,11 @@ public class UprisingTests
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance);
         game.Controllers[Owner.Alliance] = human;
         var s = game.SystemsOf(Owner.Empire).First(s => s.Populated && s.SupportFor(Owner.Empire) < 60 && Family.Of(s.Type) == Families.CoreSystem && !Knowledge.IsLive(s, Owner.Alliance));
-        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement)) Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        foreach (var t in Troops(s, Owner.Empire).Skip(s.GarrisonRequirement))
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
         game.Clock.Flush(game);
         Assert.False(Knowledge.See(game, s, Owner.Alliance).Uprising);
         Objects.Destroy(game, Troops(s, Owner.Empire)[0], DestroyedReason.Scrapped);

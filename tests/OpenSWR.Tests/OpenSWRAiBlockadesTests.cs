@@ -18,9 +18,17 @@ public class OpenSWRAiBlockadesTests
         var rand = new UiRandom(() => 77); // the original AI's own generator, so the game repeats
         game.Controllers[side] = ai;
         game.Controllers[other] = new ComputerController(other) { Rand = n => rand.Rand(n) };
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
-        while (game.Day < days && ai.Recorded().BlockadesSent == 0) game.Clock.Step(game);
+        while (game.Day < days && ai.Recorded().BlockadesSent == 0)
+        {
+            game.Clock.Step(game);
+        }
+
         return (game, ai);
     }
 

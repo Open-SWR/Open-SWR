@@ -16,7 +16,11 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         var ai = new OpenSWRController(Owner.Alliance) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Alliance] = ai;
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
@@ -44,10 +48,18 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         bool Fighter(GameObject x) => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters;
         var s = game.Systems.Where(x => x.Owner == Owner.Alliance && ScreenViews.Managers(x, Owner.Alliance).Any(m => m.Kind == ManufacturingKind.Ship && Economy.Members(m).Any()))
             .OrderBy(x => x.Key).First();
-        foreach (var f in s.Contents.Where(y => y.Owner == Owner.Alliance && Fighter(y)).ToList()) Objects.Destroy(game, f, DestroyedReason.Scrapped);
+        foreach (var f in s.Contents.Where(y => y.Owner == Owner.Alliance && Fighter(y)).ToList())
+        {
+            Objects.Destroy(game, f, DestroyedReason.Scrapped);
+        }
+
         var ship = game.Definitions.CapitalShips.Where(r => Family.Of(r.Common.Ref) < Families.DeathStar && r.Empire != 0).OrderBy(r => r.Common.Ref).First().Common.Ref;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, s, completed: true);
-        for (int i = 0; i < 40; i++) Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
+        for (int i = 0; i < 40; i++)
+        {
+            Objects.Create(game, ship, Owner.Empire, fleet, completed: true);
+        }
+
         game.Clock.Flush(game);
         ai.SystemValues.RefreshValues(game);
         ai.Recorded().IdleReasons = [];
@@ -60,7 +72,10 @@ public class OpenSWRAiWingsTests(ITestOutputHelper output)
         int from = ai.Recorded().IssueTrace!.Count;
         ai.DayDue();
         ai.Productions.Production(game, k, new Claims(), 0, ai.Queries.Sectors(game));
-        foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from)) output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
+        foreach (var (c, _) in ai.Recorded().IssueTrace!.Skip(from))
+        {
+            output.WriteLine($"{(int)c.Type} {string.Join(" ", c.Fields.Select(f => f.ToString()))} {c.ArgRef?.Ref}");
+        }
         // the yard at s (nearest: distance 0) orders the fighters into its own system, at most the cap
         var order = Assert.Single(ai.Recorded().IssueTrace!.Skip(from), t => t.Command.Type == CommandType.ProduceShip && Family.Of(t.Command.Fields[0]) is >= Families.Fighter and < Families.Headquarters
             && t.Command.Targets[0].Target is ManufacturingManager { TargetKey: var target } && target == s);

@@ -24,7 +24,10 @@ public class PrisonerTests
     /// <summary>Burns draws until the next chance(p) succeeds.</summary>
     static void NextChanceSucceeds(GameState game, int p)
     {
-        while (new GameRandom(game.Random.State).Percent() >= p) game.Random.Percent();
+        while (new GameRandom(game.Random.State).Percent() >= p)
+        {
+            game.Random.Percent();
+        }
     }
 
     // Captured = (State = Captured). The state hook runs only on change.
@@ -180,7 +183,11 @@ public class PrisonerTests
         while (true)
         {
             var clone = new GameRandom(game.Random.State);
-            if (clone.Chance(100) && clone.Roll(100) + clone.Roll(29) >= 0 && clone.Chance(25)) break;
+            if (clone.Chance(100) && clone.Roll(100) + clone.Roll(29) >= 0 && clone.Chance(25))
+            {
+                break;
+            }
+
             game.Random.Percent();
         }
         Prisoners.Capture(game, c, null);
@@ -467,7 +474,11 @@ public class PrisonerTests
         Missions.Create(game, espionage.Common.Ref, Owner.Alliance, game.Known.Coruscant!, [a], [], 0, mandatory: false);
         Missions.Create(game, Refs.MoveMission, Owner.Alliance, yavin, [b], [], 0, mandatory: false);
         var draws = Trace(game);
-        foreach (var x in new[] { a, b, c }) Missions.Evaded(game, x);
+        foreach (var x in new[] { a, b, c })
+        {
+            Missions.Evaded(game, x);
+        }
+
         Assert.Equal((true, false, false), (a.ResignRequest, b.ResignRequest, c.ResignRequest));
         Assert.Empty(draws);
     }

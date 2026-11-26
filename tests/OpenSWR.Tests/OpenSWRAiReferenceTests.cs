@@ -101,14 +101,24 @@ public class OpenSWRAiReferenceTests
         {
             int day = game.Day;
             game.Clock.Step(game);
-            if (game.Day == day || game.Day % 50 != 0) continue;
+            if (game.Day == day || game.Day % 50 != 0)
+            {
+                continue;
+            }
+
             using var stream = new MemoryStream();
             SaveGame.Save(game, stream);
             // The process-wide UI generator's state depends on the tests that ran before; neither side here draws from it.
             string save = System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(stream.ToArray()), "\"uiRngState\":-?[0-9]+", "");
             string path = Path.Combine(folder, $"{seed}-{galaxy}-{difficulty}-{openswr}-{game.Day}.json");
-            if (!File.Exists(path)) File.WriteAllText(path, save);
-            else Assert.True(File.ReadAllText(path) == save, $"save differs at day {game.Day}: {path}");
+            if (!File.Exists(path))
+            {
+                File.WriteAllText(path, save);
+            }
+            else
+            {
+                Assert.True(File.ReadAllText(path) == save, $"save differs at day {game.Day}: {path}");
+            }
         }
     }
 }

@@ -9,9 +9,24 @@ sealed class TestRecorder : IAiRecorder
     /// <summary>A recorder with every log on.</summary>
     public static TestRecorder AllOn() => new()
     {
-        Probe = new(), IssueTrace = [], TroopMoveLog = [], IdleReasons = [], RefusedEstimates = [], PivotEvents = [], RetryRecords = [],
-        MissionEstimates = [], IntelAges = [], NoLaunchLog = [], TroopRoomLog = [], OwnLandings = [], AssaultLossesSeen = [], SiegeAtTarget = [],
-        SiegeLaunches = [], SiegeJoined = [], TailBombardLog = [], RimDropped = [],
+        Probe = new(),
+        IssueTrace = [],
+        TroopMoveLog = [],
+        IdleReasons = [],
+        RefusedEstimates = [],
+        PivotEvents = [],
+        RetryRecords = [],
+        MissionEstimates = [],
+        IntelAges = [],
+        NoLaunchLog = [],
+        TroopRoomLog = [],
+        OwnLandings = [],
+        AssaultLossesSeen = [],
+        SiegeAtTarget = [],
+        SiegeLaunches = [],
+        SiegeJoined = [],
+        TailBombardLog = [],
+        RimDropped = [],
     };
 
     /// <inheritdoc/>

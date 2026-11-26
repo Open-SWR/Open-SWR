@@ -36,7 +36,11 @@ public class DoctrineTests(ITestOutputHelper output)
         var other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         game.Controllers[side] = ai;
         game.Controllers[other] = new HumanController(other);
-        foreach (var s in game.Sides.Values) s.Speed = 12;
+        foreach (var s in game.Sides.Values)
+        {
+            s.Speed = 12;
+        }
+
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
@@ -75,7 +79,11 @@ public class DoctrineTests(ITestOutputHelper output)
         ai = new OpenSWRController(Owner.Alliance); // no groups of its own
         var heavy = roles.Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Line).MaxBy(x => x.Maintenance)!.Type;
         var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, staging, completed: true);
-        for (int i = 0; i < 20; i++) Objects.Create(game, heavy, Owner.Alliance, fleet, completed: true);
+        for (int i = 0; i < 20; i++)
+        {
+            Objects.Create(game, heavy, Owner.Alliance, fleet, completed: true);
+        }
+
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Alliance);
         ai.Board.AddGroup(target, staging);
@@ -84,7 +92,9 @@ public class DoctrineTests(ITestOutputHelper output)
         Assert.Equal(1, shortfall[UnitRole.Screen]);
         Assert.Equal(0, shortfall[UnitRole.Line]);
         if (shortfall.GetValueOrDefault(UnitRole.Durability) == 0) // no interdictor slot open
+        {
             Assert.Equal(picket, ai.Doctrine.DoctrineShip(game, k, 1000)!.Common.Ref);
+        }
     }
 
     /// <summary>
@@ -132,7 +142,11 @@ public class DoctrineTests(ITestOutputHelper output)
         Assert.True(roles[dud].Dominated);
         Assert.NotEqual(dud, ai.Doctrine.BestFor(game, UnitKind.Defence, UnitRole.Gun, 1000)!.Common.Ref);
         game.Controllers[Owner.Empire] = new ComputerController(Owner.Empire) { Rand = _ => 0 };
-        while (game.Day < 150 && !game.GameOver) game.Clock.Step(game);
+        while (game.Day < 150 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
         Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success && t.Command.Type == CommandType.ProduceFacility && t.Command.Fields[0] == dud);
         Assert.DoesNotContain(game.Created, o => o.Type == dud && o.Owner == Owner.Alliance);
     }
@@ -150,15 +164,26 @@ public class DoctrineTests(ITestOutputHelper output)
         var eye = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, target, completed: true);
         // two screening ships there (main role screen, from the computed roles)
         uint screen = ai.Doctrine.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Screen).MinBy(x => x.Type)!.Type;
-        for (int i = 0; i < 2; i++) Objects.Create(game, screen, Owner.Empire, eye, completed: true);
+        for (int i = 0; i < 2; i++)
+        {
+            Objects.Create(game, screen, Owner.Empire, eye, completed: true);
+        }
         // and enough line ships to keep the screens below MaxScreenShare of the group's maintenance
         uint heavy = ai.Doctrine.BuildableRoles(game).Values.Where(x => x.Kind == UnitKind.CapitalShip && x.Main == UnitRole.Line).MaxBy(x => x.Maintenance)!.Type;
-        for (int i = 0; i < 10; i++) Objects.Create(game, heavy, Owner.Empire, eye, completed: true);
+        for (int i = 0; i < 10; i++)
+        {
+            Objects.Create(game, heavy, Owner.Empire, eye, completed: true);
+        }
+
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         double none = ai.Doctrine.RoleShortfall(game, k).GetValueOrDefault(UnitRole.Screen);
         uint fighter = Definitions.Fighters.First(r => r.Alliance != 0).Common.Ref;
-        for (int i = 0; i < 12; i++) Objects.Create(game, fighter, Owner.Alliance, target, completed: true);
+        for (int i = 0; i < 12; i++)
+        {
+            Objects.Create(game, fighter, Owner.Alliance, target, completed: true);
+        }
+
         game.Clock.Flush(game);
         k = new OpenSWRController.Known(game, Owner.Empire);
         var roles = ai.Doctrine.BuildableRoles(game);
