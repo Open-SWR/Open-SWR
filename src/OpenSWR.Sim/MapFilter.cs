@@ -111,7 +111,7 @@ public static class MapFilter
     public static Dictionary<StarSystem, FilterCell> Cells(GameState game, Owner side, int mode, IReadOnlyCollection<int>? list = null)
     {
         // frozen views parented to a system: its view contents beyond the real objects the side sees
-        var frozen = game.Views.Where(kv => kv.Key.Item2 == side && kv.Value.Parent is StarSystem && !Sees(kv.Key.Item1, side))
+        ILookup<StarSystem, Seen> frozen = game.Views.Where(kv => kv.Key.Item2 == side && kv.Value.Parent is StarSystem && !Sees(kv.Key.Item1, side))
             .ToLookup(kv => (StarSystem)kv.Value.Parent!, kv => new Seen(kv.Key.Item1, kv.Value.Owner, kv.Value.Usable, kv.Value.Created && !kv.Value.Destroyed, kv.Value.Enroute));
         return game.Systems.ToDictionary(s => s, s =>
         {
@@ -124,8 +124,8 @@ public static class MapFilter
 
     static FilterCell Cell(GameState game, Owner side, StarSystem s, int mode, List<Seen> contents, IReadOnlyCollection<int>? list)
     {
-        var view = Knowledge.See(game, s, side);
-        var enemy = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Sim.Seen view = Knowledge.See(game, s, side);
+        Owner enemy = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         // Advisor list modes: listed gives c = 7, colour 2 / 1; not listed gives hidden. Destroyed views are not hidden, unexplored ones are
         if (mode is FilterModes.AdvisorListEmpire or FilterModes.AdvisorListAlliance)
         {
@@ -144,7 +144,7 @@ public static class MapFilter
             return new(0, true);
         }
 
-        var owner = view.Owner;
+        Owner owner = view.Owner;
         // count [lo, hi) of the owner's Usable objects directly in the system (iterator mode 1)
         int Count(uint lo, uint hi) => contents.Count(x => x.Owner == owner && x.Usable && Family.Of(x.Object.Type) >= lo && Family.Of(x.Object.Type) < hi);
         int Default(int c) => Glyph(c, owner, 6, 5, 3, 2);
@@ -160,7 +160,7 @@ public static class MapFilter
                     // c = 82 when the view owner is the side (own modes: the player, enemy modes: the enemy) and the control
                     // (read from the view's control) is (controlled modes) or is not (uncontrolled modes) that side;
                     // thresholds as popular support, colour = the view owner
-                    var who = mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorOwnUncontrolled ? side : enemy;
+                    Owner who = mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorOwnUncontrolled ? side : enemy;
                     bool control = Knowledge.Control(game, s, side).Support == who;
                     bool holds = owner == who && (mode is FilterModes.AdvisorOwnControlled or FilterModes.AdvisorEnemyControlled ? control : !control);
                     return new(Glyph(holds ? 82 : 0, owner, 81, 80, 60, 59, 50), false);
@@ -194,8 +194,8 @@ public static class MapFilter
                 }
             case FilterModes.IdlePersonnel or FilterModes.ActivePersonnel:
                 {
-                    var (own, other) = Personnel(s, side, mode == FilterModes.IdlePersonnel);
-                    var colour = own > 0 ? side : other > 0 ? enemy : owner;
+                    (int own, int other) = Personnel(s, side, mode == FilterModes.IdlePersonnel);
+                    Owner colour = own > 0 ? side : other > 0 ? enemy : owner;
                     return new(Glyph(own > 0 ? own : other, colour, 1, 1, 1, 1), false);
                 }
             case FilterModes.AvailableEnergy:
@@ -216,7 +216,7 @@ public static class MapFilter
                 return new(Glyph(Count(Families.ConstructionYard, Families.ManufacturingEnd), owner, 5, 4, 2, 1), false);
             case FilterModes.IdleShipyards or FilterModes.IdleTrainingFacilities or FilterModes.IdleConstructionYards:
                 {
-                    var kind = mode switch { FilterModes.IdleShipyards => ManufacturingKind.Ship, FilterModes.IdleTrainingFacilities => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
+                    ManufacturingKind kind = mode switch { FilterModes.IdleShipyards => ManufacturingKind.Ship, FilterModes.IdleTrainingFacilities => ManufacturingKind.Training, _ => ManufacturingKind.Construction };
                     // Inferred: the manager has producing members and no queued orders.
                     int c = owner == side && s.Managers[(int)kind] is { } m && Economy.Members(m).Count > 0 && m.Orders.Count == 0 ? 15 : 0;
                     return new(mode == FilterModes.IdleConstructionYards ? Glyph(c, owner, 5, 4, 3, 1) : Glyph(c, owner, 5, 4, 2, 1), false);
@@ -246,7 +246,7 @@ public static class MapFilter
     {
         static bool Idle(Agent a) => a.Usable && !a.OnMission && a is not Character { Captured: true } && a is not Character { CommandKind: not 0 };
         bool Agent(GameObject o) => Family.Of(o.Type) is >= Families.MajorCharacter and < Families.Mission && o.Existing;
-        var direct = s.Contents.OfType<Agent>().Where(a => Agent(a) && a.Owner == side);
+        IEnumerable<Agent> direct = s.Contents.OfType<Agent>().Where(a => Agent(a) && a.Owner == side);
         var aboard = s.Contents.OfType<Fleet>().Where(f => Sees(f, side)).SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type)))
             .SelectMany(ship => ship.Contents.OfType<Agent>().Where(a => Agent(a) && (a is Character || a.Owner == side))).ToList();
         int own = direct.Concat(aboard.Where(a => a.Owner == side)).Count(a => Idle(a) == idle);

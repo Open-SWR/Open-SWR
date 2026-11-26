@@ -35,7 +35,7 @@ public sealed partial class Advisor
     /// </summary>
     public (Command Destination, Command Build)? HelperPick(GameState game, GameObject? target)
     {
-        var kind = HelperKind;
+        BuildHelperKind kind = HelperKind;
         HelperReset();
         if (target is null || kind == BuildHelperKind.None)
         {
@@ -81,7 +81,7 @@ public sealed partial class Advisor
     /// </summary>
     public ManufacturingManager? Producer(GameState game, BuildHelperKind kind, GameObject target)
     {
-        var mk = kind switch
+        ManufacturingKind mk = kind switch
         {
             BuildHelperKind.Facilities => ManufacturingKind.Construction,
             BuildHelperKind.Ships => ManufacturingKind.Ship,
@@ -93,11 +93,11 @@ public sealed partial class Advisor
             BuildHelperKind.Ships => Families.Shipyard,
             _ => Families.TrainingFacility,
         };
-        var at = target as StarSystem ?? Knowledge.Location(game, target, Side) as StarSystem;
+        StarSystem? at = target as StarSystem ?? Knowledge.Location(game, target, Side) as StarSystem;
         bool Own(StarSystem x) => Knowledge.See(game, x, Side).Owner == Side;
         bool Idle(StarSystem x)
         {
-            var v = Knowledge.See(game, x, Side);
+            Seen v = Knowledge.See(game, x, Side);
             if (!v.Populated || !v.Explored || v.Uprising || v.Blockade || !(x.Owner == Side || Knowledge.IsLive(x, Side)))
             {
                 return false;
@@ -107,7 +107,7 @@ public sealed partial class Advisor
             return yards.Count > 0 && yards.Any(o => o.Usable) && x.Managers[(int)mk] is { Destroyed: false, Orders.Count: 0 };
         }
         static int Squared(int dx, int dy) => dx * dx + dy * dy;
-        var systems = game.Systems.ToLookup(x => x.Sector);
+        ILookup<Sector, StarSystem> systems = game.Systems.ToLookup(x => x.Sector);
         var sectors = new Ai.ListStack();
         sectors.Push(new Ai.RankedList(game.Sectors.OrderBy(x => x.Ref).Where(x => systems[x].Any(Own) && systems[x].Any(Idle)).Select(x => ((object)x,
             at is null ? 0 : Squared(x.Definition.X - at.Sector.Definition.X, x.Definition.Y - at.Sector.Definition.Y))), RankOrder.Descending, Rand));
