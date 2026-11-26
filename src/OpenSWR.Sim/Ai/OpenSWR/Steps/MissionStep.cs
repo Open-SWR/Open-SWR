@@ -82,7 +82,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     void Recall(GameState game, Known knownObjects, List<Mission> running, Claims used)
     {
         // The Empire's commando subdue missions are left out: they are kept for the incident key.
-        List<Mission> watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
+        var watched = running.Where(m => m.Kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
                 && m.Objective is StarSystem
                 && !(ai.IsEmpire && m.Kind == MissionKind.SubdueUprising && m.Team.All(a => a is not Character)))
             .ToList();
@@ -217,9 +217,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         EndPivots(game);
         ReserveForPivots(game, knownObjects, used);
         _decoyShort = 0;
-        List<Character> free = game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList();
-        List<Agent> scoutUnits = ScoutUnits(game).Where(a => ai.Queries.FreeUnit(a, used)).ToList();
-        List<Mission> running = game.Missions
+        var free = game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList();
+        var scoutUnits = ScoutUnits(game).Where(a => ai.Queries.FreeUnit(a, used)).ToList();
+        var running = game.Missions
             .Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)
             .ToList();
         Recall(game, knownObjects, running, used);
@@ -229,8 +229,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             return;
         }
 
-        HashSet<GameObject?> targeted = running.Select(m => m.Objective).Where(o => o is not null).ToHashSet();
-        Dictionary<StarSystem, Seen> views = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, ai.Side));
+        var targeted = running.Select(m => m.Objective).Where(o => o is not null).ToHashSet();
+        var views = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, ai.Side));
         int Share(StarSystem system) => ai.Side == Owner.Alliance ? views[system].Support : 100 - views[system].Support;
         bool Home(StarSystem system) => system.Sector == map.Home;
 
@@ -566,7 +566,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         if (TypeOf(game, MissionKind.Recruitment) is { } recruit)
         {
             int waiting = RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
-            List<Character> recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
+            var recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
                 .ThenBy(c => c.Key)
                 .ToList();
             foreach (Character? character in recruiters)
@@ -633,7 +633,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         StarSystem? origin = map.Home is { } homeSector
             ? game.Systems.Where(s => s.Sector == homeSector).OrderBy(s => s.Key).First()
             : null;
-        List<StarSystem> unscouted = game.Systems.Where(s => views[s].Owner != ai.Side
+        var unscouted = game.Systems.Where(s => views[s].Owner != ai.Side
                 && !views[s].Destroyed
                 && !Knowledge.IsLive(s, ai.Side)
                 && (!ai.Memory.Seen.TryGetValue(s.Ref, out int day) || game.Day - day >= ScoutAgainDays))
@@ -680,7 +680,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
         int scouts = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance
             && m.Team.Any(a => a is Character)) + sentWatches;
-        List<StarSystem> explored = unscouted.Where(s => views[s].Explored).ToList();
+        var explored = unscouted.Where(s => views[s].Explored).ToList();
         for (int i = 0; i < explored.Count; i++)
         {
             StarSystem system = explored[i];
@@ -706,13 +706,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
         // 3. Strengthen: every own system below the safe share, highest value first, then the home sector's neutral
         // systems, lowest support for the side first.
-        List<StarSystem> own = game.Systems
+        var own = game.Systems
             .Where(s => views[s].Owner == ai.Side && views[s].Populated && Share(s) < SafeShare)
             .OrderByDescending(s => ai.SystemValues.Values.GetValueOrDefault(s.Ref))
             .ThenBy(Share)
             .ThenBy(s => s.Key)
             .ToList();
-        List<StarSystem> homeNeutrals = game.Systems
+        var homeNeutrals = game.Systems
             .Where(s => Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated)
             .OrderBy(Share)
             .ThenBy(s => s.Key)
@@ -753,8 +753,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 && free.Min(c => Orders.TravelDays(
                     game, (StarSystem)Missions.Location(c)!, system, Orders.Speed(game, c))) <= enemy;
         }
-        HashSet<StarSystem> races = expand.Where(Race).ToHashSet();
-        List<StarSystem> ordered = expand.OrderBy(s => races.Contains(s) ? 0 : 1)
+        var races = expand.Where(Race).ToHashSet();
+        var ordered = expand.OrderBy(s => races.Contains(s) ? 0 : 1)
             .ThenBy(s => RimSafeAt(s) ? 0 : 1)
             .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2)
             .ThenBy(s => map.RingOf(s))
@@ -807,7 +807,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // stop killing the last troops there.
         if (ai.IsEmpire && TypeOf(game, MissionKind.SubdueUprising) is { } subdue)
         {
-            List<Agent> commandos = FreeSpecialForces(game, used)
+            var commandos = FreeSpecialForces(game, used)
                 .Where(a => a.Type == Refs.ImperialCommandos && Missions.Location(a) is StarSystem)
                 .ToList();
             foreach (StarSystem? system in game.Systems
@@ -855,7 +855,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 is { Captured: false, Destroyed: false, Location: StarSystem mothmaAt })
         {
             int teams = running.Count(m => m.Kind == MissionKind.Abduction && m.Objective == mothma);
-            List<Agent> noghri = FreeSpecialForces(game, used)
+            var noghri = FreeSpecialForces(game, used)
                 .Where(a => a.Type == Refs.NoghriCommandos && Missions.Location(a) is StarSystem)
                 .ToList();
             while (teams < MothmaTeams && noghri.Count > 0 && ai.Desk.Room)
@@ -863,7 +863,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 Agent lead = noghri.OrderBy(a => Orders.Distance((StarSystem)Missions.Location(a)!, mothmaAt))
                     .ThenBy(a => a.Key)
                     .First();
-                List<Agent> decoys = noghri.Where(a => a != lead && Missions.Location(a) == Missions.Location(lead))
+                var decoys = noghri.Where(a => a != lead && Missions.Location(a) == Missions.Location(lead))
                     .OrderBy(a => a.Key)
                     .Take(MothmaDecoys)
                     .ToList();

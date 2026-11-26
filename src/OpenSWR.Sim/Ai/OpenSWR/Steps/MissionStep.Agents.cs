@@ -10,7 +10,7 @@ internal sealed partial class MissionStep
     /// <summary>Rule 1: the buildable own special-force types with their kinds, in ascending ref order.</summary>
     internal List<AgentType> AgentTypes(GameState game)
     {
-        HashSet<uint> buildable = Research.Buildable(game, ai.Side, Families.TrainingFacility)
+        var buildable = Research.Buildable(game, ai.Side, Families.TrainingFacility)
             .Where(r => Family.IsSpecialForce(r.Common.Ref))
             .Select(r => r.Common.Ref)
             .ToHashSet();
@@ -64,7 +64,7 @@ internal sealed partial class MissionStep
                 result.Add((type, want - have));
             }
         }
-        List<(AgentType Type, int Missing)> ordered = result.OrderBy(x => x.Type.Espionage ? 0 : 1)
+        var ordered = result.OrderBy(x => x.Type.Espionage ? 0 : 1)
             .ThenByDescending(x => x.Missing)
             .ThenBy(x => x.Type.Record.Common.Ref)
             .ToList();
@@ -516,7 +516,7 @@ internal sealed partial class MissionStep
     /// </summary>
     static double TopWorth(IReadOnlyList<Covert> candidates)
     {
-        List<double> worths = candidates.Select(x => x.Worth).Order().ToList();
+        var worths = candidates.Select(x => x.Worth).Order().ToList();
         return worths.Count == 0 ? double.MaxValue : worths[Math.Min(worths.Count - 1, 3 * worths.Count / 4)];
     }
 }

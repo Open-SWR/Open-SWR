@@ -200,7 +200,7 @@ internal sealed partial class MissionStep
         IReadOnlyList<ViewObject> here = knownObjects.Contents(system);
         bool owned = Knowledge.See(game, system, ai.Side).Owner == ai.Enemy;
         bool cannon = here.Any(v => v.Owner == ai.Side && v.Usable && v.Object.Type == Refs.IonCannonType);
-        List<Character> commanders = here.Where(v => v.Object is Character && ScreenViews.Sees(v.Object, ai.Side))
+        var commanders = here.Where(v => v.Object is Character && ScreenViews.Sees(v.Object, ai.Side))
             .Select(v => (Character)v.Object)
             .Where(c => c.Owner == ai.Enemy)
             .ToList();
@@ -215,10 +215,10 @@ internal sealed partial class MissionStep
         var fleet = new List<Detector>();
         foreach (ViewObject fleetView in here.Where(v => v.Object is Fleet && v.Owner == ai.Enemy && v.Usable))
         {
-            List<ViewObject> ships = knownObjects.Contents(fleetView.Object)
+            var ships = knownObjects.Contents(fleetView.Object)
                 .Where(v => Family.IsCapitalShip(v.Object.Type) && v.Usable)
                 .ToList();
-            List<Character> aboard = ships.SelectMany(x => knownObjects.Contents(x.Object))
+            var aboard = ships.SelectMany(x => knownObjects.Contents(x.Object))
                 .Where(v => v.Object is Character && ScreenViews.Sees(v.Object, ai.Side))
                 .Select(v => (Character)v.Object)
                 .ToList();
@@ -246,7 +246,7 @@ internal sealed partial class MissionStep
     /// </summary>
     internal StarSystem? MedianSystem(GameState game, Known knownObjects)
     {
-        List<(StarSystem s, int Count)> ranked = game.Systems
+        var ranked = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
                 && owner == ai.Enemy
                 && !ai.Memory.Stale(game, s))
@@ -268,7 +268,7 @@ internal sealed partial class MissionStep
         int Combat(Character character) => ScreenViews.Sees(character, ai.Side)
             ? Missions.Enhanced(game, character, SkillIndex.Combat)
             : (int)character.Definition.Skills.Combat.Base;
-        StarSystem? system = target as StarSystem;
+        var system = target as StarSystem;
         int opp = system is null ? 0
             : ai.Side == Owner.Alliance ? 100 - Knowledge.See(game, system, ai.Side).Support
             : Knowledge.See(game, system, ai.Side).Support;
@@ -323,7 +323,7 @@ internal sealed partial class MissionStep
                     result[index] = chosen with { Worth = double.NegativeInfinity };
                     continue;
                 }
-                List<Agent> pool = free.Cast<Agent>()
+                var pool = free.Cast<Agent>()
                     .Concat(freeForces)
                     .Where(a => !reserved.Contains(a) && !usedNow.Contains(a) && !chosen.Team.Contains(a))
                     .Distinct()
@@ -389,7 +389,7 @@ internal sealed partial class MissionStep
             return result;
         }
 
-        List<StarSystem> enemySystems = game.Systems
+        var enemySystems = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false } && owner == ai.Enemy)
             .ToList();
         // Stale targets take its pools; the foil is computed per candidate team.

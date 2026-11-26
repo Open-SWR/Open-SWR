@@ -52,7 +52,7 @@ internal sealed class SystemValues(OpenSWRController ai)
         Func<StarSystem, (Owner Owner, bool Populated)> see)
     {
         int value = 0;
-        List<GameObject> mine = system.Contents.Where(x => x.Owner == side && x.Existing).ToList();
+        var mine = system.Contents.Where(x => x.Owner == side && x.Existing).ToList();
         bool hq = side == Owner.Empire
             ? system.Type == Refs.Coruscant
             : mine.Any(x => Family.Of(x.Type) is Families.Headquarters or Families.SecondHeadquarters);
@@ -81,7 +81,7 @@ internal sealed class SystemValues(OpenSWRController ai)
             value += 10;
         }
 
-        List<(Owner Owner, bool Populated)> sector = game.Systems.Where(x => x.Sector == system.Sector)
+        var sector = game.Systems.Where(x => x.Sector == system.Sector)
             .Select(x => x == system ? (Owner: side, system.Populated) : see(x)).Where(x => x.Populated).ToList();
         int owned = sector.Count(x => x.Owner == side);
         if (system.Populated && 2 * owned > sector.Count && 2 * (owned - 1) <= sector.Count)
@@ -153,7 +153,7 @@ internal sealed class SystemValues(OpenSWRController ai)
             threat += ai.Queries.EnemyTroops(known, place) * near;
             foreach (GameObject fleet in known.Fleets(place, ai.Enemy))
             {
-                List<ViewObject> ships = known.Contents(fleet).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
+                var ships = known.Contents(fleet).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
                 int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShips
                     .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0));
                 bool aboard = ships.Any(v =>

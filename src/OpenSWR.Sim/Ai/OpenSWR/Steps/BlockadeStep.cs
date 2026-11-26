@@ -53,7 +53,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             return;
         }
 
-        List<Fleet> all = ai.Queries.Fleets(game)
+        var all = ai.Queries.Fleets(game)
             .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         foreach (uint gone in _blockades.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
         {
@@ -100,7 +100,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side)
             : null;
-        List<StarSystem> targets = game.Systems
+        var targets = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
                 && !_blockades.ContainsValue(s)
                 && !ai.Unscouted(game, s) && BlockadeValue(game, known, s) > 0 && s != hqAt)

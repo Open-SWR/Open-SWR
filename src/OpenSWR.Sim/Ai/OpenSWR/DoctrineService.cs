@@ -43,7 +43,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             return _decisionRoles;
         }
 
-        List<uint> types = new[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard }
+        var types = new[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard }
             .SelectMany(m => Research.Buildable(game, ai.Side, m)).Select(r => r.Common.Ref)
             .Where(t => Roles.KindOf(t) is not null).Distinct().Order().ToList();
         string key = string.Join(",", types);
@@ -103,7 +103,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
         // The screen cap over the whole fleet.
-        List<GameObject> allShips = ai.Queries.Fleets(game).SelectMany(f => f.Contents)
+        var allShips = ai.Queries.Fleets(game).SelectMany(f => f.Contents)
             .Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
         int fleetMaintenance = allShips.Sum(x => game.MaintenanceCost(x.Type));
         int screenMaintenance = allShips.Where(x => RolesOf(game, x.Type)?.Main == UnitRole.Screen)
@@ -112,11 +112,11 @@ internal sealed class DoctrineService(OpenSWRController ai)
             && screenMaintenance >= OpenSWRController.MaxScreenShare * fleetMaintenance;
         foreach (AttackGroup group in _groups)
         {
-            List<Fleet> fleets = ai.Queries.Fleets(game)
+            var fleets = ai.Queries.Fleets(game)
                 .Where(f => f.Container == group.Staging || f.Container == group.Target).ToList();
-            List<GameObject> ships = fleets
+            var ships = fleets
                 .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
-            List<UnitRoles> roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
+            var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
             double need = 1.5 * known.Strength(group.Target, ai.Enemy),
                 have = fleets.Sum(f => known.Strength(f, ai.Side));
             Max(UnitRole.Line, need <= 0 ? 0 : (need - have) / need);
@@ -169,7 +169,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     {
         // Bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most
         // bombardment.
-        List<UnitRole> shortfall = RoleShortfall(game, known).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
+        var shortfall = RoleShortfall(game, known).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
         foreach (UnitRole role in shortfall.Append(UnitRole.Line))
         {
@@ -196,7 +196,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal SdRecord? DoctrineFighter(GameState game, Known known, int free, bool jumping = false)
     {
-        List<ViewObject> enemy = game.Systems.SelectMany(s => known.Fleets(s, ai.Enemy))
+        var enemy = game.Systems.SelectMany(s => known.Fleets(s, ai.Enemy))
             .SelectMany(f => known.Contents(f)).ToList();
         int ships = enemy.Count(v => Family.IsCapitalShip(v.Object.Type));
         int fighters = enemy.Count(v => v.In(Families.Fighter, Families.Headquarters))
@@ -254,7 +254,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known known)
     {
         List<StarSystem> places = ai.EnemyPlaces(game, known);
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
         SdRecord? gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
@@ -331,21 +331,21 @@ internal sealed class DoctrineService(OpenSWRController ai)
     internal ProductionPlan Plan(GameState game, Known known, SectorMap map)
     {
         double Short(double need, double have) => need <= 0 ? 0 : Math.Clamp((need - have) / need, 0, 1);
-        List<Fleet> fleets = ai.Queries.Fleets(game).ToList();
+        var fleets = ai.Queries.Fleets(game).ToList();
         int own = fleets.Sum(f => known.Strength(f, ai.Side));
-        List<StarSystem> powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
+        var powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
         int enemyFleets = game.Systems
             .Where(s => powerBase.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays))
             .Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
         int allEnemy = game.Systems.Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
         double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * known.Strength(g.Target, ai.Enemy)));
-        List<GameObject> ships = fleets
+        var ships = fleets
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         int fighterRoom = ships.Sum(x =>
             (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
         int fighters = ships.Sum(x =>
             x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
-        List<Seen> knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))
+        var knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))
             .Where(v => v.Populated && !v.Destroyed).ToList();
         bool expansion = game.Day < 150
             || (knownSystems.Count > 0 && knownSystems.Count(v => v.Owner == ai.Side) < 0.3 * knownSystems.Count);
@@ -370,14 +370,14 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal SdRecord? ProductionFacility(GameState game, int free)
     {
-        List<ManufacturingManager> managers = ai.Queries.Own(game).SelectMany(s => ScreenViews.Managers(s, ai.Side))
+        var managers = ai.Queries.Own(game).SelectMany(s => ScreenViews.Managers(s, ai.Side))
             .Where(m => Economy.Members(m).Any(f => !f.Suspended)).ToList();
-        var kinds = new[]
-        {
+        (ManufacturingKind Kind, uint Family)[] kinds =
+        [
             (ManufacturingKind.Ship, Families.Shipyard),
             (ManufacturingKind.Training, Families.TrainingFacility),
             (ManufacturingKind.Construction, Families.ConstructionYard),
-        };
+        ];
         foreach ((ManufacturingKind kind, uint family) in kinds)
         {
             if (managers.Any(m => m.Kind == kind && m.Orders.Count == 0))

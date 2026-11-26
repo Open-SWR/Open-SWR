@@ -22,14 +22,72 @@ public class OpenSWRAiReferenceTests
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    [GameTheory(Folder)]
+    /// <summary>
+    /// A whole Empire game, played to its end (or day 4000) twice: with every measurement log on, as aimatch plays, and with
+    /// none, as the game plays. Every 100 days the saves must be equal, so measurement never changes play, late game included.
+    /// </summary>
+    [GameTheory]
+    [InlineData(200001, Owner.Empire)]
+    [InlineData(200003, Owner.Empire)]
+    public void RecorderChangesNothingToTheEnd(int seed, Owner openswr)
+    {
+        if (Environment.GetEnvironmentVariable(Folder) is not { Length: > 0 })
+        {
+            return;
+        }
+
+        List<string> Saves(bool recorder)
+        {
+            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, seed), Definitions);
+            foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
+            {
+                int state = seed ^ (int)side;
+                var ui = new UiRandom(() => state);
+                game.Controllers[side] = side == openswr
+                    ? new OpenSWRController(side) { Recorder = recorder ? TestRecorder.AllOn() : null }
+                    : new ComputerController(side) { Rand = n => ui.Rand(n) };
+                game.Sides[side].Speed = 12;
+            }
+
+            var saves = new List<string>();
+            while (game.Day < 4000 && !game.GameOver)
+            {
+                int day = game.Day;
+                game.Clock.Step(game);
+                if (game.Day != day && (game.Day % 100 == 0 || game.GameOver))
+                {
+                    using var stream = new MemoryStream();
+                    SaveGame.Save(game, stream);
+                    saves.Add(System.Text.RegularExpressions.Regex.Replace(
+                        System.Text.Encoding.UTF8.GetString(stream.ToArray()), "\"uiRngState\":-?[0-9]+", ""));
+                }
+            }
+
+            saves.Add($"day {game.Day}, game over {game.GameOver}, winner {game.Winner}");
+            return saves;
+        }
+
+        List<string> without = Saves(false);
+        List<string> with = Saves(true);
+        Assert.Equal(without.Count, with.Count);
+        for (int i = 0; i < without.Count; i++)
+        {
+            Assert.True(without[i] == with[i], $"differs at save {i}: {without[^1]}");
+        }
+    }
+
+    [GameTheory]
     [InlineData(200001, 2, 0, Owner.Empire, 600)]
     [InlineData(200001, 2, 0, Owner.Alliance, 600)]
     [InlineData(900001, 3, 1, Owner.Empire, 400)]
     [InlineData(800001, 1, 2, Owner.Alliance, 400)]
     public void SavesMatchTheReference(int seed, int galaxy, int difficulty, Owner openswr, int days)
     {
-        string folder = Environment.GetEnvironmentVariable(Folder)!;
+        // Only a refactor check: without the folder there is nothing to compare with.
+        if (Environment.GetEnvironmentVariable(Folder) is not { Length: > 0 } folder)
+        {
+            return;
+        }
         Directory.CreateDirectory(folder);
         var game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), Definitions);
         foreach (var side in new[] { Owner.Alliance, Owner.Empire })

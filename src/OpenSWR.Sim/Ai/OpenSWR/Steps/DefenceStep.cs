@@ -121,7 +121,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 }
             }
 
-            List<GameObject> troops = system.Contents
+            var troops = system.Contents
                 .Where(t => AiQueries.OwnTroop(t, ai.Side) && t.Usable && !t.Enroute && !used.Contains(t))
                 .OrderBy(t => t.Key).Skip(1).ToList();
             foreach (GameObject? troop in troops)
@@ -140,7 +140,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
     /// </summary>
     internal List<StarSystem> WatchTargets(GameState game, Known known)
     {
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
         List<StarSystem> places = ai.EnemyPlaces(game, known);
@@ -166,7 +166,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
     internal List<StarSystem> Defence(GameState game, Known known, Claims used)
     {
         List<StarSystem> own = ai.Queries.Own(game);
-        List<StarSystem> threatened = own.Where(s => known.Fleets(s, ai.Enemy).Count > 0).ToList();
+        var threatened = own.Where(s => known.Fleets(s, ai.Enemy).Count > 0).ToList();
         return DefenceV6(game, known, used, own, threatened);
     }
 

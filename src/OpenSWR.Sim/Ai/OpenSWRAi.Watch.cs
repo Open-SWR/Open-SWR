@@ -47,13 +47,13 @@ public sealed partial class OpenSWRController
     internal void RefreshIncoming(GameState game, Known known)
     {
         var result = new Dictionary<StarSystem, Incoming>();
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy)
             .ToList();
         var used = new Claims();
         foreach (StarSystem system in Queries.Own(game))
         {
-            List<GameObject> fleets = known.Contents(system)
+            var fleets = known.Contents(system)
                 .Where(v => v.Object is Fleet && v.Owner == Enemy && v.Enroute)
                 .Select(v => v.Object)
                 .ToList();

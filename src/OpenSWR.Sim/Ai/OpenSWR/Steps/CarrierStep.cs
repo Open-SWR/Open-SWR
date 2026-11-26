@@ -27,7 +27,7 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
     /// </summary>
     void Carriers(GameState game, Claims used, List<StarSystem> threatened)
     {
-        List<StarSystem> yards = ai.Queries.Own(game)
+        var yards = ai.Queries.Own(game)
             .Where(x => !threatened.Contains(x)
                 && x.Contents.Any(f => f.Owner == ai.Side && f.Usable && Family.Of(f.Type) == Families.Shipyard))
             .ToList();
@@ -36,7 +36,7 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
             return;
         }
 
-        HashSet<StarSystem> staging = ai.Board.StagingSystems.ToHashSet();
+        var staging = ai.Board.StagingSystems.ToHashSet();
         foreach (Fleet? fleet in ai.Queries.Fleets(game)
             .Where(f => ai.Queries.Idle(game, f, used) && FighterRoom(game, f) > 0 && !ai.Queries.Carrying(f))
             .OrderBy(f => f.Key).ToList())

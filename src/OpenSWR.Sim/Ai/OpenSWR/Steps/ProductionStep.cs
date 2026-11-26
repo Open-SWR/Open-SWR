@@ -104,7 +104,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         int EnergyLeft(StarSystem system) =>
             system.Energy - system.UsedEnergy - energyOrdered.GetValueOrDefault(system);
         Dictionary<ManufacturingManager, (StarSystem System, int Want)> wingYards = WingYards(game, known, used);
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(x => Knowledge.See(game, x, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
         bool Border(StarSystem system) => enemies.Any(e => Orders.TravelDays(game, system, e, 100) <= ReachDays);
@@ -393,7 +393,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
 
                             break;
                         }
-                        List<SdRecord> buildable = Research.Buildable(game, ai.Side, Families.Shipyard)
+                        var buildable = Research.Buildable(game, ai.Side, Families.Shipyard)
                             .Where(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
                             .ToList();
                         // The role with the largest shortfall.
@@ -625,11 +625,11 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// </summary>
     internal List<(StarSystem System, int Want)> WingNeeds(GameState game, Known known)
     {
-        List<StarSystem> places = ai.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
+        var places = ai.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
         var needs = new List<(StarSystem System, int Want, int Enemy)>();
         foreach (StarSystem? system in ai.Queries.Own(game).Where(s => !s.Blockade))
         {
-            List<ViewObject> units = places
+            var units = places
                 .Where(e => Orders.TravelDays(game, e, system, 100) <= ReachDays)
                 .SelectMany(e => known.Fleets(e, ai.Enemy))
                 .SelectMany(f => known.Contents(f))
@@ -665,7 +665,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         Claims used)
     {
         var yards = new Dictionary<ManufacturingManager, (StarSystem, int)>();
-        List<(StarSystem System, ManufacturingManager Manager)> managers = ai.Queries.Own(game)
+        var managers = ai.Queries.Own(game)
             .SelectMany(s => ScreenViews.Managers(s, ai.Side)
                 .Where(m => m.Kind == ManufacturingKind.Ship
                     && m.Orders.Count == 0
@@ -717,7 +717,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         if (ship is not null
             && game.MaintenanceCost(fighter.Common.Ref) * wing.Want + game.MaintenanceCost(ship.Common.Ref) > free)
         {
-            List<GameObject> units = game.Created.Where(o => o.Owner == ai.Side && o.Existing).ToList();
+            var units = game.Created.Where(o => o.Owner == ai.Side && o.Existing).ToList();
             if (units.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters)
                 >= 2 * units.Count(o => Family.IsCapitalShip(o.Type)))
             {

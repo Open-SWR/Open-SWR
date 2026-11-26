@@ -60,7 +60,7 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
         {
             int have = system.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             // The spare troops of the other own systems not at risk, nearest first.
-            List<(StarSystem At, List<GameObject> Troops)> sources = own
+            var sources = own
                 .Where(x => x != system && !ai.Queries.AtRisk(x))
                 .OrderBy(x => Orders.Distance(x, system)).ThenBy(x => x.Key)
                 .Select(x => (At: x, Troops: ai.Queries.Spare(x, used))).ToList();

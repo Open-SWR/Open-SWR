@@ -48,7 +48,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 && (ai.Side == Owner.Alliance ? v.Support : 100 - v.Support) < 50)
             .OrderBy(s => s.Key))
         {
-            List<Fleet> there = ai.Queries.Fleets(game)
+            var there = ai.Queries.Fleets(game)
                 .Where(f => f.Container == system && f.Usable && !f.Enroute && !used.Contains(f)
                     && Combat.FleetBombard(game, f) > 0)
                 .OrderBy(f => f.Key).ToList();
@@ -80,7 +80,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 ai.Recorder?.TailBombardLog?.Add((game.Day, system.Ref));
             }
 
-            List<Fleet> carrying = there.Where(ai.Queries.Carrying).ToList();
+            var carrying = there.Where(ai.Queries.Carrying).ToList();
             if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(known, system))
             {
                 used.Release(carrying);

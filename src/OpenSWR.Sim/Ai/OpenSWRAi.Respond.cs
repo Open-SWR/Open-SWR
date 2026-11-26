@@ -45,7 +45,7 @@ public sealed partial class OpenSWRController
     internal List<AssaultThreat> Threats(GameState game, Known known)
     {
         var result = new List<AssaultThreat>();
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy)
             .ToList();
         int Capacity(GameObject fleet) => known.Contents(fleet)
@@ -57,7 +57,7 @@ public sealed partial class OpenSWRController
                 .Count(v => v.In(Families.Troop, Families.CapitalShip));
         foreach (StarSystem system in Queries.Own(game))
         {
-            List<ViewObject> views = known.Contents(system)
+            var views = known.Contents(system)
                 .Where(v => v.Object is Fleet && v.Owner == Enemy && Capacity(v.Object) > 0)
                 .ToList();
             if (views.Count == 0)
@@ -69,7 +69,7 @@ public sealed partial class OpenSWRController
             int landing = orbit
                 ? 1
                 : Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, system, 100)).DefaultIfEmpty(1).Min());
-            List<GameObject> fleets = views.Select(v => v.Object).ToList();
+            var fleets = views.Select(v => v.Object).ToList();
             result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, Enemy)), fleets.Sum(Capacity), landing));
         }
         return result;
@@ -96,7 +96,7 @@ public sealed partial class OpenSWRController
 
         foreach (AssaultThreat threat in threats)
         {
-            List<(int Days, int Strength)> fleets = Queries.Fleets(game)
+            var fleets = Queries.Fleets(game)
                 .Where(f => f.Container is StarSystem at && at != threat.System && f.Usable)
                 .Select(f => (
                     Days: Orders.TravelDays(
@@ -139,7 +139,7 @@ public sealed partial class OpenSWRController
             return;
         }
         int warning = game.Day - seen.First;
-        List<(int Days, int Strength)> inTime = seen.Fleets.Where(f => f.Days <= warning).OrderBy(f => f.Days).ToList();
+        var inTime = seen.Fleets.Where(f => f.Days <= warning).OrderBy(f => f.Days).ToList();
         lossesSeen.Add(new(
             game.Day,
             lost.Ref,

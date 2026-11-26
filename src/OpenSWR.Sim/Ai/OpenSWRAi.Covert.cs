@@ -110,7 +110,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static double LostChance(GameState game, Agent agent, CovertKnown known)
     {
-        List<Detector> units = known.Phase7.Concat(known.Phase9).ToList();
+        var units = known.Phase7.Concat(known.Phase9).ToList();
         int combat = Missions.Enhanced(game, agent, SkillIndex.Combat);
         double evade = units.Count == 0
             ? 1
@@ -222,7 +222,7 @@ public sealed partial class OpenSWRController
     public static (double[] Active, double Loss) DecoyPass(
         GameState game, IReadOnlyList<Agent> decoys, CovertKnown known, Func<Agent, double>? memberLoss = null)
     {
-        List<Detector> units = known.Phase7.Concat(known.Phase9).ToList();
+        var units = known.Phase7.Concat(known.Phase9).ToList();
         double[] active = Enumerable.Repeat(1.0, units.Count).ToArray();
         if (decoys.Count == 0)
         {
@@ -230,13 +230,13 @@ public sealed partial class OpenSWRController
         }
 
         double lossEach = decoys.Average(memberLoss ?? (x => MemberLoss(game, x, known)));
-        var left = new double[decoys.Count + 1];
+        double[] left = new double[decoys.Count + 1];
         left[decoys.Count] = 1;
         double loss = 0;
         for (int i = 0; i < units.Count; i++)
         {
             double chance = DecoyChance(game, decoys, units[i]), stays = left[0];
-            var next = new double[left.Length];
+            double[] next = new double[left.Length];
             next[0] += left[0];
             for (int decoysLeft = 1; decoysLeft < left.Length; decoysLeft++)
             {

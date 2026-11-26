@@ -92,7 +92,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         bool EnemyAt(StarSystem target) => Knowledge.See(game, target, ai.Side).Owner == ai.Enemy;
         // Empire side: one troop for a bare enemy system.
         int Needed(StarSystem target) => EnemyAt(target) ? ai.Attacks.LandingNeed(known, target) : 1;
-        List<Fleet> fleets = ai.Queries.Fleets(game).OrderBy(f => f.Key).ToList();
+        var fleets = ai.Queries.Fleets(game).OrderBy(f => f.Key).ToList();
         foreach (Fleet? fleet in fleets.Where(f => !f.Enroute && f.Usable && !used.Contains(f)
             && f.Container is StarSystem at && targets.Contains(at)))
         {
@@ -157,7 +157,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             return;
         }
 
-        List<Fleet> idle = fleets.Where(f => ai.Queries.Idle(game, f, used) && f.Container is StarSystem at
+        var idle = fleets.Where(f => ai.Queries.Idle(game, f, used) && f.Container is StarSystem at
                 && at.Owner == ai.Side && ai.Board.Groups.All(g => g.Fleet != f.Ref)
                 // With the extra trips Coruscant keeps its fleets.
                 && !(extraTrips && at == game.Known.Coruscant))

@@ -47,7 +47,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     {
         get
         {
-            List<int> all = _enemyStrengths.Values.SelectMany(x => x).Order().ToList();
+            var all = _enemyStrengths.Values.SelectMany(x => x).Order().ToList();
             return all.Count == 0 ? 0 : all[all.Count / 2];
         }
     }
@@ -113,7 +113,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             _enemyStrengths.Remove(day);
         }
         // Rule 1: idle days (not held by the defence: the defence steps put their fleets in used).
-        List<Fleet> fleets = ai.Queries.Fleets(game)
+        var fleets = ai.Queries.Fleets(game)
             .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))
             .ToList();
         foreach (uint fleetRef in _idleSince.Keys
@@ -342,7 +342,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                         break;
                     }
 
-                    List<GameObject> cargo = donor.Contents
+                    var cargo = donor.Contents
                         .Where(x => x is not Character && x.Existing && !x.Enroute)
                         .ToList();
                     if (cargo.Count > 0 && ai.Desk.Issue(game, new Command(CommandType.Move, ai.Side)
@@ -459,7 +459,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 continue;
             }
             // A general candidate already aboard (arrived, or still on its way) becomes the fleet's general.
-            List<Character> aboard = fleet.Contents
+            var aboard = fleet.Contents
                 .Where(x => Family.IsCapitalShip(x.Type))
                 .SelectMany(x => x.Contents)
                 .OfType<Character>()

@@ -118,7 +118,7 @@ public sealed partial class OpenSWRController
                 return ("b", $"{Name(kind)}: mask rejected at every target");
             }
 
-            List<(StarSystem Target, string Outcome)> open =
+            var open =
                 list.Where(x => x.Outcome is not ("sent" or "running")).ToList();
             if (open.Count == 0)
             {
@@ -140,9 +140,9 @@ public sealed partial class OpenSWRController
             };
         }
         // Covert kinds.
-        List<MissionKind> covertKinds =
+        var covertKinds =
             kinds.Where(k => k is not (MissionKind.Espionage or MissionKind.Reconnaissance)).ToList();
-        List<(MissionKind Kind, GameObject Target, string Outcome)> considered =
+        var considered =
             probe.Considered.Where(x => covertKinds.Contains(x.Kind)).ToList();
         if (considered.Count == 0)
         {
@@ -151,8 +151,8 @@ public sealed partial class OpenSWRController
                 : ("a", "no candidate for any kind its mask allows");
         }
 
-        List<Covert> candidates = probe.Final.Where(x => covertKinds.Contains(x.Kind)).ToList();
-        List<KeyValuePair<(MissionKind Kind, uint Target), string>> dropped =
+        var candidates = probe.Final.Where(x => covertKinds.Contains(x.Kind)).ToList();
+        var dropped =
             probe.Dropped.Where(e => covertKinds.Contains(e.Key.Kind)).ToList();
         if (candidates.Count == 0 && dropped.Count == 0)
         {
@@ -160,12 +160,12 @@ public sealed partial class OpenSWRController
                 considered.GroupBy(x => x.Outcome).OrderByDescending(g => g.Count()).First();
             return ("i", $"covert: targets considered, none a candidate (mostly: {top.Key})");
         }
-        List<(MissionKind Kind, GameObject Target, List<Agent> Team, List<Agent> Decoys)> all =
+        var all =
             candidates.Select(x => (x.Kind, x.Target, x.Team, Decoys: x.Decoys ?? [])).ToList();
         bool AsAgent(MissionKind kind, GameObject target) => Valid(kind, target, [agent], []);
         bool AsDecoy(MissionKind kind, GameObject target, List<Agent> team) =>
             team.Count > 0 && Valid(kind, target, team, [agent]);
-        List<(MissionKind Kind, GameObject Target, List<Agent> Team, List<Agent> Decoys)> usable =
+        var usable =
             all.Where(x => AsAgent(x.Kind, x.Target) || AsDecoy(x.Kind, x.Target, x.Team)).ToList();
         if (usable.Count == 0 && dropped.Count == 0)
         {

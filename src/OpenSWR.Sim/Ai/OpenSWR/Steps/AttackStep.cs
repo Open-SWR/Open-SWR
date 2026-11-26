@@ -61,7 +61,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// </summary>
     internal void Attack(GameState game, Known known, Claims used, List<StarSystem> threatened, SectorMap map)
     {
-        List<StarSystem> bases = ai.Queries.Own(game).Where(s => !threatened.Contains(s)).ToList();
+        var bases = ai.Queries.Own(game).Where(s => !threatened.Contains(s)).ToList();
         // Measurement only.
         ResolveLandings(game);
         foreach (uint systemRef in _passed.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList())
@@ -77,7 +77,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
             _lost.Remove(systemRef);
         }
 
-        List<StarSystem> enemies = game.Systems
+        var enemies = game.Systems
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .OrderBy(s => s.Key)
             .ToList();
@@ -85,7 +85,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
         int Group(StarSystem system) =>
             map.PowerBase.Contains(system.Sector) ? 0 : map.Frontier.Contains(system.Sector) ? 1 : 2;
         int From(StarSystem system) => bases.Count == 0 ? int.MaxValue : bases.Min(b => Orders.Distance(b, system));
-        List<StarSystem> candidates = enemies
+        var candidates = enemies
             .Where(s => !_passed.ContainsKey(s.Ref) && bases.Any(b => Orders.TravelDays(game, b, s, 100) <= ReachDays))
             .OrderBy(Counter)
             .ThenByDescending(s => _lost.TryGetValue(s.Ref, out (int Day, int Value) l) ? l.Value : 0)

@@ -120,7 +120,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             return;
         }
 
-        List<Fleet> all = ai.Queries.Fleets(game)
+        var all = ai.Queries.Fleets(game)
             .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))
             .ToList();
         foreach (uint fleetRef in _hunters.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
@@ -180,7 +180,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             int held = cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == ai.Side);
             return known.Fleets(system, ai.Enemy).Any(f =>
             {
-                List<ViewObject> ships = known.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
+                var ships = known.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
                 int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShips
                     .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0));
                 int aboard = ships.Sum(v =>
@@ -189,7 +189,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             });
         }
         int limit = all.Count / HuntShare;
-        List<StarSystem> targets = game.Systems
+        var targets = game.Systems
             .Where(s => !_huntBusy.ContainsKey(s.Ref)
                 && !ai.Unscouted(game, s)
                 && ai.ViewAge(game, s) <= HuntSeenDays
@@ -272,7 +272,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             _rallied.Remove(fleetRef);
         }
 
-        List<Fleet> waiting = all.Where(f => _rallied.ContainsKey(f.Ref)).ToList();
+        var waiting = all.Where(f => _rallied.ContainsKey(f.Ref)).ToList();
         if (targets.FirstOrDefault() is { } first && ai.Desk.Room)
         {
             double needed = HuntFactor * SpaceStrength(known, first);
@@ -280,7 +280,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && (_rallied.ContainsKey(fleet.Ref) || ai.Queries.Idle(game, fleet, used))
                 && fleet.Container is StarSystem { } at
                 && at.Owner == ai.Side;
-            List<StarSystem> near = bases
+            var near = bases
                 .Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays)
                 .ToList();
             StarSystem? rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
@@ -289,10 +289,10 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                     .ThenBy(b => b.Key)
                     .FirstOrDefault();
             // Only when the strike can be made at all: the free fleets together are strong enough.
-            List<Fleet> free = all.Where(Free).ToList();
+            var free = all.Where(Free).ToList();
             if (rally is not null && Strength(free) >= needed)
             {
-                List<Fleet> there = all.Where(f => f.Container == rally && Free(f)).ToList();
+                var there = all.Where(f => f.Container == rally && Free(f)).ToList();
                 int speed = there
                     .Where(f => !f.Enroute)
                     .GroupBy(f => Orders.Speed(game, f))

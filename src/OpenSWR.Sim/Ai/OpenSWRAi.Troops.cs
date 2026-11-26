@@ -34,9 +34,9 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal TroopNeeds TroopNeed(GameState game, Known known)
     {
-        List<StarSystem> own = Queries.Own(game).Where(s => s.Populated).ToList();
+        var own = Queries.Own(game).Where(s => s.Populated).ToList();
         (Dictionary<StarSystem, int>? targets, Dictionary<StarSystem, int>? covered) = Defence(game, known);
-        Dictionary<StarSystem, int> attack =
+        var attack =
             Board.Targets().ToDictionary(t => t, t => Queries.AttackTroopsFor(known, t));
         return new(
             own.Sum(Queries.Garrison)

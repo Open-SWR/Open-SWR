@@ -23,7 +23,7 @@ internal sealed partial class AttackStep
 
         // At the target: the fleets with troops aboard land them once no known enemy fleet is left; the others gather
         // again.
-        List<Fleet> there = ai.Queries.Fleets(game)
+        var there = ai.Queries.Fleets(game)
             .Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && ai.Queries.Carrying(f))
             .OrderBy(f => f.Key)
             .ToList();
@@ -83,14 +83,14 @@ internal sealed partial class AttackStep
         }
 
         // Troops aboard.
-        List<Fleet> gathered = fleets
+        var gathered = fleets
             .Where(f => f.Container == staging && ai.Queries.Idle(game, f, used))
             .OrderBy(f => f.Key)
             .ToList();
-        List<GameObject> ships = gathered
+        var ships = gathered
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key))
             .ToList();
-        Dictionary<GameObject, int> room = ships.ToDictionary(x => x, x => TroopRoom(game, x));
+        var room = ships.ToDictionary(x => x, x => TroopRoom(game, x));
         if (attackGroup.Fleet is not null && ai.Recorder is not null)
         {
             // Measurement only.
@@ -115,7 +115,7 @@ internal sealed partial class AttackStep
         }
 
         int wanted = room.Values.Sum() - staging.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side) && x.Enroute);
-        List<GameObject> sources = ai.Queries.Own(game)
+        var sources = ai.Queries.Own(game)
             .Where(x => x != staging && !ai.Queries.AtRisk(x))
             .OrderBy(x => Orders.Distance(x, staging))
             .ThenBy(x => x.Key)
@@ -269,7 +269,7 @@ internal sealed partial class AttackStep
             return true;
         }
 
-        List<Fleet> valid = gathered.Where(f => ai.Desk.Valid(game, OrderDesk.Move(ai.Side, f, target))).ToList();
+        var valid = gathered.Where(f => ai.Desk.Valid(game, OrderDesk.Move(ai.Side, f, target))).ToList();
         if (!Ready(valid) || Budget - ai.Desk.Issued < valid.Count)
         {
             return false;

@@ -45,8 +45,8 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         GameState game, Known known, StarSystem system, IEnumerable<Fleet> own, IEnumerable<GameObject> enemy)
     {
         ClearCaches(game.Day);
-        List<Fleet> ownList = own.Distinct().OrderBy(f => f.Key).ToList();
-        List<GameObject> enemyList = enemy.Distinct().OrderBy(f => f.Key).ToList();
+        var ownList = own.Distinct().OrderBy(f => f.Key).ToList();
+        var enemyList = enemy.Distinct().OrderBy(f => f.Key).ToList();
         // A fixed hash (HashCode.Combine is seeded per process: predictions would differ between runs).
         int forces = unchecked(ownList.Aggregate(17, (h, f) => h * 31 + (int)f.Ref) * 1_000_003
             + enemyList.Aggregate(19, (h, f) => h * 31 + (int)f.Ref));

@@ -302,13 +302,7 @@ public static class Roles
                 bool Interdictor,
                 bool NeedsCarrier) unit) in raw)
         {
-            List<KeyValuePair<
-                uint,
-                (UnitKind Kind,
-                    int Maintenance,
-                    Dictionary<UnitRole, double> Scores,
-                    bool Interdictor,
-                    bool NeedsCarrier)>> mates = raw.Where(e => e.Value.Kind == unit.Kind).ToList();
+            var mates = raw.Where(e => e.Value.Kind == unit.Kind).ToList();
             // Relative to the best of the other units of the kind (a unit that leads two roles is placed by its larger
             // lead).
             double Rel(UnitRole role)
@@ -320,7 +314,7 @@ public static class Roles
             // The median of the kind's units of similar maintenance ( x 0.5 to x 2, this unit included).
             double Median(UnitRole role)
             {
-                List<double> band = mates
+                var band = mates
                     .Where(e => e.Value.Maintenance * 2 >= unit.Maintenance
                         && e.Value.Maintenance <= 2 * unit.Maintenance)
                     .Select(e => e.Value.Scores[role])

@@ -132,7 +132,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     internal SectorMap Sectors(GameState game)
     {
-        List<Sector> all = game.Systems.Select(s => s.Sector).Distinct().OrderBy(x => x.Ref).ToList();
+        var all = game.Systems.Select(s => s.Sector).Distinct().OrderBy(x => x.Ref).ToList();
         Sector? home = ai.Side == Owner.Empire ? game.Known.Coruscant?.Sector
             : game.HeadquartersSystem is { Owner: var o } hq && o == ai.Side ? hq.Sector
             : Own(game).FirstOrDefault()?.Sector;
@@ -142,7 +142,7 @@ internal sealed class AiQueries(OpenSWRController ai)
             int dx = first.Definition.X - second.Definition.X, dy = first.Definition.Y - second.Definition.Y;
             return Orders.Isqrt(dx * dx + dy * dy);
         }
-        Dictionary<Sector, int> near = all.ToDictionary(
+        var near = all.ToDictionary(
             a => a,
             a => all.Where(b => b != a).Select(b => SectorDistance(a, b)).DefaultIfEmpty(0).Min());
         bool Next(Sector first, Sector second) =>
@@ -162,7 +162,7 @@ internal sealed class AiQueries(OpenSWRController ai)
                         queue.Enqueue(neighbour);
                     }
                 }
-                List<Sector> missed = all.Where(b => !ring.ContainsKey(b)).ToList();
+                var missed = all.Where(b => !ring.ContainsKey(b)).ToList();
                 if (missed.Count == 0)
                 {
                     break;
@@ -182,14 +182,14 @@ internal sealed class AiQueries(OpenSWRController ai)
 
         foreach (Sector? sector in all)
         {
-            List<Seen> known = game.Systems.Where(s => s.Sector == sector).Select(s => Knowledge.See(game, s, ai.Side))
+            var known = game.Systems.Where(s => s.Sector == sector).Select(s => Knowledge.See(game, s, ai.Side))
                 .Where(v => v.Populated && !v.Destroyed).ToList();
             if (known.Count > 0 && 2 * known.Count(v => v.Owner == ai.Side) > known.Count)
             {
                 power.Add(sector);
             }
         }
-        HashSet<Sector> frontier = all.Where(x => !power.Contains(x) && power.Any(p => Next(p, x))).ToHashSet();
+        var frontier = all.Where(x => !power.Contains(x) && power.Any(p => Next(p, x))).ToHashSet();
         return new(home, ring, power, frontier);
     }
 

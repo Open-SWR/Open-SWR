@@ -122,7 +122,7 @@ internal sealed partial class SwarmStep
     /// </summary>
     internal bool SiegeBombard(GameState game, Known known, StarSystem target, Claims used)
     {
-        List<Fleet> there = ai.Queries.Fleets(game)
+        var there = ai.Queries.Fleets(game)
             .Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f))
             .OrderBy(f => f.Key)
             .ToList();

@@ -104,7 +104,7 @@ internal sealed partial class MissionStep
                 at,
                 KnownAt(game, knownObjects, at, Knowledge.ViewParent(game, character, ai.Side) is StarSystem, median),
                 median);
-            List<Agent> pool = free.Cast<Agent>()
+            var pool = free.Cast<Agent>()
                 .Concat(forces)
                 .Where(a => !used.Contains(a) && result.All(x => !x.Team.Contains(a) && !(x.Decoys ?? []).Contains(a)))
                 .ToList();
