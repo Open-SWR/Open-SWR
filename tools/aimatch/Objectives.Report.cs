@@ -42,6 +42,10 @@ public sealed partial class ObjectivesRecorder
             + $"systems lost {systemsLost}, Coruscant lost {coruscantLost}, lost:{(Lost(Refs.Vader) ? " Vader" : "")}{(Lost(Refs.Palpatine) ? " Palpatine" : "")}, escapes Luke {lukeEscapes} other {otherEscapes}";
         AllianceMet = (C(Refs.Vader) ? 1 : 0) + (C(Refs.Palpatine) ? 1 : 0)
             + (cor is not null && (cor.Owner == Owner.Alliance || cor.Destroyed) ? 1 : 0);
+        int allianceSystemsLost = changes.Count(c => c.From == Owner.Alliance);
+        AllianceScoreParts = $"systems lost {allianceSystemsLost}, HQ {(hqGone ? "gone" : "stands")}, "
+            + $"lost:{(Lost(Refs.Luke) ? " Luke" : "")}{(Lost(Refs.Mothma) ? " Mothma" : "")}, "
+            + $"escapes Vader {People[Refs.Vader].Escaped} other {People[Refs.Palpatine].Escaped}";
     }
 
     static void Events(Target t, StarSystem s, Owner by, List<BattleReport> battles,

@@ -193,6 +193,8 @@ for (int g = 0; g < games && replay is null; g++)
     {
         text.AppendLine(
         $"  empire score: {recorder.Objectives.EmpireScore}, empire conditions {recorder.Objectives.EmpireMet} of 3 ({recorder.Objectives.EmpireScoreParts})");
+        text.AppendLine(
+            $"  alliance conditions {recorder.Objectives.AllianceMet} of 3 ({recorder.Objectives.AllianceScoreParts})");
     }
 
     text.AppendLine("  openswr missions: " + (r.Missions.Count == 0 ? "none"

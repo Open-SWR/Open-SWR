@@ -166,6 +166,11 @@ public sealed partial class ObjectivesRecorder
     public int EmpireScore;
     /// <summary>The score's parts at the last day seen, for the report.</summary>
     public string EmpireScoreParts = "";
+    /// <summary>
+    /// The Alliance score's parts at the last day seen: systems the Alliance lost during the game, the Alliance HQ
+    /// gone, Luke and Mon Mothma held by the Empire or dead, escapes of Vader and of Palpatine.
+    /// </summary>
+    public string AllianceScoreParts = "";
     /// <summary>The openswr side's hunt (Hunt): espionage missions sent.</summary>
     public int HuntSpies;
     /// <summary>The openswr side's HQ search (Empire side): candidate systems left at the end.</summary>
