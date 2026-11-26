@@ -4,15 +4,17 @@ using System.Diagnostics.CodeAnalysis;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// The frozen side views by (object, side), plus an index per (container, side) of the objects whose view is parented to that
-/// container. The index follows every add, replace and remove here and every Parent write of a view held here (the view tells
-/// its table). It is not saved: a load adds the views again and so rebuilds it. Enumeration is the plain table's, in its order.
+/// The frozen side views by (object, side), plus an index per (container, side) of the objects whose view is parented
+/// to that container. The index follows every add, replace and remove here and every Parent write of a view held here
+/// (the view tells its table). It is not saved: a load adds the views again and so rebuilds it. Enumeration is the
+/// plain table's, in its order.
 /// </summary>
 public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
 {
     readonly Dictionary<(GameObject, Owner), View> _views = [];
     readonly Dictionary<(GameObject Parent, Owner Side), List<GameObject>> _byParent = [];
 
+    /// <summary>The view of an object for a side; setting replaces it and updates the parent index.</summary>
     public View this[(GameObject, Owner) key]
     {
         get => _views[key];
@@ -28,6 +30,7 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
         }
     }
 
+    /// <summary>Removes a view and its parent index entry; false when there is none.</summary>
     public bool Remove((GameObject, Owner) key)
     {
         if (!_views.Remove(key, out View? old))
@@ -39,16 +42,27 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
         return true;
     }
 
-    /// <summary>The objects whose side view is parented to the container, in no fixed order; readers sort or test each one.</summary>
-    public IReadOnlyList<GameObject> ParentedTo(GameObject parent, Owner side) => _byParent.TryGetValue((parent, side), out List<GameObject>? list) ? list : [];
+    /// <summary>
+    /// The objects whose side view is parented to the container, in no fixed order; readers sort or test each one.
+    /// </summary>
+    public IReadOnlyList<GameObject> ParentedTo(GameObject parent, Owner side) => _byParent.TryGetValue((parent, side),
+        out List<GameObject>? list) ? list : [];
 
+    /// <summary>Number of views.</summary>
     public int Count => _views.Count;
+    /// <summary>The (object, side) keys.</summary>
     public IEnumerable<(GameObject, Owner)> Keys => _views.Keys;
+    /// <summary>The views.</summary>
     public IEnumerable<View> Values => _views.Values;
+    /// <summary>True when a view exists for the key.</summary>
     public bool ContainsKey((GameObject, Owner) key) => _views.ContainsKey(key);
-    public bool TryGetValue((GameObject, Owner) key, [MaybeNullWhen(false)] out View value) => _views.TryGetValue(key, out value);
+    /// <summary>Looks up the view of a key.</summary>
+    public bool TryGetValue((GameObject, Owner) key, [MaybeNullWhen(false)] out View value) => _views.TryGetValue(key,
+        out value);
+    /// <summary>Enumerates the views of the plain table.</summary>
     public Dictionary<(GameObject, Owner), View>.Enumerator GetEnumerator() => _views.GetEnumerator();
-    IEnumerator<KeyValuePair<(GameObject, Owner), View>> IEnumerable<KeyValuePair<(GameObject, Owner), View>>.GetEnumerator() => _views.GetEnumerator();
+    IEnumerator<KeyValuePair<(GameObject, Owner), View>> IEnumerable<KeyValuePair<(
+        GameObject, Owner), View>>.GetEnumerator() => _views.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => _views.GetEnumerator();
 
     void Attach(View view, (GameObject Object, Owner Side) key)
@@ -110,9 +124,9 @@ public sealed class ViewTable : IReadOnlyDictionary<(GameObject, Owner), View>
     }
 
     /// <summary>
-    /// Check for tests and benchmark runs: the index against a full scan of the table (same objects per container and side), keys
-    /// unique within each container, and every indexed object's live state already set (so no reader's first look decides it).
-    /// Returns the differences, empty when all hold.
+    /// Check for tests and benchmark runs: the index against a full scan of the table (same objects per container and
+    /// side), keys unique within each container, and every indexed object's live state already set (so no reader's
+    /// first look decides it). Returns the differences, empty when all hold.
     /// </summary>
     public List<string> CheckIndex()
     {

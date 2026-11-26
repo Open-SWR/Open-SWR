@@ -1,20 +1,23 @@
 using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
-/// <summary>Character State values (names Inferred; the meaning of each value in the original is otherwise unknown).</summary>
+/// <summary>
+/// Character State values (names Inferred; the meaning of each value in the original is otherwise unknown).
+/// </summary>
 public enum PrisonerState { Captured, Escaped, Released, Rescued, Free }
 
 /// <summary>
 /// Prisoners: character State with its state and Captured hooks, capture, the holding move (manager 248), escape
-/// (escape timer, ESCAPETB), release and rescue, the character owner check and parent loss (Adrift), healing (heal timer)
-/// and its triggers, no-destination groups, the autorouting and adrift grouping (Autorouting and Adrift missions),
-/// and the MissionRemoveRequest and Adrift notifications.
-/// Story paths: <see cref="Story"/>; victory: <see cref="Victory"/>. Not modelled: the manager 250 battle loyalty change.
+/// (escape timer, ESCAPETB), release and rescue, the character owner check and parent loss (Adrift), healing (heal
+/// timer) and its triggers, no-destination groups, the autorouting and adrift grouping (Autorouting and Adrift
+/// missions), and the MissionRemoveRequest and Adrift notifications. Story paths: <see cref="Story"/>; victory:
+/// <see cref="Victory"/>. Not modelled: the manager 250 battle loyalty change.
 /// </summary>
 public static class Prisoners
 {
+    // Family 152, index 1088 / 1152.
     /// <summary>Jail abodes (string ids 11600 / 11616).</summary>
-    public const uint AllianceJail = 2550137920, EmpireJail = 2550137984; // family 152, index 1088 / 1152
+    public const uint AllianceJail = 2550137920, EmpireJail = 2550137984;
 
     /// <summary>Natural side: 1 if the SD record allows only side 1, 2 if only side 2, else 0.</summary>
     public static Owner NaturalSide(GameState game, Character c)
@@ -26,9 +29,9 @@ public static class Prisoners
     // ---- State and its hooks ----
 
     /// <summary>
-    /// State setter, hooked only on change. The state hook runs in order: Captured is set to (State = Captured), with its hook on change;
-    /// Captor is cleared; Autorouting is set; MissionRemoveRequest is set if on a mission (its notification has no effect while alive); then
-    /// the holding notification is posted (priority 16).
+    /// State setter, hooked only on change. The state hook runs in order: Captured is set to (State = Captured), with
+    /// its hook on change; Captor is cleared; Autorouting is set; MissionRemoveRequest is set if on a mission (its
+    /// notification has no effect while alive); then the holding notification is posted (priority 16).
     /// </summary>
     public static void SetState(GameState game, Character c, PrisonerState state)
     {
@@ -50,10 +53,10 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Captured setter and hook, in order: CanEscape follows Captured (escape timer active, base EscapeDays, variance EscapeVariance);
-    /// EscapeRequest is cleared; the owner becomes the side opposite the natural side while Captured, else the natural side (the owner-change notification);
-    /// CanHeal is recomputed (which may start healing, heal timer); DiscoveringForceUser (Force discovery timer) is recomputed;
-    /// then the CommandKind check.
+    /// Captured setter and hook, in order: CanEscape follows Captured (escape timer active, base EscapeDays, variance
+    /// EscapeVariance); EscapeRequest is cleared; the owner becomes the side opposite the natural side while Captured,
+    /// else the natural side (the owner-change notification); CanHeal is recomputed (which may start healing, heal
+    /// timer); DiscoveringForceUser (Force discovery timer) is recomputed; then the CommandKind check.
     /// </summary>
     static void SetCaptured(GameState game, Character c, bool captured)
     {
@@ -72,10 +75,15 @@ public static class Prisoners
         CommandKindCheck(c);
     }
 
-    /// <summary>CommandKind check: clears CommandKind when it is set and the character is injured, captured, not Existing, or on a mission [80, 128).</summary>
+    /// <summary>
+    /// CommandKind check: clears CommandKind when it is set and the character is injured, captured, not Existing, or on
+    /// a mission [80, 128).
+    /// </summary>
     static void CommandKindCheck(Character c)
     {
-        if (c.CommandKind != 0 && (c.Injury != 0 || c.Captured || !c.Existing || c.Mission?.Kind is >= MissionKind.Diplomacy and <= MissionKind.Pickup))
+        if (c.CommandKind != 0
+            && (c.Injury != 0 || c.Captured || !c.Existing || c.Mission?.Kind is >= MissionKind.Diplomacy
+            and <= MissionKind.Pickup))
         {
             c.CommandKind = 0;
         }
@@ -104,8 +112,9 @@ public static class Prisoners
     // ---- healing ----
 
     /// <summary>
-    /// CanHeal, only with a direct parent: the parent has the character's owner, and the character is not Captured and not
-    /// Destroyed. Its hook recomputes Healing. Run by the parent-change, Destroyed and Captured hooks only (not by owner changes).
+    /// CanHeal, only with a direct parent: the parent has the character's owner, and the character is not Captured and
+    /// not Destroyed. Its hook recomputes Healing. Run by the parent-change, Destroyed and Captured hooks only (not by
+    /// owner changes).
     /// </summary>
     internal static void RecomputeCanHeal(GameState game, Character c)
     {
@@ -125,8 +134,8 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Healing = CanHeal and not Enroute and Injury != 0. Its hook activates heal timer (base FastHeal ? FastHealDays : HealDays,
-    /// variance 0) or deactivates it. Run by the CanHeal, Enroute and Injury hooks.
+    /// Healing = CanHeal and not Enroute and Injury != 0. Its hook activates heal timer (base FastHeal ? FastHealDays :
+    /// HealDays, variance 0) or deactivates it. Run by the CanHeal, Enroute and Injury hooks.
     /// </summary>
     internal static void RecomputeHealing(GameState game, Character c)
     {
@@ -148,19 +157,22 @@ public static class Prisoners
         }
     }
 
-    /// <summary>Heal timer action: lowers Injury by FastHealAmount (fast heal) or HealAmount, not below 0, when Injury is not 0.</summary>
+    /// <summary>
+    /// Heal timer action: lowers Injury by FastHealAmount (fast heal) or HealAmount, not below 0, when Injury is not 0.
+    /// </summary>
     internal static void Heal(GameState game, Character c)
     {
         if (c.Injury != 0)
         {
-            SetInjury(game, c, Math.Max(0, c.Injury - (c.FastHeal ? game.Rules.FastHealAmount : game.Rules.HealAmount)));
+            SetInjury(game, c,
+            Math.Max(0, c.Injury - (c.FastHeal ? game.Rules.FastHealAmount : game.Rules.HealAmount)));
         }
     }
 
     /// <summary>
-    /// Injury setter, clamped to 0 to 32767. Its hook runs on change: Healing, then the CommandKind check, then, for a new Injury
-    /// that is not 0, a character with the resign-on-injury flag set and on a mission gets MissionResignRequest set.
-    /// EnhancedCombat is computed on read; the Damaged flag has no modelled reader.
+    /// Injury setter, clamped to 0 to 32767. Its hook runs on change: Healing, then the CommandKind check, then, for a
+    /// new Injury that is not 0, a character with the resign-on-injury flag set and on a mission gets
+    /// MissionResignRequest set. EnhancedCombat is computed on read; the Damaged flag has no modelled reader.
     /// </summary>
     public static void SetInjury(GameState game, Character c, int value)
     {
@@ -180,8 +192,8 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Force hook, FastHeal part, only for a new Force that is not 0: FastHeal is Force >= FastHealForce. Its hook re-bases heal timer.
-    /// The other Force-derived fields have no modelled reader.
+    /// Force hook, FastHeal part, only for a new Force that is not 0: FastHeal is Force >= FastHealForce. Its hook
+    /// re-bases heal timer. The other Force-derived fields have no modelled reader.
     /// </summary>
     internal static void ForceChanged(GameState game, Character c)
     {
@@ -203,7 +215,9 @@ public static class Prisoners
         }
     }
 
-    /// <summary>Second part of the Destroyed hook: CommandKind check, CanHeal, CanEscape cleared, Captor cleared.</summary>
+    /// <summary>
+    /// Second part of the Destroyed hook: CommandKind check, CanHeal, CanEscape cleared, Captor cleared.
+    /// </summary>
     internal static void Destroyed(GameState game, Character c)
     {
         CommandKindCheck(c);
@@ -215,9 +229,9 @@ public static class Prisoners
     // ---- remove request and adrift notifications ----
 
     /// <summary>
-    /// Sets MissionRemoveRequest. Its hook clears MissionResignRequest and posts the remove request notification (priority 336). The handler: an agent
-    /// still on a mission, Destroyed and with the request, leaves it (no move), then the mission's phase check runs; otherwise
-    /// nothing.
+    /// Sets MissionRemoveRequest. Its hook clears MissionResignRequest and posts the remove request notification
+    /// (priority 336). The handler: an agent still on a mission, Destroyed and with the request, leaves it (no move),
+    /// then the mission's phase check runs; otherwise nothing.
     /// </summary>
     internal static void SetRemoveRequest(GameState game, Agent a)
     {
@@ -241,9 +255,9 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Sets Adrift. Its hook posts the adrift notification (priority 512), and when set on a Captured character, releases it. The adrift handler:
-    /// a resolving agent that is not Destroyed gets the manager 248 step (<see cref="Autoroute"/> for a new value not 0, then the
-    /// story check).
+    /// Sets Adrift. Its hook posts the adrift notification (priority 512), and when set on a Captured character,
+    /// releases it. The adrift handler: a resolving agent that is not Destroyed gets the manager 248 step
+    /// (<see cref="Autoroute"/> for a new value not 0, then the story check).
     /// </summary>
     internal static void SetAdrift(GameState game, Agent a, bool value)
     {
@@ -276,8 +290,8 @@ public static class Prisoners
     // ---- capture and release ----
 
     /// <summary>
-    /// Capture by captor K. The injury check runs first (with the minors' death test) unless Destroyed. If still alive, State is
-    /// set to 0 and Captor is set to K. Special forces are destroyed with DestroyedReason 9.
+    /// Capture by captor K. The injury check runs first (with the minors' death test) unless Destroyed. If still alive,
+    /// State is set to 0 and Captor is set to K. Special forces are destroyed with DestroyedReason 9.
     /// </summary>
     public static void Capture(GameState game, Agent a, GameObject? captor)
     {
@@ -307,8 +321,8 @@ public static class Prisoners
     public static void Rescue(GameState game, Character c) => SetState(game, c, PrisonerState.Rescued);
 
     /// <summary>
-    /// Owner check: nothing if OnMission or Destroyed. Otherwise, if the parent's owner differs, the character is released if
-    /// Captured, then Autorouting is set if the owners still differ.
+    /// Owner check: nothing if OnMission or Destroyed. Otherwise, if the parent's owner differs, the character is
+    /// released if Captured, then Autorouting is set if the owners still differ.
     /// </summary>
     internal static void OwnerCheck(GameState game, Character c)
     {
@@ -350,11 +364,12 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Handles a group member with no destination. Unless Destroyed, a Captured member is released and any other member is
-    /// captured with no captor. Then the mission fallback search runs (flag 0). If nothing is found, a member not Captured now is
-    /// captured again and the destination is its owner's jail (<see cref="AllianceJail"/> or <see cref="EmpireJail"/>).
-    /// Autorouting is cleared. Unless Destroyed now, an Autorouting mission is created for the member alone (owner is its
-    /// current owner, implied team is set from its Captured state). Returns the destination.
+    /// Handles a group member with no destination. Unless Destroyed, a Captured member is released and any other member
+    /// is captured with no captor. Then the mission fallback search runs (flag 0). If nothing is found, a member not
+    /// Captured now is captured again and the destination is its owner's jail (<see cref="AllianceJail"/> or
+    /// <see cref="EmpireJail"/>). Autorouting is cleared. Unless Destroyed now, an Autorouting mission is created for
+    /// the member alone (owner is its current owner, implied team is set from its Captured state). Returns the
+    /// destination.
     /// </summary>
     internal static GameObject NoDestination(GameState game, Agent a)
     {
@@ -382,7 +397,8 @@ public static class Prisoners
         Objects.ClearAutorouting(game, a);
         if (!a.Destroyed)
         {
-            Missions.CreateAutorouting(game, adrift: false, a.Owner, destination, [a], a is Character { Captured: true });
+            Missions.CreateAutorouting(game, adrift: false, a.Owner, destination, [a],
+            a is Character { Captured: true });
         }
 
         return destination;
@@ -391,8 +407,8 @@ public static class Prisoners
     // ---- autorouting and adrift grouping ----
 
     /// <summary>
-    /// Manager 248 step for a new value not 0 (Autorouting or Adrift change). Only with Autorouting or Adrift: regroup at the agent's location
-    /// (a destroyed ship is still in its fleet then; its final move comes later).
+    /// Manager 248 step for a new value not 0 (Autorouting or Adrift change). Only with Autorouting or Adrift: regroup
+    /// at the agent's location (a destroyed ship is still in its fleet then; its final move comes later).
     /// </summary>
     internal static void Autoroute(GameState game, Agent a)
     {
@@ -403,9 +419,9 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Regroups system X (also run when BattlePending clears). The existing Adrift agents directly in X, and aboard every
-    /// capital ship (Destroyed ones included) of every fleet in X, are re-parented into X in ascending SdRef (a plain set-parent:
-    /// same system, no travel). Then, unless X has BattlePending, groups are formed until none is.
+    /// Regroups system X (also run when BattlePending clears). The existing Adrift agents directly in X, and aboard
+    /// every capital ship (Destroyed ones included) of every fleet in X, are re-parented into X in ascending SdRef (a
+    /// plain set-parent: same system, no travel). Then, unless X has BattlePending, groups are formed until none is.
     /// </summary>
     internal static void Regroup(GameState game, StarSystem x)
     {
@@ -415,8 +431,9 @@ public static class Prisoners
             containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
         }
 
-        foreach (Agent? a in containers.SelectMany(c => c.Contents.OfType<Agent>())
-            .Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission && a.Existing && a.Adrift).OrderBy(a => a.Ref).ToList())
+        foreach (Agent a in containers.SelectMany(c => c.Contents.OfType<Agent>())
+            .Where(a => Family.Of(a.Type) is >= Families.MajorCharacter
+            and < Families.Mission && a.Existing && a.Adrift).OrderBy(a => a.Ref).ToList())
         {
             Objects.SetParent(game, a, x);
         }
@@ -429,14 +446,15 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Forms one group in system X. Scans X, then every capital ship of every fleet in X (key order), for Existing agents with
-    /// Autorouting or Adrift. A character [48, 60) with a Captor is skipped. An agent with a parent, not Destroyed, whose
-    /// parent is Destroyed or of another owner gets a destination from the mission fallback search (flag 0). The first such
-    /// agent opens the group (owner, Adrift, destination); an agent with the same triple joins; any other is left for a later
-    /// call. Every other visited agent gets Autorouting and Adrift cleared. Outcome: no destination, then each member goes
-    /// through <see cref="NoDestination"/>; no free agent, then each Captured, not Destroyed member is released if every member
-    /// is Captured; otherwise an Autorouting or Adrift mission is created. Returns whether a group was formed.
-    /// The manager's Completed and hyperdrive test is Inferred always true.
+    /// Forms one group in system X. Scans X, then every capital ship of every fleet in X (key order), for Existing
+    /// agents with Autorouting or Adrift. A character [48, 60) with a Captor is skipped. An agent with a parent, not
+    /// Destroyed, whose parent is Destroyed or of another owner gets a destination from the mission fallback search
+    /// (flag 0). The first such agent opens the group (owner, Adrift, destination); an agent with the same triple
+    /// joins; any other is left for a later call. Every other visited agent gets Autorouting and Adrift cleared.
+    /// Outcome: no destination, then each member goes through <see cref="NoDestination"/>; no free agent, then each
+    /// Captured, not Destroyed member is released if every member is Captured; otherwise an Autorouting or Adrift
+    /// mission is created. Returns whether a group was formed. The manager's Completed and hyperdrive test is Inferred
+    /// always true.
     /// </summary>
     static bool Group(GameState game, StarSystem x)
     {
@@ -450,7 +468,8 @@ public static class Prisoners
 
         foreach (GameObject container in containers)
         {
-            foreach (Agent? a in container.Contents.OfType<Agent>().Where(a => a.Existing && (a.Autorouting || a.Adrift)).ToList())
+            foreach (Agent a in container.Contents.OfType<Agent>().Where(a => a.Existing && (a.Autorouting || a.Adrift))
+                .ToList())
             {
                 if (a is Character { Captor: not null } && Family.Of(a.Type) < Families.SpecialForce)
                 {
@@ -488,11 +507,16 @@ public static class Prisoners
                 NoDestination(game, a);
             }
         }
-        else if (group.All(a => a is Character { Captured: true }))
+        else if (group.All(a
+            => a is Character { Captured: true }))
         {
             foreach (Agent a in group)
             {
-                if (a is Character { Captured: true, Destroyed: false } c)
+                if (a is Character
+                    {
+                        Captured: true,
+                        Destroyed: false
+                    } c)
                 {
                     Release(game, c);
                 }
@@ -509,39 +533,41 @@ public static class Prisoners
     // ---- where prisoners are held ----
 
     /// <summary>
-    /// Holding handler: the manager 248 hook, then manager 250's (Emperor at Coruscant, evaluated on read) and, for major characters,
-    /// the victory recompute. 248 hook: first the story check; steps 1 to 7 only if the character is not Destroyed, its State
-    /// still equals the posted one and Autorouting is set; step 8 always.
+    /// Holding handler: the manager 248 hook, then manager 250's (Emperor at Coruscant, evaluated on read) and, for
+    /// major characters, the victory recompute. 248 hook: first the story check; steps 1 to 7 only if the character is
+    /// not Destroyed, its State still equals the posted one and Autorouting is set; step 8 always.
     /// </summary>
     static void OnStateChanged(GameState game, Character c, PrisonerState state)
     {
-        Story.Notified(game, c); // 248 hook, first step
+        // 248 hook, first step.
+        Story.Notified(game, c);
         if (!c.Destroyed && c.State == state && c.Autorouting)
         {
             Hold(game, c);
         }
 
         OwnerCheck(game, c);
-        // manager 248's usable missions [96, 104), in ascending SdRef
-        foreach (Mission? m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Rescue and <= MissionKind.Bounty && m.Objective == c).OrderBy(m => m.Key).ToList())
+        // Manager 248's usable missions [96, 104), in ascending SdRef.
+        foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind is >= MissionKind.Rescue
+            and <= MissionKind.Bounty && m.Objective == c).OrderBy(m => m.Key).ToList())
         {
             Missions.PhaseCheck(game, m);
         }
-
+        // Majors.
         if (Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter)
         {
-            Victory.Recompute(game); // majors
+            Victory.Recompute(game);
         }
     }
 
     /// <summary>
     /// 248 hook steps 1-7: Captor K read, Autorouting := 0, Captor := none. A member still listed as Captured (Captured
-    /// list, else Team / Decoy) stays. Captor object C = K unless Destroyed or without location; a free character / special force C
-    /// on mission CM makes the character join CM. Destination D: C's parent for characters / special forces, fighters, troops; C
-    /// itself for a capital ship. Move into D if it differs from the parent (with CM after the mission change); leave the current
-    /// mission (moving = CM exists); join CM, then ParentAtMission := the captor's (read in step 3; the join's OnMission hook does
-    /// not overwrite it afterwards); with K, Captured and a parent owned by the character's owner, leave CM again unless CM is an
-    /// abduction of this character.
+    /// list, else Team / Decoy) stays. Captor object C = K unless Destroyed or without location; a free character /
+    /// special force C on mission CM makes the character join CM. Destination D: C's parent for characters / special
+    /// forces, fighters, troops; C itself for a capital ship. Move into D if it differs from the parent (with CM after
+    /// the mission change); leave the current mission (moving = CM exists); join CM, then ParentAtMission := the
+    /// captor's (read in step 3; the join's OnMission hook does not overwrite it afterwards); with K, Captured and a
+    /// parent owned by the character's owner, leave CM again unless CM is an abduction of this character.
     /// </summary>
     static void Hold(GameState game, Character c)
     {
@@ -555,14 +581,17 @@ public static class Prisoners
         }
 
         GameObject? captor = k is { Destroyed: false, System: not null } ? k : null;
-        Mission? cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter and < Families.Mission && captor is not Character { Captured: true } ? x : null;
+        Mission? cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter
+            and < Families.Mission && captor is not Character { Captured: true } ? x : null;
         GameObject? d = captor is null ? null : Family.Of(captor.Type) switch
         {
-            >= Families.MajorCharacter and < Families.Mission or >= Families.Fighter and < Families.Headquarters or >= Families.Troop and < Families.CapitalShip => captor.Container,
+            >= Families.MajorCharacter and < Families.Mission or >= Families.Fighter and < Families.Headquarters
+                or >= Families.Troop and < Families.CapitalShip => captor.Container,
             >= Families.CapitalShip and < Families.Fighter => captor,
             _ => null,
         };
-        GameObject? copy = (captor as Agent)?.ParentAtMission; // step 3
+        // Step 3.
+        GameObject? copy = (captor as Agent)?.ParentAtMission;
         bool move = d is not null && d != c.Container;
         if (move && cm is null)
         {
@@ -580,13 +609,15 @@ public static class Prisoners
         }
 
         Missions.Join(game, cm, c, decoy: false);
-        (c.ParentAtMission, c.LocationAtMission) = (copy, copy?.System); // step 6
+        // Step 6.
+        (c.ParentAtMission, c.LocationAtMission) = (copy, copy?.System);
         if (move)
         {
             Fleets.Move(game, c, d!);
         }
 
-        if (k is not null && c.Captured && c.Container?.Owner == c.Owner && !(cm.Kind == MissionKind.Abduction && cm.Objective == c))
+        if (k is not null && c.Captured && c.Container?.Owner == c.Owner
+            && !(cm.Kind == MissionKind.Abduction && cm.Objective == c))
         {
             Missions.Leave(game, cm, c);
         }
@@ -594,7 +625,10 @@ public static class Prisoners
 
     // ---- escape ----
 
-    /// <summary>Escape timer action: if CanEscape, EscapeAttempt is set to 1, then to 0, posting the escape notification each time (only the 1 runs the check).</summary>
+    /// <summary>
+    /// Escape timer action: if CanEscape, EscapeAttempt is set to 1, then to 0, posting the escape notification each
+    /// time (only the 1 runs the check).
+    /// </summary>
     internal static void EscapeTimer(GameState game, Character c)
     {
         if (c.CanEscape)
@@ -604,26 +638,33 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Escape key: EnhancedCombat + EnhancedEspionage - a4 - a5. With CanEscape and a location system L, a4 is the average
-    /// EnhancedCombat (signed division, 0 if none) of the Usable, non-Captured characters [48, 60) of the character's owner
-    /// (the captor side) directly in L, and a5 is the count of Usable troops of that side directly in L. Otherwise both are 0.
+    /// Escape key: EnhancedCombat + EnhancedEspionage - a4 - a5. With CanEscape and a location system L, a4 is the
+    /// average EnhancedCombat (signed division, 0 if none) of the Usable, non-Captured characters [48, 60) of the
+    /// character's owner (the captor side) directly in L, and a5 is the count of Usable troops of that side directly in
+    /// L. Otherwise both are 0.
     /// </summary>
     public static int EscapeKey(GameState game, Character c)
     {
         int a4 = 0, a5 = 0;
         if (c.CanEscape && c.System is { } l)
         {
-            var guards = l.Contents.OfType<Character>().Where(g => g.Usable && g.Owner == c.Owner && Family.Of(g.Type) < Families.SpecialForce && !g.Captured).ToList();
+            var guards = l.Contents.OfType<Character>()
+                .Where(g => g.Usable && g.Owner == c.Owner && Family.Of(g.Type) < Families.SpecialForce && !g.Captured)
+                .ToList();
             a4 = guards.Count == 0 ? 0 : guards.Sum(g => Missions.Enhanced(game, g, SkillIndex.Combat)) / guards.Count;
             a5 = l.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == c.Owner);
         }
-        return Missions.Enhanced(game, c, SkillIndex.Combat) + Missions.Enhanced(game, c, SkillIndex.Espionage) - a4 - a5;
+        return Missions.Enhanced(game, c, SkillIndex.Combat)
+            + Missions.Enhanced(game, c, SkillIndex.Espionage) - a4 - a5;
     }
 
     /// <summary>Escape chance: the ESCAPETB table value at the key (table 44); 0 without the table.</summary>
     public static int EscapeChance(GameState game, int key) => Missions.Table(game, "ESCAPETB", key) ?? 0;
 
-    /// <summary>Escape notification with new value 1: manager 250 draws the escape chance (ESCAPETB table at the key); on success EscapeRequest is set.</summary>
+    /// <summary>
+    /// Escape notification with new value 1: manager 250 draws the escape chance (ESCAPETB table at the key); on
+    /// success EscapeRequest is set.
+    /// </summary>
     internal static void EscapeCheck(GameState game, Character c)
     {
         if (!game.Random.Chance(EscapeChance(game, EscapeKey(game, c)), DrawSite.Escape))
@@ -636,8 +677,9 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// EscapeRequest hook: a Captured, Usable, not OnMission character with EscapeRequest set escapes (State Escaped). A refused
-    /// request stays set and is rerun by the OnMission hook and by the Usable change hook (Inferred: Usable change).
+    /// EscapeRequest hook: a Captured, Usable, not OnMission character with EscapeRequest set escapes (State Escaped).
+    /// A refused request stays set and is rerun by the OnMission hook and by the Usable change hook (Inferred: Usable
+    /// change).
     /// </summary>
     internal static void EscapeGate(GameState game, Character c)
     {

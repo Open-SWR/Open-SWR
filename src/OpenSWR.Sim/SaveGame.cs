@@ -7,25 +7,32 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// openswr's own save format (original saves are not read): JSON {"format": "openswr-save", "version": 4, ...} holding the complete
-/// live state: every object (class, ids, flags, fields, contents in key order; references as object refs: family and id),
-/// the game lists, sides, views, timer slots, the timed queue's timer events, pending commands, the clock, the id counter and
-/// the generator state, the event log (optional), the side controllers (optional; with them the UI generator state, which a load discards). Definitions are not saved: <see cref="Load"/> takes them from the install and resolves records by SdRef.
-/// A save is taken between host-loop ticks (<see cref="Clock.Step"/> drains the priority and FIFO queues, so the timed queue holds
-/// only timer events); queued notifications refuse the save. Not saved: trace hooks (<see cref="GameState.FactTrace"/>,
-/// <see cref="GameRandom.Trace"/>, <see cref="Clock.TimerTrace"/>), the replay input <see cref="GameState.BattleResults"/>, the
-/// result callbacks of pending commands, the distance-list cache (recomputed, no draw).
+/// OpenSWR's own save format (original saves are not read): JSON {"format": "openswr-save", "version": 4, ...} holding
+/// the complete live state: every object (class, ids, flags, fields, contents in key order; references as object refs:
+/// family and id), the game lists, sides, views, timer slots, the timed queue's timer events, pending commands, the
+/// clock, the id counter and the generator state, the event log (optional), the side controllers (optional; with them
+/// the UI generator state, which a load discards). Definitions are not saved: <see cref="Load"/> takes them from the
+/// install and resolves records by SdRef. A save is taken between host-loop ticks (<see cref="Clock.Step"/> drains the
+/// priority and FIFO queues, so the timed queue holds only timer events); queued notifications refuse the save. Not
+/// saved: trace hooks (<see cref="GameState.FactTrace"/>, <see cref="GameRandom.Trace"/>,
+/// <see cref="Clock.TimerTrace"/>), the replay input <see cref="GameState.BattleResults"/>, the result callbacks of
+/// pending commands, the distance-list cache (recomputed, no draw).
 /// </summary>
 public static class SaveGame
 {
+    /// <summary>Saved format.</summary>
     public const string Format = "openswr-save";
-    public const int Version = 4; // version 4: message categories, helper kind, group modes, prisoner states and window kinds are enum names (version 3 stored numbers)
+    // Version 4: message categories, helper kind, group modes, prisoner states and window kinds are enum names (version
+    // 3 stored numbers).
+    /// <summary>Saved version.</summary>
+    public const int Version = 4;
 
     static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
-        // internal codes have no fixed numbers: enums are saved and read by name only, so a number is refused instead of misread
+        // Internal codes have no fixed numbers: enums are saved and read by name only, so a number is refused instead
+        // of misread.
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
@@ -33,38 +40,71 @@ public static class SaveGame
 
     sealed class SaveDto
     {
+        /// <summary>Saved format.</summary>
         public string Format { get; set; } = "";
+        /// <summary>Saved version.</summary>
         public int Version { get; set; }
+        /// <summary>Game settings of the saved game.</summary>
         public SettingsDto Settings { get; set; } = new();
+        /// <summary>Game generator state.</summary>
         public int RngState { get; set; }
+        /// <summary>Number of generator draws so far.</summary>
         public long RngDraws { get; set; }
+        /// <summary>Clock tick.</summary>
         public int Tick { get; set; }
+        /// <summary>Game day.</summary>
         public int Day { get; set; }
+        /// <summary>Ticks that make one day.</summary>
         public int TicksPerDay { get; set; }
+        /// <summary>Tick within the current day.</summary>
         public int SubTick { get; set; }
+        /// <summary>Saved day due.</summary>
         public bool DayDue { get; set; }
+        /// <summary>Serial counter of commands.</summary>
         public uint Serial { get; set; }
+        /// <summary>Next object id to hand out.</summary>
         public uint NextId { get; set; }
+        /// <summary>Game-ready flag.</summary>
         public bool Ready { get; set; }
+        /// <summary>Saved battle required.</summary>
         public bool BattleRequired { get; set; }
+        /// <summary>Victory state of the last recompute.</summary>
         public VictoryStatus VictoryState { get; set; }
+        /// <summary>Manager 248 story flags.</summary>
         public StoryFlags? StoryFlags { get; set; }
+        /// <summary>Saved wave tick.</summary>
         public int WaveTick { get; set; }
+        /// <summary>Saved wave counts.</summary>
         public List<int[]> WaveCounts { get; set; } = [];
+        /// <summary>Reference of the headquarters facility.</summary>
         public uint? Headquarters { get; set; }
+        /// <summary>References of the sectors, in list order.</summary>
         public List<uint> Sectors { get; set; } = [];
+        /// <summary>References of the systems, in list order.</summary>
         public List<uint> Systems { get; set; } = [];
+        /// <summary>References of the characters, in list order.</summary>
         public List<uint> Characters { get; set; } = [];
+        /// <summary>References of the created objects, in list order.</summary>
         public List<uint> Created { get; set; } = [];
+        /// <summary>References of the fleets, in list order.</summary>
         public List<uint> Fleets { get; set; } = [];
+        /// <summary>References of the facilities, in list order.</summary>
         public List<uint> Facilities { get; set; } = [];
+        /// <summary>References of the missions, in list order.</summary>
         public List<uint> Missions { get; set; } = [];
+        /// <summary>References of the abodes, in list order.</summary>
         public List<uint> Abodes { get; set; } = [];
+        /// <summary>Side states.</summary>
         public List<SideDto> Sides { get; set; } = [];
+        /// <summary>Every side view.</summary>
         public List<ViewDto> Views { get; set; } = [];
+        /// <summary>Timer slots.</summary>
         public List<TimerDto> Timers { get; set; } = [];
+        /// <summary>Timer events of the timed queue.</summary>
         public List<EventDto> Events { get; set; } = [];
+        /// <summary>Pending commands.</summary>
         public List<CommandDto> Commands { get; set; } = [];
+        /// <summary>Every object with its fields.</summary>
         public List<ObjectDto> Objects { get; set; } = [];
         /// <summary>Message store.</summary>
         public List<GameMessage>? Log { get; set; }
@@ -82,24 +122,31 @@ public static class SaveGame
 
     sealed class ModDto
     {
+        /// <summary>Object id.</summary>
         public string Id { get; set; } = "";
+        /// <summary>Saved version.</summary>
         public string Version { get; set; } = "";
     }
 
     sealed class ControllerDto
     {
+        /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
         /// <summary>1 human, 3 computer, 4 OpenSWR AI.</summary>
         public int Kind { get; set; }
+        /// <summary>Next command sequence number.</summary>
         public uint NextSequence { get; set; }
+        /// <summary>Saved outbox.</summary>
         public List<CommandDto> Outbox { get; set; } = [];
+        /// <summary>Saved issued.</summary>
         public int Issued { get; set; }
+        /// <summary>Saved days since reset.</summary>
         public int DaysSinceReset { get; set; }
         /// <summary>The human controller's advisor.</summary>
         public Advisor.State? Advisor { get; set; }
         /// <summary>
-        /// The computer controller's AI: think state, cursors, world model with every
-        /// record, the planners, operations and tasks. Absent in older saves: the model and planners are rebuilt on the first think.
+        /// The computer controller's AI: think state, cursors, world model with every record, the planners, operations
+        /// and tasks. Absent in older saves: the model and planners are rebuilt on the first think.
         /// </summary>
         public JsonObject? Computer { get; set; }
         /// <summary>The OpenSWR AI's state: decision day, staging / target system, refusal memory.</summary>
@@ -108,11 +155,17 @@ public static class SaveGame
 
     sealed class SettingsDto
     {
+        /// <summary>Side the player plays.</summary>
         public Owner PlayerSide { get; set; }
+        /// <summary>Galaxy size, 1 to 3.</summary>
         public int GalaxySize { get; set; }
+        /// <summary>Saved difficulty.</summary>
         public int Difficulty { get; set; }
+        /// <summary>Saved victory flag.</summary>
         public int VictoryFlag { get; set; }
+        /// <summary>Saved seed.</summary>
         public int Seed { get; set; }
+        /// <summary>Saved head to head.</summary>
         public bool HeadToHead { get; set; }
         /// <summary>The computer opponent choice.</summary>
         public ComputerOpponent Opponent { get; set; }
@@ -120,55 +173,91 @@ public static class SaveGame
 
     sealed class SideDto
     {
+        /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
+        /// <summary>Maintenance capacity of the side.</summary>
         public int MaintenanceCapacity { get; set; }
+        /// <summary>Maintenance already allocated.</summary>
         public int MaintenanceAllocated { get; set; }
+        /// <summary>Saved demand.</summary>
         public int Demand { get; set; }
+        /// <summary>Saved exceeded.</summary>
         public bool Exceeded { get; set; }
+        /// <summary>Saved speed.</summary>
         public int Speed { get; set; }
+        /// <summary>Saved raw stock.</summary>
         public int RawStock { get; set; }
+        /// <summary>Saved refined stock.</summary>
         public int RefinedStock { get; set; }
+        /// <summary>References waiting for refinery capacity.</summary>
         public List<long[]> RefineryWaitList { get; set; } = [];
+        /// <summary>References waiting for manufacturing capacity.</summary>
         public List<long[]> ManufacturingWaitList { get; set; } = [];
+        /// <summary>Accumulated research points.</summary>
         public int[] ResearchPoints { get; set; } = [];
+        /// <summary>Saved research order.</summary>
         public int[] ResearchOrder { get; set; } = [];
+        /// <summary>Research is exhausted.</summary>
         public bool[] ResearchExhausted { get; set; } = [];
+        /// <summary>Saved cost scale.</summary>
         public int CostScale { get; set; }
+        /// <summary>Recruitment is done.</summary>
         public bool RecruitmentDone { get; set; }
     }
 
     sealed class ViewDto
     {
+        /// <summary>Saved object.</summary>
         public uint Object { get; set; }
+        /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
+        /// <summary>Saved owner.</summary>
         public Owner Owner { get; set; }
+        /// <summary>Saved parent.</summary>
         public uint? Parent { get; set; }
+        /// <summary>Saved destroyed.</summary>
         public bool Destroyed { get; set; }
+        /// <summary>Saved enroute.</summary>
         public bool Enroute { get; set; }
+        /// <summary>Saved uprising.</summary>
         public bool Uprising { get; set; }
+        /// <summary>Saved populated.</summary>
         public bool Populated { get; set; }
+        /// <summary>Saved explored.</summary>
         public bool Explored { get; set; }
+        /// <summary>Saved captured.</summary>
         public bool Captured { get; set; }
+        /// <summary>Saved support.</summary>
         public int Support { get; set; }
+        /// <summary>Saved completed.</summary>
         public bool Completed { get; set; }
         /// <summary>View Created.</summary>
         public bool Created { get; set; }
         /// <summary>View Usable.</summary>
         public bool Usable { get; set; }
+        /// <summary>Reference of the object that builds this one.</summary>
         public uint? BuilderKey { get; set; }
+        /// <summary>The en route state is active.</summary>
         public bool EnrouteActive { get; set; }
+        /// <summary>Reference of the mission the agent plays a role in.</summary>
         public uint? RoleMission { get; set; }
+        /// <summary>Saved blockade.</summary>
         public bool Blockade { get; set; }
+        /// <summary>Saved battle.</summary>
         public bool Battle { get; set; }
+        /// <summary>Saved damaged.</summary>
         public bool Damaged { get; set; }
+        /// <summary>Saved speed.</summary>
         public int Speed { get; set; }
         /// <summary>System view control.</summary>
         public SystemControl Control { get; set; }
         /// <summary>Manager view queue count, mission view TaskStatus / CompletionStatus.</summary>
         public int QueueCount { get; set; }
+        /// <summary>Mission task status.</summary>
         public MissionTaskStatus TaskStatus { get; set; }
+        /// <summary>Mission completion status.</summary>
         public MissionCompletion CompletionStatus { get; set; }
-        /// <summary>openswr view update day.</summary>
+        /// <summary>OpenSWR view update day.</summary>
         public int Updated { get; set; }
         /// <summary>System view NeverBeenControlled.</summary>
         public bool NeverBeenControlled { get; set; }
@@ -176,174 +265,303 @@ public static class SaveGame
 
     sealed class TimerDto
     {
+        /// <summary>Type (SdRef).</summary>
         public TimerType Type { get; set; }
+        /// <summary>Saved target.</summary>
         public uint Target { get; set; }
         /// <summary>Subject: an object ref, or a side (<see cref="SubjectSide"/>), or neither.</summary>
         public uint? Subject { get; set; }
+        /// <summary>Saved subject side.</summary>
         public Owner SubjectSide { get; set; }
+        /// <summary>Serial counter of commands.</summary>
         public uint Serial { get; set; }
+        /// <summary>Saved base.</summary>
         public int Base { get; set; }
+        /// <summary>Saved variance.</summary>
         public int Variance { get; set; }
+        /// <summary>Saved active.</summary>
         public bool Active { get; set; }
     }
 
     sealed class EventDto
     {
+        /// <summary>Type (SdRef).</summary>
         public TimerType Type { get; set; }
+        /// <summary>Saved target.</summary>
         public uint Target { get; set; }
+        /// <summary>Saved fire day.</summary>
         public int FireDay { get; set; }
+        /// <summary>Serial counter of commands.</summary>
         public uint Serial { get; set; }
+        /// <summary>Saved base.</summary>
         public int Base { get; set; }
+        /// <summary>Saved variance.</summary>
         public int Variance { get; set; }
     }
 
     sealed class CommandDto
     {
+        /// <summary>Type (SdRef).</summary>
         public int Type { get; set; }
+        /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
+        /// <summary>Target references.</summary>
         public List<uint> Targets { get; set; } = [];
+        /// <summary>Selection modes of the targets.</summary>
         public List<GroupMode> Modes { get; set; } = [];
+        /// <summary>Reference argument.</summary>
         public uint? ArgRef { get; set; }
+        /// <summary>Integer argument.</summary>
         public uint ArgInt { get; set; }
+        /// <summary>Class fields.</summary>
         public uint[] Fields { get; set; } = [];
+        /// <summary>Decoy references.</summary>
         public List<uint> Decoys { get; set; } = [];
+        /// <summary>Serial counter of commands.</summary>
         public uint Serial { get; set; }
+        /// <summary>Saved sequence.</summary>
         public uint Sequence { get; set; }
+        /// <summary>Saved text.</summary>
         public string? Text { get; set; }
     }
 
     sealed class ObjectDto
     {
-        /// <summary>Class: object, fleet, agent, character, facility, manager, system, mission, fixed (staging / mission manager).</summary>
+        /// <summary>
+        /// Class: object, fleet, agent, character, facility, manager, system, mission, fixed (staging / mission
+        /// manager).
+        /// </summary>
         public string Kind { get; set; } = "";
+        /// <summary>Type (SdRef).</summary>
         public uint Type { get; set; }
+        /// <summary>Object id.</summary>
         public uint Id { get; set; }
+        /// <summary>Saved owner.</summary>
         public Owner Owner { get; set; }
+        /// <summary>Saved usable.</summary>
         public bool Usable { get; set; }
+        /// <summary>References of the created objects, in list order.</summary>
         public bool Created { get; set; }
+        /// <summary>Saved completed.</summary>
         public bool Completed { get; set; }
+        /// <summary>Saved destroyed.</summary>
         public bool Destroyed { get; set; }
+        /// <summary>Saved enroute.</summary>
         public bool Enroute { get; set; }
+        /// <summary>The en route state is active.</summary>
         public bool EnrouteActive { get; set; }
+        /// <summary>Saved existing.</summary>
         public bool Existing { get; set; }
+        /// <summary>Saved damaged.</summary>
         public bool Damaged { get; set; }
+        /// <summary>Saved hyperdrive active.</summary>
         public bool HyperdriveActive { get; set; }
+        /// <summary>Saved autorouting.</summary>
         public bool Autorouting { get; set; }
+        /// <summary>Saved locked.</summary>
         public bool Locked { get; set; }
+        /// <summary>Saved ready for delete.</summary>
         public bool ReadyForDelete { get; set; }
+        /// <summary>Saved constructed.</summary>
         public bool Constructed { get; set; }
+        /// <summary>Saved autoscrap requested.</summary>
         public bool AutoscrapRequested { get; set; }
+        /// <summary>Saved destroyed reason.</summary>
         public DestroyedReason DestroyedReason { get; set; }
+        /// <summary>Saved observed.</summary>
         public SideSet Observed { get; set; }
         /// <summary>Live sides; absent = not yet computed.</summary>
         public SideSet? LiveSides { get; set; }
+        /// <summary>Saved lock count.</summary>
         public int LockCount { get; set; }
         /// <summary>Acknowledged instances: the real object and the side views.</summary>
         public bool AckedReal { get; set; }
+        /// <summary>Saved acked views.</summary>
         public SideSet AckedViews { get; set; }
+        /// <summary>Reference of the object that builds this one.</summary>
         public uint? BuilderKey { get; set; }
+        /// <summary>Travel destination reference.</summary>
         public uint? Destination { get; set; }
+        /// <summary>Day of arrival.</summary>
         public int Eta { get; set; }
+        /// <summary>Saved destroyed running blockade.</summary>
         public bool DestroyedRunningBlockade { get; set; }
+        /// <summary>Saved withdraw percent.</summary>
         public int WithdrawPercent { get; set; }
+        /// <summary>Saved detector is decoyed.</summary>
         public bool DetectorIsDecoyed { get; set; }
+        /// <summary>Saved hull damage.</summary>
         public int HullDamage { get; set; }
+        /// <summary>Saved squad size damage.</summary>
         public int SquadSizeDamage { get; set; }
+        /// <summary>Saved critical hits.</summary>
         public CriticalHitCounts CriticalHits { get; set; }
+        /// <summary>Saved repair active.</summary>
         public bool RepairActive { get; set; }
+        /// <summary>Saved fast repair.</summary>
         public bool FastRepair { get; set; }
+        /// <summary>Saved ion accumulator.</summary>
         public int IonAccumulator { get; set; }
+        /// <summary>Saved laser accumulator.</summary>
         public int LaserAccumulator { get; set; }
+        /// <summary>Saved shields absorbed.</summary>
         public int ShieldsAbsorbed { get; set; }
+        /// <summary>Contents of the object.</summary>
         public List<uint> Contents { get; set; } = [];
+        /// <summary>Saved fleet.</summary>
         public FleetDto? Fleet { get; set; }
+        /// <summary>Saved agent.</summary>
         public AgentDto? Agent { get; set; }
+        /// <summary>Saved character.</summary>
         public CharacterDto? Character { get; set; }
+        /// <summary>Saved facility.</summary>
         public FacilityDto? Facility { get; set; }
+        /// <summary>Saved manager.</summary>
         public ManagerDto? Manager { get; set; }
+        /// <summary>Saved system.</summary>
         public SystemDto? System { get; set; }
+        /// <summary>Saved mission.</summary>
         public MissionDto? Mission { get; set; }
     }
 
     sealed class FleetDto
     {
+        /// <summary>Saved real.</summary>
         public bool Real { get; set; }
+        /// <summary>Saved reserve.</summary>
         public bool Reserve { get; set; }
+        /// <summary>Saved new fleet.</summary>
         public bool NewFleet { get; set; }
+        /// <summary>Saved battle.</summary>
         public bool Battle { get; set; }
+        /// <summary>Saved blockade.</summary>
         public bool Blockade { get; set; }
+        /// <summary>Saved bombard.</summary>
         public bool Bombard { get; set; }
+        /// <summary>Saved assault.</summary>
         public bool Assault { get; set; }
     }
 
     sealed class AgentDto
     {
+        /// <summary>Skill values.</summary>
         public int[] Skills { get; set; } = [];
+        /// <summary>Saved mission.</summary>
         public uint? Mission { get; set; }
+        /// <summary>Saved on mission.</summary>
         public bool OnMission { get; set; }
+        /// <summary>Saved resign request.</summary>
         public bool ResignRequest { get; set; }
+        /// <summary>Saved resign on injury.</summary>
         public bool ResignOnInjury { get; set; }
+        /// <summary>Saved remove request.</summary>
         public bool RemoveRequest { get; set; }
+        /// <summary>Saved adrift.</summary>
         public bool Adrift { get; set; }
+        /// <summary>Saved is decoying.</summary>
         public bool IsDecoying { get; set; }
+        /// <summary>Saved parent at mission.</summary>
         public uint? ParentAtMission { get; set; }
+        /// <summary>Saved location at mission.</summary>
         public uint? LocationAtMission { get; set; }
     }
 
     sealed class CharacterDto
     {
+        /// <summary>Saved Force bonus.</summary>
         public int ForceBonus { get; set; }
+        /// <summary>Saved state.</summary>
         public PrisonerState State { get; set; }
+        /// <summary>Saved captured.</summary>
         public bool Captured { get; set; }
+        /// <summary>Saved can escape.</summary>
         public bool CanEscape { get; set; }
+        /// <summary>Saved escape request.</summary>
         public bool EscapeRequest { get; set; }
+        /// <summary>Saved can heal.</summary>
         public bool CanHeal { get; set; }
+        /// <summary>Saved healing.</summary>
         public bool Healing { get; set; }
+        /// <summary>Saved fast heal.</summary>
         public bool FastHeal { get; set; }
+        /// <summary>Saved captor.</summary>
         public uint? Captor { get; set; }
+        /// <summary>Saved injury.</summary>
         public int Injury { get; set; }
+        /// <summary>Saved known Jedi.</summary>
         public bool KnownJedi { get; set; }
+        /// <summary>Saved Jedi potential.</summary>
         public bool JediPotential { get; set; }
+        /// <summary>Saved Force rank.</summary>
         public int ForceRank { get; set; }
+        /// <summary>Saved knows heritage.</summary>
         public bool KnowsHeritage { get; set; }
         /// <summary>Luke's FinalBattleReady, Han's CapturedByBountyHunters.</summary>
         public bool FinalBattleReady { get; set; }
+        /// <summary>Saved Dagobah completed.</summary>
         public bool DagobahCompleted { get; set; }
+        /// <summary>Saved encounter key.</summary>
         public uint? EncounterKey { get; set; }
+        /// <summary>Saved encounter serial.</summary>
         public uint EncounterSerial { get; set; }
-        /// <summary>Pre-round-a123 saves only: ForceUserDiscoveredKey stored on the discovered character (its discoverer); read, never written.</summary>
+        /// <summary>
+        /// Pre-round-a123 saves only: ForceUserDiscoveredKey stored on the discovered character (its discoverer); read,
+        /// never written.
+        /// </summary>
         public uint? DiscoveredBy { get; set; }
         /// <summary>ForceUserDiscoveredKey on the discoverer.</summary>
         public uint? DiscoveredForceUser { get; set; }
+        /// <summary>Saved Force active.</summary>
         public bool ForceActive { get; set; }
+        /// <summary>Saved mission hyperdrive modifier.</summary>
         public int? MissionHyperdriveModifier { get; set; }
+        /// <summary>Saved command kind.</summary>
         public int CommandKind { get; set; }
     }
 
     sealed class FacilityDto
     {
+        /// <summary>Saved processing rate.</summary>
         public int ProcessingRate { get; set; }
+        /// <summary>Saved capacity.</summary>
         public int Capacity { get; set; }
+        /// <summary>Saved allocated.</summary>
         public int Allocated { get; set; }
+        /// <summary>Saved modifier.</summary>
         public int Modifier { get; set; }
+        /// <summary>Saved cycle length.</summary>
         public int CycleLength { get; set; }
+        /// <summary>Saved state.</summary>
         public FacilityState State { get; set; }
+        /// <summary>Saved suspended.</summary>
         public bool Suspended { get; set; }
+        /// <summary>Saved point present.</summary>
         public bool PointPresent { get; set; }
+        /// <summary>Saved point processed.</summary>
         public bool PointProcessed { get; set; }
+        /// <summary>Saved processing.</summary>
         public bool Processing { get; set; }
+        /// <summary>Saved on startup cycle.</summary>
         public bool OnStartupCycle { get; set; }
+        /// <summary>Saved completion day.</summary>
         public int CompletionDay { get; set; }
+        /// <summary>Saved wait counter.</summary>
         public int WaitCounter { get; set; }
     }
 
     sealed class ManagerDto
     {
+        /// <summary>Saved system.</summary>
         public uint System { get; set; }
+        /// <summary>Saved kind.</summary>
         public ManufacturingKind Kind { get; set; }
+        /// <summary>Saved orders.</summary>
         public List<uint> Orders { get; set; } = [];
+        /// <summary>Saved completed points.</summary>
         public int CompletedPoints { get; set; }
+        /// <summary>Saved overflow.</summary>
         public int Overflow { get; set; }
+        /// <summary>Target key reference.</summary>
         public uint TargetKey { get; set; }
         /// <summary>Frozen side views' TargetKey by side.</summary>
         public uint?[]? ViewTargetKey { get; set; }
@@ -353,75 +571,134 @@ public static class SaveGame
 
     sealed class SystemDto
     {
+        /// <summary>Saved init index.</summary>
         public int InitIndex { get; set; }
+        /// <summary>Saved disloyal.</summary>
         public bool Disloyal { get; set; }
+        /// <summary>Saved populated.</summary>
         public bool Populated { get; set; }
+        /// <summary>Saved support.</summary>
         public int Support { get; set; }
+        /// <summary>Saved energy.</summary>
         public int Energy { get; set; }
+        /// <summary>Saved raw materials.</summary>
         public int RawMaterials { get; set; }
+        /// <summary>Saved used energy.</summary>
         public int UsedEnergy { get; set; }
+        /// <summary>Saved used raw.</summary>
         public int UsedRaw { get; set; }
+        /// <summary>Saved production modifier.</summary>
         public int ProductionModifier { get; set; }
+        /// <summary>Saved smuggling percent.</summary>
         public int SmugglingPercent { get; set; }
+        /// <summary>Saved garrisoned.</summary>
         public bool Garrisoned { get; set; }
+        /// <summary>Saved control.</summary>
         public SystemControl Control { get; set; }
+        /// <summary>Saved never been controlled.</summary>
         public bool NeverBeenControlled { get; set; }
+        /// <summary>Saved uprising.</summary>
         public bool Uprising { get; set; }
+        /// <summary>Saved suppressing.</summary>
         public bool Suppressing { get; set; }
+        /// <summary>Saved Death Star nearby.</summary>
         public bool DeathStarNearby { get; set; }
+        /// <summary>Saved combat unit fast repair.</summary>
         public bool CombatUnitFastRepair { get; set; }
+        /// <summary>Saved incite total.</summary>
         public int InciteTotal { get; set; }
+        /// <summary>Saved subdue total.</summary>
         public int SubdueTotal { get; set; }
+        /// <summary>Saved incident support delta.</summary>
         public int IncidentSupportDelta { get; set; }
+        /// <summary>Saved garrison requirement.</summary>
         public int GarrisonRequirement { get; set; }
+        /// <summary>Saved garrison surplus.</summary>
         public int GarrisonSurplus { get; set; }
+        /// <summary>Saved battle pending.</summary>
         public bool BattlePending { get; set; }
+        /// <summary>Saved battle to host.</summary>
         public bool BattleToHost { get; set; }
+        /// <summary>Saved blockade.</summary>
         public bool Blockade { get; set; }
+        /// <summary>Saved battle.</summary>
         public bool Battle { get; set; }
+        /// <summary>Saved explored.</summary>
         public bool Explored { get; set; }
+        /// <summary>Saved battle ready.</summary>
         public Owner BattleReady { get; set; }
+        /// <summary>Saved battle won.</summary>
         public Owner BattleWon { get; set; }
+        /// <summary>Saved control battle won.</summary>
         public Owner ControlBattleWon { get; set; }
+        /// <summary>Saved battle withdrew.</summary>
         public Owner BattleWithdrew { get; set; }
+        /// <summary>Saved blockader.</summary>
         public Owner Blockader { get; set; }
+        /// <summary>Saved battle loss.</summary>
         public int[] BattleLoss { get; set; } = [];
+        /// <summary>Saved assault loss.</summary>
         public int[] AssaultLoss { get; set; } = [];
+        /// <summary>Saved bombard loss.</summary>
         public int[] BombardLoss { get; set; } = [];
+        /// <summary>Saved managers.</summary>
         public List<uint> Managers { get; set; } = [];
     }
 
     sealed class MissionDto
     {
+        /// <summary>Saved user id.</summary>
         public uint UserId { get; set; }
+        /// <summary>Mission task status.</summary>
         public MissionTaskStatus TaskStatus { get; set; }
+        /// <summary>Mission completion status.</summary>
         public MissionCompletion CompletionStatus { get; set; }
+        /// <summary>Mission phase.</summary>
         public int Phase { get; set; }
+        /// <summary>Last phase set.</summary>
         public int LastPhase { get; set; }
+        /// <summary>Game-ready flag.</summary>
         public bool Ready { get; set; }
+        /// <summary>Saved implied team.</summary>
         public bool ImpliedTeam { get; set; }
+        /// <summary>Saved mandatory.</summary>
         public bool Mandatory { get; set; }
+        /// <summary>Origin location reference.</summary>
         public uint? Origin { get; set; }
+        /// <summary>Objective reference.</summary>
         public uint? Objective { get; set; }
+        /// <summary>Target key reference.</summary>
         public uint? TargetKey { get; set; }
+        /// <summary>Target location reference.</summary>
         public uint? TargetLocation { get; set; }
+        /// <summary>Leader reference.</summary>
         public uint? Leader { get; set; }
+        /// <summary>Team member references.</summary>
         public List<uint> Team { get; set; } = [];
+        /// <summary>Decoy references.</summary>
         public List<uint> Decoys { get; set; } = [];
+        /// <summary>Saved captured.</summary>
         public List<uint> Captured { get; set; } = [];
+        /// <summary>Reference of the recruited character.</summary>
         public uint? Recruited { get; set; }
+        /// <summary>Reference of the teacher.</summary>
         public uint? Teacher { get; set; }
+        /// <summary>Start day.</summary>
         public int StartDay { get; set; }
+        /// <summary>Accumulated points.</summary>
         public int Accumulator { get; set; }
+        /// <summary>Levels gained by the last post.</summary>
         public int LevelsGained { get; set; }
+        /// <summary>Encounter codes.</summary>
         public EncounterCodes Encounters { get; set; }
     }
 
     // ---- save ----
 
     /// <summary>
-    /// Writes the game to <paramref name="stream"/>. Throws if notifications are queued (not a tick boundary). <paramref name="compact"/>:
-    /// leave out the staged objects nothing can reach again (<see cref="Compactable"/>; false for A/B checks).
+    /// Writes the game to <paramref name="stream"/>. Throws if notifications are queued (not a tick boundary).
+    /// <paramref name="compact"/>: leave out the staged objects nothing can reach again (<see cref="Compactable"/>;
+    /// false for A/B checks).
     /// </summary>
     public static void Save(GameState game, Stream stream, bool compact = true)
     {
@@ -429,7 +706,8 @@ public static class SaveGame
         while (true)
         {
             (SaveDto? d, List<GameObject>? table) = ToDto(game, omit);
-            // a candidate some saved field still names (a mission list, a command, a view, another object...) stays in the save
+            // A candidate some saved field still names (a mission list, a command, a view, another object...) stays in
+            // the save.
             var named = table.Where(omit.Contains).ToList();
             if (named.Count == 0)
             { JsonSerializer.Serialize(stream, d, Options); return; }
@@ -438,14 +716,14 @@ public static class SaveGame
     }
 
     /// <summary>
-    /// OpenSWR deviation, Inferred: the exact deletion rule keeps forever the staged objects
-    /// the other side never saw (fresh view) or whose frozen view stayed outside staging; the original keeps them too. The save
-    /// leaves out a staged object that is Destroyed, deletable, empty (real and views), not Locked, without a queued timer event
-    /// naming it (its slots, even Active ones, are then dead: a Destroyed target's event acts never again; they are left out with
-    /// it), whose every view is fresh (not Created) or Destroyed and Acknowledged and has no view parent
-    /// outside staging, and whose key no message of the log names; a candidate any written field still references stays (checked
-    /// on the written table). The running game keeps them, so a save changes nothing in it; a reload sees a game without them
-    /// (no code path re-parents a staged destroyed object, Inferred).
+    /// OpenSWR deviation, Inferred: the exact deletion rule keeps forever the staged objects the other side never saw
+    /// (fresh view) or whose frozen view stayed outside staging; the original keeps them too. The save leaves out a
+    /// staged object that is Destroyed, deletable, empty (real and views), not Locked, without a queued timer event
+    /// naming it (its slots, even Active ones, are then dead: a Destroyed target's event acts never again; they are
+    /// left out with it), whose every view is fresh (not Created) or Destroyed and Acknowledged and has no view parent
+    /// outside staging, and whose key no message of the log names; a candidate any written field still references stays
+    /// (checked on the written table). The running game keeps them, so a save changes nothing in it; a reload sees a
+    /// game without them (no code path re-parents a staged destroyed object, Inferred).
     /// </summary>
     static HashSet<GameObject> Compactable(GameState game)
     {
@@ -459,10 +737,13 @@ public static class SaveGame
                 return false;
             }
 
-            return !Knowledge.ViewCreated(game, x, side) || Knowledge.ViewDestroyed(game, x, side) == true && x.AckedViews[side];
+            return !Knowledge.ViewCreated(game, x, side) || Knowledge.ViewDestroyed(game, x, side) == true
+                && x.AckedViews[side];
         }
-        return [.. game.Staging.Contents.Where(x => x.Destroyed && Objects.Deletable(x) && x.Contents.Count == 0 && !x.Locked
-            && !x.Deleted && !timed.Contains(x.Ref) && !logged.Contains(x.Ref) && Seen(x, Owner.Alliance) && Seen(x, Owner.Empire))];
+        return [.. game.Staging.Contents.Where(x => x.Destroyed && Objects.Deletable(x) && x.Contents.Count == 0
+            && !x.Locked
+            && !x.Deleted && !timed.Contains(x.Ref) && !logged.Contains(x.Ref) && Seen(x, Owner.Alliance)
+            && Seen(x, Owner.Empire))];
     }
 
     static (SaveDto, List<GameObject>) ToDto(GameState game, HashSet<GameObject> omit)
@@ -485,7 +766,8 @@ public static class SaveGame
             { index[o.Ref] = o; table.Add(o); }
             else if (known != o)
             {
-                throw new InvalidOperationException($"Two objects share the reference {Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)}.");
+                throw new InvalidOperationException(
+                $"Two objects share the reference {Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)}.");
             }
 
             return o.Ref;
@@ -549,7 +831,8 @@ public static class SaveGame
                 RawStock = s.RawStock,
                 RefinedStock = s.RefinedStock,
                 RefineryWaitList = [.. s.RefineryWaitList.Select(w => new long[] { R(w.Facility), w.Counter })],
-                ManufacturingWaitList = [.. s.ManufacturingWaitList.Select(w => new long[] { R(w.Facility), w.Counter })],
+                ManufacturingWaitList = [.. s.ManufacturingWaitList.Select(w => new long[] { R(w.Facility),
+                w.Counter })],
                 ResearchPoints = [.. s.ResearchPoints],
                 ResearchOrder = [.. s.ResearchOrder],
                 ResearchExhausted = [.. s.ResearchExhausted],
@@ -591,14 +874,17 @@ public static class SaveGame
                 Updated = v.Updated,
             });
         }
-        // dead slots are not written (audit 2026-10-26 #16: saves grew ~1 MB per 300 days): an inactive slot of an object in staging
-        // (destroyed, final move made) that no queued event names never acts again; a later start on it makes a fresh slot (same
-        // draws, only its serial restarts). The game itself keeps them, so a save changes nothing in the running game.
+        // Dead slots are not written (audit 2026-10-26 #16: saves grew ~1 MB per 300 days): an inactive slot of an
+        // object in staging (destroyed, final move made) that no queued event names never acts again; a later start on
+        // it makes a fresh slot (same draws, only its serial restarts). The game itself keeps them, so a save changes
+        // nothing in the running game.
         var named = c.TimedEvents.OfType<TimerEvent>().Select(e => e.Slot).ToHashSet();
         var staged = game.Staging.Contents.Select(o => o.Ref).ToHashSet();
-        // a deleted object's slot left in the game is dead the same way
-        var omitted = omit.Select(o => o.Ref).ToHashSet(); // their slots go with them (Compactable)
-        foreach (TimerSlot? slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target) && t.Subject is not GameObject { Deleted: true })
+        // A deleted object's slot left in the game is dead the same way
+        // their slots go with them (Compactable).
+        var omitted = omit.Select(o => o.Ref).ToHashSet();
+        foreach (TimerSlot? slot in game.Timers.Values.Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target)
+            && t.Subject is not GameObject { Deleted: true })
             && !omitted.Contains(t.Target)))
         {
             d.Timers.Add(new()
@@ -627,7 +913,15 @@ public static class SaveGame
             }
 
             (uint serial, int @base, int variance) = t.Copy;
-            d.Events.Add(new() { Type = t.Slot.Type, Target = t.Slot.Target, FireDay = t.FireDay, Serial = serial, Base = @base, Variance = variance });
+            d.Events.Add(new()
+            {
+                Type = t.Slot.Type,
+                Target = t.Slot.Target,
+                FireDay = t.FireDay,
+                Serial = serial,
+                Base = @base,
+                Variance = variance
+            });
         }
         CommandDto C(Command x) => new()
         {
@@ -647,32 +941,37 @@ public static class SaveGame
         {
             d.Commands.Add(C(x));
         }
-        // controllers: counters and outbox; the computer's whole AI
+        // Controllers: counters and outbox; the computer's whole AI.
         if (game.Controllers.Count > 0)
         {
             d.Controllers = [.. game.Controllers.Values.Select(k => new ControllerDto
             {
                 Side = k.Side, Kind = k.Kind, NextSequence = k.NextSequence, Outbox = [.. k.Outbox.Select(C)],
-                Issued = k switch { Ai.ComputerController x => x.Issued, Ai.OpenSWRController x => x.Issued, _ => 0 }, DaysSinceReset = (k as Ai.ComputerController)?.DaysSinceReset ?? 0,
+                Issued = k switch { Ai.ComputerController x => x.Issued, Ai.OpenSWRController x => x.Issued, _ => 0 },
+                DaysSinceReset = (k as Ai.ComputerController)?.DaysSinceReset ?? 0,
                 Advisor = (k as Ai.HumanController)?.Advisor?.Save(),
-                Computer = k is Ai.ComputerController { Started: true } computer ? computer.Save(R) : null, // before game start: nothing to keep
+                // Before game start: nothing to keep.
+                Computer = k is Ai.ComputerController { Started: true } computer ? computer.Save(R) : null,
                 OpenSWR = (k as Ai.OpenSWRController)?.Save(),
             })];
             d.UiRngState = UiRandom.Shared.State;
         }
+        // The table grows with the references met.
         for (int i = 0; i < table.Count; i++)
         {
-            d.Objects.Add(ToDto(game, table[i], R, N, L, omit)); // the table grows with the references met
+            d.Objects.Add(ToDto(game, table[i], R, N, L, omit));
         }
 
         d.Log = game.Log.Count == 0 ? null : [.. game.Log];
-        d.Mods = game.Definitions.Mods.Count == 0 ? null : [.. game.Definitions.Mods.Select(m => new ModDto { Id = m.Id, Version = m.Version })];
+        d.Mods = game.Definitions.Mods.Count == 0 ? null
+            : [.. game.Definitions.Mods.Select(m => new ModDto { Id = m.Id, Version = m.Version })];
         d.FilterMode = game.FilterMode == MapFilter.Off ? null : game.FilterMode;
         d.Windows = game.Windows.Count == 0 ? null : [.. game.Windows];
         return (d, table);
     }
 
-    static ObjectDto ToDto(GameState game, GameObject o, Func<GameObject, uint> R, Func<GameObject?, uint?> N, Func<IEnumerable<GameObject>, List<uint>> L,
+    static ObjectDto ToDto(GameState game, GameObject o, Func<GameObject, uint> R, Func<GameObject?, uint?> N,
+        Func<IEnumerable<GameObject>, List<uint>> L,
         HashSet<GameObject> omit)
     {
         var d = new ObjectDto
@@ -730,7 +1029,16 @@ public static class SaveGame
         };
         if (o is Fleet f)
         {
-            d.Fleet = new FleetDto { Real = f.Real, Reserve = f.Reserve, NewFleet = f.NewFleet, Battle = f.Battle, Blockade = f.Blockade, Bombard = f.Bombard, Assault = f.Assault };
+            d.Fleet = new FleetDto
+            {
+                Real = f.Real,
+                Reserve = f.Reserve,
+                NewFleet = f.NewFleet,
+                Battle = f.Battle,
+                Blockade = f.Blockade,
+                Bombard = f.Bombard,
+                Assault = f.Assault
+            };
         }
 
         if (o is Agent a)
@@ -892,12 +1200,16 @@ public static class SaveGame
     // ---- load ----
 
     /// <summary>
-    /// Reads a save written by <see cref="Save"/> with the install's definitions. Throws <see cref="InvalidDataException"/> for
-    /// another format or version, or a save that does not fit the definitions. Plain or gzip-compressed JSON.
+    /// Reads a save written by <see cref="Save"/> with the install's definitions. Throws
+    /// <see cref="InvalidDataException"/> for another format or version, or a save that does not fit the definitions.
+    /// Plain or gzip-compressed JSON.
     /// </summary>
     public static GameState Load(Stream stream, GameDefinitions definitions) => Load(stream, definitions, null);
 
-    /// <summary><see cref="Load(Stream, GameDefinitions)"/> with the controllers' UI-generator source per side (tests; default the process-wide generator).</summary>
+    /// <summary>
+    /// <see cref="Load(Stream, GameDefinitions)"/> with the controllers' UI-generator source per side (tests; default
+    /// the process-wide generator).
+    /// </summary>
     public static GameState Load(Stream stream, GameDefinitions definitions, Func<Owner, Func<int, int>>? rand)
     {
         if (!stream.CanSeek)
@@ -905,12 +1217,14 @@ public static class SaveGame
         long start = stream.Position;
         bool gzip = stream.ReadByte() == 31 && stream.ReadByte() == 139;
         stream.Position = start;
-        using GZipStream? unzipped = gzip ? new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress, true) : null;
+        using GZipStream? unzipped = gzip
+            ? new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress, true)
+            : null;
         JsonNode? root;
         try
         { root = JsonNode.Parse(unzipped ?? stream); }
         catch (JsonException e) { throw new InvalidDataException("Not a save game: " + e.Message, e); }
-        // a hand-edited or damaged save: every failure is a clean InvalidDataException, never a crash of the load path
+        // A hand-edited or damaged save: every failure is a clean InvalidDataException, never a crash of the load path.
         try
         {
             string? format = root?["format"]?.GetValueKind() == JsonValueKind.String ? (string?)root["format"] : null;
@@ -931,12 +1245,14 @@ public static class SaveGame
             }
 
             SaveDto d = root.Deserialize<SaveDto>(Options)!;
-            // the save names the mods it was played with; the definitions must come from the same mods, in order
-            static string List(IEnumerable<(string Id, string Version)> mods) => mods.Any() ? string.Join(", ", mods.Select(m => $"{m.Id} {m.Version}")) : "none";
+            // The save names the mods it was played with; the definitions must come from the same mods, in order.
+            static string List(IEnumerable<(string Id, string Version)> mods) => mods.Any()
+                ? string.Join(", ", mods.Select(m => $"{m.Id} {m.Version}")) : "none";
             var saved = (d.Mods ?? []).Select(m => (m.Id, m.Version)).ToList();
             if (!saved.SequenceEqual(definitions.Mods))
             {
-                throw new InvalidDataException($"Save game was played with mods: {List(saved)}; active mods: {List(definitions.Mods)}. Enable the same mods in the same order.");
+                throw new InvalidDataException(
+                    $"Save game was played with mods: {List(saved)}; active mods: {List(definitions.Mods)}. Enable the same mods in the same order.");
             }
 
             return FromDto(d, definitions, rand);
@@ -950,7 +1266,8 @@ public static class SaveGame
     static GameState FromDto(SaveDto d, GameDefinitions defs, Func<Owner, Func<int, int>>? rand)
     {
         SettingsDto st = d.Settings;
-        var game = new GameState(new GameSettings(st.PlayerSide, st.GalaxySize, st.Difficulty, st.VictoryFlag, st.Seed, st.HeadToHead, st.Opponent), defs);
+        var game = new GameState(new GameSettings(st.PlayerSide, st.GalaxySize, st.Difficulty, st.VictoryFlag, st.Seed,
+            st.HeadToHead, st.Opponent), defs);
         foreach (uint i in d.Sectors)
         {
             game.Sectors.Add(new Sector(defs.Sectors.First(r => r.Common.Index == i)));
@@ -958,7 +1275,7 @@ public static class SaveGame
 
         var sectors = game.Sectors.ToDictionary(s => s.Definition.Common.Index);
 
-        // pass 1: instances (managers after their systems)
+        // Pass 1: instances (managers after their systems).
         var map = new Dictionary<uint, GameObject>();
         GameObject O(uint r) => map[r];
         T? N<T>(uint? r) where T : GameObject => r is { } x ? (T)map[x] : null;
@@ -974,10 +1291,12 @@ public static class SaveGame
                     ImpliedTeam = o.Mission.ImpliedTeam,
                     Mandatory = o.Mission.Mandatory,
                 },
-                "system" => Check(new StarSystem(defs.Systems.First(r => r.Common.Ref == o.Type), sectors[defs.Systems.First(r => r.Common.Ref == o.Type).SectorIndex])
+                "system" => Check(new StarSystem(defs.Systems.First(r => r.Common.Ref == o.Type),
+                sectors[defs.Systems.First(r => r.Common.Ref == o.Type).SectorIndex])
                 { InitIndex = o.System!.InitIndex }, o),
                 "facility" => new Facility(Typed(o, defs), o.Owner, o.Id, o.Facility!.ProcessingRate),
-                "character" => Check(new Character(defs.MajorCharacters.Concat(defs.MinorCharacters).First(r => r.Common.Ref == o.Type), o.Owner), o),
+                "character" => Check(new Character(defs.MajorCharacters.Concat(defs.MinorCharacters)
+                .First(r => r.Common.Ref == o.Type), o.Owner), o),
                 "agent" => new Agent(Typed(o, defs), o.Owner, o.Id),
                 "fleet" => new Fleet(Typed(o, defs), o.Owner, o.Id),
                 "object" => new GameObject(Typed(o, defs), o.Owner, o.Id),
@@ -987,16 +1306,19 @@ public static class SaveGame
 
         foreach (ObjectDto? o in d.Objects.Where(o => o.Kind == "manager"))
         {
-            map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager((StarSystem)O(o.Manager!.System), o.Manager.Kind, o.Id), o);
+            map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager((StarSystem)O(o.Manager!.System),
+                o.Manager.Kind, o.Id), o);
         }
 
-        // pass 2: fields and references
+        // Pass 2: fields and references.
         foreach (ObjectDto o in d.Objects)
         {
             GameObject x = O(SdRef.Make(Family.Of(o.Type), o.Id));
             x.Owner = o.Owner;
-            (x.Usable, x.Created, x.Completed, x.Destroyed, x.Enroute, x.EnrouteActive, x.Existing, x.Damaged, x.HyperdriveActive, x.Autorouting, x.Locked, x.ReadyForDelete, x.Constructed) =
-                (o.Usable, o.Created, o.Completed, o.Destroyed, o.Enroute, o.EnrouteActive, o.Existing, o.Damaged, o.HyperdriveActive, o.Autorouting, o.Locked, o.ReadyForDelete, o.Constructed);
+            (x.Usable, x.Created, x.Completed, x.Destroyed, x.Enroute, x.EnrouteActive, x.Existing, x.Damaged,
+                x.HyperdriveActive, x.Autorouting, x.Locked, x.ReadyForDelete, x.Constructed) =
+                (o.Usable, o.Created, o.Completed, o.Destroyed, o.Enroute, o.EnrouteActive, o.Existing, o.Damaged,
+                o.HyperdriveActive, o.Autorouting, o.Locked, o.ReadyForDelete, o.Constructed);
             x.AutoscrapRequested = o.AutoscrapRequested;
             x.DestroyedReason = o.DestroyedReason;
             x.Observed = o.Observed;
@@ -1024,7 +1346,8 @@ public static class SaveGame
 
             if (x is Fleet f && o.Fleet is { } fl)
             {
-                (f.Real, f.Reserve, f.NewFleet, f.Battle, f.Blockade, f.Bombard, f.Assault) = (fl.Real, fl.Reserve, fl.NewFleet, fl.Battle, fl.Blockade, fl.Bombard, fl.Assault);
+                (f.Real, f.Reserve, f.NewFleet, f.Battle, f.Blockade, f.Bombard, f.Assault) = (fl.Real, fl.Reserve,
+                    fl.NewFleet, fl.Battle, fl.Blockade, fl.Bombard, fl.Assault);
             }
 
             if (x is Agent a && o.Agent is { } ad)
@@ -1055,15 +1378,16 @@ public static class SaveGame
                 c.KnownJedi = cd.KnownJedi;
                 c.JediPotential = cd.JediPotential;
                 c.ForceRank = cd.ForceRank;
-                (c.KnowsHeritage, c.FinalBattleReady, c.DagobahCompleted) = (cd.KnowsHeritage, cd.FinalBattleReady, cd.DagobahCompleted);
+                (c.KnowsHeritage, c.FinalBattleReady, c.DagobahCompleted) = (cd.KnowsHeritage, cd.FinalBattleReady,
+                    cd.DagobahCompleted);
                 c.EncounterKey = N<Character>(cd.EncounterKey);
                 c.EncounterSerial = cd.EncounterSerial;
                 if (cd.DiscoveredForceUser is { } dk)
                 {
                     c.DiscoveredForceUser = N<Character>(dk);
                 }
-                // an old save kept the key on the discovered character: reverse it (one discoverer with several discovered characters
-                // keeps the one loaded last; no sim reader.
+                // An old save kept the key on the discovered character: reverse it (one discoverer with several
+                // discovered characters keeps the one loaded last; no sim reader.
                 if (N<Character>(cd.DiscoveredBy) is { } by)
                 {
                     by.DiscoveredForceUser = c;
@@ -1080,7 +1404,8 @@ public static class SaveGame
                 fa.Modifier = fd.Modifier;
                 fa.CycleLength = fd.CycleLength;
                 fa.State = fd.State;
-                (fa.Suspended, fa.PointPresent, fa.PointProcessed, fa.Processing, fa.OnStartupCycle) = (fd.Suspended, fd.PointPresent, fd.PointProcessed, fd.Processing, fd.OnStartupCycle);
+                (fa.Suspended, fa.PointPresent, fa.PointProcessed, fa.Processing, fa.OnStartupCycle) = (fd.Suspended,
+                    fd.PointPresent, fd.PointProcessed, fd.Processing, fd.OnStartupCycle);
                 fa.CompletionDay = fd.CompletionDay;
                 fa.WaitCounter = fd.WaitCounter;
             }
@@ -1161,7 +1486,7 @@ public static class SaveGame
             }
         }
 
-        // game lists and fields
+        // Game lists and fields.
         game.HeadquartersSystem = N<StarSystem>(d.Headquarters);
         game.Systems.AddRange(d.Systems.Select(r => (StarSystem)O(r)));
         game.Characters.AddRange(d.Characters.Select(r => (Character)O(r)));
@@ -1173,7 +1498,8 @@ public static class SaveGame
         {
             game.Abodes[O(r).Type] = O(r);
         }
-        // a save holds ReadyForDelete only on deleted objects (their delete handling ran in the same tick); they are in no container
+        // A save holds ReadyForDelete only on deleted objects (their delete handling ran in the same tick); they are in
+        // no container.
         foreach (GameObject x in map.Values)
         {
             x.Deleted = x.ReadyForDelete && x.Container is null;
@@ -1181,7 +1507,7 @@ public static class SaveGame
 
         game.IdCounter = d.NextId;
         game.Ready = d.Ready;
-        // saves before this change kept manager F8 without both live sides
+        // Saves before this change kept manager F8 without both live sides.
         if (game.Ready)
         {
             (game.MissionManager.Observed, game.MissionManager.LiveSides) = (SideSet.Both, SideSet.Both);
@@ -1206,8 +1532,10 @@ public static class SaveGame
             s.Speed = sd.Speed;
             s.RawStock = sd.RawStock;
             s.RefinedStock = sd.RefinedStock;
-            s.RefineryWaitList.AddRange(sd.RefineryWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]), (int)w[1])));
-            s.ManufacturingWaitList.AddRange(sd.ManufacturingWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]), (int)w[1])));
+            s.RefineryWaitList.AddRange(sd.RefineryWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]),
+                (int)w[1])));
+            s.ManufacturingWaitList.AddRange(sd.ManufacturingWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]),
+                (int)w[1])));
             sd.ResearchPoints.CopyTo(s.ResearchPoints, 0);
             sd.ResearchOrder.CopyTo(s.ResearchOrder, 0);
             sd.ResearchExhausted.CopyTo(s.ResearchExhausted, 0);
@@ -1248,12 +1576,15 @@ public static class SaveGame
 
         foreach (TimerDto t in d.Timers)
         {
-            object? subject = t.Subject is { } r ? O(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide] : null;
+            object? subject = t.Subject is { } r ? O(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide]
+                : null;
             TimerCatalogue.Slot(game, t.Type, t.Target, subject).Restore(t.Serial, t.Base, t.Variance, t.Active);
         }
         foreach (EventDto e in d.Events)
         {
-            game.Clock.RestoreTimed(new TimerEvent(game.Timers[(e.Type, e.Target)], e.Serial, e.Base, e.Variance) { FireDay = e.FireDay });
+            game.Clock.RestoreTimed(new TimerEvent(game.Timers[(e.Type, e.Target)], e.Serial, e.Base,
+                e.Variance)
+            { FireDay = e.FireDay });
         }
 
         Command C(CommandDto c) => new((CommandType)c.Type, c.Side)
@@ -1276,9 +1607,12 @@ public static class SaveGame
         {
             Ai.Controller controller = k.Kind switch
             {
-                1 => rand is null ? new Ai.HumanController(k.Side) : new Ai.HumanController(k.Side) { Rand = rand(k.Side) },
-                3 => rand is null ? new Ai.ComputerController(k.Side) : new Ai.ComputerController(k.Side) { Rand = rand(k.Side) },
-                4 => new Ai.OpenSWRController(k.Side), // draws nothing
+                1 => rand is null ? new Ai.HumanController(k.Side)
+                    : new Ai.HumanController(k.Side) { Rand = rand(k.Side) },
+                3 => rand is null ? new Ai.ComputerController(k.Side)
+                : new Ai.ComputerController(k.Side) { Rand = rand(k.Side) },
+                // Draws nothing.
+                4 => new Ai.OpenSWRController(k.Side),
                 _ => throw new InvalidDataException($"Controller of side {k.Side} has the unknown kind {k.Kind}."),
             };
             controller.NextSequence = k.NextSequence;
@@ -1318,8 +1652,8 @@ public static class SaveGame
         }
 
         Messages.Migrate(game);
-        // the computer AI continues: restored, then the original's load effects with their draws (side 1, side 2). An
-        // older save without it keeps the rebuild path: game start on the first tick (not the original's behaviour)
+        // The computer AI continues: restored, then the original's load effects with their draws (side 1, side 2). An
+        // older save without it keeps the rebuild path: game start on the first tick (not the original's behaviour).
         if (d.Controllers?.Any(k => k.Computer is not null) == true)
         {
             foreach (ControllerDto k in d.Controllers)
@@ -1335,11 +1669,15 @@ public static class SaveGame
         return game;
     }
 
+    // Kinds whose type comes straight from the save: it must name a record of the game data (readers resolve it).
     /// <summary>An object whose id comes from its definition must have the saved id.</summary>
-    // kinds whose type comes straight from the save: it must name a record of the game data (readers resolve it)
     static uint Typed(ObjectDto d, GameDefinitions defs) =>
-        defs.Resolve(d.Type) is not null ? d.Type : throw new InvalidDataException($"Object {d.Id} has type {Family.Of(d.Type)}:{SdRef.IndexOf(d.Type)}, not in the game data.");
+        defs.Resolve(d.Type) is not null ? d.Type
+        : throw new InvalidDataException(
+        $"Object {d.Id} has type {Family.Of(d.Type)}:{SdRef.IndexOf(d.Type)}, not in the game data.");
 
     static T Check<T>(T o, ObjectDto d) where T : GameObject =>
-        o.Id == d.Id ? o : throw new InvalidDataException($"Object {Family.Of(d.Type)}:{SdRef.IndexOf(d.Type)} has id {o.Id}, saved {d.Id}.");
+        o.Id == d.Id ? o
+        : throw new InvalidDataException(
+        $"Object {Family.Of(d.Type)}:{SdRef.IndexOf(d.Type)} has id {o.Id}, saved {d.Id}.");
 }

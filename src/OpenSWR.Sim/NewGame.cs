@@ -6,22 +6,33 @@ namespace OpenSWR.Sim;
 /// <summary>RNG draw sites: the label a draw trace gives each drawing place.</summary>
 public static class DrawSite
 {
+    /// <summary>Draw-site labels of the setup and timer draws; each label is its own name.</summary>
     public const string Timer = nameof(Timer), Allocation = nameof(Allocation),
-        CorePopulated = nameof(CorePopulated), CoreSupport = nameof(CoreSupport), CoreEnergy = nameof(CoreEnergy), CoreRaw = nameof(CoreRaw),
-        RimPopulated = nameof(RimPopulated), RimSupport = nameof(RimSupport), RimEnergy = nameof(RimEnergy), RimRaw = nameof(RimRaw),
+        CorePopulated = nameof(CorePopulated), CoreSupport = nameof(CoreSupport), CoreEnergy = nameof(CoreEnergy),
+        CoreRaw = nameof(CoreRaw),
+        RimPopulated = nameof(RimPopulated), RimSupport = nameof(RimSupport), RimEnergy = nameof(RimEnergy),
+        RimRaw = nameof(RimRaw),
         CoreFacility = nameof(CoreFacility), RimFacility = nameof(RimFacility), Cycle = nameof(Cycle),
-        AllianceFleet = nameof(AllianceFleet), AllianceUnits = nameof(AllianceUnits), EmpireUnits = nameof(EmpireUnits), UnitSystem = nameof(UnitSystem),
-        Location = nameof(Location), Minor = nameof(Minor), Skills = nameof(Skills), Jedi = nameof(Jedi), ForceRank = nameof(ForceRank),
+        AllianceFleet = nameof(AllianceFleet), AllianceUnits = nameof(AllianceUnits), EmpireUnits = nameof(EmpireUnits),
+        UnitSystem = nameof(UnitSystem),
+        Location = nameof(Location), Minor = nameof(Minor), Skills = nameof(Skills), Jedi = nameof(Jedi),
+        ForceRank = nameof(ForceRank),
         // Draws after setup (verified).
-        Smuggling = nameof(Smuggling), Autoscrap = nameof(Autoscrap), Incident = nameof(Incident), SystemEventA = nameof(SystemEventA), SystemEventB = nameof(SystemEventB),
+        Smuggling = nameof(Smuggling), Autoscrap = nameof(Autoscrap), Incident = nameof(Incident),
+        SystemEventA = nameof(SystemEventA), SystemEventB = nameof(SystemEventB),
         BountyHunters = nameof(BountyHunters), Withdraw = nameof(Withdraw),
         // Missions. The loyalty check is traced under another function name.
-        Loyalty = nameof(Loyalty), Recruitment = nameof(Recruitment), Diplomacy = nameof(Diplomacy), Espionage = nameof(Espionage), Incite = nameof(Incite),
-        Subdue = nameof(Subdue), Rescue = nameof(Rescue), Abduction = nameof(Abduction), Assassination = nameof(Assassination), Sabotage = nameof(Sabotage),
-        DeathStarSabotage = nameof(DeathStarSabotage), Research = nameof(Research), ResearchPoints = nameof(ResearchPoints), SupportDelta = nameof(SupportDelta),
-        EspionageReveal = nameof(EspionageReveal), Injury = nameof(Injury), ShipLossInjury = nameof(ShipLossInjury), RevealPick = nameof(RevealPick), Wound = nameof(Wound), Death = nameof(Death),
+        Loyalty = nameof(Loyalty), Recruitment = nameof(Recruitment), Diplomacy = nameof(Diplomacy),
+        Espionage = nameof(Espionage), Incite = nameof(Incite),
+        Subdue = nameof(Subdue), Rescue = nameof(Rescue), Abduction = nameof(Abduction),
+        Assassination = nameof(Assassination), Sabotage = nameof(Sabotage),
+        DeathStarSabotage = nameof(DeathStarSabotage), Research = nameof(Research),
+        ResearchPoints = nameof(ResearchPoints), SupportDelta = nameof(SupportDelta),
+        EspionageReveal = nameof(EspionageReveal), Injury = nameof(Injury), ShipLossInjury = nameof(ShipLossInjury),
+        RevealPick = nameof(RevealPick), Wound = nameof(Wound), Death = nameof(Death),
         // Uprisings. Never traced.
-        Informant = nameof(Informant), UprisingRoll = nameof(UprisingRoll), IncidentPick = nameof(IncidentPick), CharacterPick = nameof(CharacterPick), SubdueDelta = nameof(SubdueDelta),
+        Informant = nameof(Informant), UprisingRoll = nameof(UprisingRoll), IncidentPick = nameof(IncidentPick),
+        CharacterPick = nameof(CharacterPick), SubdueDelta = nameof(SubdueDelta),
         // Encounters. Both picks are traced under one function name.
         EncounterCheck = nameof(EncounterCheck), DecoyPick = nameof(DecoyPick), UnitPick = nameof(UnitPick),
         // Escape. Never traced.
@@ -29,14 +40,18 @@ public static class DrawSite
         // Force detection. Never exercised in runs 1-3. The wrapper sites are not trace-checked.
         ForceDetect = nameof(ForceDetect), ForcePick = nameof(ForcePick),
         // Galaxy resource events. Disaster: Inferred label (the draw site is not given).
-        Resources = nameof(Resources), Losses = nameof(Losses), EnergyOverflow = nameof(EnergyOverflow), Disaster = nameof(Disaster),
+        Resources = nameof(Resources), Losses = nameof(Losses), EnergyOverflow = nameof(EnergyOverflow),
+        Disaster = nameof(Disaster),
         // Combat. Never traced: the function holding the draw. Inferred for the pick sites.
-        AssaultFire = nameof(AssaultFire), AssaultPick = nameof(AssaultPick), DuelPick = nameof(DuelPick), Duel = nameof(Duel), Collateral = nameof(Collateral),
-        CollateralPick = nameof(CollateralPick), BombardFire = nameof(BombardFire), BombardShot = nameof(BombardShot), BombardFacility = nameof(BombardFacility), BombardHit = nameof(BombardHit),
+        AssaultFire = nameof(AssaultFire), AssaultPick = nameof(AssaultPick), DuelPick = nameof(DuelPick),
+        Duel = nameof(Duel), Collateral = nameof(Collateral),
+        CollateralPick = nameof(CollateralPick), BombardFire = nameof(BombardFire), BombardShot = nameof(BombardShot),
+        BombardFacility = nameof(BombardFacility), BombardHit = nameof(BombardHit),
         // Critical-hit roll (CriticalHitRoll) and its CSCRHTTB roll (CriticalKindRoll, Inferred).
         CriticalHit = nameof(CriticalHit), CriticalKind = nameof(CriticalKind),
         // Jedi and story. Never traced: the function holding the draw.
-        JediTraining = nameof(JediTraining), JediGain = nameof(JediGain), DuelWound = nameof(DuelWound), HeritageWound = nameof(HeritageWound), Palace = nameof(Palace),
+        JediTraining = nameof(JediTraining), JediGain = nameof(JediGain), DuelWound = nameof(DuelWound),
+        HeritageWound = nameof(HeritageWound), Palace = nameof(Palace),
         FinalBattle = nameof(FinalBattle),
         // Strategic repair (traced in run 9): chance(DamageControl) and the critical-hit pick roll(n - 1).
         RepairCheck = nameof(RepairCheck), RepairPick = nameof(RepairPick),
@@ -51,9 +66,14 @@ public static class DrawSite
 /// </summary>
 public static class NewGame
 {
-    /// <param name="trace">When given, receives every RNG call as (site, n, result) (see <see cref="GameRandom.Trace"/>).</param>
-    /// <param name="timers">When given, receives every timer start and firing (see <see cref="Clock.TimerTrace"/>).</param>
-    public static GameState Create(GameSettings settings, GameDefinitions definitions, List<(string Site, int N, int Result)>? trace = null,
+    /// <param name="trace">
+    /// When given, receives every RNG call as (site, n, result) (see <see cref="GameRandom.Trace"/>).
+    /// </param>
+    /// <param name="timers">
+    /// When given, receives every timer start and firing (see <see cref="Clock.TimerTrace"/>).
+    /// </param>
+    public static GameState Create(GameSettings settings, GameDefinitions definitions,
+        List<(string Site, int N, int Result)>? trace = null,
         List<TimerRecord>? timers = null)
     {
         if (settings.GalaxySize is < 1 or > 3)
@@ -90,10 +110,13 @@ public static class NewGame
     {
         RuleSettings p = game.Rules;
         TimerCatalogue.Start(game, TimerType.Dagobah, Refs.MissionManager, null, p.DagobahDays, p.DagobahVariance);
-        TimerCatalogue.Start(game, TimerType.BountyHunters, Refs.MissionManager, null, p.BountyHuntersDays, p.BountyHuntersVariance);
-        game.StoryFlags.BountyHuntersActive = true; // its hook sets the bounty hunters timer slot Active; the start has already set it
+        TimerCatalogue.Start(game, TimerType.BountyHunters, Refs.MissionManager, null, p.BountyHuntersDays,
+            p.BountyHuntersVariance);
+        // Its hook sets the bounty hunters timer slot Active; the start has already set it.
+        game.StoryFlags.BountyHuntersActive = true;
         TimerCatalogue.Start(game, TimerType.Disaster, Refs.GameManager, null, p.DisasterDays, p.DisasterVariance);
-        TimerCatalogue.Start(game, TimerType.ResourceEvent, Refs.GameManager, null, p.ResourceEventDays, p.ResourceEventVariance);
+        TimerCatalogue.Start(game, TimerType.ResourceEvent, Refs.GameManager, null, p.ResourceEventDays,
+            p.ResourceEventVariance);
         foreach (SideState side in new[] { game.Sides[Owner.Alliance], game.Sides[Owner.Empire] })
         {
             TimerCatalogue.Start(game, TimerType.Research, side.Ref, side, p.ResearchDays, p.ResearchVariance);
@@ -114,7 +137,8 @@ public static class NewGame
     sealed record Lists(List<SystemRecord> A, List<SystemRecord> B, List<SystemRecord> C, List<SystemRecord> D,
         List<SystemRecord> E, List<SystemRecord> Rim, SystemRecord Hq);
 
-    // Core systems go into control buckets A to E by share. Rim systems stay in a list, and one rim system becomes the Alliance HQ.
+    // Core systems go into control buckets A to E by share. Rim systems stay in a list, and one rim system becomes the
+    // Alliance HQ.
     static Lists AllocateControl(GameState game)
     {
         var sectors = game.Sectors.ToDictionary(s => s.Definition.Common.Index);
@@ -173,10 +197,18 @@ public static class NewGame
         {
             // NeverBeenControlled: set by the base init; only the core class init clears it.
             // Explored: set by the base init, never cleared.
-            var system = new StarSystem(record, sectors[record.SectorIndex]) { Owner = owner, Disloyal = disloyal, InitIndex = created.Count, NeverBeenControlled = true, Explored = true };
+            var system = new StarSystem(record, sectors[record.SectorIndex])
+            {
+                Owner = owner,
+                Disloyal = disloyal,
+                InitIndex = created.Count,
+                NeverBeenControlled = true,
+                Explored = true
+            };
             // Owner init, before the class init: managers shipyard, training, construction (counter ids) and one
             // command serial.
-            foreach (ManufacturingKind kind in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+            foreach (ManufacturingKind kind in new[] { ManufacturingKind.Ship, ManufacturingKind.Training,
+                ManufacturingKind.Construction })
             {
                 system.Managers[(int)kind] = new ManufacturingManager(system, kind, game.NextId());
             }
@@ -185,7 +217,8 @@ public static class NewGame
             // The owner-change hook starts the informant timer (TimerType.Informant) before the class init.
             if (owner is Owner.Alliance or Owner.Empire)
             {
-                TimerCatalogue.Start(game, TimerType.Informant, record.Common.Ref, system, game.Rules.InformantDays, game.Rules.InformantVariance);
+                TimerCatalogue.Start(game, TimerType.Informant, record.Common.Ref, system, game.Rules.InformantDays,
+                    game.Rules.InformantVariance);
             }
 
             if (system.IsCore)
@@ -254,11 +287,15 @@ public static class NewGame
             support = system.Owner switch
             {
                 Owner.Alliance => system.Disloyal
-                    ? p.For(Owner.Alliance).DisloyalSupportAdd + rng.Roll(p.For(Owner.Alliance).DisloyalSupportRoll, DrawSite.CoreSupport)
-                    : p.For(Owner.Alliance).LoyalSupportAdd + rng.Roll(p.For(Owner.Alliance).LoyalSupportRoll, DrawSite.CoreSupport),
+                    ? p.For(Owner.Alliance)
+                    .DisloyalSupportAdd + rng.Roll(p.For(Owner.Alliance).DisloyalSupportRoll, DrawSite.CoreSupport)
+                    : p.For(Owner.Alliance)
+                    .LoyalSupportAdd + rng.Roll(p.For(Owner.Alliance).LoyalSupportRoll, DrawSite.CoreSupport),
                 Owner.Empire => 100 - (system.Disloyal
-                    ? p.For(Owner.Empire).DisloyalSupportAdd + rng.Roll(p.For(Owner.Empire).DisloyalSupportRoll, DrawSite.CoreSupport)
-                    : p.For(Owner.Empire).LoyalSupportAdd + rng.Roll(p.For(Owner.Empire).LoyalSupportRoll, DrawSite.CoreSupport)),
+                    ? p.For(Owner.Empire)
+                    .DisloyalSupportAdd + rng.Roll(p.For(Owner.Empire).DisloyalSupportRoll, DrawSite.CoreSupport)
+                    : p.For(Owner.Empire)
+                    .LoyalSupportAdd + rng.Roll(p.For(Owner.Empire).LoyalSupportRoll, DrawSite.CoreSupport)),
                 _ => rng.Roll(p.NeutralCoreSupportRoll, DrawSite.CoreSupport) + 50 - p.NeutralCoreSupportRoll / 2,
             };
         }
@@ -268,8 +305,11 @@ public static class NewGame
             system.Support = support;
         }
 
-        system.Energy = Clamp(p.CoreEnergyAdd + rng.Roll(p.CoreEnergyRoll, DrawSite.CoreEnergy), p.EnergyMin, p.EnergyMax);
-        system.RawMaterials = Math.Min(system.Energy, Clamp(p.CoreRawMaterialsAdd + rng.Roll(p.CoreRawMaterialsRoll, DrawSite.CoreRaw), p.RawMaterialsMin, p.RawMaterialsMax));
+        system.Energy = Clamp(p.CoreEnergyAdd + rng.Roll(p.CoreEnergyRoll, DrawSite.CoreEnergy), p.EnergyMin,
+            p.EnergyMax);
+        system.RawMaterials = Math.Min(system.Energy,
+            Clamp(p.CoreRawMaterialsAdd + rng.Roll(p.CoreRawMaterialsRoll, DrawSite.CoreRaw), p.RawMaterialsMin,
+            p.RawMaterialsMax));
         system.NeverBeenControlled = false;
     }
 
@@ -290,9 +330,11 @@ public static class NewGame
             }
         }
         // The bounds 0-15 are literal values. The base and variance come from named parameters.
-        int energyBase = p.RimEnergyAdd, first = rng.Roll(p.RimEnergyFirstRoll, DrawSite.RimEnergy), second = rng.Roll(p.RimEnergySecondRoll, DrawSite.RimEnergy);
+        int energyBase = p.RimEnergyAdd, first = rng.Roll(p.RimEnergyFirstRoll, DrawSite.RimEnergy),
+            second = rng.Roll(p.RimEnergySecondRoll, DrawSite.RimEnergy);
         system.Energy = Clamp(energyBase + first + second, 0, 15);
-        system.RawMaterials = Math.Min(system.Energy, Clamp(p.RimRawMaterialsAdd + rng.Roll(p.RimRawMaterialsRoll, DrawSite.RimRaw), 0, 15));
+        system.RawMaterials = Math.Min(system.Energy,
+            Clamp(p.RimRawMaterialsAdd + rng.Roll(p.RimRawMaterialsRoll, DrawSite.RimRaw), 0, 15));
     }
 
     // Random facilities: one per energy slot, a Mine or a facility from the table. Rim systems only when populated.
@@ -336,8 +378,8 @@ public static class NewGame
             {
                 system.Energy = facilities;
             }
-
-            int mineCapacity = system.Contents.Count(o => o.Type == Refs.Mine); // capacity 1 per Mine
+            // Capacity 1 per Mine.
+            int mineCapacity = system.Contents.Count(o => o.Type == Refs.Mine);
             if (system.RawMaterials < mineCapacity)
             {
                 system.RawMaterials = mineCapacity;
@@ -362,7 +404,8 @@ public static class NewGame
     {
         for (int copy = 0; copy < entry.Copies; copy++)
         {
-            GameObject container = entry.Items[0].Ref.Value != 0 ? target.Add(Create(game, entry.Items[0].Ref.Value, target.Owner)) : target;
+            GameObject container = entry.Items[0]
+                .Ref.Value != 0 ? target.Add(Create(game, entry.Items[0].Ref.Value, target.Owner)) : target;
             foreach (SeedItem item in entry.Items.Skip(1))
             {
                 container.Add(Create(game, item.Ref.Value, target.Owner));
@@ -375,9 +418,9 @@ public static class NewGame
         GameObject o = Instantiate(game, type);
         o.Owner = owner;
         game.Register(o);
-        // A new processing facility starts IDLE. A Mine/Refinery gets its pair (50, 0) on activation; in a system of owner 1 or 2
-        // it becomes WAITING with OnStartupCycle set, which computes its cycle length at once (one draw); owner 3 stays IDLE.
-        // Capacity 50. The IDLE to WAITING call at activation is Inferred.
+        // A new processing facility starts IDLE. A Mine/Refinery gets its pair (50, 0) on activation; in a system of
+        // owner 1 or 2 it becomes WAITING with OnStartupCycle set, which computes its cycle length at once (one draw);
+        // owner 3 stays IDLE. Capacity 50. The IDLE to WAITING call at activation is Inferred.
         if (o is Facility { IsMineOrRefinery: true } f)
         {
             f.Capacity = 50;
@@ -390,9 +433,10 @@ public static class NewGame
     }
 
     /// <summary>
-    /// A new object of the type's family with the next auto id, owner 3, setup flags: processing facility (cycle length =
-    /// ProcessingRate; Mines/Refineries recompute theirs), fleet, special force (skills rolled at creation;
-    /// shipped variances are 0) or plain object. The Alliance HQ facility (family 32, index 1) has the fixed id 5 and takes no counter id.
+    /// A new object of the type's family with the next auto id, owner 3, setup flags: processing facility (cycle length
+    /// = ProcessingRate; Mines/Refineries recompute theirs), fleet, special force (skills rolled at creation; shipped
+    /// variances are 0) or plain object. The Alliance HQ facility (family 32, index 1) has the fixed id 5 and takes no
+    /// counter id.
     /// </summary>
     internal static GameObject Instantiate(GameState game, uint type)
     {
@@ -409,7 +453,8 @@ public static class NewGame
         if (Family.Of(type) is >= Families.Shipyard and < Families.MajorCharacter)
         {
             uint rate = game.Definitions.Facilities.First(f => f.Common.Ref == type).ProcessingRate
-                ?? throw new InvalidDataException($"Facility {Family.Of(type)}:{SdRef.IndexOf(type)} has no ProcessingRate.");
+                ?? throw new InvalidDataException(
+                $"Facility {Family.Of(type)}:{SdRef.IndexOf(type)} has no ProcessingRate.");
             var facility = new Facility(type, Owner.Neutral, game.NextId(), (int)rate);
             if (!facility.IsMineOrRefinery)
             {
@@ -455,8 +500,10 @@ public static class NewGame
         ApplySeedRange(game, "CMUNHQTB", p.HqUnitsFirstKey, p.HqUnitsLastKey, hq);
         ApplySeedRange(game, "CMUNCRTB", p.CoruscantUnitsFirstKey, p.CoruscantUnitsLastKey, coruscant);
         StarSystem allianceFleetAt = game.Random.Chance(p.AllianceFleetAtYavinChance, DrawSite.AllianceFleet) ? yavin : hq;
-        ApplySeedRange(game, "CMUNAFTB", p.AllianceFleetUnitsFirstKey, p.AllianceFleetUnitsLastKey, NewFleet(game, allianceFleetAt, Owner.Alliance));
-        ApplySeedRange(game, "CMUNEFTB", p.EmpireFleetUnitsFirstKey, p.EmpireFleetUnitsLastKey, NewFleet(game, coruscant, Owner.Empire));
+        ApplySeedRange(game, "CMUNAFTB", p.AllianceFleetUnitsFirstKey, p.AllianceFleetUnitsLastKey,
+            NewFleet(game, allianceFleetAt, Owner.Alliance));
+        ApplySeedRange(game, "CMUNEFTB", p.EmpireFleetUnitsFirstKey, p.EmpireFleetUnitsLastKey,
+            NewFleet(game, coruscant, Owner.Empire));
 
         BudgetedUnits(game, Owner.Alliance, "CMUNALTB", DrawSite.AllianceUnits);
         BudgetedUnits(game, Owner.Empire, "CMUNEMTB", DrawSite.EmpireUnits);
@@ -469,8 +516,10 @@ public static class NewGame
     static void BudgetedUnits(GameState game, Owner side, string table, string site)
     {
         List<SeedFamilyTableEntry> entries = game.Definitions.SeedFamilies[table];
-        SideState totals = game.Sides[side]; // as left by the side totals recompute
-        int budget = Pct(totals.MaintenanceCapacity - totals.MaintenanceAllocated, game.Rules.For(side).StartingUnitBudget(game.Settings.GalaxySize));
+        // As left by the side totals recompute.
+        SideState totals = game.Sides[side];
+        int budget = Pct(totals.MaintenanceCapacity - totals.MaintenanceAllocated, game.Rules.For(side)
+            .StartingUnitBudget(game.Settings.GalaxySize));
         while (true)
         {
             SeedFamilyTableEntry entry = TableLookup.Threshold(entries, e => e.Key, game.Random.Between(1, 100, site))!;
@@ -483,7 +532,8 @@ public static class NewGame
 
             if (cost <= 0)
             {
-                throw new InvalidDataException($"{table} entry {entry.Id} costs nothing; the budget loop would not end.");
+                throw new InvalidDataException(
+                $"{table} entry {entry.Id} costs nothing; the budget loop would not end.");
             }
 
             var systems = game.SystemsOf(side).ToList();
@@ -491,7 +541,8 @@ public static class NewGame
             GameObject target = system;
             if (entry.Items[0].Ref.Value != 0 && Family.IsCapitalShip(entry.Items[0].Ref.Value))
             {
-                target = system.Contents.FirstOrDefault(o => Family.Of(o.Type) == Families.Fleet && o.Owner == side && o.Contents.Any(c => Family.IsCapitalShip(c.Type)))
+                target = system.Contents.FirstOrDefault(o => Family.Of(o.Type) == Families.Fleet && o.Owner == side
+                    && o.Contents.Any(c => Family.IsCapitalShip(c.Type)))
                     ?? NewFleet(game, system, side);
             }
 
@@ -508,12 +559,19 @@ public static class NewGame
     // Creates the character objects and places them.
     static void Characters(GameState game)
     {
-        foreach (CharacterRecord record in game.Definitions.MajorCharacters.OrderBy(c => c.Common.Index).Concat(game.Definitions.MinorCharacters.OrderBy(c => c.Common.Index)))
+        foreach (CharacterRecord record in game.Definitions.MajorCharacters.OrderBy(c => c.Common.Index)
+            .Concat(game.Definitions.MinorCharacters.OrderBy(c => c.Common.Index)))
         {
-            Owner owner = (record.Alliance != 0, record.Empire != 0) switch { (true, false) => Owner.Alliance, (false, true) => Owner.Empire, _ => Owner.None };
+            Owner owner = (record.Alliance != 0, record.Empire != 0) switch
+            {
+                (true, false) => Owner.Alliance,
+                (false, true) => Owner.Empire,
+                _ => Owner.None
+            };
+            // Unplaced: no flags.
             if (owner != Owner.None)
             {
-                game.Characters.Add(Unplaced(new Character(record, owner))); // unplaced: no flags
+                game.Characters.Add(Unplaced(new Character(record, owner)));
             }
         }
 
@@ -565,16 +623,18 @@ public static class NewGame
     static void PlaceRandomMinor(GameState game, Owner side)
     {
         GameObject location = RandomLocation(game, side);
-        var unplaced = game.Characters.Where(c => c.Owner == side && !c.Placed && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList();
+        var unplaced = game.Characters.Where(c => c.Owner == side && !c.Placed
+            && Family.Of(c.Type) is >= Families.MinorCharacter and < Families.SpecialForce).ToList();
         if (unplaced.Count == 0)
         {
             return;
         }
 
         Place(game, unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)], location);
+        // Last minor placed.
         if (unplaced.Count == 1)
         {
-            game.Sides[side].RecruitmentDone = true; // last minor placed
+            game.Sides[side].RecruitmentDone = true;
         }
     }
 
@@ -582,12 +642,14 @@ public static class NewGame
     static void Place(GameState game, Character character, GameObject location)
     {
         location.Add(character);
-        character.SetSetupFlags(); // placement: Created, Completed (gives Constructed, Existing, Usable)
+        // Placement: Created, Completed (gives Constructed, Existing, Usable).
+        character.SetSetupFlags();
         StatRoll(game, character);
-        // Placement (the Usable flag) and the Force rank feed one of the character's flags. Recomputed after the stat roll, which
-        // starts Vader's Force discovery timer.
+        // Placement (the Usable flag) and the Force rank feed one of the character's flags. Recomputed after the stat
+        // roll, which starts Vader's Force discovery timer.
         TimerCatalogue.RecomputeForceActive(game, character);
-        Prisoners.RecomputeCanHeal(game, character); // placement set-parent hook. Injury is 0, so no timer.
+        // Placement set-parent hook. Injury is 0, so no timer.
+        Prisoners.RecomputeCanHeal(game, character);
     }
 
     /// <summary>Stat roll: 8 skills, known-Jedi flag, JediPotential chance, Force rank.</summary>
@@ -599,17 +661,20 @@ public static class NewGame
         character.JediPotential = game.Random.Chance((int)d.JediProbability, DrawSite.Jedi);
         if (character.ForceRank == 0 && character.KnownJedi && character.JediPotential)
         {
-            character.ForceRank = (int)d.JediLevel.Base + game.Random.Roll((int)d.JediLevel.Variance, DrawSite.ForceRank);
+            character.ForceRank = (int)d.JediLevel.Base
+                + game.Random.Roll((int)d.JediLevel.Variance, DrawSite.ForceRank);
             Prisoners.ForceChanged(game, character);
         }
     }
 
     static void RollSkills(GameState game, Agent agent, Skills skills)
     {
-        Skill[] all = [skills.Diplomacy, skills.Espionage, skills.ShipDesign, skills.TroopTraining, skills.FacilityDesign, skills.Combat, skills.Leadership, skills.Loyalty];
+        Skill[] all = [skills.Diplomacy, skills.Espionage, skills.ShipDesign, skills.TroopTraining,
+            skills.FacilityDesign, skills.Combat, skills.Leadership, skills.Loyalty];
         for (int i = 0; i < all.Length; i++)
         {
-            agent.Skills[i] = (int)all[i].Base + game.Random.Roll((int)all[i].Variance, DrawSite.Skills);
+            agent.Skills[i] = (int)all[i]
+            .Base + game.Random.Roll((int)all[i].Variance, DrawSite.Skills);
         }
     }
 
@@ -626,16 +691,17 @@ public static class NewGame
     }
 
     /// <summary>
-    /// System final init in registry order: SmugglingPercent, ProductionModifier (pushed to the system's Mines
-    /// and Refineries), WithdrawPercent; control, garrison requirement, surplus and Uprising,
-    /// stored without their hooks (inert before the game-ready flag); Garrisoned (may start the garrison support timer); Suppressing; the 4
+    /// System final init in registry order: SmugglingPercent, ProductionModifier (pushed to the system's Mines and
+    /// Refineries), WithdrawPercent; control, garrison requirement, surplus and Uprising, stored without their hooks
+    /// (inert before the game-ready flag); Garrisoned (may start the garrison support timer); Suppressing; the 4
     /// placeholder fleets; CombatUnitFastRepair and the FastRepair refresh.
     /// </summary>
     static void ProductionModifiers(GameState game)
     {
         foreach (StarSystem system in game.Systems)
         {
-            Systems.UpdateUsedEnergy(system); // facilities and Mines checks (position in the final init Inferred)
+            // Facilities and Mines checks (position in the final init Inferred).
+            Systems.UpdateUsedEnergy(system);
             Systems.UpdateUsedRaw(system);
             Economy.UpdateSmuggling(game, system);
             Systems.UpdateProductionModifier(game, system);
@@ -644,10 +710,11 @@ public static class NewGame
             system.GarrisonRequirement = Systems.Requirement(game, system);
             system.GarrisonSurplus = Systems.Surplus(system);
             Systems.RecomputeUprising(game, system);
-            Economy.UpdateGarrison(game, system); // starts the garrison support timer, after the facilities
+            // Starts the garrison support timer, after the facilities.
+            Economy.UpdateGarrison(game, system);
             Systems.RecomputeSuppressing(game, system);
             Fleets.Upkeep(game, system);
-            // CombatUnitFastRepair and the units' FastRepair (position in the final init Inferred, no draws)
+            // CombatUnitFastRepair and the units' FastRepair (position in the final init Inferred, no draws).
             Repair.SetCombatUnitFastRepair(game, system, Repair.ShipyardActive(system));
             Repair.RefreshSystem(game, system);
         }

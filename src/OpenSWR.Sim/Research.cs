@@ -3,16 +3,23 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// Side research lines: accrual (research timer), level advance, buildable list. Lines are indexed by the mission kind k
-/// (0 ship / shipyard, 1 facility / construction yard, 2 troop / training facility). Research posts no
-/// notification, no event and draws nothing.
+/// Side research lines: accrual (research timer), level advance, buildable list. Lines are indexed by the mission kind
+/// k (0 ship / shipyard, 1 facility / construction yard, 2 troop / training facility). Research posts no notification,
+/// no event and draws nothing.
 /// </summary>
 public static class Research
 {
     /// <summary>Facility family of line k.</summary>
-    public static uint FacilityFamily(int k) => k switch { 0 => Families.Shipyard, 1 => Families.ConstructionYard, _ => Families.TrainingFacility };
+    public static uint FacilityFamily(int k) => k switch
+    {
+        0 => Families.Shipyard,
+        1 => Families.ConstructionYard,
+        _ => Families.TrainingFacility
+    };
 
-    /// <summary>Line k of a manufacturing kind (0 ship, 1 construction, 2 training; the same numbering as the kind).</summary>
+    /// <summary>
+    /// Line k of a manufacturing kind (0 ship, 1 construction, 2 training; the same numbering as the kind).
+    /// </summary>
     public static int Line(ManufacturingKind kind) => (int)kind;
 
     /// <summary>
@@ -22,7 +29,8 @@ public static class Research
     public static IEnumerable<SdRecord> Candidates(GameState game, Owner side, uint f) =>
         game.Definitions.SdFiles.SelectMany(x => x.Records).Where(r =>
             r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax && r.Has(SdField.ResearchDifficulty)
-            && r.Get(SdField.RefinedMaterialCost) != 0 && r.Get(side == Owner.Alliance ? SdField.Alliance : SdField.Empire) != 0);
+            && r.Get(SdField.RefinedMaterialCost) != 0
+            && r.Get(side == Owner.Alliance ? SdField.Alliance : SdField.Empire) != 0);
 
     /// <summary>
     /// Buildable list: the side's candidates for f with ResearchOrder <= the line's current order. For the
@@ -34,7 +42,13 @@ public static class Research
         return Candidates(game, side, f).Where(r => r.Get(SdField.ResearchOrder) <= order).ToList();
     }
 
-    static int LineOf(uint f) => f switch { Families.Shipyard => 0, Families.ConstructionYard => 1, Families.TrainingFacility => 2, _ => throw new ArgumentOutOfRangeException(nameof(f)) };
+    static int LineOf(uint f) => f switch
+    {
+        Families.Shipyard => 0,
+        Families.ConstructionYard => 1,
+        Families.TrainingFacility => 2,
+        _ => throw new ArgumentOutOfRangeException(nameof(f))
+    };
 
     /// <summary>
     /// Research timer action: over the systems owned by the side in registry order, sum the non-suspended member
@@ -55,8 +69,8 @@ public static class Research
     }
 
     /// <summary>
-    /// Points one accrual adds per line k: the non-suspended member facilities of each manager over the side's systems; null = a
-    /// system misses a manager (the accrual aborts).
+    /// Points one accrual adds per line k: the non-suspended member facilities of each manager over the side's systems;
+    /// null = a system misses a manager (the accrual aborts).
     /// </summary>
     public static int[]? AccrualSums(GameState game, Owner owner)
     {
@@ -106,18 +120,21 @@ public static class Research
     }
 
     /// <summary>Cost of an item: ResearchDifficulty * CostScale div 100.</summary>
-    public static int Cost(SideState side, SdRecord item) => item.Get(SdField.ResearchDifficulty) * side.CostScale / 100;
+    public static int Cost(SideState side,
+        SdRecord item) => item.Get(SdField.ResearchDifficulty) * side.CostScale / 100;
 
     /// <summary>
-    /// Level-advance hook: next item = the first entry of the first order above the current one (up to maxOrder) with any
-    /// candidate; cost = difficulty * CostScale div 100. If that entry lies outside families [16, 64) or does not resolve,
-    /// the search stops and the hook does nothing (line stuck). No next item sets exhausted (points kept). Points >= cost
-    /// set the order to the next item, then points -= cost (the setter re-runs this hook).
+    /// Level-advance hook: next item = the first entry of the first order above the current one (up to maxOrder) with
+    /// any candidate; cost = difficulty * CostScale div 100. If that entry lies outside families [16, 64) or does not
+    /// resolve, the search stops and the hook does nothing (line stuck). No next item sets exhausted (points kept).
+    /// Points >= cost set the order to the next item, then points -= cost (the setter re-runs this hook).
     /// </summary>
     static void Advance(GameState game, SideState side, int k)
     {
         SdRecord? next = Next(game, side, k);
-        if (next is not null && (Family.Of(next.Common.Ref) is not (>= Families.Troop and < Families.Mission) || game.Definitions.Resolve(next.Common.Ref) is null))
+        if (next is not null
+            && (Family.Of(next.Common.Ref) is not (>= Families.Troop and < Families.Mission)
+            || game.Definitions.Resolve(next.Common.Ref) is null))
         {
             return;
         }

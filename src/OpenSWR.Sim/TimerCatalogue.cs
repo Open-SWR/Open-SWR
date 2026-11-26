@@ -38,7 +38,9 @@ public enum TimerType
 /// </summary>
 public static class TimerCatalogue
 {
-    /// <summary>Gets or creates the slot of timer <paramref name="type"/> on target <paramref name="target"/>.</summary>
+    /// <summary>
+    /// Gets or creates the slot of timer <paramref name="type"/> on target <paramref name="target"/>.
+    /// </summary>
     public static TimerSlot Slot(GameState game, TimerType type, uint target, object? subject)
     {
         if (!game.Timers.TryGetValue((type, target), out TimerSlot? slot))
@@ -54,8 +56,9 @@ public static class TimerCatalogue
         Slot(game, type, target, subject).Start(game, @base, variance);
 
     /// <summary>
-    /// Target family range of each type, half-open, read from the catalogue's target column (verified for the Force discovery timer only;
-    /// the side, manager and object ranges are read off the column, single families as [f, f + 1)).
+    /// Target family range of each type, half-open, read from the catalogue's target column (verified for the Force
+    /// discovery timer only; the side, manager and object ranges are read off the column, single families as [f, f +
+    /// 1)).
     /// </summary>
     public static bool InRange(TimerType type, uint target)
     {
@@ -64,9 +67,11 @@ public static class TimerCatalogue
         {
             TimerType.Repair => f is >= Families.CapitalShip and < Families.Headquarters,
             TimerType.Research or TimerType.Maintenance => f == Families.Side,
-            TimerType.Suppress or TimerType.UprisingSupport or TimerType.GarrisonSupport or TimerType.BlockadeSupport or TimerType.UprisingIncident or TimerType.Informant => f is >= Families.CoreSystem and < Families.Abode,
+            TimerType.Suppress or TimerType.UprisingSupport or TimerType.GarrisonSupport or TimerType.BlockadeSupport
+            or TimerType.UprisingIncident or TimerType.Informant => f is >= Families.CoreSystem and < Families.Abode,
             TimerType.Travel => f is >= 1 and < 256,
-            TimerType.Heal or TimerType.ForceDiscovery or TimerType.Escape => f is >= Families.MajorCharacter and < Families.SpecialForce,
+            TimerType.Heal or TimerType.ForceDiscovery or TimerType.Escape => f is >= Families.MajorCharacter
+            and < Families.SpecialForce,
             TimerType.MissionPhase or TimerType.MissionCompletion => f is >= Families.Mission and < Families.Sector,
             TimerType.Disaster or TimerType.ResourceEvent => f == Families.GameManager,
             TimerType.Dagobah or TimerType.BountyHunters => f == Families.MissionManager,
@@ -76,14 +81,16 @@ public static class TimerCatalogue
     }
 
     /// <summary>
-    /// Recompute of the character's DiscoveringForceUser flag, and its hook. The Force discovery timer Active follows the flag, with Base
-    /// and Variance from the Force discovery parameters. The flag is set when IsJediTrainer is nonzero, Force (rank + bonus) >= the Force discovery threshold, the character
-    /// is not OnMission, is Usable and is not Captured. Inferred: Base/Variance written just before activation (the call site
-    /// is not known; serials agree with the trace).
+    /// Recompute of the character's DiscoveringForceUser flag, and its hook. The Force discovery timer Active follows
+    /// the flag, with Base and Variance from the Force discovery parameters. The flag is set when IsJediTrainer is
+    /// nonzero, Force (rank + bonus) >= the Force discovery threshold, the character is not OnMission, is Usable and is
+    /// not Captured. Inferred: Base/Variance written just before activation (the call site is not known; serials agree
+    /// with the trace).
     /// </summary>
     public static void RecomputeForceActive(GameState game, Character c)
     {
-        bool active = c.Definition.IsJediTrainer != 0 && c.ForceRank + c.ForceBonus >= game.Rules.ForceDiscoveryMinForce && !c.OnMission && c.Usable && !c.Captured;
+        bool active = c.Definition.IsJediTrainer != 0 && c.ForceRank + c.ForceBonus >= game.Rules.ForceDiscoveryMinForce
+            && !c.OnMission && c.Usable && !c.Captured;
         if (active == c.ForceActive)
         {
             return;
@@ -120,17 +127,20 @@ public static class TimerCatalogue
             case TimerType.UprisingSupport:
                 Systems.UprisingSupport(game, (StarSystem)slot.Subject!);
                 break;
+            // UprisingIncident pulse leads to an incident.
             case TimerType.UprisingIncident:
                 Systems.Incident(game, (StarSystem)slot.Subject!);
-                break; // UprisingIncident pulse leads to an incident.
+                break;
+            // Garrison support change parameter is 0 in shipped data. Loyalty is not done here. No draw.
             case TimerType.GarrisonSupport:
-                break; // Garrison support change parameter is 0 in shipped data. Loyalty is not done here. No draw.
+                break;
             case TimerType.BlockadeSupport:
                 Combat.BlockadeSupport(game, (StarSystem)slot.Subject!);
                 break;
             case TimerType.Travel:
                 // If HyperdriveActive: HyperdriveActive := 0 (hook: slot inactive), ETA := 0.
-                if (slot.Subject is GameObject o && o.HyperdriveActive)
+                if (slot.Subject is GameObject o
+                    && o.HyperdriveActive)
                 { Objects.SetHyperdriveActive(game, o, false); o.Eta = 0; }
                 break;
             case TimerType.Heal:
@@ -139,17 +149,21 @@ public static class TimerCatalogue
             case TimerType.Escape:
                 Prisoners.EscapeTimer(game, (Character)slot.Subject!);
                 break;
+            // Force user discovery.
             case TimerType.ForceDiscovery:
                 Jedi.Discover(game, (Character)slot.Subject!);
-                break; // Force user discovery
+                break;
+            // Mission phase timer.
             case TimerType.MissionPhase:
                 Missions.PhaseTimer(game, (Mission)slot.Subject!);
-                break; // mission phase timer
+                break;
+            // Mission completion timer.
             case TimerType.MissionCompletion:
                 Missions.CompletionTimer(game, (Mission)slot.Subject!);
-                break; // mission completion timer
+                break;
             case TimerType.Informant:
-                // Owner != 3: chance(s), where s is the owner's support share. Failure gives an InformantIncident pulse.
+                // Owner != 3: chance(s), where s is the owner's support share. Failure gives an InformantIncident
+                // pulse.
                 if (slot.Subject is StarSystem system && system.Owner != Owner.Neutral
                     && !game.Random.Chance(system.SupportFor(system.Owner), DrawSite.Incident))
                 {

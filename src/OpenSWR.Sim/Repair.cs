@@ -2,9 +2,9 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// Strategic repair on the repair timer: capital ships and Death Stars (families 20 to 27) and fighter squadrons (families 28 to 31). The Damaged
-/// object flag, RepairActive (Damaged and Usable, drives timer Active) and FastRepair (drives timer Base), then the system
-/// FastRepair updates and the repair step.
+/// Strategic repair on the repair timer: capital ships and Death Stars (families 20 to 27) and fighter squadrons
+/// (families 28 to 31). The Damaged object flag, RepairActive (Damaged and Usable, drives timer Active) and FastRepair
+/// (drives timer Base), then the system FastRepair updates and the repair step.
 /// </summary>
 public static class Repair
 {
@@ -38,8 +38,9 @@ public static class Repair
     static int CriticalSum(GameObject ship) => Enumerable.Range(0, 6).Sum(ship.Critical);
 
     /// <summary>
-    /// Damaged, recomputed on a change only: ships / Death Stars have HullDamage != 0 or a nonzero critical counter sum;
-    /// fighters have SquadSizeDamage != 0. The hook's notification is not modelled. Then the RepairActive update runs.
+    /// Damaged, recomputed on a change only: ships / Death Stars have HullDamage != 0 or a nonzero critical counter
+    /// sum; fighters have SquadSizeDamage != 0. The hook's notification is not modelled. Then the RepairActive update
+    /// runs.
     /// </summary>
     static void UpdateDamaged(GameState game, GameObject unit)
     {
@@ -58,15 +59,19 @@ public static class Repair
         UpdateRepairActive(game, unit);
     }
 
-    /// <summary>Repair period: ships and Death Stars use the capital ship repair days (normal or fast), fighters the fighter repair days, chosen by FastRepair.</summary>
+    /// <summary>
+    /// Repair period: ships and Death Stars use the capital ship repair days (normal or fast), fighters the fighter
+    /// repair days, chosen by FastRepair.
+    /// </summary>
     static int Period(GameState game, GameObject unit) =>
-        (IsFighter(unit) ? unit.FastRepair ? game.Rules.FighterFastRepairDays : game.Rules.FighterRepairDays : unit.FastRepair ? game.Rules.CapitalShipFastRepairDays : game.Rules.CapitalShipRepairDays);
+        (IsFighter(unit) ? unit.FastRepair ? game.Rules.FighterFastRepairDays : game.Rules.FighterRepairDays
+        : unit.FastRepair ? game.Rules.CapitalShipFastRepairDays : game.Rules.CapitalShipRepairDays);
 
     /// <summary>
-    /// RepairActive is set to Damaged and Usable. It runs from the Damaged hook and from the class Usable hook (after the base
-    /// Usable hook). The setter acts on change only, and its hook sets the repair timer Active := RepairActive with Variance 0.
-    /// Inferred: Base = period written before the activation (the first activations carry the period without a
-    /// SetBase event).
+    /// RepairActive is set to Damaged and Usable. It runs from the Damaged hook and from the class Usable hook (after
+    /// the base Usable hook). The setter acts on change only, and its hook sets the repair timer Active := RepairActive
+    /// with Variance 0. Inferred: Base = period written before the activation (the first activations carry the period
+    /// without a SetBase event).
     /// </summary>
     internal static void UpdateRepairActive(GameState game, GameObject unit)
     {
@@ -93,7 +98,10 @@ public static class Repair
         }
     }
 
-    /// <summary>FastRepair setter, acting on change only. Its hook sets the repair timer Base to the period, which restarts an active slot.</summary>
+    /// <summary>
+    /// FastRepair setter, acting on change only. Its hook sets the repair timer Base to the period, which restarts an
+    /// active slot.
+    /// </summary>
     static void SetFastRepair(GameState game, GameObject unit, bool value)
     {
         if (unit.FastRepair == value)
@@ -123,9 +131,10 @@ public static class Repair
     }
 
     /// <summary>
-    /// Whole-system refresh: every Existing fleet (key order), its Existing capital ships, each ship then its Existing fighters;
-    /// then the Existing fighters directly in the system. Inferred: "capital ships" includes Death Stars
-    /// (families 20 to 27, the shared class functions). Run by setup step 23, the system owner hook and the CombatUnitFastRepair hook.
+    /// Whole-system refresh: every Existing fleet (key order), its Existing capital ships, each ship then its Existing
+    /// fighters; then the Existing fighters directly in the system. Inferred: "capital ships" includes Death Stars
+    /// (families 20 to 27, the shared class functions). Run by setup step 23, the system owner hook and the
+    /// CombatUnitFastRepair hook.
     /// </summary>
     internal static void RefreshSystem(GameState game, StarSystem s)
     {
@@ -164,8 +173,8 @@ public static class Repair
     }
 
     /// <summary>
-    /// CombatUnitFastRepair setter, acting on change only. Its hook runs the whole-system refresh, after the game-ready flag.
-    /// Writers: a shipyard's Usable change and setup step 23.
+    /// CombatUnitFastRepair setter, acting on change only. Its hook runs the whole-system refresh, after the game-ready
+    /// flag. Writers: a shipyard's Usable change and setup step 23.
     /// </summary>
     internal static void SetCombatUnitFastRepair(GameState game, StarSystem s, bool value)
     {
@@ -183,15 +192,16 @@ public static class Repair
 
     /// <summary>The system has a ship manager with at least one non-suspended member.</summary>
     internal static bool ShipyardActive(StarSystem s) =>
-        s.Managers.FirstOrDefault(m => m?.Kind == ManufacturingKind.Ship) is { } m && Economy.Members(m).Any(f => !f.Suspended);
+        s.Managers.FirstOrDefault(m => m?.Kind == ManufacturingKind.Ship) is { } m && Economy.Members(m)
+        .Any(f => !f.Suspended);
 
     // ---- repair step ----
 
     /// <summary>
-    /// Repair timer action. Ships / Death Stars: HullDamage -= Hull div 10 (floor 0) if &gt; 0;
-    /// n = sum of the critical counters; n &gt; 0: chance(DamageControl), success gives k = roll(n - 1), the
-    /// first counter (order Shield, Weapon, Tractor, Speed, primary, backup) with k &lt; c is decremented, else k -= c. Fighters:
-    /// SquadSizeDamage -= 1 if &gt; 0, no draw.
+    /// Repair timer action. Ships / Death Stars: HullDamage -= Hull div 10 (floor 0) if &gt; 0; n = sum of the critical
+    /// counters; n &gt; 0: chance(DamageControl), success gives k = roll(n - 1), the first counter (order Shield,
+    /// Weapon, Tractor, Speed, primary, backup) with k &lt; c is decremented, else k -= c. Fighters: SquadSizeDamage -=
+    /// 1 if &gt; 0, no draw.
     /// </summary>
     internal static void Step(GameState game, GameObject unit)
     {

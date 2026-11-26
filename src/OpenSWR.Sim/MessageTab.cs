@@ -3,7 +3,9 @@ namespace OpenSWR.Sim;
 /// <summary>Message-window tab ids: the install's ids of the window's tab buttons (kept as numbers).</summary>
 public static class MessageTab
 {
-    public const int All = 121, Support = 122, Fleet = 123, Mission = 124, Resource = 125, Manufacturing = 126, Defense = 127,
+    /// <summary>Tab button ids of the message window, one per category.</summary>
+    public const int All = 121, Support = 122, Fleet = 123, Mission = 124, Resource = 125, Manufacturing = 126,
+        Defense = 127,
         Conflict = 128, Chat = 129, Advice = 130;
 
     /// <summary>Message-window tab id (All ... Advice) to its category (None = All).</summary>
