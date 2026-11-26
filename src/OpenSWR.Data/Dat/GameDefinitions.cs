@@ -71,10 +71,18 @@ public sealed class GameDefinitions
             string name = Path.GetFileNameWithoutExtension(path).ToUpperInvariant();
             switch (TbFile.EntryType(bytes))
             {
-                case "SeedFamilyTableEntry": families[name] = TbFile.ReadSeedFamilies(bytes); break;
-                case "GeneralParamTableEntry": general = TbFile.ReadParams(bytes); break;
-                case "SideParamTableEntry": side = TbFile.ReadParams(bytes); break;
-                default: tables[name] = TbFile.ReadTable(bytes); break;
+                case "SeedFamilyTableEntry":
+                    families[name] = TbFile.ReadSeedFamilies(bytes);
+                    break;
+                case "GeneralParamTableEntry":
+                    general = TbFile.ReadParams(bytes);
+                    break;
+                case "SideParamTableEntry":
+                    side = TbFile.ReadParams(bytes);
+                    break;
+                default:
+                    tables[name] = TbFile.ReadTable(bytes);
+                    break;
             }
         }
         return new TbSet(tables, families, general, side);
@@ -127,12 +135,16 @@ public sealed class GameDefinitions
         _byIndex ??= [.. SdFiles.Select(f =>
         {
             var map = new Dictionary<uint, SdRecord>();
-            foreach (var r in f.Records) map.TryAdd(r.Common.Index, r);
-            return map;
+            foreach (var r in f.Records) { map.TryAdd(r.Common.Index, r); } return map;
         })];
         for (int i = 0; i < SdFiles.Count; i++)
+        {
             if (family >= SdFiles[i].Header.FamilyMin && family < SdFiles[i].Header.FamilyMax)
+            {
                 return _byIndex[i].GetValueOrDefault(index);
+            }
+        }
+
         return null;
     }
 

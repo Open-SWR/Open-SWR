@@ -41,7 +41,11 @@ public static class StringTable
         {
             int length = BinaryPrimitives.ReadUInt16LittleEndian(block[p..]) * 2;
             p += 2;
-            if (length > 0) result.Add(((blockId - 1) * 16 + i, Encoding.Unicode.GetString(block.Slice(p, length))));
+            if (length > 0)
+            {
+                result.Add(((blockId - 1) * 16 + i, Encoding.Unicode.GetString(block.Slice(p, length))));
+            }
+
             p += length;
         }
         return result;
@@ -52,8 +56,13 @@ public static class StringTable
     {
         var table = new Dictionary<int, string>();
         foreach (var block in module.OfType(ResId.String))
+        {
             foreach (var (id, text) in Decode(block.Name.Id, block.Data.Span))
+            {
                 table.TryAdd(id, text);
+            }
+        }
+
         return table;
     }
 }
@@ -73,17 +82,30 @@ public static class MessageText
 
     public static List<MessagePart> Decode(ReadOnlySpan<byte> data)
     {
-        if (!IsMessage(data)) throw new InvalidDataException("Message must end with 0x01.");
+        if (!IsMessage(data))
+        {
+            throw new InvalidDataException("Message must end with 0x01.");
+        }
+
         var parts = new List<MessagePart>();
         int start = 0, end = data.Length - 1;
         for (int p = 0; p < end;)
         {
-            if (data[p] != '|') { p++; continue; }
-            if (p > start) parts.Add(new MessageLiteral(Ansi.GetString(data[start..p])));
+            if (data[p] != '|')
+            { p++; continue; }
+            if (p > start)
+            {
+                parts.Add(new MessageLiteral(Ansi.GetString(data[start..p])));
+            }
+
             parts.Add(new MessagePlaceholder(data[p + 1], BinaryPrimitives.ReadUInt32LittleEndian(data[(p + 2)..])));
             start = p += 6;
         }
-        if (end > start) parts.Add(new MessageLiteral(Ansi.GetString(data[start..end])));
+        if (end > start)
+        {
+            parts.Add(new MessageLiteral(Ansi.GetString(data[start..end])));
+        }
+
         return parts;
     }
 }
@@ -99,11 +121,20 @@ public readonly record struct AdviceTopic(int N, int Kind, int Key)
     {
         ushort b = (ushort)(alliance ? 24576 : 26624);
         var topics = new List<AdviceTopic>();
-        if (textstra.Find(ResId.RcData, b) is not { Data.Length: >= 2 } head) return topics;
+        if (textstra.Find(ResId.RcData, b) is not { Data.Length: >= 2 } head)
+        {
+            return topics;
+        }
+
         int count = BinaryPrimitives.ReadUInt16LittleEndian(head.Data.Span);
         for (int n = 1; n <= count; n++)
+        {
             if (b + 3 * n <= 65535 && textstra.Find(ResId.RcData, (ushort)(b + 3 * n)) is { Data.Length: >= 4 } h)
+            {
                 topics.Add(new(n, h.Data.Span[0] & 15, BinaryPrimitives.ReadUInt16LittleEndian(h.Data.Span[2..])));
+            }
+        }
+
         return topics;
     }
 }
@@ -118,7 +149,10 @@ public readonly record struct Accelerator(ushort Flags, ushort Key, ushort Comma
         {
             ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(data[p..]);
             list.Add(new Accelerator((ushort)(flags & 127), BinaryPrimitives.ReadUInt16LittleEndian(data[(p + 2)..]), BinaryPrimitives.ReadUInt16LittleEndian(data[(p + 4)..])));
-            if ((flags & 128) != 0) break;
+            if ((flags & 128) != 0)
+            {
+                break;
+            }
         }
         return list;
     }
@@ -135,7 +169,14 @@ public readonly record struct Accelerator(ushort Flags, ushort Key, ushort Comma
     /// <summary>The first entry of <paramref name="table"/> that matches (<see cref="Matches"/>), or null.</summary>
     public static Accelerator? Find(IEnumerable<Accelerator> table, ushort vk, char c, bool shift, bool ctrl, bool alt)
     {
-        foreach (var a in table) if (a.Matches(vk, c, shift, ctrl, alt)) return a;
+        foreach (var a in table)
+        {
+            if (a.Matches(vk, c, shift, ctrl, alt))
+            {
+                return a;
+            }
+        }
+
         return null;
     }
 }
@@ -147,7 +188,11 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
     public static IndexedBitmap FromDib(ReadOnlySpan<byte> dib)
     {
         int header = BinaryPrimitives.ReadInt32LittleEndian(dib), bpp = BinaryPrimitives.ReadUInt16LittleEndian(dib[14..]);
-        if (bpp != 8) throw new InvalidDataException($"Expected an 8-bit DIB, got {bpp} bpp.");
+        if (bpp != 8)
+        {
+            throw new InvalidDataException($"Expected an 8-bit DIB, got {bpp} bpp.");
+        }
+
         int w = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]), h = BinaryPrimitives.ReadInt32LittleEndian(dib[8..]);
         int colors = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]) is var n && n != 0 ? n : 256;
         var palette = new byte[768];
@@ -160,7 +205,11 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
         }
         int stride = (w + 3) & ~3, bits = header + colors * 4;
         var pixels = new byte[w * h];
-        for (int y = 0; y < h; y++) dib.Slice(bits + (h - 1 - y) * stride, w).CopyTo(pixels.AsSpan(y * w));
+        for (int y = 0; y < h; y++)
+        {
+            dib.Slice(bits + (h - 1 - y) * stride, w).CopyTo(pixels.AsSpan(y * w));
+        }
+
         return new IndexedBitmap(w, h, pixels, palette);
     }
 
@@ -183,12 +232,21 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
         {
             int k = b.Key;
             for (int y = 0; y < Math.Min(height, b.Height); y++)
+            {
                 for (int x = 0; x < Math.Min(width, b.Width); x++)
                 {
                     byte c = b.Pixels[y * b.Width + x];
-                    if (opaque || c != k) d[y * width + x] = c;
+                    if (opaque || c != k)
+                    {
+                        d[y * width + x] = c;
+                    }
                 }
-            if (opaque) key = d[(height - 1) * width];
+            }
+
+            if (opaque)
+            {
+                key = d[(height - 1) * width];
+            }
         }
         return (new IndexedBitmap(width, height, d, palette), key);
     }

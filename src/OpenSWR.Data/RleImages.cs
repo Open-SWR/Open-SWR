@@ -12,19 +12,30 @@ public sealed record RleImage(int Width, int Height, byte[] Pixels)
     public static RleImage Decode(ReadOnlySpan<byte> data)
     {
         int w = BinaryPrimitives.ReadInt32LittleEndian(data), h = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
-        if (w <= 0 || h <= 0 || (long)w * h > MaxPixels) throw new InvalidDataException($"RLE image size {w}x{h} is out of range.");
+        if (w <= 0 || h <= 0 || (long)w * h > MaxPixels)
+        {
+            throw new InvalidDataException($"RLE image size {w}x{h} is out of range.");
+        }
+
         var pixels = new byte[w * h];
         int p = 8, n = 0;
         while (n < pixels.Length && p + 1 < data.Length)
         {
             int count = data[p] == 0 ? 256 : data[p];
-            if (n + count > pixels.Length) break;
+            if (n + count > pixels.Length)
+            {
+                break;
+            }
+
             pixels.AsSpan(n, count).Fill(data[p + 1]);
             n += count;
             p += 2;
         }
         if (n != pixels.Length || p != data.Length)
+        {
             throw new InvalidDataException($"RLE runs cover {n} of {w}x{h} pixels and end at {p} of {data.Length} bytes.");
+        }
+
         return new RleImage(w, h, pixels);
     }
 
@@ -45,10 +56,16 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
     {
         int w = BinaryPrimitives.ReadUInt16LittleEndian(data), h = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
         int size = BinaryPrimitives.ReadInt32LittleEndian(data[4..]), rows = 17, pixels = rows + h * 4;
-        if (pixels + size != data.Length) throw new InvalidDataException($"Sprite data size {size} does not match {data.Length} bytes.");
+        if (pixels + size != data.Length)
+        {
+            throw new InvalidDataException($"Sprite data size {size} does not match {data.Length} bytes.");
+        }
 
         var unk09 = new ushort[4];
-        for (int i = 0; i < 4; i++) unk09[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(9 + i * 2)..]);
+        for (int i = 0; i < 4; i++)
+        {
+            unk09[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(9 + i * 2)..]);
+        }
 
         // Per row: u32 offset into the pixel data; row data = skip, count, values[count], skip, ... up to the width.
         var runs = new List<SpriteRun>();
@@ -58,14 +75,24 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
             while (true)
             {
                 x += data[p++];
-                if (x >= w) break;
+                if (x >= w)
+                {
+                    break;
+                }
+
                 int count = data[p++];
                 runs.Add(new SpriteRun(x, y, data.Slice(p, count).ToArray()));
                 x += count;
                 p += count;
-                if (x >= w) break;
+                if (x >= w)
+                {
+                    break;
+                }
             }
-            if (x != w) throw new InvalidDataException($"Row {y} covers {x} of {w} pixels.");
+            if (x != w)
+            {
+                throw new InvalidDataException($"Row {y} covers {x} of {w} pixels.");
+            }
         }
         return new DeltaSprite(w, h, data[8], unk09, runs);
     }
@@ -76,7 +103,10 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
         foreach (var run in Runs)
         {
             var row = frame.Slice(run.Y * Width + run.X, run.Values.Length);
-            for (int i = 0; i < row.Length; i++) row[i] += run.Values[i];
+            for (int i = 0; i < row.Length; i++)
+            {
+                row[i] += run.Values[i];
+            }
         }
     }
 }

@@ -22,11 +22,21 @@ public static class MessageRowPicture
         {
             int key = Key(bar);
             for (int i = 0; i < pixels.Length; i++)
-                if (bar.Pixels[i] != key) pixels[i] = bar.Pixels[i];
+            {
+                if (bar.Pixels[i] != key)
+                {
+                    pixels[i] = bar.Pixels[i];
+                }
+            }
         }
         for (int y = 0; y < icon.Height && 1 + y < h; y++)
+        {
             for (int x = 0; x < icon.Width && 1 + x < w; x++)
+            {
                 pixels[(1 + y) * w + 1 + x] = icon.Pixels[y * icon.Width + x];
+            }
+        }
+
         return new IndexedBitmap(w, h, pixels, icon.Palette);
     }
 }

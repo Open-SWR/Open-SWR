@@ -38,7 +38,11 @@ public sealed class SmackerVideo
 
     public SmackerVideo(byte[] file)
     {
-        if (file.Length < 104 || !file.AsSpan(0, 4).SequenceEqual("SMK2"u8)) throw new InvalidDataException("Not a Smacker 2 file.");
+        if (file.Length < 104 || !file.AsSpan(0, 4).SequenceEqual("SMK2"u8))
+        {
+            throw new InvalidDataException("Not a Smacker 2 file.");
+        }
+
         _file = file;
         Width = (int)U32(4);
         Height = (int)U32(8);
@@ -46,24 +50,36 @@ public sealed class SmackerVideo
         int rate = (int)U32(16);
         FrameDuration = rate > 0 ? rate : rate < 0 ? -rate / 100.0 : 100;
         Flags = U32(20);
-        if ((Flags & 0b110) != 0) throw new NotSupportedException("Interlaced / doubled Smacker files are not supported.");
+        if ((Flags & 0b110) != 0)
+        {
+            throw new NotSupportedException("Interlaced / doubled Smacker files are not supported.");
+        }
 
         var tracks = new List<SmackerAudioTrack>();
         for (int t = 0; t < 7; t++)
         {
             uint a = U32(72 + t * 4);
             if ((a & 1073741824) != 0)
+            {
                 tracks.Add(new SmackerAudioTrack(t, (int)(a & 16777215), (a & 268435456) != 0, (a & 536870912) != 0, (a & 2147483648u) != 0));
+            }
         }
         AudioTracks = tracks;
 
         int treesSize = (int)U32(52), at = 104;
         // before any allocation sized by the header
         if (Width is < 1 or > 4096 || Height is < 1 or > 4096 || FrameCount is < 0 or > 1 << 20 || treesSize < 0 || (long)at + 4L * FrameCount + FrameCount + treesSize > file.Length)
+        {
             throw new InvalidDataException("Smacker header out of range.");
+        }
+
         Pixels = new byte[Width * Height];
         _frameSizes = new uint[FrameCount];
-        for (int i = 0; i < FrameCount; i++, at += 4) _frameSizes[i] = U32(at);
+        for (int i = 0; i < FrameCount; i++, at += 4)
+        {
+            _frameSizes[i] = U32(at);
+        }
+
         _frameTypes = file.AsSpan(at, FrameCount).ToArray();
         at += FrameCount;
 
@@ -80,7 +96,11 @@ public sealed class SmackerVideo
     /// <summary>Decodes the next frame; false after the last frame.</summary>
     public bool NextFrame()
     {
-        if (FrameIndex + 1 >= FrameCount) return false;
+        if (FrameIndex + 1 >= FrameCount)
+        {
+            return false;
+        }
+
         FrameIndex++;
         int at = _next, end = at + (int)(_frameSizes[FrameIndex] & ~3u);
         _next = end;
@@ -96,7 +116,11 @@ public sealed class SmackerVideo
         Array.Clear(Audio);
         for (int t = 0; t < 7; t++)
         {
-            if ((type & (2 << t)) == 0) continue;
+            if ((type & (2 << t)) == 0)
+            {
+                continue;
+            }
+
             int length = (int)U32(at);
             var track = AudioTracks.FirstOrDefault(a => a.Track == t);
             Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track) : _file.AsSpan(at + 4, length - 4).ToArray();
@@ -116,7 +140,9 @@ public sealed class SmackerVideo
         {
             byte b = data[i++];
             if ((b & 128) != 0)
+            {
                 p += (b & 127) + 1;
+            }
             else if ((b & 64) != 0)
             {
                 int count = (b & 63) + 1, src = data[i++];
@@ -154,8 +180,12 @@ public sealed class SmackerVideo
                         int colours = _mclr.Decode(bits), mask = _mmap.Decode(bits);
                         int at = BlockStart(block, blocksPerRow);
                         for (int y = 0; y < 4; y++, at += Width)
+                        {
                             for (int x = 0; x < 4; x++, mask >>= 1)
+                            {
                                 Pixels[at + x] = (byte)((mask & 1) != 0 ? colours >> 8 : colours);
+                            }
+                        }
                     }
                     break;
                 case 1: // full block: per row two values from Full, the first one is the right pixel pair
@@ -179,7 +209,10 @@ public sealed class SmackerVideo
                     for (; run > 0 && block < total; run--, block++)
                     {
                         int at = BlockStart(block, blocksPerRow);
-                        for (int y = 0; y < 4; y++, at += Width) Pixels.AsSpan(at, 4).Fill((byte)(type >> 8));
+                        for (int y = 0; y < 4; y++, at += Width)
+                        {
+                            Pixels.AsSpan(at, 4).Fill((byte)(type >> 8));
+                        }
                     }
                     break;
             }
@@ -192,22 +225,40 @@ public sealed class SmackerVideo
     static byte[] DecodeAudio(byte[] file, int at, int length, SmackerAudioTrack track)
     {
         uint unpacked = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at));
-        if (unpacked > 1 << 28 || length < 4) throw new InvalidDataException("Smacker audio chunk size out of range.");
+        if (unpacked > 1 << 28 || length < 4)
+        {
+            throw new InvalidDataException("Smacker audio chunk size out of range.");
+        }
+
         int size = (int)unpacked;
         var output = new byte[size];
         var bits = new BitReader(file, at + 4, length - 4);
-        if (bits.Bit() == 0) return output;
+        if (bits.Bit() == 0)
+        {
+            return output;
+        }
+
         bool stereo = bits.Bit() == 1, is16 = bits.Bit() == 1;
-        if (stereo != track.Stereo || is16 != track.Is16Bit) throw new InvalidDataException("Audio chunk format differs from header.");
+        if (stereo != track.Stereo || is16 != track.Is16Bit)
+        {
+            throw new InvalidDataException("Audio chunk format differs from header.");
+        }
 
         var trees = new ByteTree[1 << ((stereo ? 1 : 0) + (is16 ? 1 : 0))];
-        for (int i = 0; i < trees.Length; i++) trees[i] = ByteTree.ReadOptional(bits);
+        for (int i = 0; i < trees.Length; i++)
+        {
+            trees[i] = ByteTree.ReadOptional(bits);
+        }
 
         int channels = stereo ? 2 : 1;
         var predictor = new int[2];
         if (is16)
         {
-            for (int c = channels - 1; c >= 0; c--) predictor[c] = (short)((bits.Bits(8) << 8) | bits.Bits(8));
+            for (int c = channels - 1; c >= 0; c--)
+            {
+                predictor[c] = (short)((bits.Bits(8) << 8) | bits.Bits(8));
+            }
+
             int samples = size / 2;
             for (int i = 0; i < samples; i++)
             {
@@ -222,11 +273,19 @@ public sealed class SmackerVideo
         }
         else
         {
-            for (int c = channels - 1; c >= 0; c--) predictor[c] = bits.Bits(8);
+            for (int c = channels - 1; c >= 0; c--)
+            {
+                predictor[c] = bits.Bits(8);
+            }
+
             for (int i = 0; i < size; i++)
             {
                 int c = i % channels;
-                if (i >= channels) predictor[c] = (byte)(predictor[c] + (sbyte)trees[c].Decode(bits));
+                if (i >= channels)
+                {
+                    predictor[c] = (byte)(predictor[c] + (sbyte)trees[c].Decode(bits));
+                }
+
                 output[i] = (byte)predictor[c];
             }
         }
@@ -241,7 +300,11 @@ public sealed class SmackerVideo
 
         public int Bit()
         {
-            if (_bit >= _end) throw new InvalidDataException("Smacker bitstream overrun.");
+            if (_bit >= _end)
+            {
+                throw new InvalidDataException("Smacker bitstream overrun.");
+            }
+
             int b = (data[_bit >> 3] >> (int)(_bit & 7)) & 1;
             _bit++;
             return b;
@@ -250,7 +313,11 @@ public sealed class SmackerVideo
         public int Bits(int n)
         {
             int v = 0;
-            for (int i = 0; i < n; i++) v |= Bit() << i;
+            for (int i = 0; i < n; i++)
+            {
+                v |= Bit() << i;
+            }
+
             return v;
         }
     }
@@ -268,14 +335,26 @@ public sealed class SmackerVideo
         {
             var tree = new ByteTree();
             tree._root = bits.Bit() == 1 ? tree.Read(bits) : ~0;
-            if (bits.Bit() != 0) throw new InvalidDataException("Missing Smacker tree terminator.");
+            if (bits.Bit() != 0)
+            {
+                throw new InvalidDataException("Missing Smacker tree terminator.");
+            }
+
             return tree;
         }
 
         int Read(BitReader bits, int depth = 0)
         {
-            if (bits.Bit() == 0) return ~bits.Bits(8);
-            if (depth > MaxTreeDepth) throw new InvalidDataException("Smacker tree too deep."); // each 1 bit recurses: a long run of them would overflow the stack
+            if (bits.Bit() == 0)
+            {
+                return ~bits.Bits(8);
+            }
+
+            if (depth > MaxTreeDepth)
+            {
+                throw new InvalidDataException("Smacker tree too deep."); // each 1 bit recurses: a long run of them would overflow the stack
+            }
+
             int index = _nodes.Count;
             _nodes.Add((0, 0));
             int zero = Read(bits, depth + 1);
@@ -286,7 +365,11 @@ public sealed class SmackerVideo
         public int Decode(BitReader bits)
         {
             int n = _root;
-            while (n >= 0) n = bits.Bit() == 0 ? _nodes[n].Zero : _nodes[n].One;
+            while (n >= 0)
+            {
+                n = bits.Bit() == 0 ? _nodes[n].Zero : _nodes[n].One;
+            }
+
             return ~n;
         }
     }
@@ -308,7 +391,11 @@ public sealed class SmackerVideo
             {
                 _leaves.Add(0);
                 _root = ~0;
-                for (int i = 0; i < 3; i++) _recent[i] = AddLeaf(0);
+                for (int i = 0; i < 3; i++)
+                {
+                    _recent[i] = AddLeaf(0);
+                }
+
                 return;
             }
             var low = ByteTree.ReadOptional(bits);
@@ -316,9 +403,18 @@ public sealed class SmackerVideo
             int[] escapes = [bits.Bits(16), bits.Bits(16), bits.Bits(16)];
             Array.Fill(_recent, -1);
             _root = Read(bits, low, high, escapes);
-            if (bits.Bit() != 0) throw new InvalidDataException("Missing Smacker tree terminator.");
+            if (bits.Bit() != 0)
+            {
+                throw new InvalidDataException("Missing Smacker tree terminator.");
+            }
+
             for (int i = 0; i < 3; i++)
-                if (_recent[i] < 0) _recent[i] = AddLeaf(0);
+            {
+                if (_recent[i] < 0)
+                {
+                    _recent[i] = AddLeaf(0);
+                }
+            }
         }
 
         int AddLeaf(int value)
@@ -333,15 +429,22 @@ public sealed class SmackerVideo
             {
                 int value = low.Decode(bits) | high.Decode(bits) << 8, leaf = AddLeaf(value);
                 for (int i = 0; i < 3; i++)
+                {
                     if (value == escapes[i] && _recent[i] < 0)
                     {
                         _recent[i] = leaf;
                         _leaves[leaf] = 0;
                         break;
                     }
+                }
+
                 return ~leaf;
             }
-            if (depth > MaxTreeDepth) throw new InvalidDataException("Smacker tree too deep.");
+            if (depth > MaxTreeDepth)
+            {
+                throw new InvalidDataException("Smacker tree too deep.");
+            }
+
             int index = _nodes.Count;
             _nodes.Add((0, 0));
             int zero = Read(bits, low, high, escapes, depth + 1);
@@ -351,13 +454,20 @@ public sealed class SmackerVideo
 
         public void ResetRecent()
         {
-            foreach (int leaf in _recent) _leaves[leaf] = 0;
+            foreach (int leaf in _recent)
+            {
+                _leaves[leaf] = 0;
+            }
         }
 
         public int Decode(BitReader bits)
         {
             int n = _root;
-            while (n >= 0) n = bits.Bit() == 0 ? _nodes[n].Zero : _nodes[n].One;
+            while (n >= 0)
+            {
+                n = bits.Bit() == 0 ? _nodes[n].Zero : _nodes[n].One;
+            }
+
             int value = _leaves[~n];
             if (value != _leaves[_recent[0]])
             {

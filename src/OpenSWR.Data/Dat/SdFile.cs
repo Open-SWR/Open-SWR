@@ -30,7 +30,9 @@ public static class SdFile
     {
         var header = new SdHeader(U32(file, 0), (int)U32(file, 4), U32(file, 8), U32(file, 12));
         if (header.Count < 0 || file.Length != HeaderSize + (long)header.Count * recordSize)
+        {
             throw new InvalidDataException($"Expected {header.Count} records of {recordSize} bytes, file is {file.Length} bytes.");
+        }
 
         var records = new List<T>(header.Count);
         for (int i = 0; i < header.Count; i++)
@@ -148,9 +150,17 @@ public sealed record FacilityRecord(SdCommon Common,
 {
     public static List<FacilityRecord> Read(ReadOnlySpan<byte> file)
     {
-        if (SdFile.U32(file, 4) == 0) return []; // a mod removed every record
+        if (SdFile.U32(file, 4) == 0)
+        {
+            return []; // a mod removed every record
+        }
+
         int size = (file.Length - SdFile.HeaderSize) / (int)SdFile.U32(file, 4);
-        if (size is not (52 or 56)) throw new InvalidDataException($"Unexpected facility record size {size}.");
+        if (size is not (52 or 56))
+        {
+            throw new InvalidDataException($"Unexpected facility record size {size}.");
+        }
+
         return SdFile.Read(file, size, (c, r) => new FacilityRecord(c,
             SdFile.At(r, 24), SdFile.At(r, 28), SdFile.At(r, 32), SdFile.At(r, 36),
             SdFile.At(r, 40), SdFile.At(r, 44), SdFile.At(r, 48), r.Length > 28 ? SdFile.At(r, 52) : null)).Records;
@@ -270,7 +280,8 @@ public sealed class SdTable
         int size = header.Count == 0 ? SdFile.CommonSize : (file.Length - SdFile.HeaderSize) / header.Count;
         return new SdTable
         {
-            Header = header, Size = size,
+            Header = header,
+            Size = size,
             Peak = records.Count == 0 ? 0 : records.Max(r => r.Common.Index),
             Records = records.Select(r => new SdEditRecord([r.Common.Index, r.Common.Unk04, r.Common.ProducerFamilyMin, r.Common.ProducerFamilyMax,
                 r.Common.Family, (uint)r.Common.StringId | (uint)r.Common.StringModule << 16, .. r.Body])).ToList(),
@@ -287,9 +298,19 @@ public sealed class SdTable
         var bytes = new byte[SdFile.HeaderSize + Records.Count * Size];
         var span = bytes.AsSpan();
         uint[] head = [Header.Unk00, (uint)Records.Count, Header.FamilyMin, Header.FamilyMax];
-        for (int i = 0; i < 4; i++) BinaryPrimitives.WriteUInt32LittleEndian(span[(i * 4)..], head[i]);
+        for (int i = 0; i < 4; i++)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(span[(i * 4)..], head[i]);
+        }
+
         for (int r = 0; r < Records.Count; r++)
-            for (int w = 0; w < Size / 4; w++) BinaryPrimitives.WriteUInt32LittleEndian(span[(SdFile.HeaderSize + r * Size + w * 4)..], Records[r].Words[w]);
+        {
+            for (int w = 0; w < Size / 4; w++)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(span[(SdFile.HeaderSize + r * Size + w * 4)..], Records[r].Words[w]);
+            }
+        }
+
         return bytes;
     }
 }
@@ -334,11 +355,19 @@ public sealed record SdRecord(SdCommon Common, uint[] Body)
     {
         int count = (int)SdFile.U32(file, 4);
         int size = count == 0 ? SdFile.CommonSize : (file.Length - SdFile.HeaderSize) / count;
-        if (size % 4 != 0) throw new InvalidDataException($"Record size {size} is not a multiple of 4.");
+        if (size % 4 != 0)
+        {
+            throw new InvalidDataException($"Record size {size} is not a multiple of 4.");
+        }
+
         return SdFile.Read(file, size, (c, r) =>
         {
             var body = new uint[r.Length / 4];
-            for (int i = 0; i < body.Length; i++) body[i] = SdFile.U32(r, i * 4);
+            for (int i = 0; i < body.Length; i++)
+            {
+                body[i] = SdFile.U32(r, i * 4);
+            }
+
             return new SdRecord(c, body);
         });
     }

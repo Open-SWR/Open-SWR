@@ -32,9 +32,17 @@ public sealed class PeResources
     public PeResources(byte[] file)
     {
         _file = file;
-        if (U16(0) != 23117) throw new InvalidDataException("No MZ header.");
+        if (U16(0) != 23117)
+        {
+            throw new InvalidDataException("No MZ header.");
+        }
+
         int pe = (int)U32(60);
-        if (U32(pe) != 17744) throw new InvalidDataException("No PE header.");
+        if (U32(pe) != 17744)
+        {
+            throw new InvalidDataException("No PE header.");
+        }
+
         int sectionCount = U16(pe + 6);
         int opt = pe + 24;
         int dataDirs = opt + (U16(opt) == 523 ? 112 : 96);
@@ -43,17 +51,27 @@ public sealed class PeResources
         int sec = opt + U16(pe + 20);
         _sections = new (uint, uint, uint)[sectionCount];
         for (int i = 0; i < sectionCount; i++, sec += 40)
+        {
             _sections[i] = (U32(sec + 12), Math.Max(U32(sec + 8), U32(sec + 16)), U32(sec + 20));
+        }
 
-        if (rsrcRva == 0) return;
+        if (rsrcRva == 0)
+        {
+            return;
+        }
+
         int root = Offset(rsrcRva);
         foreach (var (type, typeDir) in Directory(root, root))
+        {
             foreach (var (name, nameDir) in Directory(root, typeDir))
+            {
                 foreach (var (lang, d) in Directory(root, nameDir))
                 {
                     var data = new ReadOnlyMemory<byte>(_file, Offset(U32(d)), (int)U32(d + 4));
                     _entries.Add(new PeResource(type, name, lang.Id, data));
                 }
+            }
+        }
     }
 
     public IEnumerable<PeResource> OfType(ResId type) => _entries.Where(e => e.Type == type);
@@ -73,7 +91,11 @@ public sealed class PeResources
                 ? new ResId((ushort)name)
                 : new ResId(0, ReadName(root + (int)(name & 2147483647)));
             int child = root + (int)(U32(e + 4) & 2147483647);
-            if (child <= dir) throw new InvalidDataException($"Resource directory at {dir} points back to {child}."); // children lie after their parent: no loops
+            if (child <= dir)
+            {
+                throw new InvalidDataException($"Resource directory at {dir} points back to {child}."); // children lie after their parent: no loops
+            }
+
             yield return (key, child);
         }
     }
@@ -83,7 +105,13 @@ public sealed class PeResources
     int Offset(uint rva)
     {
         foreach (var (va, size, raw) in _sections)
-            if (rva >= va && rva < va + size) return (int)(rva - va + raw);
+        {
+            if (rva >= va && rva < va + size)
+            {
+                return (int)(rva - va + raw);
+            }
+        }
+
         throw new InvalidDataException($"RVA 0x{rva:X} outside all sections.");
     }
 

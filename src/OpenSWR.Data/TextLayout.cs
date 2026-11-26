@@ -68,8 +68,14 @@ public static class TextLayout
         var chars = new List<(char, bool)>(text.Length);
         for (int i = 0; i < text.Length; i++)
         {
-            if (text[i] != '&') chars.Add((text[i], false));
-            else if (++i < text.Length) chars.Add((text[i], text[i] != '&'));
+            if (text[i] != '&')
+            {
+                chars.Add((text[i], false));
+            }
+            else if (++i < text.Length)
+            {
+                chars.Add((text[i], text[i] != '&'));
+            }
         }
         return chars;
     }
@@ -123,7 +129,11 @@ public static class TextLayout
     {
         lock (Metrics)
         {
-            if (!Metrics.TryGetValue(font, out var m)) Metrics[font] = m = GdiText.Measure(FontTable[font].Height, FontTable[font].Weight, font == SystemFont);
+            if (!Metrics.TryGetValue(font, out var m))
+            {
+                Metrics[font] = m = GdiText.Measure(FontTable[font].Height, FontTable[font].Weight, font == SystemFont);
+            }
+
             return m;
         }
     }
@@ -142,7 +152,11 @@ public static class TextLayout
     public static int TextWidth(int font, string text)
     {
         int w = 0;
-        foreach (char c in text) w += Advance(font, c);
+        foreach (char c in text)
+        {
+            w += Advance(font, c);
+        }
+
         return w;
     }
 
@@ -173,7 +187,10 @@ public static class TextLayout
                     lines.Add(keepBreak && !noPrefix && (line.Length - line.TrimEnd('&').Length) % 2 == 1 ? line + " " : line);
                     line = word;
                 }
-                else line = next;
+                else
+                {
+                    line = next;
+                }
             }
             lines.Add(line);
         }
@@ -195,18 +212,33 @@ public static class TextLayout
         bool single = format.SingleLine, clip = !format.NoClip, noPrefix = format.NoPrefix;
         var lines = single ? [text.Replace("\r", "").Replace("\n", "")] : Lines(font, text, format.WordBreak ? (int)width : -1, noPrefix, !format.Center && !format.Right);
         float y = top, right = left + width;
-        if (single && format.VCenter) y += (int)(height - line) / 2;
-        else if (single && format.Bottom) y = top + height - line;
+        if (single && format.VCenter)
+        {
+            y += (int)(height - line) / 2;
+        }
+        else if (single && format.Bottom)
+        {
+            y = top + height - line;
+        }
+
         foreach (var l in lines)
         {
-            if (clip && y >= top + height) break;
+            if (clip && y >= top + height)
+            {
+                break;
+            }
+
             var chars = noPrefix ? l.Select(c => (c, false)).ToList() : Prefixed(l);
             int w = chars.Sum(c => Advance(font, c.Item1));
             float x = format.Center ? left + (int)(width - w) / 2 : format.Right ? right - w : left;
             foreach (var (c, u) in chars)
             {
                 int a = Advance(font, c);
-                if ((c != ' ' || u) && (!clip || x >= left && x + a <= right)) glyphs.Add(new(x, y, c, a, u));
+                if ((c != ' ' || u) && (!clip || x >= left && x + a <= right))
+                {
+                    glyphs.Add(new(x, y, c, a, u));
+                }
+
                 x += a;
             }
             y += line;
@@ -234,8 +266,16 @@ public static class TextLayout
                 width += 2;
             }
         }
-        if (!size.FixedHeight) height = lines.Count * LineHeight(font);
-        if (!size.Clipped) format = format with { NoClip = true };
+        if (!size.FixedHeight)
+        {
+            height = lines.Count * LineHeight(font);
+        }
+
+        if (!size.Clipped)
+        {
+            format = format with { NoClip = true };
+        }
+
         return (left, top, width, height, format);
     }
 
@@ -293,17 +333,29 @@ public static class TextLayout
                     continue;
                 case ' ':
                     x += space;
-                    if (x > w) Break(i + 1);
+                    if (x > w)
+                    {
+                        Break(i + 1);
+                    }
+
                     i++;
                     continue;
                 case '\t':
                     x += 1 + (t - (x + 1) % t);
-                    if (x > w) Break(i + 1);
+                    if (x > w)
+                    {
+                        Break(i + 1);
+                    }
+
                     i++;
                     continue;
             }
             int j = i;
-            while (j < text.Length && text[j] is not (' ' or '\t' or '\n')) j++;
+            while (j < text.Length && text[j] is not (' ' or '\t' or '\n'))
+            {
+                j++;
+            }
+
             while (i < j)
             {
                 string word = text[i..j];
@@ -321,7 +373,11 @@ public static class TextLayout
                     continue;
                 }
                 string piece = word;
-                while (piece.Length > 1 && TextWidth(font, piece) > w) piece = piece[..^1];
+                while (piece.Length > 1 && TextWidth(font, piece) > w)
+                {
+                    piece = piece[..^1];
+                }
+
                 Break(i);
                 lines[^1].Add((x, piece));
                 x += TextWidth(font, piece);
@@ -343,7 +399,11 @@ public static class TextLayout
         text = text.Replace("\r", "");
         int h = LineHeight(font);
         string head = text[..Math.Clamp(start, 0, text.Length)].TrimEnd(' ', '\t');
-        if (head.EndsWith('\n')) head = head[..^1];
+        if (head.EndsWith('\n'))
+        {
+            head = head[..^1];
+        }
+
         return (head.Length == 0 ? 0 : Lines(font, head, width).Count * h, Lines(font, text, width).Count * h);
     }
 
@@ -366,11 +426,19 @@ public static class TextLayout
     public static void ScrollTo(int font, string text, int width, int height, int bar, int target, ref int top, Stack<int> tops)
     {
         int Position(int at) => ThumbPosition(font, text, ScrollField(font, text, width, height, bar, at).Width, height, at);
-        while (Position(top) > target && tops.Count > 0) top = tops.Pop();
+        while (Position(top) > target && tops.Count > 0)
+        {
+            top = tops.Pop();
+        }
+
         while (Position(top) < target)
         {
             var layout = ScrollField(font, text, width, height, bar, top);
-            if (layout.Lines.Count <= layout.Visible || layout.Starts.Count < 2 || layout.Starts[1] == top) return;
+            if (layout.Lines.Count <= layout.Visible || layout.Starts.Count < 2 || layout.Starts[1] == top)
+            {
+                return;
+            }
+
             tops.Push(top);
             top = layout.Starts[1];
         }
@@ -391,9 +459,19 @@ public static class TextLayout
     /// </summary>
     public static int FieldHit(int font, string text, float x)
     {
-        if (x <= 0) return 0;
+        if (x <= 0)
+        {
+            return 0;
+        }
+
         for (int n = 1; n <= text.Length; n++)
-            if (TextWidth(font, text[..n]) >= x) return n - 1;
+        {
+            if (TextWidth(font, text[..n]) >= x)
+            {
+                return n - 1;
+            }
+        }
+
         return text.Length;
     }
 
@@ -429,7 +507,11 @@ public static class TextLayout
         /// </summary>
         public static (int[], int)? Measure(int height, int weight, bool stock = false)
         {
-            if (!OperatingSystem.IsWindows()) return null;
+            if (!OperatingSystem.IsWindows())
+            {
+                return null;
+            }
+
             try
             {
                 IntPtr dc = CreateCompatibleDC(IntPtr.Zero), font = stock ? GetStockObject(StockSystemFont) : CreateFontW(height, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, ProofQuality, 0, "Arial");
@@ -438,7 +520,11 @@ public static class TextLayout
                 TextMetric tm = default;
                 bool ok = GetCharWidth32W(dc, ' ', 'ÿ', w) && GetTextMetricsW(dc, out tm);
                 SelectObject(dc, old);
-                if (!stock) DeleteObject(font);
+                if (!stock)
+                {
+                    DeleteObject(font);
+                }
+
                 DeleteDC(dc);
                 return ok ? (w, tm.AveCharWidth) : null;
             }

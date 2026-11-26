@@ -81,7 +81,11 @@ public static class FamilyNames
         sdRef = 0;
         var parts = text.Split(':');
         if (parts.Length != 3 || parts[0] != "base" || !TryFamily(parts[1], out uint family)
-            || !uint.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out uint index)) return false;
+            || !uint.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out uint index))
+        {
+            return false;
+        }
+
         sdRef = SdRef.Make(family, index);
         return new SdRef(sdRef).Family == family && new SdRef(sdRef).Index == index; // an index that does not fit the 24 bits fails here
     }

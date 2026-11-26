@@ -20,9 +20,16 @@ public static class Darkening
         {
             int dr = palette[i * 3] - r, dg = palette[i * 3 + 1] - g, db = palette[i * 3 + 2] - b;
             int d = dr * dr + dg * dg + db * db;
-            if (d >= bestD) continue;
+            if (d >= bestD)
+            {
+                continue;
+            }
+
             (best, bestD) = (i, d);
-            if (d == 0) break;
+            if (d == 0)
+            {
+                break;
+            }
         }
         return best;
     }
@@ -47,7 +54,9 @@ public static class Darkening
     {
         var lut = new byte[Levels * Levels * Levels * 3];
         for (int b = 0; b < Levels; b++)
+        {
             for (int g = 0; g < Levels; g++)
+            {
                 for (int r = 0; r < Levels; r++)
                 {
                     int n = Nearest(palette, used, r + 50, g + 50, b + 50), at = ((b * Levels + g) * Levels + r) * 3;
@@ -55,6 +64,9 @@ public static class Darkening
                     lut[at + 1] = palette[n * 3 + 1];
                     lut[at + 2] = palette[n * 3 + 2];
                 }
+            }
+        }
+
         return lut;
     }
 }

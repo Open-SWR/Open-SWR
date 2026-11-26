@@ -75,23 +75,36 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// <summary>Entry fix-up of WM_KEYDOWN / WM_CHAR: begin >= 0 and end -1 gives end := length.</summary>
     void FixUp()
     {
-        if (SelectionBegin >= 0 && SelectionEnd == -1) SelectionEnd = Text.Length;
+        if (SelectionBegin >= 0 && SelectionEnd == -1)
+        {
+            SelectionEnd = Text.Length;
+        }
     }
 
     /// <summary>String delete: nothing unless 0 <= from &lt; to <= length.</summary>
     void Delete(int from, int to)
     {
-        if (from >= 0 && from < to && to <= Text.Length) Text = Text.Remove(from, to - from);
+        if (from >= 0 && from < to && to <= Text.Length)
+        {
+            Text = Text.Remove(from, to - from);
+        }
     }
 
     /// <summary>Delete selection (nothing when begin = end), then no selection.</summary>
     void DeleteSelection()
     {
         int b = SelectionBegin, e = SelectionEnd;
-        if (b == e) return;
-        if (b == -1 && e >= 0) { Delete(e, Text.Length); Caret = e; }
-        else if (e == -1 && b >= 0) { Delete(b, Text.Length); Caret = -1; }
-        else { Delete(Math.Min(b, e), Math.Max(b, e)); Caret = Math.Min(b, e); }
+        if (b == e)
+        {
+            return;
+        }
+
+        if (b == -1 && e >= 0)
+        { Delete(e, Text.Length); Caret = e; }
+        else if (e == -1 && b >= 0)
+        { Delete(b, Text.Length); Caret = -1; }
+        else
+        { Delete(Math.Min(b, e), Math.Max(b, e)); Caret = Math.Min(b, e); }
         ClearSelection();
     }
 
@@ -120,12 +133,31 @@ public sealed class StringField(int font, int width, int limit = 0)
     public bool Type(char c)
     {
         FixUp();
-        if (!Printable(c)) return false;
+        if (!Printable(c))
+        {
+            return false;
+        }
+
         Selecting = false;
-        if (HasSelection) DeleteSelection();
-        else if (Overwrite && Caret > 0 && Caret < Text.Length) Text = Text.Remove(Caret, 1);
-        if (Caret < 0) Caret = Text.Length;
-        if (limit == 0 || Caret < limit) Text = Text.Insert(Caret++, c.ToString());
+        if (HasSelection)
+        {
+            DeleteSelection();
+        }
+        else if (Overwrite && Caret > 0 && Caret < Text.Length)
+        {
+            Text = Text.Remove(Caret, 1);
+        }
+
+        if (Caret < 0)
+        {
+            Caret = Text.Length;
+        }
+
+        if (limit == 0 || Caret < limit)
+        {
+            Text = Text.Insert(Caret++, c.ToString());
+        }
+
         Rescroll();
         return true;
     }
@@ -147,31 +179,66 @@ public sealed class StringField(int font, int width, int limit = 0)
                 Overwrite = !Overwrite;
                 return false;
             case Keys.Backspace:
-                if (HasSelection) { DeleteSelection(); post = true; }
-                else if (c > 0) { Text = Text.Remove(c - 1, 1); Caret = c - 1; post = true; }
-                else if (c < 0) { if (Text.Length > 0) Text = Text[..^1]; post = true; }
+                if (HasSelection)
+                { DeleteSelection(); post = true; }
+                else if (c > 0)
+                { Text = Text.Remove(c - 1, 1); Caret = c - 1; post = true; }
+                else if (c < 0)
+                { if (Text.Length > 0) { Text = Text[..^1]; } post = true; }
                 break;
             case Keys.Delete:
-                if (HasSelection) { DeleteSelection(); post = true; }
-                else if (c >= 0) { if (c < Text.Length) Text = Text.Remove(c, 1); post = true; }
+                if (HasSelection)
+                { DeleteSelection(); post = true; }
+                else if (c >= 0)
+                { if (c < Text.Length) { Text = Text.Remove(c, 1); } post = true; }
                 break;
             case Keys.Home:
-                if (!shift) ClearSelection();
-                else if (c > 0) (SelectionBegin, SelectionEnd) = (0, c);
+                if (!shift)
+                {
+                    ClearSelection();
+                }
+                else if (c > 0)
+                {
+                    (SelectionBegin, SelectionEnd) = (0, c);
+                }
+
                 Caret = 0;
                 break;
             case Keys.End:
-                if (!shift) ClearSelection();
-                else if (c < Text.Length) (SelectionBegin, SelectionEnd) = (c, Text.Length);
+                if (!shift)
+                {
+                    ClearSelection();
+                }
+                else if (c < Text.Length)
+                {
+                    (SelectionBegin, SelectionEnd) = (c, Text.Length);
+                }
+
                 Caret = Text.Length;
                 break;
             case Keys.Left:
                 Caret = c >= 1 ? c - 1 : c < 0 ? Text.Length - 1 : 0;
-                if (shift) ShiftLeft(Caret); else ClearSelection();
+                if (shift)
+                {
+                    ShiftLeft(Caret);
+                }
+                else
+                {
+                    ClearSelection();
+                }
+
                 break;
             case Keys.Right:
                 Caret = c >= 0 && c < Text.Length ? c + 1 : c;
-                if (shift) ShiftRight(Caret); else ClearSelection();
+                if (shift)
+                {
+                    ShiftRight(Caret);
+                }
+                else
+                {
+                    ClearSelection();
+                }
+
                 break;
         }
         Rescroll();
@@ -182,18 +249,40 @@ public sealed class StringField(int font, int width, int limit = 0)
     void ShiftLeft(int c)
     {
         int b = SelectionBegin, e = SelectionEnd;
-        if (c == b - 1) SelectionBegin = c;
-        else if (c == e - 1) { SelectionEnd = c; if (c == b) ClearSelection(); }
-        else if (b == e) (SelectionBegin, SelectionEnd) = (c, c + 1);
+        if (c == b - 1)
+        {
+            SelectionBegin = c;
+        }
+        else if (c == e - 1)
+        { SelectionEnd = c; if (c == b)
+            {
+                ClearSelection();
+            }
+        }
+        else if (b == e)
+        {
+            (SelectionBegin, SelectionEnd) = (c, c + 1);
+        }
     }
 
     /// <summary>Shift+Right with the new caret c: c = e + 1 gives e := c; else c = b + 1 gives b := c (none when b = e); else no selection gives (c - 1, c).</summary>
     void ShiftRight(int c)
     {
         int b = SelectionBegin, e = SelectionEnd;
-        if (c == e + 1) SelectionEnd = c;
-        else if (c == b + 1) { SelectionBegin = c; if (c == e) ClearSelection(); }
-        else if (b == e) (SelectionBegin, SelectionEnd) = (c - 1, c);
+        if (c == e + 1)
+        {
+            SelectionEnd = c;
+        }
+        else if (c == b + 1)
+        { SelectionBegin = c; if (c == e)
+            {
+                ClearSelection();
+            }
+        }
+        else if (b == e)
+        {
+            (SelectionBegin, SelectionEnd) = (c - 1, c);
+        }
     }
 
     /// <summary>Hit test (<see cref="TextLayout.FieldHit"/>) of a control x.</summary>
@@ -213,7 +302,11 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// </summary>
     public void MouseMove(float x, bool button)
     {
-        if (!Selecting) return;
+        if (!Selecting)
+        {
+            return;
+        }
+
         if (button)
         {
             Caret = SelectionEnd = Hit(x);
@@ -244,7 +337,10 @@ public sealed class StringField(int font, int width, int limit = 0)
         {
             if (!Separator(Text[i]))
             {
-                if (i <= c && (i == 0 || Separator(Text[i - 1]))) begin = i;
+                if (i <= c && (i == 0 || Separator(Text[i - 1])))
+                {
+                    begin = i;
+                }
             }
             else if (i > c)
             {
@@ -262,7 +358,11 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// </summary>
     public static int BlinkTime()
     {
-        if (!OperatingSystem.IsWindows()) return 530;
+        if (!OperatingSystem.IsWindows())
+        {
+            return 530;
+        }
+
         try
         {
             uint t = GetCaretBlinkTime();

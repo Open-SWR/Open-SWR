@@ -23,12 +23,20 @@ public static class SptFile
     public static List<SptAction> Read(ReadOnlySpan<byte> file)
     {
         int count = (int)SdFile.U32(file, 0), at = 4;
-        if (count < 0 || count > file.Length) throw new InvalidDataException($"{count} actions cannot fit in {file.Length} bytes.");
+        if (count < 0 || count > file.Length)
+        {
+            throw new InvalidDataException($"{count} actions cannot fit in {file.Length} bytes.");
+        }
+
         var actions = new List<SptAction>(count);
         for (int i = 0; i < count; i++)
         {
             uint stepCount = SdFile.U32(file, at + 8);
-            if (stepCount > (file.Length - at - 16) / 14) throw new InvalidDataException($"Action at {at} claims {stepCount} steps.");
+            if (stepCount > (file.Length - at - 16) / 14)
+            {
+                throw new InvalidDataException($"Action at {at} claims {stepCount} steps.");
+            }
+
             var steps = new SptStep[stepCount];
             for (int j = 0; j < steps.Length; j++)
             {
@@ -38,7 +46,11 @@ public static class SptFile
             actions.Add(new SptAction(SdFile.U32(file, at), SdFile.U32(file, at + 4), SdFile.U32(file, at + 12), steps));
             at += 16 + steps.Length * 14;
         }
-        if (at != file.Length) throw new InvalidDataException($"{count} actions end at {at}, file is {file.Length} bytes.");
+        if (at != file.Length)
+        {
+            throw new InvalidDataException($"{count} actions end at {at}, file is {file.Length} bytes.");
+        }
+
         return actions;
     }
 }

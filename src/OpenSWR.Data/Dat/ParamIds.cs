@@ -8,7 +8,8 @@ public static class ParamIds
     /// <summary>The id of a parameter by its enum name, or a decimal id.</summary>
     public static bool TryParse<T>(string text, out uint id) where T : struct, Enum
     {
-        if (Enum.GetNames<T>().Contains(text)) { id = Convert.ToUInt32(Enum.Parse<T>(text)); return true; }
+        if (Enum.GetNames<T>().Contains(text))
+        { id = Convert.ToUInt32(Enum.Parse<T>(text)); return true; }
         return uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out id);
     }
 

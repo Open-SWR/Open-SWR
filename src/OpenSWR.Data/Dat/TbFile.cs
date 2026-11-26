@@ -50,7 +50,11 @@ public static class TbFile
         return Read<ParamTableEntry>(file, ["GeneralParamTableEntry", "SideParamTableEntry"], (b, at, list) =>
         {
             var values = new int[count];
-            for (int i = 0; i < count; i++) values[i] = (int)SdFile.U32(b, at + 12 + i * 4);
+            for (int i = 0; i < count; i++)
+            {
+                values[i] = (int)SdFile.U32(b, at + 12 + i * 4);
+            }
+
             list.Add(new ParamTableEntry(SdFile.U32(b, at), SdFile.U32(b, at + 4), SdFile.U32(b, at + 8), values));
             return 12 + count * 4;
         });
@@ -60,7 +64,11 @@ public static class TbFile
         Read<SeedFamilyTableEntry>(file, ["SeedFamilyTableEntry"], (b, at, list) =>
         {
             uint itemCount = SdFile.U32(b, at + 20);
-            if (itemCount > (b.Length - at - 24) / 12) throw new InvalidDataException($"Seed entry at {at} claims {itemCount} items.");
+            if (itemCount > (b.Length - at - 24) / 12)
+            {
+                throw new InvalidDataException($"Seed entry at {at} claims {itemCount} items.");
+            }
+
             var items = new SeedItem[itemCount];
             for (int i = 0; i < items.Length; i++)
             {
@@ -76,15 +84,34 @@ public static class TbFile
 
     static List<T> Read<T>(ReadOnlySpan<byte> file, string[] types, EntryParser<T> parse)
     {
-        if (SdFile.U32(file, 0) != 1) throw new InvalidDataException("TB header must start with 1.");
+        if (SdFile.U32(file, 0) != 1)
+        {
+            throw new InvalidDataException("TB header must start with 1.");
+        }
+
         string type = EntryType(file);
-        if (Array.IndexOf(types, type) < 0) throw new InvalidDataException($"Entry type {type}, expected {string.Join(" or ", types)}.");
+        if (Array.IndexOf(types, type) < 0)
+        {
+            throw new InvalidDataException($"Entry type {type}, expected {string.Join(" or ", types)}.");
+        }
 
         int count = (int)SdFile.U32(file, 4), at = 12 + type.Length;
-        if (count < 0 || count > file.Length) throw new InvalidDataException($"{count} entries cannot fit in {file.Length} bytes.");
+        if (count < 0 || count > file.Length)
+        {
+            throw new InvalidDataException($"{count} entries cannot fit in {file.Length} bytes.");
+        }
+
         var list = new List<T>(count);
-        for (int i = 0; i < count; i++) at += parse(file, at, list);
-        if (at != file.Length) throw new InvalidDataException($"{count} entries end at {at}, file is {file.Length} bytes.");
+        for (int i = 0; i < count; i++)
+        {
+            at += parse(file, at, list);
+        }
+
+        if (at != file.Length)
+        {
+            throw new InvalidDataException($"{count} entries end at {at}, file is {file.Length} bytes.");
+        }
+
         return list;
     }
 }

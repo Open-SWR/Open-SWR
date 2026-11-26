@@ -35,7 +35,11 @@ public sealed class SpriteDll(PeResources dll)
     {
         var data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL.")).Data.Span;
         var words = new ushort[data.Length / 2];
-        for (int i = 0; i < words.Length; i++) words[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+        for (int i = 0; i < words.Length; i++)
+        {
+            words[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+        }
+
         return words;
     }
 

@@ -19,9 +19,17 @@ public static class UiRcData
 
     public static ushort[] Words(ReadOnlySpan<byte> data)
     {
-        if (data.Length % 2 != 0) throw new InvalidDataException("UI table length must be even.");
+        if (data.Length % 2 != 0)
+        {
+            throw new InvalidDataException("UI table length must be even.");
+        }
+
         var w = new ushort[data.Length / 2];
-        for (int i = 0; i < w.Length; i++) w[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+        for (int i = 0; i < w.Length; i++)
+        {
+            w[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+        }
+
         return w;
     }
 
@@ -35,7 +43,11 @@ public static class UiRcData
         var rows = new List<MenuRow>();
         MenuRow? Add(List<MenuRow> list, MenuItem item, bool enabled, bool check)
         {
-            if (list.Find(r => r.Item.Key == item.Key) is { } existing) return existing.Item.Id == item.Id ? existing : null;
+            if (list.Find(r => r.Item.Key == item.Key) is { } existing)
+            {
+                return existing.Item.Id == item.Id ? existing : null;
+            }
+
             var row = new MenuRow(item, enabled, check, []);
             int at = list.FindIndex(r => r.Item.Key > item.Key);
             list.Insert(at < 0 ? list.Count : at, row);
@@ -43,11 +55,19 @@ public static class UiRcData
         }
         foreach (var (id, enabled, check) in ids)
         {
-            if (entry(id) is not { } item) continue;
+            if (entry(id) is not { } item)
+            {
+                continue;
+            }
+
             var target = rows;
             if (item.Parent != 0)
             {
-                if (entry(item.Parent) is not { } parent || Add(rows, parent, true, false) is not { } group) continue;
+                if (entry(item.Parent) is not { } parent || Add(rows, parent, true, false) is not { } group)
+                {
+                    continue;
+                }
+
                 target = group.Children;
             }
             Add(target, item, enabled, check);
@@ -59,7 +79,11 @@ public static class UiRcData
     {
         var list = words.ToList();
         var b = new byte[list.Count * 2];
-        for (int i = 0; i < list.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(i * 2), list[i]);
+        for (int i = 0; i < list.Count; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(i * 2), list[i]);
+        }
+
         return b;
     }
 }
@@ -74,7 +98,11 @@ public sealed record MenuItem(ushort Id, ushort Parent, ushort Key, ushort Alter
     public static MenuItem Decode(ReadOnlySpan<byte> data)
     {
         var w = UiRcData.Words(data);
-        if (w.Length < 13) throw new InvalidDataException("Menu item needs 13 words.");
+        if (w.Length < 13)
+        {
+            throw new InvalidDataException("Menu item needs 13 words.");
+        }
+
         return new(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13..]);
     }
 
@@ -102,7 +130,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
         var w = UiRcData.Words(data);
         var items = new List<LegendItem>();
         int p = 4;
-        for (; w[p] != 0; )
+        for (; w[p] != 0;)
         {
             items.Add(w[p] switch
             {
@@ -119,12 +147,15 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
     {
         var w = new List<ushort> { Width, Height, ImageModule, TextModule };
         foreach (var item in Items)
+        {
             w.AddRange(item switch
             {
                 LegendImage i => [i.Type, i.X, i.Y, i.Bitmap],
                 LegendText t => [3, t.X, t.Y, t.String, t.Font, t.R, t.G, t.B],
                 _ => throw new InvalidOperationException(),
             });
+        }
+
         w.Add(0);
         w.AddRange(Trailing);
         return UiRcData.Bytes(w);
@@ -141,7 +172,11 @@ public sealed record ScrollSkin(ushort Thickness, ushort Track, ushort Up, ushor
     public static ScrollSkin Decode(ReadOnlySpan<byte> data)
     {
         var w = UiRcData.Words(data);
-        if (w.Length != 10) throw new InvalidDataException("Scroll-bar skin has 10 words.");
+        if (w.Length != 10)
+        {
+            throw new InvalidDataException("Scroll-bar skin has 10 words.");
+        }
+
         return new(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9]);
     }
 
