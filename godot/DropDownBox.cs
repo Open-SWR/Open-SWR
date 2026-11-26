@@ -155,18 +155,18 @@ public partial class DropDownBox : Control
                 Single = true,
                 Cell = new Vector2(l.CellWidth, l.CellHeight),
                 Position = new Vector2(l.ListX, l.ListY),
-                Size = new Vector2(l.ListWidth, l.ListHeight)
-            };
-            list.Count = _box.Count;
-            list.DrawCell = (l, i, r) =>
-            {
-                if (i == _box.Selected)
-                {
-                    CellList.Centred(l, StrategyArt.DropDownSelectedFrame,
-                    Assets.BitmapSize(StrategyBitmaps.DropDownSelectedFrame, "STRATEGY.DLL"), r);
-                }
+                Size = new Vector2(l.ListWidth, l.ListHeight),
+                Count = _box.Count,
+                DrawCell = (l, i, r) =>
+                    {
+                        if (i == _box.Selected)
+                        {
+                            CellList.Centred(l, StrategyArt.DropDownSelectedFrame,
+                            Assets.BitmapSize(StrategyBitmaps.DropDownSelectedFrame, "STRATEGY.DLL"), r);
+                        }
 
-                _box.DrawRow(l, i, r, i == _box.Selected);
+                        _box.DrawRow(l, i, r, i == _box.Selected);
+                    }
             };
             list.SelectionChanged = () => { if (list.Selected.Count == 1) { _box.Pick(list.Selected.Min); } };
             AddChild(list);

@@ -125,7 +125,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             }
 
             plan = ai.Productions.CurrentPlan;
-            Assert.All(new[] { plan.Troops, plan.CapitalShips, plan.Fighters, plan.SpecialForces, plan.Defence },
+            Assert.All([plan.Troops, plan.CapitalShips, plan.Fighters, plan.SpecialForces, plan.Defence],
                 x => Assert.InRange(x, 0, 1.5));
             if (game.Day < 150)
             {

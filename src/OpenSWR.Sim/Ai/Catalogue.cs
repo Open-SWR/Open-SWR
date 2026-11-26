@@ -285,10 +285,10 @@ public sealed class Catalogue
         {
             RefinedMaterialCost = I(SdField.RefinedMaterialCost),
             MaintenanceCost = I(SdField.MaintenanceCost),
-            ResearchOrder = I(SdField.ResearchOrder)
+            ResearchOrder = I(SdField.ResearchOrder),
+            Side = facility ? I(SdField.Empire) == 0 ? 1 : I(SdField.Alliance) == 0 ? 2 : 0 : I(SdField.Empire) != 0 ? 2
+                : 1
         };
-        p.Side = facility ? I(SdField.Empire) == 0 ? 1 : I(SdField.Alliance) == 0 ? 2 : 0 : I(SdField.Empire) != 0 ? 2
-            : 1;
         switch (family)
         {
             // Production facilities.

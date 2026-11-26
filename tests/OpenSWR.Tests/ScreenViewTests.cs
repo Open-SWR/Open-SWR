@@ -335,7 +335,7 @@ public class ScreenViewTests
         Assert.All(Drop(home, capital, troop, fighter, character, force), r => Assert.True(r.Success));
         game.Clock.RunUntilDay(game, game.Clock.Day + 3);
         Assert.Same(fleet, capital.Container);
-        Assert.All(new[] { troop, fighter, character, force }, u =>
+        Assert.All([troop, fighter, character, force], u =>
             Assert.True(Aboard(u), $"{Family.Of(u.Type)}:{SdRef.IndexOf(u.Type)} in {u.Container?.Type}"));
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 105, Owner.Alliance), v => v.Object == character);
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 105, Owner.Alliance), v => v.Object == force);

@@ -720,7 +720,7 @@ public sealed class ObjectivesRecorder
             text.AppendLine(
                 $"  {who} as {wanting} ({g.Count} games): {(wanting == Owner.Empire ? "Luke, Mon Mothma captured and the Alliance HQ gone" : "Vader, Palpatine captured and Coruscant Alliance or destroyed")}");
             foreach (uint r in wanting == Owner.Empire ? new[] { Refs.Luke, Refs.Mothma }
-                : new[] { Refs.Vader, Refs.Palpatine })
+                : [Refs.Vader, Refs.Palpatine])
             {
                 var ps = g.Select(x => x.Recorder.People[r]).ToList();
                 var cap = ps.Where(p => p.FirstCaptured is not null).ToList();

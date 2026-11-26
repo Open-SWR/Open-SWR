@@ -26,7 +26,7 @@ public static class GameCursors
                 var exe = PeResources.Load(Path.Combine(Assets.GameDir, "REBEXE.EXE"));
                 (_arrow, _cross) = (Cursors.Load(exe, UiIds.DefaultCursor), Cursors.Load(exe, UiIds.TargetingCursor));
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not OutOfMemoryException)
             {
                 // Godot's own cursors stay.
                 GD.PushWarning($"Game cursors not loaded: {e.Message}");

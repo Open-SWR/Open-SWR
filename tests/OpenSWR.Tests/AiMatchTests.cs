@@ -117,7 +117,7 @@ public class AiMatchTests(ITestOutputHelper output)
         output.WriteLine(assaults);
         output.WriteLine(mix);
         Assert.Contains("lost by value", assaults);
-        Assert.All(new[] { "capital", "fighters", "troops", "special", "prodfac", "mines", "refineries", "deffac" },
+        Assert.All(["capital", "fighters", "troops", "special", "prodfac", "mines", "refineries", "deffac"],
             c => Assert.Contains(c, mix));
         // The value of an own system: Coruscant for the Empire counts 100 and more.
         StarSystem coruscant = start.Known.Coruscant!;

@@ -175,7 +175,7 @@ public static class TacticalModels
             scene.Free();
             return null;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             GD.PushWarning($"glTF model {path}: {e.Message}");
             return null;

@@ -235,7 +235,7 @@ internal sealed partial class MissionStep
             ? owned
                 ? [.. here.Where(v => v.Owner == ai.Enemy && v.Usable && v.In(Families.Troop, Families.CapitalShip))
                     .Select(v => Unit(v.Object, 3, []))]
-                : new List<Detector>()
+                : []
             : fleet;
         return new(phase7, phase9);
     }

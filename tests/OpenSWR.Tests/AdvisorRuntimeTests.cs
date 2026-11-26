@@ -21,8 +21,10 @@ public class AdvisorRuntimeTests
         public Rig(Owner side = Owner.Alliance, bool? briefing = null, bool tips = false)
         {
             A = new Advisor(side, () => Now, briefing, tips, n =>
-                { Rolls.Add(n); return Draws.Count > 0 ? Draws.Dequeue() : 0; });
-            A.Play = Played.Add;
+                { Rolls.Add(n); return Draws.Count > 0 ? Draws.Dequeue() : 0; })
+            {
+                Play = Played.Add
+            };
         }
         /// <summary>One tick with the gate open (as after an idle completion).</summary>
         public void Open() { A.GateOpen(); A.Tick(); }
@@ -79,9 +81,11 @@ public class AdvisorRuntimeTests
     [Fact]
     public void GateClosesWhenNothingPending()
     {
-        var r = new Rig();
-        // Not > last play + 50: no idle bit.
-        r.Now = 10;
+        var r = new Rig
+        {
+            // Not > last play + 50: no idle bit.
+            Now = 10
+        };
         r.Open();
         Assert.False(r.A.Gate);
         r.A.MessageCode(AdvisorCode.GoodNews);
@@ -244,8 +248,10 @@ public class AdvisorRuntimeTests
     [Fact]
     public void MenuClicks()
     {
-        var r = new Rig();
-        r.Now = 10;
+        var r = new Rig
+        {
+            Now = 10
+        };
         for (int i = 0; i < 20; i++)
         {
             // Idle chatter draws: no request.
@@ -985,8 +991,11 @@ public class AdvisorRuntimeTests
     {
         var definitions = OpenSWR.Data.Dat.GameDefinitions.Load(GameDir.Path);
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), definitions);
-        var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance) { Rand = _ => 0 };
-        human.Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0);
+        var human = new OpenSWR.Sim.Ai.HumanController(Owner.Alliance)
+        {
+            Rand = _ => 0,
+            Advisor = new Advisor(Owner.Alliance, () => game.Clock.Tick, briefing: null, tips: false, rand: _ => 0)
+        };
         game.Controllers[Owner.Alliance] = human;
         OpenSWR.Sim.Ai.Controller.StartGame(game);
         human.Advisor.Toggle(277);

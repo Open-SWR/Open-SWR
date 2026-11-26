@@ -252,8 +252,8 @@ public static partial class BattleEngine
         {
             var rand = new GameRandom(seed);
             List<Unit> pending = [], battle = [], b64 = [];
-            Side[] sides = new[] { new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 },
-                new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } };
+            Side[] sides = [ new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 },
+                new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } ];
             Setup(game, sandbox, sides);
             foreach (Side? side in sides)
             {
@@ -303,7 +303,7 @@ public static partial class BattleEngine
                 Undocked = b64,
             };
         }
-        Side[] sides = new[] { MakeSide(0), MakeSide(1) };
+        Side[] sides = [MakeSide(0), MakeSide(1)];
         Setup(game, s, sides);
         return sides;
     }

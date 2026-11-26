@@ -78,8 +78,12 @@ public partial class StatusWindow : GameWindow
         var area = new Rect2(18, 47, 208, 204);
         if (_object is not null)
         {
-            _rows = new RowList(_page.Rows) { Position = area.Position, Size = area.Size };
-            _rows.Pressed = () => Screen.Windows.Focus(this);
+            _rows = new RowList(_page.Rows)
+            {
+                Position = area.Position,
+                Size = area.Size,
+                Pressed = () => Screen.Windows.Focus(this)
+            };
             AddChild(_rows);
             return;
         }
@@ -89,10 +93,10 @@ public partial class StatusWindow : GameWindow
             new Vector2(208 - (Assets.Skin(StrategyRcData.DefaultScrollSkin)?.Thickness ?? 0), 40),
             Position = area.Position,
             Size = area.Size,
-            Count = _page.Items.Count
+            Count = _page.Items.Count,
+            DrawCell = DrawItem,
+            Pressed = () => Screen.Windows.Focus(this)
         };
-        _items.DrawCell = DrawItem;
-        _items.Pressed = () => Screen.Windows.Focus(this);
         // Not selectable.
         _items.SelectionChanged = () => _items.Selected.Clear();
         AddChild(_items);

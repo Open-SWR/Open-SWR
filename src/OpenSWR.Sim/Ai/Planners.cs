@@ -618,9 +618,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 new Func<AiSystem, int>[] { r => r.FreeEnergy, r => r.Support },
                     (Func<AiSector, bool>)(x => x.HasFreeEnergy), (Func<AiSystem, bool>)(r => r.HasFreeEnergy))
             : ((Func<AiSector, bool>)(x => x.MineSite),
-                new Func<AiSector, int>[] { x => x.Support, x => x.FreeRawMaterial, x => x.FreeEnergy },
+                [x => x.Support, x => x.FreeRawMaterial, x => x.FreeEnergy],
                 (Func<AiSystem, bool>)(r => r.MineSite), (Func<AiSystem, bool>)(r => false),
-                new Func<AiSystem, int>[] { r => r.FreeRawMaterial, r => r.Support, r => r.FreeEnergy },
+                [r => r.FreeRawMaterial, r => r.Support, r => r.FreeEnergy],
                     (Func<AiSector, bool>)(x => x.HasFreeRawMaterial),
                 (Func<AiSystem, bool>)(r => r.HasFreeRawMaterial));
         AiSystem? site = SectorThenSystem(() => sectorBy.Select(o => m.SectorList(x => sectorReq(x), o,

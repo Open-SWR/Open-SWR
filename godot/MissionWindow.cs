@@ -113,10 +113,10 @@ public partial class MissionWindow : GameWindow
         {
             Cell = new Vector2(107, 59),
             Position = at,
-            Size = new Vector2(108, 213)
+            Size = new Vector2(108, 213),
+            DrawCell = (c, i, r) => DrawMember(c, list[i], r, c.Selected.Contains(i)),
+            Pressed = () => Screen.Windows.Focus(this)
         };
-        l.DrawCell = (c, i, r) => DrawMember(c, list[i], r, c.Selected.Contains(i));
-        l.Pressed = () => Screen.Windows.Focus(this);
         // Double click: the double-clicked cell moves (with the selection, Inferred).
         l.Activated = i =>
         {

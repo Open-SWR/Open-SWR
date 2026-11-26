@@ -142,8 +142,8 @@ public class ResearchTests
         SideState side = game.Sides[Owner.Empire];
         List<uint> Troops() =>
             Research.Buildable(game, Owner.Empire, Families.TrainingFacility).Select(r => r.Common.Ref).ToList();
-        Assert.Equal(new uint[] { Refs.Stormtroopers, Refs.ImperialFleetRegiment, Refs.EmpireArmy, Refs.ProbeDroids,
-            Refs.EspionageDroids, Refs.ImperialCommandos, Refs.NoghriCommandos }, Troops().Order());
+        Assert.Equal([ Refs.Stormtroopers, Refs.ImperialFleetRegiment, Refs.EmpireArmy, Refs.ProbeDroids,
+            Refs.EspionageDroids, Refs.ImperialCommandos, Refs.NoghriCommandos ], Troops().Order());
         Research.SetPoints(game, side, 2, 46);
         Assert.Contains(Refs.WarDroidRegiment, Troops());
         Assert.DoesNotContain(Refs.DarkTrooperRegiment, Troops());

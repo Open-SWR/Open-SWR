@@ -753,7 +753,7 @@ public static class ScreenViews
         var cells = new List<(T?, int)>();
         bool none = destroyed.Count == 0 && (captured is null || captured.Count == 0);
         (IReadOnlyList<T>, int)[] columns = captured is null
-            ? new[] { (operational, none ? 34086 : 6464), (destroyed, 6465) }
+            ? [(operational, none ? 34086 : 6464), (destroyed, 6465)]
             : [(operational, none ? 34086 : 6464), (captured, 34086), (destroyed, 6465)];
         int rows = Math.Max(1, Math.Max(operational.Count, destroyed.Count));
         for (int r = 0; r < rows; r++)

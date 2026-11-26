@@ -63,7 +63,7 @@ public sealed class IdleProbeRecorder
     {
         var text = new StringBuilder();
         int games = Math.Max(1, runs.Count);
-        string[] reasons = new[] { "a", "b", "c", "d", "e", "f", "g", "h", "i" };
+        string[] reasons = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
         text.AppendLine($"openswr idle special forces by first reason (mean per game, {runs.Count} games)");
         text.AppendLine($"  {"day",-6} {"pool",6} {"target",7} {"idle",6} "
             + string.Concat(reasons.Select(r => $" {r,6}")) + $" {"trained@idle>50%",17}");

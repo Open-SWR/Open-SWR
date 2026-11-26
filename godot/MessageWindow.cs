@@ -162,11 +162,11 @@ public partial class MessageWindow : GameWindow
             Cell = new Vector2(346, 21),
             Position = new Vector2(25, 108),
             Size = new Vector2(368, 194),
-            DrawCell = DrawRow
+            DrawCell = DrawRow,
+            Pressed = () => Screen.Windows.Focus(this),
+            SelectionChanged = Update,
+            Activated = _ => DisplayOrIndex()
         };
-        _rows.Pressed = () => Screen.Windows.Focus(this);
-        _rows.SelectionChanged = Update;
-        _rows.Activated = _ => DisplayOrIndex();
         AddChild(_rows);
         _body = new TextBox { Position = new Vector2(17, 234), Size = new Vector2(395, 80) };
         AddChild(_body);

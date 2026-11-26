@@ -401,8 +401,11 @@ public class AiTests
         Assert.Same(OpClass.Abduction, OpClass.Of(MissionKind.Abduction, 4));
         Assert.False(OpClass.Of(MissionKind.Abduction, 0)!.Object);
         var m = new WorldModel(Owner.Empire);
-        var fo = new FleetOp(1) { Entry = 7 };
-        fo.RequestKind = 105;
+        var fo = new FleetOp(1)
+        {
+            Entry = 7,
+            RequestKind = 105
+        };
         MissionOp op = MissionOps.Create(m, MissionKind.Sabotage, 0)!;
         // Object ops are not counted with the system ops.
         Assert.Equal(0, m.SystemOps(op.Class.Index));

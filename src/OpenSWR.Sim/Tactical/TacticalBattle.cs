@@ -180,11 +180,13 @@ public sealed partial class TacticalBattle
         // Engine side index i = strategic side i + 1 (Inferred).
         Local = local == Owner.Empire ? 1 : 0;
         Sides = BattleEngine.Build(game, system);
-        Ui = new TacticalUi(this);
-        // Shown with the main window.
-        Ui.DeathStarPanel = Local == 1 && Sides[1].Scene is not null;
-        // Inferred: the panel starts from the charge.
-        Ui.PanelValue = (int)(Sides[1].Scene?.Charge ?? 0);
+        Ui = new TacticalUi(this)
+        {
+            // Shown with the main window.
+            DeathStarPanel = Local == 1 && Sides[1].Scene is not null,
+            // Inferred: the panel starts from the charge.
+            PanelValue = (int)(Sides[1].Scene?.Charge ?? 0)
+        };
         foreach (BattleEngine.Unit u in Sides[0].Battle)
         {
             _byUnit[u] = new TacticalUnit(u);

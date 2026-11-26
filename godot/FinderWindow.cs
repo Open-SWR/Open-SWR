@@ -152,12 +152,12 @@ public partial class FinderWindow : GameWindow
             Cell = new Vector2(330, Kind == WindowKind.TroopFinder ? 25 : 20),
             Position = list.Position,
             Size = list.Size,
-            DrawCell = DrawRow
+            DrawCell = DrawRow,
+            Pressed = () => Screen.Windows.Focus(this),
+            SelectionChanged = Selected,
+            Activated = i => GoTo(_rows[i].Key),
+            ContextMenu = RowMenu
         };
-        _list.Pressed = () => Screen.Windows.Focus(this);
-        _list.SelectionChanged = Selected;
-        _list.Activated = i => GoTo(_rows[i].Key);
-        _list.ContextMenu = RowMenu;
         AddChild(_list);
         _name = new NameField(new Vector2(143, 45), new Vector2(250, Kind == WindowKind.FleetFinder ? 16 : 18))
         {

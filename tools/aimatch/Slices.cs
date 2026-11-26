@@ -280,7 +280,7 @@ public sealed class SliceRecorder(int length = 100)
     {
         var text = new StringBuilder();
         int games = Math.Max(1, results.Count);
-        string[] buckets = new[] { "0-30", "31-100", "101-300", ">300", "never taken" };
+        string[] buckets = ["0-30", "31-100", "101-300", ">300", "never taken"];
         Dictionary<string, int> counts = buckets.ToDictionary(b => b, _ => 0);
         foreach (GameResult r in results)
         {

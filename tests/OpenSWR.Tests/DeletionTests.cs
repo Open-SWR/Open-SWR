@@ -370,7 +370,7 @@ public class DeletionTests
         game.Clock.Flush(game);
         Assert.All(all, x => Assert.Same(game.Staging, x.Container));
         Assert.All(all, x =>
-            Assert.All(new[] { Owner.Alliance, Owner.Empire }, s => Assert.True(Knowledge.ViewCreated(game, x, s))));
+            Assert.All([Owner.Alliance, Owner.Empire], s => Assert.True(Knowledge.ViewCreated(game, x, s))));
 
         Ack(game, fleet, own);
         Ack(game, fighter, other);

@@ -239,7 +239,7 @@ public class TacticalTests
         int Arc(double x, double z)
         { Place(a[1], x, z); return TacticalBattle.ArcOf(u, a[1]); }
         Assert.Equal([0, 1, 2, 3, 0, 1],
-            new[] { Arc(0, 10), Arc(10, 0), Arc(0, -10), Arc(-10, 0), Arc(5, 10), Arc(10, 5) });
+            [Arc(0, 10), Arc(10, 0), Arc(0, -10), Arc(-10, 0), Arc(5, 10), Arc(10, 5)]);
     }
 
     /// <summary>

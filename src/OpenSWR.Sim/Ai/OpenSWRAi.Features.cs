@@ -25,7 +25,7 @@ public sealed partial class OpenSWRController
             return [];
         }
 
-        ImmutableHashSet<V7> set = ImmutableHashSet<V7>.Empty;
+        ImmutableHashSet<V7> set = [];
         foreach (string name in list.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0))
         {
             if (Enum.TryParse(name, ignoreCase: true, out V7 feature)

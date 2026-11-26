@@ -178,19 +178,19 @@ public partial class EncyclopediaWindow : GameWindow
             Cell = new Vector2(330, 20),
             Position = new Vector2(36, 137),
             Size = new Vector2(350, 160),
-            DrawCell = DrawRow
+            DrawCell = DrawRow,
+            Pressed = () => Screen.Windows.Focus(this),
+            // Text set: no text changed notification.
+            SelectionChanged = () =>
+                {
+                    if (!_typing && Selected is { } e
+                    && _name.Text != e.Name)
+                    {
+                        _name.SetText(e.Name);
+                    }
+                },
+            Activated = i => ShowEntry(_list[i])
         };
-        _rows.Pressed = () => Screen.Windows.Focus(this);
-        // Text set: no text changed notification.
-        _rows.SelectionChanged = () =>
-        {
-            if (!_typing && Selected is { } e
-            && _name.Text != e.Name)
-            {
-                _name.SetText(e.Name);
-            }
-        };
-        _rows.Activated = i => ShowEntry(_list[i]);
         AddChild(_rows);
         // A CoolStringField like the finder boxes: 245 x 18 at (143, 45), System font, white, cleared at open.
         _name = new NameField(new Vector2(143, 45), new Vector2(245, 18))

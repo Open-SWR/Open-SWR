@@ -174,8 +174,8 @@ public partial class Launcher : Control
     /// screen), else null.
     /// </summary>
     static string? MissingFile(string dir) =>
-        Array.Find(new[] { "COMMON.DLL", "GOKRES.DLL", "REBDLOG.DLL", "TEXTCOMM.DLL", "TEXTSTRA.DLL",
-            Path.Combine("GData", "C3POACT.SPT"), Path.Combine("GData", "IMP22ACT.SPT") },
+        Array.Find([ "COMMON.DLL", "GOKRES.DLL", "REBDLOG.DLL", "TEXTCOMM.DLL", "TEXTSTRA.DLL",
+            Path.Combine("GData", "C3POACT.SPT"), Path.Combine("GData", "IMP22ACT.SPT") ],
             f => !File.Exists(Path.Combine(dir, f)));
 
     /// <summary>

@@ -242,7 +242,7 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void QsortTies()
     {
-        (int, char)[] small = new[] { (1, 'a'), (1, 'b'), (0, 'c') };
+        (int, char)[] small = [(1, 'a'), (1, 'b'), (0, 'c')];
         Fleets.Qsort(small, (x, y) => x.Item1.CompareTo(y.Item1));
         // Stable would give c a b.
         Assert.Equal("cba", new string([.. small.Select(x => x.Item2)]));
@@ -250,7 +250,7 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         Fleets.Qsort(equal, (_, _) => 0);
         // n > 8: median swapped to lo, nothing else moves.
         Assert.Equal([5, 1, 2, 3, 4, 0, 6, 7, 8, 9], equal);
-        int[] mixed = new[] { 3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9 };
+        int[] mixed = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9];
         Fleets.Qsort(mixed, (x, y) => x.CompareTo(y));
         Assert.Equal(mixed.Order(), mixed);
     }

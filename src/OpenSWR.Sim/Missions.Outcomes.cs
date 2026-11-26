@@ -44,7 +44,7 @@ public static partial class Missions
             .Concat(Of(m.Decoys, Families.MinorCharacter, Families.SpecialForce, true)).ToList();
         bool Keep(Character c) => c.Usable && c.Force >= game.Rules.ForceEncounterMinForce && !c.Captured
             && c.Owner != m.Owner;
-        (List<Agent>? o1, List<Agent>? o2) = (new List<Agent>(), new List<Agent>());
+        (List<Agent>? o1, List<Agent>? o2) = ([], []);
         void Add(GameObject at)
         {
             foreach (Character? c in at.Contents.OfType<Character>()

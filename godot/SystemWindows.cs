@@ -1119,9 +1119,9 @@ public partial class ManufacturingWindow : SystemWindow
             return;
         }
 
-        (int, int, int)[] kinds = new[] { (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
+        (int, int, int)[] kinds = [ (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
             (StrategyTexts.TroopsInTraining, StrategyTexts.NoTroopsTraining, StrategyTexts.Training),
-            (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building) };
+            (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building) ];
         // Left strip 10298 (46 x 226, colour-keyed: per kind facility picture 46 x 46 + count box 46 x 16 at y 48,
         // kinds at y 0 / 81 / 161) with "active:total" of each facility type; position from a player screenshot,
         // Inferred.
