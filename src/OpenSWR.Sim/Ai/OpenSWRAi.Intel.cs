@@ -33,7 +33,7 @@ public sealed partial class OpenSWRController
     public static (int Fresh, int Total) FreshShare(GameState game, Owner side)
     {
         var c = new OpenSWRController(side);
-        var reach = c.CharacterMissions.IntelReach(game, c.Sectors(game));
+        var reach = c.CharacterMissions.IntelReach(game, c.Queries.Sectors(game));
         return (reach.Count(s => c.Fresh(game, s)), reach.Count);
     }
 }

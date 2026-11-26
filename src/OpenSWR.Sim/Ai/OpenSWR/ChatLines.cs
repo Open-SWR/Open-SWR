@@ -28,13 +28,13 @@ internal sealed class ChatLines(OpenSWRController ai)
     /// </summary>
     internal void OwnerChanges(GameState game, Known? k = null)
     {
-        var now = new SortedSet<uint>(ai.Own(game).Select(s => s.Ref));
+        var now = new SortedSet<uint>(ai.Queries.Own(game).Select(s => s.Ref));
         if (_owned is not null)
         {
             foreach (uint r in _owned.Except(now))
                 if (game.Systems.First(s => s.Ref == r) is var lost && Knowledge.See(game, lost, ai.Side) is { Destroyed: false } v && v.Owner == ai.Enemy)
                 {
-                    ai.MarkLost(lost, game.Day); // a counter-attack target
+                    ai.Attacks.MarkLost(lost, game.Day); // a counter-attack target
                     ai.RecordAssaultSeen(game, k, lost); // measurement (aimatch only)
                     Taunt(game, OpenSWRTaunts.Occasion.SystemLost, lost);
                 }
@@ -48,7 +48,7 @@ internal sealed class ChatLines(OpenSWRController ai)
     internal void Arrivals(GameState game)
     {
         if (_launchedAt is not { } r || game.Systems.First(s => s.Ref == r) is not { } at) return;
-        if (!ai.Fleets(game).Any(f => f.Container == at && !f.Enroute)) return;
+        if (!ai.Queries.Fleets(game).Any(f => f.Container == at && !f.Enroute)) return;
         _launchedAt = null;
         Taunt(game, OpenSWRTaunts.Occasion.AttackLaunched, at);
     }

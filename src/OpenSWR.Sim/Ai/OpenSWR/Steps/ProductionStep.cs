@@ -29,7 +29,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     public void Run(DecisionContext c)
     {
         c.Used.Current = "production";
-        c.Map = ai.Sectors(c.Game);
+        c.Map = ai.Queries.Sectors(c.Game);
         Production(c.Game, c.K, c.Used, c.Deficit, c.Map);
     }
 
@@ -187,7 +187,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                     Why(m, want > 0 ? "none buildable" : "need met");
                     if (want > 0 && Pick(game, Families.TrainingFacility, Families.Troop, cheapest: true) is { } troop)
                     {
-                        if (deficit > 0 && own.FirstOrDefault(x => ai.Queries.AtRisk(x) && x.Contents.Count(y => OwnTroop(y, ai.Side)) < ai.Queries.Keep(x)) is { } risk && m.TargetKey != risk)
+                        if (deficit > 0 && own.FirstOrDefault(x => ai.Queries.AtRisk(x) && x.Contents.Count(y => AiQueries.OwnTroop(y, ai.Side)) < ai.Queries.Keep(x)) is { } risk && m.TargetKey != risk)
                         {
                             Why(m, ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side) { Targets = [(m, GroupMode.Object)], ArgRef = risk }, used) ? "retarget" : ai.Desk.Room ? "refused" : "budget");
                             break; // troops at the next decision, at the at-risk system

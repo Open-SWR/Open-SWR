@@ -20,9 +20,6 @@ public sealed partial class OpenSWRController
     /// <summary>Days a covert kind waits before it goes for the same objective again after a foil.</summary>
     public const int CovertRetryDays = 30;
 
-    /// <summary>Foiled covert missions, (kind, objective ref) to the day of the foil (the covert memory's map).</summary>
-    SortedDictionary<(MissionKind Kind, uint Target), int> _foiled => Memory.Foiled;
-
     /// <summary>
     /// One detecting unit the side's views show: its detection value (foil a4) and the defender for its kind
     /// (the commander of the matching rank aboard its fleet or in the system), whose espionage (foil a2) and combat
@@ -195,21 +192,6 @@ public sealed partial class OpenSWRController
     public const int ExperienceSeen = 5;
     public const double ExperiencePrior = 0.1;
 
-    /// <summary>Forwards to <see cref="CovertMemory.ObservedRate"/>.</summary>
-    internal double ObservedRate(MissionKind kind) => Memory.ObservedRate(kind);
-
-    /// <summary>Forwards to <see cref="CovertMemory.RecordExperience"/>.</summary>
-    internal void RecordExperience(MissionKind kind, bool succeeded) => Memory.RecordExperience(kind, succeeded);
-
-    /// <summary>Forwards to <see cref="CovertMemory.ObserveMission"/>.</summary>
-    internal void ObserveMission(Mission m) => Memory.ObserveMission(m);
-
-    /// <summary>Forwards to <see cref="CovertMemory.SaveExperience"/>.</summary>
-    void SaveExperience(JsonObject j) => Memory.SaveExperience(j);
-
-    /// <summary>Forwards to <see cref="CovertMemory.LoadExperience"/>.</summary>
-    void LoadExperience(JsonObject j) => Memory.LoadExperience(j);
-
     /// <summary>
     /// The team cap: <see cref="MaxTeamSmall"/> for espionage, reconnaissance,
     /// sabotage, incite and the abduction, rescue or assassination of a minor character; none (worth only) for a major character's.
@@ -228,39 +210,36 @@ public sealed partial class OpenSWRController
     /// <summary>After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses <see cref="PauseDays"/>.</summary>
     public const int PauseFoils = 3, PauseDays = 90;
 
-    /// <summary>Forwards to <see cref="CovertMemory.KindFoiled"/>.</summary>
-    internal void KindFoiled(MissionKind kind, int day) => Memory.KindFoiled(kind, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.Paused"/>.</summary>
-    internal bool Paused(MissionKind kind, int day) => Memory.Paused(kind, day);
-
     /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>
     internal static double MinSuccess(MissionKind kind, GameObject target) =>
         kind == MissionKind.Rescue && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter ? MinMajorRescueSuccess : GatedKinds.Contains(kind) ? MinCovertSuccess : 0;
-
-    /// <summary>Forwards to <see cref="CovertMemory.SaveGate"/>.</summary>
-    void SaveGate(JsonObject j) => Memory.SaveGate(j);
-
-    /// <summary>Forwards to <see cref="CovertMemory.LoadGate"/>.</summary>
-    void LoadGate(JsonObject j) => Memory.LoadGate(j);
-
-    /// <summary>Forwards to <see cref="CovertMemory.PruneGate"/>.</summary>
-    internal void PruneGate(int day) => Memory.PruneGate(day);
 
     // ---- foil marks per system ----
 
     /// <summary>Days a foil mark lasts after the system's last foil.</summary>
     public const int FoilMarkDays = 60;
 
+    /// <summary>One covert candidate: kind, target, team, the target's value, worth.</summary>
+    internal readonly record struct Covert(MissionKind Kind, GameObject Target, List<Agent> Team, double Worth, double Success = -1, List<Agent>? Decoys = null);
+
+    /// <summary>Forwards to <see cref="CovertMemory.RecordExperience"/>.</summary>
+    internal void RecordExperience(MissionKind kind, bool succeeded) => Memory.RecordExperience(kind, succeeded);
+
+    /// <summary>Forwards to <see cref="CovertMemory.ObservedRate"/>.</summary>
+    internal double ObservedRate(MissionKind kind) => Memory.ObservedRate(kind);
+
+    /// <summary>Forwards to <see cref="CovertMemory.MarkSeen"/>.</summary>
+    internal void MarkSeen(StarSystem s, int day) => Memory.MarkSeen(s, day);
+
+    /// <summary>Forwards to <see cref="CovertMemory.KindFoiled"/>.</summary>
+    internal void KindFoiled(MissionKind kind, int day) => Memory.KindFoiled(kind, day);
+
+    /// <summary>Forwards to <see cref="CovertMemory.Paused"/>.</summary>
+    internal bool Paused(MissionKind kind, int day) => Memory.Paused(kind, day);
+
     /// <summary>Forwards to <see cref="CovertMemory.MarkFoil"/>.</summary>
     internal void MarkFoil(StarSystem s, int day) => Memory.MarkFoil(s, day);
 
     /// <summary>Forwards to <see cref="CovertMemory.FoilMark"/>.</summary>
     internal double FoilMark(StarSystem s, int day) => Memory.FoilMark(s, day);
-
-    /// <summary>Forwards to <see cref="CovertMemory.MarkSeen"/>.</summary>
-    internal void MarkSeen(StarSystem s, int day) => Memory.MarkSeen(s, day);
-
-    /// <summary>One covert candidate: kind, target, team, the target's value, worth.</summary>
-    internal readonly record struct Covert(MissionKind Kind, GameObject Target, List<Agent> Team, double Worth, double Success = -1, List<Agent>? Decoys = null);
 }

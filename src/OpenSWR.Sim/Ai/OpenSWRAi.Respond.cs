@@ -30,7 +30,7 @@ public sealed partial class OpenSWRController
         int Capacity(GameObject f) => k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type))
             .Sum(v => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0))
             + k.Contents(f).SelectMany(v => k.Contents(v.Object)).Count(v => v.In(Families.Troop, Families.CapitalShip));
-        foreach (var s in Own(game))
+        foreach (var s in Queries.Own(game))
         {
             var views = k.Contents(s).Where(v => v.Object is Fleet && v.Owner == Enemy && Capacity(v.Object) > 0).ToList();
             if (views.Count == 0) continue;
@@ -51,7 +51,7 @@ public sealed partial class OpenSWRController
             _threatSeen.Remove(r);
         foreach (var t in threats)
         {
-            var fleets = Fleets(game).Where(f => f.Container is StarSystem at && at != t.System && f.Usable)
+            var fleets = Queries.Fleets(game).Where(f => f.Container is StarSystem at && at != t.System && f.Usable)
                 .Select(f => (Days: Orders.TravelDays(game, (StarSystem)f.Container!, t.System, Math.Max(1, Orders.Speed(game, f))), Strength: k.Strength(f, Side))).ToList();
             if (_threatSeen.TryGetValue(t.System.Ref, out var seen))
                 _threatSeen[t.System.Ref] = (seen.First, Math.Max(seen.Strength, t.Strength), Math.Max(seen.Troops, t.Troops), seen.Fleets);
@@ -65,10 +65,10 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal void RecordAssaultSeen(GameState game, Known? k, StarSystem lost)
     {
-        if (Recorder?.AssaultLossesSeen is not { } lossesSeen || k is null || EnemyTroops(k, lost) == 0) return;
+        if (Recorder?.AssaultLossesSeen is not { } lossesSeen || k is null || Queries.EnemyTroops(k, lost) == 0) return;
         if (!_threatSeen.Remove(lost.Ref, out var seen))
         {
-            lossesSeen.Add(new(game.Day, lost.Ref, false, 0, k.Strength(lost, Enemy), EnemyTroops(k, lost), 0, 0));
+            lossesSeen.Add(new(game.Day, lost.Ref, false, 0, k.Strength(lost, Enemy), Queries.EnemyTroops(k, lost), 0, 0));
             return;
         }
         int warning = game.Day - seen.First;

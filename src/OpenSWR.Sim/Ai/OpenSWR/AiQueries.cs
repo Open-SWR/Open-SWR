@@ -44,13 +44,21 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// <summary>An own populated system below the safe support share or in uprising.</summary>
     internal bool AtRisk(StarSystem s) => s.Populated && (s.SupportFor(ai.Side) < OpenSWRController.SafeShare || s.Uprising);
 
+    /// <summary>The order troops leave in: key order; with an assault's game the highest attack strength first.</summary>
+    internal List<GameObject> Leaving(GameState? assault, IEnumerable<GameObject> troops) => assault is not null
+        ? [.. troops.OrderByDescending(x => TroopAttack(assault, x)).ThenBy(x => x.Key)]
+        : [.. troops.OrderBy(x => x.Key)];
+
+    /// <summary>A troop's attack strength from its definition (0 when unknown).</summary>
+    internal static int TroopAttack(GameState game, GameObject troop) => game.Definitions.Resolve(troop.Type)?.GetOrZero(SdField.TroopAttackStrength) ?? 0;
+
     /// <summary>
     /// Own troops in the system beyond <see cref="Keep"/> that can leave now; for an assault's loading (<paramref name="assault"/>
     /// given) the highest attack strength leaves first.
     /// </summary>
     internal List<GameObject> Spare(StarSystem s, Claims used, GameState? assault = null)
     {
-        var ready = ai.Leaving(assault, s.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
+        var ready = Leaving(assault, s.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
         int extra = Extra(s, used, Keep(s));
         return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
     }

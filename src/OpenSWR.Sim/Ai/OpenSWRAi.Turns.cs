@@ -41,15 +41,15 @@ public sealed partial class OpenSWRController
     {
         var k = new Known(game, Side);
         int own = k.Strength(s, Side);
-        if (own > 0 || s.Owner == Side) _battle = (game, s); // taking part: the result is read when the battle is done
+        if (own > 0 || s.Owner == Side) Chat.Battle = (game, s); // taking part: the result is read when the battle is done
         // the fighter rule: the Empire side only, before the late game
-        bool fighterRule = IsEmpire && !LateGame(game);
+        bool fighterRule = IsEmpire && !Queries.LateGame(game);
         if (!fighterRule) return own >= k.Strength(s, Enemy) ? 0.0 : 10000.0;
         if (own >= k.Strength(s, Enemy)) return 0.0; // the strength test first, then the fighter rule below
-        var p = PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
+        var p = Predictor.PredictSpace(game, k, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), k.Fleets(s, Enemy));
         // a fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25, trading ships for squadrons
         bool fightFighters = fighterRule && p.Win >= FighterFightWin
-            && TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
+            && Queries.TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
             && !k.Fleets(s, Enemy).Any(f => k.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
         return fightFighters ? 0.0 : 10000.0;
     }

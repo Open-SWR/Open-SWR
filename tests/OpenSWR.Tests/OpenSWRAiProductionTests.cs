@@ -164,7 +164,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         var inReach = game.Systems.Where(s => Knowledge.See(game, s, Owner.Empire) is { Owner: Owner.Alliance, Destroyed: false }
             && mine.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays) && ai.Groups.All(g => g.Target != s)).OrderBy(s => s.Key).ToList();
         Assert.NotEmpty(inReach);
-        ai.MarkLost(inReach[^1], game.Day, 50);
+        ai.Attacks.MarkLost(inReach[^1], game.Day, 50);
         var first = Save(game);
         Assert.Contains($"[{inReach[^1].Ref},{game.Day},50]", System.Text.Encoding.UTF8.GetString(first));
         Assert.Equal(Text(first), Text(Save(Load(first))));

@@ -64,7 +64,7 @@ internal sealed class SystemValues(OpenSWRController ai)
         foreach (var (r, v) in _values) _previousValues[r] = v;
         _values.Clear();
         _high.Clear();
-        var own = ai.Own(game);
+        var own = ai.Queries.Own(game);
         foreach (var s in own) _values[s.Ref] = Value(game, s, home);
         foreach (var s in own.OrderByDescending(s => _values[s.Ref]).ThenBy(s => s.Key).Take((own.Count + 2) / 3)) _high.Add(s.Ref);
     }
@@ -85,7 +85,7 @@ internal sealed class SystemValues(OpenSWRController ai)
             int days = Orders.TravelDays(game, e, s, 100);
             if (days > OpenSWRController.ReachDays) continue;
             double near = 1 - (double)days / OpenSWRController.ReachDays;
-            threat += ai.EnemyTroops(k, e) * near;
+            threat += ai.Queries.EnemyTroops(k, e) * near;
             foreach (var f in k.Fleets(e, ai.Enemy))
             {
                 var ships = k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();

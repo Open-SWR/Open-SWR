@@ -75,7 +75,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             var fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref) && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
                     && f.Container is StarSystem { } at && at.Owner == ai.Side && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
                     && k.Strength(f, ai.Side) >= Math.Max(1, needed))
-                .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => OwnTroop(t, ai.Side)))).ThenBy(f => k.Strength(f, ai.Side)).ThenBy(f => f.Key)
+                .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => AiQueries.OwnTroop(t, ai.Side)))).ThenBy(f => k.Strength(f, ai.Side)).ThenBy(f => f.Key)
                 .FirstOrDefault();
             if (fleet is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, target), used)) continue;
             _blockades[fleet.Ref] = target;

@@ -28,7 +28,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         int before = ai.Outbox.Count;
         ai.DayDue(); // a fresh budget: the day's decision has used some of it
         // value per fleet 1, defence 0: the group is strong enough whenever a troop is aboard (both outcomes are checked below)
-        bool launched = ai.Launch(game, fleets, target, 0, _ => 1, new Claims());
+        bool launched = ai.Attacks.Launch(game, fleets, target, 0, _ => 1, new Claims());
         var issued = ai.Outbox.Skip(before).ToList();
         output.WriteLine($"launched {launched}, issued {issued.Count}, carrying {fleets.Count(f => f.Contents.Any(x => x.Contents.Any(y => Family.IsTroop(y.Type))))}");
         Assert.True(ai.Refused(new Command(CommandType.Move, Owner.Empire) { Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target })
@@ -393,7 +393,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).Where(f => f.Owner == Owner.Empire && f.Usable && !f.Enroute
             && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         ai.DayDue();
-        Assert.False(ai.Launch(game, fleets, game.Systems.First(x => x.Owner == Owner.Alliance), 0, _ => 1, new Claims(), troops: 1000));
+        Assert.False(ai.Attacks.Launch(game, fleets, game.Systems.First(x => x.Owner == Owner.Alliance), 0, _ => 1, new Claims(), troops: 1000));
     }
 
     /// <summary>

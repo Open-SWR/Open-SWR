@@ -55,8 +55,8 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Equal(6, ai.AttackTroopsFor(k, targets[0]));
         Assert.Equal(2, ai.AttackTroopsFor(k, targets[1]));
-        Assert.False(ai.FitsRoom(game, k, fleet, targets[0]));
-        Assert.True(ai.FitsRoom(game, k, fleet, targets[1]));
+        Assert.False(ai.Swarm.FitsRoom(game, k, fleet, targets[0]));
+        Assert.True(ai.Swarm.FitsRoom(game, k, fleet, targets[1]));
     }
 
     /// <summary>A short group at a base without spare troops moves its base to a system with spare troops.</summary>
@@ -70,11 +70,11 @@ public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
         for (int i = 0; i < 8; i++) Objects.Create(game, Troop(game, Owner.Empire), Owner.Empire, full, completed: true);
         var fleet = FleetWithRoom(game, empty, game.Definitions.CapitalShips.Where(r => r.Empire != 0 && r.TroopCapacity >= 4).Min(r => (int)r.TroopCapacity));
         var target = game.Systems.First(s => s.Owner == Owner.Alliance);
-        ai.AddSwarmGroup(target, empty, fleet);
+        ai.Swarm.AddSwarmGroup(target, empty, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);
-        var reload = ai.ReloadBase(game, k, ai.Groups[^1], fleet, new Claims());
+        var reload = ai.Swarm.ReloadBase(game, k, ai.Groups[^1], fleet, new Claims());
         output.WriteLine($"base {Family.Of(empty.Ref)}:{SdRef.IndexOf(empty.Ref)} → {reload?.Ref}");
         Assert.NotNull(reload);
-        Assert.True(ai.SwarmSpareForTest(game, reload!).Count >= 1);
+        Assert.True(ai.Swarm.SwarmSpareForTest(game, reload!).Count >= 1);
     }
 }

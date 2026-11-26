@@ -31,7 +31,7 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
         int missing = 0;
         foreach (var s in own.Where(ai.Queries.AtRisk))
         {
-            int have = s.Contents.Count(x => OwnTroop(x, ai.Side));
+            int have = s.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             int need = ai.Queries.Keep(s);
             foreach (var from in own.Where(x => x != s && !ai.Queries.AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key))
                 foreach (var troop in ai.Queries.Spare(from, used))
@@ -43,7 +43,7 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
         }
         foreach (var s in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && own.Contains(x)))
         {
-            int have = s.Contents.Count(x => OwnTroop(x, ai.Side));
+            int have = s.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             // the spare troops of the other own systems not at risk, nearest first
             var sources = own.Where(x => x != s && !ai.Queries.AtRisk(x)).OrderBy(x => Orders.Distance(x, s)).ThenBy(x => x.Key).Select(x => (At: x, Troops: ai.Queries.Spare(x, used))).ToList();
             foreach (var (_, troops) in sources)

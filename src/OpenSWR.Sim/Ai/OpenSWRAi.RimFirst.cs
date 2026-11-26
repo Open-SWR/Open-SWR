@@ -34,7 +34,7 @@ public sealed partial class OpenSWRController
     {
         var buildable = Research.Buildable(game, Side, Families.ConstructionYard);
         var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
-        foreach (var s in Own(game).Where(s => !s.Populated && !s.Sector.IsCore))
+        foreach (var s in Queries.Own(game).Where(s => !s.Populated && !s.Sector.IsCore))
         {
             int room = s.Energy - s.UsedEnergy;
             foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })

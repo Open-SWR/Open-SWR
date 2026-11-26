@@ -17,9 +17,6 @@ public sealed partial class OpenSWRController
     /// <summary>Fewer free characters than this after steps 1-4: one goes recruiting.</summary>
     public const int RecruitBelow = 4;
 
-    /// <summary>The last decision day each system's view was live for the side (the covert memory's map).</summary>
-    SortedDictionary<uint, int> _seen => Memory.Seen;
-
     /// <summary>
     /// Espionage and reconnaissance refresh only the side's frozen view of their system, so a success (the
     /// mission's TaskStatus message with TaskStatus 3) stamps its system as seen, and an espionage's extra system (EspionageExtraSystem message)
@@ -27,19 +24,19 @@ public sealed partial class OpenSWRController
     /// </summary>
     internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Espionage or MissionKind.Reconnaissance, TaskStatus: MissionTaskStatus.Succeeded, Objective: StarSystem s } m && m.Owner == Side) _seen[s.Ref] = game.Day;
-        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission seen && seen.Owner == Side) ObserveMission(seen); // the covert experience counts
+        if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Espionage or MissionKind.Reconnaissance, TaskStatus: MissionTaskStatus.Succeeded, Objective: StarSystem s } m && m.Owner == Side) Memory.Seen[s.Ref] = game.Day;
+        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission seen && seen.Owner == Side) Memory.ObserveMission(seen); // the covert experience counts
         if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus && o is Mission retried && retried.Owner == Side) CharacterMissions.ObserveRetry(retried); // measurement
         if (type == ViewMessageType.TaskStatus && o is Mission { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded } recruited && recruited.Owner == Side) CharacterMissions.Recruited++; // counts against the characters left to recruit
-        if (type == ViewMessageType.EspionageExtraSystem && o is Mission x && x.Owner == Side && a is StarSystem extra) _seen[extra.Ref] = game.Day;
+        if (type == ViewMessageType.EspionageExtraSystem && o is Mission x && x.Owner == Side && a is StarSystem extra) Memory.Seen[extra.Ref] = game.Day;
         // rule 4: every foiled own mission (espionage too) marks its objective
         if (type == ViewMessageType.CompletionStatus && o is Mission { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled, Objective: { } foiledAt } any && any.Owner == Side) CharacterMissions.MarkFoiledTarget(foiledAt);
         // a covert mission foiled (CompletionStatus 3 / 4 in the CompletionStatus message): its kind and objective wait CovertRetryDays
         if (type == ViewMessageType.CompletionStatus && o is Mission { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled, Objective: { } objective } f && f.Owner == Side && CovertKinds.Contains(f.Kind))
         {
-            _foiled[(f.Kind, objective.Ref)] = game.Day;
-            if ((f.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at) MarkFoil(at, game.Day);
-            KindFoiled(f.Kind, game.Day);
+            Memory.Foiled[(f.Kind, objective.Ref)] = game.Day;
+            if ((f.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at) Memory.MarkFoil(at, game.Day);
+            Memory.KindFoiled(f.Kind, game.Day);
         }
         base.Receive(game, type, o, a, b);
     }
@@ -51,9 +48,6 @@ public sealed partial class OpenSWRController
     {
         public int RingOf(StarSystem s) => Ring.GetValueOrDefault(s.Sector, int.MaxValue);
     }
-
-    /// <summary>Forwards to <see cref="AiQueries.Sectors"/>.</summary>
-    internal SectorMap Sectors(GameState game) => Queries.Sectors(game);
 
     // ---- rule 5: missions ----
 
@@ -74,12 +68,6 @@ public sealed partial class OpenSWRController
 
     /// <summary>The late game (day, or own systems), the most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
     public const int LateDay = 800, LaterLateDay = 1000, LateSystems = 80, NinetySystems = 90, MothmaTeams = 2, MothmaDecoys = 3;
-
-    /// <summary>Forwards to <see cref="AiQueries.LateGame"/>.</summary>
-    bool LateGame(GameState game) => Queries.LateGame(game);
-
-    /// <summary>Forwards to <see cref="AiQueries.Free"/>.</summary>
-    bool Free(Character c, Claims used) => Queries.Free(c, used);
 
     // ---- scouting special forces ----
 
@@ -115,4 +103,7 @@ public sealed partial class OpenSWRController
     /// <summary>The playable type of a mission kind.</summary>
     internal static MissionRecord? TypeOf(GameState game, MissionKind kind) =>
         game.Definitions.Missions.Where(r => !r.Unlisted && KindOf(r.Common.Ref) == kind).OrderBy(r => r.Common.Ref).FirstOrDefault();
+
+    /// <summary>Forwards to <see cref="AiQueries.Sectors"/>.</summary>
+    internal SectorMap Sectors(GameState game) => Queries.Sectors(game);
 }

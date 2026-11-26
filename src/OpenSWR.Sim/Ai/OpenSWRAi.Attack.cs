@@ -1,26 +1,14 @@
-using System.Text.Json.Nodes;
-
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 4 of the OpenSWR AI:
-/// attack groups, each with its own target, staging system and patience clock; recently lost systems are the first-choice targets.
+/// Rule 4's tuning and the attack board as aimatch and the tests read it (the attack itself: <see cref="AttackStep"/>, the swarm:
+/// <see cref="SwarmStep"/>), with the landing measurement records.
 /// </summary>
 public sealed partial class OpenSWRController
 {
     /// <summary>A system lost to the enemy is a counter-attack target for this many days.</summary>
     public const int CounterDays = 60;
 
-    /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
-    List<AttackGroup> _groups => Board.Groups;
-    /// <summary>Systems lost to the enemy, by system ref: the decision day of the loss (kept <see cref="CounterDays"/>) and its value then.</summary>
-    readonly SortedDictionary<uint, (int Day, int Value)> _lost = [];
-
-    /// <summary>The attack groups (first = the oldest).</summary>
-    internal IReadOnlyList<AttackGroup> Groups => _groups;
-
-    /// <summary>Forwards to <see cref="AttackBoard.AddGroup"/>.</summary>
-    internal void AddGroup(StarSystem target, StarSystem? staging) => Board.AddGroup(target, staging);
     /// <summary>Forwards to <see cref="AttackBoard.Staging"/>.</summary>
     public StarSystem? Staging => Board.Staging;
 
@@ -29,146 +17,29 @@ public sealed partial class OpenSWRController
 
     /// <summary>The defence targets the troops cover at the last decision (for the aimatch measurement).</summary>
     public IEnumerable<StarSystem> DefendedSystems => Need.Defend.Keys;
+
     /// <summary>Forwards to <see cref="AttackBoard.Target"/>.</summary>
     public StarSystem? Target => Board.Target;
-    /// <summary>Forwards to <see cref="AttackBoard.HeldSince"/>.</summary>
-    public int? HeldSince => Board.HeldSince;
 
     /// <summary>Forwards to <see cref="AttackBoard.AttackTargets"/>.</summary>
     public IEnumerable<StarSystem> AttackTargets => Board.AttackTargets;
 
-    /// <summary>Forwards to <see cref="AttackBoard.Targets"/>.</summary>
-    IEnumerable<StarSystem> Targets() => Board.Targets();
+    /// <summary>One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c), and whether it holds the siege target.</summary>
+    public sealed record SwarmTroopDecision(int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
 
-    /// <summary>A loss to the enemy (from the owner changes of the decision): the system becomes a counter-attack target.</summary>
-    internal void MarkLost(StarSystem s, int day, int? value = null) =>
-        _lost[s.Ref] = (day, value ?? (_values.TryGetValue(s.Ref, out int v) ? v : _previousValues.GetValueOrDefault(s.Ref)));
-
-    /// <summary>
-    /// Rule 4. Candidates: known enemy systems within <see cref="ReachDays"/> (speed 100) of an own system that is not
-    /// threatened, not passed over; ordered: lost within <see cref="CounterDays"/> first (counter-attack; highest value at
-    /// the loss first), then power base, frontier,
-    /// the rest; within that the weakest known defence, then the nearest. The strikes and the blockades go first, then the swarm
-    /// groups take these candidates.
-    /// </summary>
-    internal void Attack(GameState game, Known k, Claims used, List<StarSystem> threatened, SectorMap map)
+    /// <summary>One own troop landing: troops landed against the target's need, and the outcome (null while open).</summary>
+    public sealed class AssaultLanding(int day, uint target, int landed, int need)
     {
-        var bases = Own(game).Where(s => !threatened.Contains(s)).ToList();
-        ResolveLandings(game); // measurement only
-        foreach (var r in _passed.Where(e => e.Value <= game.Day).Select(e => e.Key).ToList()) _passed.Remove(r);
-        foreach (var r in _lost.Where(e => game.Day - e.Value.Day >= CounterDays).Select(e => e.Key).ToList()) _lost.Remove(r);
-        var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).OrderBy(s => s.Key).ToList();
-        int Counter(StarSystem s) => _lost.ContainsKey(s.Ref) ? 0 : 1;
-        int Group(StarSystem s) => map.PowerBase.Contains(s.Sector) ? 0 : map.Frontier.Contains(s.Sector) ? 1 : 2;
-        int From(StarSystem s) => bases.Count == 0 ? int.MaxValue : bases.Min(b => Orders.Distance(b, s));
-        var candidates = enemies.Where(s => !_passed.ContainsKey(s.Ref) && bases.Any(b => Orders.TravelDays(game, b, s, 100) <= ReachDays))
-            .OrderBy(Counter).ThenByDescending(s => _lost.TryGetValue(s.Ref, out var l) ? l.Value : 0).ThenBy(Group).ThenBy(s => k.Strength(s, Enemy)).ThenBy(From).ThenBy(s => s.Key).ToList();
-
-        StarSystem? Stage(StarSystem target) =>
-            // the power base is preferred only among the systems within reach of the target
-            bases.OrderBy(s => Orders.TravelDays(game, s, target, 100) <= ReachDays ? 0 : 1).ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : 1)
-                .ThenBy(s => Orders.Distance(s, target)).ThenBy(s => s.Key).FirstOrDefault();
-        Hunt.HuntFleets(game, k, used, bases); // strikes against enemy fleets seen near a base
-        Blockades.BlockadeFleets(game, k, used, bases); // fleets in orbit of the enemy's mining systems suspend their facilities
-        // one group per idle fleet
-        SwarmAttack(game, k, used, enemies, candidates, Stage);
+        public int Day { get; } = day;
+        public uint Target { get; } = target;
+        public int Landed { get; } = landed;
+        public int Need { get; } = need;
+        public bool? Won { get; set; }
     }
 
-    /// <summary>One group's turn: landing at the target, gathering its fleets, troops aboard, the launch, the patience clock.</summary>
-    void Run(GameState game, Known k, Claims used, AttackGroup g, List<Fleet> fleets)
-    {
-        var target = g.Target;
-        if (g.Staging is not { } staging) return;
-        bool committed = Fleets(game).Any(f => f.Container == target);
+    /// <summary>Forwards to <see cref="AttackBoard.AddGroup"/>.</summary>
+    internal void AddGroup(StarSystem target, StarSystem? staging) => Board.AddGroup(target, staging);
 
-        // at the target: the fleets with troops aboard land them once no known enemy fleet is left; the others gather again
-        var there = Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute && !used.Contains(f) && Carrying(f)).OrderBy(f => f.Key).ToList();
-        int landing = Recorder?.TroopRoomLog is null ? 0 : TroopsAboard(there); // measurement only
-        bool clear = there.Count > 0 && !EnemyFleetBars(k, target);
-        bool siege = g.Fleet is not null && _siege == target; // the siege target: bombard until the defence and troops are gone, then land
-        if (siege && Recorder?.SiegeAtTarget is { } atTarget && committed) // measurement only: why a siege decision at the target lands or not
-        {
-            var probe = new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target };
-            int enemyShips = k.Fleets(target, Enemy).Sum(f => k.Contents(f).Count(v => Family.IsCapitalShip(v.Object.Type)));
-            string why = there.Count == 0 ? (Fleets(game).Any(f => f.Container == target && Carrying(f)) ? "fleet with troops at or bound for the target, not usable or already ordered" : "own fleets at or bound for the target carry no troops")
-                : !clear ? $"enemy fleet seen ({(enemyShips == 0 ? "no known ships" : "with ships")}), assault {(Orders.Validate(game, probe) is { Success: false } r ? $"refused ({r.Category}, {r.Code})" : "valid")}"
-                : EnemyGarrisonSeen(k, target) ? "bombard"
-                : Orders.Validate(game, probe) is { Success: false } refused ? $"assault refused ({refused.Category}, {refused.Code})" : "assault";
-            atTarget[why] = atTarget.GetValueOrDefault(why) + 1;
-        }
-        if (siege && SiegeBombard(game, k, target, used)) { }
-        else if (clear && Issue(game, new Command(CommandType.Assault, Side) { Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))], ArgRef = target }, used))
-        {
-            RecordAge(game, "assault", target);
-            RecordOwnLanding(game, target, landing, AttackTroopsFor(k, target)); // measurement only
-        }
-
-        // gather
-        foreach (var f in fleets.Where(f => f.Container != staging && !there.Contains(f) && Idle(game, f, used)).OrderBy(f => f.Key).ToList())
-            if (!Issue(game, Move(Side, f, staging), used) && !Room) return;
-
-        // troops aboard
-        var gathered = fleets.Where(f => f.Container == staging && Idle(game, f, used)).OrderBy(f => f.Key).ToList();
-        var ships = gathered.SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key)).ToList();
-        var room = ships.ToDictionary(x => x, x => TroopRoom(game, x));
-        if (g.Fleet is not null && Recorder is not null) Recorder.Step = "swarm re-embark"; // measurement only
-        foreach (var troop in g.Fleet is null ? Spare(staging, used, game) : SwarmSpare(game, staging, used)) // rule 4: 2 troops stay
-            if (ships.FirstOrDefault(x => room[x] > 0) is { } ship && Issue(game, Move(Side, troop, ship.Container!), used)) room[ship]--;
-        if (Recorder is not null) Recorder.Step = "attack loading";
-        int wanted = room.Values.Sum() - staging.Contents.Count(x => OwnTroop(x, Side) && x.Enroute);
-        var sources = Own(game).Where(x => x != staging && !AtRisk(x)).OrderBy(x => Orders.Distance(x, staging)).ThenBy(x => x.Key)
-            .SelectMany(x => Spare(x, used, game)).ToList();
-        // the strongest spare troops of all own systems first, the nearest among equals
-        foreach (var troop in sources.OrderByDescending(x => TroopAttack(game, x)).ToList())
-            if (wanted > 0 && Issue(game, Move(Side, troop, staging), used)) wanted--;
-
-        // launch; a target the gathered fleets stay too weak for during TargetPatienceDays is passed over for PassDays
-        // swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet
-        int troops = g.Fleet is not null && fleets.Count > 0 ? SwarmTroopsFor(game, k, fleets[0], target) : AttackTroopsFor(k, target);
-        // Empire side: one troop takes a target the view shows bare
-        bool lowered = IsEmpire && troops == 2 && BareView(k, target);
-        if (lowered) troops = 1;
-        bool single = lowered && TroopsAboard(gathered) == 1; // measurement
-        // an unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1)
-        Func<List<Fleet>, bool>? accept = g.Fleet is not null && !Fresh(game, target)
-            ? group => SwarmStaleAccept(group.Sum(f => k.Strength(f, Side))) && (MedianEnemyFleet > 0 || !Unscouted(game, target)) : null;
-        if (siege) accept = group => group.Sum(f => k.Strength(f, Side)) >= 1.5 * k.Strength(target, Enemy); // the siege groups together
-        // rule 1: attack troops + requirement; with the enemy down to its last systems only the attack troops (taking the HQ system
-        // destroys the HQ, holding it after matters less)
-        if (siege && Side == Owner.Empire && !_lastReload) troops = Math.Max(troops, SiegeTroopsFor(game, k, target));
-        if (Launch(game, gathered, target, k.Strength(target, Enemy), f => k.Strength(f, Side), used, troops, k, accept))
-        {
-            RecordAge(game, "attack", target);
-            if (siege) Recorder?.SiegeLaunches?.Add((game.Day, gathered.Sum(f => k.Strength(f, Side)), k.Strength(target, Enemy))); // measurement
-            (g.HeldSince, _launchedAt) = (null, target.Ref);
-            if (Recorder is not null) Recorder.AttackLaunches++; // measurement
-            if (single && Recorder is not null) Recorder.BareSingleUses++; // measurement
-            if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, false, used); // measurement
-            return;
-        }
-        string reason = Recorder?.NoLaunchLog is null && Recorder?.TroopRoomLog is null ? "" : LaunchReason(k, gathered, target, troops); // measurement
-        if (Recorder?.NoLaunchLog is not null) NoLaunchWhy(game, true, reason);
-        if (g.Fleet is not null && fleets.Count > 0) RecordSwarmTroops(game, g, fleets[0], staging, troops, reason == "not enough troops loaded", used); // measurement
-        if (gathered.Count == 0) return; // nothing gathered: no patience clock
-        g.HeldSince ??= game.Day;
-        if (game.Day - g.HeldSince >= TargetPatienceDays && !committed && !_sweepTargets.Contains(target))
-        {
-            _passed[target.Ref] = game.Day + PassDays;
-            _groups.Remove(g);
-        }
-    }
-
-    /// <summary>The groups and losses for the save: groups [target, staging (0 none), held since (-1 none)], losses [system, day].</summary>
-    void SaveAttack(JsonObject j)
-    {
-        Board.Save(j);
-        if (_lost.Count > 0) j["lost"] = new JsonArray([.. _lost.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value.Day, e.Value.Value))]);
-    }
-
-    /// <summary>Restores <see cref="SaveAttack"/>; a save from before the multi-group format holds one group as "target" / "staging" / "heldSince".</summary>
-    void LoadAttack(GameState game, JsonObject j)
-    {
-        Board.Load(game, j);
-        if (j["lost"] is JsonArray lost) foreach (var e in lost) _lost[(uint)e![0]!] = ((int)e[1]!, e.AsArray().Count > 2 ? (int)e[2]! : 0);
-    }
+    /// <summary>The attack groups (first = the oldest).</summary>
+    internal IReadOnlyList<AttackGroup> Groups => Board.Groups;
 }

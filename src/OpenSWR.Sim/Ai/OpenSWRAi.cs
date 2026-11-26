@@ -31,13 +31,15 @@ public sealed partial class OpenSWRController : Controller
         RimDrop = new RimDropStep(this);
         Hunt = new HuntStep(this);
         Blockades = new BlockadeStep(this);
+        Swarm = new SwarmStep(this);
+        Attacks = new AttackStep(this);
         IdleGenerals = new IdleGeneralStep(this);
         Productions = new ProductionStep(this);
         CharacterMissions = new MissionStep(this);
         _steps =
         [
             new SetupStep(this), new GarrisonStep(this), Defences, Productions, Bombards,
-            RimDrop, new AttackStep(this), new CarrierStep(this), CharacterMissions, IdleGenerals,
+            RimDrop, Attacks, new CarrierStep(this), CharacterMissions, IdleGenerals,
             new IdleProbeStep(this), new AfterStep(this),
         ];
     }
@@ -87,6 +89,12 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The blockades (run by the attack).</summary>
     internal BlockadeStep Blockades { get; }
 
+    /// <summary>The attack step: rule 4, its counter-attack and passed-over targets, each group's turn and the launch.</summary>
+    internal AttackStep Attacks { get; }
+
+    /// <summary>The swarm (run by the attack): idle days, enemy fleet strengths, the troop fit, the generals and the siege.</summary>
+    internal SwarmStep Swarm { get; }
+
     /// <summary>The idle general step and the generals it made.</summary>
     internal IdleGeneralStep IdleGenerals { get; }
 
@@ -120,7 +128,6 @@ public sealed partial class OpenSWRController : Controller
     public int Issued { get => Desk.Issued; private set => Desk.Issued = value; }
     /// <summary>The day of the last decision (0 = none yet).</summary>
     public int Decided { get; private set; }
-    readonly SortedDictionary<uint, int> _passed = []; // targets passed over: per system ref, the first day they count again
 
     /// <summary>Remembered refusals (the order desk's count).</summary>
     public int Refusals => Desk.Refusals;
@@ -138,11 +145,6 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The experimental steps in use (default <see cref="DefaultFeatures"/>). Not saved (a run setting).</summary>
     public ImmutableHashSet<V7> Features { get => Settings.Features; set => Settings.Features = value; }
-
-    /// <summary>The battle this side takes part in, until its result is read (the chat lines' state).</summary>
-    (GameState, StarSystem)? _battle { get => Chat.Battle; set => Chat.Battle = value; }
-    /// <summary>The target of the last launch, until an own fleet is there (the chat lines' state).</summary>
-    uint? _launchedAt { get => Chat.LaunchedAt; set => Chat.LaunchedAt = value; }
 
     // ---- own objects (own data: real values) ----
 

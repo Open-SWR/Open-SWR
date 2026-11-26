@@ -34,6 +34,6 @@ public class OpenSWRAiHoldTests
     public void TakenSystemKeepsTheFloor()
     {
         var (game, ai, taken) = Game(55, 6);
-        Assert.Equal(Math.Max(2, ai.KeepOf(taken)), 6 - ai.SwarmSpareForTest(game, taken).Count);
+        Assert.Equal(Math.Max(2, ai.KeepOf(taken)), 6 - ai.Swarm.SwarmSpareForTest(game, taken).Count);
     }
 }

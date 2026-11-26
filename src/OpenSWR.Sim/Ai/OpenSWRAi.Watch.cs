@@ -40,16 +40,16 @@ public sealed partial class OpenSWRController
         var result = new Dictionary<StarSystem, Incoming>();
         var enemies = game.Systems.Where(s => Knowledge.See(game, s, Side) is { Owner: var o, Destroyed: false } && o == Enemy).ToList();
         var used = new Claims();
-        foreach (var s in Own(game))
+        foreach (var s in Queries.Own(game))
         {
             var fleets = k.Contents(s).Where(v => v.Object is Fleet && v.Owner == Enemy && v.Enroute).Select(v => v.Object).ToList();
             if (fleets.Count == 0) continue;
             int troops = fleets.Sum(f => k.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).Sum(v => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0)));
             int force = fleets.Sum(f => k.Strength(f, Enemy)) + troops;
             int days = Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, s, 100)).DefaultIfEmpty(1).Min());
-            int defence = k.Strength(s, Side) + Fleets(game).Where(f => f.Container is StarSystem x && x != s && Idle(game, f, used)
+            int defence = k.Strength(s, Side) + Queries.Fleets(game).Where(f => f.Container is StarSystem x && x != s && Queries.Idle(game, f, used)
                 && Orders.TravelDays(game, x, s, Orders.Speed(game, f)) < days).Sum(f => k.Strength(f, Side));
-            result[s] = new(s, fleets, force, troops, days, defence, HighValue(s) && defence >= HoldFactor * force); // the value sums
+            result[s] = new(s, fleets, force, troops, days, defence, SystemValues.HighValue(s) && defence >= HoldFactor * force); // the value sums
         }
         Incomings = result;
     }

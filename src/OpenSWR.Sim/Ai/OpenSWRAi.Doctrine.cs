@@ -11,14 +11,14 @@ public sealed partial class OpenSWRController
     /// <summary>Fighter squadrons one screening ship answers (Inferred: the template's "anti-fighter >= 1.2 x the known fighter attack" in ships).</summary>
     public const int SquadronsPerScreen = 5;
 
+    /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
+    public const double MaxScreenShare = 0.25;
+
     /// <summary>Forwards to <see cref="DoctrineService.BuildableRoles"/>.</summary>
     internal IReadOnlyDictionary<uint, UnitRoles> BuildableRoles(GameState game) => Doctrine.BuildableRoles(game);
 
     /// <summary>Forwards to <see cref="DoctrineService.BestFor"/>.</summary>
     internal SdRecord? BestFor(GameState game, UnitKind kind, UnitRole role, int free, Func<UnitRoles, bool>? filter = null) => Doctrine.BestFor(game, kind, role, free, filter);
-
-    /// <summary>Forwards to <see cref="DoctrineService.RolesOf"/>.</summary>
-    UnitRoles? RolesOf(GameState game, uint type) => Doctrine.RolesOf(game, type);
 
     /// <summary>Forwards to <see cref="DoctrineService.RoleShortfall"/>.</summary>
     internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known k) => Doctrine.RoleShortfall(game, k);
@@ -28,16 +28,4 @@ public sealed partial class OpenSWRController
 
     /// <summary>Forwards to <see cref="DoctrineService.AssaultTroopGarrisons"/>.</summary>
     internal bool AssaultTroopGarrisons(GameState game) => Doctrine.AssaultTroopGarrisons(game);
-
-    /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
-    public const double MaxScreenShare = 0.25;
-
-    /// <summary>Forwards to <see cref="DoctrineService.Bombardment"/>.</summary>
-    static int Bombardment(GameState game, uint type) => DoctrineService.Bombardment(game, type);
-
-    /// <summary>Forwards to <see cref="DoctrineService.BombardNeed"/>.</summary>
-    int BombardNeed(GameState game, Known k, StarSystem target) => Doctrine.BombardNeed(game, k, target);
-
-    /// <summary>Forwards to <see cref="DoctrineService.EnemyBombardInReach"/>.</summary>
-    bool EnemyBombardInReach(GameState game, Known k, StarSystem s, List<StarSystem> places) => Doctrine.EnemyBombardInReach(game, k, s, places);
 }

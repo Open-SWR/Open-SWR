@@ -86,7 +86,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         int attack = ai.AttackTroopsFor(k, hq), requirement = Systems.BaseRequirement(game, 100 - Knowledge.See(game, hq, Owner.Empire).Support);
         output.WriteLine($"attack troops {attack}, requirement {requirement}");
         Assert.True(requirement > 0);
-        Assert.Equal(attack + requirement, ai.SiegeTroopsFor(game, k, hq));
+        Assert.Equal(attack + requirement, ai.Swarm.SiegeTroopsFor(game, k, hq));
     }
 
     /// <summary>The objective state (hunt waits, and the siege target and HQ ruins when set) survives save, load, save byte-equal.</summary>

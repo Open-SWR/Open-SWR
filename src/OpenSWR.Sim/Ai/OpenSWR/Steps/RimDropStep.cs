@@ -37,7 +37,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         // also the enemy systems the view shows bare (no troops, capital ships, guns, yards, shields or fleet), out of reach of every known enemy fleet
         var fleetsAt = ai.IsEmpire ? game.Systems.Where(s => k.Fleets(s, ai.Enemy).Count > 0).ToList() : [];
         bool Bare(StarSystem s) => ai.IsEmpire && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy && !ai.EnemyGarrisonSeen(k, s)
-            && ViewShields(k, s) == 0 && fleetsAt.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays);
+            && AttackStep.ViewShields(k, s) == 0 && fleetsAt.All(e => Orders.TravelDays(game, e, s, 100) > ReachDays);
         return [.. game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }
             && (wide ? DropSafe(game, s, enemySystems, enemyFleets) : s.Energy > 0 && ai.RimSafe(game, s, places)) || Bare(s)).OrderBy(s => s.Key)];
     }
@@ -63,7 +63,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         var targets = RimDropTargets(game, k);
         if (targets.Count == 0) return;
         bool EnemyAt(StarSystem s) => Knowledge.See(game, s, ai.Side).Owner == ai.Enemy;
-        int Needed(StarSystem s) => EnemyAt(s) ? ai.LandingNeed(k, s) : 1; // Empire side: one troop for a bare enemy system
+        int Needed(StarSystem s) => EnemyAt(s) ? ai.Attacks.LandingNeed(k, s) : 1; // Empire side: one troop for a bare enemy system
         var fleets = ai.Queries.Fleets(game).OrderBy(f => f.Key).ToList();
         foreach (var f in fleets.Where(f => !f.Enroute && f.Usable && !used.Contains(f) && f.Container is StarSystem at && targets.Contains(at)))
         {
@@ -76,7 +76,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             else foreach (var troop in aboard.Take(Needed(at))) landed |= ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, at), used);
             if (landed)
             {
-                if (EnemyAt(at) && ai.BareSingleSend(k, at, aboard.Count) && ai.Recorder is not null) ai.Recorder.BareSingleUses++; // measurement
+                if (EnemyAt(at) && ai.Attacks.BareSingleSend(k, at, aboard.Count) && ai.Recorder is not null) ai.Recorder.BareSingleUses++; // measurement
                 ai.Recorder?.RimDropped?.Add(at.Ref);
                 used.Claim(f); // stays in orbit this decision
             }
@@ -100,7 +100,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             int aboard = ai.Queries.FleetTroops(carrier, used).Count;
             if (targets.Where(t => Needed(t) <= aboard).OrderBy(t => Orders.Distance(from, t)).ThenBy(t => t.Key).FirstOrDefault() is { } to)
             {
-                if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, carrier, to), used) && EnemyAt(to) && ai.BareSingleSend(k, to, aboard) && ai.Recorder is not null) ai.Recorder.BareSingleUses++; // measurement
+                if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, carrier, to), used) && EnemyAt(to) && ai.Attacks.BareSingleSend(k, to, aboard) && ai.Recorder is not null) ai.Recorder.BareSingleUses++; // measurement
                 return;
             }
         }

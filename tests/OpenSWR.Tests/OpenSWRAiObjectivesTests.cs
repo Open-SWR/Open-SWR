@@ -57,9 +57,9 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
         var from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
         var f1 = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, from, completed: true);
         game.Clock.Flush(game);
-        Assert.Same(hq, ai.SiegeTarget(game));
-        ai.AddSwarmGroup(hq, from, f1);
-        Assert.Same(hq, ai.SiegeTargetFor(game, from)); // a second group at the same place gets the HQ system as well
+        Assert.Same(hq, ai.Swarm.SiegeTarget(game));
+        ai.Swarm.AddSwarmGroup(hq, from, f1);
+        Assert.Same(hq, ai.Swarm.SiegeTargetFor(game, from)); // a second group at the same place gets the HQ system as well
         // what removes the HQ: its SD sides decide whether a system capture keeps it or destroys it
         var record = Definitions.Facilities.First(r => r.Common.Ref == game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon).MinBy(o => o.Key)!.Type);
         output.WriteLine($"HQ {Family.Of(record.Common.Ref)}:{SdRef.IndexOf(record.Common.Ref)}: Alliance {record.Alliance}, Empire {record.Empire}");
@@ -74,7 +74,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
         Knowledge.Update(game, hq, 10, Owner.Empire);
         var from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key).First();
         game.Clock.Flush(game);
-        Assert.Same(hq, ai.SiegeTargetFor(game, from));
-        Assert.Null(new OpenSWRController(Owner.Alliance).SiegeTargetFor(game, from));
+        Assert.Same(hq, ai.Swarm.SiegeTargetFor(game, from));
+        Assert.Null(new OpenSWRController(Owner.Alliance).Swarm.SiegeTargetFor(game, from));
     }
 }

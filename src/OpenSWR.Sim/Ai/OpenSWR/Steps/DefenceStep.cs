@@ -69,7 +69,7 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 if (!ai.Desk.Room || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, f, safe), used)) break;
             foreach (var c in s.Contents.OfType<Character>().Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList())
                 if (!ai.Desk.Room || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, c, safe), used)) break;
-            var troops = s.Contents.Where(t => OwnTroop(t, ai.Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(1).ToList();
+            var troops = s.Contents.Where(t => AiQueries.OwnTroop(t, ai.Side) && t.Usable && !t.Enroute && !used.Contains(t)).OrderBy(t => t.Key).Skip(1).ToList();
             foreach (var t in troops)
                 if (!ai.Desk.Room || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, t, safe), used)) break;
         }

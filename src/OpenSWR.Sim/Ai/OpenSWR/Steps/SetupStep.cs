@@ -18,10 +18,10 @@ internal sealed class SetupStep(OpenSWRController ai) : IAiStep
         ai.Doctrine.Deciding(true);
         ai.Desk.PruneRefusals(game);
         ai.Memory.PruneFoils(game);
-        ai.PruneGate(game.Day);
+        ai.Memory.PruneGate(game.Day);
         c.K = new Known(game, ai.Side);
         c.Used = new Claims();
-        ai.RefreshValues(game);
+        ai.SystemValues.RefreshValues(game);
         ai.Defences.PruneWatched(game);
         ai.RefreshIncoming(game, c.K);
         c.Incomings = ai.Incomings;
