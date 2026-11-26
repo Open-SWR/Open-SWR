@@ -41,5 +41,8 @@ public enum ModelConstant
 /// <summary>The production roles a planner gives a system.</summary>
 public enum SystemRole { Shipyard, Training, Construction, Mine, Defence }
 
-/// <summary>The theater argument: which site field of a sector theater the type-4 site pick uses. None for a sector with no theater.</summary>
+/// <summary>
+/// The theater argument: which site field of a sector theater the type-4 site pick uses. None for a sector with no
+/// theater.
+/// </summary>
 public enum TheaterArgument { None, Shipyards, Training, Construction }

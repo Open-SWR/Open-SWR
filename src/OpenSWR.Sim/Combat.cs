@@ -1051,7 +1051,7 @@ public static class Combat
             return;
         }
 
-        var record = o.DestroyedReason switch
+        int[]? record = o.DestroyedReason switch
         {
             DestroyedReason.Battle => s.BattleLoss,
             DestroyedReason.Assault => s.AssaultLoss,

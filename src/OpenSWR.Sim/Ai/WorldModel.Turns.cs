@@ -2,12 +2,13 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: the producer-facility turn and model constants.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
-    /// Advance the producer-facility turn: no requests gives the turn := the next turn, the next turn moves on one slot (after the last
-    /// the first); otherwise the turn stays when its own slot is requested, else moves on (wrapping) to the next requesting slot; that
-    /// request is consumed.
+    /// Advance the producer-facility turn: no requests gives the turn := the next turn, the next turn moves on one slot
+    /// (after the last the first); otherwise the turn stays when its own slot is requested, else moves on (wrapping) to
+    /// the next requesting slot; that request is consumed.
     /// </summary>
     public void AdvanceTurn()
     {
@@ -20,7 +21,8 @@ public sealed partial class WorldModel
         int t = Turn;
         while (!TurnRequests[t])
         {
-            t = (t + 1) % TurnSlots; // the current slot is tested first
+            // The current slot is tested first.
+            t = (t + 1) % TurnSlots;
         }
 
         Turn = t;
@@ -40,5 +42,5 @@ public sealed partial class WorldModel
     /// <summary>The system record of a system object (null for anything else).</summary>
     public AiSystem? Record(GameObject? o) => o is StarSystem s ? Systems.GetValueOrDefault(s) : null;
 
-    // ---- model aggregates over the sectors ----
+    // ---- model aggregates over the sectors ----.
 }

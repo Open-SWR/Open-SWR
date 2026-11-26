@@ -1,7 +1,10 @@
 using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>Planner 11: capital ships (capital-production phase), facility phase (shipyards); moves capital-move phase are round 7. p = 30.</summary>
+/// <summary>
+/// Planner 11: capital ships (capital-production phase), facility phase (shipyards); moves capital-move phase are round
+/// 7. p = 30.
+/// </summary>
 public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.CapitalShip)
 {
     /// <summary>Capital-move phase states: capital-ship moves.</summary>
@@ -35,7 +38,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         OverBudget,
     }
 
-    protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf, ProductFilter.Shipyard, TurnSlot.CapitalShip,
+    protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
+        ProductFilter.Shipyard, TurnSlot.CapitalShip,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, FreeSlotsOf, 30, 10,
         r => r.ConstructionMaintenance);
     ManufacturingManager? _manager;
@@ -52,12 +56,16 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     /// </summary>
     internal override void AfterLoad() => (_product, _fProduct) = (0, 0);
 
-    /// <summary>Inferred: the production and facility phases end back in the capital-move phase (it runs once per cycle).</summary>
-    protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.CapitalMove, (int)CapitalMoveState.Start, true);
+    /// <summary>
+    /// Inferred: the production and facility phases end back in the capital-move phase (it runs once per cycle).
+    /// </summary>
+    protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.CapitalMove,
+        (int)CapitalMoveState.Start, true);
     int Budget(WorldModel m) => m.UnitBudget(30, 90, m.ShipMaintenance);
     /// <summary>Every end of the class / pick / order path: facility phase at N, with done.</summary>
     void EndProduction() => (Phase, State, Done) = ((int)PlannerPhase.Facility, (int)TemplateStep.NewSystem, true);
 
+    /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
@@ -78,10 +86,12 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
 
         switch ((CapitalState)State)
         {
-            case CapitalState.Start: // Inferred: the production phase starts at its site state
+            // Inferred: the production phase starts at its site state.
+            case CapitalState.Start:
                 State = (int)CapitalState.Site;
                 return null;
-            case CapitalState.Site: // site (R)
+            // Site (R).
+            case CapitalState.Site:
                 if (Recheck(m) is { } r)
                 {
                     (_manager, State) = (ManagerOf(r.System, ManufacturingKind.Ship), (int)CapitalState.Class);
@@ -92,7 +102,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 }
 
                 return null;
-            case CapitalState.BudgetTest: // over-budget test
+            // Over-budget test.
+            case CapitalState.BudgetTest:
                 if (Budget(m) < 0)
                 {
                     State = (int)CapitalState.OverBudget;
@@ -103,11 +114,14 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 }
 
                 return null;
-            case CapitalState.Class: // class
-                Class(m, side); // always gives Pick (no class: mask and criterion zero)
+            // Class.
+            case CapitalState.Class:
+                // Always gives Pick (no class: mask and criterion zero).
+                Class(m, side);
                 State = (int)CapitalState.Pick;
                 return null;
-            case CapitalState.Pick: // pick
+            // Pick.
+            case CapitalState.Pick:
                 {
                     _failed.Clear();
                     int b = Budget(m);
@@ -116,8 +130,10 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     if (b == 0)
                     { EndProduction(); return null; }
                     var stack = new ListStack();
-                    stack.Push(new RankedList(Research.Buildable(game, side, Families.Shipyard).Select(r => m.Catalogue[r.Common.Ref])
-                        .Where(p => p is not null && p.Is(_filter)).Select(p => ((object)p!, p!.Value(_criterion))), RankOrder.Ascending, m.Rand));
+                    stack.Push(new RankedList(Research.Buildable(game, side,
+                        Families.Shipyard).Select(r => m.Catalogue[r.Common.Ref])
+                        .Where(p => p is not null && p.Is(_filter)).Select(p => ((object)p!, p!.Value(_criterion))),
+                            RankOrder.Ascending, m.Rand));
                     while (stack.Pick() is Product p)
                     {
                         if (p.MaintenanceCost <= b)
@@ -132,16 +148,26 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     EndProduction();
                     return null;
                 }
-            case CapitalState.Produce: // no SetProductionTarget (the ship goes to the manager's TargetKey)
+            // No SetProductionTarget (the ship goes to the manager's TargetKey).
+            case CapitalState.Produce:
                 EndProduction();
-                return _manager is null ? null : new Command(CommandType.ProduceShip, side) { Targets = [(_manager, GroupMode.Object)], Fields = [_product, 1] };
-            default: // CapitalState.OverBudget: the own, created fleet without Enroute / unfinished ships with the
-                     // smallest capital-ship maintenance, then its ship by a rank value among own free ships that are neither Enroute nor not Completed (ship rank value and
-                     // the free mark Inferred, round 7: read 0 / never set) gives Scrap of a capital ship; each list on its own stack
+                return _manager is null ? null
+                    : new Command(CommandType.ProduceShip, side)
+                    {
+                        Targets = [(_manager, GroupMode.Object)],
+                        Fields = [_product, 1]
+                    };
+            // CapitalState.OverBudget: the own, created fleet without Enroute / unfinished ships with the.
+            default:
+                // Smallest capital-ship maintenance, then its ship by a rank value among own free ships that are
+                // neither Enroute nor not Completed (ship rank value and the free mark Inferred, round 7: read 0 /
+                // never set) gives Scrap of a capital ship; each list on its own stack.
                 {
                     EndProduction();
-                    if (PickOne(m.FleetList(f => OwnFree(f) && !f.NotCompletedShip && !f.Enroute, f => f.Maintenance, RankOrder.Descending)) is not AiFleet f
-                        || PickOne(m.ShipList(f, s => OwnFreeShip(s) && !s.NotCompleted && !s.Enroute, s => s.Maintenance, RankOrder.Descending)) is not AiShip ship)
+                    if (PickOne(m.FleetList(f => OwnFree(f) && !f.NotCompletedShip && !f.Enroute, f => f.Maintenance,
+                        RankOrder.Descending)) is not AiFleet f
+                        || PickOne(m.ShipList(f, s => OwnFreeShip(s) && !s.NotCompleted && !s.Enroute,
+                            s => s.Maintenance, RankOrder.Descending)) is not AiShip ship)
                     {
                         return null;
                     }
@@ -151,7 +177,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         }
     }
 
-    // ---- capital-move phase ----
+    // ---- capital-move phase ----.
 
     Command? Moves(GameState game, WorldModel m, Owner side)
     {
@@ -160,7 +186,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             case CapitalMoveState.Start:
                 State = (int)CapitalMoveState.Damaged;
                 return null;
-            case CapitalMoveState.Damaged: // damaged ships
+            // Damaged ships.
+            case CapitalMoveState.Damaged:
                 {
                     State = (int)CapitalMoveState.FleetMove;
                     Command? c = DamagedShips(m, side);
@@ -168,7 +195,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     { Priority++; Done = true; }
                     return c;
                 }
-            case CapitalMoveState.FleetMove: // fleet move
+            // Fleet move.
+            case CapitalMoveState.FleetMove:
                 {
                     State = (int)CapitalMoveState.TroopDelivery;
                     Command? c = FleetMove(m, side);
@@ -176,10 +204,12 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     { Priority++; Done = true; }
                     return c;
                 }
-            default: // CapitalMoveState.TroopDelivery: troop delivery to a fleet-op base
+            // CapitalMoveState.TroopDelivery: troop delivery to a fleet-op base.
+            default:
                 {
                     (Phase, State, Done) = ((int)PlannerPhase.CapitalProduction, (int)CapitalState.Start, true);
-                    return TroopDelivery(m, side); // no priority +1
+                    // No priority +1.
+                    return TroopDelivery(m, side);
                 }
         }
     }
@@ -187,8 +217,9 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     /// <summary>
     /// (only with an assault or defense base): theater sectors by a helper (dir Descending), popped; the fleet op keyed
     /// by sector with a troop need and a base without Blockade is the destination;
-    /// source: fleets own + free (excl Enroute) by usable troops (dir Ascending), per fleet its own Completed ships (excl Enroute) all
-    /// popped, their usable troops; the first fleet that gives troops gives Move gives the base. The second-op test has no effect (Inferred).
+    /// source: fleets own + free (excl Enroute) by usable troops (dir Ascending), per fleet its own Completed ships
+    /// (excl Enroute) all popped, their usable troops; the first fleet that gives troops gives Move gives the base. The
+    /// second-op test has no effect (Inferred).
     /// </summary>
     static Command? TroopDelivery(WorldModel m, Owner side)
     {
@@ -202,7 +233,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         sectors.Push(m.SectorDefaultList(x => x.TheaterMark, RankOrder.Descending));
         while (dest is null && sectors.Pick() is AiSector s)
         {
-            if (m.FleetOps.GetValueOrDefault(s.FleetOpKey) is { } op && FleetOps.TroopNeed(m, op) > 0 && m.Record(op.Base) is { } b && !b.Blockade)
+            if (m.FleetOps.GetValueOrDefault(s.FleetOpKey) is { } op && FleetOps.TroopNeed(m, op) > 0
+                && m.Record(op.Base) is { } b && !b.Blockade)
             {
                 dest = b.System;
             }
@@ -220,7 +252,11 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             List<GameObject> troops = m.TroopsAboard(f, s => OwnFreeShip(s) && !s.Enroute);
             if (troops.Count > 0)
             {
-                return new Command(CommandType.Move, side) { Targets = [.. troops.Select(x => (x, GroupMode.Object))], ArgRef = dest };
+                return new Command(CommandType.Move, side)
+                {
+                    Targets = [.. troops.Select(x => (x, GroupMode.Object))],
+                    ArgRef = dest
+                };
             }
         }
         return null;
@@ -228,8 +264,9 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
 
     /// <summary>
     /// (Inferred: damaged ships to a yard): fleets (own, created, damaged-mobile; excl Enroute / Enroute ship) by ship
-    /// count, popped until one at an enemy system, else again until one at a system without the shipyard role; its damaged-moving ships
-    /// (not damaged-stopped nor Enroute) gives Move to the nearest yard (unblockaded sectors with a shipyard role, shipyard-role systems), else own.
+    /// count, popped until one at an enemy system, else again until one at a system without the shipyard role; its
+    /// damaged-moving ships (not damaged-stopped nor Enroute) gives Move to the nearest yard (unblockaded sectors with
+    /// a shipyard role, shipyard-role systems), else own.
     /// </summary>
     static Command? DamagedShips(WorldModel m, Owner side)
     {
@@ -237,7 +274,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         foreach (Func<AiSystem, bool> test in new Func<AiSystem, bool>[] { r => r.Enemy, r => !r.ShipyardRole })
         {
             var stack = new ListStack();
-            stack.Push(m.FleetList(f => OwnFree(f) && f.DamagedMoving && !f.EnrouteShip && !f.Enroute, f => f.Ships, RankOrder.Ascending));
+            stack.Push(m.FleetList(f => OwnFree(f) && f.DamagedMoving && !f.EnrouteShip && !f.Enroute, f => f.Ships,
+                RankOrder.Ascending));
             while (fleet is null && stack.Pick() is AiFleet f)
             {
                 if (m.Record(f.Location) is { } r && test(r))
@@ -263,25 +301,33 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             return null;
         }
 
-        AiSystem? dest = SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.ShipyardRole, RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.ShipyardRole && !r.Blockade, RankOrder.Descending)])
-            ?? SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.Own, RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.Own && !r.Blockade, RankOrder.Descending)]);
-        return dest is null ? null : new Command(CommandType.Move, side) { Targets = [.. ships.Select(s => (s, GroupMode.Object))], ArgRef = dest.System };
+        AiSystem? dest = SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded
+            && x.ShipyardRole, RankOrder.Descending)],
+            x => [m.SystemDistanceList(x, fleet.Fleet, r => r.ShipyardRole && !r.Blockade, RankOrder.Descending)])
+            ?? SectorThenSystem(() => [m.SectorDistanceList(fleet.Fleet, x => x.OwnUnblockaded && x.Own,
+                RankOrder.Descending)], x => [m.SystemDistanceList(x, fleet.Fleet, r => r.Own && !r.Blockade,
+                RankOrder.Descending)]);
+        return dest is null ? null : new Command(CommandType.Move,
+            side)
+        { Targets = [.. ships.Select(s => (s, GroupMode.Object))], ArgRef = dest.System };
     }
 
     /// <summary>
     /// Own free fleets (excl Enroute / damaged / Enroute ships) fewest ships first, popped until a command:
-    /// a fleet with a not-Completed ship splits its ready ships off with a CreateFleet command to its location, else is skipped
-    /// else a Death Star fleet gives own Coruscant;
-    /// else, from a location that is not an own claimed base: the nearest claimed own base in its sector, an own key system there
-    /// (key sectors), then over claimed bases, then over own systems gives Move [fleet].
+    /// a fleet with a not-Completed ship splits its ready ships off with a CreateFleet command to its location, else is
+    /// skipped else a Death Star fleet gives own Coruscant;
+    /// else, from a location that is not an own claimed base: the nearest claimed own base in its sector, an own key
+    /// system there (key sectors), then over claimed bases, then over own systems gives Move [fleet].
     /// </summary>
     static Command? FleetMove(WorldModel m, Owner side)
     {
         var stack = new ListStack();
-        stack.Push(m.FleetList(f => OwnFree(f) && !f.DamagedStopped && !f.DamagedMoving && !f.EnrouteShip && !f.Enroute, f => f.Ships, RankOrder.Descending));
+        stack.Push(m.FleetList(f => OwnFree(f) && !f.DamagedStopped && !f.DamagedMoving && !f.EnrouteShip && !f.Enroute,
+            f => f.Ships, RankOrder.Descending));
         while (stack.Pick() is AiFleet f)
         {
-            if (f.NotCompletedShip) // a not-Completed ship: only the split branch, never the move
+            // A not-Completed ship: only the split branch, never the move.
+            if (f.NotCompletedShip)
             {
                 if (!f.ReadyShip)
                 {
@@ -289,7 +335,8 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 }
 
                 var ships = new ListStack();
-                ships.Push(m.ShipList(f, s => s.Own && !s.DamagedStopped && !s.NotCompleted && !s.DamagedMoving && !s.Enroute, s => s.Hull, RankOrder.Ascending));
+                ships.Push(m.ShipList(f, s => s.Own && !s.DamagedStopped && !s.NotCompleted && !s.DamagedMoving
+                    && !s.Enroute, s => s.Hull, RankOrder.Ascending));
                 var ready = new List<GameObject>();
                 while (ships.Pick() is AiShip s)
                 {
@@ -298,7 +345,9 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
 
                 if (ready.Count > 0 && f.Location is not null)
                 {
-                    return new Command(CommandType.CreateFleet, side) { Targets = [.. ready.Select(s => (s, GroupMode.Object))], ArgRef = f.Location };
+                    return new Command(CommandType.CreateFleet,
+                        side)
+                    { Targets = [.. ready.Select(s => (s, GroupMode.Object))], ArgRef = f.Location };
                 }
 
                 continue;
@@ -316,10 +365,12 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             }
             else if (!r.Own || !r.Base)
             {
-                dest = PickOne(m.SystemDistanceList(sector, f.Fleet, r => r.Own && r.Base && !r.Blockade, RankOrder.Descending)) as AiSystem;
+                dest = PickOne(m.SystemDistanceList(sector, f.Fleet, r => r.Own && r.Base && !r.Blockade,
+                    RankOrder.Descending)) as AiSystem;
                 if (dest is null && sector.KeySystem)
                 {
-                    dest = PickOne(m.SystemDistanceList(sector, f.Fleet, r => r.KeySystem && r.Own && !r.Blockade, RankOrder.Descending)) as AiSystem;
+                    dest = PickOne(m.SystemDistanceList(sector, f.Fleet, r => r.KeySystem && r.Own && !r.Blockade,
+                        RankOrder.Descending)) as AiSystem;
                 }
 
                 dest ??= MissionOps.Nearest(m, sector, r => r.Own && r.Base && !r.Blockade);
@@ -327,18 +378,24 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             }
             if (dest is not null)
             {
-                return new Command(CommandType.Move, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = dest.System };
+                return new Command(CommandType.Move, side)
+                {
+                    Targets = [(f.Fleet, GroupMode.Object)],
+                    ArgRef = dest.System
+                };
             }
         }
         return null;
     }
 
     /// <summary>
-    /// Class: the filter and criterion := none; per fleet op (key order) count its shortfalls (firepower, anti-fighters, troop capacity,
-    /// fighter capacity, bombardment, interdictors, the last only with the Death Star shield available), each unless its ship class
-    /// failed; the first request class that applies wins. None: the no-request chain, each step unless its class failed: troop carrier when the model's first value is below the second;
-    /// the Death Star (Empire) when the shipyard-role list holds at least 2 systems and no own fleet holds a Death Star; armed when that value is below 1;
-    /// an anti-fighter request when the free anti-fighter count is below 1; carrier when the first value is at most the second.
+    /// Class: the filter and criterion := none; per fleet op (key order) count its shortfalls (firepower,
+    /// anti-fighters, troop capacity, fighter capacity, bombardment, interdictors, the last only with the Death Star
+    /// shield available), each unless its ship class failed; the first request class that applies wins. None: the
+    /// no-request chain, each step unless its class failed: troop carrier when the model's first value is below the
+    /// second; the Death Star (Empire) when the shipyard-role list holds at least 2 systems and no own fleet holds a
+    /// Death Star; armed when that value is below 1; an anti-fighter request when the free anti-fighter count is below
+    /// 1; carrier when the first value is at most the second.
     /// </summary>
     /// <summary>The capital-ship classes planner 11 picks from.</summary>
     enum ShipClass { None, Armed, AntiFighter, TroopCarrier, FighterCarrier, Bombarder, DeathStar, Interdictor }
@@ -380,18 +437,22 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 k800++;
             }
         }
-        (ProductFilter, Criterion, ShipClass)? byTroopCapacity = (ProductFilter.TroopCarrierShip, Criterion.TroopCapacity, ShipClass.TroopCarrier),
+        (ProductFilter, Criterion, ShipClass)? byTroopCapacity = (ProductFilter.TroopCarrierShip,
+            Criterion.TroopCapacity, ShipClass.TroopCarrier),
             byStrengthPerMaintenance = (ProductFilter.ArmedShip, Criterion.StrengthPerMaintenance, ShipClass.Armed),
-            byAntiFighterFirepower = (ProductFilter.AntiFighterShip, Criterion.AntiFighterFirepower, ShipClass.AntiFighter),
+            byAntiFighterFirepower = (ProductFilter.AntiFighterShip, Criterion.AntiFighterFirepower,
+                ShipClass.AntiFighter),
             byFighterCapacity = (ProductFilter.FighterCarrierShip, Criterion.FighterCapacity, ShipClass.FighterCarrier);
         (ProductFilter, Criterion, ShipClass)? c = k4 >= 1 ? byTroopCapacity
             : k1 >= 1 && k1 >= k80 && k1 >= k4 && k1 >= k10 && k1 >= k8 && k1 >= k800 ? byStrengthPerMaintenance
             : k80 >= 1 && k80 >= k4 && k80 >= k10 && k80 >= k8 && k80 >= k800 ? byAntiFighterFirepower
-            : k10 >= 1 && k10 >= k8 && k10 >= k800 ? (ProductFilter.BombarderShip, Criterion.Bombardment, ShipClass.Bombarder)
+            : k10 >= 1 && k10 >= k8 && k10 >= k800
+                ? (ProductFilter.BombarderShip, Criterion.Bombardment, ShipClass.Bombarder)
             : k8 >= 1 && k8 >= k800 ? byFighterCapacity
             : k800 >= 1 ? (ProductFilter.InterdictorShip, Criterion.Shields, ShipClass.Interdictor)
             : Open(ShipClass.TroopCarrier) && m.CarrierTroopCapacity < m.MaxEnemyTroopsToTake ? byTroopCapacity
-            : side == Owner.Empire && List.Count >= 2 && !m.OwnDeathStar && Open(ShipClass.DeathStar) ? (ProductFilter.DeathStar, Criterion.Firepower, ShipClass.DeathStar)
+            : side == Owner.Empire && List.Count >= 2 && !m.OwnDeathStar && Open(ShipClass.DeathStar)
+                ? (ProductFilter.DeathStar, Criterion.Firepower, ShipClass.DeathStar)
             : Open(ShipClass.Armed) && m.FreeArmed < 1 ? byStrengthPerMaintenance
             : Open(ShipClass.AntiFighter) && m.FreeAntiFighter < 1 ? byAntiFighterFirepower
             : Open(ShipClass.FighterCarrier) && m.FreeFighterCapacity <= m.BestFighterCapacity ? byFighterCapacity

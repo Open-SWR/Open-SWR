@@ -1,16 +1,18 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Planner 4, the mission-operations manager. State 0 is empty. State 1 handles retire and create requests. States 2 and 3
-/// handle fleet-operation requests: the fleet op's retire, create and attach. State 5 picks the next selectable op, and state
-/// 6 runs its produce.
+/// Planner 4, the mission-operations manager. State 0 is empty. State 1 handles retire and create requests. States 2
+/// and 3 handle fleet-operation requests: the fleet op's retire, create and attach. State 5 picks the next selectable
+/// op, and state 6 runs its produce.
 /// </summary>
 public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
 {
-    int _next; // The next op key to examine (0 means the first).
+    // The next op key to examine (0 means the first).
+    int _next;
     int _current;
     int _fleetOp, _nextFleetOp;
 
+    /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
@@ -36,9 +38,11 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                 m.MissionRequestKind = OpCodes.NoRequest;
                 State = (int)MissionOpPlannerState.FleetOpRequest;
                 return null;
-            case MissionOpPlannerState.FleetOpRequest: // From the next fleet-op key (or the first), the first fleet op with a request; no wrap.
+            // From the next fleet-op key (or the first), the first fleet op with a request; no wrap.
+            case MissionOpPlannerState.FleetOpRequest:
                 {
-                    FleetOp? fo = m.FleetOps.Values.FirstOrDefault(o => (_nextFleetOp == 0 || o.Key >= _nextFleetOp) && (o.RequestKind != OpCodes.NoRequest || o.RetireKey != OpCodes.NoOp));
+                    FleetOp? fo = m.FleetOps.Values.FirstOrDefault(o => (_nextFleetOp == 0 || o.Key >= _nextFleetOp)
+                        && (o.RequestKind != OpCodes.NoRequest || o.RetireKey != OpCodes.NoOp));
                     if (fo is null)
                     { (_fleetOp, _nextFleetOp, State) = (0, 0, (int)MissionOpPlannerState.NextOp); return null; }
                     _fleetOp = fo.Key;
@@ -54,8 +58,11 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                         MissionOps.Retire(m, gone);
                     }
 
-                    req.RetireKey = OpCodes.NoOp; // Inferred, as the model's field.
-                    if (req.RequestKind != OpCodes.NoRequest && MissionOps.Create(m, (MissionKind)req.RequestKind, req.RequestSubtype) is { } made && made.Class.Object)
+                    // Inferred, as the model's field.
+                    req.RetireKey = OpCodes.NoOp;
+                    if (req.RequestKind != OpCodes.NoRequest
+                        && MissionOps.Create(m, (MissionKind)req.RequestKind, req.RequestSubtype) is { } made
+                        && made.Class.Object)
                     {
                         MissionOps.Attach(m, req, made);
                     }
@@ -74,7 +81,8 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                     State = (int)MissionOpPlannerState.Produce;
                     return null;
                 }
-            default: // Produce
+            // Produce.
+            default:
                 {
                     if (!m.Ops.TryGetValue(_current, out MissionOp? op))
                     { (State, Done) = ((int)MissionOpPlannerState.Start, true); return null; }

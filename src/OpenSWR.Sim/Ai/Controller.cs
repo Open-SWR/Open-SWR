@@ -4,9 +4,10 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Side controller (host side 1, side 2; common base): a sequence counter (side 1 from 1, side 2 from
-/// 2000000001), an outbox ordered by sequence, the tick token. Per tick (<see cref="Clock.Step"/>): stage 1 token, stage 3
-/// submit (every outbox entry in sequence order, the token last), stage 6 message delivery (<see cref="Deliver"/>), stage 8
-/// think, stage 13 budget reset on the DayDue tick. Human and computer controllers both acknowledge destroyed objects (AcknowledgeDestroyed command).
+/// 2000000001), an outbox ordered by sequence, the tick token. Per tick (<see cref="Clock.Step"/>): stage 1 token,
+/// stage 3 submit (every outbox entry in sequence order, the token last), stage 6 message delivery
+/// (<see cref="Deliver"/>), stage 8 think, stage 13 budget reset on the DayDue tick. Human and computer controllers
+/// both acknowledge destroyed objects (AcknowledgeDestroyed command).
 /// </summary>
 public abstract class Controller
 {
@@ -22,7 +23,9 @@ public abstract class Controller
     /// <summary>Host state 6: the controller's decision answer is in; false = the host waits (clock paused).</summary>
     internal virtual bool BattleAnswered(GameState game, StarSystem s) => true;
 
-    /// <summary>The decision answer is 2 = tactical ("take command"); the computer controller always answers 1.</summary>
+    /// <summary>
+    /// The decision answer is 2 = tactical ("take command"); the computer controller always answers 1.
+    /// </summary>
     internal virtual bool BattleTactical => false;
 
     /// <summary>The battle has run: a human controller's request and answer are released.</summary>
@@ -30,6 +33,7 @@ public abstract class Controller
 
     /// <summary>Controller type: 1 human, 3 computer.</summary>
     public abstract int Kind { get; }
+    /// <summary>The side the controller plays.</summary>
     public Owner Side { get; }
     /// <summary>Outbox sequence counter: the next command's sequence.</summary>
     public uint NextSequence { get; internal set; }
@@ -52,7 +56,9 @@ public abstract class Controller
     /// <summary>Stage 1: the tick token, command type 1 (no sim effect).</summary>
     internal void MakeToken() => Append(new Command(CommandType.TickToken, Side));
 
-    /// <summary>Stage 3: every outbox entry to the clock's pending list, lowest sequence first (the token last).</summary>
+    /// <summary>
+    /// Stage 3: every outbox entry to the clock's pending list, lowest sequence first (the token last).
+    /// </summary>
     internal void SubmitOutbox(GameState game)
     {
         foreach (Command c in _outbox.Values)
@@ -64,8 +70,9 @@ public abstract class Controller
     }
 
     /// <summary>
-    /// One controller message of this side. Base (human and computer): Destroyed view message gives acknowledge with AcknowledgeDestroyed command,
-    /// Targets = [(object, GroupMode.Object)], not counted (the count is always 0 in single player).
+    /// One controller message of this side. Base (human and computer): Destroyed view message gives acknowledge with
+    /// AcknowledgeDestroyed command, Targets = [(object, GroupMode.Object)], not counted (the count is always 0 in
+    /// single player).
     /// </summary>
     internal virtual void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
@@ -88,8 +95,8 @@ public abstract class Controller
     /// Game start: side 1's controller, then side 2's, each once, before the first tick. A
     /// loaded game does not repeat it: <see cref="AfterLoad"/> runs the load's own effects instead, its only
     /// draws being the catalogue lists. The UI generator is neither restored nor reseeded at a load. An old save
-    /// without the computer object (rebuild path) runs this on its first tick: model init and fresh planners, all operations lost;
-    /// not the original's behaviour, which continues the saved AI.
+    /// without the computer object (rebuild path) runs this on its first tick: model init and fresh planners, all
+    /// operations lost; not the original's behaviour, which continues the saved AI.
     /// </summary>
     public static void StartGame(GameState game)
     {
@@ -102,9 +109,9 @@ public abstract class Controller
 
     /// <summary>
     /// The original's load effects (host load: side 1's controller first, then side 2's): computer =
-    /// catalogue lists at the saved research levels, every record dirty, tree key counters, product / cursor resets, observation
-    /// snapshot from the loaded state (<see cref="ComputerController.LoadEffects"/>); human = the advisor model load's seven
-    /// catalogue lists at research level 0 (level Inferred). Game start is not repeated.
+    /// catalogue lists at the saved research levels, every record dirty, tree key counters, product / cursor resets,
+    /// observation snapshot from the loaded state (<see cref="ComputerController.LoadEffects"/>); human = the advisor
+    /// model load's seven catalogue lists at research level 0 (level Inferred). Game start is not repeated.
     /// </summary>
     public static void AfterLoad(GameState game)
     {
@@ -157,9 +164,13 @@ public abstract class Controller
     }
 }
 
-/// <summary>Human controller (type 1): tokens and AcknowledgeDestroyed acknowledgements; its orders come from the UI and the advisor's delegation cycle.</summary>
+/// <summary>
+/// Human controller (type 1): tokens and AcknowledgeDestroyed acknowledgements; its orders come from the UI and the
+/// advisor's delegation cycle.
+/// </summary>
 public sealed class HumanController(Owner side) : Controller(side)
 {
+    /// <summary>Controller type 1: the human controller.</summary>
     public override int Kind => 1;
 
     /// <summary>
@@ -196,7 +207,9 @@ public sealed class HumanController(Owner side) : Controller(side)
     /// <summary>The UI generator's rand(n) for the advisor (default the process-wide generator).</summary>
     public Func<int, int> Rand { get; init; } = n => UiRandom.Shared.Rand(n);
 
-    /// <summary>Slot: the advisor's model init draws the seven catalogue lists for the human's side (results unused).</summary>
+    /// <summary>
+    /// Slot: the advisor's model init draws the seven catalogue lists for the human's side (results unused).
+    /// </summary>
     protected override void Start(GameState game) => WorldModel.CatalogueLists(game, Side, Rand);
 
     /// <summary>
@@ -207,13 +220,15 @@ public sealed class HumanController(Owner side) : Controller(side)
 
     /// <summary>
     /// Slot: NeverBeenControlled view message with the new value set (A = the system) =
-    /// sound 620 (a never-controlled system newly seen). Counted here; the screen plays the sound and clears the count (not saved).
+    /// sound 620 (a never-controlled system newly seen). Counted here; the screen plays the sound and clears the count
+    /// (not saved).
     /// </summary>
     public int NeverControlledAlarms { get; set; }
 
     /// <summary>
-    /// openswr deviation: planetary assaults with this side attacking or defending (<see cref="Combat.Assault"/>). The screen plays 620
-    /// for these instead of for <see cref="NeverControlledAlarms"/> (player request: the alert only on an invasion). Not saved.
+    /// OpenSWR deviation: planetary assaults with this side attacking or defending (<see cref="Combat.Assault"/>). The
+    /// screen plays 620 for these instead of for <see cref="NeverControlledAlarms"/> (player request: the alert only on
+    /// an invasion). Not saved.
     /// </summary>
     public int AssaultAlarms { get; set; }
 
@@ -245,7 +260,10 @@ public sealed class HumanController(Owner side) : Controller(side)
     }
 }
 
-/// <summary>Think state of the computer controller: new (model not built), model built (planners not yet created), issuing commands, idle between thinks.</summary>
+/// <summary>
+/// Think state of the computer controller: new (model not built), model built (planners not yet created), issuing
+/// commands, idle between thinks.
+/// </summary>
 public enum ComputerThinkState { New, ModelReady, Issuing, Idle }
 
 /// <summary>Planner status: active, suspended, other = idle.</summary>
@@ -253,18 +271,23 @@ public enum PlannerStatus { Idle, Active, Suspended }
 
 /// <summary>
 /// Planner (base): status (1 active, 2 suspended, other idle), done flag, priority. The shared think makes an
-/// idle planner active with done := 0; step returns at most one command (sets done when finished); the failure slot marks the
-/// planner done and clears its priority. The planners' decisions are later rounds: this base is the empty stub, it
-/// finishes at once without a command.
+/// idle planner active with done := 0; step returns at most one command (sets done when finished); the failure slot
+/// marks the planner done and clears its priority. The planners' decisions are later rounds: this base is the empty
+/// stub, it finishes at once without a command.
 /// </summary>
 public class Planner(PlannerType type)
 {
+    /// <summary>The planner's type.</summary>
     public PlannerType Type { get; } = type;
+    /// <summary>The planner's status.</summary>
     public PlannerStatus Status { get; set; }
+    /// <summary>The planner finished its run.</summary>
     public bool Done { get; set; }
+    /// <summary>The planner's priority.</summary>
     public int Priority { get; set; }
     /// <summary>Phase and state (planners without phases use the state only).</summary>
     public int Phase { get; protected set; }
+    /// <summary>The planner's state within its phase.</summary>
     public int State { get; protected set; }
 
     /// <summary>Think (shared; planner 14 only while the model value is &gt; 0).</summary>
@@ -295,20 +318,26 @@ public class Planner(PlannerType type)
     /// Failure: done, phase and state := 0, priority cleared, the command dropped
     /// (planner 14 overrides it).
     /// </summary>
-    public virtual void Failure(OrderResult result, Command command) => (Done, Phase, State, Priority) = (true, 0, 0, 0);
+    public virtual void Failure(OrderResult result, Command command) => (Done, Phase, State, Priority) = (true, 0, 0,
+        0);
 }
 
 /// <summary>
 /// Computer controller (type 3): think state machine (1 model init, 2 planners, 4 model update,
-/// 5 planner think, 3 issue), 14 planners in type order, the world model, the command budget (10 counted commands per budget
-/// period; the period is 0 days, so it resets on every DayDue tick; Rename and AcknowledgeDestroyed commands and tokens not counted). Each think call runs
-/// one complete cycle (the clock waits for it). Draws only from <see cref="UiRandom"/> (planners; the model draws nothing).
+/// 5 planner think, 3 issue), 14 planners in type order, the world model, the command budget (10 counted commands per
+/// budget period; the period is 0 days, so it resets on every DayDue tick; Rename and AcknowledgeDestroyed commands and
+/// tokens not counted). Each think call runs one complete cycle (the clock waits for it). Draws only from
+/// <see cref="UiRandom"/> (planners; the model draws nothing).
 /// </summary>
 public sealed class ComputerController(Owner side) : Controller(side)
 {
     /// <summary>Planner creation order (state 2); the list itself is kept in type order.</summary>
-    public static readonly PlannerType[] CreationOrder = [PlannerType.Strategy, PlannerType.Mine, PlannerType.Construction, PlannerType.Defence, PlannerType.Troop, PlannerType.SystemFighter, PlannerType.MissionOperation, PlannerType.SpecialForce, PlannerType.FleetOperation, PlannerType.FleetTask, PlannerType.FleetFighter, PlannerType.CapitalShip, PlannerType.CharacterOperation, PlannerType.Naming];
+    public static readonly PlannerType[] CreationOrder = [PlannerType.Strategy, PlannerType.Mine,
+        PlannerType.Construction, PlannerType.Defence, PlannerType.Troop, PlannerType.SystemFighter,
+        PlannerType.MissionOperation, PlannerType.SpecialForce, PlannerType.FleetOperation, PlannerType.FleetTask,
+        PlannerType.FleetFighter, PlannerType.CapitalShip, PlannerType.CharacterOperation, PlannerType.Naming];
 
+    /// <summary>Controller type 3: the computer controller.</summary>
     public override int Kind => 3;
     /// <summary>Think state.</summary>
     public ComputerThinkState State { get; private set; } = ComputerThinkState.New;
@@ -342,7 +371,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
         PlannerType.Naming => new NamingPlanner(),
         _ => new Planner(type),
     };
-    /// <summary>The UI generator's rand(n) for the planners and the model's list ties (default the process-wide generator).</summary>
+    /// <summary>
+    /// The UI generator's rand(n) for the planners and the model's list ties (default the process-wide generator).
+    /// </summary>
     public Func<int, int> Rand { get => Model.Rand; init => Model.Rand = value; }
     /// <summary>TEXTSTRA string by id (ship names, planner 14); null = names unavailable.</summary>
     public Func<int, string?>? Strings { get; set; }
@@ -351,22 +382,28 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     /// <summary>Optional log of every planner command with its validation result (differential tests).</summary>
     public List<(PlannerType Planner, Command Command, OrderResult Result)>? IssueTrace { get; set; }
-    /// <summary>Optional per-step log of the issue phase: tick, planner (0 = null pick), phase before the step, command type (0 none), done, model dirty after it.</summary>
+    /// <summary>
+    /// Optional per-step log of the issue phase: tick, planner (0 = null pick), phase before the step, command type (0
+    /// none), done, model dirty after it.
+    /// </summary>
     public List<(int Tick, PlannerType Planner, int Phase, int Command, bool Done, bool Dirty)>? StepTrace { get; set; }
 
     Planner? _current;
-    int _urgent = -1, _roundRobin = -1; // list cursors; -1 = none (0 in the original)
+    // List cursors; -1 = none (0 in the original).
+    int _urgent = -1, _roundRobin = -1;
 
     /// <summary>
-    /// The AI's message handlers: the Owner message (ControlKind; a system gives the theaters are due), the Usable, Created, Completed and Enroute messages, Damaged, the system fields (Support, Populated, Explored, Uprising, NeverBeenControlled, Battle, Blockade), the manager queue count gives changed;
-    /// Parent gives <see cref="WorldModel.ParentChanged"/>; Destroyed gives changed(parent), detach (Inferred: as changed;
-    /// records are never removed), then the base acknowledgement; Name gives the ship record's Named bit. Before the model
+    /// The AI's message handlers: the Owner message (ControlKind; a system gives the theaters are due), the Usable,
+    /// Created, Completed and Enroute messages, Damaged, the system fields (Support, Populated, Explored, Uprising,
+    /// NeverBeenControlled, Battle, Blockade), the manager queue count gives changed; Parent gives
+    /// <see cref="WorldModel.ParentChanged"/>; Destroyed gives changed(parent), detach (Inferred: as changed; records
+    /// are never removed), then the base acknowledgement; Name gives the ship record's Named bit. Before the model
     /// exists (the first think builds it) messages only acknowledge.
     /// </summary>
     internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        // a foreign mission's messages (the opposing view's refresh and staging pass): no record, no dirty; only the
-        // base acknowledgement of its Destroyed message
+        // A foreign mission's messages (the opposing view's refresh and staging pass): no record, no dirty; only the
+        // base acknowledgement of its Destroyed message.
         if (State != ComputerThinkState.New && !(o is Mission && o.Owner != Side))
         {
             switch (type)
@@ -379,8 +416,10 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
                     Model.Changed(game, o);
                     break;
-                case ViewMessageType.Usable or ViewMessageType.Created or ViewMessageType.Completed or ViewMessageType.Enroute or ViewMessageType.Damaged or ViewMessageType.Support
-                    or ViewMessageType.Populated or ViewMessageType.Explored or ViewMessageType.Uprising or ViewMessageType.NeverBeenControlled or ViewMessageType.Battle or ViewMessageType.Blockade
+                case ViewMessageType.Usable or ViewMessageType.Created or ViewMessageType.Completed
+                    or ViewMessageType.Enroute or ViewMessageType.Damaged or ViewMessageType.Support
+                    or ViewMessageType.Populated or ViewMessageType.Explored or ViewMessageType.Uprising
+                        or ViewMessageType.NeverBeenControlled or ViewMessageType.Battle or ViewMessageType.Blockade
                     or ViewMessageType.QueueCount:
                     Model.Changed(game, o);
                     break;
@@ -401,7 +440,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
                     Model.Changed(game, o);
                     Model.Detach(o);
                     break;
-                case ViewMessageType.EspionageExtraSystem: // espionage ExtraSystem: changed(mission), then the system's day field := day
+                // Espionage ExtraSystem: changed(mission), then the system's day field := day.
+                case ViewMessageType.EspionageExtraSystem:
                     Model.Changed(game, o);
                     if (Model.Record(a) is { } xr)
                     { xr.BlockadeDay = game.Day; Model.DirtySystem(xr); }
@@ -429,7 +469,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
         base.Receive(game, type, o, a, b);
     }
 
-    /// <summary>Messages derived from per-tick field changes of the side's live views (systems, managers, units, side object).</summary>
+    /// <summary>
+    /// Messages derived from per-tick field changes of the side's live views (systems, managers, units, side object).
+    /// </summary>
     internal override void Observe(GameState game)
     {
         if (State != ComputerThinkState.New)
@@ -458,14 +500,16 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 }
             }
 
-            Planners.Sort((a, b) => a.Type.CompareTo(b.Type)); // declaration order = planner number order
+            // Declaration order = planner number order.
+            Planners.Sort((a, b) => a.Type.CompareTo(b.Type));
             Budget = 10;
             State = ComputerThinkState.Idle;
         }
         Model.Update(game);
         foreach (Planner p in Planners)
         {
-            p.Think(this); // the disable flag is never set
+            // The disable flag is never set.
+            p.Think(this);
         }
 
         State = ComputerThinkState.Issuing;
@@ -473,7 +517,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
         State = ComputerThinkState.Idle;
     }
 
-    const int MaxIssueSteps = 100_000; // issue-loop steps per cycle
+    // Issue-loop steps per cycle.
+    const int MaxIssueSteps = 100_000;
 
     /// <summary>Issue phase (state 3), one loop pass per original frame, until the cycle ends.</summary>
     void Issue(GameState game)
@@ -481,8 +526,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
         int steps = 0;
         while (Issued < Budget)
         {
-            // openswr guard, not in the original: a planner that never reaches Done and issues nothing would spin here for ever;
-            // give up for this cycle (the planner is picked again in the next one)
+            // OpenSWR guard, not in the original: a planner that never reaches Done and issues nothing would spin here
+            // for ever; give up for this cycle (the planner is picked again in the next one).
             if (++steps > MaxIssueSteps)
             { _current = null; return; }
             if (_current is null)
@@ -501,7 +546,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 {
                     throw new InvalidOperationException($"Planner {p.Type} issued a command for side {c.Side}.");
                 }
-                // targets and the decoys of a CreateMission command go into ordered trees: ascending SdRef
+                // Targets and the decoys of a CreateMission command go into ordered trees: ascending SdRef.
                 var ordered = c.Targets.OrderBy(t => t.Target.Ref).ToList();
                 c.Targets.Clear();
                 c.Targets.AddRange(ordered);
@@ -526,7 +571,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
             StepTrace?.Add((game.Clock.Tick, p.Type, phase, (int)(c?.Type ?? 0), p.Done, Model.Dirty));
             if (!p.Done)
             {
-                continue; // not done: stepped again in the next frame, no dirty test
+                // Not done: stepped again in the next frame, no dirty test.
+                continue;
             }
 
             p.Status = PlannerStatus.Idle;
@@ -540,9 +586,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     /// <summary>
     /// Planner pick: the urgent cursor advances by one entry on every call (none / end gives first),
-    /// then one cycle from it keeps the active planner with the largest priority compared unsigned (strictly greater, from 0);
-    /// else the round-robin cursor advances first, then forward cyclically to the first active planner (back at the start gives
-    /// none); it stays on the planner returned. The urgent cursor does not move to the urgent pick.
+    /// then one cycle from it keeps the active planner with the largest priority compared unsigned (strictly greater,
+    /// from 0); else the round-robin cursor advances first, then forward cyclically to the first active planner (back
+    /// at the start gives none); it stays on the planner returned. The urgent cursor does not move to the urgent pick.
     /// </summary>
     Planner? Pick()
     {
@@ -556,7 +602,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
         Planner? best = null;
         for (int k = 0; k < n; k++)
         {
-            if (Planners[(_urgent + k) % n] is { Status: PlannerStatus.Active } p && (uint)p.Priority > (uint)(best?.Priority ?? 0))
+            if (Planners[(_urgent + k) % n] is { Status: PlannerStatus.Active } p
+                && (uint)p.Priority > (uint)(best?.Priority ?? 0))
             {
                 best = p;
             }
@@ -580,8 +627,9 @@ public sealed class ComputerController(Owner side) : Controller(side)
     }
 
     /// <summary>
-    /// Strategy slot: S not own or without usable fighters (S fighters <= 0) gives 0.9; own HQ / Coruscant (a key system) gives 0.0;
-    /// else own / enemy sum of the fleets' strength at S, capped at 0.9 (no enemy strength gives 0.9). Before the model exists: 0.9 (Inferred).
+    /// Strategy slot: S not own or without usable fighters (S fighters <= 0) gives 0.9; own HQ / Coruscant (a key
+    /// system) gives 0.0; else own / enemy sum of the fleets' strength at S, capped at 0.9 (no enemy strength gives
+    /// 0.9). Before the model exists: 0.9 (Inferred).
     /// </summary>
     internal override double BattleFloat(GameState game, StarSystem s)
     {
@@ -596,7 +644,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
         }
 
         var here = Model.FleetRecords().Where(f => f.Location == s).ToList();
-        double own = here.Where(f => f.Own).Sum(f => f.Firepower), enemy = here.Where(f => !f.Own).Sum(f => f.Firepower);
+        double own = here.Where(f => f.Own).Sum(f => f.Firepower),
+            enemy = here.Where(f => !f.Own).Sum(f => f.Firepower);
         return Math.Min(0.9, enemy > 0 ? own / enemy : own);
     }
 
@@ -604,11 +653,15 @@ public sealed class ComputerController(Owner side) : Controller(side)
     {
         if (++DaysSinceReset >= 0)
         {
-            (DaysSinceReset, Issued) = (0, 0); // the period is always 0
+            // The period is always 0.
+            (DaysSinceReset, Issued) = (0, 0);
         }
     }
 
-    /// <summary>Restores the saved counters (<see cref="SaveGame"/>); without <see cref="Load"/> (old save) model and planners are rebuilt by the next think.</summary>
+    /// <summary>
+    /// Restores the saved counters (<see cref="SaveGame"/>); without <see cref="Load"/> (old save) model and planners
+    /// are rebuilt by the next think.
+    /// </summary>
     internal void Restore(int issued, int daysSinceReset) => (Issued, DaysSinceReset) = (issued, daysSinceReset);
 
     string TypeAt(int index) => (index < 0 ? PlannerType.None : Planners[index].Type).ToString();
@@ -616,8 +669,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     /// <summary>
     /// The computer object of the save: think state, budget, current planner and
-    /// the two pick cursors (as planner types, None = none), the world model, the planners in type order, then the table of records,
-    /// operations and tasks. The received-command list has no counterpart.
+    /// the two pick cursors (as planner types, None = none), the world model, the planners in type order, then the
+    /// table of records, operations and tasks. The received-command list has no counterpart.
     /// </summary>
     internal System.Text.Json.Nodes.JsonObject Save(Func<GameObject, uint> r)
     {

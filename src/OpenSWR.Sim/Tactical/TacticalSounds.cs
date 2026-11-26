@@ -136,7 +136,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
 
         Update(now);
         var r = new Request(++_serial, n, now);
-        var started = TryStart(r);
+        bool? started = TryStart(r);
         if (started is true)
         {
             return r.Serial;

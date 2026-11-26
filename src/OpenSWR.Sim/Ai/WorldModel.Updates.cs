@@ -2,12 +2,14 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: change tracking and the update pass.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
-    /// Object changed: walk from the object up its view parents to the first family with records: systems gives dirty the system
-    /// record; characters / special forces gives create the agent record if missing (view present, not Destroyed), else dirty it;
-    /// capital ships, fleets, missions gives their records (not built yet, nothing); families 241, 242, 248 and 152 to 159 gives nothing.
+    /// Object changed: walk from the object up its view parents to the first family with records: systems gives dirty
+    /// the system record; characters / special forces gives create the agent record if missing (view present, not
+    /// Destroyed), else dirty it; capital ships, fleets, missions gives their records (not built yet, nothing);
+    /// families 241, 242, 248 and 152 to 159 gives nothing.
     /// </summary>
     public void Changed(GameState game, GameObject o)
     {
@@ -52,16 +54,20 @@ public sealed partial class WorldModel
 
                     Dirty = true;
                     return;
-                case >= Families.Mission and < Families.Sector: // a mission view with a UserID gives its op (unless finished)
-                    if (x is Mission { Kind: >= MissionKind.Diplomacy, Mandatory: false, UserId: > 0 } mission && Ops.TryGetValue((int)mission.UserId, out MissionOp? op)
+                // A mission view with a UserID gives its op (unless finished).
+                case >= Families.Mission and < Families.Sector:
+                    if (x is Mission { Kind: >= MissionKind.Diplomacy, Mandatory: false, UserId: > 0 } mission
+                        && Ops.TryGetValue((int)mission.UserId, out MissionOp? op)
                         && !op.Finished.Contains(mission) && !See(mission).Destroyed)
                     {
                         (op.Mission, op.Running) = (mission, true);
                     }
 
                     return;
-                case >= Families.Fleet and < Families.Troop: // fleet records (round 7)
-                case Families.Unmapped or Families.Staging or Families.MissionManager or >= Families.Abode and < Families.ConstructionManager:
+                // Fleet records (round 7).
+                case >= Families.Fleet and < Families.Troop:
+                case Families.Unmapped or Families.Staging or Families.MissionManager or >= Families.Abode
+                    and < Families.ConstructionManager:
                     return;
             }
         }
@@ -109,8 +115,9 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- update: agents, fleets, sectors with their systems, aggregates ----
+    // ---- update: agents, fleets, sectors with their systems, aggregates ----.
 
+    /// <summary>Refreshes the records and recomputes the aggregates after the views changed.</summary>
     public void Update(GameState game)
     {
         _game = game;
@@ -119,15 +126,21 @@ public sealed partial class WorldModel
             UpdateAgent(r);
             AgentsChanged = Dirty = true;
         }
-        // shortcut: every ship and fleet record is refreshed on every update (the original refreshes the dirty ones; all record
-        // inputs are view fields whose changes are messaged, so the values agree), upgrade if an AI replay diverges on a ship /
-        // fleet record value or Update shows in a profile; fleet records are created with a ship record
+        // shortcut: every ship and fleet record is refreshed on every update (the original refreshes the dirty ones;
+        // all record inputs are view fields whose changes are messaged, so the values agree), upgrade if an AI replay
+        // diverges on a ship / fleet record value or Update shows in a profile; fleet records are created with a ship
+        // record.
         foreach (AiShip r in Ships.Values)
         {
             UpdateShip(r);
             if (ViewParent(r.Ship) is Fleet fleet && !FleetsById.ContainsKey(fleet.Ref))
             {
-                FleetsById[fleet.Ref] = new AiFleet(fleet) { Key = (int)fleet.Ref, Owner = (int)See(fleet).Owner, Free = true };
+                FleetsById[fleet.Ref] = new AiFleet(fleet)
+                {
+                    Key = (int)fleet.Ref,
+                    Owner = (int)See(fleet).Owner,
+                    Free = true
+                };
             }
         }
         foreach (AiFleet f in FleetsById.Values)
@@ -169,5 +182,6 @@ public sealed partial class WorldModel
     }
 
     /// <summary>cap / dem = the side's maintenance capacity and demand, copied at init.</summary>
-    void Budget(GameState game) => (MaintenanceCapacity, MaintenanceDemand) = (game.Sides[Side].MaintenanceCapacity, game.Sides[Side].Demand);
+    void Budget(GameState game) => (MaintenanceCapacity, MaintenanceDemand) = (game.Sides[Side].MaintenanceCapacity,
+        game.Sides[Side].Demand);
 }

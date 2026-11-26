@@ -2,12 +2,14 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: sector records and their aggregates.</summary>
 public sealed partial class WorldModel
 {
     void UpdateSector(AiSector x)
     {
         x.Dirty = false;
-        x.ClearForUpdate(); // shortcut: the derived needs are cleared with the sector (the update "clears its derived flags")
+        // shortcut: the derived needs are cleared with the sector (the update "clears its derived flags").
+        x.ClearForUpdate();
         x.ClearSums();
         x.MinUnguardedGenCoreStrength = 100000;
         foreach (AiSystem y in x.Systems)
@@ -44,7 +46,7 @@ public sealed partial class WorldModel
         {
             x.HasVictoryCharacters = true;
         }
-        // the theater kind (planner 13) and its fleet op
+        // The theater kind (planner 13) and its fleet op.
         if (x.TheaterKind == AiSector.NoTheaterKind && x.FleetOpKey != 0)
         {
             x.TheaterBalance = 1;
@@ -101,7 +103,7 @@ public sealed partial class WorldModel
         {
             x.EnemyFleet = true;
         }
-        // systems counted per target, with the sector's target mark
+        // Systems counted per target, with the sector's target mark.
         if (y.OwnExplored)
         {
             x.OwnExploredSystems++;
@@ -158,7 +160,7 @@ public sealed partial class WorldModel
         bool role = y.HasRole;
         if (y.Own)
         {
-            // own system
+            // Own system.
             x.Own = true;
             x.OwnSystems++;
             x.Support += y.Support;
@@ -394,7 +396,7 @@ public sealed partial class WorldModel
         }
         else if (y.Enemy)
         {
-            // enemy system
+            // Enemy system.
             x.Enemy = true;
             x.EnemySystems++;
             x.EnemyMines += y.Mines;
@@ -412,7 +414,8 @@ public sealed partial class WorldModel
             x.EnemyTroopsToTake += y.TroopsToTake;
             x.MaxEnemyTroopsToTake = Math.Max(x.MaxEnemyTroopsToTake, y.TroopsToTake);
             x.MaxEnemyFighters = Math.Max(x.MaxEnemyFighters, y.Fighters);
-            x.MaxEnemyFighterAntiFighterFirepower = Math.Max(x.MaxEnemyFighterAntiFighterFirepower, y.FighterAntiFighterFirepower);
+            x.MaxEnemyFighterAntiFighterFirepower = Math.Max(x.MaxEnemyFighterAntiFighterFirepower,
+                y.FighterAntiFighterFirepower);
             x.MaxEnemyUnits = Math.Max(x.MaxEnemyUnits, y.EnemyUnits);
             if (y.KeySystem)
             {
@@ -434,7 +437,8 @@ public sealed partial class WorldModel
                 x.EnemyNoCommandKind3 = true;
             }
 
-            if (y.EnemyMines || y.EnemyProducers || y.EnemyGenCores || y.EnemyBatteries || y.EnemyTroops || y.EnemyFighters || y.EnemyFleetSeen
+            if (y.EnemyMines || y.EnemyProducers || y.EnemyGenCores || y.EnemyBatteries || y.EnemyTroops
+                || y.EnemyFighters || y.EnemyFleetSeen
                 || y.HeadquartersSeen)
             {
                 x.EnemyAssets = true;
@@ -442,7 +446,7 @@ public sealed partial class WorldModel
         }
         else if (y.Neutral)
         {
-            // neutral system
+            // Neutral system.
             x.Neutral = true;
             x.NeutralSystems++;
             x.OtherShipyards += y.Shipyards;
@@ -463,5 +467,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- catalogue summary ----
+    // ---- catalogue summary ----.
 }

@@ -1,16 +1,22 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Fleet-task types: the theater kind the task runs (the task's type field, an int in the save format). The names follow the
-/// use in the slots. Only the types 1 to 6 exist. The original's own meaning of the numbers is unknown.
+/// Fleet-task types: the theater kind the task runs (the task's type field, an int in the save format). The names
+/// follow the use in the slots. Only the types 1 to 6 exist. The original's own meaning of the numbers is unknown.
 /// </summary>
 public enum FleetTaskType
 {
     /// <summary>Not set (the default value).</summary>
     None,
-    /// <summary>Base in the theater, troops unloaded at own systems; attacks, bombards and moves to enemy targets. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Base in the theater, troops unloaded at own systems; attacks, bombards and moves to enemy targets. Meaning in
+    /// the original is unknown.
+    /// </summary>
     Strike,
-    /// <summary>Like <see cref="Strike"/> but keeps the visited systems and moves through the unvisited ones. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Like <see cref="Strike"/> but keeps the visited systems and moves through the unvisited ones. Meaning in the
+    /// original is unknown.
+    /// </summary>
     Scout,
     /// <summary>Like <see cref="Strike"/>, with a goal of an own theater. Meaning in the original is unknown.</summary>
     Reserve,
@@ -41,7 +47,9 @@ public enum FleetOpState
     Finish,
 }
 
-/// <summary>States of planner 8, the fleet-operation manager (the planner's state field, an int in the save format).</summary>
+/// <summary>
+/// States of planner 8, the fleet-operation manager (the planner's state field, an int in the save format).
+/// </summary>
 public enum FleetOpPlannerState
 {
     Start,
@@ -56,8 +64,9 @@ public enum FleetOpPlannerState
 }
 
 /// <summary>
-/// States of the fleet-task machine (the task's state field, an int in the save format). Idle (0) is the finished state; the
-/// machine starts again at <see cref="ClaimMarks"/> on the next produce pass. The state names follow the step's action.
+/// States of the fleet-task machine (the task's state field, an int in the save format). Idle (0) is the finished
+/// state; the machine starts again at <see cref="ClaimMarks"/> on the next produce pass. The state names follow the
+/// step's action.
 /// </summary>
 public enum FleetTaskState
 {

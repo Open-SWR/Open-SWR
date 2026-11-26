@@ -2,13 +2,15 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: load effects and reactions to view messages.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
     /// The model's load effects: the catalogue rebuilt with its seven summary lists at the saved research
     /// levels (tie draws), every record dirty (systems, sectors, ships; agents with their location),
     /// the aggregates flag, the tree key counters := highest live key + 1, the observation snapshot from
-    /// the loaded state (no messages for unchanged fields). Fleet records are refreshed on every update anyway (shortcut above).
+    /// the loaded state (no messages for unchanged fields). Fleet records are refreshed on every update anyway
+    /// (shortcut above).
     /// </summary>
     internal void AfterLoad(GameState game)
     {
@@ -46,14 +48,15 @@ public sealed partial class WorldModel
         Snapshot(game, record: true);
     }
 
-    // ---- observed field changes (messages without a sim notification here) ----
+    // ---- observed field changes (messages without a sim notification here) ----.
 
     /// <summary>
-    /// Stage 6: the messages of field changes the sim has no hook for, from the side's live views, compared with the previous
-    /// tick: side MaintState / MaintRequired (cap / dem, aggregates flag), research orders, system fields
+    /// Stage 6: the messages of field changes the sim has no hook for, from the side's live views, compared with the
+    /// previous tick: side MaintState / MaintRequired (cap / dem, aggregates flag), research orders, system fields
     /// (support, energy, raw material, Populated, Explored, Uprising; ControlKind = owner
-    /// gives TheatersDue set), manager queue count, fleet Battle / Bombard / Assault (new != 0), hull / squadron damage,
-    /// Damaged and crit counters (six messages), character Force / CommandKind. shortcut: a change reverted within one tick posts nothing here (the original posts both).
+    /// gives TheatersDue set), manager queue count, fleet Battle / Bombard / Assault (new != 0), hull / squadron
+    /// damage, Damaged and crit counters (six messages), character Force / CommandKind. shortcut: a change reverted
+    /// within one tick posts nothing here (the original posts both).
     /// </summary>
     public void Observe(GameState game)
     {
@@ -105,7 +108,9 @@ public sealed partial class WorldModel
                     FacilityLineDone = true;
                 }
 
-                if (Research.Candidates(_game, Side, Families.ConstructionYard).Any(r => r.Common.Ref == Refs.DeathStarShieldType && r.Get(SdField.ResearchOrder) == level))
+                if (Research.Candidates(_game, Side,
+                    Families.ConstructionYard).Any(r => r.Common.Ref == Refs.DeathStarShieldType
+                    && r.Get(SdField.ResearchOrder) == level))
                 {
                     DeathStarShieldAvailable = true;
                 }
@@ -132,7 +137,8 @@ public sealed partial class WorldModel
                 continue;
             }
 
-            Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising), was =>
+            Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising),
+                was =>
             {
                 if (was.Item1 != s.Owner)
                 {
@@ -167,15 +173,19 @@ public sealed partial class WorldModel
 
         void Unit(GameObject o)
         {
-            (bool Battle, bool Bombard, bool Assault) bits = o is Fleet fb ? (fb.Battle, fb.Bombard, fb.Assault) : default;
+            (bool Battle, bool Bombard, bool Assault) bits = o is Fleet fb ? (fb.Battle, fb.Bombard, fb.Assault)
+                : default;
             var c = o as Character;
-            var agent = o as Agent; // agent's mission ref / OnMission: changed.
-            // Injury / Captured: every change dirties the agent record
-            Diff(_unitFields, o, (o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0, bits, agent?.Mission?.Ref ?? 0, agent?.OnMission ?? false,
+            // Agent's mission ref / OnMission: changed.
+            var agent = o as Agent;
+            // Injury / Captured: every change dirties the agent record.
+            Diff(_unitFields, o, (o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0, bits,
+                agent?.Mission?.Ref ?? 0, agent?.OnMission ?? false,
                 c?.Injury ?? 0, c?.Captured ?? false, o.Damaged, o.CriticalHits), was =>
             {
-                // Damaged, crit counters (six messages): changed
-                if (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0) || was.Item7 != (agent?.OnMission ?? false)
+                // Damaged, crit counters (six messages): changed.
+                if (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0)
+                    || was.Item7 != (agent?.OnMission ?? false)
                     || was.Item8 != (c?.Injury ?? 0) || was.Item9 != (c?.Captured ?? false) || was.Item10 != o.Damaged
                     || was.Item11 != o.CriticalHits)
                 {
@@ -199,8 +209,9 @@ public sealed partial class WorldModel
     }
 
     /// <summary>
-    /// Parent message: a system gives dirty; a capital ship gives its ship record; fleets, agents, missions gives changed;
-    /// headquarters (families 32 and 33) gives TheatersDue set; then changed(new parent) and changed(old parent).
+    /// Parent message: a system gives dirty; a capital ship gives its ship record; fleets, agents, missions gives
+    /// changed; headquarters (families 32 and 33) gives TheatersDue set; then changed(new parent) and changed(old
+    /// parent).
     /// </summary>
     public void ParentChanged(GameState game, GameObject o, GameObject? parent, GameObject? old)
     {
@@ -214,13 +225,15 @@ public sealed partial class WorldModel
         {
             TheatersDue = true;
         }
-        else if (f is >= Families.MajorCharacter and < Families.Mission && Agents.TryGetValue(o.Ref, out AiAgent? agent))
+        else if (f is >= Families.MajorCharacter and < Families.Mission
+            && Agents.TryGetValue(o.Ref, out AiAgent? agent))
         {
-            // agent location := the parent key of the message (Inferred: the new parent), record dirty
+            // Agent location := the parent key of the message (Inferred: the new parent), record dirty.
             agent.Location = parent;
             DirtyAgent(agent);
         }
-        else if (f is >= Families.Fleet and < Families.Troop or >= Families.CapitalShip and < Families.Fighter or >= Families.MajorCharacter and < Families.Sector)
+        else if (f is >= Families.Fleet and < Families.Troop or >= Families.CapitalShip and < Families.Fighter
+            or >= Families.MajorCharacter and < Families.Sector)
         {
             Changed(game, o);
         }
@@ -237,5 +250,5 @@ public sealed partial class WorldModel
     }
 
 
-    // ---- planner queries ----
+    // ---- planner queries ----.
 }

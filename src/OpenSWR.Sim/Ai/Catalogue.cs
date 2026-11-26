@@ -31,7 +31,10 @@ public enum Criterion
     /// <summary>Nothing: every product ranks 0.</summary>
     None,
     MaintenanceCost,
-    /// <summary>Troop and fighter detection (Inferred); capital ships rank their squadron size, 0. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Troop and fighter detection (Inferred); capital ships rank their squadron size, 0. Meaning in the original is
+    /// unknown.
+    /// </summary>
     Detection,
     RefinedMaterialCost,
     /// <summary>Capital ships (fighter capacity).</summary>
@@ -75,9 +78,11 @@ public sealed class Product(SdRecord record)
     /// <summary>All fields 0: the reading of a type without a record.</summary>
     internal static readonly Product None = new(null!);
 
+    /// <summary>The unit's SD record.</summary>
     public SdRecord Record { get; } = record;
+    /// <summary>The unit's SdRef.</summary>
     public uint Type => Record.Common.Ref;
-    // class
+    // Class.
     /// <summary>Capital ship, not an interdictor, some arc with turbolaser or ion.</summary>
     public bool Armed { get; set; }
     /// <summary>Capital ship, not an interdictor, no troop capacity, some arc with lasers.</summary>
@@ -90,6 +95,7 @@ public sealed class Product(SdRecord record)
     public bool SmallHull { get; set; }
     /// <summary>Hull &lt; 2000.</summary>
     public bool MediumHull { get; set; }
+    /// <summary>A large-hull ship.</summary>
     public bool LargeHull { get; set; }
     /// <summary>The Death Star class.</summary>
     public bool DeathStar { get; set; }
@@ -97,6 +103,7 @@ public sealed class Product(SdRecord record)
     public bool HasFighterCapacity { get; set; }
     /// <summary>Capital ship with troop capacity.</summary>
     public bool HasTroopCapacity { get; set; }
+    /// <summary>An interdictor ship.</summary>
     public bool Interdictor { get; set; }
     /// <summary>Capital ship with a Bombardment value.</summary>
     public bool Bombarder { get; set; }
@@ -104,15 +111,21 @@ public sealed class Product(SdRecord record)
     public bool AttackTroop { get; set; }
     /// <summary>Troop with AttackStrength <= DefenseStrength.</summary>
     public bool DefenseTroop { get; set; }
+    /// <summary>A shipyard facility.</summary>
     public bool Shipyard { get; set; }
+    /// <summary>A training facility.</summary>
     public bool TrainingFacility { get; set; }
+    /// <summary>A construction yard.</summary>
     public bool ConstructionYard { get; set; }
+    /// <summary>A GenCore facility.</summary>
     public bool GenCore { get; set; }
+    /// <summary>A Death Star shield facility.</summary>
     public bool DeathStarShield { get; set; }
     /// <summary>KDY and LNR.</summary>
     public bool Battery { get; set; }
     /// <summary>Capital ship outside the Death Star class.</summary>
     public bool CapitalShip { get; set; }
+    /// <summary>A fighter unit.</summary>
     public bool Fighter { get; set; }
     /// <summary>Special forces: the type 1 to 4 (types 5 to 8 count as 1 to 4); 0 otherwise.</summary>
     public int SpecialForceKind { get; set; }
@@ -147,18 +160,32 @@ public sealed class Product(SdRecord record)
         ProductFilter.InterdictorShip => CapitalShip && Interdictor,
         _ => false,
     };
+    /// <summary>Refined material cost of the unit.</summary>
     public int RefinedMaterialCost { get; set; }
+    /// <summary>Maintenance cost of the unit.</summary>
     public int MaintenanceCost { get; set; }
+    /// <summary>The research order that unlocks the unit.</summary>
     public int ResearchOrder { get; set; }
     /// <summary>1 / 2 side flag, 0 both.</summary>
     public int Side { get; set; }
-    /// <summary>Production facility ProcessingRate; defence / troop AttackStrength; fighter / capital-ship score vs ships; special-force Diplomacy. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Production facility ProcessingRate; defence / troop AttackStrength; fighter / capital-ship score vs ships;
+    /// special-force Diplomacy. Meaning in the original is unknown.
+    /// </summary>
     public int Firepower { get; set; }
-    /// <summary>Defence ShieldStrength; troop DefenseStrength; fighter / capital-ship score vs fighters; special-force Espionage. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Defence ShieldStrength; troop DefenseStrength; fighter / capital-ship score vs fighters; special-force
+    /// Espionage. Meaning in the original is unknown.
+    /// </summary>
     public int AntiFighterFirepower { get; set; }
-    /// <summary>Capital ship: 1 with a Bombardment value, else 0. Fighter: the SD value that is 2 on the bomber types. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Capital ship: 1 with a Bombardment value, else 0. Fighter: the SD value that is 2 on the bomber types. Meaning
+    /// in the original is unknown.
+    /// </summary>
     public int Bombardment { get; set; }
-    /// <summary>Fighter: 25 * squadron div 10. Capital ship: 100 * ShieldRechargeRate. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Fighter: 25 * squadron div 10. Capital ship: 100 * ShieldRechargeRate. Meaning in the original is unknown.
+    /// </summary>
     public int Shields { get; set; }
     /// <summary>Troop BombardmentDefense.</summary>
     public int BombardmentDefense { get; set; }
@@ -168,9 +195,13 @@ public sealed class Product(SdRecord record)
     public int Leadership { get; set; }
     /// <summary>Fighter Maneuverability.</summary>
     public int Maneuverability { get; set; }
-    /// <summary>Troop and fighter SD value the OpenSWR AI reads as detection. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Troop and fighter SD value the OpenSWR AI reads as detection. Meaning in the original is unknown.
+    /// </summary>
     public int Detection { get; set; }
-    /// <summary>Fighter: the SD torpedo value times the squadron size (Inferred: torpedoes). Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Fighter: the SD torpedo value times the squadron size (Inferred: torpedoes). Meaning in the original is unknown.
+    /// </summary>
     public int Torpedoes { get; set; }
     /// <summary>Capital-ship Hull.</summary>
     public int Hull { get; set; }
@@ -180,15 +211,19 @@ public sealed class Product(SdRecord record)
     public int TroopCapacity { get; set; }
     /// <summary>Fighter squadron size.</summary>
     public int SquadronSize { get; set; }
+    /// <summary>Weapon recharge rate of the unit.</summary>
     public int WeaponRechargeRate { get; set; }
+    /// <summary>Shield recharge rate of the unit.</summary>
     public int ShieldRechargeRate { get; set; }
     /// <summary>Capital ship: 10 * score vs ships div MaintenanceCost.</summary>
     public int StrengthPerMaintenance { get; set; }
     /// <summary>Capital ship: 10 * score vs ships div RefinedMaterialCost.</summary>
     public int StrengthPerCost { get; set; }
 
-    // class readings of the fields above
+    // Class readings of the fields above.
+    /// <summary>The facility reading of Firepower: the processing rate.</summary>
     public int ProcessingRate => Firepower;
+    /// <summary>The defence reading of AntiFighterFirepower: the defence strength.</summary>
     public int DefenseStrength => AntiFighterFirepower;
 
     /// <summary>Criterion gives value, for the criteria the product's class ranks by.</summary>
@@ -209,14 +244,18 @@ public sealed class Product(SdRecord record)
     }
 }
 
-/// <summary>The catalogue: product records of every unit type in the SD data (Mines and Refineries have none).</summary>
+/// <summary>
+/// The catalogue: product records of every unit type in the SD data (Mines and Refineries have none).
+/// </summary>
 public sealed class Catalogue
 {
     readonly Dictionary<uint, Product> _products = [];
+    /// <summary>The product of a unit type; none when the catalogue has no record for it.</summary>
     public Product? this[uint type] => _products.GetValueOrDefault(type);
     /// <summary>The records in key order.</summary>
     public IEnumerable<Product> Products => _products.Values.OrderBy(p => p.Type);
 
+    /// <summary>Builds the catalogue from every SD record of the install.</summary>
     public Catalogue(GameDefinitions definitions)
     {
         foreach (SdRecord r in definitions.SdFiles.SelectMany(f => f.Records))
@@ -235,38 +274,59 @@ public sealed class Catalogue
     {
         uint family = Family.Of(r.Common.Ref);
         bool facility = family is >= Families.IonCannon and < Families.Mine;
-        if (!(facility || family is >= Families.Troop and < Families.Headquarters || family is >= Families.SpecialForce and < Families.Mission) || r.Body.Length < 6)
+        if (!(facility || family is >= Families.Troop and < Families.Headquarters
+            || family is >= Families.SpecialForce and < Families.Mission) || r.Body.Length < 6)
         {
             return null;
         }
 
         int I(SdField field) => r.GetOrZero(field);
-        var p = new Product(r) { RefinedMaterialCost = I(SdField.RefinedMaterialCost), MaintenanceCost = I(SdField.MaintenanceCost), ResearchOrder = I(SdField.ResearchOrder) };
-        p.Side = facility ? I(SdField.Empire) == 0 ? 1 : I(SdField.Alliance) == 0 ? 2 : 0 : I(SdField.Empire) != 0 ? 2 : 1;
+        var p = new Product(r)
+        {
+            RefinedMaterialCost = I(SdField.RefinedMaterialCost),
+            MaintenanceCost = I(SdField.MaintenanceCost),
+            ResearchOrder = I(SdField.ResearchOrder)
+        };
+        p.Side = facility ? I(SdField.Empire) == 0 ? 1 : I(SdField.Alliance) == 0 ? 2 : 0 : I(SdField.Empire) != 0 ? 2
+            : 1;
         switch (family)
         {
-            case >= Families.Shipyard and < Families.Mine: // production facilities
+            // Production facilities.
+            case >= Families.Shipyard and < Families.Mine:
                 p.Firepower = I(SdField.ProcessingRate);
-                (p.Shipyard, p.TrainingFacility, p.ConstructionYard) = (family == Families.Shipyard, family == Families.TrainingFacility, family == Families.ConstructionYard);
-                p.Criteria = [(Criterion.ProcessingRate, x => x.Firepower), (Criterion.MaintenanceCost, Maintenance), (Criterion.RefinedMaterialCost, Refined)];
-                break;
-            case >= Families.IonCannon and < Families.Shipyard: // defences
-                (p.Firepower, p.AntiFighterFirepower) = (I(SdField.DefenseAttackStrength), I(SdField.DefenseShieldStrength));
-                (p.GenCore, p.DeathStarShield, p.Battery) = (family == Families.PlanetaryShield, family == Families.DeathStarShield, family is Families.IonCannon or Families.Gun);
-                p.Criteria = [(Criterion.Shields, x => x.AntiFighterFirepower), (Criterion.DefenceAttack, x => x.Firepower), (Criterion.MaintenanceCost, Maintenance),
+                (p.Shipyard, p.TrainingFacility, p.ConstructionYard) = (family == Families.Shipyard,
+                    family == Families.TrainingFacility, family == Families.ConstructionYard);
+                p.Criteria = [(Criterion.ProcessingRate, x => x.Firepower), (Criterion.MaintenanceCost, Maintenance),
                     (Criterion.RefinedMaterialCost, Refined)];
                 break;
-            case >= Families.Troop and < Families.CapitalShip: // troops
-                (p.Firepower, p.AntiFighterFirepower, p.BombardmentDefense, p.Detection) = (I(SdField.TroopAttackStrength), I(SdField.TroopDefenseStrength), I(SdField.TroopBombardmentDefense), I(SdField.Detection));
+            // Defences.
+            case >= Families.IonCannon and < Families.Shipyard:
+                (p.Firepower, p.AntiFighterFirepower) = (I(SdField.DefenseAttackStrength),
+                    I(SdField.DefenseShieldStrength));
+                (p.GenCore, p.DeathStarShield, p.Battery) = (family == Families.PlanetaryShield,
+                    family == Families.DeathStarShield, family is Families.IonCannon or Families.Gun);
+                p.Criteria = [(Criterion.Shields, x => x.AntiFighterFirepower),
+                    (Criterion.DefenceAttack, x => x.Firepower), (Criterion.MaintenanceCost, Maintenance),
+                    (Criterion.RefinedMaterialCost, Refined)];
+                break;
+            // Troops.
+            case >= Families.Troop and < Families.CapitalShip:
+                (p.Firepower, p.AntiFighterFirepower, p.BombardmentDefense,
+                    p.Detection) = (I(SdField.TroopAttackStrength), I(SdField.TroopDefenseStrength),
+                    I(SdField.TroopBombardmentDefense), I(SdField.Detection));
                 p.AttackTroop = p.AntiFighterFirepower <= p.Firepower;
                 p.DefenseTroop = p.Firepower <= p.AntiFighterFirepower;
-                p.Criteria = [(Criterion.TroopAttack, x => x.Firepower), (Criterion.TroopDefense, x => x.AntiFighterFirepower), (Criterion.MaintenanceCost, Maintenance),
+                p.Criteria = [(Criterion.TroopAttack, x => x.Firepower),
+                    (Criterion.TroopDefense, x => x.AntiFighterFirepower), (Criterion.MaintenanceCost, Maintenance),
                     (Criterion.Detection, x => x.Detection), (Criterion.RefinedMaterialCost, Refined)];
                 break;
-            case >= Families.Fighter and < Families.Headquarters: // fighters
+            // Fighters.
+            case >= Families.Fighter and < Families.Headquarters:
                 {
                     int squad = I(SdField.SquadronSize);
-                    (p.SquadronSize, p.Shields, p.Maneuverability, p.Bombardment, p.Detection) = (squad, 25 * squad / 10, I(SdField.Maneuverability), I(SdField.FighterBombardment), I(SdField.Detection));
+                    (p.SquadronSize, p.Shields, p.Maneuverability, p.Bombardment, p.Detection) = (squad,
+                        25 * squad / 10, I(SdField.Maneuverability), I(SdField.FighterBombardment),
+                        I(SdField.Detection));
                     p.Torpedoes = I(SdField.Torpedoes) * squad;
                     int ion = I(SdField.ForeIonCannon), laser = I(SdField.ForeLaserCannon);
                     if (laser + ion != 0 && (100 * ion + 100 * laser / 6) * squad / (laser + ion) is > 0 and var fire)
@@ -280,26 +340,34 @@ public sealed class Catalogue
                         p.AntiFighterFirepower = t + I(SdField.ShieldStrength) * t / 8;
                     }
                     p.Fighter = true;
-                    p.Criteria = [(Criterion.Firepower, x => x.Firepower), (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower), (Criterion.Bombardment, x => x.Bombardment),
-                    (Criterion.MaintenanceCost, Maintenance), (Criterion.Detection, x => x.Detection), (Criterion.RefinedMaterialCost, Refined),
-                    (Criterion.Shields, x => x.Shields), (Criterion.Torpedoes, x => x.Torpedoes), (Criterion.Maneuverability, x => x.Maneuverability)];
+                    p.Criteria = [(Criterion.Firepower, x => x.Firepower),
+                        (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
+                        (Criterion.Bombardment, x => x.Bombardment),
+                    (Criterion.MaintenanceCost, Maintenance), (Criterion.Detection, x => x.Detection),
+                        (Criterion.RefinedMaterialCost, Refined),
+                    (Criterion.Shields, x => x.Shields), (Criterion.Torpedoes, x => x.Torpedoes),
+                        (Criterion.Maneuverability, x => x.Maneuverability)];
                     break;
                 }
-            case >= Families.CapitalShip and < Families.Fighter: // capital ships
+            // Capital ships.
+            case >= Families.CapitalShip and < Families.Fighter:
                 {
-                    (p.Hull, p.FighterCapacity, p.TroopCapacity, p.WeaponRechargeRate, p.ShieldRechargeRate) = (I(SdField.Hull), I(SdField.FighterCapacity),
+                    (p.Hull, p.FighterCapacity, p.TroopCapacity, p.WeaponRechargeRate,
+                        p.ShieldRechargeRate) = (I(SdField.Hull), I(SdField.FighterCapacity),
                         I(SdField.TroopCapacity), I(SdField.WeaponRechargeRate), I(SdField.ShieldRechargeRate));
                     p.Bombardment = I(SdField.Bombardment) != 0 ? 1 : 0;
                     p.Shields = 100 * I(SdField.ShieldRechargeRate);
                     bool interdictor = I(SdField.GravityWell) > 0;
-                    if (family < Families.DeathStar) // weapon scores, not for the Death Star class; arcs fore, aft, port, starboard
+                    // Weapon scores, not for the Death Star class; arcs fore, aft, port, starboard.
+                    if (family < Families.DeathStar)
                     {
                         (int Turbolaser, int Ion, int Laser)[] arcs =
                         [
                             (I(SdField.ForeTurbolaser), I(SdField.ForeIonCannon), I(SdField.ForeLaserCannon)),
                         (I(SdField.AftTurbolaser), I(SdField.AftIonCannon), I(SdField.AftLaserCannon)),
                         (I(SdField.PortTurbolaser), I(SdField.PortIonCannon), I(SdField.PortLaserCannon)),
-                        (I(SdField.StarboardTurbolaser), I(SdField.StarboardIonCannon), I(SdField.StarboardLaserCannon)),
+                        (I(SdField.StarboardTurbolaser), I(SdField.StarboardIonCannon),
+                            I(SdField.StarboardLaserCannon)),
                     ];
                         (int Turbolaser, int Ion, int Laser) Best(Func<(int, int, int), int> score)
                         {
@@ -314,9 +382,11 @@ public sealed class Catalogue
 
                             return arcs[m];
                         }
-                        static int V((int Turbolaser, int Ion, int Laser) a) => 100 * a.Turbolaser + 100 * a.Ion + 100 * a.Laser / 6;
+                        static int V((int Turbolaser, int Ion, int Laser) a) => 100 * a.Turbolaser + 100 * a.Ion
+                            + 100 * a.Laser / 6;
                         static int W((int Turbolaser, int Ion, int Laser) a) => 10 * a.Laser + 10 * a.Turbolaser / 2;
-                        ((int Turbolaser, int Ion, int Laser) mv, (int Turbolaser, int Ion, int Laser) mw) = (Best(V), Best(W));
+                        ((int Turbolaser, int Ion, int Laser) mv, (int Turbolaser, int Ion, int Laser) mw) = (Best(V),
+                            Best(W));
                         if (V(mv) > 0)
                         {
                             p.Firepower = I(SdField.WeaponRechargeRate) * V(mv) / (mv.Turbolaser + mv.Ion + mv.Laser);
@@ -324,7 +394,8 @@ public sealed class Catalogue
 
                         if (W(mw) > 0)
                         {
-                            p.AntiFighterFirepower = I(SdField.Maneuverability) * I(SdField.WeaponRechargeRate) * W(mw) / (mw.Turbolaser + mw.Laser);
+                            p.AntiFighterFirepower = I(SdField.Maneuverability) * I(SdField.WeaponRechargeRate) * W(mw)
+                                / (mw.Turbolaser + mw.Laser);
                         }
 
                         if (!interdictor && arcs.Any(a => 100 * a.Turbolaser + 100 * a.Ion > 0))
@@ -359,7 +430,8 @@ public sealed class Catalogue
                             p.Interdictor = true;
                         }
 
-                        (p.SmallHull, p.MediumHull, p.LargeHull) = (p.Hull < 1100, p.Hull is >= 1100 and < 2000, p.Hull >= 2000);
+                        (p.SmallHull, p.MediumHull, p.LargeHull) = (p.Hull < 1100, p.Hull is >= 1100 and < 2000,
+                            p.Hull >= 2000);
                     }
                     if (p.TroopCapacity != 0)
                     {
@@ -384,18 +456,26 @@ public sealed class Catalogue
                         p.Bombarder = true;
                     }
 
-                    p.Criteria = [(Criterion.Firepower, x => x.Firepower), (Criterion.StrengthPerMaintenance, x => x.StrengthPerMaintenance),
-                    (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower), (Criterion.Bombardment, x => x.Bombardment), (Criterion.FighterCapacity, x => x.FighterCapacity),
-                    (Criterion.TroopCapacity, x => x.TroopCapacity), (Criterion.MaintenanceCost, Maintenance), (Criterion.Detection, x => x.SquadronSize),
+                    p.Criteria = [(Criterion.Firepower, x => x.Firepower),
+                        (Criterion.StrengthPerMaintenance, x => x.StrengthPerMaintenance),
+                    (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
+                        (Criterion.Bombardment, x => x.Bombardment),
+                        (Criterion.FighterCapacity, x => x.FighterCapacity),
+                    (Criterion.TroopCapacity, x => x.TroopCapacity), (Criterion.MaintenanceCost, Maintenance),
+                        (Criterion.Detection, x => x.SquadronSize),
                     (Criterion.RefinedMaterialCost, Refined), (Criterion.Shields, x => x.Shields)];
                     break;
                 }
-            default: // special forces
+            // Special forces.
+            default:
                 Skills skills = forces.FirstOrDefault(x => x.Common.Ref == r.Common.Ref)?.Skills ?? default;
-                (p.Firepower, p.AntiFighterFirepower, p.Combat, p.Leadership) = ((int)skills.Diplomacy.Base, (int)skills.Espionage.Base, (int)skills.Combat.Base, (int)skills.Leadership.Base);
+                (p.Firepower, p.AntiFighterFirepower, p.Combat, p.Leadership) = ((int)skills.Diplomacy.Base,
+                    (int)skills.Espionage.Base, (int)skills.Combat.Base, (int)skills.Leadership.Base);
                 p.SpecialForceKind = (int)((r.Common.Index - 1) % 4) + 1;
-                p.Criteria = [(Criterion.MaintenanceCost, Maintenance), (Criterion.RefinedMaterialCost, Refined), (Criterion.Diplomacy, x => x.Firepower),
-                    (Criterion.Espionage, x => x.AntiFighterFirepower), (Criterion.Combat, x => x.Combat), (Criterion.Leadership, x => x.Leadership)];
+                p.Criteria = [(Criterion.MaintenanceCost, Maintenance), (Criterion.RefinedMaterialCost, Refined),
+                    (Criterion.Diplomacy, x => x.Firepower),
+                    (Criterion.Espionage, x => x.AntiFighterFirepower), (Criterion.Combat, x => x.Combat),
+                        (Criterion.Leadership, x => x.Leadership)];
                 break;
         }
         return p;

@@ -7,16 +7,19 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public static partial class FleetOps
 {
-    /// <summary>Ships a shortfall builder does not take: Enroute, not Completed, damaged, or with an own character aboard.</summary>
-    static bool Unavailable(AiShip s) => s.Enroute || s.DamagedMoving || s.NotCompleted || s.OwnCharacter || s.DamagedStopped;
+    /// <summary>
+    /// Ships a shortfall builder does not take: Enroute, not Completed, damaged, or with an own character aboard.
+    /// </summary>
+    static bool Unavailable(AiShip s) => s.Enroute || s.DamagedMoving || s.NotCompleted || s.OwnCharacter
+        || s.DamagedStopped;
 
-    // ---- members ----
+    // ---- members ----.
 
     /// <summary>
-    /// The ship joins: the op key and entry are set and it is no longer free. The op's counters gain the ship's figures,
-    /// the inverse of <see cref="Leave(FleetOp, AiShip)"/>. The strengths, capacities and the extra value are added only
-    /// for a positive ship value, each then setting its Has flag. Troops and fighters always count; Death Star, interdictor
-    /// and anti-fighter ships count one each.
+    /// The ship joins: the op key and entry are set and it is no longer free. The op's counters gain the ship's
+    /// figures, the inverse of <see cref="Leave(FleetOp, AiShip)"/>. The strengths, capacities and the extra value are
+    /// added only for a positive ship value, each then setting its Has flag. Troops and fighters always count; Death
+    /// Star, interdictor and anti-fighter ships count one each.
     /// </summary>
     static void Join(FleetOp op, AiShip s)
     {
@@ -56,11 +59,15 @@ public static partial class FleetOps
     }
 
     /// <summary>A balanced need counter is still negative (tested in this order).</summary>
-    static bool Short(FleetOp op) => op.Firepower < 0 || op.AntiFighterFirepower < 0 || op.TroopCapacity < 0 || op.FighterCapacity < 0 || op.Bombardment < 0
+    static bool Short(FleetOp op) => op.Firepower < 0 || op.AntiFighterFirepower < 0 || op.TroopCapacity < 0
+        || op.FighterCapacity < 0 || op.Bombardment < 0
         || op.DeathStars < 0 || op.Interdictors < 0 || op.AntiFighters < 0;
 
-    /// <summary>A balanced need counter is positive; the balance step evens out every counter but troops and fighters.</summary>
-    static bool Surplus(FleetOp op) => op.Firepower > 0 || op.AntiFighterFirepower > 0 || op.TroopCapacity > 0 || op.FighterCapacity > 0 || op.Bombardment > 0
+    /// <summary>
+    /// A balanced need counter is positive; the balance step evens out every counter but troops and fighters.
+    /// </summary>
+    static bool Surplus(FleetOp op) => op.Firepower > 0 || op.AntiFighterFirepower > 0 || op.TroopCapacity > 0
+        || op.FighterCapacity > 0 || op.Bombardment > 0
         || op.DeathStars > 0 || op.Interdictors > 0 || op.AntiFighters > 0;
 
     /// <summary>
@@ -103,7 +110,9 @@ public static partial class FleetOps
         }
     }
 
-    /// <summary>A released fleet is free again and loses its op key and entry; Inferred: it also loses its claim.</summary>
+    /// <summary>
+    /// A released fleet is free again and loses its op key and entry; Inferred: it also loses its claim.
+    /// </summary>
     static void Leave(WorldModel m, FleetOp op, AiFleet f)
     {
         f.Free = true;
@@ -113,10 +122,10 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Member refresh. Ships in key order: a ship is kept while its record exists, it still belongs to this op and it is own;
-    /// otherwise it is released. A kept ship's fleet that is not a member yet joins when its record is free (its flag is
-    /// cleared, its op key is set, and its entry follows the op's). Fleets are kept while the record exists, the op still owns
-    /// them, they are own and they still hold ship records; otherwise they are released.
+    /// Member refresh. Ships in key order: a ship is kept while its record exists, it still belongs to this op and it
+    /// is own; otherwise it is released. A kept ship's fleet that is not a member yet joins when its record is free
+    /// (its flag is cleared, its op key is set, and its entry follows the op's). Fleets are kept while the record
+    /// exists, the op still owns them, they are own and they still hold ship records; otherwise they are released.
     /// </summary>
     static void RefreshMembers(WorldModel m, FleetOp op)
     {
@@ -124,7 +133,8 @@ public static partial class FleetOps
         {
             if (m.Ships.GetValueOrDefault(s.Ship.Ref) != s || s.OpKey != op.Key || !s.Own)
             { Leave(op, s); continue; }
-            if (s.Fleet is { } fl && m.FleetsById.GetValueOrDefault(fl.Ref) is { } f && !op.Fleets.Contains(f) && f.Free)
+            if (s.Fleet is { } fl && m.FleetsById.GetValueOrDefault(fl.Ref) is { } f && !op.Fleets.Contains(f)
+                && f.Free)
             {
                 f.Free = false;
                 (f.OpKey, f.OpEntry) = (op.Key, op.Entry);
@@ -143,8 +153,8 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Runs only on change: the op's entry becomes the entry key, member ships and fleets of this op take the same entry,
-    /// and attached mission ops store the key in their slot. The character ops' slot is not modelled.
+    /// Runs only on change: the op's entry becomes the entry key, member ships and fleets of this op take the same
+    /// entry, and attached mission ops store the key in their slot. The character ops' slot is not modelled.
     /// </summary>
     internal static void PushEntry(WorldModel m, FleetOp op, int entry)
     {
@@ -171,8 +181,9 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Reset: the task is deleted, its counters and slots are zeroed, the theater is released, and all ship and fleet members
-    /// are released. Attached mission ops retire in ascending key order (full detach), then attached character ops retire.
+    /// Reset: the task is deleted, its counters and slots are zeroed, the theater is released, and all ship and fleet
+    /// members are released. Attached mission ops retire in ascending key order (full detach), then attached character
+    /// ops retire.
     /// The remaining fields are zeroed, the base's marks are cleared, and there is no base and the entry is 0.
     /// </summary>
     internal static void Reset(WorldModel m, FleetOp op)
@@ -207,8 +218,11 @@ public static partial class FleetOps
         (op.Base, op.Entry) = (null, 0);
     }
 
-    // ---- produce ----
+    // ---- produce ----.
 
+    /// <summary>
+    /// Runs one produce cycle of a fleet op; returns the command to issue and whether the op finished.
+    /// </summary>
     public static (Command? Command, bool Finished) Produce(GameState game, WorldModel m, FleetOp op, Owner side)
     {
         if (op.Task is null)
@@ -234,7 +248,8 @@ public static partial class FleetOps
             case FleetOpState.Start:
                 (op.Refresh, op.State) = (true, (int)FleetOpState.SplitDamaged);
                 return (null, false);
-            case FleetOpState.SplitDamaged: // Zeroes two counters, then splits the damaged ships of the first such member fleet.
+            // Zeroes two counters, then splits the damaged ships of the first such member fleet.
+            case FleetOpState.SplitDamaged:
                 {
                     op.ClearStatus();
                     op.State = (int)FleetOpState.Needs;
@@ -252,13 +267,18 @@ public static partial class FleetOps
                         Leave(op, s);
                     }
 
-                    return (split.Count == 0 ? null : new Command(CommandType.CreateFleet, side) { Targets = [.. split.Select(s => (s.Ship, GroupMode.Object))], ArgRef = f.Location }, false);
+                    return (split.Count == 0 ? null
+                        : new Command(CommandType.CreateFleet,
+                        side)
+                        { Targets = [.. split.Select(s => (s.Ship, GroupMode.Object))], ArgRef = f.Location },
+                        false);
                 }
             case FleetOpState.Needs:
                 Needs(m, op);
                 op.State = (int)FleetOpState.Balance;
                 return (null, false);
-            case FleetOpState.Balance: // the shortfall builders and their low flags after them, else the surplus builder
+            // The shortfall builders and their low flags after them, else the surplus builder.
+            case FleetOpState.Balance:
                 {
                     op.State = (int)FleetOpState.Requests;
                     Command? c = null;
@@ -296,7 +316,8 @@ public static partial class FleetOps
 
                     return (c, false);
                 }
-            default: // Finish: flagship, then the gather system, then the slot step.
+            // Finish: flagship, then the gather system, then the slot step.
+            default:
                 {
                     Flagship(m, op);
                     if (op.CharacterOpAttached)
@@ -333,8 +354,8 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// State 2: member-fleet sums, then the capacity copies, then the task's need targets are raised and each counter loses
-    /// its target. The Has flags come from the sums before the subtraction (the Death Star count sets none).
+    /// State 2: member-fleet sums, then the capacity copies, then the task's need targets are raised and each counter
+    /// loses its target. The Has flags come from the sums before the subtraction (the Death Star count sets none).
     /// </summary>
     static void Needs(WorldModel m, FleetOp op)
     {
@@ -360,7 +381,8 @@ public static partial class FleetOps
             }
         }
         (op.TroopCapacitySum, op.FighterCapacitySum) = (op.TroopCapacity, op.FighterCapacity);
-        op.HasInterdictors = op.HasFirepower = op.HasAntiFighterFirepower = op.HasTroopCapacity = op.HasFighterCapacity = op.HasBombardment = op.HasTroops = op.HasFighters = op.HasAntiFighters = false;
+        op.HasInterdictors = op.HasFirepower = op.HasAntiFighterFirepower = op.HasTroopCapacity =
+            op.HasFighterCapacity = op.HasBombardment = op.HasTroops = op.HasFighters = op.HasAntiFighters = false;
         if (op.Firepower > 0)
         {
             op.HasFirepower = true;
@@ -420,7 +442,7 @@ public static partial class FleetOps
         op.AntiFighters -= task.AntiFighters;
     }
 
-    // ---- need targets ----
+    // ---- need targets ----.
 
     static int X12(int v) => v * 12 / 10;
     static int X11(int v) => v * 11 / 10;
@@ -448,40 +470,56 @@ public static partial class FleetOps
         {
             case FleetTaskType.Strike:
                 task.Firepower = Math.Max(task.Firepower, X12(s.EnemyFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
+                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
+                    Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
                 task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.MaxEnemyFighters + s.EnemyFleetFighters));
-                task.Bombardment = Math.Max(task.Bombardment, Math.Max(X11(s.MinUnguardedGenCoreStrength), m.BestBombardment));
+                task.Bombardment = Math.Max(task.Bombardment,
+                    Math.Max(X11(s.MinUnguardedGenCoreStrength), m.BestBombardment));
                 break;
             case FleetTaskType.Scout:
                 task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X15(s.MaxEnemyFighterAntiFighterFirepower) + X15(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
-                task.FighterCapacity = Math.Max(task.FighterCapacity, Math.Max(X15(s.MaxEnemyFighters + s.EnemyFleetFighters), m.BestFighterCapacity));
+                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
+                    Math.Max(X15(s.MaxEnemyFighterAntiFighterFirepower) + X15(s.EnemyAntiFighterFirepower),
+                    m.BestAntiFighterFirepower));
+                task.FighterCapacity = Math.Max(task.FighterCapacity,
+                    Math.Max(X15(s.MaxEnemyFighters + s.EnemyFleetFighters), m.BestFighterCapacity));
                 break;
             case FleetTaskType.Reserve:
                 task.Firepower = Math.Max(task.Firepower, Math.Max(X12(s.EnemyFirepower), m.BestArmedFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
+                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
+                    Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
                 task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.EnemyFleetFighters + s.MaxEnemyFighters));
                 break;
             case FleetTaskType.Site:
                 {
                     task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
-                    task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X15(s.EnemyAntiFighterFirepower) + (site is null ? 0 : X15(site.FighterAntiFighterFirepower)), m.BestAntiFighterFirepower));
+                    task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
+                        Math.Max(X15(s.EnemyAntiFighterFirepower)
+                        + (site is null ? 0 : X15(site.FighterAntiFighterFirepower)), m.BestAntiFighterFirepower));
                     int fighters = Math.Max(X11(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity);
                     task.FighterCapacity = Math.Max(task.FighterCapacity, fighters);
-                    task.TroopCapacity = Math.Max(task.TroopCapacity, site?.TroopsToTake ?? fighters); // As coded: without a site, the fighter value is used.
+                    // As coded: without a site, the fighter value is used.
+                    task.TroopCapacity = Math.Max(task.TroopCapacity, site?.TroopsToTake ?? fighters);
                     break;
                 }
             case FleetTaskType.Defence:
                 task.Firepower = Math.Max(task.Firepower, X15(s.EnemyFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, s.EnemyNoBatteries ? Math.Max(X15(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower) : X15(s.EnemyAntiFighterFirepower));
+                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, s.EnemyNoBatteries
+                    ? Math.Max(X15(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower)
+                    : X15(s.EnemyAntiFighterFirepower));
                 task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.MaxEnemyFighters + s.EnemyFleetFighters));
                 task.TroopCapacity = Math.Max(task.TroopCapacity, 1);
                 break;
-            default: // Assault
+            // Assault.
+            default:
                 task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
-                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, Math.Max(X15(s.EnemyAntiFighterFirepower) + X15(s.MaxEnemyFighterAntiFighterFirepower), m.BestAntiFighterFirepower));
-                task.FighterCapacity = Math.Max(task.FighterCapacity, Math.Max(X15(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity));
-                task.TroopCapacity = Math.Max(task.TroopCapacity, Math.Max(s.MaxEnemyTroopsToTake, m.BestTroopCapacity));
+                task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
+                    Math.Max(X15(s.EnemyAntiFighterFirepower) + X15(s.MaxEnemyFighterAntiFighterFirepower),
+                    m.BestAntiFighterFirepower));
+                task.FighterCapacity = Math.Max(task.FighterCapacity,
+                    Math.Max(X15(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity));
+                task.TroopCapacity = Math.Max(task.TroopCapacity,
+                    Math.Max(s.MaxEnemyTroopsToTake, m.BestTroopCapacity));
                 break;
         }
         if (type is FleetTaskType.Strike or FleetTaskType.Scout or FleetTaskType.Reserve)
@@ -492,33 +530,43 @@ public static partial class FleetOps
         {
             if (m.OwnDeathStar && s.VictoryCharacters > 0)
             {
-                task.DeathStars = 1; // Inferred: ":= 1 if" leaves the target otherwise
+                // Inferred: ":= 1 if" leaves the target otherwise.
+                task.DeathStars = 1;
             }
 
             task.Troops = op.TroopCapacitySum;
         }
         if (m.DeathStarShieldAvailable)
         {
-            task.Interdictors = 1; // Inferred, as the Death Star target
+            // Inferred, as the Death Star target.
+            task.Interdictors = 1;
         }
 
         (task.Fighters, task.AntiFighters) = (op.FighterCapacitySum, 1);
     }
 
     /// <summary>
-    /// Site pick for type 4: only with a sector theater. The theater argument (shipyards, training or construction) selects one of three site fields.
-    /// Both candidate lists are built on every call (their ties draw). Every call stores the first rank-sum pick and picks
-    /// on while the stored site's field is below 1; when exhausted, none. There is no keep of the old site (an earlier keep
-    /// was withdrawn).
+    /// Site pick for type 4: only with a sector theater. The theater argument (shipyards, training or construction)
+    /// selects one of three site fields.
+    /// Both candidate lists are built on every call (their ties draw). Every call stores the first rank-sum pick and
+    /// picks on while the stored site's field is below 1; when exhausted, none. There is no keep of the old site (an
+    /// earlier keep was withdrawn).
     /// </summary>
     static void SitePick(WorldModel m, FleetTask task, AiSector s)
     {
-        Func<AiSystem, int>? k = s.TheaterArgument switch { TheaterArgument.Shipyards => r => r.Shipyards, TheaterArgument.Training => r => r.TrainingFacilities, TheaterArgument.Construction => r => r.ConstructionYards, _ => null };
+        Func<AiSystem, int>? k = s.TheaterArgument switch
+        {
+            TheaterArgument.Shipyards => r => r.Shipyards,
+            TheaterArgument.Training => r => r.TrainingFacilities,
+            TheaterArgument.Construction => r => r.ConstructionYards,
+            _ => null
+        };
         if (k is null)
         { task.Site = null; return; }
         var stack = new ListStack();
         stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, k, RankOrder.Descending));
-        stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, r => r.UnrestTroops, RankOrder.Descending));
+        stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, r => r.UnrestTroops,
+            RankOrder.Descending));
         task.Site = null;
         while (stack.Pick() is AiSystem r)
         {
@@ -528,9 +576,9 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Troop need by task type (task vtable). Types 1-3 need 0. Type 4: the base's first troop figure minus its second, plus
-    /// the site's value. Type 5: the base's first minus its second, minus the theater's value, plus 10. Type 6: the theater's
-    /// value plus the base's first minus its second. 0 when one of the two objects does not resolve.
+    /// Troop need by task type (task vtable). Types 1-3 need 0. Type 4: the base's first troop figure minus its second,
+    /// plus the site's value. Type 5: the base's first minus its second, minus the theater's value, plus 10. Type 6:
+    /// the theater's value plus the base's first minus its second. 0 when one of the two objects does not resolve.
     /// </summary>
     public static int TroopNeed(WorldModel m, FleetOp op)
     {

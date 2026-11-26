@@ -1,6 +1,8 @@
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>Index of a system op class: its slot in the model's system op counters (an int in the save format).</summary>
+/// <summary>
+/// Index of a system op class: its slot in the model's system op counters (an int in the save format).
+/// </summary>
 public enum SystemOpIndex
 {
     Recruitment,
@@ -17,7 +19,9 @@ public enum SystemOpIndex
     InciteUprising,
 }
 
-/// <summary>Index of an object op class: its slot in the fleet op's attached-op counters. Abduction and assassination share 0.</summary>
+/// <summary>
+/// Index of an object op class: its slot in the fleet op's attached-op counters. Abduction and assassination share 0.
+/// </summary>
 public enum ObjectOpIndex
 {
     AbductionOrAssassination,
@@ -27,8 +31,8 @@ public enum ObjectOpIndex
 }
 
 /// <summary>
-/// Subtype of a (family, subtype) pair. Research uses 1 to 3 (ship, troop, facility design); recon, espionage and abduction
-/// tell their system and object classes apart by subtype.
+/// Subtype of a (family, subtype) pair. Research uses 1 to 3 (ship, troop, facility design); recon, espionage and
+/// abduction tell their system and object classes apart by subtype.
 /// </summary>
 public enum OpSubtype
 {

@@ -74,7 +74,7 @@ public static class Research
     /// </summary>
     public static int[]? AccrualSums(GameState game, Owner owner)
     {
-        var sums = new int[3];
+        int[] sums = new int[3];
         foreach (StarSystem s in game.Systems.Where(s => s.Owner == owner))
         {
             if (s.Managers.Any(m => m is null))

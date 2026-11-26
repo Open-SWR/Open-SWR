@@ -2,6 +2,7 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: ship and fleet records and their sums.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>A new ship record: the catalogue class, free; dirty.</summary>
@@ -63,7 +64,7 @@ public sealed partial class WorldModel
         }
 
         r.Fleet = ViewParent(r.Ship) as Fleet;
-        // Damaged with the view's speed != 0 / = 0
+        // Damaged with the view's speed != 0 / = 0.
         (bool damaged, int speed) = Knowledge.Damage(_game, r.Ship, Side);
         if (damaged && speed != 0)
         {
@@ -91,14 +92,16 @@ public sealed partial class WorldModel
             r.Firepower = r.FirepowerAllFighters = q.Firepower * w / q.WeaponRechargeRate;
             if (r.AntiFighter)
             {
-                r.AntiFighterFirepower = r.AntiFighterFirepowerAllFighters = q.AntiFighterFirepower * w / q.WeaponRechargeRate;
+                r.AntiFighterFirepower = r.AntiFighterFirepowerAllFighters = q.AntiFighterFirepower * w
+                    / q.WeaponRechargeRate;
             }
         }
         r.Units = 1;
         foreach (GameObject x in Contents(r.Ship))
         {
             Seen s = See(x);
-            bool usable = s.Completed && !s.EnrouteActive; // EnrouteActive, not Enroute
+            // EnrouteActive, not Enroute.
+            bool usable = s.Completed && !s.EnrouteActive;
             if (s.EnrouteActive)
             {
                 r.AboardEnroute = true;
@@ -120,7 +123,7 @@ public sealed partial class WorldModel
                 int Damaged(int strength) => squad > 0 ? strength * left / squad : 0;
                 if (s.Completed)
                 {
-                    // fighters count whatever the ship's AntiFighter bit
+                    // Fighters count whatever the ship's AntiFighter bit.
                     r.FirepowerAllFighters += Damaged(p.Firepower);
                     r.AntiFighterFirepowerAllFighters += Damaged(p.AntiFighterFirepower);
                 }
@@ -155,7 +158,8 @@ public sealed partial class WorldModel
                 r.Units++;
                 r.TroopAttack += P(x.Type).Firepower;
             }
-            else if (f is >= Families.MajorCharacter and < Families.SpecialForce && Agents.TryGetValue(x.Ref, out AiAgent? a))
+            else if (f is >= Families.MajorCharacter and < Families.SpecialForce
+                && Agents.TryGetValue(x.Ref, out AiAgent? a))
             {
                 bool own = a.Own, captured = a.Captured;
                 if (own && captured)
@@ -395,21 +399,28 @@ public sealed partial class WorldModel
         }
     }
 
-    /// <summary>The fleet record's ship records (the capital ships in the fleet's view contents with a record, key order).</summary>
-    public IEnumerable<AiShip> ShipsOf(AiFleet f) => Contents(f.Fleet).Where(x => Ships.ContainsKey(x.Ref)).Select(x => Ships[x.Ref]);
+    /// <summary>
+    /// The fleet record's ship records (the capital ships in the fleet's view contents with a record, key order).
+    /// </summary>
+    public IEnumerable<AiShip> ShipsOf(AiFleet f)
+        => Contents(f.Fleet).Where(x => Ships.ContainsKey(x.Ref)).Select(x => Ships[x.Ref]);
 
     /// <summary>The fleet records in key order.</summary>
     public List<AiFleet> FleetRecords() => [.. FleetsById.Values];
 
     /// <summary>
-    /// Fleet aggregates: own fleets' sums, the Death Star and interdictor flags, free fleets' sums, and other fleets' sums.
+    /// Fleet aggregates: own fleets' sums, the Death Star and interdictor flags, free fleets' sums, and other fleets'
+    /// sums.
     /// </summary>
     void FleetAggregates()
     {
-        // zero every fleet aggregate
-        (ShipMaintenance, FleetTroopMaintenance, FleetFighterMaintenance, FleetFirepower, FleetTroops, CarrierTroopCapacity, UnnamedShips) = (0, 0, 0, 0, 0, 0, 0);
-        (FreeArmed, FreeAntiFighter, FreeTroopCarriers, FreeFirepower, FreeAntiFighterFirepower, FreeFighterCapacity, FreeBombardment) = (0, 0, 0, 0, 0, 0, 0);
-        (OtherFleets, OtherFirepower, OtherFighterCapacity, OtherAntiFighterFirepower, StrongestFirepower, StrongestAntiFighterFirepower, StrongestFighterCapacity) = (0, 0, 0, 0, 0, 0, 0);
+        // Zero every fleet aggregate.
+        (ShipMaintenance, FleetTroopMaintenance, FleetFighterMaintenance, FleetFirepower, FleetTroops,
+            CarrierTroopCapacity, UnnamedShips) = (0, 0, 0, 0, 0, 0, 0);
+        (FreeArmed, FreeAntiFighter, FreeTroopCarriers, FreeFirepower, FreeAntiFighterFirepower, FreeFighterCapacity,
+            FreeBombardment) = (0, 0, 0, 0, 0, 0, 0);
+        (OtherFleets, OtherFirepower, OtherFighterCapacity, OtherAntiFighterFirepower, StrongestFirepower,
+            StrongestAntiFighterFirepower, StrongestFighterCapacity) = (0, 0, 0, 0, 0, 0, 0);
         OwnDeathStar = OwnInterdictor = false;
         AiFleet? strongest = null;
         foreach (AiFleet f in FleetsById.Values)
@@ -458,7 +469,9 @@ public sealed partial class WorldModel
         }
         if (strongest is not null)
         {
-            (StrongestFirepower, StrongestAntiFighterFirepower, StrongestFighterCapacity) = (strongest.FirepowerAllFighters, strongest.AntiFighterFirepowerAllFighters, strongest.FighterCapacity);
+            (StrongestFirepower, StrongestAntiFighterFirepower,
+                StrongestFighterCapacity) = (strongest.FirepowerAllFighters, strongest.AntiFighterFirepowerAllFighters,
+                strongest.FighterCapacity);
         }
     }
 }

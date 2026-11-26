@@ -1517,7 +1517,7 @@ public static class SaveGame
         game.VictoryState = d.VictoryState;
         game.StoryFlags = d.StoryFlags ?? new();
         game.WaveTick = d.WaveTick;
-        foreach (var e in d.WaveCounts)
+        foreach (int[] e in d.WaveCounts)
         {
             game.WaveCounts[(Owner)e[0]] = e[1];
         }

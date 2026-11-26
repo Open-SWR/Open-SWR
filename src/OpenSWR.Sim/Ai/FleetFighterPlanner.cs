@@ -11,7 +11,9 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
         None,
         /// <summary>Site (R).</summary>
         Site,
-        /// <summary>Destination: the operation tree from the cursor, else fleets with free fighter slots, else the system.</summary>
+        /// <summary>
+        /// Destination: the operation tree from the cursor, else fleets with free fighter slots, else the system.
+        /// </summary>
         Destination,
         /// <summary>Budget, criterion, product and count.</summary>
         Pick,
@@ -25,12 +27,15 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
         Produce,
     }
 
-    protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf, ProductFilter.Shipyard, TurnSlot.FleetFighter,
+    protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
+        ProductFilter.Shipyard, TurnSlot.FleetFighter,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, r => r.Energy, 8, 20,
         r => r.ShipyardMaintenance);
     ManufacturingManager? _manager;
-    AiFleet? _fleet; // a fleet of the fallback
-    StarSystem? _system; // an operation's base
+    // A fleet of the fallback.
+    AiFleet? _fleet;
+    // An operation's base.
+    StarSystem? _system;
     int _want, _op, _nextOp;
     int _count;
     uint _product;
@@ -40,11 +45,13 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     /// </summary>
     internal override void AfterLoad() => (_product, _fProduct) = (0, 0);
 
-    protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.FleetFighter, (int)FleetFighterState.Site, true);
+    protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.FleetFighter,
+        (int)FleetFighterState.Site, true);
     /// <summary>Every unit-phase end: facility phase at N, with done.</summary>
     void EndUnit() => (Phase, State, Done) = ((int)PlannerPhase.Facility, (int)TemplateStep.NewSystem, true);
     int Budget(WorldModel m) => m.UnitBudget(8, 80, m.FleetFighterMaintenance);
 
+    /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
@@ -63,10 +70,12 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
 
         switch ((FleetFighterState)State)
         {
-            case FleetFighterState.Site: // site (R)
+            // Site (R).
+            case FleetFighterState.Site:
                 if (Recheck(m) is { } r)
                 {
-                    (_manager, State) = (ManagerOf(r.System, ManufacturingKind.Ship), (int)FleetFighterState.Destination);
+                    (_manager, State) = (ManagerOf(r.System, ManufacturingKind.Ship),
+                        (int)FleetFighterState.Destination);
                 }
                 else
                 {
@@ -74,7 +83,8 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 }
 
                 return null;
-            case FleetFighterState.Destination: // the operation tree from the cursor, no wrap; else fleets own + created + free fighter slots
+            // The operation tree from the cursor, no wrap; else fleets own + created + free fighter slots.
+            case FleetFighterState.Destination:
                 {
                     (_fleet, _system, _want) = (null, null, 1);
                     FleetOp? found = null;
@@ -84,13 +94,16 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                         { (found, _system, _want) = (op, b, op.FighterNeed); break; }
                     }
 
-                    (_op, _nextOp) = found is null ? (0, 0) : (found.Key, m.FleetOps.Keys.FirstOrDefault(k => k > found.Key));
+                    (_op, _nextOp) = found is null ? (0, 0)
+                        : (found.Key, m.FleetOps.Keys.FirstOrDefault(k => k > found.Key));
                     if (found is null)
                     {
-                        _fleet = PickOne(m.FleetList(f => FreeWithRoom(f) && !f.NotCompletedShip && !f.EnrouteShip && !f.Enroute, f => f.FighterRoom, RankOrder.Descending)) as AiFleet;
+                        _fleet = PickOne(m.FleetList(f => FreeWithRoom(f) && !f.NotCompletedShip && !f.EnrouteShip
+                            && !f.Enroute, f => f.FighterRoom, RankOrder.Descending)) as AiFleet;
                     }
 
-                    State = _fleet is null && _system is null ? (int)FleetFighterState.BudgetTest : (int)FleetFighterState.Pick;
+                    State = _fleet is null && _system is null ? (int)FleetFighterState.BudgetTest
+                        : (int)FleetFighterState.Pick;
                     return null;
                 }
             case FleetFighterState.Pick:
@@ -101,13 +114,15 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                     if (b == 0)
                     { EndUnit(); return null; }
                     Criterion criterion = m.Rand(10) > 5 ? Criterion.Torpedoes : Criterion.AntiFighterFirepower;
-                    // Deviation: the original stores product none when the pick finds nothing and still goes to the order on a
-                    // positive count; openswr ends here. Only reachable with mods (Inferred: the install data always has a level-0 product for this mask).
-                    if (m.PickProduct(Families.Shipyard, ProductFilter.Fighter, criterion, RankOrder.Ascending) is not ({ } product, var cost))
+                    // Deviation: the original stores product none when the pick finds nothing and still goes to the
+                    // order on a positive count; openswr ends here. Only reachable with mods (Inferred: the install
+                    // data always has a level-0 product for this mask).
+                    if (m.PickProduct(Families.Shipyard, ProductFilter.Fighter, criterion,
+                        RankOrder.Ascending) is not ({ } product, var cost))
                     { EndUnit(); return null; }
                     int want = _want;
                     _count = cost * want > b && cost > 0 ? b / cost : want;
-                    // the manager's non-suspended members, fleet and system destinations alike.
+                    // The manager's non-suspended members, fleet and system destinations alike.
                     if (_manager is not null)
                     {
                         _count = Math.Min(_count, Economy.Members(_manager).Count(f => !f.Suspended));
@@ -129,25 +144,36 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 }
 
                 return null;
-            case FleetFighterState.OverBudget: // over budget (fleet and ship fields read 0: round 7)
+            // Over budget (fleet and ship fields read 0: round 7).
+            case FleetFighterState.OverBudget:
                 {
                     EndUnit();
-                    if (PickOne(m.FleetList(f => OwnFree(f) && !f.Enroute, f => f.UsableFighters, RankOrder.Ascending)) is not AiFleet f
-                        || PickOne(m.ShipList(f, s => OwnFreeShip(s) && !s.Enroute, s => s.UsableFighters, RankOrder.Ascending)) is not AiShip ship)
+                    if (PickOne(m.FleetList(f => OwnFree(f) && !f.Enroute, f => f.UsableFighters,
+                        RankOrder.Ascending)) is not AiFleet f
+                        || PickOne(m.ShipList(f, s => OwnFreeShip(s) && !s.Enroute, s => s.UsableFighters,
+                            RankOrder.Ascending)) is not AiShip ship)
                     {
                         return null;
                     }
 
-                    return Usable(m, ship.Ship, FighterFamilies).MinBy(m.FighterKey) is { } squadron ? Scrap(side, [squadron]) : null;
+                    return Usable(m, ship.Ship, FighterFamilies).MinBy(m.FighterKey) is { } squadron
+                        ? Scrap(side, [squadron]) : null;
                 }
             case FleetFighterState.SetTarget:
                 if (_manager is null)
                 { EndUnit(); return null; }
                 State = (int)FleetFighterState.Produce;
-                return Urgent(new Command(CommandType.SetProductionTarget, side) { Targets = [(_manager, GroupMode.Object)], ArgRef = (GameObject?)_fleet?.Fleet ?? _system });
-            default: // FleetFighterState.Produce
+                return Urgent(new Command(CommandType.SetProductionTarget,
+                    side)
+                { Targets = [(_manager, GroupMode.Object)], ArgRef = (GameObject?)_fleet?.Fleet ?? _system });
+            // FleetFighterState.Produce.
+            default:
                 EndUnit();
-                return new Command(CommandType.ProduceShip, side) { Targets = [(_manager!, 0)], Fields = [_product, (uint)_count] };
+                return new Command(CommandType.ProduceShip, side)
+                {
+                    Targets = [(_manager!, 0)],
+                    Fields = [_product, (uint)_count]
+                };
         }
     }
 }

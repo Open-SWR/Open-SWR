@@ -8,15 +8,17 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// The computer controller's save: the original saves the whole AI (model with every record, all planners,
-/// every operation and task, the strategy object). openswr writes every instance field of those objects: numbers, flags, lists,
-/// sets, list stacks. Game objects are written as their SdRefs; records, operations and tasks once each
-/// in a table (constructor key + fields) and referenced by their table index, so a record held by an op after its detach (Destroyed view message)
-/// stays the same instance. Not written: back references (model, game, controller), delegates, the product catalogue (rebuilt at
-/// load), the clone constants and the per-tick observation snapshot (retaken at load).
+/// every operation and task, the strategy object). openswr writes every instance field of those objects: numbers,
+/// flags, lists, sets, list stacks. Game objects are written as their SdRefs; records, operations and tasks once each
+/// in a table (constructor key + fields) and referenced by their table index, so a record held by an op after its
+/// detach (Destroyed view message) stays the same instance. Not written: back references (model, game, controller),
+/// delegates, the product catalogue (rebuilt at load), the clone constants and the per-tick observation snapshot
+/// (retaken at load).
 /// </summary>
 static class AiSave
 {
-    static readonly Type[] Entities = [typeof(AiSystem), typeof(AiSector), typeof(AiAgent), typeof(AiFleet), typeof(AiShip),
+    static readonly Type[] Entities = [typeof(AiSystem), typeof(AiSector), typeof(AiAgent), typeof(AiFleet),
+        typeof(AiShip),
         typeof(MissionOp), typeof(CharacterOp), typeof(FleetOp), typeof(FleetTask), typeof(GarrisonTask)];
     static bool IsEntity(Type t) => Array.IndexOf(Entities, t) >= 0;
 
@@ -27,22 +29,29 @@ static class AiSave
     /// </summary>
     static bool NotSaved(Type t, FieldInfo f) => f.Name switch
     {
-        "<Dirty>k__BackingField" or "<NextOpKey>k__BackingField" or "<NextTaskKey>k__BackingField" or "<NextFleetOpKey>k__BackingField"
+        "<Dirty>k__BackingField" or "<NextOpKey>k__BackingField" or "<NextTaskKey>k__BackingField"
+            or "<NextFleetOpKey>k__BackingField"
             or "<NextCharacterOpKey>k__BackingField" => true,
-        "_fProduct" => t == typeof(DefencePlanner) || t == typeof(TroopPlanner) || t == typeof(SystemFighterPlanner) || t == typeof(FleetFighterPlanner) || t == typeof(CapitalShipPlanner),
-        "_product" => t == typeof(TroopPlanner) || t == typeof(SystemFighterPlanner) || t == typeof(FleetFighterPlanner) || t == typeof(CapitalShipPlanner),
+        "_fProduct" => t == typeof(DefencePlanner) || t == typeof(TroopPlanner) || t == typeof(SystemFighterPlanner)
+            || t == typeof(FleetFighterPlanner) || t == typeof(CapitalShipPlanner),
+        "_product" => t == typeof(TroopPlanner) || t == typeof(SystemFighterPlanner) || t == typeof(FleetFighterPlanner)
+            || t == typeof(CapitalShipPlanner),
         "_cursor" => t == typeof(NamingPlanner),
         _ => false,
     };
 
     static bool Skipped(FieldInfo f) =>
-        typeof(Delegate).IsAssignableFrom(f.FieldType) || f.FieldType == typeof(WorldModel) || f.FieldType == typeof(GameState)
+        typeof(Delegate).IsAssignableFrom(f.FieldType) || f.FieldType == typeof(WorldModel)
+            || f.FieldType == typeof(GameState)
         || f.FieldType == typeof(Catalogue) || f.FieldType == typeof(Clone) || f.FieldType == typeof(ComputerController)
-        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "<IssueTrace>k__BackingField" or "<StepTrace>k__BackingField";
+        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "<IssueTrace>k__BackingField"
+            or "<StepTrace>k__BackingField";
 
     static readonly Dictionary<Type, List<(string Name, FieldInfo Field)>> Layouts = [];
 
-    /// <summary>Every saved instance field, base class first; a name repeated in a subclass is prefixed with its class.</summary>
+    /// <summary>
+    /// Every saved instance field, base class first; a name repeated in a subclass is prefixed with its class.
+    /// </summary>
     static List<(string Name, FieldInfo Field)> Layout(Type t)
     {
         lock (Layouts)
@@ -82,13 +91,17 @@ static class AiSave
         }
     }
 
-    static Type? DictionaryOf(Type t) => t.IsGenericType && t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>)) ? t : null;
+    static Type? DictionaryOf(Type t) => t.IsGenericType
+        && t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>)) ? t
+        : null;
     static Type? ElementOf(Type t) => t.IsArray ? t.GetElementType()
-        : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+        : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType
+            && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
 
     /// <summary>Tag of a value written where the field type is <c>object</c> (ranked-list keys).</summary>
     static string Tag(object v) => v is GameObject ? "g" : v.GetType().Name;
-    static readonly Dictionary<string, Type> Tags = new[] { typeof(int), typeof(uint), typeof(long), typeof(bool), typeof(string) }
+    static readonly Dictionary<string, Type> Tags = new[] { typeof(int), typeof(uint), typeof(long), typeof(bool),
+        typeof(string) }
         .Concat(Entities).ToDictionary(t => t.Name);
 
     internal sealed class Writer(Func<GameObject, uint> r)
@@ -109,7 +122,12 @@ static class AiSave
             var a = new JsonArray();
             for (int i = 0; i < _order.Count; i++)
             {
-                a.Add(new JsonObject { ["t"] = _order[i].GetType().Name, ["a"] = Args(_order[i]), ["f"] = Fields(_order[i]) });
+                a.Add(new JsonObject
+                {
+                    ["t"] = _order[i].GetType().Name,
+                    ["a"] = Args(_order[i]),
+                    ["f"] = Fields(_order[i])
+                });
             }
 
             return a;
@@ -130,12 +148,13 @@ static class AiSave
             _ => throw new NotSupportedException(e.GetType().Name),
         };
 
+        /// <summary>Writes every saved field of an object into a JSON object.</summary>
         public JsonObject Fields(object o)
         {
             var j = new JsonObject();
             foreach ((string name, FieldInfo? f) in Layout(o.GetType()))
             {
-                var v = f.GetValue(o);
+                object? v = f.GetValue(o);
                 j[name] = Value(v, f.FieldType);
             }
             return j;
@@ -157,7 +176,8 @@ static class AiSave
             switch (v)
             {
                 case Enum:
-                    return JsonValue.Create(v.ToString()); // by name: internal codes have no fixed numbers
+                    // By name: internal codes have no fixed numbers.
+                    return JsonValue.Create(v.ToString());
                 case int x:
                     return x;
                 case uint x:
@@ -181,7 +201,8 @@ static class AiSave
                         int n = w.Length;
                         while (n > 0 && w[n - 1] == 0)
                         {
-                            n--; // trailing zeros left out (the array keeps its constructor size)
+                            // Trailing zeros left out (the array keeps its constructor size).
+                            n--;
                         }
 
                         var a = new JsonArray();
@@ -223,7 +244,7 @@ static class AiSave
             if (v is IEnumerable list && ElementOf(u) is { } el)
             {
                 var a = new JsonArray();
-                foreach (var x in list)
+                foreach (object x in list)
                 {
                     a.Add(Value(x, el));
                 }
@@ -232,7 +253,8 @@ static class AiSave
             }
             if (u.Namespace == typeof(AiSave).Namespace && u.IsClass)
             {
-                return Fields(v); // owned helpers (ranked lists, list stacks)
+                // Owned helpers (ranked lists, list stacks).
+                return Fields(v);
             }
 
             throw new NotSupportedException($"AI field type {u} cannot be saved.");
@@ -246,7 +268,9 @@ static class AiSave
         readonly JsonArray _table;
         readonly object[] _entities;
 
-        /// <summary>Creates every table entity through its constructor (fields are filled by <see cref="FillTable"/>).</summary>
+        /// <summary>
+        /// Creates every table entity through its constructor (fields are filled by <see cref="FillTable"/>).
+        /// </summary>
         public Reader(GameState game, WorldModel model, Func<uint, GameObject> o, JsonArray table)
         {
             (_game, _o, _table) = (game, o, table);
@@ -265,7 +289,9 @@ static class AiSave
                     nameof(AiAgent) => new AiAgent((Agent)o(U(0))),
                     nameof(AiFleet) => new AiFleet((Fleet)o(U(0))),
                     nameof(AiShip) => new AiShip(o(U(0))),
-                    nameof(MissionOp) => new MissionOp(I(0), OpClass.Of((MissionKind)U(1), I(2)) ?? throw new InvalidDataException("unknown op class"), (Owner)I(3)),
+                    nameof(MissionOp) => new MissionOp(I(0),
+                        OpClass.Of((MissionKind)U(1), I(2)) ?? throw new InvalidDataException("unknown op class"),
+                        (Owner)I(3)),
                     nameof(CharacterOp) => new CharacterOp(I(0), E<CharacterOpType>(1)),
                     nameof(FleetOp) => new FleetOp(I(0)),
                     nameof(FleetTask) => new FleetTask(E<FleetTaskType>(0)),
@@ -277,6 +303,7 @@ static class AiSave
 
         Sector Sector(uint index) => _game.Sectors.First(s => s.Definition.Common.Index == index);
 
+        /// <summary>Fills every entity of the save table from its saved fields.</summary>
         public void FillTable()
         {
             for (int i = 0; i < _table.Count; i++)
@@ -286,8 +313,8 @@ static class AiSave
         }
 
         /// <summary>
-        /// Overwrites every saved field; collections are refilled in place (their comparers kept). A field the save lacks keeps its
-        /// constructor value (a planner class of another factory, a field added later).
+        /// Overwrites every saved field; collections are refilled in place (their comparers kept). A field the save
+        /// lacks keeps its constructor value (a planner class of another factory, a field added later).
         /// </summary>
         public void Fill(object o, JsonObject j)
         {
@@ -298,7 +325,7 @@ static class AiSave
                     continue;
                 }
 
-                var current = f.GetValue(o);
+                object? current = f.GetValue(o);
                 if (n is JsonArray a && current is int[] w)
                 {
                     Array.Clear(w);
@@ -315,7 +342,8 @@ static class AiSave
                         flags[i] = b[i]!.GetValue<bool>();
                     }
                 }
-                else if (n is JsonArray && current is not null && current is not ITuple && current is IEnumerable && f.FieldType != typeof(object))
+                else if (n is JsonArray && current is not null && current is not ITuple && current is IEnumerable
+                    && f.FieldType != typeof(object))
                 {
                     Refill(current, n, f.FieldType);
                 }
@@ -412,13 +440,13 @@ static class AiSave
             }
             if (DictionaryOf(u) is not null || u.IsGenericType && ElementOf(u) is not null)
             {
-                var c = Activator.CreateInstance(u)!;
+                object c = Activator.CreateInstance(u)!;
                 Refill(c, n, u);
                 return c;
             }
             if (u.Namespace == typeof(AiSave).Namespace && u.IsClass)
             {
-                var x = RuntimeHelpers.GetUninitializedObject(u);
+                object x = RuntimeHelpers.GetUninitializedObject(u);
                 Fill(x, n.AsObject());
                 return x;
             }

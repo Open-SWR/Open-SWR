@@ -1,13 +1,14 @@
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Fleet-op steps, part: task slot and gather system.</summary>
 public static partial class FleetOps
 {
-    // ---- task slot and the gather system ----
+    // ---- task slot and the gather system ----.
 
     /// <summary>
-    /// Task slot per type: the op always gets its first mark, a second mark when there is a theater, and a third when the
-    /// type's goal holds (Inferred meaning). Type 2's goal: a theater flag test, else a pick that is not in the task's visited
-    /// set, else the theater's flag is set.
+    /// Task slot per type: the op always gets its first mark, a second mark when there is a theater, and a third when
+    /// the type's goal holds (Inferred meaning). Type 2's goal: a theater flag test, else a pick that is not in the
+    /// task's visited set, else the theater's flag is set.
     /// </summary>
     static void TaskStatus(WorldModel m, FleetOp op, FleetTask task)
     {
@@ -28,7 +29,8 @@ public static partial class FleetOps
                 goal = s.EnemyFleet;
                 if (!goal)
                 {
-                    goal = Unvisited(m, task, s) is not null; // A pick not in the task's visited set.
+                    // A pick not in the task's visited set.
+                    goal = Unvisited(m, task, s) is not null;
                     if (!goal)
                     {
                         s.NoUnvisited = true;
@@ -58,7 +60,8 @@ public static partial class FleetOps
     static AiSystem? Unvisited(WorldModel m, FleetTask task, AiSector s)
     {
         var stack = new ListStack();
-        stack.Push(m.SystemDaysList(s, r => r.OwnedOrPopulated && !r.Own && !r.EnemyFleet && !r.AttackMark && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending));
+        stack.Push(m.SystemDaysList(s, r => r.OwnedOrPopulated && !r.Own && !r.EnemyFleet && !r.AttackMark
+            && !r.AssaultMark && !r.BombardMark, RankOrder.Ascending));
         while (stack.Pick() is AiSystem pick)
         {
             if (!task.Visited.Contains(pick.System))
@@ -71,10 +74,10 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Task slot for the gather system. The base is the gather system while it is own and calm. A gather system other than
-    /// the base is cleared once it is not own, or has an Uprising or a Blockade. With none, random-key lists over the theater
-    /// are tried (key systems, role systems, then own systems; own and free of Uprising and Blockade; one draw of 10 per
-    /// qualifying system), then the nearest search. Inferred reading of the keep rule.
+    /// Task slot for the gather system. The base is the gather system while it is own and calm. A gather system other
+    /// than the base is cleared once it is not own, or has an Uprising or a Blockade. With none, random-key lists over
+    /// the theater are tried (key systems, role systems, then own systems; own and free of Uprising and Blockade; one
+    /// draw of 10 per qualifying system), then the nearest search. Inferred reading of the keep rule.
     /// </summary>
     static void Gather(WorldModel m, FleetOp op)
     {
@@ -91,7 +94,8 @@ public static partial class FleetOps
         }
 
         op.Gather = (Pick(m.SystemRandomList(s, r => r.KeySystem && r.Own && !r.Unrest, RankOrder.Ascending))
-            ?? Pick(m.SystemRandomList(s, r => r.ShipyardRole && r.TrainingRole && r.ConstructionRole && r.MineRole && r.DefenceRole && r.Own && !r.Unrest, RankOrder.Ascending))
+            ?? Pick(m.SystemRandomList(s, r => r.ShipyardRole && r.TrainingRole && r.ConstructionRole && r.MineRole
+                && r.DefenceRole && r.Own && !r.Unrest, RankOrder.Ascending))
             ?? Pick(m.SystemRandomList(s, r => r.Own && !r.Unrest, RankOrder.Ascending))
             ?? MissionOps.Nearest(m, s, r => r.Own && !r.Unrest))?.System;
     }
@@ -155,7 +159,10 @@ public static partial class FleetOps
         }
     }
 
-    /// <summary>Fleets nearest the theater (own, free and undamaged, not Enroute). In the first that yields, every free matching ship joins, each by a CreateFleet command, then the base step runs.</summary>
+    /// <summary>
+    /// Fleets nearest the theater (own, free and undamaged, not Enroute). In the first that yields, every free matching
+    /// ship joins, each by a CreateFleet command, then the base step runs.
+    /// </summary>
     static Command? ShortfallNear(WorldModel m, FleetOp op, Owner side)
     {
         if (op.Theater is not { } t)
@@ -165,11 +172,13 @@ public static partial class FleetOps
 
         SectorRecord x = t.Sector.Definition;
         var stack = new ListStack();
-        stack.Push(new RankedList(m.FleetRecords().Where(f => f.Own && f.Free && f.UndamagedShip && !f.Enroute).Select(f => ((object)f,
-            f.Location is { } l ? (l.Definition.X - x.X) * (l.Definition.X - x.X) + (l.Definition.Y - x.Y) * (l.Definition.Y - x.Y) : 0)), RankOrder.Descending, m.Rand));
+        stack.Push(new RankedList(m.FleetRecords().Where(f => f.Own && f.Free && f.UndamagedShip
+            && !f.Enroute).Select(f => ((object)f,
+            f.Location is { } l ? (l.Definition.X - x.X) * (l.Definition.X - x.X)
+                + (l.Definition.Y - x.Y) * (l.Definition.Y - x.Y) : 0)), RankOrder.Descending, m.Rand));
         while (stack.Pick() is AiFleet f)
         {
-            // Ship by ship: stop once no counter is negative; a taken ship joins at once
+            // Ship by ship: stop once no counter is negative; a taken ship joins at once.
             var taken = new List<AiShip>();
             bool stop = false;
             foreach (AiShip s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
@@ -193,13 +202,15 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// Own fleets with an undamaged ship, neither free, Enroute nor claimed, taken by the smallest op entry first. Their matching
-    /// ships that are neither free nor unavailable join one at a time while a counter is short (a flagship gets task mark 25 instead).
+    /// Own fleets with an undamaged ship, neither free, Enroute nor claimed, taken by the smallest op entry first.
+    /// Their matching ships that are neither free nor unavailable join one at a time while a counter is short (a
+    /// flagship gets task mark 25 instead).
     /// </summary>
     static Command? ShortfallAny(WorldModel m, FleetOp op, Owner side)
     {
         var stack = new ListStack();
-        stack.Push(m.FleetMinList(op.Entry, f => f.Own && f.UndamagedShip && !f.Claimed && !f.Free && !f.Enroute, RankOrder.Ascending));
+        stack.Push(m.FleetMinList(op.Entry, f => f.Own && f.UndamagedShip && !f.Claimed && !f.Free && !f.Enroute,
+            RankOrder.Ascending));
         while (stack.Pick() is AiFleet f)
         {
             var taken = new List<AiShip>();
@@ -234,8 +245,8 @@ public static partial class FleetOps
     }
 
     /// <summary>
-    /// The first op ship the op can spare (ship fields against the op counters) is released, then a CreateFleet command for the ship,
-    /// then the base step. The flagship gets task mark 25 instead while the op holds more than one ship.
+    /// The first op ship the op can spare (ship fields against the op counters) is released, then a CreateFleet command
+    /// for the ship, then the base step. The flagship gets task mark 25 instead while the op holds more than one ship.
     /// </summary>
     static Command? Surplus(WorldModel m, FleetOp op, Owner side)
     {
@@ -249,9 +260,11 @@ public static partial class FleetOps
                 continue;
             }
 
-            bool spare = s.Firepower <= op.Firepower && s.AntiFighterFirepower <= op.AntiFighterFirepower && (!b.AntiFighter || op.AntiFighters >= 1)
+            bool spare = s.Firepower <= op.Firepower && s.AntiFighterFirepower <= op.AntiFighterFirepower
+                && (!b.AntiFighter || op.AntiFighters >= 1)
                 && (!(b.TroopCarrier || b.ArmedTroopCarrier) || s.TroopCapacity <= op.TroopCapacity)
-                && (s.FighterCapacity <= 0 || s.FighterCapacity <= op.FighterCapacity) && (s.Bombardment <= 0 || s.Bombardment <= op.Bombardment)
+                && (s.FighterCapacity <= 0 || s.FighterCapacity <= op.FighterCapacity)
+                    && (s.Bombardment <= 0 || s.Bombardment <= op.Bombardment)
                 && (!b.DeathStar || op.DeathStars >= 1) && (!b.Interdictor || op.Interdictors >= 1);
             if (!spare)
             {
@@ -267,9 +280,17 @@ public static partial class FleetOps
     }
 
     static Command? Move(WorldModel m, FleetOp op, AiFleet from, List<AiShip> ships, Owner side) =>
-        Destination(m, op, from) is { } dest ? new Command(CommandType.CreateFleet, side) { Targets = [.. ships.Select(s => (s.Ship, GroupMode.Object))], ArgRef = dest.System } : null;
+        Destination(m, op, from) is { } dest
+            ? new Command(CommandType.CreateFleet, side)
+            {
+                Targets = [.. ships.Select(s => (s.Ship, GroupMode.Object))],
+                ArgRef = dest.System
+            } : null;
 
-    /// <summary>The base without a Blockade; then the theater's own key systems by GenCores (dir Descending), then its own systems by distance to the fleet; then the nearest search.</summary>
+    /// <summary>
+    /// The base without a Blockade; then the theater's own key systems by GenCores (dir Descending), then its own
+    /// systems by distance to the fleet; then the nearest search.
+    /// </summary>
     static AiSystem? Destination(WorldModel m, FleetOp op, AiFleet fleet)
     {
         if (m.Record(op.Base) is { } b && !b.Blockade)

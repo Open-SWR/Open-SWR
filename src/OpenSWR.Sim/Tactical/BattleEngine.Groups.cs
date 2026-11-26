@@ -17,7 +17,7 @@ public static partial class BattleEngine
     {
         // The used classes take slots 0, 1, ... (Inferred)
         var classes = side.Units.Where(u => u.Type == TacticalUnitType.Fighter).GroupBy(u => u.Object.Type).OrderBy(g => g.First().TypeIndex).ToList();
-        var count = new int[Math.Max(4, classes.Count)];
+        int[] count = new int[Math.Max(4, classes.Count)];
         var formation = new Group?[count.Length];
         for (int c = 0; c < classes.Count; c++)
         {

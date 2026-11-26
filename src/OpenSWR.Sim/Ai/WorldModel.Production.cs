@@ -2,14 +2,17 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: product picks and facility and unit budgets.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
     /// Product pick: the side's buildable list for the producer family in its order, filtered by the class
-    /// mask; criterion 0 gives one rand(count) (count gives none), else the ranked list (dir) by the criterion value and the pick.
+    /// mask; criterion 0 gives one rand(count) (count gives none), else the ranked list (dir) by the criterion value
+    /// and the pick.
     /// Returns the product and its MaintenanceCost (0 when none).
     /// </summary>
-    public (Product? Product, int Cost) PickProduct(uint producer, ProductFilter filter, Criterion criterion, RankOrder dir)
+    public (Product? Product, int Cost) PickProduct(uint producer, ProductFilter filter, Criterion criterion,
+        RankOrder dir)
     {
         var candidates = Research.Buildable(_game, Side, producer).Select(r => Catalogue[r.Common.Ref])
             .Where(p => p is not null && p.Is(filter)).Cast<Product>().ToList();
@@ -33,9 +36,13 @@ public sealed partial class WorldModel
         return (chosen, chosen?.MaintenanceCost ?? 0);
     }
 
-    /// <summary>The advisor model's product pick (the same pick over the advisor's catalogue); no model state, no init draws.</summary>
-    internal static (Product? Product, int Cost) PickProduct(GameState game, Owner side, Catalogue catalogue, Func<int, int> rand, uint producer, ProductFilter filter, Criterion criterion, RankOrder dir) =>
-        new WorldModel(side) { _game = game, Catalogue = catalogue, Rand = rand }.PickProduct(producer, filter, criterion, dir);
+    /// <summary>
+    /// The advisor model's product pick (the same pick over the advisor's catalogue); no model state, no init draws.
+    /// </summary>
+    internal static (Product? Product, int Cost) PickProduct(GameState game, Owner side, Catalogue catalogue,
+        Func<int, int> rand, uint producer, ProductFilter filter, Criterion criterion, RankOrder dir) =>
+        new WorldModel(side) { _game = game, Catalogue = catalogue, Rand = rand }.PickProduct(producer, filter,
+            criterion, dir);
 
     /// <summary>cap - dem &lt; budget gives 0 (both budgets).</summary>
     int Clamp(int budget) => MaintenanceCapacity - MaintenanceDemand < budget ? 0 : budget;

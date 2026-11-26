@@ -2,24 +2,27 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: catalogue summary lists.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
     /// Init: the largest ResearchOrder of the side's ships + fighters / troops / all defence and production
-    /// facilities, the side's minor characters (into the model's minor-character count), the research levels, then the six
-    /// ship-line bests and the troop best. Inferred: the order of the seven lists (ship line first) and the minor-character side
-    /// flag (SD Alliance / Empire flags).
+    /// facilities, the side's minor characters (into the model's minor-character count), the research levels, then the
+    /// six ship-line bests and the troop best. Inferred: the order of the seven lists (ship line first) and the
+    /// minor-character side flag (SD Alliance / Empire flags).
     /// </summary>
     void Summary(GameState game, (int Ship, int Troop, int Facility) levels = default)
     {
         var products = Catalogue.Products.ToList();
         int MaxOrder(Func<Product, bool> f) => products.Where(f).Select(p => p.ResearchOrder).DefaultIfEmpty(0).Max();
         bool Own(Product p) => p.Side == (int)Side;
-        MaxShipOrder = MaxOrder(p => Own(p) && Family.Of(p.Type) is >= Families.CapitalShip and < Families.Headquarters);
+        MaxShipOrder = MaxOrder(p => Own(p)
+            && Family.Of(p.Type) is >= Families.CapitalShip and < Families.Headquarters);
         MaxTroopOrder = MaxOrder(p => Own(p) && Family.IsTroop(p.Type));
         MaxFacilityOrder = MaxOrder(p => Family.Of(p.Type) is >= Families.IonCannon and < Families.Mine);
-        MinorCharacters = game.Definitions.MinorCharacters.Count(c => (Side == Owner.Alliance ? c.Alliance : c.Empire) != 0);
-        // init: the catalogue constructor zeroes the levels and the lists run at level 0; the research messages
+        MinorCharacters = game.Definitions.MinorCharacters.Count(c => (Side == Owner.Alliance ? c.Alliance
+            : c.Empire) != 0);
+        // Init: the catalogue constructor zeroes the levels and the lists run at level 0; the research messages
         // (Observe) bring them up to the side's levels later. Load: the saved levels.
         (ShipLevel, TroopLevel, FacilityLevel) = levels;
         ShipBests();
@@ -36,11 +39,15 @@ public sealed partial class WorldModel
         advisor.Summary(game);
     }
 
-    /// <summary>Ranked list (dir Ascending) of the side's records with the mask and ResearchOrder <= level by the criterion; the best one's value.</summary>
+    /// <summary>
+    /// Ranked list (dir Ascending) of the side's records with the mask and ResearchOrder <= level by the criterion; the
+    /// best one's value.
+    /// </summary>
     int Best(int level, ProductFilter filter, Criterion criterion)
     {
         var stack = new ListStack();
-        stack.Push(new RankedList(Catalogue.Products.Where(p => p.Side == (int)Side && p.Is(filter) && p.ResearchOrder <= level)
+        stack.Push(new RankedList(Catalogue.Products.Where(p => p.Side == (int)Side && p.Is(filter)
+            && p.ResearchOrder <= level)
             .Select(p => ((object)p, p.Value(criterion))), RankOrder.Ascending, Rand));
         return stack.Pick() is Product best ? best.Value(criterion) : 0;
     }
@@ -58,15 +65,19 @@ public sealed partial class WorldModel
 
     void TroopBest() => BestTroopDefense = Best(TroopLevel, ProductFilter.DefenseTroop, Criterion.TroopDefense);
 
-    // ---- load ----
+    // ---- load ----.
 
     void SectorAggregates()
     {
-        // zero every sector aggregate
-        (OwnSystems, EnemySystems, NeutralSystems, OwnSectors, EnemySectors, NeutralSectors, SectorsWithoutKey, SectorsNotHeld, TroopSurplus) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
-        (Mines, Refineries, TroopMaintenance, DefenceMaintenance, FighterMaintenance, FreeEnergy, FreeRawMaterial, EnemyUsedEnergy) = (0, 0, 0, 0, 0, 0, 0, 0);
-        (ProducerMaintenance, EnemyProducerMaintenance, GarrisonTarget, Troops, TheaterBalance, MaxEnemyFighters, MaxEnemyTroopsToTake) = (0, 0, 0, 0, 0, 0, 0);
-        (MinEnemyTroopsToTake, DiplomacyTargets, EnemySupported, UprisingNoFleet, LowSupportHubs, UnblockadedKeySystems) = (0, 0, 0, 0, 0, 0);
+        // Zero every sector aggregate.
+        (OwnSystems, EnemySystems, NeutralSystems, OwnSectors, EnemySectors, NeutralSectors, SectorsWithoutKey,
+            SectorsNotHeld, TroopSurplus) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
+        (Mines, Refineries, TroopMaintenance, DefenceMaintenance, FighterMaintenance, FreeEnergy, FreeRawMaterial,
+            EnemyUsedEnergy) = (0, 0, 0, 0, 0, 0, 0, 0);
+        (ProducerMaintenance, EnemyProducerMaintenance, GarrisonTarget, Troops, TheaterBalance, MaxEnemyFighters,
+            MaxEnemyTroopsToTake) = (0, 0, 0, 0, 0, 0, 0);
+        (MinEnemyTroopsToTake, DiplomacyTargets, EnemySupported, UprisingNoFleet, LowSupportHubs,
+            UnblockadedKeySystems) = (0, 0, 0, 0, 0, 0);
         AssaultBase = DefenseBase = OwnCoruscant = OwnLowSupport = Headquarters = false;
         int smallest = 0;
         foreach (AiSector x in Sectors)

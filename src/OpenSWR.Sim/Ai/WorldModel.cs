@@ -12,22 +12,26 @@ public enum ResearchLine { Ship, Facility, Troop }
 
 /// <summary>
 /// The computer player's world model: system, sector, agent and (minimal) ship records built from the side's
-/// views only (<see cref="Knowledge"/>), the product catalogue, dirtied by the controller messages, refreshed per think cycle
-/// (agents, ships, sectors with their systems, then the aggregates); the candidate lists, product pick, budgets and the
-/// producer-facility turn of the planners. The update draws nothing; list builds draw tie flips through
-/// <see cref="Rand"/>. Not built yet: fleet records and ship fields beyond the planner-14 flags (round 7), the agent aggregate
-/// field list (Inferred parts below).
+/// views only (<see cref="Knowledge"/>), the product catalogue, dirtied by the controller messages, refreshed per think
+/// cycle (agents, ships, sectors with their systems, then the aggregates); the candidate lists, product pick, budgets
+/// and the producer-facility turn of the planners. The update draws nothing; list builds draw tie flips through
+/// <see cref="Rand"/>. Not built yet: fleet records and ship fields beyond the planner-14 flags (round 7), the agent
+/// aggregate field list (Inferred parts below).
 /// </summary>
 public sealed partial class WorldModel(Owner side)
 {
+    /// <summary>The side the model belongs to.</summary>
     public Owner Side { get; } = side;
-    // ---- model fields ----
+    // ---- model fields ----.
 
     /// <summary>The side.</summary>
     public int SideNumber { get; set; }
     /// <summary>The game's victory flag is 1 (headquarters mode).</summary>
     public bool HeadquartersMode { get; set; }
-    /// <summary>The strategy planner rebuilds its theaters at its next theater step (set by owner and HQ changes and mode changes).</summary>
+    /// <summary>
+    /// The strategy planner rebuilds its theaters at its next theater step (set by owner and HQ changes and mode
+    /// changes).
+    /// </summary>
     public bool TheatersDue { get; set; }
     /// <summary>An own fleet holds a Death Star.</summary>
     public bool OwnDeathStar { get; set; }
@@ -47,9 +51,15 @@ public sealed partial class WorldModel(Owner side)
     public bool OwnCaptured { get; set; }
     /// <summary>A sector with <see cref="AiSector.Headquarters"/>.</summary>
     public bool Headquarters { get; set; }
-    /// <summary>The strategy's mode choice found the side strong with nothing short (mode 5). Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// The strategy's mode choice found the side strong with nothing short (mode 5). Meaning in the original is
+    /// unknown.
+    /// </summary>
     public bool Dominant { get; set; }
-    /// <summary>The strategy's mode choice found the strength ratio below 1.5 or turn requests pending. Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// The strategy's mode choice found the strength ratio below 1.5 or turn requests pending. Meaning in the original
+    /// is unknown.
+    /// </summary>
     public bool Outgunned { get; set; }
     /// <summary>The Death Star shield (Refs.DeathStarShieldType) became buildable.</summary>
     public bool DeathStarShieldAvailable { get; set; }
@@ -66,8 +76,8 @@ public sealed partial class WorldModel(Owner side)
     /// <summary>Fleet records changed in this update.</summary>
     public bool FleetsChanged { get; set; }
     /// <summary>
-    /// The producer-facility turn's requests, one per turn slot. The eight producer-facility planners take turns in a fixed order
-    /// of slots: planner 1 (slot 0), 2, 6, 10, 7, 5, 11, then 3 (slot 7).
+    /// The producer-facility turn's requests, one per turn slot. The eight producer-facility planners take turns in a
+    /// fixed order of slots: planner 1 (slot 0), 2, 6, 10, 7, 5, 11, then 3 (slot 7).
     /// </summary>
     public bool[] TurnRequests { get; } = new bool[TurnSlots];
     /// <summary>The slot whose turn it is.</summary>
@@ -78,7 +88,7 @@ public sealed partial class WorldModel(Owner side)
     public const int TurnSlots = 8;
     /// <summary>Own minor characters still to come.</summary>
     public int MinorCharactersToCome { get; set; }
-    // catalogue summary
+    // Catalogue summary.
     /// <summary>The largest ResearchOrder of the side's ships and fighters.</summary>
     public int MaxShipOrder { get; set; }
     /// <summary>The largest ResearchOrder of the side's troops.</summary>
@@ -113,9 +123,12 @@ public sealed partial class WorldModel(Owner side)
     public int MaintenanceDemand { get; set; }
     /// <summary>10 per sector record.</summary>
     public int SystemSlots { get; set; }
-    // sector aggregates
+    // Sector aggregates.
+    /// <summary>Systems owned by the AI side.</summary>
     public int OwnSystems { get; set; }
+    /// <summary>Systems owned by the enemy side.</summary>
     public int EnemySystems { get; set; }
+    /// <summary>Systems owned by no side.</summary>
     public int NeutralSystems { get; set; }
     /// <summary>Sectors with an own system.</summary>
     public int OwnSectors { get; set; }
@@ -127,6 +140,7 @@ public sealed partial class WorldModel(Owner side)
     public int SectorsWithoutKey { get; set; }
     /// <summary>Sectors not all held.</summary>
     public int SectorsNotHeld { get; set; }
+    /// <summary>Own garrison surpluses.</summary>
     public int TroopSurplus { get; set; }
     /// <summary>Own Mines.</summary>
     public int Mines { get; set; }
@@ -138,12 +152,19 @@ public sealed partial class WorldModel(Owner side)
     public int DefenceMaintenance { get; set; }
     /// <summary>Fighters in own systems.</summary>
     public int FighterMaintenance { get; set; }
+    /// <summary>Own systems' free energy.</summary>
     public int FreeEnergy { get; set; }
+    /// <summary>Own systems' free raw material.</summary>
     public int FreeRawMaterial { get; set; }
+    /// <summary>Enemy systems' used energy.</summary>
     public int EnemyUsedEnergy { get; set; }
+    /// <summary>Maintenance of own production facilities.</summary>
     public int ProducerMaintenance { get; set; }
+    /// <summary>Maintenance of enemy production facilities.</summary>
     public int EnemyProducerMaintenance { get; set; }
+    /// <summary>Own systems' garrison targets.</summary>
     public int GarrisonTarget { get; set; }
+    /// <summary>Own troops.</summary>
     public int Troops { get; set; }
     /// <summary>Sum of sector theater balances (&lt; 0: a theater without a fleet op).</summary>
     public int TheaterBalance { get; set; }
@@ -157,49 +178,71 @@ public sealed partial class WorldModel(Owner side)
     public int DiplomacyTargets { get; set; }
     /// <summary>Sum of sector enemy-supported systems, then div 6 + 1 when positive.</summary>
     public int EnemySupported { get; set; }
+    /// <summary>Systems with an Uprising and no fleet.</summary>
     public int UprisingNoFleet { get; set; }
+    /// <summary>Own hubs with low support.</summary>
     public int LowSupportHubs { get; set; }
+    /// <summary>Own key systems without Blockade.</summary>
     public int UnblockadedKeySystems { get; set; }
-    // fleet aggregates
+    // Fleet aggregates.
     /// <summary>Own fleets' capital-ship maintenance.</summary>
     public int ShipMaintenance { get; set; }
     /// <summary>Own fleets' troop maintenance.</summary>
     public int FleetTroopMaintenance { get; set; }
     /// <summary>Own fleets' fighter maintenance.</summary>
     public int FleetFighterMaintenance { get; set; }
+    /// <summary>Firepower of the side's fleets.</summary>
     public int FleetFirepower { get; set; }
+    /// <summary>Troops aboard the side's fleets.</summary>
     public int FleetTroops { get; set; }
+    /// <summary>Troop capacity of the troop carriers.</summary>
     public int CarrierTroopCapacity { get; set; }
     /// <summary>Own unnamed ships (gates planner 14).</summary>
     public int UnnamedShips { get; set; }
     /// <summary>Free own fleets' undamaged armed ships.</summary>
     public int FreeArmed { get; set; }
+    /// <summary>Free anti-fighter ships.</summary>
     public int FreeAntiFighter { get; set; }
+    /// <summary>Free troop carriers.</summary>
     public int FreeTroopCarriers { get; set; }
+    /// <summary>Firepower of the free ships.</summary>
     public int FreeFirepower { get; set; }
+    /// <summary>Anti-fighter firepower of the free ships.</summary>
     public int FreeAntiFighterFirepower { get; set; }
+    /// <summary>Fighter capacity of the free ships.</summary>
     public int FreeFighterCapacity { get; set; }
+    /// <summary>Bombardment of the free ships.</summary>
     public int FreeBombardment { get; set; }
     /// <summary>Other fleets with ships.</summary>
     public int OtherFleets { get; set; }
+    /// <summary>Firepower of the other fleets.</summary>
     public int OtherFirepower { get; set; }
+    /// <summary>Fighter capacity of the other fleets.</summary>
     public int OtherFighterCapacity { get; set; }
+    /// <summary>Anti-fighter firepower of the other fleets.</summary>
     public int OtherAntiFighterFirepower { get; set; }
     /// <summary>The strongest other fleet's strength vs ships.</summary>
     public int StrongestFirepower { get; set; }
+    /// <summary>Anti-fighter firepower of the strongest other fleet.</summary>
     public int StrongestAntiFighterFirepower { get; set; }
+    /// <summary>Fighter capacity of the strongest other fleet.</summary>
     public int StrongestFighterCapacity { get; set; }
-    // agent aggregates (Inferred from the planner-5 readers)
+    // Agent aggregates (Inferred from the planner-5 readers).
     /// <summary>Own special forces' MaintenanceCost.</summary>
     public int SpecialForceMaintenance { get; set; }
     /// <summary>Own characters with the facility-design capability.</summary>
     public int FacilityDesigners { get; set; }
+    /// <summary>Own agents that can run ship research.</summary>
     public int ShipDesigners { get; set; }
+    /// <summary>Own agents that can run troop research.</summary>
     public int TroopTrainers { get; set; }
     /// <summary>Own special forces of type k + 1.</summary>
     public ref int SpecialForces(int k) => ref _specialForces[k];
     readonly int[] _specialForces = new int[4];
-    /// <summary>Own special forces of type k + 1 with <see cref="AgentCapabilities.Unused"/> (no writer: always 0). Meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Own special forces of type k + 1 with <see cref="AgentCapabilities.Unused"/> (no writer: always 0). Meaning in
+    /// the original is unknown.
+    /// </summary>
     public ref int MarkedSpecialForces(int k) => ref _markedSpecialForces[k];
     readonly int[] _markedSpecialForces = new int[4];
     /// <summary>The largest enemy units (a sector maximum inside the agent table, zeroed only with it).</summary>
@@ -226,6 +269,7 @@ public sealed partial class WorldModel(Owner side)
     readonly int[] _constants = new int[12];
 
     Owner Enemy => Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+    /// <summary>System records by system.</summary>
     public Dictionary<StarSystem, AiSystem> Systems { get; } = [];
     /// <summary>Sector records in key order.</summary>
     public List<AiSector> Sectors { get; } = [];
@@ -242,29 +286,41 @@ public sealed partial class WorldModel(Owner side)
 
     GameState _game = null!;
 
-    // ---- init ----
+    // ---- init ----.
 
-    /// <summary>Fleet records by fleet key, created with their first ship record (owner fixed at creation, free flag 4).</summary>
+    /// <summary>
+    /// Fleet records by fleet key, created with their first ship record (owner fixed at creation, free flag 4).
+    /// </summary>
     public SortedDictionary<uint, AiFleet> FleetsById { get; } = [];
 
     /// <summary>Mission type gives the capability it shows when the unit alone may run it.</summary>
     static readonly (uint Type, Action<AgentCapabilities> Set)[] Capabilities =
     [
-        (Refs.DiplomacyMission, c => c.Diplomacy = true), (Refs.RescueMission, c => c.Rescue = true), (Refs.SabotageMission, c => c.Sabotage = true),
-        (Refs.EspionageMission, c => c.Espionage = true), (Refs.AbductionMission, c => c.Abduction = true), (Refs.SubdueMission, c => c.Subdue = true),
-        (Refs.AssassinationMission, c => c.Assassination = true), (Refs.DeathStarSabotageMission, c => c.DeathStarSabotage = true), (Refs.InciteMission, c => c.Incite = true),
-        (Refs.ReconnaissanceMission, c => c.Recon = true), (Refs.RecruitmentMission, c => c.Recruitment = true), (Refs.ShipResearchMission, c => c.ShipDesign = true),
-        (Refs.TroopResearchMission, c => c.TroopTraining = true), (Refs.FacilityResearchMission, c => c.FacilityDesign = true),
+        (Refs.DiplomacyMission, c => c.Diplomacy = true), (Refs.RescueMission, c => c.Rescue = true),
+            (Refs.SabotageMission, c => c.Sabotage = true),
+        (Refs.EspionageMission, c => c.Espionage = true), (Refs.AbductionMission, c => c.Abduction = true),
+            (Refs.SubdueMission, c => c.Subdue = true),
+        (Refs.AssassinationMission, c => c.Assassination = true),
+            (Refs.DeathStarSabotageMission, c => c.DeathStarSabotage = true),
+            (Refs.InciteMission, c => c.Incite = true),
+        (Refs.ReconnaissanceMission, c => c.Recon = true), (Refs.RecruitmentMission, c => c.Recruitment = true),
+            (Refs.ShipResearchMission, c => c.ShipDesign = true),
+        (Refs.TroopResearchMission, c => c.TroopTraining = true),
+            (Refs.FacilityResearchMission, c => c.FacilityDesign = true),
     ];
 
     readonly Dictionary<GameObject, (Owner, int, int, int, bool, bool, bool)> _systemFields = [];
     readonly Dictionary<GameObject, int> _queues = [];
-    readonly Dictionary<GameObject, (int, int, int, int, (bool, bool, bool), uint, bool, int, bool, bool, CriticalHitCounts)> _unitFields = [];
+    readonly Dictionary<GameObject, (int, int, int, int, (bool, bool, bool), uint, bool, int, bool, bool,
+        CriticalHitCounts)> _unitFields = [];
 
     /// <summary>Mission operations by key 1, 2, 3 ... in creation order (= the missions' UserID).</summary>
     public SortedDictionary<int, MissionOp> Ops { get; } = [];
     internal int NextOpKey { get; set; } = 1;
-    /// <summary>Fleet tasks: garrison tasks created by the strategy planner's fleet-task step (StrategyStep.FleetTasks) (keys 1, 2, ...), run by the fleet-task planner (PlannerType.FleetTask).</summary>
+    /// <summary>
+    /// Fleet tasks: garrison tasks created by the strategy planner's fleet-task step (StrategyStep.FleetTasks) (keys 1,
+    /// 2, ...), run by the fleet-task planner (PlannerType.FleetTask).
+    /// </summary>
     public List<GarrisonTask> Tasks { get; } = [];
     internal int NextTaskKey { get; set; } = 1;
     /// <summary>Fleet operations by key.</summary>
@@ -272,6 +328,7 @@ public sealed partial class WorldModel(Owner side)
     /// <summary>The production planners' shared site slots (not saved).</summary>
     public Dictionary<int, StarSystem?> SiteSlots { get; } = [];
     internal int NextFleetOpKey { get; set; } = 1;
+    /// <summary>The number of fleet operations.</summary>
     public int FleetOperationCount => FleetOps.Count;
     /// <summary>Character operations by key.</summary>
     public SortedDictionary<int, CharacterOp> CharacterOps { get; } = [];

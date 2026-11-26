@@ -1089,7 +1089,7 @@ public sealed partial class TacticalBattle
         }
 
         double a = 0, b = 0;
-        var arcs = new bool[4];
+        bool[] arcs = new bool[4];
         while (x > 0)
         {
             int k = _between(1, 10);

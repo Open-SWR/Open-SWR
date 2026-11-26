@@ -6,7 +6,7 @@ public static partial class BattleEngine
 {
     static BattleResult Result(Side[] sides)
     {
-        var S = new int[7];
+        int[] S = new int[7];
         bool Active(Side x) => x.Lists.Any(u => u.State == TacticalUnitState.Active);
         S[0] = sides[0].State == TacticalSideState.Withdrawn && sides[0].Units.Any(u => u.State == TacticalUnitState.Withdrawn) ? 1 : 0;
         Unit? scene = sides[1].Scene;

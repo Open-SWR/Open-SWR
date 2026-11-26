@@ -2,8 +2,8 @@ using OpenSWR.Data.Dat;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Planner type numbers (the planner's type field, an int in the save format). Planners 4, 8, 9, 12 and 13 are declared in
-/// their own files and are constructed through the factory in <see cref="ComputerController"/>.
+/// Planner type numbers (the planner's type field, an int in the save format). Planners 4, 8, 9, 12 and 13 are declared
+/// in their own files and are constructed through the factory in <see cref="ComputerController"/>.
 /// </summary>
 public enum PlannerType
 {
@@ -82,21 +82,25 @@ public enum SiteSlot
 }
 
 /// <summary>
-/// Clone parameters of the producer-facility template: role, producer kind and its count, product mask, turn bit, N sector list
-/// (need, value), N system list (exclude mask, value, second value), facility budget (p, g, maintenance), T variant (by distance,
-/// else planner 5's role-construction-yard list).
+/// Clone parameters of the producer-facility template: role, producer kind and its count, product mask, turn bit, N
+/// sector list (need, value), N system list (exclude mask, value, second value), facility budget (p, g, maintenance), T
+/// variant (by distance, else planner 5's role-construction-yard list).
 /// </summary>
-public sealed record Clone(SystemRole Role, ManufacturingKind Kind, Func<AiSystem, int> Count, ProductFilter Producer, TurnSlot TurnSlot, Func<AiSector, bool> SectorBit,
-    Func<AiSector, int> SectorValue, Func<AiSystem, bool> SystemExclude, Func<AiSystem, int> SystemValue, Func<AiSystem, int> SecondValue, int Percent, int G,
+public sealed record Clone(SystemRole Role, ManufacturingKind Kind, Func<AiSystem, int> Count, ProductFilter Producer,
+    TurnSlot TurnSlot, Func<AiSector, bool> SectorBit,
+    Func<AiSector, int> SectorValue, Func<AiSystem, bool> SystemExclude, Func<AiSystem, int> SystemValue,
+        Func<AiSystem, int> SecondValue, int Percent, int G,
     Func<AiSystem, int> Field, bool TurnByDistance = true, bool BothSectorLists = false);
 
 /// <summary>
-/// Phase numbers of the production planners, the values the original stores in the phase field. <see cref="Planner.Phase"/> stays
-/// int (save format, traces), so code casts these at each use.
+/// Phase numbers of the production planners, the values the original stores in the phase field.
+/// <see cref="Planner.Phase"/> stays int (save format, traces), so code casts these at each use.
 /// </summary>
 public enum PlannerPhase
 {
-    /// <summary>Phase 0: the run's first phase (planner 1 walks its list here); for the others, not started yet.</summary>
+    /// <summary>
+    /// Phase 0: the run's first phase (planner 1 walks its list here); for the others, not started yet.
+    /// </summary>
     Start,
     /// <summary>Planner 2: Mine site.</summary>
     Mine,
@@ -116,7 +120,10 @@ public enum PlannerPhase
     FighterMove,
     /// <summary>Planner 7: fighter production.</summary>
     FighterProduction,
-    /// <summary>Planner 10: unit phase (fleet fighters). The original gives this phase only an internal number; its meaning is unknown.</summary>
+    /// <summary>
+    /// Planner 10: unit phase (fleet fighters). The original gives this phase only an internal number; its meaning is
+    /// unknown.
+    /// </summary>
     FleetFighter,
     /// <summary>Planner 5: special-force production and the character order.</summary>
     SpecialForce,
@@ -127,8 +134,8 @@ public enum PlannerPhase
 }
 
 /// <summary>
-/// States of the facility template (facility phase), shared by planners 2, 3, 5, 6, 7, 10 and 11. Planner 1 has its own states
-/// (<see cref="ConstructionPlanner"/>). Start is the entry state of every machine (0).
+/// States of the facility template (facility phase), shared by planners 2, 3, 5, 6, 7, 10 and 11. Planner 1 has its own
+/// states (<see cref="ConstructionPlanner"/>). Start is the entry state of every machine (0).
 /// </summary>
 public enum TemplateStep
 {
@@ -154,7 +161,8 @@ public enum TemplateStep
 
 /// <summary>
 /// Shared machinery of the production planners: own role list, list picks, commands, and the
-/// producer-facility template steps R, N, T, F, G, H, SetProductionTarget / ProduceFacility, C, D with the facility-phase state machine.
+/// producer-facility template steps R, N, T, F, G, H, SetProductionTarget / ProduceFacility, C, D with the
+/// facility-phase state machine.
 /// </summary>
 public abstract class ProductionPlanner(PlannerType type) : Planner(type)
 {
@@ -163,14 +171,21 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// <summary>Clone parameters.</summary>
     protected abstract Clone K { get; }
 
-    /// <summary>Facility phase: the build system, the borrowed construction manager (T), usable yards, product and count.</summary>
+    /// <summary>
+    /// Facility phase: the build system, the borrowed construction manager (T), usable yards, product and count.
+    /// </summary>
     public StarSystem? Build { get; protected set; }
+    /// <summary>The borrowed construction manager that builds for the facility.</summary>
     public ManufacturingManager? Builder { get; protected set; }
     int _usable;
-    /// <summary>Order count and product of the facility template: the planner's own count and product fields; planner 3 shares them.</summary>
+    /// <summary>
+    /// Order count and product of the facility template: the planner's own count and product fields; planner 3 shares
+    /// them.
+    /// </summary>
     protected int _fCount;
     protected uint _fProduct;
-    StarSystem? _hub; // hub set
+    // Hub set.
+    StarSystem? _hub;
 
     /// <summary>The current phase as its enum (<see cref="Planner.Phase"/> is int).</summary>
     protected PlannerPhase CurrentPhase => (PlannerPhase)Phase;
@@ -194,30 +209,44 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         ManufacturingKind.Training => r.IdleTraining,
         _ => r.IdleConstruction,
     };
-    /// <summary>A role of the producer kind (construction: the roles of planners 1-3; Inferred for the template's F step).</summary>
+    /// <summary>
+    /// A role of the producer kind (construction: the roles of planners 1-3; Inferred for the template's F step).
+    /// </summary>
     protected static bool HasRoleFor(AiSystem r, ManufacturingKind k) => k switch
     {
         ManufacturingKind.Ship => r.ShipyardRole,
         ManufacturingKind.Training => r.TrainingRole,
         _ => r.AnyConstructionRole,
     };
-    // clone parameters
+    // Clone parameters.
     protected static int ShipyardsOf(AiSystem r) => r.Shipyards;
     protected static int TrainingOf(AiSystem r) => r.TrainingFacilities;
     protected static int YardsOf(AiSystem r) => r.ConstructionYards;
     protected static int FreeSlotsOf(AiSystem r) => r.FreeSlots;
-    protected static uint FamilyOf(ManufacturingKind k) => k switch { ManufacturingKind.Ship => Families.Shipyard, ManufacturingKind.Training => Families.TrainingFacility, _ => Families.ConstructionYard };
+    protected static uint FamilyOf(ManufacturingKind k) => k switch
+    {
+        ManufacturingKind.Ship => Families.Shipyard,
+        ManufacturingKind.Training => Families.TrainingFacility,
+        _ => Families.ConstructionYard
+    };
     /// <summary>Troop regiment families [Troop, CapitalShip).</summary>
-    protected static readonly uint[] TroopFamilies = [Families.Troop, Families.Troop + 1, Families.Troop + 2, Families.Troop + 3];
+    protected static readonly uint[] TroopFamilies = [Families.Troop, Families.Troop + 1, Families.Troop + 2,
+        Families.Troop + 3];
     /// <summary>Fighter squadron families [Fighter, Headquarters).</summary>
-    protected static readonly uint[] FighterFamilies = [Families.Fighter, Families.Fighter + 1, Families.Fighter + 2, Families.Fighter + 3];
+    protected static readonly uint[] FighterFamilies = [Families.Fighter, Families.Fighter + 1, Families.Fighter + 2,
+        Families.Fighter + 3];
 
-    /// <summary>Usable objects of the families, in the container's view contents (key order), owned by the side in its view.</summary>
+    /// <summary>
+    /// Usable objects of the families, in the container's view contents (key order), owned by the side in its view.
+    /// </summary>
     protected static List<GameObject> Usable(WorldModel m, GameObject s, params uint[] families) =>
         [.. m.Contents(s).Where(x => families.Contains(Family.Of(x.Type)) && m.Usable(x) && m.See(x).Owner == m.Side)];
 
-    /// <summary>Pick a sector from the sector lists, then a system in it from the system lists (stacks rebuilt per pick).</summary>
-    protected static AiSystem? SectorThenSystem(Func<IEnumerable<RankedList>> sectors, Func<AiSector, IEnumerable<RankedList>> systems)
+    /// <summary>
+    /// Pick a sector from the sector lists, then a system in it from the system lists (stacks rebuilt per pick).
+    /// </summary>
+    protected static AiSystem? SectorThenSystem(Func<IEnumerable<RankedList>> sectors,
+        Func<AiSector, IEnumerable<RankedList>> systems)
     {
         var stack = new ListStack();
         foreach (RankedList l in sectors())
@@ -251,7 +280,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         return stack.Pick();
     }
 
-    protected static Command Scrap(Owner side, IEnumerable<GameObject> objects) => new(CommandType.Scrap, side) { Targets = [.. objects.Select(o => (o, GroupMode.Object))] };
+    protected static Command Scrap(Owner side, IEnumerable<GameObject> objects) => new(CommandType.Scrap,
+        side)
+    { Targets = [.. objects.Select(o => (o, GroupMode.Object))] };
 
     /// <summary>A command that ends this run with priority +1 (the planner stays urgent for its next step).</summary>
     protected Command Urgent(Command c) { Priority++; Done = true; return c; }
@@ -260,9 +291,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
 
     /// <summary>
     /// R recheck (clones): not own / role lost gives role cleared, dropped; the first role system with producers of the
-    /// kind, its manager of that kind idle and no Uprising / Blockade gives chosen. Planners 5, 6, 7, 10, 11 share their site through
-    /// model slots: the own slot is cleared, a find is written to it; otherwise the fallback slots in order, each
-    /// accepted only when own, with the role, producers, the idle bit and calm.
+    /// kind, its manager of that kind idle and no Uprising / Blockade gives chosen. Planners 5, 6, 7, 10, 11 share
+    /// their site through model slots: the own slot is cleared, a find is written to it; otherwise the fallback slots
+    /// in order, each accepted only when own, with the role, producers, the idle bit and calm.
     /// </summary>
     protected AiSystem? Recheck(WorldModel m)
     {
@@ -308,9 +339,10 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// N new system: the own list's own calm system with free slots and the fewest producers (first on ties); none: a sector list
-    /// (a second by a rank value, dir Descending, only when the list is non-empty; planner 2 always pushes both) and a system list
-    /// (own, excl the clone's mask and Coruscant; a second by the clone's second value only then) gives role, joins the list. Sets
+    /// N new system: the own list's own calm system with free slots and the fewest producers (first on ties); none: a
+    /// sector list (a second by a rank value, dir Descending, only when the list is non-empty; planner 2 always pushes
+    /// both) and a system list (own, excl the clone's mask and Coruscant; a second by the clone's second value only
+    /// then) gives role, joins the list. Sets
     /// <see cref="Build"/>.
     /// </summary>
     protected bool NewSystem(WorldModel m)
@@ -318,7 +350,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         AiSystem? best = null;
         foreach (StarSystem s in List)
         {
-            if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0 && (best is null || K.Count(r) < K.Count(best)))
+            if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0
+                && (best is null || K.Count(r) < K.Count(best)))
             {
                 best = r;
             }
@@ -330,8 +363,14 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             Func<AiSystem, bool> excl = r => K.SystemExclude(r) || r.Coruscant;
             Func<AiSector, bool> need = K.SectorBit;
             best = SectorThenSystem(
-                () => second || K.BothSectorLists ? [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending), m.SectorList(x => need(x), x => x.EnemySystems, RankOrder.Descending)] : [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)],
-                x => second ? [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue, RankOrder.Ascending), m.SystemList(x, r => r.Own && !excl(r), K.SecondValue, RankOrder.Ascending)] : [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue, RankOrder.Ascending)]);
+                () => second || K.BothSectorLists
+                    ? [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending),
+                    m.SectorList(x => need(x), x => x.EnemySystems,
+                    RankOrder.Descending)] : [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)],
+                x => second ? [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue, RankOrder.Ascending),
+                    m.SystemList(x, r => r.Own && !excl(r), K.SecondValue,
+                    RankOrder.Ascending)] : [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue,
+                    RankOrder.Ascending)]);
             if (best is null)
             {
                 return false;
@@ -345,8 +384,10 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// T turn site: the nearest sector (distance to the build system, dir Descending; planner 5: by a rank value, dir Ascending) with an idle construction role, in
-    /// it the own calm system with the construction role and an idle construction yard by a rank value (dir Ascending) gives its construction manager; usable yards = yards - 1 when above 1.
+    /// T turn site: the nearest sector (distance to the build system, dir Descending; planner 5: by a rank value, dir
+    /// Ascending) with an idle construction role, in it the own calm system with the construction role and an idle
+    /// construction yard by a rank value (dir Ascending) gives its construction manager; usable yards = yards - 1 when
+    /// above 1.
     /// </summary>
     protected bool TurnSite(WorldModel m)
     {
@@ -356,8 +397,10 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         }
 
         AiSystem? site = SectorThenSystem(
-            () => [K.TurnByDistance ? m.SectorDistanceList(Build, x => x.IdleConstructionRole, RankOrder.Descending) : m.SectorList(x => x.IdleConstructionRole, x => x.RoleConstructionYards, RankOrder.Ascending)],
-            x => [m.SystemList(x, r => r.IdleConstruction && r.ConstructionRole && r.Own && !r.Unrest, r => r.ConstructionYards, RankOrder.Ascending)]);
+            () => [K.TurnByDistance ? m.SectorDistanceList(Build, x => x.IdleConstructionRole, RankOrder.Descending)
+                : m.SectorList(x => x.IdleConstructionRole, x => x.RoleConstructionYards, RankOrder.Ascending)],
+            x => [m.SystemList(x, r => r.IdleConstruction && r.ConstructionRole && r.Own && !r.Unrest,
+                r => r.ConstructionYards, RankOrder.Ascending)]);
         if (site is null)
         {
             return false;
@@ -369,15 +412,16 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// F scrap in a system: Usable producers of the other kinds unless the system holds their role (family order), all Usable
-    /// Death Star shields; nothing and no free energy: the first Usable Refinery (own Mines &lt; Refineries or no Mine there), else
-    /// the first Usable Mine.
+    /// F scrap in a system: Usable producers of the other kinds unless the system holds their role (family order), all
+    /// Usable Death Star shields; nothing and no free energy: the first Usable Refinery (own Mines &lt; Refineries or
+    /// no Mine there), else the first Usable Mine.
     /// </summary>
     protected static List<GameObject> ScrapOthers(WorldModel m, StarSystem s, ManufacturingKind kind)
     {
         AiSystem r = m.Systems[s];
         var take = new List<GameObject>();
-        foreach (ManufacturingKind k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training, ManufacturingKind.Construction })
+        foreach (ManufacturingKind k in new[] { ManufacturingKind.Ship, ManufacturingKind.Training,
+            ManufacturingKind.Construction })
         {
             if (k != kind && !HasRoleFor(r, k))
             {
@@ -400,20 +444,28 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         return take;
     }
 
-    /// <summary>Result of the G count: an order (1), H scrap one when the budget is negative (-1), or nothing (0).</summary>
+    /// <summary>
+    /// Result of the G count: an order (1), H scrap one when the budget is negative (-1), or nothing (0).
+    /// </summary>
     protected enum OrderCountResult { ScrapOne, None, Order }
 
-    /// <summary>G count: b &gt; 0 gives the producer type with the smallest ProcessingRate, count = b div its cost clamped to the usable yards, free slots and free energy (Order); b &lt; 0 gives ScrapOne (H); else None.</summary>
+    /// <summary>
+    /// G count: b &gt; 0 gives the producer type with the smallest ProcessingRate, count = b div its cost clamped to
+    /// the usable yards, free slots and free energy (Order); b &lt; 0 gives ScrapOne (H); else None.
+    /// </summary>
     protected OrderCountResult OrderCount(WorldModel m)
     {
-        _fCount = 0; // G zeroes the count first
+        // G zeroes the count first.
+        _fCount = 0;
         int b = FacilityBudget(m);
         if (b < 0)
         {
             return OrderCountResult.ScrapOne;
         }
 
-        if (b == 0 || m.Record(Build) is not { } r || m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate, RankOrder.Descending) is not ({ } product, > 0 and var cost))
+        if (b == 0 || m.Record(Build) is not { } r
+            || m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate,
+            RankOrder.Descending) is not ({ } product, > 0 and var cost))
         {
             return OrderCountResult.None;
         }
@@ -424,8 +476,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// H scrap one: the own list: a system without producers is dropped (role cleared); one with a Usable facility and >= 2
-    /// producers, or 1 when the list holds more than one system (then dropped) gives its first Usable producer gives Scrap.
+    /// H scrap one: the own list: a system without producers is dropped (role cleared); one with a Usable facility and
+    /// >= 2 producers, or 1 when the list holds more than one system (then dropped) gives its first Usable producer
+    /// gives Scrap.
     /// </summary>
     protected Command? ScrapOne(WorldModel m, Owner side)
     {
@@ -458,14 +511,16 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// C request: b = facility budget; b >= 1: one sector (bit, value dir Ascending) picked once; when its value is &gt; 0 its
-    /// systems (own, excl the clone's mask and Coruscant, by the count field dir Ascending) are popped until one with producers and
-    /// field <= b gives joins the list with the role; else, with at most one listed system without producers, the cheapest-rate
-    /// producer's cost <= b gives request bit. <see cref="Build"/> is set to the joined system, else none.
+    /// C request: b = facility budget; b >= 1: one sector (bit, value dir Ascending) picked once; when its value is
+    /// &gt; 0 its systems (own, excl the clone's mask and Coruscant, by the count field dir Ascending) are popped until
+    /// one with producers and field <= b gives joins the list with the role; else, with at most one listed system
+    /// without producers, the cheapest-rate producer's cost <= b gives request bit. <see cref="Build"/> is set to the
+    /// joined system, else none.
     /// </summary>
     protected void Request(WorldModel m)
     {
-        Build = null; // C resets it at its start and sets it only to its own pick
+        // C resets it at its start and sets it only to its own pick.
+        Build = null;
         // Planner 5's clone returns here when its role list holds 2 or more systems: no budget, no sector list
         // (no draws), no join, no request bit. The clones of 1-3, 6, 7 have no such gate; 10 / 11 not rechecked.
         if (Type == PlannerType.SpecialForce && List.Count >= 2)
@@ -475,8 +530,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
 
         int b = FacilityBudget(m);
         AiSystem? found = null;
-        // Planner 3's clone pushes the sector list on its local stack but picks from the planner's own stack, which is always
-        // empty there: the list is built (its tie draws) and nothing is picked or joined.
+        // Planner 3's clone pushes the sector list on its local stack but picks from the planner's own stack, which is
+        // always empty there: the list is built (its tie draws) and nothing is picked or joined.
         Func<AiSector, bool> need = K.SectorBit;
         if (Type == PlannerType.Defence)
         {
@@ -485,10 +540,12 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending);
             }
         }
-        else if (b >= 1 && PickOne(m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)) is AiSector sector && K.SectorValue(sector) > 0)
+        else if (b >= 1 && PickOne(m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)) is AiSector sector
+            && K.SectorValue(sector) > 0)
         {
             var systems = new ListStack();
-            systems.Push(m.SystemList(sector, r => r.Own && !K.SystemExclude(r) && !r.Coruscant, K.Count, RankOrder.Ascending));
+            systems.Push(m.SystemList(sector, r => r.Own && !K.SystemExclude(r) && !r.Coruscant, K.Count,
+                RankOrder.Ascending));
             while (systems.Pick() is AiSystem s)
             {
                 if (K.Count(s) > 0 && K.Field(s) <= b)
@@ -502,7 +559,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             Build = found.System;
         }
         else if (List.Count <= 1 && (List.Count == 0 || K.Count(m.Systems[List.Min!]) == 0)
-            && m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate, RankOrder.Descending) is ({ }, var cost) && cost <= b)
+            && m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate,
+                RankOrder.Descending) is ({ }, var cost) && cost <= b)
         {
             m.TurnRequests[(int)K.TurnSlot] = true;
         }
@@ -515,7 +573,13 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// </summary>
     protected void Hub(WorldModel m)
     {
-        Func<AiSystem, int> field = Type switch { PlannerType.Construction or PlannerType.Mine or PlannerType.Defence => YardsOf, PlannerType.SpecialForce or PlannerType.Troop => TrainingOf, _ => ShipyardsOf };
+        Func<AiSystem, int> field = Type switch
+        {
+            PlannerType.Construction or PlannerType.Mine
+            or PlannerType.Defence => YardsOf,
+            PlannerType.SpecialForce or PlannerType.Troop => TrainingOf,
+            _ => ShipyardsOf
+        };
         AiSystem? best = null;
         int most = 0;
         foreach (StarSystem s in List)
@@ -539,20 +603,28 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// Mine (J) / Refinery (I) site of planner 1 (planner 3 has its own): sector lists then system lists; fallback by distance
-    /// to the construction manager (dir Descending).
+    /// Mine (J) / Refinery (I) site of planner 1 (planner 3 has its own): sector lists then system lists; fallback by
+    /// distance to the construction manager (dir Descending).
     /// </summary>
     protected static AiSystem? MineOrRefinerySite(WorldModel m, GameObject? manager, bool refinery)
     {
-        (Func<AiSector, bool>? sectorReq, Func<AiSector, int>[]? sectorBy, Func<AiSystem, bool>? systemReq, Func<AiSystem, bool>? systemExcl, Func<AiSystem, int>[]? systemBy, Func<AiSector, bool>? fallbackSector, Func<AiSystem, bool>? fallbackSystem) = refinery
-            ? ((Func<AiSector, bool>)(x => x.RefinerySite), new Func<AiSector, int>[] { x => x.Support, x => x.FreeEnergy },
-                (Func<AiSystem, bool>)(r => r.RefinerySite && r.Own), (Func<AiSystem, bool>)(r => r.HasRole || r.Unrest),
-                new Func<AiSystem, int>[] { r => r.FreeEnergy, r => r.Support }, (Func<AiSector, bool>)(x => x.HasFreeEnergy), (Func<AiSystem, bool>)(r => r.HasFreeEnergy))
-            : ((Func<AiSector, bool>)(x => x.MineSite), new Func<AiSector, int>[] { x => x.Support, x => x.FreeRawMaterial, x => x.FreeEnergy },
+        (Func<AiSector, bool>? sectorReq, Func<AiSector, int>[]? sectorBy, Func<AiSystem, bool>? systemReq,
+            Func<AiSystem, bool>? systemExcl, Func<AiSystem, int>[]? systemBy, Func<AiSector, bool>? fallbackSector,
+            Func<AiSystem, bool>? fallbackSystem) = refinery
+            ? ((Func<AiSector, bool>)(x => x.RefinerySite),
+                new Func<AiSector, int>[] { x => x.Support, x => x.FreeEnergy },
+                (Func<AiSystem, bool>)(r => r.RefinerySite && r.Own),
+                    (Func<AiSystem, bool>)(r => r.HasRole || r.Unrest),
+                new Func<AiSystem, int>[] { r => r.FreeEnergy, r => r.Support },
+                    (Func<AiSector, bool>)(x => x.HasFreeEnergy), (Func<AiSystem, bool>)(r => r.HasFreeEnergy))
+            : ((Func<AiSector, bool>)(x => x.MineSite),
+                new Func<AiSector, int>[] { x => x.Support, x => x.FreeRawMaterial, x => x.FreeEnergy },
                 (Func<AiSystem, bool>)(r => r.MineSite), (Func<AiSystem, bool>)(r => false),
-                new Func<AiSystem, int>[] { r => r.FreeRawMaterial, r => r.Support, r => r.FreeEnergy }, (Func<AiSector, bool>)(x => x.HasFreeRawMaterial),
+                new Func<AiSystem, int>[] { r => r.FreeRawMaterial, r => r.Support, r => r.FreeEnergy },
+                    (Func<AiSector, bool>)(x => x.HasFreeRawMaterial),
                 (Func<AiSystem, bool>)(r => r.HasFreeRawMaterial));
-        AiSystem? site = SectorThenSystem(() => sectorBy.Select(o => m.SectorList(x => sectorReq(x), o, RankOrder.Ascending)),
+        AiSystem? site = SectorThenSystem(() => sectorBy.Select(o => m.SectorList(x => sectorReq(x), o,
+            RankOrder.Ascending)),
             x => systemBy.Select(o => m.SystemList(x, r => systemReq(r) && !systemExcl(r), o, RankOrder.Ascending)));
         if (site is not null || manager is null)
         {
@@ -563,7 +635,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             x => [m.SystemDistanceList(x, manager, r => fallbackSystem(r), RankOrder.Descending)]);
     }
 
-    // ---- facility phase (state machine: TemplateStep) ----
+    // ---- facility phase (state machine: TemplateStep) ----.
 
     /// <summary>Back to the unit phase, run finished.</summary>
     protected virtual void Exit() => Finish();
@@ -572,14 +644,16 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     protected void EnterFacility() => (Phase, State) = ((int)PlannerPhase.Facility, (int)TemplateStep.NewSystem);
 
     /// <summary>
-    /// N gives turn (own request bit cleared; the turn is ours: advance it, then T) gives F gives G (order / H / back) gives SetProductionTarget gives ProduceFacility;
-    /// not our turn or no T site gives C + D (the turn advances only with a T site).
+    /// N gives turn (own request bit cleared; the turn is ours: advance it, then T) gives F gives G (order / H / back)
+    /// gives SetProductionTarget gives ProduceFacility; not our turn or no T site gives C + D (the turn advances only
+    /// with a T site).
     /// </summary>
     protected Command? Facility(WorldModel m, Owner side)
     {
         switch ((TemplateStep)State)
         {
-            case TemplateStep.Start: // entered at state 0 (planners 5, 7): an empty first call
+            // Entered at state 0 (planners 5, 7): an empty first call.
+            case TemplateStep.Start:
                 State = (int)TemplateStep.NewSystem;
                 return null;
             case TemplateStep.NewSystem:
@@ -589,7 +663,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             case TemplateStep.Turn:
                 m.TurnRequests[(int)K.TurnSlot] = false;
                 State = (int)TemplateStep.Request;
-                // only the turn holder with a site advances the turn; without a site it keeps the turn and requests
+                // Only the turn holder with a site advances the turn; without a site it keeps the turn and requests.
                 if (m.Turn == (int)K.TurnSlot && TurnSite(m))
                 {
                     m.AdvanceTurn();
@@ -622,11 +696,18 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 if (Builder is null || Build is null)
                 { Exit(); return null; }
                 State = (int)TemplateStep.Produce;
-                return Urgent(new Command(CommandType.SetProductionTarget, side) { Targets = [(Builder, GroupMode.Object)], ArgRef = Build });
+                return Urgent(new Command(CommandType.SetProductionTarget,
+                    side)
+                { Targets = [(Builder, GroupMode.Object)], ArgRef = Build });
             case TemplateStep.Produce:
                 Exit();
-                return new Command(CommandType.ProduceFacility, side) { Targets = [(Builder!, 0)], Fields = [_fProduct, (uint)_fCount] };
-            default: // TemplateStep.Request
+                return new Command(CommandType.ProduceFacility, side)
+                {
+                    Targets = [(Builder!, 0)],
+                    Fields = [_fProduct, (uint)_fCount]
+                };
+            // TemplateStep.Request.
+            default:
                 Request(m);
                 Hub(m);
                 Exit();
@@ -668,16 +749,22 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
     }
 
     const int Percent = 4;
-    protected override Clone K { get; } = new(SystemRole.Construction, ManufacturingKind.Construction, YardsOf, ProductFilter.ConstructionYard, TurnSlot.Construction,
-        x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf, 4, 100,
+    protected override Clone K { get; } = new(SystemRole.Construction, ManufacturingKind.Construction, YardsOf,
+        ProductFilter.ConstructionYard, TurnSlot.Construction,
+        x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,
+            4, 100,
         r => r.ConstructionMaintenance);
     /// <summary>Chosen system, construction manager, product, count, free slots, yards.</summary>
     public StarSystem? Chosen { get; private set; }
+    /// <summary>The construction manager chosen to build.</summary>
     public ManufacturingManager? Manager { get; private set; }
+    /// <summary>The product chosen to build.</summary>
     public uint Product { get; private set; }
+    /// <summary>How many to build.</summary>
     public int Count { get; private set; }
     int _free, _yards;
 
+    /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
@@ -692,7 +779,7 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
 
     Command? Phase0(WorldModel m)
     {
-        // (A)
+        // (A).
         AiSystem? chosen = null;
         foreach (StarSystem? s in List.ToList())
         {
@@ -704,17 +791,26 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
             if (List.Count == 1 && r.ConstructionYards == 0)
             { r.SetRole(SystemRole.Construction, false); List.Remove(s); }
         }
-        // (B)
+        // (B).
         if (chosen is null && List.Count == 0)
         {
             AiSystem? sys = SectorThenSystem(
-                () => [m.SectorList(x => x.IdleConstruction, x => x.EnemySystems, RankOrder.Descending), m.SectorList(x => x.IdleConstruction, x => x.ConstructionYards, RankOrder.Ascending), m.SectorList(x => x.IdleConstruction, x => x.Energy, RankOrder.Ascending)],
-                x => [m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole, r => r.ConstructionYards, RankOrder.Ascending), m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole, r => r.Support, RankOrder.Ascending),
-                    m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole, r => r.FreeSlots, RankOrder.Ascending)]);
-            sys ??= SectorThenSystem(() => [m.SectorList(x => x.AllHeld, x => x.RoleConstructionYards, RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own, r => r.ConstructionYards, RankOrder.Ascending)]);
+                () => [m.SectorList(x => x.IdleConstruction, x => x.EnemySystems, RankOrder.Descending),
+                    m.SectorList(x => x.IdleConstruction, x => x.ConstructionYards, RankOrder.Ascending),
+                    m.SectorList(x => x.IdleConstruction, x => x.Energy, RankOrder.Ascending)],
+                x => [m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole,
+                    r => r.ConstructionYards, RankOrder.Ascending),
+                    m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole, r => r.Support,
+                    RankOrder.Ascending),
+                    m.SystemList(x, r => r.IdleConstruction && r.Own && !r.AnyConstructionRole, r => r.FreeSlots,
+                        RankOrder.Ascending)]);
+            sys ??= SectorThenSystem(() => [m.SectorList(x => x.AllHeld, x => x.RoleConstructionYards,
+                RankOrder.Ascending)], x => [m.SystemList(x, r => r.Own, r => r.ConstructionYards,
+                RankOrder.Ascending)]);
             if (sys is null)
             {
-                m.NoConstructionSite = true; // B ended without a system
+                // B ended without a system.
+                m.NoConstructionSite = true;
             }
             else
             {
@@ -722,13 +818,14 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 List.Add(sys.System);
                 if (sys.IdleConstruction)
                 {
-                    (chosen, State) = (sys, (int)ConstructionState.Start); // from B the state restarts
+                    // From B the state restarts.
+                    (chosen, State) = (sys, (int)ConstructionState.Start);
                 }
             }
         }
         if (chosen is not null)
         {
-            // entering the facility phase from A keeps the state
+            // Entering the facility phase from A keeps the state.
             Manager = ManagerOf(chosen.System, ManufacturingKind.Construction);
             _yards = chosen.ConstructionYards;
             Phase = (int)PlannerPhase.Facility;
@@ -745,7 +842,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
     {
         switch ((ConstructionState)State)
         {
-            case ConstructionState.Start: // the first call of the facility phase only sets state 1
+            // The first call of the facility phase only sets state 1.
+            case ConstructionState.Start:
                 State = (int)ConstructionState.Turn;
                 return null;
             case ConstructionState.Turn:
@@ -755,12 +853,14 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 m.AdvanceTurn();
                 State = (int)ConstructionState.ChooseSystem;
                 return null;
-            case ConstructionState.ChooseSystem: // (E)
+            // (E).
+            case ConstructionState.ChooseSystem:
                 {
                     AiSystem? best = null;
                     foreach (StarSystem s in List)
                     {
-                        if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0 && (best is null || r.ConstructionYards < best.ConstructionYards))
+                        if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0
+                            && (best is null || r.ConstructionYards < best.ConstructionYards))
                         {
                             best = r;
                         }
@@ -769,9 +869,15 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                     if (best is null)
                     {
                         best = SectorThenSystem(
-                            () => [m.SectorList(x => x.ConstructionSlot, x => x.EnemySystems, RankOrder.Descending), m.SectorList(x => x.ConstructionSlot, x => x.ConstructionYards, RankOrder.Ascending), m.SectorList(x => x.ConstructionSlot, x => x.Energy, RankOrder.Ascending)],
-                            x => [m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant, r => r.ConstructionYards, RankOrder.Ascending), m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant, r => r.Support, RankOrder.Ascending),
-                            m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant, r => r.FreeSlots, RankOrder.Ascending)]);
+                            () => [m.SectorList(x => x.ConstructionSlot, x => x.EnemySystems, RankOrder.Descending),
+                                m.SectorList(x => x.ConstructionSlot, x => x.ConstructionYards, RankOrder.Ascending),
+                                m.SectorList(x => x.ConstructionSlot, x => x.Energy, RankOrder.Ascending)],
+                            x => [m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                                r => r.ConstructionYards, RankOrder.Ascending),
+                                m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                                r => r.Support, RankOrder.Ascending),
+                            m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                                r => r.FreeSlots, RankOrder.Ascending)]);
                         if (best is null)
                         { Finish(); return null; }
                         TakeRole(best);
@@ -781,7 +887,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                     State = (int)ConstructionState.ScrapOthers;
                     return null;
                 }
-            case ConstructionState.ScrapOthers: // (F)
+            // (F).
+            case ConstructionState.ScrapOthers:
                 {
                     AiSystem r = m.Systems[Chosen!];
                     var take = new List<GameObject>();
@@ -817,7 +924,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                     Done = true;
                     return Scrap(side, take);
                 }
-            case ConstructionState.Count: // (G)
+            // (G).
+            case ConstructionState.Count:
                 {
                     if (m.Record(Chosen) is not { } r)
                     { Finish(); return null; }
@@ -825,7 +933,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                     if (b < 0)
                     { State = (int)ConstructionState.ScrapOne; return null; }
                     int count = 0;
-                    if (b > 0 && m.PickProduct(Families.ConstructionYard, ProductFilter.ConstructionYard, Criterion.ProcessingRate, RankOrder.Descending) is ({ } product, > 0 and var cost))
+                    if (b > 0 && m.PickProduct(Families.ConstructionYard, ProductFilter.ConstructionYard,
+                        Criterion.ProcessingRate, RankOrder.Descending) is ({ } product, > 0 and var cost))
                     {
                         count = Math.Min(Math.Min(b / cost, Math.Min(_free, r.FreeEnergy)), _yards);
                         Product = product.Type;
@@ -839,7 +948,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
 
                     return null;
                 }
-            case ConstructionState.ScrapOne: // (H)
+            // (H).
+            case ConstructionState.ScrapOne:
                 foreach (StarSystem? s in List.ToList())
                 {
                     AiSystem r = m.Systems[s];
@@ -870,7 +980,7 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                     bool refinery = m.Refineries < m.Mines;
                     Product = refinery ? Refs.Refinery : Refs.Mine;
                     AiSystem? site = MineOrRefinerySite(m, Manager, refinery);
-                    // no site: phase 0 / state 0, then falls through into K on the previous system
+                    // No site: phase 0 / state 0, then falls through into K on the previous system.
                     if (site is null)
                     {
                         (Phase, State) = ((int)PlannerPhase.Start, (int)ConstructionState.Start);
@@ -882,7 +992,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
 
                     goto case ConstructionState.SiteScrap;
                 }
-            case ConstructionState.SiteScrap: // (K)
+            // (K).
+            case ConstructionState.SiteScrap:
                 {
                     State = (int)ConstructionState.SetTarget;
                     if (Chosen is null || m.Systems[Chosen].HasRole)
@@ -890,7 +1001,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                         return null;
                     }
 
-                    List<GameObject> take = Usable(m, Chosen, Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard);
+                    List<GameObject> take = Usable(m, Chosen, Families.Shipyard, Families.TrainingFacility,
+                        Families.ConstructionYard);
                     if (take.Count == 0)
                     {
                         return null;
@@ -906,11 +1018,21 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 Priority++;
                 Done = true;
                 State = (int)ConstructionState.Produce;
-                return new Command(CommandType.SetProductionTarget, side) { Targets = [(Manager, GroupMode.Object)], ArgRef = Chosen };
+                return new Command(CommandType.SetProductionTarget, side)
+                {
+                    Targets = [(Manager, GroupMode.Object)],
+                    ArgRef = Chosen
+                };
             case ConstructionState.Produce:
                 Finish();
-                return Manager is null ? null : new Command(CommandType.ProduceFacility, side) { Targets = [(Manager, GroupMode.Object)], Fields = [Product, (uint)Count] };
-            case ConstructionState.Request: // (C) request
+                return Manager is null ? null
+                    : new Command(CommandType.ProduceFacility, side)
+                    {
+                        Targets = [(Manager, GroupMode.Object)],
+                        Fields = [Product, (uint)Count]
+                    };
+            // (C) request.
+            case ConstructionState.Request:
                 Chosen = null;
                 Request(m);
                 Finish();
@@ -931,21 +1053,25 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
 public sealed class NamingPlanner() : Planner(PlannerType.Naming)
 {
     uint? _saved;
-    int _cursor = -1; // index into the ship records, -1 = 0 (not positioned)
+    // Index into the ship records, -1 = 0 (not positioned).
+    int _cursor = -1;
     int _counter;
     /// <summary>Name list size classes (indices into <see cref="Used"/>).</summary>
     enum NameSize { Small, Medium, Large }
     /// <summary>Small, medium and large name counters.</summary>
     public int[] Used { get; } = new int[3];
 
-    /// <summary>Load: the walk cursor (a record pointer) is not saved; the next step positions it at the saved key's record, else the first.</summary>
+    /// <summary>
+    /// Load: the walk cursor (a record pointer) is not saved; the next step positions it at the saved key's record,
+    /// else the first.
+    /// </summary>
     internal override void AfterLoad() => _cursor = -1;
 
     /// <summary>
     /// Step: status != 1 gives counter 0, done, cursor 0. A run starts with one call that only
     /// positions the cursor (the record of the saved key if it is a capital ship, else the first). Then one record per
-    /// call: an own, completed, not travelling, unnamed ship gets a Rename command. After 10 renames the next call saves the next
-    /// record's key and ends; at the list end the counter is 0 and the saved key is cleared.
+    /// call: an own, completed, not travelling, unnamed ship gets a Rename command. After 10 renames the next call
+    /// saves the next record's key and ends; at the list end the counter is 0 and the saved key is cleared.
     /// </summary>
     public override Command? Step(GameState game, ComputerController controller)
     {
@@ -969,7 +1095,7 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
         if (_cursor >= keys.Count)
         { (_counter, Done, _saved, _cursor) = (0, true, null, -1); return null; }
         AiShip r = m.Ships[keys[_cursor++]];
-        // the advance that reaches the list end finishes the run in the same call (clearing the saved key is Inferred)
+        // The advance that reaches the list end finishes the run in the same call (clearing the saved key is Inferred).
         if (_cursor >= keys.Count)
         {
             (_counter, Done, _saved, _cursor) = (0, true, null, -1);
@@ -985,7 +1111,11 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
             _counter++;
         }
 
-        return new Command(CommandType.Rename, controller.Side) { Targets = [(r.Ship, GroupMode.Object)], Text = Name(m, controller, r.Ship.Type) };
+        return new Command(CommandType.Rename, controller.Side)
+        {
+            Targets = [(r.Ship, GroupMode.Object)],
+            Text = Name(m, controller, r.Ship.Type)
+        };
     }
 
     /// <summary>Failure: priority cleared, the command dropped; the walk continues.</summary>
@@ -994,14 +1124,20 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
     /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
     const int AllianceSmallNames = 20992, AllianceMediumNames = 21088, AllianceLargeNames = 21184;
     const int EmpireSmallNames = 20736, EmpireMediumNames = 20832, EmpireLargeNames = 20928;
-    static readonly (int Base, int Count)[] AllianceLists = [(AllianceSmallNames, 20), (AllianceMediumNames, 35), (AllianceLargeNames, 16)];
-    static readonly (int Base, int Count)[] EmpireLists = [(EmpireSmallNames, 39), (EmpireMediumNames, 34), (EmpireLargeNames, 32)];
+    static readonly (int Base, int Count)[] AllianceLists = [(AllianceSmallNames, 20), (AllianceMediumNames, 35),
+        (AllianceLargeNames, 16)];
+    static readonly (int Base, int Count)[] EmpireLists = [(EmpireSmallNames, 39), (EmpireMediumNames, 34),
+        (EmpireLargeNames, 32)];
 
-    /// <summary>The next name of the ship's size list, larger ships falling back to smaller lists; none gives null (the current name is kept).</summary>
+    /// <summary>
+    /// The next name of the ship's size list, larger ships falling back to smaller lists; none gives null (the current
+    /// name is kept).
+    /// </summary>
     string? Name(WorldModel m, ComputerController controller, uint type)
     {
         Product? p = m.Catalogue[type];
-        int size = p is null ? -1 : p.LargeHull ? (int)NameSize.Large : p.MediumHull ? (int)NameSize.Medium : p.SmallHull ? (int)NameSize.Small : -1;
+        int size = p is null ? -1 : p.LargeHull ? (int)NameSize.Large : p.MediumHull ? (int)NameSize.Medium
+            : p.SmallHull ? (int)NameSize.Small : -1;
         (int Base, int Count)[] lists = controller.Side == Owner.Alliance ? AllianceLists : EmpireLists;
         for (int k = size; k >= 0; k--)
         {

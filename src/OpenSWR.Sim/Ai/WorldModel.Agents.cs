@@ -2,16 +2,17 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: agent records and agent aggregates.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>
-    /// Agent table (zero the agent aggregates, sector maximum included; clear OwnCaptured). Inferred from the planner-5 readers,
-    /// the per-record sums are not specced: the first aggregate is the MaintenanceCost of the own special forces,
-    /// and the next four are their counts per special-force type.
+    /// Agent table (zero the agent aggregates, sector maximum included; clear OwnCaptured). Inferred from the planner-5
+    /// readers, the per-record sums are not specced: the first aggregate is the MaintenanceCost of the own special
+    /// forces, and the next four are their counts per special-force type.
     /// </summary>
     void AgentAggregates()
     {
-        // zero the agent aggregates and the sector maximum inside that range (as coded)
+        // Zero the agent aggregates and the sector maximum inside that range (as coded).
         (SpecialForceMaintenance, FacilityDesigners, ShipDesigners, TroopTrainers, MaxEnemyUnits) = (0, 0, 0, 0, 0);
         for (int k = 0; k < 4; k++)
         {
@@ -58,14 +59,15 @@ public sealed partial class WorldModel
                     SpecialForces(k)++;
                     if (r.Can.Unused)
                     {
-                        MarkedSpecialForces(k)++; // no writer: stays 0
+                        // No writer: stays 0.
+                        MarkedSpecialForces(k)++;
                     }
                 }
             }
         }
     }
 
-    // ---- agent record (create and update) ----
+    // ---- agent record (create and update) ----.
 
     void CreateAgent(Agent a)
     {
@@ -75,7 +77,7 @@ public sealed partial class WorldModel
         if (a is Character c)
         {
             r.Character = true;
-            // a captured character's owner is its captor
+            // A captured character's owner is its captor.
             if (v.Owner == Side && !v.Captured || v.Owner != Side && v.Captured)
             {
                 r.Own = true;
@@ -136,7 +138,7 @@ public sealed partial class WorldModel
 
             r.Can.SpecialForceKind = (int)(((_game.Definitions.Resolve(a.Type)?.Common.Index ?? 0) - 1) % 4) + 1;
         }
-        // capability probe: the team-only type list of a CreateMission command for this unit alone (never submitted)
+        // Capability probe: the team-only type list of a CreateMission command for this unit alone (never submitted).
         foreach (MissionRecord type in MissionEligibility.TypesForTeam(_game, Side, [a], []))
         {
             foreach ((uint t, Action<AgentCapabilities>? set) in Capabilities)
@@ -149,8 +151,8 @@ public sealed partial class WorldModel
         }
 
         Agents[a.Ref] = r;
-        // the agent container count is the model's own minor characters still to come, -1 per own non-major character record created
-        // (both callers, again after a Destroyed detach; nothing increments it)
+        // The agent container count is the model's own minor characters still to come, -1 per own non-major character
+        // record created (both callers, again after a Destroyed detach; nothing increments it).
         if (r.Character && !r.Major && r.Own)
         {
             MinorCharactersToCome--;
@@ -176,8 +178,8 @@ public sealed partial class WorldModel
         }
 
         r.Owner = (int)v.Owner;
-        // shortcut: agent fields beyond the view snapshot (OnMission, OnMandatoryMission, Injury, CommandKind, Force, skills) read
-        // from the real object. Upgrade with the view fields when the planners read them (rounds 6, 8).
+        // shortcut: agent fields beyond the view snapshot (OnMission, OnMandatoryMission, Injury, CommandKind, Force,
+        // skills) read from the real object. Upgrade with the view fields when the planners read them (rounds 6, 8).
         if (a.OnMission)
         {
             r.OnMission = true;
@@ -214,7 +216,7 @@ public sealed partial class WorldModel
             {
                 r.Injured = true;
             }
-            // a research capability whose line is not exhausted
+            // A research capability whose line is not exhausted.
             AgentCapabilities caps = r.Can;
             if (caps.ShipDesign && !ShipLineDone || caps.TroopTraining && !TroopLineDone
                 || caps.FacilityDesign && !FacilityLineDone)
@@ -265,5 +267,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- system record ----
+    // ---- system record ----.
 }

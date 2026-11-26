@@ -2,6 +2,7 @@ using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Computer world model, part: system records, derived flags and sums.</summary>
 public sealed partial class WorldModel
 {
     /// <summary>Catalogue value of a unit type (0 without a record).</summary>
@@ -19,7 +20,7 @@ public sealed partial class WorldModel
         r.ClearForUpdate();
         r.ClearCounters();
         Seen v = See(s);
-        // 1-2
+        // 1-2.
         r.Owner = (int)v.Owner;
         if (v.Destroyed)
         {
@@ -44,20 +45,21 @@ public sealed partial class WorldModel
         {
             r.Neutral = true;
         }
-        // 3
+        // 3.
         if (!v.Explored)
         { r.NotOwn = true; return; }
-        // 4. shortcut: views keep no Energy / RawMaterial / used counts; read from the real system. Free energy / raw material use the
-        // live counts of the owner's Existing facilities / Mines at update time (Inferred mechanism), not the stored
-        // the stored fields of the system, which keep serving the sim's energy rules
+        // 4. shortcut: views keep no Energy / RawMaterial / used counts; read from the real system. Free energy / raw
+        // material use the live counts of the owner's Existing facilities / Mines at update time (Inferred mechanism),
+        // not the stored the stored fields of the system, which keep serving the sim's energy rules.
         int e = s.Energy;
         int used = Math.Min(s.Contents.Count(x => Family.IsFacility(x.Type) && x.Existing && x.Owner == s.Owner), e);
-        int mined = Math.Min(s.Contents.Count(x => Family.Of(x.Type) == Families.Mine && x.Existing && x.Owner == s.Owner), s.RawMaterials);
+        int mined = Math.Min(s.Contents.Count(x => Family.Of(x.Type) == Families.Mine && x.Existing
+            && x.Owner == s.Owner), s.RawMaterials);
         r.Explored = true;
         r.Energy = e;
         r.FreeEnergy = e - used;
         r.FreeRawMaterial = s.RawMaterials - mined;
-        // 5. the view's Blockade; the day is kept for neutral or enemy systems only
+        // 5. the view's Blockade; the day is kept for neutral or enemy systems only.
         if (v.Blockade)
         {
             r.Blockade = true;
@@ -66,9 +68,10 @@ public sealed partial class WorldModel
                 r.BlockadeDay = _game.Day;
             }
         }
-        // 6
+        // 6.
         List<GameObject> contents = Contents(s);
-        bool hq = contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon && See(x).Owner == v.Owner);
+        bool hq = contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon
+            && See(x).Owner == v.Owner);
         if (s.Id == Refs.CoruscantIndex)
         { r.KeySystem = true; r.Coruscant = true; }
         if (s.Id == Refs.YavinIndex)
@@ -78,14 +81,14 @@ public sealed partial class WorldModel
 
         if (hq)
         { r.KeySystem = true; r.Headquarters = true; r.HeadquartersSeen = true; }
-        // 7
+        // 7.
         if (own)
         {
             r.Support = 100;
         }
 
         bool role = r.HasRole, special = (r.HasRole || r.KeySystem);
-        // 8. troops (against the catalogue summary: the best buildable troop DefenseStrength)
+        // 8. troops (against the catalogue summary: the best buildable troop DefenseStrength).
         foreach (GameObject t in contents.Where(x => Family.IsTroop(x.Type)))
         {
             r.Troops++;
@@ -103,7 +106,7 @@ public sealed partial class WorldModel
             bool attack = P(t.Type).AttackTroop, defense = P(t.Type).DefenseTroop;
             if (!special)
             {
-                // TroopDefense counts for C only together with TroopAttack
+                // TroopDefense counts for C only together with TroopAttack.
                 if (attack)
                 {
                     r.AttackTroops = true;
@@ -141,7 +144,7 @@ public sealed partial class WorldModel
                 }
             }
         }
-        // 9. fleets (families 8 to 15) with a fleet record
+        // 9. fleets (families 8 to 15) with a fleet record.
         foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop))
         {
             if (!FleetsById.TryGetValue(x.Ref, out AiFleet? f))
@@ -188,8 +191,9 @@ public sealed partial class WorldModel
                 r.OwnCapturedAboard = true;
             }
         }
-        // 10. characters, through their agent records
-        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.MajorCharacter and < Families.Mission))
+        // 10. characters, through their agent records.
+        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.MajorCharacter
+            and < Families.Mission))
         {
             if (!Agents.TryGetValue(x.Ref, out AiAgent? a) || !a.Character)
             {
@@ -243,7 +247,7 @@ public sealed partial class WorldModel
                 r.EnemyMinors++;
             }
         }
-        // 11
+        // 11.
         if (own && r.FreeEnergy > 0)
         {
             r.HasFreeEnergy = true;
@@ -252,10 +256,10 @@ public sealed partial class WorldModel
                 r.HasFreeRawMaterial = true;
             }
         }
-        // 12. the owner's Mines / Refineries
+        // 12. the owner's Mines / Refineries.
         r.Mines = contents.Count(x => Family.Of(x.Type) == Families.Mine && See(x).Owner == v.Owner);
         r.Refineries = contents.Count(x => Family.Of(x.Type) == Families.Refinery && See(x).Owner == v.Owner);
-        // 13. production facilities: shipyards (manager kind 0), training (2), construction yards (1)
+        // 13. production facilities: shipyards (manager kind 0), training (2), construction yards (1).
         var shipyards = contents.Where(x => Family.Of(x.Type) == Families.Shipyard).ToList();
         foreach (GameObject x in shipyards)
         {
@@ -301,7 +305,7 @@ public sealed partial class WorldModel
                 r.IdleConstruction = true;
             }
         }
-        // 14. defences
+        // 14. defences.
         bool shieldUsable = false;
         foreach (GameObject x in contents)
         {
@@ -338,7 +342,7 @@ public sealed partial class WorldModel
         {
             r.ManyGenCores = true;
         }
-        // 15
+        // 15.
         if (!v.Populated)
         {
             if (r.HasFreeEnergy)
@@ -354,7 +358,7 @@ public sealed partial class WorldModel
         {
             Populated(r, v, own, enemy, e, hq, role, special, contents, shieldUsable);
         }
-        // 16
+        // 16.
         if (own)
         {
             r.OwnExplored = r.Claimed = true;
@@ -369,29 +373,35 @@ public sealed partial class WorldModel
         }
     }
 
-    /// <summary>The system's manager of the kind has an empty queue (Inferred: the manager's queue field is 0).</summary>
-    static bool IdleManager(StarSystem s, ManufacturingKind kind) => s.Managers[(int)kind] is { } m && m.Orders.Count == 0;
+    /// <summary>
+    /// The system's manager of the kind has an empty queue (Inferred: the manager's queue field is 0).
+    /// </summary>
+    static bool IdleManager(StarSystem s, ManufacturingKind kind) => s.Managers[(int)kind] is { } m
+        && m.Orders.Count == 0;
 
     /// <summary>System update step 15, populated systems.</summary>
-    void Populated(AiSystem r, Seen v, bool own, bool enemy, int e, bool hq, bool role, bool special, List<GameObject> contents, bool shieldUsable)
+    void Populated(AiSystem r, Seen v, bool own, bool enemy, int e, bool hq, bool role, bool special,
+        List<GameObject> contents, bool shieldUsable)
     {
         StarSystem s = r.System;
         bool coruscant = s.Id == Refs.CoruscantIndex, enemyFleet = r.EnemyFleet;
-        // 15.1
+        // 15.1.
         if (v.Uprising)
         {
             r.Uprising = true;
         }
 
         r.OwnedOrPopulated = r.Populated = true;
-        int support = Side == Owner.Alliance ? v.Support : 100 - v.Support; // the AI side's share
+        // The AI side's share.
+        int support = Side == Owner.Alliance ? v.Support : 100 - v.Support;
         r.Support = support;
         if (support < 70)
         {
             r.LowSupport = true;
         }
-        // 15.2 fighters
-        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters))
+        // 15.2 fighters.
+        foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fighter
+            and < Families.Headquarters))
         {
             r.Fighters++;
             r.FighterMaintenance += P(x.Type).MaintenanceCost;
@@ -404,8 +414,8 @@ public sealed partial class WorldModel
             {
                 continue;
             }
-            // damaged strengths (each stat times x div a stat); Inferred:
-            // x = squad size minus SquadSizeDamage
+            // Damaged strengths (each stat times x div a stat); Inferred:
+            // x = squad size minus SquadSizeDamage.
             if (P(x.Type).SquadronSize is > 0 and var squad)
             {
                 int left = squad - x.SquadSizeDamage;
@@ -419,7 +429,7 @@ public sealed partial class WorldModel
                 r.OwnFighters = true;
             }
         }
-        // 15.3
+        // 15.3.
         if (own && !r.Unrest && !role)
         {
             r.CalmWithoutRole = true;
@@ -437,7 +447,7 @@ public sealed partial class WorldModel
         bool neutral = !own && !enemy;
         if (neutral)
         {
-            // 15.4
+            // 15.4.
             if (support < 90)
             {
                 r.UnrestTroops = Math.Min(6, r.UnrestTroops + (99 - support) / 10);
@@ -458,7 +468,7 @@ public sealed partial class WorldModel
         }
         if (enemy)
         {
-            // 15.5
+            // 15.5.
             if (support < 80)
             {
                 r.UnrestTroops = Math.Min(6, r.UnrestTroops + (89 - support) / 10);
@@ -501,7 +511,8 @@ public sealed partial class WorldModel
                 r.EnemyFighters = true;
             }
 
-            if ((r.Mines > 0 || r.Refineries > 0 || r.Shipyards > 0 || r.TrainingFacilities > 0 || r.ConstructionYards > 0 || r.DeathStarShields > 0
+            if ((r.Mines > 0 || r.Refineries > 0 || r.Shipyards > 0 || r.TrainingFacilities > 0
+                || r.ConstructionYards > 0 || r.DeathStarShields > 0
                 || r.GenCores > 0) && r.Batteries == 0)
             {
                 r.NoBatteries = true;
@@ -519,7 +530,7 @@ public sealed partial class WorldModel
 
             return;
         }
-        // 15.6 own: garrison and defence targets with the model constants
+        // 15.6 own: garrison and defence targets with the model constants.
         int K(ModelConstant k) => Constant(k);
         if (support < 70)
         {
@@ -548,11 +559,14 @@ public sealed partial class WorldModel
         }
         else if (role)
         {
-            (g, b) = K(ModelConstant.RoleBatteries) + K(ModelConstant.RoleGenCores) < e ? (K(ModelConstant.RoleGenCores), K(ModelConstant.RoleBatteries)) : K(ModelConstant.GenCores) < e ? (K(ModelConstant.GenCores), 0) : (0, 0);
+            (g, b) = K(ModelConstant.RoleBatteries) + K(ModelConstant.RoleGenCores) < e
+                ? (K(ModelConstant.RoleGenCores), K(ModelConstant.RoleBatteries)) : K(ModelConstant.GenCores) < e
+                ? (K(ModelConstant.GenCores), 0) : (0, 0);
         }
         else
         {
-            (g, b) = r.UnrestTroops > 0 && K(ModelConstant.Batteries) + K(ModelConstant.GenCores) < e ? (K(ModelConstant.GenCores), K(ModelConstant.Batteries)) : (0, 0);
+            (g, b) = r.UnrestTroops > 0 && K(ModelConstant.Batteries) + K(ModelConstant.GenCores) < e
+                ? (K(ModelConstant.GenCores), K(ModelConstant.Batteries)) : (0, 0);
         }
 
         r.GenCoreTarget = g;
@@ -596,7 +610,8 @@ public sealed partial class WorldModel
                 { r.GarrisonTroopsShort = true; r.TroopShortfall = t - r.GarrisonTroops; }
             }
         }
-        int fk = key ? K(ModelConstant.KeyFighterMargin) : role ? K(ModelConstant.RoleFighterMargin) : K(ModelConstant.FighterMargin);
+        int fk = key ? K(ModelConstant.KeyFighterMargin) : role ? K(ModelConstant.RoleFighterMargin)
+            : K(ModelConstant.FighterMargin);
         if (!key && !role && r.GarrisonTroops < 1)
         {
             (r.FighterBalance, r.UsableFighterBalance) = (r.Fighters, r.Fighters);
@@ -618,7 +633,8 @@ public sealed partial class WorldModel
 
         int p = (r.AnyConstructionRole ? r.ConstructionYards : 0) + (r.ShipyardRole ? r.Shipyards : 0)
             + (r.TrainingRole ? r.TrainingFacilities : 0);
-        r.FreeSlots = e - (p + Math.Max(r.GenCores, r.GenCoreTarget) + Math.Max(r.Batteries, r.BatteryTarget) + (hq ? 1 : 0));
+        r.FreeSlots = e - (p + Math.Max(r.GenCores, r.GenCoreTarget) + Math.Max(r.Batteries, r.BatteryTarget)
+            + (hq ? 1 : 0));
         if (!r.Unrest)
         {
             bool Yard(uint family) => contents.Any(x => Family.Of(x.Type) == family && Usable(x));
@@ -653,5 +669,5 @@ public sealed partial class WorldModel
         }
     }
 
-    // ---- sector record ----
+    // ---- sector record ----.
 }

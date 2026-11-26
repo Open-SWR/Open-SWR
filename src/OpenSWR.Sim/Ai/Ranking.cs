@@ -5,14 +5,16 @@ public enum RankOrder { None, Ascending, Descending }
 
 /// <summary>
 /// Ranked list: candidates inserted one at a time in candidate order in front of
-/// the first entry X comes before; before(X, Y) is X.value &lt; Y.value with Ascending, X.value &gt; Y.value with Descending, and on equal values
-/// one UI draw, rand(10) &lt; 5. Then ranks 1, 2, ... in list order. Ascending sorts small values first (the pick prefers large values).
+/// the first entry X comes before; before(X, Y) is X.value &lt; Y.value with Ascending, X.value &gt; Y.value with
+/// Descending, and on equal values one UI draw, rand(10) &lt; 5. Then ranks 1, 2, ... in list order. Ascending sorts
+/// small values first (the pick prefers large values).
 /// </summary>
 public sealed class RankedList
 {
     readonly List<(object Key, int Value)> _entries = [];
     readonly Dictionary<object, int> _ranks = [];
 
+    /// <summary>Ranks the candidates by value in the given order; ties are broken by the game's random roll.</summary>
     public RankedList(IEnumerable<(object Key, int Value)> candidates, RankOrder order, Func<int, int> rand)
     {
         foreach ((object Key, int Value) x in candidates)
@@ -30,27 +32,35 @@ public sealed class RankedList
             _ranks[_entries[i].Key] = i + 1;
         }
 
-        bool Before(int x, int y) => x < y ? order == RankOrder.Ascending : x > y ? order != RankOrder.Ascending : rand(10) < 5;
+        bool Before(int x, int y) => x < y ? order == RankOrder.Ascending : x > y ? order != RankOrder.Ascending
+            : rand(10) < 5;
     }
 
+    /// <summary>The ranked candidates, best first.</summary>
     public IReadOnlyList<(object Key, int Value)> Entries => _entries;
+    /// <summary>The number of ranked candidates.</summary>
     public int Count => _entries.Count;
+    /// <summary>The rank of a key, or none when it is not listed.</summary>
     public int? Rank(object key) => _ranks.TryGetValue(key, out int r) ? r : null;
     internal void Remove(object key) => _entries.RemoveAll(e => e.Key.Equals(key));
 }
 
 /// <summary>
 /// The planner's list stack: the pick walks the first list, sums each key's
-/// ranks over all lists (a key missing from any list is removed from the first list and skipped) and returns the largest sum
-/// (strictly larger wins), removing it from the first list.
+/// ranks over all lists (a key missing from any list is removed from the first list and skipped) and returns the
+/// largest sum (strictly larger wins), removing it from the first list.
 /// </summary>
 public sealed class ListStack
 {
     readonly List<RankedList> _lists = [];
+    /// <summary>Adds a list to the rank-sum pick.</summary>
     public void Push(RankedList list) => _lists.Add(list);
+    /// <summary>Drops every list.</summary>
     public void Clear() => _lists.Clear();
+    /// <summary>The number of lists.</summary>
     public int Count => _lists.Count;
 
+    /// <summary>The key with the best rank sum over all lists, or none.</summary>
     public object? Pick()
     {
         if (_lists.Count == 0)
