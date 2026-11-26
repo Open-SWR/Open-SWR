@@ -52,7 +52,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 Assert.True(Orders.Execute(game,
                     new Command(CommandType.CreateMission, Owner.Empire) { Targets = [(spy, GroupMode.Object)], ArgRef = target, Fields = [0, 0, type.Common.Ref] }).Success);
             }
-            int start = game.Day, seen = -1;
+            int start = game.Day;
+            int seen = -1;
             while (fleet.Enroute && game.Day < start + 120)
             {
                 game.Clock.Step(game);
@@ -188,7 +189,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         uint fighterType = game.Definitions.Fighters.Where(r => r.Empire != 0)
             .OrderByDescending(r => r.TotalAttackStrength).First().Common.Ref;
         var k0 = new OpenSWRController.Known(game, Owner.Empire);
-        int vShip = k0.Value(noLaser), vFighter = k0.Value(fighterType);
+        int vShip = k0.Value(noLaser);
+        int vFighter = k0.Value(fighterType);
         var systems = game.Systems.Where(x => x.Owner == Owner.Empire && !x.Contents.OfType<Fleet>().Any(f => f.Usable))
             .OrderBy(x => x.Key).ToList();
         StarSystem s = systems[0];
@@ -252,10 +254,12 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     public void UprisingDiplomacyByValue()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
-        int outsideHome = 0, highKept = 0;
+        int outsideHome = 0;
+        int highKept = 0;
         while (game.Day < 300 && !game.GameOver)
         {
-            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count;
+            int decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided == decided)
             {
@@ -333,7 +337,9 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     [GameFact]
     public void DiplomacyAndSubdueOnlyAtTheMinimumChance()
     {
-        int started = 0, recalls = 0, recallable = 0;
+        int started = 0;
+        int recalls = 0;
+        int recallable = 0;
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             (GameState game, OpenSWRController? ai) = AllianceGame(side);

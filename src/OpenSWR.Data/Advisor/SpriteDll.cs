@@ -8,7 +8,17 @@ namespace OpenSWR.Data.Advisor;
 public readonly record struct SpriteCommand(ushort Type, ushort ResId, ushort W2, ushort W3)
 {
     /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
-    public const ushort Clip = 4, Still = 17, Hold = 18, VoiceClip = 19, Relay = 20, SecondaryStill = 21;
+    public const ushort Clip = 4;
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    public const ushort Still = 17;
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    public const ushort Hold = 18;
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    public const ushort VoiceClip = 19;
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    public const ushort Relay = 20;
+    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    public const ushort SecondaryStill = 21;
 
     /// <summary>Step parameters replace W2/W3 when nonzero.</summary>
     public (uint Param1, uint Param2) Parameters(SptStep step) => (step.Param1 != 0 ? step.Param1 : W2,

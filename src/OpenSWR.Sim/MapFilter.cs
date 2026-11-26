@@ -230,7 +230,8 @@ public static class MapFilter
                     bool enroute = mode == FilterModes.FleetsEnroute;
                     int Fleets(Owner o) => contents.Count(x => x.Object is Fleet && x.Owner == o
                         && (enroute ? x.Enroute && x.Existing : x.Usable));
-                    int p = Fleets(side), q = Fleets(enemy);
+                    int p = Fleets(side);
+                    int q = Fleets(enemy);
                     if (p > 0 && q > 0)
                     {
                         return new(Conflict, false);

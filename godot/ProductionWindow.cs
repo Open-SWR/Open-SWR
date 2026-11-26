@@ -277,7 +277,8 @@ public partial class ProductionWindow : GameWindow
         Assets.DrawText(this, new Rect2(2, 2, 202, 14), Title, 5, Colors.Black,
             new TextFormat { Center = true, SingleLine = true });
         ProductionEstimate e = _estimate;
-        string na = StrategyText.NotAvailable, days = StrategyText.Days;
+        string na = StrategyText.NotAvailable;
+        string days = StrategyText.Days;
         // Value boxes = text items (one line, centred or right-aligned): unclipped; title and labels = direct window
         // texts: clipped at their rects, never ellipsized.
         Assets.DrawText(this, new Rect2(36, 110, 64, 23), e.Valid ? Clamp(e.Refined) : na, 4, Colors.White,

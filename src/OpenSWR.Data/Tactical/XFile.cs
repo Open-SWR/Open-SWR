@@ -316,7 +316,8 @@ public sealed record XMesh(float[] Positions, int[][] Faces, float[] Normals, in
     {
         int n = node.Int(0);
         float[] vectors = Enumerable.Range(1, n * 3).Select(node.Float).ToArray();
-        int at = 1 + n * 3, faceCount = node.Int(at++);
+        int at = 1 + n * 3;
+        int faceCount = node.Int(at++);
         int[][] faces = new int[faceCount][];
         for (int f = 0; f < faceCount; f++)
         {

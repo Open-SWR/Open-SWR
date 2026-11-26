@@ -108,7 +108,8 @@ public static class TbFile
             throw new InvalidDataException($"Entry type {type}, expected {string.Join(" or ", types)}.");
         }
 
-        int count = (int)SdFile.U32(file, 4), at = 12 + type.Length;
+        int count = (int)SdFile.U32(file, 4);
+        int at = 12 + type.Length;
         if (count < 0
             || count > file.Length)
         {

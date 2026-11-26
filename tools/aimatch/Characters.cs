@@ -176,7 +176,8 @@ public sealed class CharacterRecorder
             StarSystem? location = SystemOf(c);
             if (_prev.TryGetValue(c, out (bool Captured, bool Existing, Owner Owner, Mission? Mission, GameObject? Container, StarSystem? Location) p))
             {
-                bool captured = !p.Captured && c.Captured, death = p.Existing && !c.Existing;
+                bool captured = !p.Captured && c.Captured;
+                bool death = p.Existing && !c.Existing;
                 if (p.Captured && !c.Captured && c.Existing)
                 {
                     Freed[p.Owner] = Freed.GetValueOrDefault(p.Owner) + 1;

@@ -170,7 +170,9 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     public void DefenceByValue()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
-        int targets = 0, covered = 0, sites = 0;
+        int targets = 0;
+        int covered = 0;
+        int sites = 0;
         while (game.Day < 300 && !game.GameOver)
         {
             int decided = ai.Decided;
@@ -270,10 +272,15 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
         var retargets = new Dictionary<GameObject, List<uint>>();
-        int builds = 0, economy = 0, economyOnlyDays = 0, yardDays = 0, idleDays = 0;
+        int builds = 0;
+        int economy = 0;
+        int economyOnlyDays = 0;
+        int yardDays = 0;
+        int idleDays = 0;
         while (game.Day < 800 && !game.GameOver)
         {
-            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count;
+            int decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided == decided)
             {
@@ -354,11 +361,13 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
         int[] periods = new int[6];
-        int withRoom = 0, atYards = 0;
+        int withRoom = 0;
+        int atYards = 0;
         var free = new List<string>();
         while (game.Day < 600 && !game.GameOver)
         {
-            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count;
+            int decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided != decided && game.Day % 50 == 0 && game.Day > 100)
             {
@@ -398,7 +407,9 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         GameState game = NewGame(401859171, Owner.Alliance);
         var ai = (OpenSWRController)game.Controllers[Owner.Alliance];
         // One decision per day, on the tick the day begins: count the issued commands between those ticks.
-        int count = 0, decided = 0, total = 0;
+        int count = 0;
+        int decided = 0;
+        int total = 0;
         while (game.Day < 30)
         {
             game.Clock.Step(game);

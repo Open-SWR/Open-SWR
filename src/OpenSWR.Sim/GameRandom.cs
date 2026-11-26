@@ -5,7 +5,8 @@ namespace OpenSWR.Sim;
 /// </summary>
 public sealed class GameRandom
 {
-    const long Modulus = 2147483647, Multiplier = 41358;
+    const long Modulus = 2147483647;
+    const long Multiplier = 41358;
 
     /// <summary>Current generator state; a new generator starts with state = seed (no warm-up).</summary>
     public int State { get; private set; }

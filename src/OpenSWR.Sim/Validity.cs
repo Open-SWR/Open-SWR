@@ -4,5 +4,13 @@ namespace OpenSWR.Sim;
 public static class Validity
 {
     /// <summary>Request validity lengths in ticks; None means no request.</summary>
-    public const int None = 0, Brief = 5, Normal = 10, Medium = 50, Long = 40000;
+    public const int None = 0;
+    /// <summary>Request validity lengths in ticks; None means no request.</summary>
+    public const int Brief = 5;
+    /// <summary>Request validity lengths in ticks; None means no request.</summary>
+    public const int Normal = 10;
+    /// <summary>Request validity lengths in ticks; None means no request.</summary>
+    public const int Medium = 50;
+    /// <summary>Request validity lengths in ticks; None means no request.</summary>
+    public const int Long = 40000;
 }

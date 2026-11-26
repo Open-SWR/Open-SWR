@@ -177,7 +177,8 @@ public partial class MoviePlayer : Control
         for (int i = 0; i < count; i++)
         {
             int at = i * bytes;
-            float l = Sample(at), r = _format.Stereo ? Sample(at + bytes / 2) : l;
+            float l = Sample(at);
+            float r = _format.Stereo ? Sample(at + bytes / 2) : l;
             frames[i] = new Vector2(l, r);
         }
         _playback.PushBuffer(frames);

@@ -67,7 +67,8 @@ public partial class MessageWindow : GameWindow
     ];
 
     // 1 list, 2 display.
-    int _tab, _mode = 1;
+    int _tab;
+    int _mode = 1;
     List<GameMessage> _list = [];
     GameMessage? _shown;
     readonly List<FrontButton> _tabs = [];

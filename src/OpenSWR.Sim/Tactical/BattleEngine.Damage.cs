@@ -10,7 +10,8 @@ public static partial class BattleEngine
     /// <summary>Damage application with 32-bit float arithmetic; nothing when the hull is 0.</summary>
     static void Damage(Unit t, double d, GameRandom rand)
     {
-        double s0 = t.Shield, h0 = t.Hull;
+        double s0 = t.Shield;
+        double h0 = t.Hull;
         int draws = 0;
         List<int> crits = [];
         if (t.Hull > 0)

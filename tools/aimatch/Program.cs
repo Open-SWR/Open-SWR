@@ -22,12 +22,20 @@ const string Usage = """
     Defaults: --games 3 --days 400 --galaxy 1 --difficulty 1, no experimental steps.
     """;
 
-int games = 3, days = 400, galaxy = 1, difficulty = 1, parallel = 1, salt = 0;
+int games = 3;
+int days = 400;
+int galaxy = 1;
+int difficulty = 1;
+int parallel = 1;
+int salt = 0;
 // --side: play only the games with the OpenSWR AI as that side.
 Owner? onlySide = null;
 int? seed = null;
-string? csv = null, slicesCsv = null, replayFile = null;
-bool liveAi = false, daysGiven = false;
+string? csv = null;
+string? slicesCsv = null;
+string? replayFile = null;
+bool liveAi = false;
+bool daysGiven = false;
 ImmutableHashSet<OpenSWRController.V7> features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
 double huntGate = OpenSWR.Sim.Ai.OpenSWRController.MinHuntSuccess;
 try

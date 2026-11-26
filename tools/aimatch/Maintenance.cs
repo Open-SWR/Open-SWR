@@ -23,7 +23,8 @@ public sealed class MaintenanceProbe
     readonly HashSet<GameObject> _units = [];
     readonly HashSet<GameObject> _counted = [];
     readonly Dictionary<Owner, int> _capacity = [];
-    HashSet<StarSystem> _uprising = [], _blockade = [];
+    HashSet<StarSystem> _uprising = [];
+    HashSet<StarSystem> _blockade = [];
     int _changes;
 
     /// <summary>Starts from the units and capacities of the game at its start.</summary>

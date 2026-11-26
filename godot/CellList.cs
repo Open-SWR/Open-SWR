@@ -129,7 +129,9 @@ public partial class CellList : Control
     /// <summary>Press point (global), cell.</summary>
     public Action<Vector2, int>? DragStarted { get; set; }
     readonly ScrollSkin? _skin;
-    int _count, _first, _pressed;
+    int _count;
+    int _first;
+    int _pressed;
     Vector2? _press;
     // Thumb drag: press point below the thumb top.
     float? _grab;
@@ -184,7 +186,8 @@ public partial class CellList : Control
             return -1;
         }
 
-        int col = (int)(p.X / Cell.X), row = (int)(p.Y / Cell.Y) + _first;
+        int col = (int)(p.X / Cell.X);
+        int row = (int)(p.Y / Cell.Y) + _first;
         int i = row * Columns + col;
         return col < Columns && i < _count ? i : -1;
     }

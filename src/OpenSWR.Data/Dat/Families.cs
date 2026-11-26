@@ -48,7 +48,15 @@ public static class Families
     /// <summary>Major characters [MajorCharacter, MinorCharacter); characters [MajorCharacter, SpecialForce).</summary>
     public const uint MajorCharacter = 48;
     /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
-    public const uint Leia = 49, Luke = 50, Han = 51, Palpatine = 52, Vader = 53;
+    public const uint Leia = 49;
+    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    public const uint Luke = 50;
+    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    public const uint Han = 51;
+    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    public const uint Palpatine = 52;
+    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    public const uint Vader = 53;
     /// <summary>Minor characters [MinorCharacter, SpecialForce).</summary>
     public const uint MinorCharacter = 56;
     /// <summary>Special forces [SpecialForce, Mission).</summary>

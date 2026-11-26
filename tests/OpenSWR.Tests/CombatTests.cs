@@ -306,7 +306,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         (GameState game, List<StarSystem> _) = Galaxy(1);
         CapitalShipRecord record = Ship(r => Field(r.Common.Ref, SdField.Bombardment) > 0);
-        int b = Field(record.Common.Ref, SdField.Bombardment), hull = Field(record.Common.Ref, SdField.Hull);
+        int b = Field(record.Common.Ref, SdField.Bombardment);
+        int hull = Field(record.Common.Ref, SdField.Hull);
         var ship = new GameObject(record.Common.Ref, Owner.Empire, game.NextId()) { HullDamage = hull / 3 };
         Assert.Equal(b - b * (hull / 3) / hull, Combat.ShipBombard(game, ship));
         ship.IonAccumulator = 1;
@@ -325,7 +326,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         (GameState game, List<StarSystem> _) = Galaxy(1);
         CapitalShipRecord record = Ship(r => Field(r.Common.Ref, SdField.ShieldStrength) > 0
             && Field(r.Common.Ref, SdField.Hull) > 10);
-        int shield = Field(record.Common.Ref, SdField.ShieldStrength), hull = Field(record.Common.Ref, SdField.Hull);
+        int shield = Field(record.Common.Ref, SdField.ShieldStrength);
+        int hull = Field(record.Common.Ref, SdField.Hull);
         var ship = new GameObject(record.Common.Ref, Owner.Empire, game.NextId())
         {
             IonAccumulator = shield + 3,
@@ -486,7 +488,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         game.Clock.Flush(game);
-        int e = Field(shipType, SdField.CombatValue), a = Field(allianceShipType, SdField.CombatValue);
+        int e = Field(shipType, SdField.CombatValue);
+        int a = Field(allianceShipType, SdField.CombatValue);
         Assert.Equal([a, 2 * e, 0], s.BattleLoss);
         Assert.Equal([0, e, 0], s.AssaultLoss);
         Assert.Equal([0, e, 0], s.BombardLoss);
@@ -519,7 +522,8 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         (GameState game, List<StarSystem> _) = Galaxy(1);
         uint type = Ship(r => Field(r.Common.Ref, SdField.Hyperdrive) != 0
             && Field(r.Common.Ref, SdField.HyperdriveIfDamaged) != 0).Common.Ref;
-        int primary = Field(type, SdField.Hyperdrive), backup = Field(type, SdField.HyperdriveIfDamaged);
+        int primary = Field(type, SdField.Hyperdrive);
+        int backup = Field(type, SdField.HyperdriveIfDamaged);
         var ship = new GameObject(type, Owner.Empire, game.NextId());
         Assert.Equal(primary, Orders.Speed(game, ship));
         ship.SetCritical(4, 1);

@@ -51,7 +51,8 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     AiSystem? _source;
     GameObject? _destination;
     AiFleet? _fleet;
-    int _yards, _count;
+    int _yards;
+    int _count;
     uint _product;
     /// <summary>
     /// Load: the product is not saved, so it is none until the next pick. It is the one product

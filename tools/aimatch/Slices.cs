@@ -407,11 +407,16 @@ public sealed class SliceRecorder(int length = 100)
     // Existing troops: the system they sat in directly at the last day end.
     readonly Dictionary<GameObject, StarSystem?> _garrison = [];
     readonly List<(int Day, Owner Victim, uint System)> _sabotaged = [];
-    readonly HashSet<GameObject> _auditSeen = [], _autoscrap = [];
-    readonly Dictionary<Owner, int> _hqFound = [], _lostBattle = [];
+    readonly HashSet<GameObject> _auditSeen = [];
+    readonly HashSet<GameObject> _autoscrap = [];
+    readonly Dictionary<Owner, int> _hqFound = [];
+    readonly Dictionary<Owner, int> _lostBattle = [];
     // Major characters moving or on a mission to a target without own capital ships, last day end.
     readonly Dictionary<Character, bool> _exposed = [];
-    int _auditCreated, _auditBattles, _auditStrikes, _auditChanges;
+    int _auditCreated;
+    int _auditBattles;
+    int _auditStrikes;
+    int _auditChanges;
     void Add(Owner side, string column,
         int n = 1)
     {

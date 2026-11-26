@@ -18,7 +18,12 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
     /// passed over.
     /// </summary>
-    public const int TargetPatienceDays = 10, PassDays = 30;
+    public const int TargetPatienceDays = 10;
+    /// <summary>
+    /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
+    /// passed over.
+    /// </summary>
+    public const int PassDays = 30;
 
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;

@@ -22,13 +22,15 @@ public partial class FrontButton : Control
     /// <summary>Runs when the button is clicked.</summary>
     public Action? Command { get; set; }
 
-    bool _checked, _disabled;
+    bool _checked;
+    bool _disabled;
     /// <summary>True while a toggle button is checked.</summary>
     public bool Checked { get => _checked; set { _checked = value; QueueRedraw(); } }
     /// <summary>True while the button ignores input and shows its disabled image.</summary>
     public bool Disabled { get => _disabled; set { _disabled = value; QueueRedraw(); } }
 
-    protected bool Held, Inside;
+    protected bool Held;
+    protected bool Inside;
 
     /// <summary>Sets the position and size in logical pixels.</summary>
     public void Place(int x, int y, int w, int h)
@@ -150,7 +152,8 @@ public partial class Lever : FrontButton
     public Texture2D[] Between { get; set; } = [];
     /// <summary>The current lever position.</summary>
     public int Notch { get; private set; } = 2;
-    int _direction = -1, _from = 2;
+    int _direction = -1;
+    int _from = 2;
 
     /// <summary>Sets the position directly (bay clicks; the original animates there with simulated clicks).</summary>
     public void SetPosition(int position)

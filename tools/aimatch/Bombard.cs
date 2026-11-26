@@ -27,14 +27,41 @@ public sealed class BombardRecorder
         /// <summary>The reference of the bombarded system.</summary>
         public uint System;
         /// <summary>The attacking and the defending side.</summary>
-        public Owner Attacker, Defender;
+        public Owner Attacker;
+        /// <summary>The attacking and the defending side.</summary>
+        public Owner Defender;
         /// <summary>The side's latest accepted bombard order there (0 = none seen).</summary>
         public int Type;
         /// <summary>
         /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
         /// and after.
         /// </summary>
-        public int Troops, Defence, Other, AttackerLost, TroopsBefore, TroopsAfter;
+        public int Troops;
+        /// <summary>
+        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
+        /// and after.
+        /// </summary>
+        public int Defence;
+        /// <summary>
+        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
+        /// and after.
+        /// </summary>
+        public int Other;
+        /// <summary>
+        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
+        /// and after.
+        /// </summary>
+        public int AttackerLost;
+        /// <summary>
+        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
+        /// and after.
+        /// </summary>
+        public int TroopsBefore;
+        /// <summary>
+        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
+        /// and after.
+        /// </summary>
+        public int TroopsAfter;
         /// <summary>Facilities destroyed, by record reference.</summary>
         public Dictionary<uint, int> Facilities { get; } = [];
         /// <summary>Days to the attacker's next troop landing there (null = none within the window).</summary>
@@ -293,7 +320,9 @@ public sealed class BombardRecorder
                 $"  {who} garrison troops lost per game: to bombardment {F((double)bomb / games)}, in assaults {F((double)assault / games)}");
         }
         // openswr systems lost to troop assault: bombarded by the original in the window before.
-        int losses = 0, bombarded = 0, removed = 0;
+        int losses = 0;
+        int bombarded = 0;
+        int removed = 0;
         foreach ((GameResult r, BombardRecorder? rec) in runs)
         {
             foreach (OwnerChange c in r.Changes.Where(c => c.From == r.OpenSWR && c.Cause == ChangeCause.Troops))

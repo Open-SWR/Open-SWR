@@ -48,7 +48,10 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         r => r.TrainingMaintenance);
     ManufacturingManager? _manager;
     StarSystem? _target;
-    int _facilities, _want, _count, _rotation = 1;
+    int _facilities;
+    int _want;
+    int _count;
+    int _rotation = 1;
     /// <summary>The target selectors that found nothing in the current target pick.</summary>
     readonly HashSet<TroopTarget> _failed = [];
     ProductFilter _filter;

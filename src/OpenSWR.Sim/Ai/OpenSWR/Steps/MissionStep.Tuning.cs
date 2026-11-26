@@ -4,13 +4,17 @@ namespace OpenSWR.Sim.Ai;
 internal sealed partial class MissionStep
 {
     /// <summary>The pool target and the cap, as shares of the maintenance capacity.</summary>
-    public const double AgentPool = 0.03, AgentShare = 0.05;
+    public const double AgentPool = 0.03;
+    /// <summary>The pool target and the cap, as shares of the maintenance capacity.</summary>
+    public const double AgentShare = 0.05;
 
     /// <summary>A pivot lasts at most this many days.</summary>
     public const int PivotDays = 60;
 
     /// <summary>Running sabotage / incite missions at most.</summary>
-    public const int MaxSabotage = 2, MaxIncite = 1;
+    public const int MaxSabotage = 2;
+    /// <summary>Running sabotage / incite missions at most.</summary>
+    public const int MaxIncite = 1;
 
     /// <summary>At most this many covert missions run at a time (at most one of them Jedi training).</summary>
     public const int MaxCovert = 3;
@@ -38,7 +42,11 @@ internal sealed partial class MissionStep
     /// <summary>
     /// The early days of the race for the neutral systems, and the highest enemy share of a race target.
     /// </summary>
-    public const int RaceDays = 400, RaceShare = 55;
+    public const int RaceDays = 400;
+    /// <summary>
+    /// The early days of the race for the neutral systems, and the highest enemy share of a race target.
+    /// </summary>
+    public const int RaceShare = 55;
 
     /// <summary>The own share at which an early diplomacy on an own system is recalled.</summary>
     public const int ReleaseShare = 70;
@@ -59,7 +67,12 @@ internal sealed partial class MissionStep
     /// A running diplomacy or subdue whose attempt chance stays below this (%) for <see cref="RecallDays"/> is recalled
     /// (MissionOrder command).
     /// </summary>
-    public const int RecallChance = 15, RecallDays = 10;
+    public const int RecallChance = 15;
+    /// <summary>
+    /// A running diplomacy or subdue whose attempt chance stays below this (%) for <see cref="RecallDays"/> is recalled
+    /// (MissionOrder command).
+    /// </summary>
+    public const int RecallDays = 10;
 
     /// <summary>A character location older than this many days counts as lost.</summary>
     public const int HuntAgeDays = 30;
@@ -83,5 +96,7 @@ internal sealed partial class MissionStep
     public const int CoverDays = 60;
 
     /// <summary>The most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
-    public const int MothmaTeams = 2, MothmaDecoys = 3;
+    public const int MothmaTeams = 2;
+    /// <summary>The most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
+    public const int MothmaDecoys = 3;
 }

@@ -231,7 +231,8 @@ public static class Roles
                     Sd(SdField.Hyperdrive) != 0 ? Sd(SdField.Hyperdrive) : Sd(SdField.HyperdriveIfDamaged);
                 break;
             case UnitKind.Fighter:
-                double squad = Math.Max(1, Sd(SdField.SquadronSize)), rate = 3.751 * squad;
+                double squad = Math.Max(1, Sd(SdField.SquadronSize));
+                double rate = 3.751 * squad;
                 scores[UnitRole.Interceptor] =
                     rate * BestShare(definition, 1, 0, 0.5) * Math.Max(1, Sd(SdField.Maneuverability));
                 scores[UnitRole.Bomber] = rate * BestShare(definition, 0.167, 1, 1)

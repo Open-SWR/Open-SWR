@@ -25,7 +25,12 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
     /// <see cref="PauseDays"/>.
     /// </summary>
-    public const int PauseFoils = 3, PauseDays = 90;
+    public const int PauseFoils = 3;
+    /// <summary>
+    /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
+    /// <see cref="PauseDays"/>.
+    /// </summary>
+    public const int PauseDays = 90;
 
     /// <summary>Days a foil mark lasts after the system's last foil.</summary>
     public const int FoilMarkDays = 60;
@@ -48,7 +53,8 @@ internal sealed class CovertMemory(OpenSWRController ai)
     /// end; missions counted.
     /// </summary>
     readonly SortedDictionary<MissionKind, (int Succeeded, int Ended)> _experience = [];
-    readonly SortedSet<uint> _succeeding = [], _counted = [];
+    readonly SortedSet<uint> _succeeding = [];
+    readonly SortedSet<uint> _counted = [];
 
     /// <summary>
     /// Foil days per covert kind (within <see cref="PauseDays"/>), and the paused kinds, each with the first day it

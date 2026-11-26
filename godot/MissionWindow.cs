@@ -22,12 +22,18 @@ public partial class MissionWindow : GameWindow
     /// <summary>The window kind this window class opens as.</summary>
     public const WindowKind WindowId = WindowKind.Mission;
     readonly List<MissionRecord> _types;
-    readonly List<Agent> _team, _decoys;
+    readonly List<Agent> _team;
+    readonly List<Agent> _decoys;
     readonly GameObject _target;
     int _page = ControlIds.MissionPage;
     DropDownBox _box = null!;
-    FrontButton _typeButton = null!, _toDecoys = null!, _toAgents = null!, _tabMission = null!, _tabPersonnel = null!;
-    CellList _agents = null!, _decoyList = null!;
+    FrontButton _typeButton = null!;
+    FrontButton _toDecoys = null!;
+    FrontButton _toAgents = null!;
+    FrontButton _tabMission = null!;
+    FrontButton _tabPersonnel = null!;
+    CellList _agents = null!;
+    CellList _decoyList = null!;
 
     /// <summary>Creates the mission window.</summary>
     public MissionWindow(MainScreen screen, List<MissionRecord> types, List<Agent> team, GameObject target)

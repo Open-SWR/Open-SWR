@@ -10,5 +10,13 @@ public readonly record struct EncounterCodes(int Phase2, int Phase3, int Phase7,
     /// <summary>
     /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
     /// </summary>
-    public static readonly EncounterCodes None = default, Standard = new(2, 1, 1, 4), Adrift = new(3, 0, 1, 4);
+    public static readonly EncounterCodes None = default;
+    /// <summary>
+    /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
+    /// </summary>
+    public static readonly EncounterCodes Standard = new(2, 1, 1, 4);
+    /// <summary>
+    /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
+    /// </summary>
+    public static readonly EncounterCodes Adrift = new(3, 0, 1, 4);
 }

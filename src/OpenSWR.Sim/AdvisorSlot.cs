@@ -7,11 +7,29 @@ namespace OpenSWR.Sim;
 public static class AdvisorSlot
 {
     /// <summary>C-3PO 88 slots (ids 1-87), IMP-22 86 (ids 1-85).</summary>
-    public const int C3poSlots = 88, ImpSlots = 86;
+    public const int C3poSlots = 88;
+    /// <summary>C-3PO 88 slots (ids 1-87), IMP-22 86 (ids 1-85).</summary>
+    public const int ImpSlots = 86;
     /// <summary>
     /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
     /// </summary>
-    public const int TipCount = 4, RandomTipCount = 2, GenericCount = 2, IdleDraw = 12, IdleRequests = 6;
+    public const int TipCount = 4;
+    /// <summary>
+    /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
+    /// </summary>
+    public const int RandomTipCount = 2;
+    /// <summary>
+    /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
+    /// </summary>
+    public const int GenericCount = 2;
+    /// <summary>
+    /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
+    /// </summary>
+    public const int IdleDraw = 12;
+    /// <summary>
+    /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
+    /// </summary>
+    public const int IdleRequests = 6;
 
     // ---- message codes, in code order ----
     /// <summary>Request slots of the message codes: one slot per side, in code order.</summary>
@@ -53,7 +71,9 @@ public static class AdvisorSlot
 
     // ---- refusals ----
     /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>
-    public static readonly SideSlot RepeatFirst = new(15, 16), RepeatSecond = new(16, 17);
+    public static readonly SideSlot RepeatFirst = new(15, 16);
+    /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>
+    public static readonly SideSlot RepeatSecond = new(16, 17);
     /// <summary>
     /// System refusals of category 144 (energy, raw material, blockade) and the Death Star limit (IMP-22 only).
     /// </summary>
@@ -62,9 +82,17 @@ public static class AdvisorSlot
     /// <summary>
     /// Manager refusals of category 160: all suspended, and the code 2 line whose meaning in the original is unknown.
     /// </summary>
-    public static readonly SideSlot AllSuspended = new(24, 25), UnknownManager = new(2, 2);
+    public static readonly SideSlot AllSuspended = new(24, 25);
+    /// <summary>
+    /// Manager refusals of category 160: all suspended, and the code 2 line whose meaning in the original is unknown.
+    /// </summary>
+    public static readonly SideSlot UnknownManager = new(2, 2);
     /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
-    public static readonly SideSlot ShipHasCapacity = new(8, 8), ShipHasNoCapacity = new(7, 7), FleetRoom = new(9, 9);
+    public static readonly SideSlot ShipHasCapacity = new(8, 8);
+    /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
+    public static readonly SideSlot ShipHasNoCapacity = new(7, 7);
+    /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
+    public static readonly SideSlot FleetRoom = new(9, 9);
     /// <summary>Maintenance refusal of the side (category 243).</summary>
     public static readonly SideSlot SideNoMaintenance = new(10, 10);
     /// <summary>Request slots of the refusals of command types the advisor explains.</summary>

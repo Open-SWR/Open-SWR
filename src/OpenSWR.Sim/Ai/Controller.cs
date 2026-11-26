@@ -390,7 +390,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     Planner? _current;
     // List cursors; -1 = none (0 in the original).
-    int _urgent = -1, _roundRobin = -1;
+    int _urgent = -1;
+    int _roundRobin = -1;
 
     /// <summary>
     /// The AI's message handlers: the Owner message (ControlKind; a system gives the theaters are due), the Usable,

@@ -39,7 +39,9 @@ public sealed class Params(GameDefinitions defs, int column)
 /// <summary>GNPRTB values of one settings column, read once from a Params.</summary>
 public sealed class RuleSettings
 {
-    readonly SideSettings _alliance, _empire, _none;
+    readonly SideSettings _alliance;
+    readonly SideSettings _empire;
+    readonly SideSettings _none;
 
     /// <summary>Reads every value of the settings column once.</summary>
     public RuleSettings(Params p)

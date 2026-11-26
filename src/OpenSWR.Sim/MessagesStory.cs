@@ -16,16 +16,34 @@ public static class StoryVoice
     public const int FinalBattle = 284, TrainedLukeFinalBattle = 303, Heritage = 286, LeiaVsVader = 311,
         LeiaVsPalpatine = 312;
     /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
-    public const int LukeVsVader = 280, LukeVsPalpatine = 281, TrainedLukeVsVader = 282, TrainedLukeVsPalpatine = 283;
+    public const int LukeVsVader = 280;
+    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    public const int LukeVsPalpatine = 281;
+    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    public const int TrainedLukeVsVader = 282;
+    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    public const int TrainedLukeVsPalpatine = 283;
     /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
-    public const int TrainedLukeDetected = 218, LukeDetected = 208, LeiaDetected = 228, LukeGoesDagobah = 285;
+    public const int TrainedLukeDetected = 218;
+    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    public const int LukeDetected = 208;
+    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    public const int LeiaDetected = 228;
+    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    public const int LukeGoesDagobah = 285;
     /// <summary>Voices of a character turning traitor.</summary>
     public const int LeiaTraitor = 295, LukeTraitor = 293, TrainedLukeTraitor = 294, VaderTraitor = 296,
         PalpatineTraitor = 297;
     /// <summary>Voices of a character rescued.</summary>
-    public const int LeiaRescue = 229, LukeRescue = 209, TrainedLukeRescue = 219;
+    public const int LeiaRescue = 229;
+    /// <summary>Voices of a character rescued.</summary>
+    public const int LukeRescue = 209;
+    /// <summary>Voices of a character rescued.</summary>
+    public const int TrainedLukeRescue = 219;
     /// <summary>Voices of prisoners delivered.</summary>
-    public const int PrisonersDelivered = 291, TrainedPrisonersDelivered = 313;
+    public const int PrisonersDelivered = 291;
+    /// <summary>Voices of prisoners delivered.</summary>
+    public const int TrainedPrisonersDelivered = 313;
 }
 
 /// <summary>
@@ -283,8 +301,11 @@ public sealed partial class Messages
     /// </summary>
     void Encounter(int day, List<StoryEvent> group)
     {
-        bool kill = false, heritage = false, finalBattle = false;
-        Character? a = null, en = null;
+        bool kill = false;
+        bool heritage = false;
+        bool finalBattle = false;
+        Character? a = null;
+        Character? en = null;
         GameObject? subject = null;
         foreach (StoryEvent e in group)
         {

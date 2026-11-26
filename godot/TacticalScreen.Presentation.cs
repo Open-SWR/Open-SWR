@@ -16,10 +16,16 @@ using OpenSWR.Sim;
 public partial class TacticalScreen
 {
     // Option bits, read once at construction.
-    readonly bool _starfield, _planet, _pyro, _high, _holocube;
+    readonly bool _starfield;
+    readonly bool _planet;
+    readonly bool _pyro;
+    readonly bool _high;
+    readonly bool _holocube;
     readonly GameRandom _present = new(Math.Max(1, (int)(Time.GetTicksUsec() % int.MaxValue)));
     TacticalSounds _sounds = null!;
-    int _soundsSeen, _voicesSeen, _effectsSeen;
+    int _soundsSeen;
+    int _voicesSeen;
+    int _effectsSeen;
     Node3D? _dsFrame;
     readonly List<Bolt> _bolts = [];
     (MeshInstance3D Node, TacticalUnit To, double Time)? _beam;
@@ -42,13 +48,23 @@ public partial class TacticalScreen
     sealed class Fx
     {
         /// <summary>Decals for the one-shot hit sequence and the looping effect.</summary>
-        public readonly Sprite3D Hit = Decal(), Loop = Decal();
+        public readonly Sprite3D Hit = Decal();
+        /// <summary>Decals for the one-shot hit sequence and the looping effect.</summary>
+        public readonly Sprite3D Loop = Decal();
         /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
-        public int Flag, Base, Frames;
+        public int Flag;
+        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
+        public int Base;
+        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
+        public int Frames;
         /// <summary>Playback time of the sequence and of the loop.</summary>
-        public double Time, LoopTime;
+        public double Time;
+        /// <summary>Playback time of the sequence and of the loop.</summary>
+        public double LoopTime;
         /// <summary>Whether the unit's mesh is gone, and whether loops are switched off.</summary>
-        public bool MeshGone, LoopsOff;
+        public bool MeshGone;
+        /// <summary>Whether the unit's mesh is gone, and whether loops are switched off.</summary>
+        public bool LoopsOff;
     }
 
     /// <summary>
@@ -220,7 +236,8 @@ public partial class TacticalScreen
                 ? new Color(1, 0, 0) : new Color(0, 1, 0);
             var node = new MeshInstance3D { Mesh = BoltMesh(style, length), MaterialOverride = BoltMaterial(colour) };
             _world.AddChild(node);
-            Vector3 from = Shown(shot.From), to = Shown(shot.To);
+            Vector3 from = Shown(shot.From);
+            Vector3 to = Shown(shot.To);
             node.Position = from;
             if ((to - from).LengthSquared() > 1e-8f)
             {
@@ -285,7 +302,8 @@ public partial class TacticalScreen
             return;
         }
         _beam = beam with { Time = t };
-        Vector3 from = _dsFrame!.Position, to = Shown(beam.To);
+        Vector3 from = _dsFrame!.Position;
+        Vector3 to = Shown(beam.To);
         float length = from.DistanceTo(to) * (float)t;
         if (length < 1e-3f)
         { beam.Node.Visible = false; return; }
@@ -429,7 +447,8 @@ public partial class TacticalScreen
             }
 
             (float size, int ox, int oy) = DecalShape(image);
-            float w = tex.GetWidth(), h = tex.GetHeight();
+            float w = tex.GetWidth();
+            float h = tex.GetHeight();
             s.PixelSize = size / w;
             // Square s x s whatever the image's aspect.
             s.Scale = new Vector3(1, w / h, 1);
@@ -496,7 +515,8 @@ public partial class TacticalScreen
                 ? TacticalModels.Image(TacticalBitmaps.PlainPlanetImageBase + picture,
                 TacticalBitmaps.PlainPlanetPaletteBase + picture) : null)) is { } planet)
         {
-            int r1 = _present.Rand((int)(0.2 * w)), r2 = _present.Rand((int)(0.2 * w));
+            int r1 = _present.Rand((int)(0.2 * w));
+            int r2 = _present.Rand((int)(0.2 * w));
             world.AddChild(new Sprite3D
             {
                 Texture = planet,
@@ -509,7 +529,8 @@ public partial class TacticalScreen
         }
         if (Battle.HasScene)
         {
-            int r1 = _present.Rand((int)(0.4 * w)), r2 = _present.Rand((int)(0.4 * w));
+            int r1 = _present.Rand((int)(0.4 * w));
+            int r2 = _present.Rand((int)(0.4 * w));
             Texture2D? tex = TacticalModels.Image(Battle.SceneUnfinished ? TacticalBitmaps.DeathStarUnfinishedImage
                 : TacticalBitmaps.DeathStarImage);
             var s = new Sprite3D

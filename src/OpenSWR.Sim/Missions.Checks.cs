@@ -54,7 +54,8 @@ public static partial class Missions
         MissionRecord r = m.Record;
         // While LastPhase < 5 and the target differs from the origin the owner's views are read.
         Owner side = m.LastPhase < 5 && m.TargetLocation != m.Origin ? m.Owner : Owner.None;
-        Seen so = Knowledge.See(game, o, side), st = t is null ? default : Knowledge.See(game, t, side);
+        Seen so = Knowledge.See(game, o, side);
+        Seen st = t is null ? default : Knowledge.See(game, t, side);
         MissionCompletion code = r.RefusesDestroyedTarget && st.Destroyed ? MissionCompletion.TargetDestroyed
             : !(so.Owner == m.Owner ? r.AllowsOwnObjective : so.Owner == Systems.Opp(m.Owner) ? r.AllowsEnemyObjective
             : r.AllowsNeutralObjective) ? MissionCompletion.ObjectiveOwnerRefused : 0;

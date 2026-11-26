@@ -14,7 +14,9 @@ public class AdvisorRuntimeTests
         /// <summary>Values the scripted random source returns, in order; zero once empty.</summary>
         public readonly Queue<int> Draws = new();
         /// <summary>Upper bounds the advisor asked its random source for; also holds the voices it played.</summary>
-        public readonly List<int> Rolls = [], Played = [];
+        public readonly List<int> Rolls = [];
+        /// <summary>Upper bounds the advisor asked its random source for; also holds the voices it played.</summary>
+        public readonly List<int> Played = [];
         /// <summary>The advisor under test.</summary>
         public readonly Advisor A;
         /// <summary>Builds an advisor for the given side with the scripted clock and random source.</summary>
@@ -923,7 +925,8 @@ public class AdvisorRuntimeTests
         StarSystem site = ((AdvisorSystem)p.Target!).System;
         Owner owner = site.Owner;
         site.Owner = Owner.Empire;
-        int issued = a.Issued, queued = human.Outbox.Count;
+        int issued = a.Issued;
+        int queued = human.Outbox.Count;
         a.Delegate(game, human);
         Assert.Equal((0, 0, issued, queued), (p.Machine, p.Priority, a.Issued, human.Outbox.Count));
         site.Owner = owner;

@@ -9,7 +9,8 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
 {
-    int _current, _next;
+    int _current;
+    int _next;
 
     /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)

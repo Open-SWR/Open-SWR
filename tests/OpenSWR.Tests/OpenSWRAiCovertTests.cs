@@ -293,7 +293,8 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         var skills = characters.Select(c => (c.Skills[SkillIndex.Espionage] + c.Skills[SkillIndex.Combat]) / 2).Order()
             .ToList();
         force.Skills[SkillIndex.Espionage] = force.Skills[SkillIndex.Combat] = skills[skills.Count / 2];
-        int forcePicked = 0, characterPicked = 0;
+        int forcePicked = 0;
+        int characterPicked = 0;
         // No guards (a character's skill wins) and known guards (a lost character costs its value, a special force its
         // maintenance).
         foreach (OpenSWRController.CovertKnown known in new[] { 0, 2, 5, 10, 20 }.Select(v => v == 0

@@ -11,7 +11,9 @@ namespace OpenSWR.Sim.Ai;
 internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
     /// <summary>The least and the most fighter squadrons a system's fighter garrison target asks for.</summary>
-    public const int WingsMin = 2, WingsMax = 8;
+    public const int WingsMin = 2;
+    /// <summary>The least and the most fighter squadrons a system's fighter garrison target asks for.</summary>
+    public const int WingsMax = 8;
 
     /// <summary>
     /// Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above
@@ -75,7 +77,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         StarSystem? homeOrigin = map.Home is { } home
             ? game.Systems.Where(x => x.Sector == home).OrderBy(x => x.Key).First()
             : null;
-        int free = state.MaintenanceCapacity - state.MaintenanceAllocated, capacity = state.MaintenanceCapacity;
+        int free = state.MaintenanceCapacity - state.MaintenanceAllocated;
+        int capacity = state.MaintenanceCapacity;
         List<StarSystem> own = ai.Queries.Own(game);
         int troops = ai.Queries.OwnTroops(game);
         ProductionPlan plan = CurrentPlan = ai.Doctrine.Plan(game, known, map);

@@ -11,7 +11,9 @@ public static class MessageArgKinds
     /// <summary>Message argument kind: side adjective.</summary>
     public const int SideAdjective = 4;
     /// <summary>First and last of the side name kinds with their own string pair each.</summary>
-    public const int SideNameKindFirst = 16, SideNameKindLast = 25;
+    public const int SideNameKindFirst = 16;
+    /// <summary>First and last of the side name kinds with their own string pair each.</summary>
+    public const int SideNameKindLast = 25;
     /// <summary>The full name with a suffix; the suffix is left out here.</summary>
     public const int SideFullNameSuffixed = 33;
 

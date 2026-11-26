@@ -18,7 +18,8 @@ public static class MessageRowPicture
     /// </summary>
     public static IndexedBitmap Build(IndexedBitmap icon, IndexedBitmap? bar)
     {
-        int w = bar?.Width ?? icon.Width, h = bar?.Height ?? icon.Height;
+        int w = bar?.Width ?? icon.Width;
+        int h = bar?.Height ?? icon.Height;
         byte[] pixels = new byte[w * h];
         if (bar is not null)
         {

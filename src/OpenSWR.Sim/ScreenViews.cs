@@ -148,7 +148,8 @@ public static class ScreenViews
     static SectorIcon FleetIcon(List<ViewObject> contents, Owner side, Owner owner)
     {
         int Count(Owner o) => contents.Count(c => c.In(Families.Fleet, Families.Troop) && c.Owner == o);
-        int p = Count(side), q = Count(Enemy(side));
+        int p = Count(side);
+        int q = Count(Enemy(side));
         return p > 0 ? new(GroupMode.Fleets, p, side) : q > 0 ? new(GroupMode.Fleets, q, Enemy(side))
             : new(GroupMode.Fleets, Count(owner), owner is Owner.Neutral ? Owner.None : owner);
     }

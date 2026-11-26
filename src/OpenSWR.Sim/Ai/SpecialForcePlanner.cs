@@ -36,7 +36,9 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
         x => x.TrainingSlot, x => x.TrainingFacilities, r => r.TrainingRole || r.Unrest, TrainingOf, FreeSlotsOf, 4, 30,
         r => r.TrainingMaintenance, TurnByDistance: false);
     ManufacturingManager? _manager;
-    int _cycle, _want, _count;
+    int _cycle;
+    int _want;
+    int _count;
     ProductFilter _filter;
     uint _product;
 

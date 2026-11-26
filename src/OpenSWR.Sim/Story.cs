@@ -380,7 +380,9 @@ public static class Story
     /// </summary>
     static void RecomputeFinalBattleReady(GameState game)
     {
-        Character? luke = Get(game, Refs.Luke), vader = Get(game, Refs.Vader), pal = Get(game, Refs.Palpatine);
+        Character? luke = Get(game, Refs.Luke);
+        Character? vader = Get(game, Refs.Vader);
+        Character? pal = Get(game, Refs.Palpatine);
         Set(game, StoryFlag.FinalBattleReady, !Has(game, StoryFlag.FinalBattle) && luke is not null && vader is not null
             && pal is not null && Held(luke)
             && luke.Container != game.Abode(JabbasPalace) && luke.FinalBattleReady && Idle(vader) && Idle(pal));
@@ -700,7 +702,9 @@ public static class Story
     /// </summary>
     static void Battle(GameState game)
     {
-        Character? luke = Get(game, Refs.Luke), vader = Get(game, Refs.Vader), pal = Get(game, Refs.Palpatine);
+        Character? luke = Get(game, Refs.Luke);
+        Character? vader = Get(game, Refs.Vader);
+        Character? pal = Get(game, Refs.Palpatine);
         if (luke is null || vader is null || pal is null || luke.Container != vader.Container
             || luke.Container != pal.Container)
         {

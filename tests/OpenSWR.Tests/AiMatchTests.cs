@@ -113,7 +113,8 @@ public class AiMatchTests(ITestOutputHelper output)
             r.AssaultLosses.Count);
         Assert.All(r.AssaultLosses, a => Assert.True(a.Value >= 0 && a.TroopsBefore >= 0 && a.Landed >= 1));
         Assert.Contains(r.Production.Keys, key => key.Category == ProductCategory.Troops);
-        string mix = Match.ProductionTable([r]), assaults = Match.AssaultTable([r]);
+        string mix = Match.ProductionTable([r]);
+        string assaults = Match.AssaultTable([r]);
         output.WriteLine(assaults);
         output.WriteLine(mix);
         Assert.Contains("lost by value", assaults);

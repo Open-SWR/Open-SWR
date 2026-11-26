@@ -366,7 +366,8 @@ public static class Assets
     {
         DrawLog.Text(canvas, rect, text, font, colour, format);
         Font f = Font(font);
-        int size = FontSize(font), ascent = Ascent(font);
+        int size = FontSize(font);
+        int ascent = Ascent(font);
         foreach (TextLayout.Glyph g in TextLayout.Glyphs(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, text, font,
             format))
         {

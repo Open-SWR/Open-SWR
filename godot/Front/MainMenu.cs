@@ -24,7 +24,9 @@ public partial class MainMenu : Control
     public Dictionary<int, FrontButton> Controls { get; } = [];
 
     // Defaults: Standard galaxy, Novice, Standard Game.
-    int _galaxySize = 1, _difficulty, _victory = 1;
+    int _galaxySize = 1;
+    int _difficulty;
+    int _victory = 1;
     readonly List<AnimatedButton> _animated = [];
     Timer _timer = null!;
     Lever _lever = null!;

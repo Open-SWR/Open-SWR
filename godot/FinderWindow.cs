@@ -21,7 +21,9 @@ using SimOwner = OpenSWR.Sim.Owner;
 public partial class FinderWindow : GameWindow
 {
     // Fleet: mode 1 fleets / 2 ships; Personnel: category 3 characters / 2 special forces.
-    int _filter, _mode = 1, _category = 3;
+    int _filter;
+    int _mode = 1;
+    int _category = 3;
     List<FinderRow> _rows = [];
     GameObject? _current;
     readonly List<(int Id, FrontButton Button, int Tip)> _filters = [];
@@ -664,7 +666,8 @@ public partial class NameField : Control
     {
         int font = _field.Font;
         string text = _field.Text;
-        float s = _field.Scroll, h = Size.Y - 1;
+        float s = _field.Scroll;
+        float h = Size.Y - 1;
         int all = _field.X(text.Length);
         // The whole text at x 0 of a bitmap at least 2 * (text width + 1) wide, the control showing x = s ... s + w.
         void Shadowed(float x, string part, TextFormat format)
@@ -684,7 +687,9 @@ public partial class NameField : Control
             return;
         }
         (int a, int b) = _field.Selection;
-        float xa = _field.X(a), xb = _field.X(b), line = Assets.LineHeight(font);
+        float xa = _field.X(a);
+        float xb = _field.X(b);
+        float line = Assets.LineHeight(font);
         Shadowed(0, text[..a], new TextFormat { VCenter = true, SingleLine = true, NoPrefix = true });
         DrawRect(new Rect2(xa - s, (int)(h - line) / 2, xb - xa, line), Colors.White);
         DrawLog.Fill(this, new Rect2(xa - s, (int)(h - line) / 2, xb - xa, line), Colors.White);

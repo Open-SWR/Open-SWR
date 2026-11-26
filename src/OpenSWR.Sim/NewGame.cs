@@ -153,7 +153,8 @@ public static class NewGame
         }
 
         RuleSettings p = game.Rules;
-        int n = core.Count, r = rim.Count;
+        int n = core.Count;
+        int r = rim.Count;
         // Sets both sides' cost scale to the number of systems placed (only if > 0).
         if (n + r > 0)
         {
@@ -163,8 +164,10 @@ public static class NewGame
             }
         }
 
-        int a = Pct(n, p.For(Owner.Alliance).SetupLoyalShare), b = Pct(n, p.For(Owner.Alliance).SetupDisloyalShare);
-        int c = Pct(n, p.For(Owner.Empire).SetupLoyalShare), d = Pct(n, p.For(Owner.Empire).SetupDisloyalShare);
+        int a = Pct(n, p.For(Owner.Alliance).SetupLoyalShare);
+        int b = Pct(n, p.For(Owner.Alliance).SetupDisloyalShare);
+        int c = Pct(n, p.For(Owner.Empire).SetupLoyalShare);
+        int d = Pct(n, p.For(Owner.Empire).SetupDisloyalShare);
         int e = n - a - b - c - d;
 
         core.RemoveAll(s => s.Common.Ref == Refs.Coruscant);
@@ -477,7 +480,8 @@ public static class NewGame
     static void StartingUnits(GameState game)
     {
         RuleSettings p = game.Rules;
-        int threshold = p.GarrisonSupportThreshold, step = -p.GarrisonSupportPerTroop;
+        int threshold = p.GarrisonSupportThreshold;
+        int step = -p.GarrisonSupportPerTroop;
         foreach (StarSystem system in game.Systems.Where(s => s.Disloyal && s.Owner is Owner.Alliance or Owner.Empire))
         {
             int share = system.SupportFor(system.Owner);

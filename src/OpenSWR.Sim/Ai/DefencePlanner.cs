@@ -299,7 +299,8 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
 
     List<GameObject> ExcessDefences(WorldModel m, AiSystem r)
     {
-        int gencores = r.GenCores - r.GenCoreTarget, batteries = r.Batteries - r.BatteryTarget;
+        int gencores = r.GenCores - r.GenCoreTarget;
+        int batteries = r.Batteries - r.BatteryTarget;
         StarSystem s = r.System;
         return [.. Usable(m, s, Families.PlanetaryShield).Take(Math.Max(0, gencores)),
             .. Usable(m, s, Families.IonCannon).Concat(Usable(m, s, Families.Gun)).Take(Math.Max(0, batteries))];

@@ -32,7 +32,8 @@ public sealed partial class WorldModel
             r.Rim = true;
         }
 
-        bool own = v.Owner == Side, enemy = v.Owner == Enemy;
+        bool own = v.Owner == Side;
+        bool enemy = v.Owner == Enemy;
         if (own)
         {
             r.Own = r.OwnedOrPopulated = true;
@@ -87,7 +88,8 @@ public sealed partial class WorldModel
             r.Support = 100;
         }
 
-        bool role = r.HasRole, special = (r.HasRole || r.KeySystem);
+        bool role = r.HasRole;
+        bool special = (r.HasRole || r.KeySystem);
         // 8. troops (against the catalogue summary: the best buildable troop DefenseStrength).
         foreach (GameObject t in contents.Where(x => Family.IsTroop(x.Type)))
         {
@@ -103,7 +105,8 @@ public sealed partial class WorldModel
                 continue;
             }
 
-            bool attack = P(t.Type).AttackTroop, defense = P(t.Type).DefenseTroop;
+            bool attack = P(t.Type).AttackTroop;
+            bool defense = P(t.Type).DefenseTroop;
             if (!special)
             {
                 // TroopDefense counts for C only together with TroopAttack.
@@ -200,7 +203,8 @@ public sealed partial class WorldModel
                 continue;
             }
 
-            bool captured = a.Captured, major = a.Major;
+            bool captured = a.Captured;
+            bool major = a.Major;
             if (!a.Enemy)
             {
                 if (captured)
@@ -384,7 +388,8 @@ public sealed partial class WorldModel
         List<GameObject> contents, bool shieldUsable)
     {
         StarSystem s = r.System;
-        bool coruscant = s.Id == Refs.CoruscantIndex, enemyFleet = r.EnemyFleet;
+        bool coruscant = s.Id == Refs.CoruscantIndex;
+        bool enemyFleet = r.EnemyFleet;
         // 15.1.
         if (v.Uprising)
         {
@@ -537,7 +542,9 @@ public sealed partial class WorldModel
             r.UnrestTroops = Math.Min(6, r.UnrestTroops + (79 - support) / 10);
         }
 
-        int rr = Side == Owner.Empire ? 1 : 0, g, b;
+        int rr = Side == Owner.Empire ? 1 : 0;
+        int g;
+        int b;
         if (coruscant)
         {
             if (e < rr + 2)
@@ -571,7 +578,8 @@ public sealed partial class WorldModel
 
         r.GenCoreTarget = g;
         r.BatteryTarget = b;
-        int d1 = r.GenCores - g, d2 = r.Batteries - b;
+        int d1 = r.GenCores - g;
+        int d2 = r.Batteries - b;
         if (d1 < 0)
         {
             r.GenCoreShort = true;

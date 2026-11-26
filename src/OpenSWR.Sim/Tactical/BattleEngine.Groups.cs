@@ -129,7 +129,8 @@ public static partial class BattleEngine
     internal static void CapitalGroups(Side side)
     {
         (List<Unit> heavy, List<Unit> laser, List<Unit>? unarmed) = SortCapital(side);
-        int n1 = Groups(heavy, 0, 3), n2 = Groups(laser, n1, n1 + 3);
+        int n1 = Groups(heavy, 0, 3);
+        int n2 = Groups(laser, n1, n1 + 3);
         Groups(unarmed, n1 + n2, 7);
 
         int Groups(List<Unit> list, int lo, int hi)
@@ -140,7 +141,9 @@ public static partial class BattleEngine
                 return 0;
             }
 
-            int g = GroupCount(n, lo, hi), stride = n / g, made = 0;
+            int g = GroupCount(n, lo, hi);
+            int stride = n / g;
+            int made = 0;
             Group? current = null;
             for (int j = 0; j < n; j++)
             {

@@ -288,7 +288,8 @@ public class UprisingTests
         game.Clock.Flush(game);
         Assert.True(s.Uprising);
         Assert.False(s.Suppressing);
-        int share = s.SupportFor(Owner.Empire), lead = m.Team[0].Skills[SkillIndex.Leadership];
+        int share = s.SupportFor(Owner.Empire);
+        int lead = m.Team[0].Skills[SkillIndex.Leadership];
         NextChanceSucceeds(game);
         draws.Clear();
         Missions.Execute(game, m);

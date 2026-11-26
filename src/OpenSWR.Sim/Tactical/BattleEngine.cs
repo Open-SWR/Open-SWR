@@ -34,9 +34,14 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static partial class BattleEngine
 {
-    const double Dt = 1.0, Stalemate = 1200, Destroy = 100000, Horizon = 180;
+    const double Dt = 1.0;
+    const double Stalemate = 1200;
+    const double Destroy = 100000;
+    const double Horizon = 180;
     // Float constants as stored in the binary.
-    static readonly double Base = 0.26666668f, LaserVsShip = 0.167f, Torpedo = 0.53333336f;
+    static readonly double Base = 0.26666668f;
+    static readonly double LaserVsShip = 0.167f;
+    static readonly double Torpedo = 0.53333336f;
 
     /// <summary>
     /// Test hook: the retreat-allowed value v3 per side (default: the autoroute destination search). The test hooks are
@@ -83,13 +88,72 @@ public static partial class BattleEngine
         /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
         /// the torpedo value.
         /// </summary>
-        public double Hull, HullMax, Shield, ShieldMax, Wrr, Srr, BaseSrr, Maneuverability, BaseSpeed, Torpedo;
+        public double Hull;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double HullMax;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double Shield;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double ShieldMax;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double Wrr;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double Srr;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double BaseSrr;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double Maneuverability;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double BaseSpeed;
+        /// <summary>
+        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
+        /// the torpedo value.
+        /// </summary>
+        public double Torpedo;
         /// <summary>SD weapon range fields (Inferred mapping).</summary>
-        public double TlRange, IonRange, LaserRange;
+        public double TlRange;
+        /// <summary>SD weapon range fields (Inferred mapping).</summary>
+        public double IonRange;
+        /// <summary>SD weapon range fields (Inferred mapping).</summary>
+        public double LaserRange;
         /// <summary>Fore, starboard, aft, port; each with laser, ion, turbolaser.</summary>
         public readonly double[,] Arcs = new double[4, 3];
         /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
-        public int SpeedCh, ShieldCh, HyperCh, TractorCh, WeaponCh, Hyperdrives;
+        public int SpeedCh;
+        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        public int ShieldCh;
+        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        public int HyperCh;
+        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        public int TractorCh;
+        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        public int WeaponCh;
+        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        public int Hyperdrives;
         /// <summary>Whether the unit blocks the other side from retreating.</summary>
         public bool Blocker;
         /// <summary>The carrier unit whose hangar holds this fighter, none: null.</summary>
@@ -100,7 +164,9 @@ public static partial class BattleEngine
         /// </summary>
         public bool Overflow;
         /// <summary>Hangar count and capacity; a Death Star's scene hangar has the same two.</summary>
-        public int Docked, Capacity;
+        public int Docked;
+        /// <summary>Hangar count and capacity; a Death Star's scene hangar has the same two.</summary>
+        public int Capacity;
         /// <summary>
         /// Passenger records carried in setup order: the characters first, then the troop and special-force records
         /// whose ship key is this unit's. The tactical battle reads the same records.
@@ -111,7 +177,11 @@ public static partial class BattleEngine
         /// <summary>Superlaser charge of a Death Star scene.</summary>
         public float Charge;
         /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
-        public bool Shielded, Unfinished, Withdrawn;
+        public bool Shielded;
+        /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
+        public bool Unfinished;
+        /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
+        public bool Withdrawn;
         /// <summary>
         /// Tactical only: arc energy, per-arc ready flags, the recharge queue, the fighter torpedo distance,
         /// engine-down and tractor-down times.
@@ -124,7 +194,15 @@ public static partial class BattleEngine
         /// <summary>
         /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
         /// </summary>
-        public double TorpedoRange, EngineDown, TractorDown;
+        public double TorpedoRange;
+        /// <summary>
+        /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
+        /// </summary>
+        public double EngineDown;
+        /// <summary>
+        /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
+        /// </summary>
+        public double TractorDown;
         /// <summary>Arc capacity = laser + ion + turbolaser counts (a fighter's: int of the scaled sum).</summary>
         public double ArcCapacity(int a) => Math.Truncate(Arcs[a, 0] + Arcs[a, 1] + Arcs[a, 2]);
         /// <summary>Hull as a fraction of the maximum hull, 0 when there is no maximum.</summary>
@@ -179,7 +257,11 @@ public static partial class BattleEngine
         /// <summary>Running key number (the scene takes side index 1's).</summary>
         public int Keys;
         /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
-        public double Strength, Lowest, Stall;
+        public double Strength;
+        /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
+        public double Lowest;
+        /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
+        public double Stall;
         /// <summary>Whether the side is withdrawing.</summary>
         public bool Withdrawing;
         /// <summary>The side state.</summary>
@@ -251,7 +333,9 @@ public static partial class BattleEngine
         try
         {
             var rand = new GameRandom(seed);
-            List<Unit> pending = [], battle = [], b64 = [];
+            List<Unit> pending = [];
+            List<Unit> battle = [];
+            List<Unit> b64 = [];
             Side[] sides = [ new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 },
                 new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } ];
             Setup(game, sandbox, sides);
@@ -289,7 +373,9 @@ public static partial class BattleEngine
     /// </summary>
     internal static Side[] Build(GameState game, StarSystem s)
     {
-        List<Unit> pending = [], battle = [], b64 = [];
+        List<Unit> pending = [];
+        List<Unit> battle = [];
+        List<Unit> b64 = [];
         Side MakeSide(int index)
         {
             Owner owner = index == 0 ? Owner.Alliance : Owner.Empire;

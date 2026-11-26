@@ -118,7 +118,8 @@ public static partial class BattleEngine
         var l = c.Where(u => u.Type == TacticalUnitType.Fighter)
             .Concat(c.Where(u => u.Type != TacticalUnitType.Fighter)).ToList();
         c = [.. c.Where(u => u.Type != TacticalUnitType.Fighter), .. l];
-        List<Group> s1 = [], s2 = [];
+        List<Group> s1 = [];
+        List<Group> s2 = [];
         foreach (Group g in groups.ToList())
         {
             if (!s.Skip(g))
@@ -148,7 +149,8 @@ public static partial class BattleEngine
             return false;
         }
 
-        double acc = 0, v = ttk(t, g, ref acc);
+        double acc = 0;
+        double v = ttk(t, g, ref acc);
         if (v < 300 && v != -1)
         {
             return true;
@@ -181,7 +183,8 @@ public static partial class BattleEngine
     static double TimeToKill(Unit t, Group g, ref double acc, Side[] sides)
     {
         acc += GroupRate(g, t, sides);
-        double value = Math.Max(1, 0.65 * t.Hull + t.Shield), net = acc - ShieldRate(t);
+        double value = Math.Max(1, 0.65 * t.Hull + t.Shield);
+        double net = acc - ShieldRate(t);
         return net > 0 ? value / net : -1;
     }
 
@@ -205,7 +208,8 @@ public static partial class BattleEngine
             // Stable.
             var k = pool.Select(g =>
             {
-                double acc = 0, ttk = s.Ttk(t, g, ref acc);
+                double acc = 0;
+                double ttk = s.Ttk(t, g, ref acc);
                 return (Group: g, Key: InRange(ttk) ? ttk : 100000 - acc);
             }).OrderBy(x => x.Key).Select(x => x.Group).ToList();
             if (k.Count == 1)

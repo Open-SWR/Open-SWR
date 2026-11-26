@@ -98,7 +98,11 @@ public sealed partial class OpenSWRController
     /// <summary>
     /// The decoys wanted with a character-led team (against a major character: <see cref="DecoysMajor"/>).
     /// </summary>
-    public const int DecoysCharacter = 2, DecoysMajor = 3;
+    public const int DecoysCharacter = 2;
+    /// <summary>
+    /// The decoys wanted with a character-led team (against a major character: <see cref="DecoysMajor"/>).
+    /// </summary>
+    public const int DecoysMajor = 3;
 
     /// <summary>
     /// Rule 2's decoy target for a character-led team: <see cref="DecoysMajor"/> against a major character's abduction,

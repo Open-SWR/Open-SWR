@@ -59,7 +59,9 @@ public class DarkeningTests
         byte[] table = Darkening.Table(palette);
         for (int i = 0; i < 256; i++)
         {
-            int r = palette[i * 3] / 6, g = palette[i * 3 + 1] / 6, b = palette[i * 3 + 2] / 6;
+            int r = palette[i * 3] / 6;
+            int g = palette[i * 3 + 1] / 6;
+            int b = palette[i * 3 + 2] / 6;
             int at = ((b * Darkening.Levels + g) * Darkening.Levels + r) * 3;
             Assert.Equal(palette.AsSpan(table[i] * 3, 3).ToArray(), lut.AsSpan(at, 3).ToArray());
         }

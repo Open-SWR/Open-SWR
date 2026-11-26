@@ -21,7 +21,22 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
     /// NinetySystems).
     /// </summary>
-    public const int LateDay = 800, LaterLateDay = 1000, LateSystems = 80, NinetySystems = 90;
+    public const int LateDay = 800;
+    /// <summary>
+    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
+    /// NinetySystems).
+    /// </summary>
+    public const int LaterLateDay = 1000;
+    /// <summary>
+    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
+    /// NinetySystems).
+    /// </summary>
+    public const int LateSystems = 80;
+    /// <summary>
+    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
+    /// NinetySystems).
+    /// </summary>
+    public const int NinetySystems = 90;
 
     /// <summary>Own systems, not destroyed, in key order.</summary>
     internal List<StarSystem> Own(GameState game) =>
@@ -151,7 +166,8 @@ internal sealed class AiQueries(OpenSWRController ai)
         var ring = new Dictionary<Sector, int>();
         static int SectorDistance(Sector first, Sector second)
         {
-            int dx = first.Definition.X - second.Definition.X, dy = first.Definition.Y - second.Definition.Y;
+            int dx = first.Definition.X - second.Definition.X;
+            int dy = first.Definition.Y - second.Definition.Y;
             return Orders.Isqrt(dx * dx + dy * dy);
         }
         var near = all.ToDictionary(

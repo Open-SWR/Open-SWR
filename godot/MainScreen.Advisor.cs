@@ -18,12 +18,15 @@ using SimOwner = OpenSWR.Sim.Owner;
 public partial class MainScreen
 {
     // Hotspot rects per side (main and secondary hotspot ids), see AdvisorRect.
-    const ushort MainIdle = AdvisorRcData.MainIdle, SecondaryEnd = AdvisorRcData.SecondaryEnd;
+    const ushort MainIdle = AdvisorRcData.MainIdle;
+    const ushort SecondaryEnd = AdvisorRcData.SecondaryEnd;
 
     Advisor? _advisor;
-    AdvisorSprites? _sprites, _briefing;
+    AdvisorSprites? _sprites;
+    AdvisorSprites? _briefing;
     Dictionary<uint, SptAction> _script = [];
-    AdvisorDisplay? _advMain, _advSecondary;
+    AdvisorDisplay? _advMain;
+    AdvisorDisplay? _advSecondary;
     // Briefing input hooks (briefing action start ... step 13; original: from step 12).
     bool _hooks;
 
@@ -590,7 +593,8 @@ public partial class MainScreen
         (human.UprisingAlarms, human.NeverControlledAlarms, human.AssaultAlarms) = (0, 0, 0);
     }
 
-    AudioStreamPlayer? _messageSound, _messageVoice;
+    AudioStreamPlayer? _messageSound;
+    AudioStreamPlayer? _messageVoice;
 
     /// <summary>
     /// A message displayed in the message window: the previous message's sound and voice stop, then its

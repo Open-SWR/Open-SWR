@@ -49,7 +49,10 @@ public sealed class GameReplay
     readonly Dictionary<Owner, Queue<LogCommand>> _liveExpected = [];
     readonly List<string> _differences = [];
     GameState? _game;
-    int _nextCommand, _nextBattle, _battlesCompared, _day;
+    int _nextCommand;
+    int _nextBattle;
+    int _battlesCompared;
+    int _day;
 
     /// <summary>The last day the log has a command or a checksum for.</summary>
     public int LastDay { get; }

@@ -210,7 +210,8 @@ public sealed partial class WorldModel
                 x.ConstructionYards += y.ConstructionYards;
             }
 
-            bool calm = !y.Unrest, unblockaded = !y.Blockade;
+            bool calm = !y.Unrest;
+            bool unblockaded = !y.Blockade;
             if (unblockaded)
             {
                 x.OwnUnblockaded = true;

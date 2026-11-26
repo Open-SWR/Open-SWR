@@ -17,7 +17,17 @@ internal sealed class Hangar(BattleEngine.Unit owner)
     /// Launchable (docked at setup, not launched yet), landed (never launched again) and in flight (holding a
     /// reservation).
     /// </summary>
-    public readonly List<TacticalUnit> Launchable = [], Landed = [], InFlight = [];
+    public readonly List<TacticalUnit> Launchable = [];
+    /// <summary>
+    /// Launchable (docked at setup, not launched yet), landed (never launched again) and in flight (holding a
+    /// reservation).
+    /// </summary>
+    public readonly List<TacticalUnit> Landed = [];
+    /// <summary>
+    /// Launchable (docked at setup, not launched yet), landed (never launched again) and in flight (holding a
+    /// reservation).
+    /// </summary>
+    public readonly List<TacticalUnit> InFlight = [];
 }
 
 /// <summary>Tactical unit part: carrier, tractor beam and critical-hit state.</summary>
@@ -40,7 +50,9 @@ public sealed partial class TacticalUnit
     /// </summary>
     public int CritTotal { get; internal set; }
     /// Repair timer (ms; 0 when the ship is created) and DamageControl (SD).
-    internal double RepairTimer, DamageControl;
+    internal double RepairTimer;
+    /// Repair timer (ms; 0 when the ship is created) and DamageControl (SD).
+    internal double DamageControl;
     /// In the world list of units taking part (also: in its spatial tree).
     internal bool InWorld;
 }
@@ -58,7 +70,8 @@ public sealed partial class TacticalBattle
     // Units taking part.
     readonly List<TacticalUnit> _part = [];
     // Recovered and withdrawn units.
-    readonly List<TacticalUnit> _recovered = [], _withdrawn = [];
+    readonly List<TacticalUnit> _recovered = [];
+    readonly List<TacticalUnit> _withdrawn = [];
     readonly Dictionary<BattleEngine.Unit, Hangar> _hangars = [];
 
     /// The units taking part, in insertion order (setup order, launches appended).

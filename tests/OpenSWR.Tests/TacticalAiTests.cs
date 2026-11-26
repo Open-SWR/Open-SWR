@@ -105,7 +105,8 @@ public class TacticalAiTests
         g.Nav!.Point = (0, 0, 0);
         g.Nav.GroupSpeed = 2;
         Place(e[0], 0, 0);
-        double acc = 0, at = battle.TimeToKill(e[0].U, g.G, ref acc);
+        double acc = 0;
+        double at = battle.TimeToKill(e[0].U, g.G, ref acc);
         Assert.True(at > 0);
         Place(e[0], 0, 30);
         acc = 0;
@@ -333,7 +334,8 @@ public class TacticalAiTests
             Assert.True(grp.Object!.Hooked);
             return grp.UiNav.Single().Position;
         }
-        V3 n = (0, 0, -57.5), c = (0, 0, 57.5);
+        V3 n = (0, 0, -57.5);
+        V3 c = (0, 0, 57.5);
         Assert.Equal(new V3(-28.75, 0, 28.75),
             Pick(g, TacticalMissionNumber.LeftHook, n, c, (e[0], (-10, 0, 57.5)), (e[1], (5, 0, 57.5))));
         Assert.Equal(TacticalMessage.ReplaceNavPoints, battle.QueuedKinds()[^1]);

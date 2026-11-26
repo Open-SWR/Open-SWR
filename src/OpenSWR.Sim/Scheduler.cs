@@ -43,7 +43,9 @@ sealed class EventQueue(Func<GameEvent, int>? key)
     {
         if (key is null)
         { _events.Add(e); return; }
-        int k = key(e), lo = 0, hi = _events.Count;
+        int k = key(e);
+        int lo = 0;
+        int hi = _events.Count;
         while (lo < hi)
         {
             int mid = (lo + hi) / 2;
@@ -364,7 +366,8 @@ sealed class TimerEvent(TimerSlot slot, uint serial, int @base, int variance) : 
     /// <summary>Copies the slot's current serial, base and variance.</summary>
     public TimerEvent(TimerSlot slot) : this(slot, slot.Serial, slot.Base, slot.Variance) { }
     readonly uint _serial = serial;
-    readonly int _base = @base, _variance = variance;
+    readonly int _base = @base;
+    readonly int _variance = variance;
     internal TimerSlot Slot => slot;
     internal (uint Serial, int Base, int Variance) Copy => (_serial, _base, _variance);
 

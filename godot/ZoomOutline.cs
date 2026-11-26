@@ -22,9 +22,18 @@ public partial class ZoomOutline : Control
         "shader_type canvas_item; uniform sampler2D screen : hint_screen_texture, filter_nearest; void fragment() { "
         + "COLOR = vec4(vec3(1.0) - texture(screen, SCREEN_UV).rgb, 1.0); }"
         };
-    readonly int _dl, _dw, _dh, _dt, _toLeft, _toTop;
+    readonly int _dl;
+    readonly int _dw;
+    readonly int _dh;
+    readonly int _dt;
+    readonly int _toLeft;
+    readonly int _toTop;
     readonly float _slope;
-    int _left, _top, _width, _height, _step;
+    int _left;
+    int _top;
+    int _width;
+    int _height;
+    int _step;
     double _time;
     readonly ColorRect[] _edges = new ColorRect[4];
     /// <summary>Runs once when the animation ends.</summary>

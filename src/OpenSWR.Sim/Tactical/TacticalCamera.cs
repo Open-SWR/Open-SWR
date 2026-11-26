@@ -205,14 +205,17 @@ public sealed class TacticalCamera
             if (f.LookAt is { } t)
             {
                 V3 d = t.Position - u.Position;
-                double x = d.Dot(ax), y = d.Dot(ay), l = Math.Sqrt(x * x + y * y);
+                double x = d.Dot(ax);
+                double y = d.Dot(ay);
+                double l = Math.Sqrt(x * x + y * y);
                 V3 local = l == 0 ? new V3(0, 0, 2 * s) : new V3(x * s / l, y * s / l, 2 * s);
                 return (ToWorld(local), t.Position, f.Field);
             }
             V3 eye = ToWorld(new V3(-s, s, 2 * s));
             return (eye, eye + fwd, f.Field);
         }
-        double yaw = Yaw * Math.PI / 180, pitch = Pitch * Math.PI / 180;
+        double yaw = Yaw * Math.PI / 180;
+        double pitch = Pitch * Math.PI / 180;
         var axis = new V3(Math.Sin(yaw) * Math.Cos(pitch), -Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
         V3 at = Subject?.Position ?? V3.Zero;
         return (at - axis * Distance, at, Field);

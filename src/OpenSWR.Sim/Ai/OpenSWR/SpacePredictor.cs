@@ -126,7 +126,9 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             Copy(fighter.Object, ai.Enemy, sandbox, false);
         }
 
-        double wins = 0, ownLost = 0, enemyLost = 0;
+        double wins = 0;
+        double ownLost = 0;
+        double enemyLost = 0;
         bool anyOwn = values.Values.Any(v => v.Own), anyEnemy = values.Values.Any(v => !v.Own);
         if (!anyEnemy)
         {

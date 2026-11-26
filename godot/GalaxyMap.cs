@@ -20,7 +20,8 @@ public partial class GalaxyMap : Node2D
     // Screen pixels.
     const float HoverRadius = 4f;
 
-    Texture2D? _galaxy, _dimmed;
+    Texture2D? _galaxy;
+    Texture2D? _dimmed;
     Color _dimModulate = Colors.White;
     int _filter = MapFilter.Off;
     Dictionary<StarSystem, FilterCell> _cells = [];

@@ -16,27 +16,54 @@ public sealed partial class Advisor
     /// <summary>
     /// Delegation records: Production (Manage Production), Garrisons (Manage Garrisons), Helper (build helper).
     /// </summary>
-    public const int Production = 20, Garrisons = 21, Helper = 23;
+    public const int Production = 20;
+    /// <summary>
+    /// Delegation records: Production (Manage Production), Garrisons (Manage Garrisons), Helper (build helper).
+    /// </summary>
+    public const int Garrisons = 21;
+    /// <summary>
+    /// Delegation records: Production (Manage Production), Garrisons (Manage Garrisons), Helper (build helper).
+    /// </summary>
+    public const int Helper = 23;
 
     /// <summary>Record states: enabled and idle, has work, disabled.</summary>
-    public const int RecordEnabled = 0, RecordHasWork = 1, Disabled = 2;
+    public const int RecordEnabled = 0;
+    /// <summary>Record states: enabled and idle, has work, disabled.</summary>
+    public const int RecordHasWork = 1;
+    /// <summary>Record states: enabled and idle, has work, disabled.</summary>
+    public const int Disabled = 2;
 
     /// <summary>
     /// Ticks after a played line before a new line may play; the idle chatter counts this many ticks since the last
     /// action.
     /// </summary>
-    const int CooldownTicks = 60, IdleTicks = 50;
+    const int CooldownTicks = 60;
+    /// <summary>
+    /// Ticks after a played line before a new line may play; the idle chatter counts this many ticks since the last
+    /// action.
+    /// </summary>
+    const int IdleTicks = 50;
     /// <summary>Ticks between two tip timer posts.</summary>
     const int TipInterval = 300;
     /// <summary>
     /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
     /// </summary>
-    const int MusicRepeat = 3, MusicDraw = 6, MoodDraw = 3;
+    const int MusicRepeat = 3;
+    /// <summary>
+    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
+    /// </summary>
+    const int MusicDraw = 6;
+    /// <summary>
+    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
+    /// </summary>
+    const int MoodDraw = 3;
 
-    readonly int[] _due, _cooldown;
+    readonly int[] _due;
+    readonly int[] _cooldown;
     OrderResult? _pair;
     bool _repeated;
-    int _lastPlay, _lastPlayIdle;
+    int _lastPlay;
+    int _lastPlayIdle;
     bool _briefingFallback;
 
     /// <param name="side">The human side: Alliance gives C-3PO (88 slots), Empire gives IMP-22 (86 slots).</param>
@@ -302,7 +329,9 @@ public sealed partial class Advisor
         {
             MenuOpened = false;
             // The first two clicks both request the first row; the clicks wrap after the last of the three rows.
-            int lo = AdvisorSlot.MenuFirst.For(Imp), hi = lo + MenuLastOffset, slot = MenuClicks + lo - MenuClickBase;
+            int lo = AdvisorSlot.MenuFirst.For(Imp);
+            int hi = lo + MenuLastOffset;
+            int slot = MenuClicks + lo - MenuClickBase;
             if (slot > hi)
             {
                 (slot, MenuClicks) = (hi, 0);
@@ -327,7 +356,12 @@ public sealed partial class Advisor
     /// Last offset of the window-menu request rows (lo to lo + 2) and the clicks before the first row (click 1 and 2
     /// request lo).
     /// </summary>
-    const int MenuLastOffset = 2, MenuClickBase = 2;
+    const int MenuLastOffset = 2;
+    /// <summary>
+    /// Last offset of the window-menu request rows (lo to lo + 2) and the clicks before the first row (click 1 and 2
+    /// request lo).
+    /// </summary>
+    const int MenuClickBase = 2;
 
     /// <summary>Toggles counted before a toggle sets ToggledOften (the counter above this).</summary>
     const int ToggleLimit = 3;
@@ -337,7 +371,8 @@ public sealed partial class Advisor
 
     static readonly int[] RecordKeys = [Production, Garrisons, Helper];
     // Pick cursors (-1 = none).
-    int _urgent = -1, _roundRobin = -1;
+    int _urgent = -1;
+    int _roundRobin = -1;
 
     /// <summary>
     /// Mood scale: the share is own * 100 div enemy (own * 10 without enemy systems); thresholds 300, 200 and 50 per

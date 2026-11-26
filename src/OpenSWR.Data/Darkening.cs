@@ -19,10 +19,13 @@ public static class Darkening
     /// </summary>
     public static int Nearest(ReadOnlySpan<byte> palette, int used, int r, int g, int b)
     {
-        int best = 0, bestD = int.MaxValue;
+        int best = 0;
+        int bestD = int.MaxValue;
         for (int i = 0; i < used; i++)
         {
-            int dr = palette[i * 3] - r, dg = palette[i * 3 + 1] - g, db = palette[i * 3 + 2] - b;
+            int dr = palette[i * 3] - r;
+            int dg = palette[i * 3 + 1] - g;
+            int db = palette[i * 3 + 2] - b;
             int d = dr * dr + dg * dg + db * db;
             if (d >= bestD)
             {
@@ -47,7 +50,9 @@ public static class Darkening
         byte[] table = new byte[256];
         for (int i = 0; i < used; i++)
         {
-            int r = Channel(palette[i * 3]), g = Channel(palette[i * 3 + 1]), b = Channel(palette[i * 3 + 2]);
+            int r = Channel(palette[i * 3]);
+            int g = Channel(palette[i * 3 + 1]);
+            int b = Channel(palette[i * 3 + 2]);
             table[i] = r == palette[i * 3] && g == palette[i * 3 + 1] && b == palette[i * 3 + 2] ? (byte)i
                 : (byte)Nearest(palette, used, r, g, b);
         }
@@ -67,7 +72,8 @@ public static class Darkening
             {
                 for (int r = 0; r < Levels; r++)
                 {
-                    int n = Nearest(palette, used, r + 50, g + 50, b + 50), at = ((b * Levels + g) * Levels + r) * 3;
+                    int n = Nearest(palette, used, r + 50, g + 50, b + 50);
+                    int at = ((b * Levels + g) * Levels + r) * 3;
                     lut[at] = palette[n * 3];
                     lut[at + 1] = palette[n * 3 + 1];
                     lut[at + 2] = palette[n * 3 + 2];

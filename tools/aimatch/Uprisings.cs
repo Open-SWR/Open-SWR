@@ -30,7 +30,32 @@ public sealed class UprisingRecorder
         /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
         /// and the requirement.
         /// </summary>
-        public int ShareAtCapture, Lowest = 100, MaxTroops, ShareAtStart = -1, TroopsAtStart, Requirement;
+        public int ShareAtCapture;
+        /// <summary>
+        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
+        /// and the requirement.
+        /// </summary>
+        public int Lowest = 100;
+        /// <summary>
+        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
+        /// and the requirement.
+        /// </summary>
+        public int MaxTroops;
+        /// <summary>
+        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
+        /// and the requirement.
+        /// </summary>
+        public int ShareAtStart = -1;
+        /// <summary>
+        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
+        /// and the requirement.
+        /// </summary>
+        public int TroopsAtStart;
+        /// <summary>
+        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
+        /// and the requirement.
+        /// </summary>
+        public int Requirement;
         /// <summary>Support changes by day and cause.</summary>
         public List<(int Day, int Delta, string Cause)> Support { get; } = [];
         /// <summary>The support share at the last day seen.</summary>
@@ -197,7 +222,8 @@ public sealed class UprisingRecorder
             var parts = new List<string>();
             for (int i = 0; i <= edges.Length; i++)
             {
-                int lo = i == 0 ? int.MinValue : edges[i - 1], hi = i == edges.Length ? int.MaxValue : edges[i];
+                int lo = i == 0 ? int.MinValue : edges[i - 1];
+                int hi = i == edges.Length ? int.MaxValue : edges[i];
                 int n = l.Count(x => f(x) >= lo && f(x) < hi);
                 string label = i == 0 ? $"<{hi}" : i == edges.Length ? $">={lo}" : $"{lo}-{hi - 1}";
                 parts.Add($"{label} {(l.Count == 0 ? 0 : 100.0 * n / l.Count).ToString("F0", CultureInfo.InvariantCulture)}%");

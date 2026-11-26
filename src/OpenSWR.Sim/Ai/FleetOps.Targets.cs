@@ -439,7 +439,8 @@ public static partial class FleetOps
     /// <summary>The attack check: seven rules, applied in order.</summary>
     static bool AttackCheck(WorldModel m, AiFleet f, AiSystem s)
     {
-        bool fleet = s.EnemyFleet, enemy = s.Enemy;
+        bool fleet = s.EnemyFleet;
+        bool enemy = s.Enemy;
         int armed = (fleet ? s.EnemyFirepower : 0) + (enemy ? s.FighterFirepower : 0),
             anti = (fleet ? s.EnemyAntiFighterFirepower : 0) + (enemy ? s.FighterAntiFighterFirepower : 0),
             fighters = (fleet ? s.EnemyFleetFighters : 0) + (enemy ? s.Fighters : 0);
@@ -505,7 +506,8 @@ public static partial class FleetOps
             return 0;
         }
 
-        int t = s.GenCores + s.UsableTroops, h = (sector.Held - sector.EnemySystems + 1) / 2;
+        int t = s.GenCores + s.UsableTroops;
+        int h = (sector.Held - sector.EnemySystems + 1) / 2;
         if (h < 1)
         {
             return s.UsableTroops > 0 || s.ProducerMaintenance > 0 ? CommandType.BombardVariant2 : 0;

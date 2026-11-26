@@ -90,7 +90,8 @@ public sealed class GameDefinitions
     {
         var tables = new Dictionary<string, List<TableEntry>>();
         var families = new Dictionary<string, List<SeedFamilyTableEntry>>();
-        List<ParamTableEntry> general = [], side = [];
+        List<ParamTableEntry> general = [];
+        List<ParamTableEntry> side = [];
         foreach (string path in Directory.GetFiles(Path.Combine(gameDir, "GData"), "*TB.DAT"))
         {
             byte[] bytes = File.ReadAllBytes(path);

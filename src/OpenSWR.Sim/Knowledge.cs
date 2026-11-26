@@ -183,7 +183,8 @@ public static class Knowledge
             return;
         }
 
-        SideSet old = Live(o), now = SideSet.None;
+        SideSet old = Live(o);
+        SideSet now = SideSet.None;
         foreach (Owner side in Sides)
         {
             if (o.Owner == side || o.Observed[side] && o.Completed && !o.Enroute)
@@ -200,7 +201,8 @@ public static class Knowledge
         o.LiveSides = now;
         foreach (Owner side in Sides)
         {
-            bool was = old[side], live = now[side];
+            bool was = old[side];
+            bool live = now[side];
             if (was && !live)
             {
                 Snapshot(game, o, side, fromLive: true);

@@ -7,7 +7,9 @@ namespace OpenSWR.Tests;
 /// <summary>The debug game log: a logged game replays from its log to the same game, day by day.</summary>
 public class GameLogTests
 {
-    const int Days = 150, TicksPerDay = 12, Seed = 874334749;
+    const int Days = 150;
+    const int TicksPerDay = 12;
+    const int Seed = 874334749;
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 

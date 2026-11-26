@@ -238,10 +238,13 @@ public static class TextLayout
     {
         var glyphs = new List<Glyph>();
         int line = LineHeight(font);
-        bool single = format.SingleLine, clip = !format.NoClip, noPrefix = format.NoPrefix;
+        bool single = format.SingleLine;
+        bool clip = !format.NoClip;
+        bool noPrefix = format.NoPrefix;
         List<string> lines = single ? [text.Replace("\r", "").Replace("\n", "")]
             : Lines(font, text, format.WordBreak ? (int)width : -1, noPrefix, !format.Center && !format.Right);
-        float y = top, right = left + width;
+        float y = top;
+        float right = left + width;
         if (single && format.VCenter)
         {
             y += (int)(height - line) / 2;
@@ -286,7 +289,8 @@ public static class TextLayout
         float width, float height,
         string text, int font, TextFormat format, TextItemSize size)
     {
-        bool single = format.SingleLine, noPrefix = format.NoPrefix;
+        bool single = format.SingleLine;
+        bool noPrefix = format.NoPrefix;
         List<string> lines = single ? [text.Replace("\r", "").Replace("\n", "")]
             : Lines(font, text, format.WordBreak && size.FixedWidth ? (int)width : -1, noPrefix);
         if (!size.FixedWidth)
@@ -354,7 +358,9 @@ public static class TextLayout
     /// </summary>
     public static ScrollLayout ScrollField(int font, string text, int width, int height, int bar, int start = 0)
     {
-        int h = LineHeight(font), space = Advance(font, ' '), t = Math.Max(1, 4 * AverageCharWidth(font));
+        int h = LineHeight(font);
+        int space = Advance(font, ' ');
+        int t = Math.Max(1, 4 * AverageCharWidth(font));
         text = text.Replace("\r", "");
         bool scrolls = Lines(font, text, width).Count * h > height;
         int w = scrolls ? width - bar : width;
@@ -551,12 +557,27 @@ public static class TextLayout
                 Overhang,
                 DigitizedAspectX, DigitizedAspectY;
             /// <summary>The character range and default and break characters of the font.</summary>
-            public char FirstChar, LastChar, DefaultChar, BreakChar;
+            public char FirstChar;
+            /// <summary>The character range and default and break characters of the font.</summary>
+            public char LastChar;
+            /// <summary>The character range and default and break characters of the font.</summary>
+            public char DefaultChar;
+            /// <summary>The character range and default and break characters of the font.</summary>
+            public char BreakChar;
             /// <summary>Style, pitch and character set bytes of the font.</summary>
-            public byte Italic, Underlined, StruckOut, PitchAndFamily, FontCharSet;
+            public byte Italic;
+            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            public byte Underlined;
+            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            public byte StruckOut;
+            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            public byte PitchAndFamily;
+            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            public byte FontCharSet;
         }
 
-        const int StockSystemFont = 13, ProofQuality = 2;
+        const int StockSystemFont = 13;
+        const int ProofQuality = 2;
 
         /// <summary>
         /// Widths of U+0020-U+00FF and tmAveCharWidth for the LOGFONT of the font table (positive height, ANSI charset,

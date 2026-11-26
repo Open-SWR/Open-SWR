@@ -66,7 +66,8 @@ public partial class SectorWindow : GameWindow
     // Quadrant cell top-left around the picture centre (px + 18, py + 18).
     static Vector2 IconAt(SectorSystem s, GroupMode mode)
     {
-        float cx = s.X + 18, cy = s.Y + 18;
+        float cx = s.X + 18;
+        float cy = s.Y + 18;
         return mode switch
         {
             GroupMode.Facilities => new(cx - 28, cy - 19),

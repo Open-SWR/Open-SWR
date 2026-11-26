@@ -149,7 +149,8 @@ public static class GameFiles
     public static OpenSWR.Data.Dat.GameDefinitions Definitions(string gameDir)
     {
         List<string> enabled = EnabledMods();
-        string modsDir = ModsDir(), key = gameDir + "|" + modsDir + "|" + string.Join(",", enabled);
+        string modsDir = ModsDir();
+        string key = gameDir + "|" + modsDir + "|" + string.Join(",", enabled);
         if (_definitions is { } known && known.Key == key)
         {
             return known.Definitions;

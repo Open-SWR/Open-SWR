@@ -120,7 +120,8 @@ public class NewGameTests
 
         // Galaxy size 2: 2 random minors per side on top of the fixed ones
         // Chewbacca, Dodonna, Wedge / Jerjerrod, Ozzel, Piett, Veers, Needa.
-        int fixedAlliance = 3, fixedEmpire = 5;
+        int fixedAlliance = 3;
+        int fixedEmpire = 5;
         Assert.Equal(fixedAlliance + 2,
             game.Characters.Count(c => c.Placed && c.Owner == Owner.Alliance
             && Family.Of(c.Type) == Families.MinorCharacter));

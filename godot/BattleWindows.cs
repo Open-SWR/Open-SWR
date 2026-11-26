@@ -25,7 +25,8 @@ enum StrikeFilter { CapitalShips, Fighters, Manufacturing, DefenceFacilities, Tr
 /// </summary>
 public abstract partial class BattleWindow : Control
 {
-    protected static readonly Color White = Colors.White, Black = Colors.Black;
+    protected static readonly Color White = Colors.White;
+    protected static readonly Color Black = Colors.Black;
     protected readonly bool A;
     protected Color Ink => A ? new Color(1, 0, 0) : new Color(0, 1, 0);
     readonly AudioStreamPlayer _music = new() { Bus = "Music" };
@@ -217,7 +218,8 @@ public partial class BattleStartWindow : BattleWindow
     readonly StarSystem _system;
     readonly SimOwner _side;
     readonly Func<SdCommon, string> _name;
-    readonly string _title, _description;
+    readonly string _title;
+    readonly string _description;
     readonly CellList _list;
     List<ScreenViews.BattleStartRow> _rows = [];
 
@@ -227,8 +229,11 @@ public partial class BattleStartWindow : BattleWindow
     {
         (_game, _system, _side, _name) = (game, s, side, name);
         SimOwner enemy = side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
-        object sys = Label(game, name, s), own = Assets.Side(A), other = Assets.Side(!A);
-        SimOwner o = s.Owner, b = s.BattleReady;
+        object sys = Label(game, name, s);
+        object own = Assets.Side(A);
+        object other = Assets.Side(!A);
+        SimOwner o = s.Owner;
+        SimOwner b = s.BattleReady;
         _title = MessageTexts.BattleStartTitle(sys);
         _description = o == side
             ? (b == side ? MessageTexts.BreakBlockadeOf(own, sys, other)
@@ -375,7 +380,11 @@ public partial class BattleReportWindow : BattleWindow
     readonly Func<SdCommon, string> _name;
     readonly List<GameObject> _units;
     readonly int _picture;
-    readonly string _title, _second, _body, _textAc, _textB8;
+    readonly string _title;
+    readonly string _second;
+    readonly string _body;
+    readonly string _textAc;
+    readonly string _textB8;
     readonly FrontButton _system;
     readonly FrontButton? _fleet;
     readonly List<FrontButton> _filters = [];
@@ -404,8 +413,11 @@ public partial class BattleReportWindow : BattleWindow
         SimOwner other = side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
         SimOwner w = report.Won is SimOwner.Alliance or SimOwner.Empire ? report.Won : SimOwner.None,
             m = x.BattleWithdrew;
-        SimOwner u = Knowledge.See(game, x, side).Owner, r = x.BattleReady;
-        object own = Assets.Side(A), enemy = Assets.Side(!A), sys = Label(game, name, x);
+        SimOwner u = Knowledge.See(game, x, side).Owner;
+        SimOwner r = x.BattleReady;
+        object own = Assets.Side(A);
+        object enemy = Assets.Side(!A);
+        object sys = Label(game, name, x);
         string dest = !A ? ""
             : units.Where(o => o.Owner == side && !o.Destroyed && o.System is { } at
             && at != x).Select(o => Label(game, name, o.System!)).FirstOrDefault() ?? "";
@@ -604,7 +616,8 @@ public partial class BattleReportWindow : BattleWindow
             (_list.Visible, _shownTab) = (units, Tab);
             Fill();
         }
-        float h11 = Assets.LineHeight(11), h4 = Assets.LineHeight(4);
+        float h11 = Assets.LineHeight(11);
+        float h4 = Assets.LineHeight(4);
         Blit(Tab == 0 ? _picture : Tab == 3 ? StrategyBitmaps.DisplayPage : _filter == UnitFilter.Personnel
             ? StrategyBitmaps.PersonnelPage : StrategyBitmaps.UnitsPage, 12, 13, 400, 310);
         Blit(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire, 0, 0, 470, 331);
@@ -672,7 +685,8 @@ public partial class StrikeResultWindow : BattleWindow
     readonly GameMessage _m;
     readonly SimOwner _viewer;
     readonly List<FrontButton> _filters = [];
-    readonly FrontButton _system, _fleets;
+    readonly FrontButton _system;
+    readonly FrontButton _fleets;
     readonly CellList _list;
     /// <summary>The current cells: a unit, a text cell (string id) or blank.</summary>
     readonly List<(GameObject? Unit, int Text)> _cells = [];

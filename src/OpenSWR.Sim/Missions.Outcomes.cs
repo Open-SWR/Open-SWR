@@ -299,7 +299,8 @@ public static partial class Missions
         if (m.Owner is Owner.Alliance or Owner.Empire)
         {
             SideState side = game.Sides[m.Owner];
-            int k = ResearchLine(m.Type), before = side.ResearchOrder[k];
+            int k = ResearchLine(m.Type);
+            int before = side.ResearchOrder[k];
             Research.SetPoints(game, side, k, side.ResearchPoints[k] + m.Accumulator);
             m.LevelsGained = side.ResearchOrder[k] - before;
         }

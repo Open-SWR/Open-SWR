@@ -9,7 +9,9 @@ public sealed record CursorImage(ushort Id, int Width, int Height, int Bpp, int 
 public static class Cursors
 {
     /// <summary>Resource types of the cursor groups and of the single cursor images.</summary>
-    public static readonly ResId GroupType = new(12), ImageType = new(1);
+    public static readonly ResId GroupType = new(12);
+    /// <summary>Resource types of the cursor groups and of the single cursor images.</summary>
+    public static readonly ResId ImageType = new(1);
 
     /// <summary>The image ids and bit depths a group lists, in resource order.</summary>
     public static List<(ushort Image, int Bpp)> Entries(ReadOnlySpan<byte> group)
@@ -72,7 +74,8 @@ public static class Cursors
 
         int colours = BinaryPrimitives.ReadInt32LittleEndian(h[32..]) is var c && c != 0 ? c : 1 << bpp;
         ReadOnlySpan<byte> table = h.Slice(40, 4 * colours);
-        int xs = (w * bpp + 31) / 32 * 4, ands = (w + 31) / 32 * 4;
+        int xs = (w * bpp + 31) / 32 * 4;
+        int ands = (w + 31) / 32 * 4;
         ReadOnlySpan<byte> xor = h.Slice(40 + 4 * colours, xs * height);
         ReadOnlySpan<byte> and = h.Slice(40 + 4 * colours + xs * height, ands * height);
         byte[] rgba = new byte[w * height * 4];
@@ -83,7 +86,9 @@ public static class Cursors
             {
                 int index = bpp == 8 ? xor[r * xs + x] : (xor[r * xs + x / 8] >> (7 - x % 8)) & 1;
                 bool mask = ((and[r * ands + x / 8] >> (7 - x % 8)) & 1) != 0;
-                byte b = table[index * 4], g = table[index * 4 + 1], red = table[index * 4 + 2];
+                byte b = table[index * 4];
+                byte g = table[index * 4 + 1];
+                byte red = table[index * 4 + 2];
                 int o = (y * w + x) * 4;
                 if (!mask)
                 {

@@ -226,7 +226,8 @@ public sealed partial class OpenSWRController
         double loss = 0;
         for (int i = 0; i < units.Count; i++)
         {
-            double chance = DecoyChance(game, decoys, units[i]), stays = left[0];
+            double chance = DecoyChance(game, decoys, units[i]);
+            double stays = left[0];
             double[] next = new double[left.Length];
             next[0] += left[0];
             for (int decoysLeft = 1; decoysLeft < left.Length; decoysLeft++)
@@ -280,7 +281,9 @@ public sealed partial class OpenSWRController
     ];
 
     /// <summary>The least p_success of a gated covert kind, and of the rescue of a major character.</summary>
-    public const double MinCovertSuccess = 0.5, MinMajorRescueSuccess = 0.3;
+    public const double MinCovertSuccess = 0.5;
+    /// <summary>The least p_success of a gated covert kind, and of the rescue of a major character.</summary>
+    public const double MinMajorRescueSuccess = 0.3;
 
     /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>
     internal static double MinSuccess(MissionKind kind, GameObject target) =>

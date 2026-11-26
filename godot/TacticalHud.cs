@@ -13,8 +13,13 @@ using OpenSWR.Sim;
 public partial class TacticalHud : Control
 {
     readonly TacticalScreen _s;
-    readonly HudButton[] _taskForces = new HudButton[8], _fighters = new HudButton[4], _navs = new HudButton[4];
-    readonly HudButton _highlightEmpire, _highlightAlliance, _pause, _superlaser;
+    readonly HudButton[] _taskForces = new HudButton[8];
+    readonly HudButton[] _fighters = new HudButton[4];
+    readonly HudButton[] _navs = new HudButton[4];
+    readonly HudButton _highlightEmpire;
+    readonly HudButton _highlightAlliance;
+    readonly HudButton _pause;
+    readonly HudButton _superlaser;
     readonly Control _deathStar = new()
     {
         Position = new Vector2(474, 0),

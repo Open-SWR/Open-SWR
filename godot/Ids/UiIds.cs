@@ -29,7 +29,19 @@ public static class UiIds
 public static class SpeedLevel
 {
     /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
-    public const int Paused = 0, Slowest = 1, Normal = 2, Fast = 3, Fastest = 4;
+    public const int Paused = 0;
+    /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
+    public const int Slowest = 1;
+    /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
+    public const int Normal = 2;
+    /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
+    public const int Fast = 3;
+    /// <summary>Speed box levels: paused, slowest, normal, fast and fastest.</summary>
+    public const int Fastest = 4;
     /// <summary>Ticks per day sent at the slowest, fast and fastest levels.</summary>
-    public const int SlowestTicks = 600, FastTicks = 12, FastestTicks = 4;
+    public const int SlowestTicks = 600;
+    /// <summary>Ticks per day sent at the slowest, fast and fastest levels.</summary>
+    public const int FastTicks = 12;
+    /// <summary>Ticks per day sent at the slowest, fast and fastest levels.</summary>
+    public const int FastestTicks = 4;
 }

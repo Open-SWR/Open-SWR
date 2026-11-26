@@ -328,7 +328,8 @@ public sealed class Catalogue
                         25 * squad / 10, I(SdField.Maneuverability), I(SdField.FighterBombardment),
                         I(SdField.Detection));
                     p.Torpedoes = I(SdField.Torpedoes) * squad;
-                    int ion = I(SdField.ForeIonCannon), laser = I(SdField.ForeLaserCannon);
+                    int ion = I(SdField.ForeIonCannon);
+                    int laser = I(SdField.ForeLaserCannon);
                     if (laser + ion != 0 && (100 * ion + 100 * laser / 6) * squad / (laser + ion) is > 0 and var fire)
                     {
                         p.Firepower = fire;

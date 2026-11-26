@@ -33,7 +33,9 @@ public partial class EncyclopediaWindow : GameWindow
     }
 
     /// <summary>The All topic lists every family: [0, 256).</summary>
-    const uint AllFamiliesFirst = 0, AllFamiliesEnd = 256;
+    const uint AllFamiliesFirst = 0;
+    /// <summary>The All topic lists every family: [0, 256).</summary>
+    const uint AllFamiliesEnd = 256;
 
     // Topic id, x, tooltip, family range, A (up, down), E (up, down).
     static readonly (int Id, int Tip, uint Lo, uint Hi, int AUp, int ADown, int EUp, int EDown)[] Topics =
@@ -64,10 +66,14 @@ public partial class EncyclopediaWindow : GameWindow
     readonly List<Entry> _catalogue;
     List<Entry> _list = [];
     // 1 index, 2 entry.
-    int _topic = ControlIds.AllDatabasesTopic, _page = 1;
+    int _topic = ControlIds.AllDatabasesTopic;
+    int _page = 1;
     Entry? _entry;
     readonly List<(int Id, FrontButton Button)> _topics = [];
-    FrontButton _display = null!, _index = null!, _prev = null!, _next = null!;
+    FrontButton _display = null!;
+    FrontButton _index = null!;
+    FrontButton _prev = null!;
+    FrontButton _next = null!;
     CellList _rows = null!;
     NameField _name = null!;
     // A type-ahead select posts no command notification: the name box keeps the typed text.

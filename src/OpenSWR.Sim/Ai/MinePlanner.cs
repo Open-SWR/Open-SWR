@@ -37,7 +37,9 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
             3, 100,
         r => r.ConstructionMaintenance, BothSectorLists: true);
     ManufacturingManager? _manager;
-    StarSystem? _mine, _refinery, _scrap;
+    StarSystem? _mine;
+    StarSystem? _refinery;
+    StarSystem? _scrap;
     /// <summary>
     /// The facility phase's own maintenance-check step; None once the template steps run (the state then holds a
     /// <see cref="TemplateStep"/>).

@@ -959,7 +959,8 @@ public static class Objects
         { ContentExistingChanged(game, old, o, false); ContentExistingChanged(game, now, o, true); }
         if (o.Usable)
         { ContentUsableChanged(game, old, o); ContentUsableChanged(game, now, o); }
-        StarSystem? a = old?.System, b = now.System;
+        StarSystem? a = old?.System;
+        StarSystem? b = now.System;
         if (a != b && o.Usable)
         {
             SystemReevaluate(game, a, o, true);

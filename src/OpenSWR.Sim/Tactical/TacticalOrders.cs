@@ -63,7 +63,8 @@ public sealed partial class TacticalBattle
 /// <summary>Tactical group part: UI lists, mission and tactic.</summary>
 public sealed partial class TacticalGroup
 {
-    internal readonly List<TacticalUnit> UiMemberList = [], UiTargetList = [];
+    internal readonly List<TacticalUnit> UiMemberList = [];
+    internal readonly List<TacticalUnit> UiTargetList = [];
     internal readonly List<TacticalNavPoint> UiNavList = [];
     /// UI members (the orders write them at once).
     public IReadOnlyList<TacticalUnit> UiMembers => UiMemberList;

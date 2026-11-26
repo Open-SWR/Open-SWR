@@ -762,7 +762,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
     public uint Product { get; private set; }
     /// <summary>How many to build.</summary>
     public int Count { get; private set; }
-    int _free, _yards;
+    int _free;
+    int _yards;
 
     /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)
@@ -1122,8 +1123,14 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
     public override void Failure(OrderResult result, Command command) => Priority = 0;
 
     /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
-    const int AllianceSmallNames = 20992, AllianceMediumNames = 21088, AllianceLargeNames = 21184;
-    const int EmpireSmallNames = 20736, EmpireMediumNames = 20832, EmpireLargeNames = 20928;
+    const int AllianceSmallNames = 20992;
+    /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
+    const int AllianceMediumNames = 21088;
+    /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
+    const int AllianceLargeNames = 21184;
+    const int EmpireSmallNames = 20736;
+    const int EmpireMediumNames = 20832;
+    const int EmpireLargeNames = 20928;
     static readonly (int Base, int Count)[] AllianceLists = [(AllianceSmallNames, 20), (AllianceMediumNames, 35),
         (AllianceLargeNames, 16)];
     static readonly (int Base, int Count)[] EmpireLists = [(EmpireSmallNames, 39), (EmpireMediumNames, 34),

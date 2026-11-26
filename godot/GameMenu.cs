@@ -17,7 +17,8 @@ public static class UiFrame
     {
         if (fill)
         { c.DrawRect(r, Colors.Black); DrawLog.Fill(c, r, Colors.Black); }
-        Vector2 p = r.Position, e = r.End;
+        Vector2 p = r.Position;
+        Vector2 e = r.End;
         void Piece(ushort id,
             Rect2 at)
         { Texture2D t = Assets.Strategy(id); c.DrawTextureRect(t, at, false); DrawLog.Bitmap(c, t, at); }
@@ -170,7 +171,9 @@ public partial class GameMenu : Control
     /// <summary>Lays out one menu level by the original's rules.</summary>
     public static Level MenuLayout(List<Entry> rows)
     {
-        float w0 = 0, imageH = 0, width = 0;
+        float w0 = 0;
+        float imageH = 0;
+        float width = 0;
         foreach (Entry r in rows)
         {
             w0 = Mathf.Max(w0, Img(r.Image).X);

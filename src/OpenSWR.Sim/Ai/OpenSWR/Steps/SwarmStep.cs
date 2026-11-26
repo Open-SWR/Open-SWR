@@ -21,13 +21,30 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
     /// and the days enemy fleet strengths are remembered.
     /// </summary>
-    public const int IdleDays = 10, SwarmTroops = 4, SwarmGarrison = 2, SwarmMemoryDays = 60;
+    public const int IdleDays = 10;
+    /// <summary>
+    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
+    /// and the days enemy fleet strengths are remembered.
+    /// </summary>
+    public const int SwarmTroops = 4;
+    /// <summary>
+    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
+    /// and the days enemy fleet strengths are remembered.
+    /// </summary>
+    public const int SwarmGarrison = 2;
+    /// <summary>
+    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
+    /// and the days enemy fleet strengths are remembered.
+    /// </summary>
+    public const int SwarmMemoryDays = 60;
 
     /// <summary>The most groups sharing one target.</summary>
     public const int MaxShareGroups = 2;
 
     /// <summary>The sweep: the most enemy systems left and the most groups on one of them.</summary>
-    public const int SweepSystems = 6, SweepGroups = 3;
+    public const int SweepSystems = 6;
+    /// <summary>The sweep: the most enemy systems left and the most groups on one of them.</summary>
+    public const int SweepGroups = 3;
 
     /// <summary>The most enemy systems the view shows for the troop-room rules to act.</summary>
     public const int LastReloadSystems = 2;
@@ -347,7 +364,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     continue;
                 }
 
-                int room = FleetRoom(game, host), need = ai.Queries.AttackTroopsFor(known, group.Target);
+                int room = FleetRoom(game, host);
+                int need = ai.Queries.AttackTroopsFor(known, group.Target);
                 foreach (Fleet? donor in fleets
                     .Where(d => d != host
                         && d.Container == host.Container

@@ -24,7 +24,12 @@ public partial class TacticalPanel : Control
     static readonly TacticalMissionNumber[] ManeuverMissions = [TacticalMissionNumber.LeftHook,
         TacticalMissionNumber.RightHook, TacticalMissionNumber.Hammer, TacticalMissionNumber.Anvil,
         TacticalMissionNumber.Stop];
-    HudButton? _tacticToggle, _orders1, _orders2, _withdraw, _immediate, _observe;
+    HudButton? _tacticToggle;
+    HudButton? _orders1;
+    HudButton? _orders2;
+    HudButton? _withdraw;
+    HudButton? _immediate;
+    HudButton? _observe;
 
     /// <summary>Creates the tactical panel.</summary>
     public TacticalPanel(TacticalScreen screen)
@@ -454,7 +459,9 @@ public partial class TacticalPanel : Control
         }
 
         var k = ScrollSkin.Decode(r.Data.Span);
-        float y = 126 + 45 - k.Thickness, x0 = 13, x1 = 13 + 124;
+        float y = 126 + 45 - k.Thickness;
+        float x0 = 13;
+        float x1 = 13 + 124;
         float at = x0;
         foreach (GameObject o in Ui.Officers(u))
         {
@@ -476,7 +483,8 @@ public partial class TacticalPanel : Control
             at += size.X;
         }
         Vector2 Dim(ushort id) => Assets.BitmapSize(id, TacticalScreen.Dll);
-        float left = Dim(k.Up).X, right = Dim(k.Down).X;
+        float left = Dim(k.Up).X;
+        float right = Dim(k.Down).X;
         Texture2D? track = Bmp(k.Track);
         for (float x = x0 + left; x < x1 - right; x += Dim(k.Track).X)
         {

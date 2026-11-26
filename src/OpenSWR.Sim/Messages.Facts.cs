@@ -193,7 +193,8 @@ public sealed partial class Messages
             // reported agent's (Inferred: the first member) character code whatever the count,
             // AdvisorCode.MinorCharacterMessage for anyone but a major character.
             var agents = g.Select(u => u.Unit).OfType<Agent>().ToList();
-            int picture = _side == Owner.Alliance ? 1042 : 1043, sound = _side == Owner.Alliance ? 1148 : 1149;
+            int picture = _side == Owner.Alliance ? 1042 : 1043;
+            int sound = _side == Owner.Alliance ? 1148 : 1149;
             // Overlay = the arriving leader (Inferred: the first agent, a character or a special force).
             int overlay = agents.FirstOrDefault() is { } leader ? Pic(leader) : 0;
             if (agents.Count == 1)

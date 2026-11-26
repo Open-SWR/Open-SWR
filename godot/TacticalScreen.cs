@@ -48,7 +48,8 @@ public partial class TacticalScreen : Control
     /// </summary>
     const float NavSize = 0.8f;
     Node3D _world = null!;
-    int _shotsSeen, _superSeen;
+    int _shotsSeen;
+    int _superSeen;
     MoviePlayer? _movie;
     TacticalHud _hud = null!;
     TacticalPanel _panel = null!;
@@ -377,7 +378,8 @@ public partial class TacticalScreen : Control
     void UpdateCamera()
     {
         (V3 eye, V3 at, double field) = Ui.Camera.Pose();
-        Vector3 e = G(eye), a = G(at);
+        Vector3 e = G(eye);
+        Vector3 a = G(at);
         if ((a - e).LengthSquared() < 1e-9f)
         {
             a = e + Vector3.Forward;
@@ -529,13 +531,16 @@ public partial class TacticalScreen : Control
         Vector2 at = (p - View.Position) * 2;
         Vector3 o = _camera.ProjectRayOrigin(at);
         Vector3 d = _camera.ProjectRayNormal(at);
-        V3 ro = new(o.X, o.Y, -o.Z), rd = new(d.X, d.Y, -d.Z);
+        V3 ro = new(o.X, o.Y, -o.Z);
+        V3 rd = new(d.X, d.Y, -d.Z);
         object? best = null;
         double near = double.MaxValue;
         void Sphere(object key, V3 c, double r)
         {
             V3 oc = ro - c;
-            double b = oc.Dot(rd), q = oc.Dot(oc) - r * r, disc = b * b - q;
+            double b = oc.Dot(rd);
+            double q = oc.Dot(oc) - r * r;
+            double disc = b * b - q;
             if (disc < 0)
             {
                 return;
@@ -558,14 +563,17 @@ public partial class TacticalScreen : Control
             { Sphere(u, u.Position, 0.15); continue; }
             (V3 ax, V3 ay, V3 az) = Frame(u);
             V3 rel = ro - u.Position;
-            double t0 = double.MinValue, t1 = double.MaxValue;
+            double t0 = double.MinValue;
+            double t1 = double.MaxValue;
             bool hit = true;
             foreach ((V3 axis, double half) in new[] { (ax, u.Box.X / 2), (ay, u.Box.Y / 2), (az, u.Box.Z / 2) })
             {
-                double e = axis.Dot(rel), f = axis.Dot(rd);
+                double e = axis.Dot(rel);
+                double f = axis.Dot(rd);
                 if (Math.Abs(f) < 1e-12)
                 { if (Math.Abs(e) > half) { hit = false; } continue; }
-                double ta = (-half - e) / f, tb = (half - e) / f;
+                double ta = (-half - e) / f;
+                double tb = (half - e) / f;
                 if (ta > tb)
                 {
                     (ta, tb) = (tb, ta);

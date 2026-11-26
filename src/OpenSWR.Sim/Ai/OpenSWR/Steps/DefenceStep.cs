@@ -199,7 +199,8 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 break;
             }
 
-            int enemy = Enemies(system), mine = Mine(system);
+            int enemy = Enemies(system);
+            int mine = Mine(system);
             if (mine >= enemy)
             {
                 continue;

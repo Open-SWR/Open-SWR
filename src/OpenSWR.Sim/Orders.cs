@@ -999,14 +999,16 @@ public static class Orders
         }
 
         int f = managers.Sum(m => Economy.Members(m).Count);
-        int q = f == 0 ? 0 : count / f, r = f == 0 ? 0 : count % f;
+        int q = f == 0 ? 0 : count / f;
+        int r = f == 0 ? 0 : count % f;
         var events = new List<Action<GameState>>();
         var counts = new List<int>();
         // First side = the command's side.
         var sandbox = new Fleets.Sandbox { Second = targets[0].Owner };
         foreach (ManufacturingManager m in managers)
         {
-            int members = Economy.Members(m).Count, n = members * q + Math.Min(members, r);
+            int members = Economy.Members(m).Count;
+            int n = members * q + Math.Min(members, r);
             r -= Math.Min(members, r);
             // The order cancels the queue.
             foreach (GameObject unit in m.Orders)
@@ -1174,7 +1176,8 @@ public static class Orders
     /// <summary>Dist = isqrt'(dx^2 + dy^2) over the systems' SD X/Y.</summary>
     public static int Distance(StarSystem a, StarSystem b)
     {
-        int dx = a.Definition.X - b.Definition.X, dy = a.Definition.Y - b.Definition.Y;
+        int dx = a.Definition.X - b.Definition.X;
+        int dy = a.Definition.Y - b.Definition.Y;
         return Isqrt(dx * dx + dy * dy);
     }
 
@@ -1234,7 +1237,8 @@ public static class Orders
             }
 
             SdRecord r = game.Definitions.Resolve(o.Type)!;
-            int primary = r.Get(SdField.Hyperdrive), backup = r.Get(SdField.HyperdriveIfDamaged);
+            int primary = r.Get(SdField.Hyperdrive);
+            int backup = r.Get(SdField.HyperdriveIfDamaged);
             int v = primary - (fighter ? 0 : primary * o.Critical(4));
             if (v == 0)
             {
@@ -1294,7 +1298,8 @@ public static class Orders
     /// </summary>
     static (List<Action<GameState>>, OrderResult) MissionEvents(GameState game, Command c, List<GameObject> targets)
     {
-        uint type = c.Fields[2], userId = c.Fields[0];
+        uint type = c.Fields[2];
+        uint userId = c.Fields[0];
         // Pre-check slot (always present): team resolve, common location.
         if (MissionEligibility.PreCheck(game, c.Side, c.Type, targets, c.Decoys) is { } pre)
         {
@@ -1343,7 +1348,8 @@ public static class Orders
             return ([], ke);
         }
         // No TargetKey known: no placement (Inferred).
-        GameObject objective = c.ArgRef, targetKey = c.ArgRef;
+        GameObject objective = c.ArgRef;
+        GameObject targetKey = c.ArgRef;
         if (key is not null)
         {
             if (Family.Of(type) is >= Families.Mission and < Families.AgentMission && Knowledge.See(game, key, side)

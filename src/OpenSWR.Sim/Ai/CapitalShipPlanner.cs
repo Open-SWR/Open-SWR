@@ -403,7 +403,12 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     bool Class(WorldModel m, Owner side)
     {
         bool Open(ShipClass failure) => !_failed.Contains(failure);
-        int k1 = 0, k80 = 0, k4 = 0, k8 = 0, k10 = 0, k800 = 0;
+        int k1 = 0;
+        int k80 = 0;
+        int k4 = 0;
+        int k8 = 0;
+        int k10 = 0;
+        int k800 = 0;
         foreach (FleetOp op in m.FleetOps.Values)
         {
             FleetOp b = op;

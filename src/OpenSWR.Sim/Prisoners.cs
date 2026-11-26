@@ -17,12 +17,15 @@ public static class Prisoners
 {
     // Family 152, index 1088 / 1152.
     /// <summary>Jail abodes (string ids 11600 / 11616).</summary>
-    public const uint AllianceJail = 2550137920, EmpireJail = 2550137984;
+    public const uint AllianceJail = 2550137920;
+    /// <summary>Jail abodes (string ids 11600 / 11616).</summary>
+    public const uint EmpireJail = 2550137984;
 
     /// <summary>Natural side: 1 if the SD record allows only side 1, 2 if only side 2, else 0.</summary>
     public static Owner NaturalSide(GameState game, Character c)
     {
-        bool a = Systems.Allowed(game, c, Owner.Alliance), e = Systems.Allowed(game, c, Owner.Empire);
+        bool a = Systems.Allowed(game, c, Owner.Alliance);
+        bool e = Systems.Allowed(game, c, Owner.Empire);
         return a && !e ? Owner.Alliance : e && !a ? Owner.Empire : Owner.None;
     }
 
@@ -645,7 +648,8 @@ public static class Prisoners
     /// </summary>
     public static int EscapeKey(GameState game, Character c)
     {
-        int a4 = 0, a5 = 0;
+        int a4 = 0;
+        int a5 = 0;
         if (c.CanEscape && c.System is { } l)
         {
             var guards = l.Contents.OfType<Character>()

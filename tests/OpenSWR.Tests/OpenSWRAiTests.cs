@@ -73,7 +73,8 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
         var list = new List<(int, OpenSWRController.SectorMap, List<Command>, int)>();
         while (game.Day < days && !game.GameOver)
         {
-            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
+            int day = game.Day;
+            int from = ai.Recorded().IssueTrace!.Count;
             OpenSWRController.SectorMap map = ai.Queries.Sectors(game);
             while (game.Day == day && !game.GameOver)
             {

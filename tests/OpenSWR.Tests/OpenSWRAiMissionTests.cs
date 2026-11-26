@@ -344,7 +344,8 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         var ai = (OpenSWRController)game.Controllers[Owner.Empire];
         while (game.Day < 120 && !game.GameOver)
         {
-            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
+            int day = game.Day;
+            int from = ai.Recorded().IssueTrace!.Count;
             var running = game.Missions.Where(m => m.Owner == Owner.Empire && !m.Deleted
                 && m.CompletionStatus == MissionCompletion.None && m.Kind >= MissionKind.Diplomacy).ToList();
             while (game.Day == day && !game.GameOver)
@@ -423,10 +424,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
 
         while (game.Clock.DispatchOne(game, commands: false))
         { }
-        int built = 0, sent = 0;
+        int built = 0;
+        int sent = 0;
         while (game.Day < 150 && !game.GameOver)
         {
-            int day = game.Day, from = ai.Recorded().IssueTrace!.Count;
+            int day = game.Day;
+            int from = ai.Recorded().IssueTrace!.Count;
             OpenSWRController.SectorMap map = ai.Queries.Sectors(game);
             var explored = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, side).Explored);
             while (game.Day == day && !game.GameOver)
@@ -480,7 +483,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
 
         while (game.Clock.DispatchOne(game, commands: false))
         { }
-        int ordered = -1, scouts = -1, taken = -1;
+        int ordered = -1;
+        int scouts = -1;
+        int taken = -1;
         while (game.Day < 250 && !game.GameOver && scouts < 0)
         {
             int from = ai.Recorded().IssueTrace!.Count;
@@ -543,10 +548,12 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
     public void TroopsByNeed()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
-        int troopOrders = 0, lowDecisions = 0;
+        int troopOrders = 0;
+        int lowDecisions = 0;
         while (game.Day < 300 && !game.GameOver)
         {
-            int from = ai.Recorded().IssueTrace!.Count, decided = ai.Decided;
+            int from = ai.Recorded().IssueTrace!.Count;
+            int decided = ai.Decided;
             game.Clock.Step(game);
             if (ai.Decided == decided)
             {

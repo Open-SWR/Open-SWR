@@ -21,7 +21,9 @@ public class TextLayoutTests(ITestOutputHelper output)
     struct Rect { public int Left, Top, Right, Bottom; }
 
     // Win32 DrawText format values (winuser.h), summed into the one format the text scroll field measures with.
-    const uint DtWordBreak = 16, DtCalcRect = 1024, DtEditControl = 8192;
+    const uint DtWordBreak = 16;
+    const uint DtCalcRect = 1024;
+    const uint DtEditControl = 8192;
     const uint ProofQuality = 2;
 
     /// <summary>
@@ -105,7 +107,9 @@ public class TextLayoutTests(ITestOutputHelper output)
             return;
         }
 
-        int h = TextLayout.LineHeight(10), k = 3, height = k * h + h - 1;
+        int h = TextLayout.LineHeight(10);
+        int k = 3;
+        int height = k * h + h - 1;
         TextLayout.ScrollLayout fits = TextLayout.ScrollField(10, "a\nb\nc", 200, height, 16);
         Assert.False(fits.Scrolls);
         Assert.Equal((200, k, 3), (fits.Width, fits.Visible, fits.Lines.Count));
@@ -156,7 +160,8 @@ public class TextLayoutTests(ITestOutputHelper output)
             return;
         }
 
-        int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
+        int h = TextLayout.LineHeight(10);
+        int w = TextLayout.TextWidth(10, "ab ab") + 1;
         TextLayout.ScrollLayout fits = TextLayout.ScrollField(10, "ab ab ab ab", w, 2 * h, 16);
         Assert.False(fits.Scrolls);
         Assert.Equal((w, 2), (fits.Width, fits.Lines.Count));
@@ -191,12 +196,14 @@ public class TextLayoutTests(ITestOutputHelper output)
             return;
         }
 
-        int h = TextLayout.LineHeight(10), w = TextLayout.TextWidth(10, "ab ab") + 1;
+        int h = TextLayout.LineHeight(10);
+        int w = TextLayout.TextWidth(10, "ab ab") + 1;
         // No tab: Lines measures it unlike GDI.
         foreach ((string text, int start) in new[] { ("a\nbb\nc", 0), ("a\nbb\nc", 2), ("a\nbb\nc", 5),
             ("ab ab ab ab", 6), ("a\n\nb", 2), ("a\n\nb", 3) })
         {
-            int gdi = DrawTextHeight(10, text[..start], w), whole = DrawTextHeight(10, text, w);
+            int gdi = DrawTextHeight(10, text[..start], w);
+            int whole = DrawTextHeight(10, text, w);
             output.WriteLine(
                 $"{text.Replace("\n", "\\n").Replace("\t", "\\t")} [..{start}]: GDI {gdi} / {whole}, h {h}");
             Assert.Equal((gdi, whole), TextLayout.ScrollRange(10, text, w, start));
@@ -426,7 +433,8 @@ public class TextLayoutTests(ITestOutputHelper output)
     public void FieldScrollRule()
     {
         const int w = 250;
-        int s = 0, x = 0;
+        int s = 0;
+        int x = 0;
         for (int i = 0; i < 40; i++)
         {
             x += 9;
@@ -454,7 +462,8 @@ public class TextLayoutTests(ITestOutputHelper output)
 
         const int font = TextLayout.SystemFont;
         string text = "Coruscant";
-        int c = TextLayout.TextWidth(font, "Co"), r = TextLayout.Advance(font, 'r');
+        int c = TextLayout.TextWidth(font, "Co");
+        int r = TextLayout.Advance(font, 'r');
         // Middle of 'r' gives before it.
         Assert.Equal(2, TextLayout.FieldHit(font, text, c + r / 2f));
         // Its right edge still before it.

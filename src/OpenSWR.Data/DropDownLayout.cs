@@ -16,7 +16,8 @@ public static class DropDownLayout
     public static Popup Of(float boxX, float boxY, float boxWidth, float boxHeight, int rowHeight, int rows,
         float topBound, float bottomBound)
     {
-        float h = rowHeight * rows + 4, y = boxY + boxHeight;
+        float h = rowHeight * rows + 4;
+        float y = boxY + boxHeight;
         if (y + h > bottomBound)
         {
             y = boxY - h;

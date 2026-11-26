@@ -200,7 +200,8 @@ public partial class StatusWindow : GameWindow
     {
         readonly List<(string Label, string Value)> _rows;
         readonly OpenSWR.Data.ScrollSkin? _skin = Assets.Skin(StrategyRcData.DefaultScrollSkin);
-        float _offset, _height;
+        float _offset;
+        float _height;
         // Thumb drag: mouse y minus thumb top.
         float? _grab;
         int _pressed;
@@ -308,7 +309,8 @@ public partial class StatusWindow : GameWindow
         /// <summary>Draws the row list.</summary>
         public override void _Draw()
         {
-            float y = -_offset, valueWidth = 207 - 103 - Bar;
+            float y = -_offset;
+            float valueWidth = 207 - 103 - Bar;
             foreach ((string label, string? value) in _rows)
             {
                 float h = Math.Max(TextHeight(label, 103), TextHeight(value, valueWidth));

@@ -24,7 +24,17 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
     /// at most one in this many is on a strike.
     /// </summary>
-    public const int HuntSeenDays = 60, HuntTravelDays = 30, HuntShare = 3;
+    public const int HuntSeenDays = 60;
+    /// <summary>
+    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
+    /// at most one in this many is on a strike.
+    /// </summary>
+    public const int HuntTravelDays = 30;
+    /// <summary>
+    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
+    /// at most one in this many is on a strike.
+    /// </summary>
+    public const int HuntShare = 3;
 
     /// <summary>
     /// A strike stays this many days in the target's orbit (the battle is fought after the arrival, not on it) before
@@ -38,7 +48,9 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     public const int HuntRallyDays = 15;
 
     /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
-    public const int HuntScoutDays = 30, HuntScoutsMax = 6;
+    public const int HuntScoutDays = 30;
+    /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
+    public const int HuntScoutsMax = 6;
 
     /// <summary>The fleets on a strike, each with its target system (saved as "hunters").</summary>
     readonly SortedDictionary<uint, StarSystem> _hunters = [];

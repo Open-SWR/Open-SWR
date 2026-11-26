@@ -107,7 +107,8 @@ public static class Systems
         Owner support = !s.Populated ? Owner.Neutral : s.Support >= g ? Owner.Alliance : 100 - s.Support >= g
             ? Owner.Empire : Owner.Neutral;
         bool Troops(Owner side) => s.Contents.Any(o => Family.IsTroop(o.Type) && o.Usable && o.Owner == side);
-        bool a = Troops(Owner.Alliance), e = Troops(Owner.Empire);
+        bool a = Troops(Owner.Alliance);
+        bool e = Troops(Owner.Empire);
         Owner military = a && e ? s.Control.Military : a ? Owner.Alliance : e ? Owner.Empire : Owner.None;
         return new(military != Owner.None ? military : support, support, military);
     }
@@ -391,7 +392,8 @@ public static class Systems
     {
         if (game.ResourceTrace is null)
         { run(); return; }
-        int e = s.Energy, r = s.RawMaterials;
+        int e = s.Energy;
+        int r = s.RawMaterials;
         List<(GameObject Unit, SideSet Live, bool Completed)>? saved = game.StrikeDestroys;
         // The destroy hook's capture (Objects.Destroy).
         List<(GameObject Unit, SideSet Live, bool Completed)> destroyed = game.StrikeDestroys = [];
@@ -425,7 +427,8 @@ public static class Systems
         int f = s.DeathStarNearby && o == Owner.Empire ? g.DeathStarSupportDivisor : 1;
         int key = r1 + r2 + BaseRequirement(game, s.SupportFor(o)) - f * Troops(s, o)
             + (s.SubdueTotal + s.InciteTotal) - Missions.Stormtroopers(s);
-        int u1 = Missions.Table(game, "UPRIS1TB", key)!.Value, u2 = Missions.Table(game, "UPRIS2TB", key)!.Value;
+        int u1 = Missions.Table(game, "UPRIS1TB", key)!.Value;
+        int u2 = Missions.Table(game, "UPRIS2TB", key)!.Value;
         IncidentEffect(game, s, u1, o);
         IncidentEffect(game, s, u2, o);
         ChangeSupport(game, s, o, s.IncidentSupportDelta);
@@ -466,7 +469,8 @@ public static class Systems
                     break;
                 }
 
-                int k = game.Random.Roll(count - 1, DrawSite.CharacterPick), i = 0;
+                int k = game.Random.Roll(count - 1, DrawSite.CharacterPick);
+                int i = 0;
                 for (int passed = 0; passed < k; i++)
                 {
                     if (Counted(characters[i]))
@@ -734,19 +738,22 @@ public static class Systems
     /// </summary>
     static void OnControlChanged(GameState game, StarSystem s, SystemControl old, SystemControl now)
     {
-        Owner o = old.Owner, n = now.Owner;
+        Owner o = old.Owner;
+        Owner n = now.Owner;
         if (o == n)
         {
             return;
         }
 
-        Owner o2 = o == Owner.Neutral ? Opp(n) : o, n2 = n == Owner.Neutral ? Opp(o) : n;
+        Owner o2 = o == Owner.Neutral ? Opp(n) : o;
+        Owner n2 = n == Owner.Neutral ? Opp(o) : n;
         RuleSettings p = game.Rules;
         Owner col = n2 == Owner.Alliance ? Owner.Alliance : Owner.Empire;
         int Both(Func<SideSettings, int> pick) => (o == Owner.Alliance || n == Owner.Alliance
             ? pick(p.For(Owner.Alliance)) : 0)
             + (o == Owner.Empire || n == Owner.Empire ? pick(p.For(Owner.Empire)) : 0);
-        bool oldMilitary = old.Military != Owner.None, newMilitary = now.Military != Owner.None;
+        bool oldMilitary = old.Military != Owner.None;
+        bool newMilitary = now.Military != Owner.None;
         (int limit, int delta) = (oldMilitary, newMilitary) switch
         {
             (false, false) => (p.For(col).OwnerChangeLimit, Both(s => s.OwnerChangeDelta)),
@@ -853,7 +860,8 @@ public static class Systems
             && x.Owner == s.Owner && x.Usable);
         bool mine = Own(Families.Mine, Families.Refinery),
             facility = Own(Families.Headquarters, Families.MajorCharacter);
-        int r = s.RawMaterials, e = s.Energy;
+        int r = s.RawMaterials;
+        int e = s.Energy;
         switch (Missions.Table(game, "RESRCTB", game.Random.Percent(DrawSite.Resources)))
         {
             case 1 when mine && r > g.RawMaterialsMin:
@@ -897,14 +905,16 @@ public static class Systems
             return;
         }
 
-        int r = s.RawMaterials, e = s.Energy;
+        int r = s.RawMaterials;
+        int e = s.Energy;
         if (r == 0 && e == 0)
         {
             return;
         }
 
         RuleSettings g = game.Rules;
-        int lr = 0, le = 0;
+        int lr = 0;
+        int le = 0;
         for (int i = 0; i < Math.Max(r, e); i++)
         {
             if (i < r && game.Random.Chance((e - lr - le + r) * g.ResourceLossFactor, DrawSite.Losses))

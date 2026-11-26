@@ -10,5 +10,30 @@ public static class AdviceKind
     /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
     /// once.
     /// </summary>
-    public const int Manufacturing = 2, Fleet = 3, Missions = 4, Planet = 5, GoTo = 6, Immediate = 7;
+    public const int Manufacturing = 2;
+    /// <summary>
+    /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
+    /// once.
+    /// </summary>
+    public const int Fleet = 3;
+    /// <summary>
+    /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
+    /// once.
+    /// </summary>
+    public const int Missions = 4;
+    /// <summary>
+    /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
+    /// once.
+    /// </summary>
+    public const int Planet = 5;
+    /// <summary>
+    /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
+    /// once.
+    /// </summary>
+    public const int GoTo = 6;
+    /// <summary>
+    /// Topic kind numbers: one per tip trigger (production, fleets, missions, planet, Go To) and the kind posted at
+    /// once.
+    /// </summary>
+    public const int Immediate = 7;
 }

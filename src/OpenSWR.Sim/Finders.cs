@@ -184,7 +184,8 @@ public static class Finders
         }
 
         static char Fold(char c) => char.ToUpperInvariant(c);
-        int best = 0, length = 0;
+        int best = 0;
+        int length = 0;
         for (int i = 0; i < rows.Count; i++)
         {
             string t = rows[i].Text;

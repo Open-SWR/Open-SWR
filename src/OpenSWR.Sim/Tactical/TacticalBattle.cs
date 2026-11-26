@@ -111,7 +111,8 @@ public readonly record struct TacticalShot(int Turn, TacticalMessage Kind, Tacti
 /// </summary>
 public sealed partial class TacticalBattle
 {
-    const double TurnMs = 1000, EndMs = 4000;
+    const double TurnMs = 1000;
+    const double EndMs = 4000;
     internal readonly BattleEngine.Side[] Sides;
     readonly List<TacticalUnit> _units = [];
     readonly Dictionary<BattleEngine.Unit, TacticalUnit> _byUnit = [];
@@ -125,7 +126,10 @@ public sealed partial class TacticalBattle
     readonly double[] _countdown = new double[2];
     // Side targeting countdown.
     readonly double[] _targeting = new double[2];
-    double _clock, _next, _frameAt, _end = -1;
+    double _clock;
+    double _next;
+    double _frameAt;
+    double _end = -1;
 
     /// <summary>A queued message: stamp, kind, the action its handler runs; the key of an inserted message.</summary>
     sealed record Message(int Stamp, TacticalMessage Kind, Action Run, object? Key = null);
@@ -210,7 +214,8 @@ public sealed partial class TacticalBattle
             Sides[0].Battle.Count(u => u.Side == 1 && u.State != TacticalUnitState.Docked));
         foreach (BattleEngine.Side side in Sides)
         {
-            double forward = side.Index == 0 ? 1 : -1, back = -forward * Size / 2;
+            double forward = side.Index == 0 ? 1 : -1;
+            double back = -forward * Size / 2;
             Line(side.Ships, back, forward);
             Line(side.Fighters, back + forward * 20, forward);
             MakeGroups(side);
@@ -345,7 +350,8 @@ public sealed partial class TacticalBattle
     {
         (List<BattleEngine.Unit> heavy, List<BattleEngine.Unit> laser, List<BattleEngine.Unit>? unarmed) =
             _setupLists[side.Index] = BattleEngine.SortCapital(side);
-        int n1 = Make(heavy, 0, 3), n2 = Make(laser, n1, n1 + 3);
+        int n1 = Make(heavy, 0, 3);
+        int n2 = Make(laser, n1, n1 + 3);
         Make(unarmed, n1 + n2, 7);
 
         int Make(List<BattleEngine.Unit> list, int lo, int hi)
@@ -356,7 +362,10 @@ public sealed partial class TacticalBattle
                 return 0;
             }
 
-            int g = BattleEngine.GroupCount(n, lo, hi), stride = n / g, made = 0, k = lo;
+            int g = BattleEngine.GroupCount(n, lo, hi);
+            int stride = n / g;
+            int made = 0;
+            int k = lo;
             TacticalGroup? current = null;
             for (int j = 0; j < n; j++)
             {
@@ -649,7 +658,8 @@ public sealed partial class TacticalBattle
                 _rebuildDue[i] = false;
                 _targeting[i] = 6.0;
                 Targeting(i);
-                double own = Strength(side), e = Strength(other);
+                double own = Strength(side);
+                double e = Strength(other);
                 if (BattleEngine.Outmatched(own, e, side.Threshold) && RetreatPossible(i) && i != Local
                     && !DeathStarRun)
                 {
@@ -823,7 +833,11 @@ public sealed partial class TacticalBattle
     sealed class Slots
     {
         /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
-        public readonly double[] Tl = new double[4], Laser = new double[4], Ion = new double[4];
+        public readonly double[] Tl = new double[4];
+        /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
+        public readonly double[] Laser = new double[4];
+        /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
+        public readonly double[] Ion = new double[4];
         /// <summary>Target per shot slot of the arc, for turbolaser, laser and ion.</summary>
         public readonly TacticalUnit?[] TlT = new TacticalUnit?[4], LaserT = new TacticalUnit?[4],
             IonT = new TacticalUnit?[4];
@@ -831,7 +845,9 @@ public sealed partial class TacticalBattle
 
     static double Distance(TacticalUnit a, TacticalUnit b)
     {
-        double dx = b.Position.X - a.Position.X, dy = b.Position.Y - a.Position.Y, dz = b.Position.Z - a.Position.Z;
+        double dx = b.Position.X - a.Position.X;
+        double dy = b.Position.Y - a.Position.Y;
+        double dz = b.Position.Z - a.Position.Z;
         return Math.Sqrt(dx * dx + dy * dy + dz * dz);
     }
 
@@ -845,15 +861,20 @@ public sealed partial class TacticalBattle
             return 0;
         }
 
-        double dx = t.Position.X - a.Position.X, dz = t.Position.Z - a.Position.Z;
+        double dx = t.Position.X - a.Position.X;
+        double dz = t.Position.Z - a.Position.Z;
         (double fx, double fz) = a.Heading;
-        double c = Math.Cos(Math.PI / 4), s = Math.Sin(Math.PI / 4);
-        double A = dx * (fx * c - fz * s) + dz * (fz * c + fx * s), B = dx * (fx * c + fz * s) + dz * (fz * c - fx * s);
+        double c = Math.Cos(Math.PI / 4);
+        double s = Math.Sin(Math.PI / 4);
+        double A = dx * (fx * c - fz * s) + dz * (fz * c + fx * s);
+        double B = dx * (fx * c + fz * s) + dz * (fz * c - fx * s);
         return A >= 0 ? (B >= 0 ? 0 : 3) : (B >= 0 ? 1 : 2);
     }
 
     // Weapon factor constants, read from the original bytes (single precision).
-    const double Base = 0.26666668f, LaserVsShip = 0.167f, Torpedo = 0.53333336f;
+    const double Base = 0.26666668f;
+    const double LaserVsShip = 0.167f;
+    const double Torpedo = 0.53333336f;
 
     /// <summary>
     /// Fire decision: active, not jump-ordered, an arc ready; draw rand() % 3, only 0 goes on; the group's
@@ -933,7 +954,9 @@ public sealed partial class TacticalBattle
         }
 
         bool ship = !p.Fighter;
-        double laser = u.Arcs[a, 0], ion = u.Arcs[a, 1], tl = u.Arcs[a, 2];
+        double laser = u.Arcs[a, 0];
+        double ion = u.Arcs[a, 1];
+        double tl = u.Arcs[a, 2];
         if (ion > 0 && d <= u.IonRange && p.U.Type == TacticalUnitType.CapitalShip)
         {
             (slots.Ion[a], slots.IonT[a]) = (ion * Base * 1.0, p);
@@ -971,7 +994,9 @@ public sealed partial class TacticalBattle
                 continue;
             }
 
-            double d = Distance(t, c), tl = u.Arcs[a, 2] * Base * 0.5, laser = u.Arcs[a, 0] * 1.0 * Base;
+            double d = Distance(t, c);
+            double tl = u.Arcs[a, 2] * Base * 0.5;
+            double laser = u.Arcs[a, 0] * 1.0 * Base;
             if (u.Arcs[a, 2] > 0 && d <= u.TlRange && slots.Tl[a] < tl)
             {
                 (slots.Tl[a], slots.TlT[a]) = (hf * tl, c);
@@ -1022,7 +1047,8 @@ public sealed partial class TacticalBattle
                 return fired;
             }
 
-            int arc = best, T = Stamp;
+            int arc = best;
+            int T = Stamp;
             bool Ok(TacticalUnit? x) => x is { Active: true } && u.State != TacticalUnitState.JumpOrdered;
             if (s.Ion[arc] != 0 && Ok(s.IonT[arc]))
             {
@@ -1119,7 +1145,8 @@ public sealed partial class TacticalBattle
         TacticalWeapon w = TacticalWeapon.Laser)
     {
         BattleEngine.Unit u = p.U;
-        double s0 = u.Shield, h0 = u.Hull;
+        double s0 = u.Shield;
+        double h0 = u.Hull;
         if (h0 <= 0)
         { u.Hull = 0; return; }
         if (ratio && p.Fighter)
@@ -1208,7 +1235,8 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        double a = 0, b = 0;
+        double a = 0;
+        double b = 0;
         bool[] arcs = new bool[4];
         while (x > 0)
         {
@@ -1296,7 +1324,8 @@ public sealed partial class TacticalBattle
             or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace
             or TacticalUnitState.DeathStarRun);
         bool scene = BattleEngine.Alive(Sides[1].Scene);
-        int n0 = Count(0), n1 = Count(1);
+        int n0 = Count(0);
+        int n1 = Count(1);
         if (n0 > 0 && (n1 > 0 || scene))
         {
             return;

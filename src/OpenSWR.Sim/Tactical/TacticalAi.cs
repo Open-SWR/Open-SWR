@@ -15,7 +15,17 @@ public class TacticalMission
     /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
     /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
     /// </summary>
-    internal bool Done, Started, Hooked;
+    internal bool Done;
+    /// <summary>
+    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
+    /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
+    /// </summary>
+    internal bool Started;
+    /// <summary>
+    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
+    /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
+    /// </summary>
+    internal bool Hooked;
     /// <summary>Status code, see the summary above.</summary>
     public TacticalMissionStatus Status => Started ? TacticalMissionStatus.Started : Done ? TacticalMissionStatus.Done
         : TacticalMissionStatus.NotStarted;
@@ -57,7 +67,8 @@ public sealed partial class TacticalBattle
         List<BattleEngine.Unit> Unarmed)[] _setupLists =
         new (List<BattleEngine.Unit>, List<BattleEngine.Unit>, List<BattleEngine.Unit>)[2];
     // The centroids (one frame old) and this frame's.
-    readonly V3[] _centroid = new V3[2], _fresh = new V3[2];
+    readonly V3[] _centroid = new V3[2];
+    readonly V3[] _fresh = new V3[2];
 
     /// <summary>Side centroid, one frame old.</summary>
     public V3 Centroid(int side) => _centroid[side];
@@ -369,7 +380,8 @@ public sealed partial class TacticalBattle
                 continue;
             }
 
-            bool r = f.Recovery != TacticalRecovery.None, allFull = true;
+            bool r = f.Recovery != TacticalRecovery.None;
+            bool allFull = true;
             if (!r && f.U.Carrier is { } c)
             {
                 r = c.Type == TacticalUnitType.DeathStarScene
@@ -498,7 +510,8 @@ public sealed partial class TacticalBattle
     internal double TimeToKill(BattleEngine.Unit t, BattleEngine.Group g, ref double acc)
     {
         acc += BattleEngine.GroupRate(g, t, Sides);
-        double value = Math.Max(1, 0.65 * t.Hull + t.Shield), net = acc - BattleEngine.ShieldRate(t);
+        double value = Math.Max(1, 0.65 * t.Hull + t.Shield);
+        double net = acc - BattleEngine.ShieldRate(t);
         if (net <= 0)
         {
             return -1;
@@ -553,7 +566,8 @@ public sealed partial class TacticalBattle
         }
         (List<BattleEngine.Unit> heavy, List<BattleEngine.Unit> laser, List<BattleEngine.Unit>? unarmed) =
             _setupLists[i];
-        int n1 = Build(heavy, 0, 3), n2 = Build(laser, n1, n1 + 3);
+        int n1 = Build(heavy, 0, 3);
+        int n2 = Build(laser, n1, n1 + 3);
         Build(unarmed, n1 + n2, 7);
 
         int Build(List<BattleEngine.Unit> list, int lo, int hi)
@@ -564,7 +578,9 @@ public sealed partial class TacticalBattle
                 return 0;
             }
 
-            int count = BattleEngine.GroupCount(n, lo, hi), stride = n / count, made = 0;
+            int count = BattleEngine.GroupCount(n, lo, hi);
+            int stride = n / count;
+            int made = 0;
             TacticalGroup? current = null;
             for (int j = 0; j < n; j++)
             {

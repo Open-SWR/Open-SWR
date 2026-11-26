@@ -19,9 +19,13 @@ public static class TacticalTypeIndex
     /// <summary>Last type index of the first capital-ship model block.</summary>
     public const int LastFirstBlockShip = 14;
     /// <summary>First and last type index of the second capital-ship model block.</summary>
-    public const int FirstSecondBlockShip = 15, LastSecondBlockShip = 28;
+    public const int FirstSecondBlockShip = 15;
+    /// <summary>First and last type index of the second capital-ship model block.</summary>
+    public const int LastSecondBlockShip = 28;
     /// <summary>Fighter classes: type indexes FirstFighter to LastFighter.</summary>
-    public const int FirstFighter = 29, LastFighter = 36;
+    public const int FirstFighter = 29;
+    /// <summary>Fighter classes: type indexes FirstFighter to LastFighter.</summary>
+    public const int LastFighter = 36;
 
     /// <summary>
     /// Target type indexes whose turbolaser bolt takes style 2 (the shorter, 0.75 bolt) above the value threshold.

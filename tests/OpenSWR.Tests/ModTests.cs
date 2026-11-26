@@ -9,7 +9,8 @@ namespace OpenSWR.Tests;
 /// <summary>Mod loader and validator, with the repo's test mod under Mods/testmod.</summary>
 public class ModTests(ITestOutputHelper output)
 {
-    static GameDefinitions? _definitions, _modded;
+    static GameDefinitions? _definitions;
+    static GameDefinitions? _modded;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
     static GameDefinitions Modded => _modded ??= ModLoader.Load(GameDir.Path, ModsDir, ["testmod"]);
     static string ModsDir => Path.Combine(AppContext.BaseDirectory, "Mods");

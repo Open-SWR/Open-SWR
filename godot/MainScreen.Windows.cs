@@ -606,7 +606,15 @@ public partial class MainScreen
         /// <summary>
         /// The three kinds of production a facility offers: construction, ship building and troop training.
         /// </summary>
-        public const int Construction = 0, Ship = 1, Training = 2;
+        public const int Construction = 0;
+        /// <summary>
+        /// The three kinds of production a facility offers: construction, ship building and troop training.
+        /// </summary>
+        public const int Ship = 1;
+        /// <summary>
+        /// The three kinds of production a facility offers: construction, ship building and troop training.
+        /// </summary>
+        public const int Training = 2;
     }
 
     /// <summary>

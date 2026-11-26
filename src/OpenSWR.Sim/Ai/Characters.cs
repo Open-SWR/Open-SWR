@@ -121,7 +121,10 @@ public sealed class CharacterOpPlanner() : Planner(PlannerType.CharacterOperatio
     /// <summary>Agents a character op does not take: moving or busy, victory characters, specialists.</summary>
     static bool NotFree(AiAgent a) => MissionOps.Moving(a) || a.VictoryCharacter || a.Specialist;
     static int Leadership(AiAgent a) => a.Skill(SkillIndex.Leadership);
-    int _next, _current, _fleet, _fleetNext;
+    int _next;
+    int _current;
+    int _fleet;
+    int _fleetNext;
 
     /// <summary>Runs one step of the planner and returns the command it issues, if any.</summary>
     public override Command? Step(GameState game, ComputerController controller)

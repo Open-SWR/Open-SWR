@@ -65,7 +65,9 @@ public sealed partial class TacticalUnit
     /// <summary>Velocity (units per second).</summary>
     public V3 Velocity { get; internal set; }
     /// <summary>Floor and ceiling of the last frame update.</summary>
-    internal double Floor, Ceiling;
+    internal double Floor;
+    /// <summary>Floor and ceiling of the last frame update.</summary>
+    internal double Ceiling;
     /// <summary>Blocked in the last frame update.</summary>
     internal bool Blocked;
     /// <summary>Sidestep time (world clock) and override index.</summary>
@@ -85,19 +87,35 @@ internal sealed class Navigator
     /// <summary>The formation kind.</summary>
     public TacticalFormation Kind;
     /// <summary>Heading and desired heading.</summary>
-    public V3 Heading, Desired;
+    public V3 Heading;
+    /// <summary>Heading and desired heading.</summary>
+    public V3 Desired;
     /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
-    public V3 Point, Previous, Velocity, LastMove;
+    public V3 Point;
+    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    public V3 Previous;
+    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    public V3 Velocity;
+    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    public V3 LastMove;
     /// <summary>Turn-rate vector (its length is the turn rate of the formation).</summary>
     public V3 TurnRate;
     /// <summary>Slot records and override records (sidesteps): offset per member.</summary>
-    public readonly Dictionary<TacticalUnit, V3> Slots = [], Overrides = [];
+    public readonly Dictionary<TacticalUnit, V3> Slots = [];
+    /// <summary>Slot records and override records (sidesteps): offset per member.</summary>
+    public readonly Dictionary<TacticalUnit, V3> Overrides = [];
     /// <summary>The unit leading the formation.</summary>
     public TacticalUnit? Leader;
     /// <summary>Group speed, member count, largest count seen, stuck counter, slot spacing.</summary>
-    public double GroupSpeed, Spacing = 12.0;
+    public double GroupSpeed;
+    /// <summary>Group speed, member count, largest count seen, stuck counter, slot spacing.</summary>
+    public double Spacing = 12.0;
     /// <summary>Member count, largest count seen and stuck counter.</summary>
-    public int Count, MaxCount, Stuck;
+    public int Count;
+    /// <summary>Member count, largest count seen and stuck counter.</summary>
+    public int MaxCount;
+    /// <summary>Member count, largest count seen and stuck counter.</summary>
+    public int Stuck;
 
     /// <summary>Slot offset of a member (none: 0).</summary>
     public V3 Slot(TacticalUnit u) => Slots.TryGetValue(u, out V3 o) ? o : V3.Zero;
@@ -123,7 +141,13 @@ internal sealed class RangeBand(TacticalTactic mode)
     /// <summary>The tactic the band belongs to.</summary>
     public TacticalTactic Mode { get; } = mode;
     /// <summary>Distance, band low and high, value.</summary>
-    public double Distance = 5.0, Lo, Hi = 5.0, Value;
+    public double Distance = 5.0;
+    /// <summary>Distance, band low and high, value.</summary>
+    public double Lo;
+    /// <summary>Distance, band low and high, value.</summary>
+    public double Hi = 5.0;
+    /// <summary>Distance, band low and high, value.</summary>
+    public double Value;
 }
 
 /// <summary>Tactical group part: navigation, nav points and movement state.</summary>
@@ -139,13 +163,19 @@ public sealed partial class TacticalGroup
     /// <summary>Formation: sphere, line or fighter.</summary>
     public TacticalFormation Formation => Nav?.Kind ?? TacticalFormation.None;
     /// <summary>Requested and applied acceleration mode (stand off at creation).</summary>
-    internal TacticalTactic RequestedMode = TacticalTactic.StandOff, AppliedMode = TacticalTactic.StandOff;
+    internal TacticalTactic RequestedMode = TacticalTactic.StandOff;
+    /// <summary>Requested and applied acceleration mode (stand off at creation).</summary>
+    internal TacticalTactic AppliedMode = TacticalTactic.StandOff;
     // Inferred: the stand-off object at creation (both modes stand off).
     internal RangeBand Range = new(TacticalTactic.StandOff);
     /// <summary>
     /// Remote-group flag (the single-player registration writes 0), and the target-lost notification flag.
     /// </summary>
-    internal bool Hold, Notified;
+    internal bool Hold;
+    /// <summary>
+    /// Remote-group flag (the single-player registration writes 0), and the target-lost notification flag.
+    /// </summary>
+    internal bool Notified;
     /// <summary>Fighter group orbit angle.</summary>
     internal double Orbit;
 }
@@ -228,7 +258,8 @@ public sealed partial class TacticalBattle
             drag += TractorPowerOf(h);
         }
 
-        double v = bonus + u.BaseSpeed, speed = v - (v * 0.25 * u.SpeedCh + drag);
+        double v = bonus + u.BaseSpeed;
+        double speed = v - (v * 0.25 * u.SpeedCh + drag);
         return speed > 0 ? speed : 0;
     }
 
@@ -363,7 +394,8 @@ public sealed partial class TacticalBattle
     /// <summary>Overlap test: |dy| &lt; h1 + h2 and horizontal distance &lt; (size1 + size2) * 0.5.</summary>
     static bool Overlaps(TacticalUnit a, IEnumerable<TacticalUnit> others) => others.Any(b =>
     {
-        double dx = b.Position.X - a.Position.X, dz = b.Position.Z - a.Position.Z;
+        double dx = b.Position.X - a.Position.X;
+        double dz = b.Position.Z - a.Position.Z;
         return Math.Abs(b.Position.Y - a.Position.Y) < a.HalfHeight + b.HalfHeight
         && Math.Sqrt(dx * dx + dz * dz) < (a.Size + b.Size) * 0.5;
     });
@@ -372,9 +404,17 @@ public sealed partial class TacticalBattle
     sealed class Vertical
     {
         /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
-        public bool A, B, CV, FV;
+        public bool A;
+        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        public bool B;
+        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        public bool CV;
+        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        public bool FV;
         /// <summary>Floor and ceiling heights of the vertical classification.</summary>
-        public double Floor = double.MinValue, Ceiling = double.MaxValue;
+        public double Floor = double.MinValue;
+        /// <summary>Floor and ceiling heights of the vertical classification.</summary>
+        public double Ceiling = double.MaxValue;
     }
 
     /// <summary>
@@ -384,7 +424,8 @@ public sealed partial class TacticalBattle
     static Vertical Classify(TacticalUnit t, List<TacticalUnit> near)
     {
         var v = new Vertical();
-        double y = t.Position.Y, h = t.HalfHeight;
+        double y = t.Position.Y;
+        double h = t.HalfHeight;
         void Above(TacticalUnit n)
         {
             v.Ceiling = Math.Min(v.Ceiling, n.Position.Y - n.HalfHeight - h);
@@ -523,10 +564,16 @@ public sealed partial class TacticalBattle
                 k = Math.Truncate(sigma * s) * (Math.Max(n, nav.MaxCount) / 2);
             return new V3(-h.Z * k, 0, h.X * k);
         }
-        double i = Math.Truncate(sigma * 3 * -1.5), m = 1 - i * (n / 2), a = m * Math.PI;
-        double al = a * 2 / 3, be = a * 0.5, ga = a * 0.4;
-        double z1 = Math.Sin(al) * h.X + Math.Cos(al) * h.Z, x1 = Math.Cos(al) * h.X - Math.Sin(al) * h.Z;
-        double y2 = Math.Sin(be) * z1 + Math.Cos(be) * h.Y, z2 = Math.Cos(be) * z1 - Math.Sin(be) * h.Y;
+        double i = Math.Truncate(sigma * 3 * -1.5);
+        double m = 1 - i * (n / 2);
+        double a = m * Math.PI;
+        double al = a * 2 / 3;
+        double be = a * 0.5;
+        double ga = a * 0.4;
+        double z1 = Math.Sin(al) * h.X + Math.Cos(al) * h.Z;
+        double x1 = Math.Cos(al) * h.X - Math.Sin(al) * h.Z;
+        double y2 = Math.Sin(be) * z1 + Math.Cos(be) * h.Y;
+        double z2 = Math.Cos(be) * z1 - Math.Sin(be) * h.Y;
         return new V3(Math.Sin(ga) * x1 + Math.Cos(ga) * y2, Math.Cos(ga) * x1 - Math.Sin(ga) * y2, z2);
     }
 
@@ -1112,7 +1159,8 @@ public sealed partial class TacticalBattle
             g.Orbit = -g.Orbit;
         }
 
-        double rho = Math.Max(target.Size * 2.4, 1.5), th = g.Orbit;
+        double rho = Math.Max(target.Size * 2.4, 1.5);
+        double th = g.Orbit;
         n.Point = target.Position
             + new V3(rho * (Math.Cos(th) - Math.Sin(th)), rho / 2, rho * (Math.Cos(th) + Math.Sin(th)));
     }
@@ -1225,7 +1273,8 @@ public sealed partial class TacticalBattle
 
         if (g.Mission == TacticalMissionNumber.Withdraw)
         {
-            double edge = Forward(t.Side).Z * Size * -0.5, dz = edge - t.Position.Z;
+            double edge = Forward(t.Side).Z * Size * -0.5;
+            double dz = edge - t.Position.Z;
             return Math.Abs(dz) <= 4.0 ? V3.Zero : new V3(0, 0, dz);
         }
         if (t.Fighter)
@@ -1310,7 +1359,10 @@ public sealed partial class TacticalBattle
             (t.Floor, t.Ceiling) = (vert.Floor, vert.Ceiling);
         }
         // 3. vertical step.
-        double q = 0.4 * e * dt * 0.001, y0 = t.Position.Y, y = y0, h = t.HalfHeight;
+        double q = 0.4 * e * dt * 0.001;
+        double y0 = t.Position.Y;
+        double y = y0;
+        double h = t.HalfHeight;
         if (vert.CV && vert.FV)
         {
             if (vert.Ceiling - vert.Floor < 2 * h)
@@ -1422,14 +1474,16 @@ public sealed partial class TacticalBattle
         }
 
         t.DesiredFacing = d = d.Normalised();
-        double speed = Speed(t), angle = Angle(t.Facing, d);
+        double speed = Speed(t);
+        double angle = Angle(t.Facing, d);
         if (speed != 0 && angle != 0 && dt != 0)
         {
             double f = t.TurnRate * dt / (angle * 1000);
             if (f < 1)
             {
                 V3 h = t.Facing;
-                double hl = Math.Sqrt(h.X * h.X + h.Z * h.Z), dl = Math.Sqrt(d.X * d.X + d.Z * d.Z);
+                double hl = Math.Sqrt(h.X * h.X + h.Z * h.Z);
+                double dl = Math.Sqrt(d.X * d.X + d.Z * d.Z);
                 double yaw = hl == 0 || dl == 0 ? 0 : Math.Acos(Math.Clamp((h.X * d.X + h.Z * d.Z) / (hl * dl), -1, 1));
                 double sign = d.X * -h.Z + d.Z * h.X < 0 ? -1 : 1;
                 V3 r = h.RotateY(sign * f * yaw);
@@ -1443,7 +1497,8 @@ public sealed partial class TacticalBattle
         double c = Math.Max(0.25, t.Facing.Dot(d));
         Vertical vert = Classify(t, Neighbours(t, speed * c * dt * 0.001));
         (t.Floor, t.Ceiling) = (vert.Floor, vert.Ceiling);
-        double rate = 0.4 * speed * dt * 0.001, y = t.Position.Y;
+        double rate = 0.4 * speed * dt * 0.001;
+        double y = t.Position.Y;
         if (vert.CV && vert.FV)
         {
             if (vert.Ceiling - vert.Floor >= 2 * t.HalfHeight)

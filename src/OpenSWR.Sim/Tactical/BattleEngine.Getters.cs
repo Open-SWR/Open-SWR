@@ -19,7 +19,8 @@ public static partial class BattleEngine
             return 0;
         }
 
-        double v = side.Admiral + u.BaseSpeed, speed = v - v * 0.25 * u.SpeedCh;
+        double v = side.Admiral + u.BaseSpeed;
+        double speed = v - v * 0.25 * u.SpeedCh;
         return speed > 0 ? speed : 0;
     }
     internal static double Agility(Unit u, Side side) => Speed(u, side) == 0 ? 1.0
@@ -73,7 +74,9 @@ public static partial class BattleEngine
             return 0;
         }
 
-        double l = a.Arcs[arc, 0], i = a.Arcs[arc, 1], t = a.Arcs[arc, 2];
+        double l = a.Arcs[arc, 0];
+        double i = a.Arcs[arc, 1];
+        double t = a.Arcs[arc, 2];
         bool fighter = a.Type == TacticalUnitType.Fighter;
         double n = l + i + t;
         if (fighter)

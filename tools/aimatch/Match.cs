@@ -240,14 +240,16 @@ public static class Match
         var yesterday = state.Systems.ToDictionary(s => s, s => (Troops: 0, Value: 0, Fighters: 0, Guns: 0));
         Dictionary<StarSystem, (int Troops, int Value, int Fighters, int Guns)> today = yesterday;
         // Version 7: the openswr side's covered defence targets at the start of the previous day.
-        HashSet<StarSystem> defendedYesterday = [], defendedToday = [];
+        HashSet<StarSystem> defendedYesterday = [];
+        HashSet<StarSystem> defendedToday = [];
         int troopDay = state.Day;
         // First day of a continuous foreign fleet presence.
         var orbitSince = new Dictionary<StarSystem, int>();
         int OwnTroops(StarSystem s,
             Owner o) => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == o);
         var production = new Dictionary<(Owner, int, ProductCategory), (int, int)>();
-        int created = state.Created.Count, startObjects = created;
+        int created = state.Created.Count;
+        int startObjects = created;
         void Owners()
         {
             if (state.Day != troopDay)
@@ -331,7 +333,8 @@ public static class Match
         // Ends when the clock reaches day `days` (or at game over).
         while (state.Day < days && !state.GameOver && Logged())
         {
-            int day = state.Day, start = state.Clock.Tick;
+            int day = state.Day;
+            int start = state.Clock.Tick;
             while (state.Day == day && !state.GameOver && Logged())
             {
                 replay?.BeforeStep();
@@ -381,7 +384,8 @@ public static class Match
         Checkpoint last = checkpoints[^1];
         Owner other = openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         int Systems(Owner side) => (side == Owner.Alliance ? last.Alliance : last.Empire).Systems;
-        int mine = Systems(openswr), theirs = Systems(other);
+        int mine = Systems(openswr);
+        int theirs = Systems(other);
         (string result, int score) = state.GameOver && state.Winner == openswr ? ("openswr victory", 1)
             : state.GameOver && state.Winner == other ? ("original victory", -1)
             : mine > theirs ? ("openswr ahead", 1) : mine < theirs ? ("original ahead", -1) : ("draw", 0);
@@ -735,7 +739,8 @@ public static class Match
                 var line = new StringBuilder($"  {$"{p * 100 + 1}-{p * 100 + 100}",-10}");
                 foreach (ProductCategory c in cats)
                 {
-                    double m = 0, n = 0;
+                    double m = 0;
+                    double n = 0;
                     foreach (GameResult r in results)
                     {
                         Owner side = who == "openswr" ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire
@@ -864,7 +869,11 @@ public static class Match
             highBorder.Count, highBorder.Count(s => s.Contents.Any(Gun)));
         HashSet<StarSystem> defended = ai?.DefendedSystems.ToHashSet() ?? [];
         HashSet<StarSystem> staging = ai?.StagingSystems.ToHashSet() ?? [];
-        int d = 0, st = 0, g = 0, fl = 0, en = 0;
+        int d = 0;
+        int st = 0;
+        int g = 0;
+        int fl = 0;
+        int en = 0;
         foreach (GameObject t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
         {
             if (t.Enroute)

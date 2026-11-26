@@ -11,7 +11,8 @@ using OpenSWR.Data;
 /// </summary>
 public static class GameCursors
 {
-    static CursorImage? _arrow, _cross;
+    static CursorImage? _arrow;
+    static CursorImage? _cross;
     static bool _loaded;
     static int _scale;
 

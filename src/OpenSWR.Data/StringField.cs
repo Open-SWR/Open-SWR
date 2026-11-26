@@ -109,7 +109,8 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// <summary>Delete selection (nothing when begin = end), then no selection.</summary>
     void DeleteSelection()
     {
-        int b = SelectionBegin, e = SelectionEnd;
+        int b = SelectionBegin;
+        int e = SelectionEnd;
         if (b == e)
         {
             return;
@@ -273,7 +274,8 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// </summary>
     void ShiftLeft(int c)
     {
-        int b = SelectionBegin, e = SelectionEnd;
+        int b = SelectionBegin;
+        int e = SelectionEnd;
         if (c == b - 1)
         {
             SelectionBegin = c;
@@ -298,7 +300,8 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// </summary>
     void ShiftRight(int c)
     {
-        int b = SelectionBegin, e = SelectionEnd;
+        int b = SelectionBegin;
+        int e = SelectionEnd;
         if (c == e + 1)
         {
             SelectionEnd = c;
@@ -367,7 +370,9 @@ public sealed class StringField(int font, int width, int limit = 0)
     /// </summary>
     public void DoubleClick()
     {
-        int c = At, begin = 0, end = Text.Length;
+        int c = At;
+        int begin = 0;
+        int end = Text.Length;
         for (int i = 0; i < Text.Length; i++)
         {
             if (!Separator(Text[i]))

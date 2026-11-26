@@ -17,7 +17,8 @@ public partial class AdvisorDisplay : Node2D
     AdvisorCommand? _running;
     double _elapsedMs;
     Sprite2D _sprite = null!;
-    AudioStreamPlayer _voice = null!, _sound2 = null!;
+    AudioStreamPlayer _voice = null!;
+    AudioStreamPlayer _sound2 = null!;
 
     /// <summary>Builds the controls of the advisor display when it enters the scene tree.</summary>
     public override void _Ready()

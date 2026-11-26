@@ -13,7 +13,9 @@ public readonly record struct ProductionEstimate(int Maintenance, int Refined, i
 public static class Economy
 {
     /// <summary>Refill events: raw and refined.</summary>
-    const int RawRefillPriority = 32, RefinedRefillPriority = 33;
+    const int RawRefillPriority = 32;
+    /// <summary>Refill events: raw and refined.</summary>
+    const int RefinedRefillPriority = 33;
 
     // ---- facility state machine ----
 
@@ -582,7 +584,8 @@ public static class Economy
         uint product = c.Fields.ElementAtOrDefault(0);
         int count = (int)c.Fields.ElementAtOrDefault(1);
         bool valid = Orders.Validate(game, c).Success;
-        int build = 0, delivery = 0;
+        int build = 0;
+        int delivery = 0;
         SdRecord? record = game.Definitions.Resolve(product);
         int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters
             && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
@@ -800,7 +803,8 @@ public static class Economy
     static (int Capacity, int Allocated) Reallocate(GameState game, Owner side, uint family, int demand)
     {
         var facilities = new List<Facility>();
-        int c = 0, t = 0;
+        int c = 0;
+        int t = 0;
         foreach (Facility f in game.Facilities)
         {
             if (f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)

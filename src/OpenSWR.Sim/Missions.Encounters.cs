@@ -15,9 +15,27 @@ public static partial class Missions
         public StarSystem X { get; } = location;
         // AgentPass and TravelPass have no sim reader. Meaning in the original is unknown.
         /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
-        public bool TravelPass, AgentPass, SystemUnits, FleetUnits, WalkShips, WalkFighters, WalkTroops, Foiled;
+        public bool TravelPass;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool AgentPass;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool SystemUnits;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool FleetUnits;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool WalkShips;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool WalkFighters;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool WalkTroops;
+        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        public bool Foiled;
         /// <summary>Counts of agents, decoys and units met.</summary>
-        public int Agents, Decoys, Units;
+        public int Agents;
+        /// <summary>Counts of agents, decoys and units met.</summary>
+        public int Decoys;
+        /// <summary>Counts of agents, decoys and units met.</summary>
+        public int Units;
     }
 
     /// <summary>
@@ -106,7 +124,8 @@ public static partial class Missions
             bool fleet = r.X.Contents.Any(o => o is Fleet && o.Owner == opp && o.Usable);
             bool cannon = r.X.Contents.Any(o => Family.Of(o.Type) == Families.IonCannon && o.Owner == m.Owner
                 && o.Usable);
-            bool hostile = r.X.Owner == opp, direct = m.Objective is StarSystem || m.Objective?.Container is StarSystem;
+            bool hostile = r.X.Owner == opp;
+            bool direct = m.Objective is StarSystem || m.Objective?.Container is StarSystem;
             void Agents()
             {
                 r.AgentPass = true;

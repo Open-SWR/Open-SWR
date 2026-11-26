@@ -119,7 +119,8 @@ public class TacticalTests
     /// </summary>
     internal sealed class Script(IEnumerable<int> fire, IEnumerable<int> rest)
     {
-        readonly Queue<int> _fire = new(fire), _rest = new(rest);
+        readonly Queue<int> _fire = new(fire);
+        readonly Queue<int> _rest = new(rest);
         /// <summary>Every non-fire draw as range and result.</summary>
         public List<(int Lo, int Hi, int Result)> Log { get; } = [];
         /// <summary>Next scripted random value for the range; fire draws (0 to 2) come from their own queue.</summary>

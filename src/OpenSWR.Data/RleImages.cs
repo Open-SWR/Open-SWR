@@ -15,7 +15,8 @@ public sealed record RleImage(int Width, int Height, byte[] Pixels)
     /// <summary>Decodes a 303 image; throws when the size is out of range.</summary>
     public static RleImage Decode(ReadOnlySpan<byte> data)
     {
-        int w = BinaryPrimitives.ReadInt32LittleEndian(data), h = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
+        int w = BinaryPrimitives.ReadInt32LittleEndian(data);
+        int h = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
         if (w <= 0 || h <= 0
             || (long)w * h > MaxPixels)
         {
@@ -23,7 +24,8 @@ public sealed record RleImage(int Width, int Height, byte[] Pixels)
         }
 
         byte[] pixels = new byte[w * h];
-        int p = 8, n = 0;
+        int p = 8;
+        int n = 0;
         while (n < pixels.Length && p + 1 < data.Length)
         {
             int count = data[p] == 0 ? 256 : data[p];
@@ -61,8 +63,11 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
     /// <summary>Decodes a 302 delta frame.</summary>
     public static DeltaSprite Decode(ReadOnlySpan<byte> data)
     {
-        int w = BinaryPrimitives.ReadUInt16LittleEndian(data), h = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
-        int size = BinaryPrimitives.ReadInt32LittleEndian(data[4..]), rows = 17, pixels = rows + h * 4;
+        int w = BinaryPrimitives.ReadUInt16LittleEndian(data);
+        int h = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
+        int size = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
+        int rows = 17;
+        int pixels = rows + h * 4;
         if (pixels
             + size != data.Length)
         {
@@ -80,7 +85,8 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
         var runs = new List<SpriteRun>();
         for (int y = 0; y < h; y++)
         {
-            int p = pixels + BinaryPrimitives.ReadInt32LittleEndian(data[(rows + y * 4)..]), x = 0;
+            int p = pixels + BinaryPrimitives.ReadInt32LittleEndian(data[(rows + y * 4)..]);
+            int x = 0;
             while (true)
             {
                 x += data[p++];

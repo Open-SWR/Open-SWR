@@ -23,7 +23,12 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     /// The full share in per cent (support pages) and the number of critical levels a rate loses (Inferred: 4 steps of
     /// damage).
     /// </summary>
-    const int FullSupport = 100, CriticalLevels = 4;
+    const int FullSupport = 100;
+    /// <summary>
+    /// The full share in per cent (support pages) and the number of critical levels a rate loses (Inferred: 4 steps of
+    /// damage).
+    /// </summary>
+    const int CriticalLevels = 4;
     /// <summary>GameSettings.VictoryFlag of the standard victory (any other value: headquarters victory).</summary>
     const int StandardVictory = 0;
 
@@ -37,7 +42,15 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
         /// <summary>
         /// The manager titles (FacilitiesUnderConstruction, ShipConstruction, TroopsInTraining in the strategy text).
         /// </summary>
-        public const int ConstructionManager = 6195, ShipManager = 6185, TrainingManager = 6193;
+        public const int ConstructionManager = 6195;
+        /// <summary>
+        /// The manager titles (FacilitiesUnderConstruction, ShipConstruction, TroopsInTraining in the strategy text).
+        /// </summary>
+        public const int ShipManager = 6185;
+        /// <summary>
+        /// The manager titles (FacilitiesUnderConstruction, ShipConstruction, TroopsInTraining in the strategy text).
+        /// </summary>
+        public const int TrainingManager = 6193;
     }
 
     /// <summary>
@@ -54,7 +67,9 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
             Awaiting = 34632,
             NotAssigned = 34658, OnMission = 34629, Captured = 34630, Injured = 34631;
         /// <summary>Header rows with no value (a label only).</summary>
-        public const int CapacityHeader = 34564, AboardHeader = 34566;
+        public const int CapacityHeader = 34564;
+        /// <summary>Header rows with no value (a label only).</summary>
+        public const int AboardHeader = 34566;
         // Fleet.
         /// <summary>Fleet page labels.</summary>
         public const int FleetShips = 34624, FighterSquadrons = 14368, Troops = 34565, Characters = 34567,
@@ -96,10 +111,22 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
             ForcesHeader = 34455, TroopsInSystem = 34456;
         // Mission.
         /// <summary>Mission page labels.</summary>
-        public const int Target = 34423, TargetNone = 34087, Members = 34424, Decoys = 34425;
+        public const int Target = 34423;
+        /// <summary>Mission page labels.</summary>
+        public const int TargetNone = 34087;
+        /// <summary>Mission page labels.</summary>
+        public const int Members = 34424;
+        /// <summary>Mission page labels.</summary>
+        public const int Decoys = 34425;
         // Special force (agent skills).
         /// <summary>Special force page: skill labels.</summary>
-        public const int AgentDiplomacy = 34418, AgentEspionage = 34419, AgentCombat = 34420, AgentLeadership = 34421;
+        public const int AgentDiplomacy = 34418;
+        /// <summary>Special force page: skill labels.</summary>
+        public const int AgentEspionage = 34419;
+        /// <summary>Special force page: skill labels.</summary>
+        public const int AgentCombat = 34420;
+        /// <summary>Special force page: skill labels.</summary>
+        public const int AgentLeadership = 34421;
         // Manufacturing manager.
         /// <summary>Manufacturing manager page labels.</summary>
         public const int ManagerIdle = 34665, NoFacility = 34674, InProduction = 34672, Queue = 34664,
@@ -129,14 +156,28 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     public static class ObjectivePicture
     {
         /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
-        public const int Coruscant = 1068, Hq = 904, Palpatine = 11013, Vader = 11055, Luke = 11028, Mothma = 11032;
+        public const int Coruscant = 1068;
+        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        public const int Hq = 904;
+        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        public const int Palpatine = 11013;
+        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        public const int Vader = 11055;
+        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        public const int Luke = 11028;
+        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        public const int Mothma = 11032;
     }
 
     /// <summary>GOKRES pictures of the manager pages: construction, ship, training.</summary>
     public static class ManagerPictures
     {
         /// <summary>GOKRES picture ids of the manager pages.</summary>
-        public const int Construction = 263, Ship = 262, Training = 264;
+        public const int Construction = 263;
+        /// <summary>GOKRES picture ids of the manager pages.</summary>
+        public const int Ship = 262;
+        /// <summary>GOKRES picture ids of the manager pages.</summary>
+        public const int Training = 264;
     }
 
     /// <summary>Added to a definition's string number to get its Galaxy Overview picture (GOKRES).</summary>

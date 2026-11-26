@@ -208,7 +208,17 @@ public sealed class AdvisorModel(Owner side)
     /// Troop need: a support below SupportNeedLimit gives (SupportNeedBase - support) / SupportNeedStep + 1, else 1
     /// (Inferred meaning of the constants).
     /// </summary>
-    const int SupportNeedLimit = 60, SupportNeedBase = 69, SupportNeedStep = 10;
+    const int SupportNeedLimit = 60;
+    /// <summary>
+    /// Troop need: a support below SupportNeedLimit gives (SupportNeedBase - support) / SupportNeedStep + 1, else 1
+    /// (Inferred meaning of the constants).
+    /// </summary>
+    const int SupportNeedBase = 69;
+    /// <summary>
+    /// Troop need: a support below SupportNeedLimit gives (SupportNeedBase - support) / SupportNeedStep + 1, else 1
+    /// (Inferred meaning of the constants).
+    /// </summary>
+    const int SupportNeedStep = 10;
     /// <summary>The sector values summed into the totals: Explored to ProducerMaintenance.</summary>
     const int SummedValues = (int)AdvisorSectorValue.ProducerMaintenance + 1;
     readonly int[] _totals = new int[SummedValues];
@@ -294,7 +304,8 @@ public sealed class AdvisorModel(Owner side)
             r.Destroyed = true;
         }
 
-        bool own = v.Owner == Side, enemy = !own && v.Owner is Owner.Alliance or Owner.Empire;
+        bool own = v.Owner == Side;
+        bool enemy = !own && v.Owner is Owner.Alliance or Owner.Empire;
         if (own)
         {
             r.Own = true;

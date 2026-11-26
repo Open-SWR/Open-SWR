@@ -17,8 +17,11 @@ public partial class AdvisorTest : Node2D
     const string Help = "Left/Right: action   Enter: play   S: switch side";
 
     // Alliance layout; the Empire layout was not read, assumed equal (Inferred).
-    static readonly Vector2 MainAt = new(541, 337), SecondaryAt = new(316, 411);
-    const ushort IdleHold = AdvisorRcData.MainIdle, IdleTicks = 15, SecondaryEnd = AdvisorRcData.SecondaryEnd;
+    static readonly Vector2 MainAt = new(541, 337);
+    static readonly Vector2 SecondaryAt = new(316, 411);
+    const ushort IdleHold = AdvisorRcData.MainIdle;
+    const ushort IdleTicks = 15;
+    const ushort SecondaryEnd = AdvisorRcData.SecondaryEnd;
 
     static readonly (string Side, string Script, string Dll, ushort Frame)[] Sides =
         [("Alliance", "C3POACT.SPT", "ALSPRITE.DLL", StrategyBitmaps.FrameAlliance),
@@ -31,11 +34,13 @@ public partial class AdvisorTest : Node2D
     [Export] public int AutoPlay { get; set; }
 
     string _gameDir = "";
-    int _side, _action;
+    int _side;
+    int _action;
     List<SptAction> _actions = [];
     SpriteDll _dll = null!;
     AdvisorSprites _sprites = null!;
-    AdvisorDisplay _main = null!, _secondary = null!;
+    AdvisorDisplay _main = null!;
+    AdvisorDisplay _secondary = null!;
     Sprite2D _frame = null!;
     Label _info = null!;
 

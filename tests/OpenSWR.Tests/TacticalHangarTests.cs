@@ -208,7 +208,8 @@ public class TacticalHangarTests
             TacticalMessage.SetMission, TacticalMessage.TaskForceLeave, TacticalMessage.TaskForceCreate,
             TacticalMessage.SetMission], battle.QueuedKinds());
         Assert.Equal(TacticalSideState.WithdrawOrdered, battle.SideState(1));
-        int three = -1, four = -1;
+        int three = -1;
+        int four = -1;
         while (!battle.Ending && battle.Turn < 300)
         {
             battle.Advance(1000);
@@ -271,7 +272,8 @@ public class TacticalHangarTests
         Assert.Same(t, h.Holding);
         Assert.Equal([h], t.HeldBy);
         Assert.False(h.TractorPending);
-        double v = 1.0 + t.U.BaseSpeed, power = h.TractorPower * h.U.Hf - h.TractorPower * 0.25 * h.U.TractorCh;
+        double v = 1.0 + t.U.BaseSpeed;
+        double power = h.TractorPower * h.U.Hf - h.TractorPower * 0.25 * h.U.TractorCh;
         Assert.Equal(Math.Max(0, v - (v * 0.25 * t.U.SpeedCh + power)), battle.Speed(t), 9);
         Assert.Equal(0, battle.Speed(t));
         Assert.False(battle.CanJump(t));
@@ -456,7 +458,8 @@ public class TacticalHangarTests
             battle.Step();
             Assert.Equal((TacticalRecovery.Docking, 1), (tie.Recovery, battle.Queued(TacticalMessage.FighterDock)));
             Hangar hangar = battle.FindHangar(carrier.U)!;
-            int places = hangar.Places, docked = carrier.U.Docked;
+            int places = hangar.Places;
+            int docked = carrier.U.Docked;
             battle.Destroy(tie);
             Assert.Equal((TacticalUnitState.Destroyed, TacticalRecovery.None, places - 1),
                 (tie.State, tie.Recovery, hangar.Places));

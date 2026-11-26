@@ -10,11 +10,25 @@ public static class RunVoice
     /// <summary>Start voice request number per fighter group colour.</summary>
     public static readonly int[] StartByColour = [313, 301, 305, 309];
     /// <summary>Offsets of the run and failure voice lines from the start line.</summary>
-    public const int RunOffset = 1, FailureOffset = 2;
+    public const int RunOffset = 1;
+    /// <summary>Offsets of the run and failure voice lines from the start line.</summary>
+    public const int FailureOffset = 2;
     /// <summary>Empty list slot: never played.</summary>
     public const int NoLine = 317;
     /// <summary>Scheduled run lines by seconds of the run timer.</summary>
-    public const int At120 = 286, At108 = 287, At96 = 288, At84 = 296, At72 = 289, At60 = 290, At48 = 297;
+    public const int At120 = 286;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At108 = 287;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At96 = 288;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At84 = 296;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At72 = 289;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At60 = 290;
+    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    public const int At48 = 297;
     /// <summary>Scheduled lines of a run (slot order; the last two are <see cref="NoLine"/>).</summary>
     public static readonly int[] Scheduled = [At120, At108, At96, At84, At72, At60, At48, NoLine, NoLine];
     /// <summary>
@@ -71,7 +85,9 @@ public sealed partial class TacticalUnit
     /// <summary>Hidden (a Death Star run member out of its spatial tree, not drawn).</summary>
     public bool Hidden { get; internal set; }
     /// <summary>Saved hull and shield while the run members are hidden.</summary>
-    internal double SavedHull, SavedShield;
+    internal double SavedHull;
+    /// <summary>Saved hull and shield while the run members are hidden.</summary>
+    internal double SavedShield;
 }
 
 /// <summary>Tactical UI part: Death Star panel and superlaser target cursor.</summary>
@@ -191,7 +207,8 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        float inc = 1000f * 0.33333334f * 0.001f, before = sc.Charge;
+        float inc = 1000f * 0.33333334f * 0.001f;
+        float before = sc.Charge;
         sc.Charge += inc;
         if (sc.Charge >= 100f)
         {
@@ -516,7 +533,8 @@ public sealed partial class TacticalBattle
             if (u.U.Hull > 0)
             {
                 keep = true;
-                double b = Math.Min(Commander(0), 9.0), v = u.U.Hf * u.U.Torpedo * Torpedo + b;
+                double b = Math.Min(Commander(0), 9.0);
+                double v = u.U.Hf * u.U.Torpedo * Torpedo + b;
                 if (_between(1, 100) <= Math.Truncate(v * 0.5))
                 {
                     if (hit)

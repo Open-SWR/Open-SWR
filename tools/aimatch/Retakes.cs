@@ -23,7 +23,8 @@ public static class Retakes
         foreach (bool openswr in new[] { true, false })
         {
             int[] counts = new int[Bands.Length];
-            int lost = 0, never = 0;
+            int lost = 0;
+            int never = 0;
             foreach (GameResult r in results)
             {
                 Owner side = openswr ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;

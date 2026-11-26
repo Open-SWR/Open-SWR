@@ -120,7 +120,8 @@ internal sealed partial class MissionStep
                 continue;
             }
 
-            List<Agent> team = [agent], decoys = [];
+            List<Agent> team = [agent];
+            List<Agent> decoys = [];
             if (AgentDecoys(
                     game, MissionKind.Abduction, character, covertKnown, team, [], pool.Where(a => a != agent), Valid,
                     out _, known) is { } planned)

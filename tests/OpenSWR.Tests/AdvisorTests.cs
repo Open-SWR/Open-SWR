@@ -20,7 +20,8 @@ public class AdvisorTests
             // The briefing DLL is absent in this install.
             .SelectMany(a => a.Steps).Where(s => !s.Briefing).ToList();
 
-        int clips = 0, silent = 0;
+        int clips = 0;
+        int silent = 0;
         foreach (SptStep step in steps)
         {
             SpriteCommand command = dll.Command(step.RcId);

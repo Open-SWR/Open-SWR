@@ -347,11 +347,13 @@ public partial class FleetWindow : SystemWindow
     List<(ViewObject Item, bool Ship)> _rows = [];
     List<ViewObject> _contents = [];
     // Presence masks of the rows and contents cells.
-    Presence[] _masks = [], _contentMasks = [];
+    Presence[] _masks = [];
+    Presence[] _contentMasks = [];
     // Tabs of fighters, troops and characters.
     static readonly Presence[] TabPresence = [new(Fighters: true), new(Troops: true), new(Characters: true)];
     int _tab = ControlIds.FleetShipsTab;
-    CellList _fleets = null!, _list = null!;
+    CellList _fleets = null!;
+    CellList _list = null!;
     readonly List<FrontButton> _tabs = [];
 
     /// <summary>Creates the fleet window.</summary>
@@ -760,8 +762,10 @@ public partial class MissionsWindow : SystemWindow
     List<Mission> _missions = [];
     List<Agent> _members = [];
     bool _decoys;
-    CellList _list = null!, _team = null!;
-    FrontButton _agents = null!, _decoyTab = null!;
+    CellList _list = null!;
+    CellList _team = null!;
+    FrontButton _agents = null!;
+    FrontButton _decoyTab = null!;
 
     /// <summary>Creates the missions window.</summary>
     public MissionsWindow(MainScreen screen, WindowAddress id, StarSystem s)

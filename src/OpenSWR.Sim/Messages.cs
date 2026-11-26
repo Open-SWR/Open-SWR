@@ -40,8 +40,16 @@ public sealed partial class Messages
     readonly Owner _side;
     readonly Func<SdCommon, string> _name;
     readonly Func<int, int>? _voice;
-    readonly bool _ownsTrace, _ownsStrikes, _ownsInformants, _ownsResources, _ownsStory;
-    int _fact, _strike, _informant, _resource, _story;
+    readonly bool _ownsTrace;
+    readonly bool _ownsStrikes;
+    readonly bool _ownsInformants;
+    readonly bool _ownsResources;
+    readonly bool _ownsStory;
+    int _fact;
+    int _strike;
+    int _informant;
+    int _resource;
+    int _story;
     // Emperor at Coruscant (type MessageType.EmperorArrives).
     bool _emperor;
     Dictionary<StarSystem, Seen> _systems = [];

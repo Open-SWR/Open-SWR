@@ -19,7 +19,8 @@ public sealed partial class Messages
     /// </summary>
     void MissionReport(int day, Mission m, MissionTaskStatus status)
     {
-        bool ok = status == MissionTaskStatus.Succeeded, my = Mine(m);
+        bool ok = status == MissionTaskStatus.Succeeded;
+        bool my = Mine(m);
         string who = Name(Reporter(m)), sys = Name(m.TargetLocation as StarSystem ?? m.Objective?.System),
             target = Name(m.Objective);
         MessageText title;
@@ -176,15 +177,19 @@ public sealed partial class Messages
 
         bool major = leader is Character && Family.Of(leader.Type) < Families.MinorCharacter,
             research = m.Kind == MissionKind.Research, a = _side == Owner.Alliance;
-        string who = Name(leader), type = Name(m), sys = Name(t);
-        int picture = a ? 1042 : 1043, sound = a ? 1148 : 1149;
+        string who = Name(leader);
+        string type = Name(m);
+        string sys = Name(t);
+        int picture = a ? 1042 : 1043;
+        int sound = a ? 1148 : 1149;
         // A special-force leader's picture replaces 1042 / 1043.
         if (Family.IsSpecialForce(leader.Type))
         {
             picture = Pic(leader);
         }
 
-        MessageText title, body;
+        MessageText title;
+        MessageText body;
         switch (status)
         {
             case MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled or MissionCompletion.NoTeam:

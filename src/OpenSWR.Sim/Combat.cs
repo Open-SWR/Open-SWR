@@ -317,9 +317,19 @@ public static class Combat
         // Usable troops directly in the system owned by the system's owner.
         List<GameObject> Defenders() => [.. s.Contents.Where(t => Family.IsTroop(t.Type) && t.Usable
             && t.Owner == s.Owner)];
-        int a0 = Attackers().Count, d0 = Defenders().Count, a = a0, d = d0, e = 0;
+        int a0 = Attackers().Count;
+        int d0 = Defenders().Count;
+        int a = a0;
+        int d = d0;
+        int e = 0;
         // Measurement only.
-        int shotDown = 0, attackSum = 0, defenceSum = 0, leadA = 0, leadD = 0, kills = 0, deaths = 0;
+        int shotDown = 0;
+        int attackSum = 0;
+        int defenceSum = 0;
+        int leadA = 0;
+        int leadD = 0;
+        int kills = 0;
+        int deaths = 0;
         // Measurement only.
         bool attackerGeneral = game.AssaultTrace is not null
             && Attackers().Any(x => Commander(x.Fleet, s, 3) is not null);
@@ -363,7 +373,8 @@ public static class Combat
                 e++;
                 int attack = Sd(game, t, SdField.TroopAttackStrength),
                     defense = Sd(game, opponent, SdField.TroopDefenseStrength);
-                int la = Lead(game, Commander(f, s, 3)), ld = Lead(game, Commander(null, s, 3));
+                int la = Lead(game, Commander(f, s, 3));
+                int ld = Lead(game, Commander(null, s, 3));
                 int v = Duel(game, game.Random.Roll(g.DuelRoll, DrawSite.Duel), attack, la, defense, ld);
                 if (game.AssaultTrace is not null)
                 {
@@ -484,7 +495,8 @@ public static class Combat
     /// <summary>Hull damage: HullDamage := min(Hull, HullDamage + x); reaching Hull gives DestroyedReason.</summary>
     internal static void DamageHull(GameState game, GameObject ship, int x, DestroyedReason reason)
     {
-        int hull = Hull(game, ship), old = ship.HullDamage;
+        int hull = Hull(game, ship);
+        int old = ship.HullDamage;
         Repair.SetHullDamage(game, ship, Math.Min(hull, old + x));
         if (ship.HullDamage != old && ship.HullDamage == hull)
         {
@@ -497,7 +509,8 @@ public static class Combat
     /// </summary>
     static void DamageSquadron(GameState game, GameObject fighter, int x, DestroyedReason reason)
     {
-        int size = SquadSize(game, fighter), old = fighter.SquadSizeDamage;
+        int size = SquadSize(game, fighter);
+        int old = fighter.SquadSizeDamage;
         Repair.SetSquadSizeDamage(game, fighter, Math.Min(size, old + x));
         if (fighter.SquadSizeDamage != old && fighter.SquadSizeDamage == size)
         {
@@ -608,7 +621,10 @@ public static class Combat
         int hull = Hull(game, ship), hl = hull - ship.HullDamage, shield = Sd(game, ship, SdField.ShieldStrength),
             g800 = game.Rules.CriticalDamageLimit;
         int sh = g800 == 0 || hull == 0 ? shield : shield * (g800 - ship.Critical(0)) / g800 * hl / hull;
-        int ion = ship.IonAccumulator, tl = ship.LaserAccumulator, sh0 = sh, hl0 = hl;
+        int ion = ship.IonAccumulator;
+        int tl = ship.LaserAccumulator;
+        int sh0 = sh;
+        int hl0 = hl;
         (ion, sh) = Absorb(ion, sh);
         (tl, sh) = Absorb(tl, sh);
         (tl, hl) = Absorb(tl, hl);
@@ -682,7 +698,8 @@ public static class Combat
         }
         // 1. planet destruction (BombardDestroy with a Death-Star class ship), counts.
         bool destroyed = type == CommandType.BombardDestroy && DeathStar.DestroyPlanet(game, s, a, Ships());
-        int ns = Ships().Count, nt = Targets().Count;
+        int ns = Ships().Count;
+        int nt = Targets().Count;
         // 2. defence fire: ion cannons into the ion accumulator, then planetary batteries into the laser accumulator
         // (any owner); then every ship applies.
         int lead = Lead(game, Commander(null, s, 3)) / g.DefenseLeadershipDivisor + 1;
@@ -713,7 +730,8 @@ public static class Combat
             ApplyAccumulators(game, ship);
         }
 
-        bool stop = Ships().Count == 0 || destroyed, civilian = false;
+        bool stop = Ships().Count == 0 || destroyed;
+        bool civilian = false;
         // 3. shots.
         if (!stop)
         {
@@ -1378,7 +1396,8 @@ public static class Combat
         }
 
         game.Clock.Flush(game);
-        bool p1 = Present(Owner.Alliance), p2 = Present(Owner.Empire);
+        bool p1 = Present(Owner.Alliance);
+        bool p2 = Present(Owner.Empire);
         if (p1 != p2)
         {
             s.ControlBattleWon = p1 ? Owner.Alliance : Owner.Empire;
@@ -1405,10 +1424,14 @@ public static class Combat
             && o.Completed && o.Owner == side).Sum(o => Sd(game, o, SdField.CombatValue));
         int L(Owner side) => side == Owner.Alliance ? l1 : l2;
 
-        int p1 = P(Owner.Alliance), p2 = P(Owner.Empire);
+        int p1 = P(Owner.Alliance);
+        int p2 = P(Owner.Empire);
         Owner k = p1 > p2 ? Owner.Alliance : Owner.Empire;
         Owner ok = Opp(k);
-        int big = Math.Max(p1, p2), diff = big - Math.Min(p1, p2), vs = 0, vw = 0;
+        int big = Math.Max(p1, p2);
+        int diff = big - Math.Min(p1, p2);
+        int vs = 0;
+        int vw = 0;
         if (big != 0)
         {
             vs = p.For(k).BattleWinnerBase + p.For(k).BattleWinnerScale * diff / big;

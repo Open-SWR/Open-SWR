@@ -76,7 +76,8 @@ public sealed partial class WorldModel
         }
 
         Product q = P(r.Ship.Type);
-        int w = q.WeaponRechargeRate, w2 = q.ShieldRechargeRate;
+        int w = q.WeaponRechargeRate;
+        int w2 = q.ShieldRechargeRate;
         r.Hull = q.Hull;
         r.Bombardment = r.DamagedMoving ? 0 : q.Bombardment;
         if (q.ShieldRechargeRate != 0)
@@ -119,7 +120,8 @@ public sealed partial class WorldModel
                     r.AboardNotReady = true;
                 }
 
-                int squad = p.SquadronSize, left = squad - x.SquadSizeDamage;
+                int squad = p.SquadronSize;
+                int left = squad - x.SquadSizeDamage;
                 int Damaged(int strength) => squad > 0 ? strength * left / squad : 0;
                 if (s.Completed)
                 {
@@ -161,7 +163,8 @@ public sealed partial class WorldModel
             else if (f is >= Families.MajorCharacter and < Families.SpecialForce
                 && Agents.TryGetValue(x.Ref, out AiAgent? a))
             {
-                bool own = a.Own, captured = a.Captured;
+                bool own = a.Own;
+                bool captured = a.Captured;
                 if (own && captured)
                 {
                     r.OwnCaptured = true;

@@ -64,7 +64,8 @@ public sealed partial class Messages
             MessageArg? def = (defender is Owner.Alliance or Owner.Empire) ? MessageArg.Of(defender)
                 : (MessageArg?)null;
             string sys = Name(s);
-            MessageText title, body;
+            MessageText title;
+            MessageText body;
             int picture;
             if (r.Assault)
             {
@@ -144,13 +145,15 @@ public sealed partial class Messages
                 continue;
             }
             // The message facts as named bools: more, raw, energy, disaster, facilities lost.
-            bool energy = r.EnergyNew != r.EnergyOld, raw = r.RawNew != r.RawOld;
+            bool energy = r.EnergyNew != r.EnergyOld;
+            bool raw = r.RawNew != r.RawOld;
             bool more = energy && r.EnergyNew > r.EnergyOld || raw && r.RawNew > r.RawOld;
             var lost = r.Destroyed.Where(d => d.Live[_side]).Select(d => d.Unit).ToList();
             string sys = Name(r.System);
             MessageText title;
             List<MessageText> body;
-            int picture, sound;
+            int picture;
+            int sound;
             if (!r.Disaster)
             {
                 (title, body, picture, sound) = (T(more ? TextId.NewResources : TextId.ResourcesDepleted, sys),

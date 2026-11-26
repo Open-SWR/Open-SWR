@@ -101,7 +101,8 @@ public static class MessageText
         }
 
         var parts = new List<MessagePart>();
-        int start = 0, end = data.Length - 1;
+        int start = 0;
+        int end = data.Length - 1;
         for (int p = 0; p < end;)
         {
             if (data[p] != '|')
@@ -214,7 +215,8 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
             throw new InvalidDataException($"Expected an 8-bit DIB, got {bpp} bpp.");
         }
 
-        int w = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]), h = BinaryPrimitives.ReadInt32LittleEndian(dib[8..]);
+        int w = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]);
+        int h = BinaryPrimitives.ReadInt32LittleEndian(dib[8..]);
         int colors = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]) is var n && n != 0 ? n : 256;
         byte[] palette = new byte[768];
         for (int i = 0; i < colors; i++)
@@ -225,7 +227,8 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
             palette[i * 3 + 1] = dib[p + 1];
             palette[i * 3 + 2] = dib[p];
         }
-        int stride = (w + 3) & ~3, bits = header + colors * 4;
+        int stride = (w + 3) & ~3;
+        int bits = header + colors * 4;
         byte[] pixels = new byte[w * h];
         for (int y = 0; y < h; y++)
         {

@@ -28,7 +28,8 @@ public static partial class BattleEngine
             side.Strength = Strength(side, sides);
         }
 
-        bool done2 = Update(sides[1], sides, rand), done1 = Update(sides[0], sides, rand);
+        bool done2 = Update(sides[1], sides, rand);
+        bool done1 = Update(sides[0], sides, rand);
         foreach (Side side in sides)
         {
             side.Strength = Strength(side, sides);
@@ -53,7 +54,8 @@ public static partial class BattleEngine
         if (sides.All(x => x.Stall >= Stalemate))
         {
             // Step-end strengths (side index 0's is -1 while the scene is alive), side 2 first, then side 1.
-            double a = Alive(sides[1].Scene) ? -1 : sides[0].Strength, b = sides[1].Strength;
+            double a = Alive(sides[1].Scene) ? -1 : sides[0].Strength;
+            double b = sides[1].Strength;
             if (b <= a)
             {
                 Lose(sides[1]);

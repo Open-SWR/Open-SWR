@@ -36,7 +36,11 @@ public sealed class ObjectivesRecorder
         /// <summary>The first day the character was captured, null if never.</summary>
         public int? FirstCaptured;
         /// <summary>Times captured, times rescued and times escaped.</summary>
-        public int Captures, Rescued, Escaped;
+        public int Captures;
+        /// <summary>Times captured, times rescued and times escaped.</summary>
+        public int Rescued;
+        /// <summary>Times captured, times rescued and times escaped.</summary>
+        public int Escaped;
         /// <summary>The character was captured at the last day seen.</summary>
         public bool CapturedAtEnd;
         /// <summary>Days spent per kind of place.</summary>
@@ -49,12 +53,46 @@ public sealed class ObjectivesRecorder
         /// <summary>
         /// The first day the wanting side knew the target and the day it was destroyed, null if never.
         /// </summary>
-        public int? KnownDay, DestroyedDay;
+        public int? KnownDay;
+        /// <summary>
+        /// The first day the wanting side knew the target and the day it was destroyed, null if never.
+        /// </summary>
+        public int? DestroyedDay;
         /// <summary>
         /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
         /// relocations.
         /// </summary>
-        public int Arrivals, Battles, Bombardments, Landings, LandingsWon, OwnerChanges, Relocations;
+        public int Arrivals;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int Battles;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int Bombardments;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int Landings;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int LandingsWon;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int OwnerChanges;
+        /// <summary>
+        /// Counts of enemy fleet arrivals, battles, bombardments, troop landings, landings won, owner changes and
+        /// relocations.
+        /// </summary>
+        public int Relocations;
     }
 
     /// <summary>A mission of either side against one of the four characters.</summary>
@@ -76,7 +114,17 @@ public sealed class ObjectivesRecorder
         /// Abduction ending: the ending (day, TaskStatus, CompletionStatus, target in the mission's target system) and
         /// the target's true EnhCombat at the order and the end.
         /// </summary>
-        public int EndDay, CombatAtOrder, CombatAtEnd;
+        public int EndDay;
+        /// <summary>
+        /// Abduction ending: the ending (day, TaskStatus, CompletionStatus, target in the mission's target system) and
+        /// the target's true EnhCombat at the order and the end.
+        /// </summary>
+        public int CombatAtOrder;
+        /// <summary>
+        /// Abduction ending: the ending (day, TaskStatus, CompletionStatus, target in the mission's target system) and
+        /// the target's true EnhCombat at the order and the end.
+        /// </summary>
+        public int CombatAtEnd;
         /// <summary>The task status at the end.</summary>
         public MissionTaskStatus Task;
         /// <summary>The completion status at the end.</summary>
@@ -112,7 +160,9 @@ public sealed class ObjectivesRecorder
     public List<string> AlliancePath { get; } = [];
     (bool Vader, bool Palpatine, bool Coruscant, bool Luke) _allianceState;
     /// <summary>Of the 3 conditions, at the last day seen.</summary>
-    public int EmpireMet, AllianceMet;
+    public int EmpireMet;
+    /// <summary>Of the 3 conditions, at the last day seen.</summary>
+    public int AllianceMet;
     /// <summary>Empire score at the last day seen: 1 per Empire system, 25 for Luke held, 10 for Mon Mothma held, 5
     /// each for Han and Chewbacca held, 10 for the Alliance HQ gone; minus 1 per system the Empire lost during the
     /// game, minus 10 each for Vader and Palpatine held by the Alliance or dead, minus 20 per time the Empire lost
@@ -121,14 +171,31 @@ public sealed class ObjectivesRecorder
     /// <summary>The score's parts at the last day seen, for the report.</summary>
     public string EmpireScoreParts = "";
     /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
-    public int HuntSpies, HqLeft, HqRelocations, SiegeDays, SiegeTries, SiegeBombards;
+    public int HuntSpies;
+    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    public int HqLeft;
+    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    public int HqRelocations;
+    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    public int SiegeDays;
+    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    public int SiegeTries;
+    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    public int SiegeBombards;
     /// <summary>Counts of bare single-system hunts and of headquarters searches.</summary>
-    public int BareSingleUses, HqSearches;
+    public int BareSingleUses;
+    /// <summary>Counts of bare single-system hunts and of headquarters searches.</summary>
+    public int HqSearches;
     /// <summary>
     /// TailBombard: bombardments issued under the flag, and those followed by an own landing on the system within 10
     /// days.
     /// </summary>
-    public int TailBombards, TailBombardLandings;
+    public int TailBombards;
+    /// <summary>
+    /// TailBombard: bombardments issued under the flag, and those followed by an own landing on the system within 10
+    /// days.
+    /// </summary>
+    public int TailBombardLandings;
     readonly List<(int Day, uint System)> _empireLandings = [];
     /// <summary>The day the Empire first found the headquarters, null if never.</summary>
     public int? HqFound;
@@ -140,7 +207,9 @@ public sealed class ObjectivesRecorder
     /// </summary>
     public List<(int Day, uint Target, double Estimate, int AssumedCombat, bool Seen)> HuntEstimates { get; } = [];
     /// <summary>Siege groups formed and days the Empire view knew the headquarters system.</summary>
-    public int SiegeGroups, HqKnownDays;
+    public int SiegeGroups;
+    /// <summary>Siege groups formed and days the Empire view knew the headquarters system.</summary>
+    public int HqKnownDays;
     /// <summary>Siege launches: day, strength and known defence.</summary>
     public List<(int Day, int Strength, int Defence)> SiegeLaunches { get; } = [];
     /// <summary>Siege launches by the situation at the target.</summary>
@@ -150,7 +219,31 @@ public sealed class ObjectivesRecorder
     /// with enough usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days
     /// with Mon Mothma there.
     /// </summary>
-    public int HqOrbitDays, HqBlockadedDays, HqShieldedDays, HqOrbitTroops, HqOrbitMothmaDays;
+    public int HqOrbitDays;
+    /// <summary>
+    /// The HQ system while Empire fleets sit in its orbit (truth, per day): days, days with the system blockaded, days
+    /// with enough usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days
+    /// with Mon Mothma there.
+    /// </summary>
+    public int HqBlockadedDays;
+    /// <summary>
+    /// The HQ system while Empire fleets sit in its orbit (truth, per day): days, days with the system blockaded, days
+    /// with enough usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days
+    /// with Mon Mothma there.
+    /// </summary>
+    public int HqShieldedDays;
+    /// <summary>
+    /// The HQ system while Empire fleets sit in its orbit (truth, per day): days, days with the system blockaded, days
+    /// with enough usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days
+    /// with Mon Mothma there.
+    /// </summary>
+    public int HqOrbitTroops;
+    /// <summary>
+    /// The HQ system while Empire fleets sit in its orbit (truth, per day): days, days with the system blockaded, days
+    /// with enough usable planetary shields to refuse a landing, the Alliance troops there (sum over the days), days
+    /// with Mon Mothma there.
+    /// </summary>
+    public int HqOrbitMothmaDays;
     /// <summary>
     /// The Alliance's last systems (truth, per day the Alliance owns 2 or fewer systems): system-days by the first
     /// reason a zero-defender Empire landing there would fail or not happen (shields, no Empire fleet in orbit, not
@@ -162,10 +255,17 @@ public sealed class ObjectivesRecorder
     /// Times the Alliance system Luke sat in directly (idle, not captured) the day before became the Empire's, and his
     /// Force at those times.
     /// </summary>
-    public int LukeSystemTaken, LukeSystemTakenForce;
+    public int LukeSystemTaken;
+    /// <summary>
+    /// Times the Alliance system Luke sat in directly (idle, not captured) the day before became the Empire's, and his
+    /// Force at those times.
+    /// </summary>
+    public int LukeSystemTakenForce;
     StarSystem? _lukeIn;
     /// <summary>Empire minor characters with Force above 0 at day 600 and at the last day seen.</summary>
-    public int ForceMinors600, ForceMinorsEnd;
+    public int ForceMinors600;
+    /// <summary>Empire minor characters with Force above 0 at day 600 and at the last day seen.</summary>
+    public int ForceMinorsEnd;
     /// <summary>
     /// Per take under Luke: the day before (Empire fleet in orbit, view placed him there and its age, Vader free and
     /// his travel days).
@@ -182,13 +282,39 @@ public sealed class ObjectivesRecorder
     /// HQ relocations by what the Empire had near the old site in the 10 days before: a fleet in its orbit, a fleet
     /// elsewhere in its sector, none.
     /// </summary>
-    public int RelocationsFleetInOrbit, RelocationsFleetInSector, RelocationsNoFleet;
-    int _sinceOrbit = 1000, _sinceSector = 1000;
+    public int RelocationsFleetInOrbit;
+    /// <summary>
+    /// HQ relocations by what the Empire had near the old site in the 10 days before: a fleet in its orbit, a fleet
+    /// elsewhere in its sector, none.
+    /// </summary>
+    public int RelocationsFleetInSector;
+    /// <summary>
+    /// HQ relocations by what the Empire had near the old site in the 10 days before: a fleet in its orbit, a fleet
+    /// elsewhere in its sector, none.
+    /// </summary>
+    public int RelocationsNoFleet;
+    int _sinceOrbit = 1000;
+    int _sinceSector = 1000;
     /// <summary>
     /// Coruscant while the Empire owns it (sums over the days): usable planetary shields, other defence facilities,
     /// Empire troops; and the days.
     /// </summary>
-    public long CoruscantShields, CoruscantGuns, CoruscantTroops, CoruscantDays;
+    public long CoruscantShields;
+    /// <summary>
+    /// Coruscant while the Empire owns it (sums over the days): usable planetary shields, other defence facilities,
+    /// Empire troops; and the days.
+    /// </summary>
+    public long CoruscantGuns;
+    /// <summary>
+    /// Coruscant while the Empire owns it (sums over the days): usable planetary shields, other defence facilities,
+    /// Empire troops; and the days.
+    /// </summary>
+    public long CoruscantTroops;
+    /// <summary>
+    /// Coruscant while the Empire owns it (sums over the days): usable planetary shields, other defence facilities,
+    /// Empire troops; and the days.
+    /// </summary>
+    public long CoruscantDays;
     /// <summary>
     /// The Alliance's troop landings on Coruscant: day, troops landing, defenders before, usable planetary shields that
     /// day, taken.
@@ -222,9 +348,13 @@ public sealed class ObjectivesRecorder
     }
     readonly Dictionary<Mission, Attempt> _missions = [];
     readonly Dictionary<uint, bool> _captured = [];
-    HashSet<Fleet> _atHq = [], _atCoruscant = [];
+    HashSet<Fleet> _atHq = [];
+    HashSet<Fleet> _atCoruscant = [];
     StarSystem? _hqAt;
-    int _battles, _strikes, _assaults, _changes;
+    int _battles;
+    int _strikes;
+    int _assaults;
+    int _changes;
 
     /// <summary>
     /// Called after every clock step: fleets of the wanting side at the HQ system and Coruscant (a fleet that arrives,

@@ -186,7 +186,8 @@ public static class ModLoader
             }
             if (list.Any(m => m.Id == id))
             { errors.Add($"{id}: enabled twice."); continue; }
-            string dir = Path.Combine(modsDir, id), path = Path.Combine(dir, "mod.json");
+            string dir = Path.Combine(modsDir, id);
+            string path = Path.Combine(dir, "mod.json");
             if (!File.Exists(path))
             { errors.Add($"{id}: {path} not found."); continue; }
             try
@@ -509,7 +510,9 @@ sealed class ModSet
         string where = $"{mod.Id} {file}: record {position}";
         if (e.ValueKind != JsonValueKind.Object)
         { _errors.Add($"{where}: not a JSON object."); return; }
-        string? op = Str("op"), typeName = Str("type"), rawId = Str("id");
+        string? op = Str("op");
+        string? typeName = Str("type");
+        string? rawId = Str("id");
         if (rawId is not null)
         {
             where = $"{mod.Id} {file}: {rawId}";

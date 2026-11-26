@@ -261,7 +261,8 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     /// <summary>Theaters: sector, kind, argument and entry key.</summary>
     readonly List<(AiSector Sector, FleetTaskType Kind, TheaterArgument Arg, int Key)> _theaters = [];
     // Add and drop requests.
-    bool _add, _drop;
+    bool _add;
+    bool _drop;
 
     /// <summary>
     /// Strategy slot: target = N +/- 1 by the add / drop requests (Inferred: both cleared after use); a new list
@@ -273,7 +274,8 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     /// </summary>
     void Theaters(WorldModel m, Owner side)
     {
-        int n = _theaters.Count, target = n + (_add ? 1 : _drop ? -1 : 0);
+        int n = _theaters.Count;
+        int target = n + (_add ? 1 : _drop ? -1 : 0);
         (_add, _drop) = (false, false);
         if (target <= 0)
         {
@@ -571,7 +573,8 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             (MissionKind.Espionage, OpSubtype.Espionage, N(SystemOpIndex.Espionage) < m.EnemySectors - fleets,
                 m.EnemySectors - fleets < N(SystemOpIndex.Espionage)),
         };
-        bool created = false, retired = false;
+        bool created = false;
+        bool retired = false;
         foreach ((MissionKind family, OpSubtype subtype, bool create, bool retire) in rules)
         {
             if (!created && create)

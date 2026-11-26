@@ -77,7 +77,8 @@ public static class Fleets
             return;
         }
 
-        GameObject? a = from is null ? null : Missions.Location(from), b = to is null ? null : Missions.Location(to);
+        GameObject? a = from is null ? null : Missions.Location(from);
+        GameObject? b = to is null ? null : Missions.Location(to);
         if (a is null || b is null || a == b)
         {
             return;
@@ -367,7 +368,8 @@ public static class Fleets
         // P if a capital ship, fleet or system; P's parent if P is a ship or fleet; P's grandparent if P is a ship.
         static IEnumerable<GameObject> Chain(GameObject p)
         {
-            bool ship = Family.IsCapitalShip(p.Type), fleet = p is Fleet;
+            bool ship = Family.IsCapitalShip(p.Type);
+            bool fleet = p is Fleet;
             if (ship || fleet || p is StarSystem)
             {
                 yield return p;
@@ -421,7 +423,8 @@ public static class Fleets
         }
 
         var stack = new Stack<(int, int)>();
-        int lo = 0, hi = a.Length - 1;
+        int lo = 0;
+        int hi = a.Length - 1;
         while (true)
         {
             bool more = false;
@@ -445,7 +448,8 @@ public static class Fleets
             {
                 int mid = lo + (hi - lo + 1) / 2;
                 (a[mid], a[lo]) = (a[lo], a[mid]);
-                int i = lo, j = hi + 1;
+                int i = lo;
+                int j = hi + 1;
                 while (true)
                 {
                     do
@@ -979,7 +983,8 @@ public static class Fleets
         uint t = Family.Of(type);
         bool fleet = t is >= Families.Fleet and < Families.Troop,
             agent = t is >= Families.MajorCharacter and < Families.Mission, troop = Family.IsTroop(type);
-        OrderResult ok = OrderResult.Ok, wrongKind = Refusal.WrongDestinationKind;
+        OrderResult ok = OrderResult.Ok;
+        OrderResult wrongKind = Refusal.WrongDestinationKind;
         // Abode: characters / special forces only, unlimited, else Refusal.WrongDestinationKind; base acceptance owner
         // != side
         // Refusal.DestinationOtherOwner, forgiven only for them under CreateMission; no Blockade test.

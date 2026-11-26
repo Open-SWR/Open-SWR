@@ -148,7 +148,8 @@ public static class FilterPicker
     static GameMenu.Level Layout(List<GameMenu.Entry> rows)
     {
         bool main = rows.Any(r => r.Id == FilterModes.Off);
-        float width = main ? 160 : 240, top = main ? 10 : 7;
+        float width = main ? 160 : 240;
+        float top = main ? 10 : 7;
         var geometry = rows.Select((r, i) => (new Rect2(0, top + 22 * i, width, 20), 30f, 30
             + Img(r.Image != 0 ? r.Image : (ushort)StrategyBitmaps.DefenseFilterAlliance).X)).ToList();
         return new GameMenu.Level(rows,

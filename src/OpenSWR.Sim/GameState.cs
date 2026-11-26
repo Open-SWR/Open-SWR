@@ -55,7 +55,9 @@ bool HeadToHead = false,
 public readonly record struct SideSet(bool Alliance, bool Empire)
 {
     /// <summary>The empty set and the set of both sides.</summary>
-    public static readonly SideSet None = default, Both = new(true, true);
+    public static readonly SideSet None = default;
+    /// <summary>The empty set and the set of both sides.</summary>
+    public static readonly SideSet Both = new(true, true);
     /// <summary>The value of a side; false for any other owner.</summary>
     public bool this[Owner side] => side == Owner.Alliance ? Alliance : side == Owner.Empire && Empire;
     /// <summary>This set with the value of one side replaced (other owners change nothing).</summary>
@@ -370,7 +372,11 @@ public static class SkillIndex
 public static class CommandKind
 {
     /// <summary>Command kind numbers of a character.</summary>
-    public const int Commander = 1, Admiral = 2, General = 3;
+    public const int Commander = 1;
+    /// <summary>Command kind numbers of a character.</summary>
+    public const int Admiral = 2;
+    /// <summary>Command kind numbers of a character.</summary>
+    public const int General = 3;
 }
 
 /// <summary>A character: a major, minor or special-force person with skills, Force and captivity state.</summary>

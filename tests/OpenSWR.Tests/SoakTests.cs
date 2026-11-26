@@ -16,7 +16,8 @@ namespace OpenSWR.Tests;
 public class SoakTests(ITestOutputHelper output)
 {
     const string Soak = "OPENSWR_SOAK";
-    const int Days = 400, TicksPerDay = 12;
+    const int Days = 400;
+    const int TicksPerDay = 12;
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
@@ -113,7 +114,9 @@ public class SoakTests(ITestOutputHelper output)
                 : new ComputerController(side) { Rand = n => ui[side].Rand(n) };
             game.Sides[side].Speed = TicksPerDay;
         }
-        int battles = 0, deathStarBattles = 0, loads = 0;
+        int battles = 0;
+        int deathStarBattles = 0;
+        int loads = 0;
         // (NotPlaceable) outside the first-order-after-load case.
         var productRefusals = new List<string>();
         void Validated()
@@ -222,7 +225,8 @@ public class SoakTests(ITestOutputHelper output)
         {
             while (game.Day <= days && !game.GameOver)
             {
-                int day = game.Day, start = game.Clock.Tick;
+                int day = game.Day;
+                int start = game.Clock.Tick;
                 var step = Task.Run(() =>
                 {
                     while (game.Day == day && !game.GameOver)

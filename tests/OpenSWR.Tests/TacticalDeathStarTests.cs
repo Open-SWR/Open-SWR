@@ -11,7 +11,9 @@ namespace OpenSWR.Tests;
 public class TacticalDeathStarTests
 {
     // Ship: family 20, index 66.
-    const uint DeathStar = Refs.DeathStarType, XWing = Refs.XWingSquadron, Ship = 335544386;
+    const uint DeathStar = Refs.DeathStarType;
+    const uint XWing = Refs.XWingSquadron;
+    const uint Ship = 335544386;
 
     static uint Tie => Definitions.Fighters.First(r => r.Empire != 0 && r.Hyperdrive == 0).Common.Ref;
 

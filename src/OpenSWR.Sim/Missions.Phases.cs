@@ -117,7 +117,8 @@ public static partial class Missions
     internal static void UprisingTotals(GameState game, StarSystem s)
     {
         RuleSettings g = game.Rules;
-        int incite = 0, subdue = 0;
+        int incite = 0;
+        int subdue = 0;
         bool any = false;
         foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind is MissionKind.InciteUprising
             or MissionKind.SubdueUprising && m.TargetLocation == s && m.Phase == 8))

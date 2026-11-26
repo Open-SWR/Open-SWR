@@ -39,7 +39,10 @@ public sealed class SmackerVideo
     readonly byte[] _file;
     readonly uint[] _frameSizes;
     readonly byte[] _frameTypes;
-    readonly BigTree _mmap, _mclr, _full, _type;
+    readonly BigTree _mmap;
+    readonly BigTree _mclr;
+    readonly BigTree _full;
+    readonly BigTree _type;
     int _next;
 
     const int MaxTreeDepth = 256;
@@ -80,7 +83,8 @@ public sealed class SmackerVideo
         }
         AudioTracks = tracks;
 
-        int treesSize = (int)U32(52), at = 104;
+        int treesSize = (int)U32(52);
+        int at = 104;
         // Before any allocation sized by the header.
         if (Width is < 1 or > 4096 || Height is < 1 or > 4096 || FrameCount is < 0 or > 1 << 20 || treesSize < 0
             || (long)at + 4L * FrameCount + FrameCount + treesSize > file.Length)
@@ -117,7 +121,8 @@ public sealed class SmackerVideo
         }
 
         FrameIndex++;
-        int at = _next, end = at + (int)(_frameSizes[FrameIndex] & ~3u);
+        int at = _next;
+        int end = at + (int)(_frameSizes[FrameIndex] & ~3u);
         _next = end;
         byte type = _frameTypes[FrameIndex];
 
@@ -162,7 +167,8 @@ public sealed class SmackerVideo
             }
             else if ((b & 64) != 0)
             {
-                int count = (b & 63) + 1, src = data[i++];
+                int count = (b & 63) + 1;
+                int src = data[i++];
                 old.AsSpan(src * 3, count * 3).CopyTo(Palette.AsSpan(p * 3));
                 p += count;
             }
@@ -185,7 +191,8 @@ public sealed class SmackerVideo
         _full.ResetRecent();
         _type.ResetRecent();
 
-        int blocksPerRow = Width / 4, total = blocksPerRow * (Height / 4);
+        int blocksPerRow = Width / 4;
+        int total = blocksPerRow * (Height / 4);
         for (int block = 0; block < total;)
         {
             int type = _type.Decode(bits), run = BlockRuns[(type >> 2) & 63];
@@ -195,7 +202,8 @@ public sealed class SmackerVideo
                 case 0:
                     for (; run > 0 && block < total; run--, block++)
                     {
-                        int colours = _mclr.Decode(bits), mask = _mmap.Decode(bits);
+                        int colours = _mclr.Decode(bits);
+                        int mask = _mmap.Decode(bits);
                         int at = BlockStart(block, blocksPerRow);
                         for (int y = 0; y < 4; y++, at += Width)
                         {
@@ -213,7 +221,8 @@ public sealed class SmackerVideo
                         int at = BlockStart(block, blocksPerRow);
                         for (int y = 0; y < 4; y++, at += Width)
                         {
-                            int right = _full.Decode(bits), left = _full.Decode(bits);
+                            int right = _full.Decode(bits);
+                            int left = _full.Decode(bits);
                             Pixels[at + 2] = (byte)right;
                             Pixels[at + 3] = (byte)(right >> 8);
                             Pixels[at] = (byte)left;
@@ -260,7 +269,8 @@ public sealed class SmackerVideo
             return output;
         }
 
-        bool stereo = bits.Bit() == 1, is16 = bits.Bit() == 1;
+        bool stereo = bits.Bit() == 1;
+        bool is16 = bits.Bit() == 1;
         if (stereo != track.Stereo
             || is16 != track.Is16Bit)
         {
@@ -288,7 +298,8 @@ public sealed class SmackerVideo
                 int c = i % channels;
                 if (i >= channels)
                 {
-                    int lo = trees[c * 2].Decode(bits), hi = trees[c * 2 + 1].Decode(bits);
+                    int lo = trees[c * 2].Decode(bits);
+                    int hi = trees[c * 2 + 1].Decode(bits);
                     predictor[c] = (short)(predictor[c] + (short)(lo | hi << 8));
                 }
                 BinaryPrimitives.WriteInt16LittleEndian(output.AsSpan(i * 2), (short)predictor[c]);

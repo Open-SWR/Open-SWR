@@ -13,7 +13,8 @@ using SimOwner = OpenSWR.Sim.Owner;
 public partial class OptionsScreen : Control
 {
     const string SlotsPath = "user://saves/slots.cfg";
-    static readonly Color On = new(0, 1, 0), Off = new(0, 128 / 255f, 0);
+    static readonly Color On = new(0, 1, 0);
+    static readonly Color Off = new(0, 128 / 255f, 0);
 
     /// <summary>A game is running (in-game options); false = the load screen from the main menu.</summary>
     public bool InGame { get; set; }
@@ -54,7 +55,8 @@ public partial class OptionsScreen : Control
         _slotsLoad = _slots.Load(SlotsPath);
         for (int i = 1; i <= 6; i++)
         {
-            int slot = i, y = 81 + 42 * (i - 1);
+            int slot = i;
+            int y = 81 + 42 * (i - 1);
             Add(ControlIds.OptionsSaveSlotBase + i,
                 new FrontButton
                 {

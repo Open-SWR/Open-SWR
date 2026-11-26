@@ -14,7 +14,10 @@ public class ViewTableTests
     public void IndexFollowsEveryChange()
     {
         var table = new ViewTable();
-        GameObject a = Object(1), b = Object(2), x = Object(3), y = Object(4);
+        GameObject a = Object(1);
+        GameObject b = Object(2);
+        GameObject x = Object(3);
+        GameObject y = Object(4);
         var vx = new View { Parent = a };
         table[(x, Owner.Alliance)] = vx;
         table[(y, Owner.Empire)] = new View { Parent = a };

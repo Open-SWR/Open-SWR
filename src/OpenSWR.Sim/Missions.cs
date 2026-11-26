@@ -248,7 +248,8 @@ public static partial class Missions
     static Agent? BestLeader(GameState game, IEnumerable<Agent> agents)
     {
         Agent? best = null;
-        int bestRank = 0, bestLead = 0;
+        int bestRank = 0;
+        int bestLead = 0;
         foreach (Agent a in agents.OrderBy(a => a.Ref))
         {
             if (a.Destroyed || a.Removed || a is Character { Captured: true })

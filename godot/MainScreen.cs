@@ -57,7 +57,8 @@ public partial class MainScreen : Node2D
 
     readonly Dictionary<ushort, (Texture2D Texture, Rect2I Viewport)> _frames = [];
     string _gameDir = "";
-    int _side, _galaxySize = 1;
+    int _side;
+    int _galaxySize = 1;
     GameDefinitions? _definitions;
     GalaxyMap _map = null!;
     Control _clip = null!;
@@ -75,7 +76,8 @@ public partial class MainScreen : Node2D
     // kind-6 messages waiting for their movie.
     readonly Queue<GameMessage> _events = new();
     MoviePlayer? _movie;
-    int _targetDay, _reportsSeen;
+    int _targetDay;
+    int _reportsSeen;
     List<GameObject> _battleUnits = [];
     string _message = "";
     GameMenu? _menu;
@@ -1128,7 +1130,8 @@ public partial class MainScreen : Node2D
     public bool SaveTo(string file)
     {
         LastSaveError = null;
-        string path = ProjectSettings.GlobalizePath(file), tmp = path + ".tmp";
+        string path = ProjectSettings.GlobalizePath(file);
+        string tmp = path + ".tmp";
         if (_fault is not null)
         {
             _message = LastSaveError = "the game stopped on an error";
@@ -1428,10 +1431,12 @@ public partial class MainScreen : Node2D
     // Bounding box of the colour-key area connected to `start` (4-neighbour flood fill).
     static Rect2I BlueRegion(Image image, Vector2I start)
     {
-        int w = image.GetWidth(), h = image.GetHeight();
+        int w = image.GetWidth();
+        int h = image.GetHeight();
         bool[] seen = new bool[w * h];
         var stack = new Stack<Vector2I>([start]);
-        Vector2I min = start, max = start;
+        Vector2I min = start;
+        Vector2I max = start;
         while (stack.Count > 0)
         {
             Vector2I p = stack.Pop();

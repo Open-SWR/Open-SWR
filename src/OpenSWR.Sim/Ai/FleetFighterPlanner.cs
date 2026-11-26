@@ -36,7 +36,9 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     AiFleet? _fleet;
     // An operation's base.
     StarSystem? _system;
-    int _want, _op, _nextOp;
+    int _want;
+    int _op;
+    int _nextOp;
     int _count;
     uint _product;
     /// <summary>

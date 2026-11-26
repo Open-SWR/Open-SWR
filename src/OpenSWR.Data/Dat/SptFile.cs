@@ -23,7 +23,8 @@ public static class SptFile
     /// <summary>Reads all actions of a script file.</summary>
     public static List<SptAction> Read(ReadOnlySpan<byte> file)
     {
-        int count = (int)SdFile.U32(file, 0), at = 4;
+        int count = (int)SdFile.U32(file, 0);
+        int at = 4;
         if (count < 0
             || count > file.Length)
         {

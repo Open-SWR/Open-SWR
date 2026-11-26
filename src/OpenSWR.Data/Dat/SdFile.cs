@@ -31,7 +31,9 @@ public delegate T SdRecordParser<T>(SdCommon common, ReadOnlySpan<byte> rest);
 public static class SdFile
 {
     /// <summary>Size in bytes of the file header and of the common prefix of every record.</summary>
-    public const int HeaderSize = 16, CommonSize = 24;
+    public const int HeaderSize = 16;
+    /// <summary>Size in bytes of the file header and of the common prefix of every record.</summary>
+    public const int CommonSize = 24;
 
     /// <summary>
     /// Reads a whole file of fixed-size records and parses each one; throws when the size does not fit the header

@@ -60,7 +60,8 @@ public static class Victory
 
         bool hqGone = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
             .MinBy(o => o.Key) is not { Destroyed: false };
-        bool corA = cor.Owner == Owner.Alliance, corD = cor.Destroyed;
+        bool corA = cor.Owner == Owner.Alliance;
+        bool corD = cor.Destroyed;
         bool empire = hqGone && (mode == 1 || luke.Captured && mothma.Captured);
         bool alliance = (corA || corD) && (mode == 1 || vader.Captured && pal.Captured);
         VictoryStatus old = game.VictoryState;

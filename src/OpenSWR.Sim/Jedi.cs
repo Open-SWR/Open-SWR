@@ -149,7 +149,8 @@ public static class Jedi
             return;
         }
 
-        int fs = s.Force, ft = m.Teacher!.Force;
+        int fs = s.Force;
+        int ft = m.Teacher!.Force;
         int f = fs >= ft ? fs
             : fs + game.Random.Roll(Pct(ft - fs, game.Rules.JediTrainingForcePercent), DrawSite.JediGain);
         if (f == fs)
@@ -242,7 +243,8 @@ public static class Jedi
         }
 
         int dA = a.Injury - before;
-        int eB = E(b), eA = E(a);
+        int eB = E(b);
+        int eA = E(a);
         if (dA == 0)
         {
             dA = Wound(game, a, eB - eA);

@@ -60,7 +60,8 @@ internal sealed partial class MissionStep
                     }
                     // Mixed teams: with a named character in the team every special force is a decoy, only characters
                     // are agents.
-                    List<Agent> members, withDecoys;
+                    List<Agent> members;
+                    List<Agent> withDecoys;
                     if (decoy)
                     {
                         (members, withDecoys) = (team, [.. decoys, candidate]);

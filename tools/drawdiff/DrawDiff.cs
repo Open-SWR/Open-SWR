@@ -198,7 +198,8 @@ public static class Strings
 /// </summary>
 public sealed class TraceReader
 {
-    static readonly string Black = Strings.Rgb(0, 0, 0), White = Strings.Rgb(255, 255, 255);
+    static readonly string Black = Strings.Rgb(0, 0, 0);
+    static readonly string White = Strings.Rgb(255, 255, 255);
     /// <summary>The DrawText flag DT_CALCRECT.</summary>
     const int DrawTextCalcRect = 1024;
 
@@ -208,9 +209,13 @@ public sealed class TraceReader
     sealed class Surf(string name, string kind, int w, int h, string? res)
     {
         /// <summary>The name and kind of the surface.</summary>
-        public readonly string Name = name, Kind = kind;
+        public readonly string Name = name;
+        /// <summary>The name and kind of the surface.</summary>
+        public readonly string Kind = kind;
         /// <summary>The size of the surface.</summary>
-        public readonly int W = w, H = h;
+        public readonly int W = w;
+        /// <summary>The size of the surface.</summary>
+        public readonly int H = h;
         /// <summary>The install resource the surface was made from, null if none.</summary>
         public readonly string? Res = res;
         /// <summary>Where the surface sits on the screen, null when not placed.</summary>
@@ -229,19 +234,29 @@ public sealed class TraceReader
     sealed class Dc(string id, string kind)
     {
         /// <summary>The id and kind of the device context.</summary>
-        public readonly string Id = id, Kind = kind;
+        public readonly string Id = id;
+        /// <summary>The id and kind of the device context.</summary>
+        public readonly string Kind = kind;
         /// <summary>The size of the context.</summary>
-        public int W, H;
+        public int W;
+        /// <summary>The size of the context.</summary>
+        public int H;
         /// <summary>The surface selected into the context and the one it owns.</summary>
-        public Surf? Selected, Own;
+        public Surf? Selected;
+        /// <summary>The surface selected into the context and the one it owns.</summary>
+        public Surf? Own;
         /// <summary>The current font.</summary>
         public string Font = SystemFont;
         /// <summary>The current text colour.</summary>
         public string TextColour = Black;
         /// <summary>The current brush and pen colours.</summary>
-        public string Brush = White, Pen = Black;
+        public string Brush = White;
+        /// <summary>The current brush and pen colours.</summary>
+        public string Pen = Black;
         /// <summary>The current pen position.</summary>
-        public int CurX, CurY;
+        public int CurX;
+        /// <summary>The current pen position.</summary>
+        public int CurY;
     }
 
     /// <summary>
@@ -255,7 +270,9 @@ public sealed class TraceReader
     readonly Dictionary<string, Surf> _bms = [];
     readonly Dictionary<string, Surf> _gdiBitmaps = [];
     readonly Dictionary<string, Dc> _dcs = [];
-    readonly Dictionary<string, string> _fonts = [], _brushes = [], _pens = [];
+    readonly Dictionary<string, string> _fonts = [];
+    readonly Dictionary<string, string> _brushes = [];
+    readonly Dictionary<string, string> _pens = [];
     readonly List<Edge> _edges = [];
     readonly List<(Item Item, Surf Surf, int Lx, int Ly)> _items = [];
     string? _lastSection;
@@ -331,7 +348,8 @@ public sealed class TraceReader
         {
             case "bm_new":
                 {
-                    string tag = Strings.Str(e, "bm")!, kind = Strings.Str(e, "kind")!;
+                    string tag = Strings.Str(e, "bm")!;
+                    string kind = Strings.Str(e, "kind")!;
                     Surf s = _bms[tag] = new Surf(tag, kind, Math.Abs(Strings.Num(e, "w")),
                         Math.Abs(Strings.Num(e, "h")),
                         Strings.Str(e, "res"));
@@ -394,7 +412,8 @@ public sealed class TraceReader
             case "bm_blit":
             case "bm_kblit":
                 {
-                    Surf b = Bm(Strings.Str(e, "src")), d = Bm(Strings.Str(e, "dst"));
+                    Surf b = Bm(Strings.Str(e, "src"));
+                    Surf d = Bm(Strings.Str(e, "dst"));
                     int dx = Strings.Num(e, "dx"), dy = Strings.Num(e, "dy"), sx = Strings.Num(e, "sx"),
                         sy = Strings.Num(e, "sy");
                     _edges.Add(new Edge(b, d, dx - sx, dy - sy, ev == "bm_blit"));
@@ -410,7 +429,8 @@ public sealed class TraceReader
             case "bm_draw":
                 {
                     Dc dc = DcOf(Strings.Str(e, "dc"));
-                    Surf b = Bm(Strings.Str(e, "bm")), d = SurfOf(dc);
+                    Surf b = Bm(Strings.Str(e, "bm"));
+                    Surf d = SurfOf(dc);
                     int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"),
                         sy = Strings.Num(e, "sy");
                     ScreenIf(b, dc, x, y, sx, sy);
@@ -505,7 +525,8 @@ public sealed class TraceReader
             case "lineto":
                 {
                     Dc dc = DcOf(Strings.Str(e, "dc"));
-                    int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
+                    int x = Strings.Num(e, "x");
+                    int y = Strings.Num(e, "y");
                     Place(new Item
                     {
                         Kind = "line",
@@ -790,7 +811,8 @@ public static class OpenSWRLogReader
                     break;
                 case "lineto":
                     {
-                        int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
+                        int x = Strings.Num(e, "x");
+                        int y = Strings.Num(e, "y");
                         items.Add(new Item
                         {
                             Kind = "line",
@@ -1023,7 +1045,8 @@ public static class Vector
 
         long t0 = T(recs[0]);
         bool inside(JsonElement e) => window is not { } w || (T(e) - t0 >= w.From && T(e) - t0 <= w.To);
-        int start = recs.FindIndex(inside), end = recs.FindLastIndex(inside);
+        int start = recs.FindIndex(inside);
+        int end = recs.FindLastIndex(inside);
         if (start < 0)
         {
             yield break;

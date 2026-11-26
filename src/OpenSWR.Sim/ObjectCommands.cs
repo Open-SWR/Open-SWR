@@ -13,7 +13,9 @@ public readonly record struct CommandRow(CommandType Id, bool Enabled, bool Chec
 public static class ObjectCommands
 {
     /// <summary>The Encyclopedia and Status commands, kept as constants for the menu code.</summary>
-    public const CommandType Encyclopedia = CommandType.Encyclopedia, Status = CommandType.Status;
+    public const CommandType Encyclopedia = CommandType.Encyclopedia;
+    /// <summary>The Encyclopedia and Status commands, kept as constants for the menu code.</summary>
+    public const CommandType Status = CommandType.Status;
 
     /// <summary>
     /// Commands that go through the targeting state when no target is given (CreateMission opens the mission window
