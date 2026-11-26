@@ -126,7 +126,7 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     public bool UsableProducer { get; set; }
     /// <summary>Usable troops below the garrison target.</summary>
     public bool GarrisonShort { get; set; }
-    /// <summary>Both defence balances <= 0 with a negative sum.</summary>
+    /// <summary>Both defence balances &lt;= 0 with a negative sum.</summary>
     public bool DefenceShort { get; set; }
     /// <summary>GenCores below their target.</summary>
     public bool GenCoreShort { get; set; }

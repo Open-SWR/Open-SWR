@@ -65,6 +65,8 @@ public static class DrawSite
 /// </summary>
 public static class NewGame
 {
+    /// <param name="settings">The new-game options.</param>
+    /// <param name="definitions">The install's definitions the game is built from.</param>
     /// <param name="trace">
     /// When given, receives every RNG call as (site, n, result) (see <see cref="GameRandom.Trace"/>).
     /// </param>

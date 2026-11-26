@@ -42,19 +42,29 @@ public enum CommandType
     Encyclopedia = 256,
     /// <summary>Menu row only: open the status window.</summary>
     Status = 259,
+    /// <summary>Scrap objects.</summary>
     Scrap = 512,
+    /// <summary>Move objects.</summary>
     Move = 513,
     /// <summary>Move variant. Meaning in the original is unknown.</summary>
     MoveVariant = 514,
+    /// <summary>Rename an object.</summary>
     Rename = 515,
     /// <summary>Move one object to the destination (a sub-command of Move).</summary>
     MoveObject = 516,
+    /// <summary>Acknowledge that an object was destroyed.</summary>
     AcknowledgeDestroyed = 517,
+    /// <summary>Produce a facility.</summary>
     ProduceFacility = 528,
+    /// <summary>Produce a ship.</summary>
     ProduceShip = 529,
+    /// <summary>Produce a troop.</summary>
     ProduceTroop = 530,
+    /// <summary>Cancel a production order.</summary>
     CancelProduction = 531,
+    /// <summary>Set the production target system of a manager.</summary>
     SetProductionTarget = 532,
+    /// <summary>Set the name of a product.</summary>
     SetProductName = 533,
     /// <summary>Set the manager's Reserved value; no sim reader.</summary>
     SetReserved = 534,
@@ -70,7 +80,9 @@ public enum CommandType
     BombardVariant2 = 546,
     /// <summary>Bombard; with a Death Star in the fleet, destroy the planet.</summary>
     BombardDestroy = 547,
+    /// <summary>Assault a system.</summary>
     Assault = 564,
+    /// <summary>Create a mission.</summary>
     CreateMission = 576,
     /// <summary>Create a Move mission for agents (a sub-command of Move).</summary>
     CreateMoveMission = 577,
@@ -82,8 +94,11 @@ public enum CommandType
     /// Set the character's command kind to type - ClearCommand: 0 none, 1 commander (fighters), 2 admiral, 3 general.
     /// </summary>
     ClearCommand = 608,
+    /// <summary>Make a character a commander.</summary>
     MakeCommander = 609,
+    /// <summary>Make a character an admiral.</summary>
     MakeAdmiral = 610,
+    /// <summary>Make a character a general.</summary>
     MakeGeneral = 611,
     /// <summary>Character manager order. Meaning in the original is unknown.</summary>
     CharacterManagerOrder = 616,
@@ -297,7 +312,21 @@ public static class Refusal
 /// (troops, fighters, characters on the planet), Fleets, Missions. The original encodes these as bit-like values; the
 /// picture mode shares the object's group (Inferred).
 /// </summary>
-public enum GroupMode { Object, Picture, Facilities, Ground, Fleets, Missions }
+public enum GroupMode
+{
+    /// <summary>The object itself (the AI).</summary>
+    Object,
+    /// <summary>A system's picture (the object itself).</summary>
+    Picture,
+    /// <summary>Facilities and managers of a system.</summary>
+    Facilities,
+    /// <summary>Troops, fighters and characters on the planet.</summary>
+    Ground,
+    /// <summary>Fleets of a system.</summary>
+    Fleets,
+    /// <summary>Missions of a system.</summary>
+    Missions
+}
 
 /// <summary>Helpers on selection modes.</summary>
 public static class GroupModes
@@ -554,4 +583,3 @@ public static partial class Orders
 
     static readonly OrderResult Fail = Refusal.WrongClass;
 }
-

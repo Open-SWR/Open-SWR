@@ -11,7 +11,9 @@ public sealed partial class TacticalUi
     /// </summary>
     public abstract class Mode(TacticalUi ui)
     {
+        /// <summary>The tactical UI the mode belongs to.</summary>
         protected readonly TacticalUi Ui = ui;
+        /// <summary>The UI's battle.</summary>
         protected TacticalBattle B => Ui._b;
         /// <summary>
         /// Mode id: Idle, TaskForce (slot in the mode), FighterGroup (colour in the mode), NavPoint, OwnShip, Enemy,
@@ -56,6 +58,7 @@ public sealed partial class TacticalUi
         public virtual Mode? Previous() => null;
         /// <summary>The selection selects: an own unit gives own-ship mode, an enemy gives enemy mode.</summary>
         protected Mode Select(TacticalUnit u) => u.Side == B.Local ? new OwnShipMode(Ui, u) : new EnemyMode(Ui, u);
+        /// <summary>Mode for attacking the unit nearest to the point, if any.</summary>
         protected Mode? Attack(V3 at) => B.Nearest(at, B.Local) is { } n ? Unit(n, false) : null;
     }
 

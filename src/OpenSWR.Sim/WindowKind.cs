@@ -7,20 +7,36 @@ namespace OpenSWR.Sim;
 /// </summary>
 public enum WindowKind
 {
+    /// <summary>No window.</summary>
     None,
+    /// <summary>Sector window.</summary>
     Sector,
+    /// <summary>Fleet sub-window of a system.</summary>
     SystemFleet,
+    /// <summary>Manufacturing sub-window of a system.</summary>
     SystemManufacturing,
+    /// <summary>Planet sub-window of a system.</summary>
     SystemPlanet,
+    /// <summary>Missions sub-window of a system.</summary>
     SystemMissions,
+    /// <summary>Mission window.</summary>
     Mission,
+    /// <summary>Message window.</summary>
     Messages,
+    /// <summary>Confirmation dialog.</summary>
     Confirm,
+    /// <summary>System finder.</summary>
     SystemFinder,
+    /// <summary>Fleet finder.</summary>
     FleetFinder,
+    /// <summary>Troop finder.</summary>
     TroopFinder,
+    /// <summary>Personnel finder.</summary>
     PersonnelFinder,
+    /// <summary>Encyclopedia window.</summary>
     Encyclopedia,
+    /// <summary>Status window.</summary>
     Status,
+    /// <summary>Production window.</summary>
     Production,
 }

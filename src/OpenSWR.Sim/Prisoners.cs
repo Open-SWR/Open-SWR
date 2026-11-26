@@ -3,7 +3,19 @@ namespace OpenSWR.Sim;
 /// <summary>
 /// Character State values (names Inferred; the meaning of each value in the original is otherwise unknown).
 /// </summary>
-public enum PrisonerState { Captured, Escaped, Released, Rescued, Free }
+public enum PrisonerState
+{
+    /// <summary>Held as a prisoner.</summary>
+    Captured,
+    /// <summary>Escaped from captivity.</summary>
+    Escaped,
+    /// <summary>Released by the captor.</summary>
+    Released,
+    /// <summary>Rescued by the own side.</summary>
+    Rescued,
+    /// <summary>Not a prisoner.</summary>
+    Free
+}
 
 /// <summary>
 /// Prisoners: character State with its state and Captured hooks, capture, the holding move (manager 248), escape

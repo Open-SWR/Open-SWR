@@ -1,7 +1,17 @@
 namespace OpenSWR.Sim;
 
 /// <summary>Object owner: side 1, side 2, or 3 = neutral / galaxy.</summary>
-public enum Owner { None = 0, Alliance = 1, Empire = 2, Neutral = 3 }
+public enum Owner
+{
+    /// <summary>No owner.</summary>
+    None = 0,
+    /// <summary>The Alliance side.</summary>
+    Alliance = 1,
+    /// <summary>The Empire side.</summary>
+    Empire = 2,
+    /// <summary>Neutral or galaxy.</summary>
+    Neutral = 3
+}
 
 /// <summary>
 /// Observable state event, as the trace tool logs it. Kind is a notification run (Existing, Usable, owner,
@@ -19,15 +29,25 @@ public enum FactKind
 {
     /// <summary>Not set (the default value).</summary>
     None,
+    /// <summary>A mission task status changed.</summary>
     TaskStatus,
+    /// <summary>A mission completion status changed.</summary>
     CompletionStatus,
+    /// <summary>An object started or stopped existing.</summary>
     ExistingChanged,
+    /// <summary>An object became usable or unusable.</summary>
     UsableChanged,
+    /// <summary>The owner changed.</summary>
     OwnerChanged,
+    /// <summary>The hyperdrive state changed.</summary>
     HyperdriveChanged,
+    /// <summary>An object was completed.</summary>
     Completed,
+    /// <summary>A mission became ready.</summary>
     MissionReady,
+    /// <summary>A mission phase changed.</summary>
     MissionPhase,
+    /// <summary>The parent changed.</summary>
     ParentChanged,
     /// <summary>An agent's mission changed.</summary>
     AgentMission,
@@ -38,7 +58,13 @@ public enum FactKind
 /// <summary>
 /// The computer side's controller (openswr option, not in the original): the original-faithful AI or openswr's own AI.
 /// </summary>
-public enum ComputerOpponent { Original, OpenSWR }
+public enum ComputerOpponent
+{
+    /// <summary>The original-faithful computer opponent.</summary>
+    Original,
+    /// <summary>OpenSWR's own computer opponent.</summary>
+    OpenSWR
+}
 
 /// <summary>New-game options. <see cref="Opponent"/> is an openswr option, not in the original.</summary>
 public sealed record GameSettings(Owner PlayerSide, int GalaxySize, int Difficulty, int VictoryFlag, int Seed,

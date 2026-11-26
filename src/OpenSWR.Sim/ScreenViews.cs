@@ -329,7 +329,15 @@ public static class ScreenViews
     /// <summary>
     /// What a picture layer is in the composition: the frame (copied opaque), an overlay or the base (both keyed).
     /// </summary>
-    public enum PictureRole { Overlay, Frame, Base }
+    public enum PictureRole
+    {
+        /// <summary>Overlay layer, keyed.</summary>
+        Overlay,
+        /// <summary>Frame layer, copied opaque.</summary>
+        Frame,
+        /// <summary>Base layer, keyed.</summary>
+        Base
+    }
 
     /// <summary>One layer of an object picture: a GOKRES.DLL (or STRATEGY.DLL) bitmap.</summary>
     public readonly record struct PictureLayer(bool Gokres, int Id, PictureRole Role = PictureRole.Overlay);
@@ -506,9 +514,9 @@ public static class ScreenViews
     /// a fleet stands for its Existing capital ships; units already directly in the fleet left out), then in key order
     /// each unit joins the accepted set while the move of the set still validates (capital ships into the fleet; troops
     /// and fighters aboard a ship with room, characters and special forces aboard one through the move mission,
-    /// <see cref="Fleets.Place"/>). The original refuses the whole move on one unit's error. Every refused unit gives
-    /// one move of the accepted set plus that unit (it fails validation: the normal refusal), before the move of the
-    /// accepted set.
+    /// <see cref="Fleets.Place(GameState, GameObject, uint, Owner, CommandType, Fleets.Sandbox, GameObject)"/>). The
+    /// original refuses the whole move on one unit's error. Every refused unit gives one move of the accepted set plus
+    /// that unit (it fails validation: the normal refusal), before the move of the accepted set.
     /// </summary>
     public static List<(CommandType Id, List<(GameObject Object, GroupMode Mode)> Selection, GameObject Target)> Drop(
         GameState game, Owner side, WindowKind sourceKind,

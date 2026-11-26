@@ -102,9 +102,9 @@ public sealed partial class TacticalBattle
     static double Reach(TacticalUnit u) => u.Velocity.Length * 0.5 + u.Size * 0.5556;
 
     /// <summary>
-    /// Neighbour query on the capital-ship tree: other capital ships with |dx| <= R_N + R_own, |dy| <= N.h + h + 0.4 *
-    /// q0 and |dz| <= R_N + R_own, in walk order, whatever their state. Inferred: each walk ends at the first entry
-    /// whose |dx| exceeds its own R_N + R_own.
+    /// Neighbour query on the capital-ship tree: other capital ships with |dx| &lt;= R_N + R_own, |dy| &lt;= N.h + h +
+    /// 0.4 * q0 and |dz| &lt;= R_N + R_own, in walk order, whatever their state. Inferred: each walk ends at the first
+    /// entry whose |dx| exceeds its own R_N + R_own.
     /// </summary>
     internal List<TacticalUnit> Neighbours(TacticalUnit t, double q0)
     {

@@ -183,7 +183,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Side turn: strength; state 2 countdown (to 3; side index 1 with a live scene: scene-withdraw message); the
     /// candidate build (every turn of both sides); side index 1's superlaser charge; state 3 jumps; state 0 and
-    /// computer-controlled: the targeting countdown -1.0, at <= 0 the rebuild when due, 6.0, the targeting, the
+    /// computer-controlled: the targeting countdown -1.0, at &lt;= 0 the rebuild when due, 6.0, the targeting, the
     /// withdraw decision (not the local side, no Death Star run in progress), then the Death Star cases. Fire-event
     /// records are not kept (their only reader adds 0).
     /// </summary>

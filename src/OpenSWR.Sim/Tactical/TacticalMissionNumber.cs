@@ -7,6 +7,28 @@ namespace OpenSWR.Sim;
 /// </summary>
 public enum TacticalMissionNumber
 {
-    None, Escort, Recover, Withdraw, AttackFighters, AttackCapitalShips, AttackDeathStar,
-    LeftHook, RightHook, Hammer, Anvil, Stop,
+    /// <summary>No mission.</summary>
+    None,
+    /// <summary>Escort.</summary>
+    Escort,
+    /// <summary>Recover fighters.</summary>
+    Recover,
+    /// <summary>Withdraw.</summary>
+    Withdraw,
+    /// <summary>Attack fighters.</summary>
+    AttackFighters,
+    /// <summary>Attack capital ships.</summary>
+    AttackCapitalShips,
+    /// <summary>Attack the Death Star.</summary>
+    AttackDeathStar,
+    /// <summary>Left hook.</summary>
+    LeftHook,
+    /// <summary>Right hook.</summary>
+    RightHook,
+    /// <summary>Hammer.</summary>
+    Hammer,
+    /// <summary>Anvil.</summary>
+    Anvil,
+    /// <summary>Stop.</summary>
+    Stop,
 }

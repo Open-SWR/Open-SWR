@@ -5,26 +5,45 @@ public enum ViewMessageType
 {
     /// <summary>Not set (the default value).</summary>
     None,
+    /// <summary>Owner changed.</summary>
     Owner,
+    /// <summary>Usable state changed.</summary>
     Usable,
+    /// <summary>Object created.</summary>
     Created,
+    /// <summary>Object completed.</summary>
     Completed,
+    /// <summary>En-route state changed.</summary>
     Enroute,
+    /// <summary>Damage state changed.</summary>
     Damaged,
+    /// <summary>Support changed.</summary>
     Support,
+    /// <summary>Populated flag changed.</summary>
     Populated,
+    /// <summary>Explored flag changed.</summary>
     Explored,
+    /// <summary>Uprising state changed.</summary>
     Uprising,
+    /// <summary>Never-controlled flag changed.</summary>
     NeverBeenControlled,
+    /// <summary>Battle state changed.</summary>
     Battle,
+    /// <summary>Blockade state changed.</summary>
     Blockade,
+    /// <summary>Production queue length changed.</summary>
     QueueCount,
+    /// <summary>Mission task status changed.</summary>
     TaskStatus,
+    /// <summary>Mission completion status changed.</summary>
     CompletionStatus,
+    /// <summary>Parent changed.</summary>
     Parent,
+    /// <summary>Object destroyed.</summary>
     Destroyed,
     /// <summary>Espionage found an extra system.</summary>
     EspionageExtraSystem,
+    /// <summary>Name changed.</summary>
     Name,
 }
 
@@ -548,4 +567,3 @@ public static partial class Knowledge
         return v;
     }
 }
-

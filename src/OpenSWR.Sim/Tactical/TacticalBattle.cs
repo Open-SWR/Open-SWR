@@ -168,6 +168,9 @@ public sealed partial class TacticalBattle
     /// </summary>
     public double FrameFraction => Math.Clamp((_clock - _frameAt) / FrameMs, 0, 1);
 
+    /// <param name="game">The strategic game the battle belongs to.</param>
+    /// <param name="system">The system where the battle takes place.</param>
+    /// <param name="local">The side the local player commands.</param>
     /// <param name="between">
     /// The C-rand draw lo + rand() % (hi - lo + 1); default an own <see cref="GameRandom"/> seeded from the clock.
     /// </param>

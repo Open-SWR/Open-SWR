@@ -250,7 +250,8 @@ public static partial class Orders
     }
 
     /// <summary>
-    /// isqrt' = floor(sqrt n), except 0 for n <= 0, 1 for n in {1, 2, 3}, and floor(sqrt n) - 1 when n = 4^k (k >= 1).
+    /// isqrt' = floor(sqrt n), except 0 for n &lt;= 0, 1 for n in {1, 2, 3}, and floor(sqrt n) - 1 when n = 4^k (k >=
+    /// 1).
     /// </summary>
     public static int Isqrt(int n)
     {

@@ -166,7 +166,7 @@ public static partial class Combat
 
     /// <summary>
     /// Duel for the drawn r = roll(G DuelRoll): v = r + (Attack + leadA div G DuelLeadershipDivisor) - (Defense + leadD
-    /// div G DuelLeadershipDivisor); returns 1 if v >= G DuelDefenderLoss (the defender dies), -1 if v <= G
+    /// div G DuelLeadershipDivisor); returns 1 if v >= G DuelDefenderLoss (the defender dies), -1 if v &lt;= G
     /// DuelAttackerLoss (the attacker dies), else 0. Shipped G: 10 / 30 / 6 / 4.
     /// </summary>
     public static int Duel(GameState game, int r, int attack, int leadAttacker, int defense, int leadDefender)
@@ -254,7 +254,7 @@ public static partial class Combat
         k == 4 ? SdField.Hyperdrive : SdField.HyperdriveIfDamaged) != 0 ? 1 : 0;
 
     /// <summary>
-    /// Critical-hit roll after a hull loss x: h = Hull - HullDamage; h <= 0 gives kind 7; x = 0 gives kind 1 (no
+    /// Critical-hit roll after a hull loss x: h = Hull - HullDamage; h &lt;= 0 gives kind 7; x = 0 gives kind 1 (no
     /// draw); else v = roll(G CriticalHitRoll) + (100*x) div (h + x), v >= G CriticalHitThreshold gives kind =
     /// T(CSCRHTTB, roll(G CriticalKindRoll)) (missing gives none), else kind 1. Kinds: 2-5 Shield / Weapon / Tractor /
     /// Speed CH + 1 below G CriticalDamageLimit; 6 primary hyperdrive modifier + 1 below its maximum, else backup; 7

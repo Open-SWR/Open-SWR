@@ -56,7 +56,9 @@ public enum TacticalSideState
 /// </summary>
 public enum TacticalUnitType
 {
+    /// <summary>A capital ship.</summary>
     CapitalShip,
+    /// <summary>A fighter.</summary>
     Fighter,
     /// <summary>A Death Star scene: in no side list, the carrier key of the fighters aboard it.</summary>
     DeathStarScene,
@@ -76,6 +78,7 @@ public enum TacticalMissionStatus
 /// <summary>Recovery sub-state of a fighter on a recover mission (<see cref="TacticalUnit.Recovery"/>).</summary>
 public enum TacticalRecovery
 {
+    /// <summary>No recovery step.</summary>
     None,
     /// <summary>A hangar place is reserved (the carrier-assignment message is posted).</summary>
     PlaceReserved,
@@ -93,9 +96,13 @@ public enum TacticalRecovery
 /// </summary>
 public enum TacticalWeapon
 {
+    /// <summary>Laser.</summary>
     Laser,
+    /// <summary>Turbolaser.</summary>
     Turbolaser,
+    /// <summary>Ion cannon.</summary>
     Ion,
+    /// <summary>Torpedo.</summary>
     Torpedo,
     /// <summary>The superlaser, or a scuttle (the death effect of a unit that cannot jump).</summary>
     Superlaser,
@@ -106,17 +113,24 @@ public enum TacticalWeapon
 /// </summary>
 public enum TacticalEffectKind
 {
+    /// <summary>A spark on the hull.</summary>
     Spark,
+    /// <summary>A hull explosion.</summary>
     HullExplosion,
+    /// <summary>The death effect of a unit.</summary>
     Death,
 }
 
 /// <summary>A critical hit or a damage-control counter (the automatic battle's critical kinds k = 0 to 4).</summary>
 public enum CriticalKind
 {
+    /// <summary>Shield.</summary>
     Shield,
+    /// <summary>Weapons.</summary>
     Weapon,
+    /// <summary>Tractor beam.</summary>
     Tractor,
+    /// <summary>Speed.</summary>
     Speed,
     /// <summary>Hyperdrive (the last kind; its counter is capped at the drive count, not at 4).</summary>
     Hyperdrive,
@@ -125,7 +139,9 @@ public enum CriticalKind
 /// <summary>Tactic of a group, the acceleration mode of its range object (surround or stand off).</summary>
 public enum TacticalTactic
 {
+    /// <summary>Surround the target.</summary>
     Surround,
+    /// <summary>Stay at a distance.</summary>
     StandOff,
 }
 
@@ -134,9 +150,13 @@ public enum TacticalTactic
 /// </summary>
 public enum TacticalFormation
 {
+    /// <summary>No formation.</summary>
     None,
+    /// <summary>Sphere formation.</summary>
     Sphere,
+    /// <summary>Line formation.</summary>
     Line,
+    /// <summary>Fighter formation.</summary>
     Fighter,
 }
 

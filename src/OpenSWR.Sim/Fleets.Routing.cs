@@ -172,7 +172,7 @@ public static partial class Fleets
     }
 
     /// <summary>
-    /// The MSVC CRT qsort (CUTOFF 8): shortsort (max to the end) for ranges <= 8, else median swap to lo, partition,
+    /// The MSVC CRT qsort (CUTOFF 8): shortsort (max to the end) for ranges &lt;= 8, else median swap to lo, partition,
     /// the smaller part pushed, LIFO stack. Not stable; ties keep exactly this order.
     /// </summary>
     public static void Qsort<T>(T[] a, Comparison<T> cmp)

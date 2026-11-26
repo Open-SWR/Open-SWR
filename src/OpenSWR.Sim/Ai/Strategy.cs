@@ -67,6 +67,7 @@ enum HeadquartersState
 /// </summary>
 public enum StrategyMode
 {
+    /// <summary>No mode chosen.</summary>
     None,
     /// <summary>Outgunned, not short for a quarter, and the troops are at most the enemy's to take.</summary>
     Defensive,

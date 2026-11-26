@@ -15,7 +15,7 @@ public sealed class GameRandom
     public long Draws { get; private set; }
 
     /// <summary>
-    /// When set, every rand(n) call is appended as (site, n, result), including n <= 1 calls that do not step (for
+    /// When set, every rand(n) call is appended as (site, n, result), including n &lt;= 1 calls that do not step (for
     /// differential tests).
     /// </summary>
     public List<(string Site, int N, int Result)>? Trace { get; set; }
@@ -41,7 +41,7 @@ public sealed class GameRandom
     }
 
     /// <summary>
-    /// N <= 1 gives 0 without stepping; else floor(x / floor(2147483646 / n)), which can rarely return n itself.
+    /// N &lt;= 1 gives 0 without stepping; else floor(x / floor(2147483646 / n)), which can rarely return n itself.
     /// </summary>
     public int Rand(int n, string site = "")
     {

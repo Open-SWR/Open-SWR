@@ -8,7 +8,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Desired vector: no group gives 0; mission 3 gives (0, 0, edge - z) (0 within 4.0 of the line); a fighter of
     /// a mission-2 group with a carrier whose hangar exists gives the hangar's point - position; else the override
-    /// offset, or nav - slot - position (0 when its squared length <= 1.0; a fighter's <= 4.0 gives the nav-point
+    /// offset, or nav - slot - position (0 when its squared length &lt;= 1.0; a fighter's &lt;= 4.0 gives the nav-point
     /// velocity instead).
     /// </summary>
     internal V3 DesiredVector(TacticalUnit t)

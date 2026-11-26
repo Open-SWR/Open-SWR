@@ -33,6 +33,7 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
     }
 
     const int Percent = 4;
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Construction, ManufacturingKind.Construction, YardsOf,
         ProductFilter.ConstructionYard, TurnSlot.Construction,
         x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,

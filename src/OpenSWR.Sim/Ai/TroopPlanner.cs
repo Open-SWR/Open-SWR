@@ -40,6 +40,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         Produce,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
         ProductFilter.TrainingFacility, TurnSlot.Troop,
         x => x.TrainingSlot, x => x.TrainingFacilities, r => r.TrainingRole || r.Unrest, TrainingOf, FreeSlotsOf, 22,

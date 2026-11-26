@@ -13,8 +13,30 @@ namespace OpenSWR.Sim;
 /// <summary>One story flag of manager 248 (selects a flag of <see cref="StoryFlags"/>).</summary>
 public enum StoryFlag
 {
-    LukeDagobahRequired, LukeDagobah, LukePalace, HanCapturedAtPalace, LeiaPalace, ChewbaccaPalace,
-    DarthPickup, DarthToLukeFinalBattle, DarthToEmperorFinalBattle, FinalBattleReady, FinalBattle, BountyHuntersActive
+    /// <summary>Luke has to go to Dagobah.</summary>
+    LukeDagobahRequired,
+    /// <summary>Luke is on Dagobah.</summary>
+    LukeDagobah,
+    /// <summary>Luke is at Jabba's palace.</summary>
+    LukePalace,
+    /// <summary>Han is held at the palace.</summary>
+    HanCapturedAtPalace,
+    /// <summary>Leia is at Jabba's palace.</summary>
+    LeiaPalace,
+    /// <summary>Chewbacca is at Jabba's palace.</summary>
+    ChewbaccaPalace,
+    /// <summary>Vader is to be picked up.</summary>
+    DarthPickup,
+    /// <summary>Vader goes to Luke for the final battle.</summary>
+    DarthToLukeFinalBattle,
+    /// <summary>Vader goes to the Emperor for the final battle.</summary>
+    DarthToEmperorFinalBattle,
+    /// <summary>The final battle can start.</summary>
+    FinalBattleReady,
+    /// <summary>The final battle is running.</summary>
+    FinalBattle,
+    /// <summary>Bounty hunters are active.</summary>
+    BountyHuntersActive
 }
 
 /// <summary>
@@ -741,19 +763,27 @@ public enum StoryPostKind
 {
     /// <summary>Not set (the default value).</summary>
     None,
+    /// <summary>A Force field changed.</summary>
     ForceChanged,
     /// <summary>EnrouteActive of a Palace-mission agent.</summary>
     PalaceAgentEnroute,
+    /// <summary>Luke finished at Dagobah.</summary>
     DagobahCompleted,
     /// <summary>Luke learns his heritage.</summary>
     Heritage,
+    /// <summary>A bounty hunter attack.</summary>
     BountyAttack,
+    /// <summary>The final battle starts.</summary>
     FinalBattle,
+    /// <summary>Luke goes to Dagobah.</summary>
     LukeDagobah,
+    /// <summary>A pickup is in progress.</summary>
     PickupInProgress,
     /// <summary>Two Force users meet (duel pairing and resolution).</summary>
     ForceEncounter,
+    /// <summary>A traitor is revealed.</summary>
     Traitor,
+    /// <summary>A Force user was discovered.</summary>
     ForceUserDiscovered,
 }
 

@@ -6,5 +6,26 @@ namespace OpenSWR.Sim;
 /// </summary>
 public enum MessageCategory
 {
-    None, Support, Resource, Manufacturing, Mission, Chat, Defense, Fleet, Conflict, Advice, Event,
+    /// <summary>Shown on the All tab only.</summary>
+    None,
+    /// <summary>Support changes.</summary>
+    Support,
+    /// <summary>Resource events.</summary>
+    Resource,
+    /// <summary>Production and research.</summary>
+    Manufacturing,
+    /// <summary>Missions.</summary>
+    Mission,
+    /// <summary>Chat (multiplayer).</summary>
+    Chat,
+    /// <summary>Defence.</summary>
+    Defense,
+    /// <summary>Fleet moves.</summary>
+    Fleet,
+    /// <summary>Conflict (battles and strikes).</summary>
+    Conflict,
+    /// <summary>Advisor messages.</summary>
+    Advice,
+    /// <summary>Full-screen events.</summary>
+    Event,
 }

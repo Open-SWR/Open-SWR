@@ -35,7 +35,6 @@ public static partial class MissionOps
     /// taken out of the attached set, the fleet op's count drops by one, and the op's owning fleet op and slot are
     /// cleared. The produce machine cleans it up.
     /// </summary>
-    /// </summary>
     public static void Retire(WorldModel m, MissionOp op)
     {
         if (op.Retired)

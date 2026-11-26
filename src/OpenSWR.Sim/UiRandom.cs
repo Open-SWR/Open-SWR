@@ -18,7 +18,7 @@ public sealed class UiRandom(Func<int>? seed = null)
     /// <summary>Current state; -1 = not yet seeded.</summary>
     public int State => _generator?.State ?? -1;
 
-    /// <summary>When set, every rand(n) call is appended as (site, n, result), n <= 1 included.</summary>
+    /// <summary>When set, every rand(n) call is appended as (site, n, result), n &lt;= 1 included.</summary>
     public List<(string Site, int N, int Result)>? Trace { get; set; }
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class UiRandom(Func<int>? seed = null)
     }
 
     /// <summary>
-    /// rand(n): n <= 1 gives 0 without stepping (and without seeding); else seeds on first use, then as
+    /// rand(n): n &lt;= 1 gives 0 without stepping (and without seeding); else seeds on first use, then as
     /// <see cref="GameRandom.Rand"/>.
     /// </summary>
     public int Rand(int n, string site = "")

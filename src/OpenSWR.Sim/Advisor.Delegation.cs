@@ -164,9 +164,9 @@ public sealed partial class Advisor
     /// <summary>
     /// Mood recompute: byte := 8; d = the first counter minus the second: >= 2 gives <see cref="AdvisorMood.Ahead"/>, 1
     /// gives
-    /// <see cref="AdvisorMood.SlightlyAhead"/>, -1 gives <see cref="AdvisorMood.SlightlyBehind"/>, <= -2 gives
+    /// <see cref="AdvisorMood.SlightlyAhead"/>, -1 gives <see cref="AdvisorMood.SlightlyBehind"/>, &lt;= -2 gives
     /// <see cref="AdvisorMood.Behind"/>; still neutral: q = own * 100 div enemy (own * 10 when enemy = 0): >= 300 gives
-    /// SlightlyAhead, >= 200 gives Strong, <= 50 gives Weak. The counters are never written (Inferred), so d = 0 and
+    /// SlightlyAhead, >= 200 gives Strong, &lt;= 50 gives Weak. The counters are never written (Inferred), so d = 0 and
     /// only SlightlyAhead / Strong / Neutral / Weak occur.
     /// </summary>
     public static AdvisorMood MoodByte(int own, int enemy, int d = 0)

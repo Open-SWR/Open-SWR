@@ -1,7 +1,19 @@
 namespace OpenSWR.Sim;
 
 /// <summary>Processing facility state.</summary>
-public enum FacilityState { None, Waiting, Processing, Done, Idle }
+public enum FacilityState
+{
+    /// <summary>No state.</summary>
+    None,
+    /// <summary>Waiting for the manager.</summary>
+    Waiting,
+    /// <summary>Working on a product.</summary>
+    Processing,
+    /// <summary>The product is finished.</summary>
+    Done,
+    /// <summary>Nothing to do.</summary>
+    Idle
+}
 
 /// <summary>
 /// Processing facility (families 40-47): shipyard, training facility, construction yard, Mine, Refinery.
@@ -84,7 +96,15 @@ public sealed class SideState(uint sdRef)
 public readonly record struct WaitEntry(Facility Facility, int Counter);
 
 /// <summary>Manufacturing manager kind.</summary>
-public enum ManufacturingKind { Ship, Construction, Training }
+public enum ManufacturingKind
+{
+    /// <summary>Shipyard manager.</summary>
+    Ship,
+    /// <summary>Construction manager.</summary>
+    Construction,
+    /// <summary>Training manager.</summary>
+    Training
+}
 
 /// <summary>
 /// Per-system manufacturing manager (MANMGRSD 160 construction, 162 shipyard, 164 training), created at system init;

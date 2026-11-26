@@ -37,6 +37,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
         Produce,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Defence, ManufacturingKind.Construction, YardsOf,
         ProductFilter.ConstructionYard, TurnSlot.Defence,
         x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,
@@ -49,6 +50,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     /// </summary>
     internal override void AfterLoad() => _fProduct = 0;
 
+    /// <summary>Leaves the template and goes to this planner's own phase.</summary>
     protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.DefenceSurplus, (int)SurplusState.Find,
         true);
     int UnitBudget(WorldModel m) => m.UnitBudget(9, 90, m.DefenceMaintenance);
@@ -243,9 +245,9 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
 
     /// <summary>
     /// Site scrap: producers without their role (the shipyard, training and construction roles); nothing and no free
-    /// energy: the first Refinery (own Mines &lt; Refineries or no Mine), else the first Mine (own Refineries <= Mines
-    /// or no Refinery), else the first shipyard, training facility or construction yard. Inferred: each "else" follows
-    /// from the previous condition being false.
+    /// energy: the first Refinery (own Mines &lt; Refineries or no Mine), else the first Mine (own Refineries &lt;=
+    /// Mines or no Refinery), else the first shipyard, training facility or construction yard. Inferred: each "else"
+    /// follows from the previous condition being false.
     /// </summary>
     static List<GameObject> SiteScrap(WorldModel m, StarSystem s)
     {

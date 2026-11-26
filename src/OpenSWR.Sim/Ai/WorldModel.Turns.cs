@@ -27,7 +27,7 @@ public sealed partial class WorldModel
         TurnRequests[t] = false;
     }
 
-    /// <summary>Adds 1 to the constant at <paramref name="offset"/>, then every system record is dirtied.</summary>
+    /// <summary>Adds 1 to the constant <paramref name="k"/>, then every system record is dirtied.</summary>
     public void RaiseConstant(ModelConstant k)
     {
         Constant(k)++;

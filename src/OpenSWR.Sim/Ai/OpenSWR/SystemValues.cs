@@ -133,9 +133,9 @@ internal sealed class SystemValues(OpenSWRController ai)
     internal bool HighValue(StarSystem system) => _high.Contains(system.Ref);
 
     /// <summary>
-    /// Threat of an own system: over the known enemy systems within <see cref="ReachDays"/> (speed 100), the known
-    /// enemy troops there and the troop capacity of the known enemy fleets there, each weighted by nearness 1 - travel
-    /// days / ReachDays; a fleet with known troops aboard counts in full.
+    /// Threat of an own system: over the known enemy systems within <see cref="OpenSWRController.ReachDays"/> (speed
+    /// 100), the known enemy troops there and the troop capacity of the known enemy fleets there, each weighted by
+    /// nearness 1 - travel days / ReachDays; a fleet with known troops aboard counts in full.
     /// </summary>
     internal double Threat(GameState game, Known known, StarSystem system, List<StarSystem> enemyPlaces)
     {

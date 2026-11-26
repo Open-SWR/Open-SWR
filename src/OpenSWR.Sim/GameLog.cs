@@ -68,7 +68,15 @@ public sealed class LogMod
 }
 
 /// <summary>Kinds of side controller a log records.</summary>
-public enum LogControllerKind { Human, Original, OpenSWR }
+public enum LogControllerKind
+{
+    /// <summary>A human player.</summary>
+    Human,
+    /// <summary>The original-faithful computer opponent.</summary>
+    Original,
+    /// <summary>OpenSWR's own computer opponent.</summary>
+    OpenSWR
+}
 
 /// <summary>
 /// A side's controller at the log's start: its kind, the side's ticks per day, and the OpenSWR AI's settings.

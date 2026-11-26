@@ -1,7 +1,15 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Sort direction of a ranked list. The values are the original's direction codes (1, 2).</summary>
-public enum RankOrder { None, Ascending, Descending }
+public enum RankOrder
+{
+    /// <summary>Not ranked.</summary>
+    None,
+    /// <summary>Smallest value first.</summary>
+    Ascending,
+    /// <summary>Largest value first.</summary>
+    Descending
+}
 
 /// <summary>
 /// Ranked list: candidates inserted one at a time in candidate order in front of

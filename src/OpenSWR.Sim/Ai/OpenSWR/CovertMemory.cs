@@ -278,8 +278,8 @@ internal sealed class CovertMemory(OpenSWRController ai)
     internal void MarkSeen(StarSystem system, int day) => _seen[system.Ref] = day;
 
     /// <summary>
-    /// Foils older than <see cref="OpenSWRController.CovertRetryDays"/> and foil marks older than
-    /// <see cref="OpenSWRController.FoilMarkDays"/> are dropped at the start of a decision.
+    /// Foils older than <see cref="CovertRetryDays"/> and foil marks older than
+    /// <see cref="FoilMarkDays"/> are dropped at the start of a decision.
     /// </summary>
     internal void PruneFoils(GameState game)
     {

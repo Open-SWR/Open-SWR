@@ -73,6 +73,7 @@ public sealed partial class Advisor
     /// </param>
     /// <param name="tips">Agent Advice on (<see cref="TipsOff"/> clear): default only for settings column 1 or
     /// 4.</param>
+    /// <param name="rand">Random draw rand(n) for the advisor's picks; default the shared UI generator.</param>
     public Advisor(Owner side, Func<int> now, bool? briefing, bool tips, Func<int, int>? rand = null)
     {
         Side = side;

@@ -121,13 +121,13 @@ public static class MapFilter
     public static bool LoadSound(int shown, int saved) => saved != shown && saved != Off;
 
     static readonly int[][] Sets = [[10149, 10148, 10147, 10146], [10150, 10151, 10152, 10153],
-    /// <summary>Resource id next to the filter sound sets; nothing in the simulation reads it.</summary>
         [10154, 10155, 10156, 10157]];
+    /// <summary>Resource id next to the filter sound sets; nothing in the simulation reads it.</summary>
     public const int Conflict = 10160;
 
     /// <summary>
-    /// Glyph level: 3 if c >= a; 2 if d <= c <= b; 1 if f <= c <= e; else 0. Set by colour side (1 A, 2 E, 3 N, else
-    /// none).
+    /// Glyph level: 3 if c >= a; 2 if d &lt;= c &lt;= b; 1 if f &lt;= c &lt;= e; else 0. Set by colour side (1 A, 2 E,
+    /// 3 N, else none).
     /// </summary>
     public static int Glyph(int c, Owner colour, int a, int b, int d, int e, int f = 1)
     {

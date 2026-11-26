@@ -5,27 +5,43 @@ public enum TimerType
 {
     /// <summary>Not set (the default value).</summary>
     None,
+    /// <summary>Repair of a damaged object.</summary>
     Repair,
+    /// <summary>Research progress.</summary>
     Research,
     /// <summary>Maintenance enforcement (autoscrap).</summary>
     Maintenance,
+    /// <summary>Subdue an uprising.</summary>
     Suppress,
+    /// <summary>Support change while an uprising lasts.</summary>
     UprisingSupport,
     /// <summary>Support change of a garrisoned Empire system.</summary>
     GarrisonSupport,
+    /// <summary>Support change while a blockade lasts.</summary>
     BlockadeSupport,
     /// <summary>Hyperdrive travel.</summary>
     Travel,
+    /// <summary>Healing of a wounded character.</summary>
     Heal,
+    /// <summary>Discovery of a Force user.</summary>
     ForceDiscovery,
+    /// <summary>Escape attempt of a prisoner.</summary>
     Escape,
+    /// <summary>Next phase of a mission.</summary>
     MissionPhase,
+    /// <summary>Completion check of a mission.</summary>
     MissionCompletion,
+    /// <summary>Uprising incident.</summary>
     UprisingIncident,
+    /// <summary>Informant event.</summary>
     Informant,
+    /// <summary>Disaster event.</summary>
     Disaster,
+    /// <summary>Resource event.</summary>
     ResourceEvent,
+    /// <summary>Luke at Dagobah.</summary>
     Dagobah,
+    /// <summary>Bounty hunter attack.</summary>
     BountyHunters,
     /// <summary>Mine or refinery cycle.</summary>
     FacilityCycle,

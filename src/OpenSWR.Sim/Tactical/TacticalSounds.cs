@@ -175,7 +175,9 @@ public interface ITacticalSoundSink
     /// resource.
     /// </summary>
     object? Start(string module, int wave);
+    /// <summary>True while the sound behind the handle still plays.</summary>
     bool Playing(object handle);
+    /// <summary>Stops the sound behind the handle.</summary>
     void Stop(object handle);
 }
 

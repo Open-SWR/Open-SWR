@@ -37,6 +37,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         OverBudget,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
         ProductFilter.Shipyard, TurnSlot.CapitalShip,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, FreeSlotsOf, 30, 10,

@@ -40,6 +40,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
         Produce,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
         ProductFilter.Shipyard, TurnSlot.Fighter,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, FreeSlotsOf, 17, 20,
@@ -59,6 +60,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     /// </summary>
     internal override void AfterLoad() => (_product, _fProduct) = (0, 0);
 
+    /// <summary>Leaves the template and goes to this planner's own phase.</summary>
     protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start,
         true);
     void EndMoves() => (Phase, State, Done) = ((int)PlannerPhase.FighterProduction, (int)FighterState.Start, true);

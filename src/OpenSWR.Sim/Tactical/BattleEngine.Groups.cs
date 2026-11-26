@@ -80,8 +80,8 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Group count g of a list of n >= 1 units in slots lo ... hi: 1 for n &lt; 2, else the largest i <= hi with i^2 <=
-    /// n; hi - lo + 1 when that is <= g.
+    /// Group count g of a list of n >= 1 units in slots lo ... hi: 1 for n &lt; 2, else the largest i &lt;= hi with i^2
+    /// &lt;= n; hi - lo + 1 when that is &lt;= g.
     /// </summary>
     internal static int GroupCount(int n, int lo, int hi)
     {

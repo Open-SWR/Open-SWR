@@ -52,6 +52,7 @@ public enum FleetOpState
 /// </summary>
 public enum FleetOpPlannerState
 {
+    /// <summary>Initial state, before the first step.</summary>
     Start,
     /// <summary>Creates an operation or removes one, by the theater balance.</summary>
     Balance,
@@ -70,6 +71,7 @@ public enum FleetOpPlannerState
 /// </summary>
 public enum FleetTaskState
 {
+    /// <summary>Finished state; the machine restarts on the next produce pass.</summary>
     Idle,
     /// <summary>Clears the theater's claim marks and marks the member fleets' claimed systems.</summary>
     ClaimMarks,

@@ -1,7 +1,15 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>The research lines, as indices of the side's ResearchOrder. Meaning in the original is unknown.</summary>
-public enum ResearchLine { Ship, Facility, Troop }
+public enum ResearchLine
+{
+    /// <summary>Ship research.</summary>
+    Ship,
+    /// <summary>Facility research.</summary>
+    Facility,
+    /// <summary>Troop research.</summary>
+    Troop
+}
 
 
 

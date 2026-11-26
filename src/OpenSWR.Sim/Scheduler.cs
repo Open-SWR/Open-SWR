@@ -105,18 +105,17 @@ public sealed class Clock
     public uint NextSerial() => ++Serial;
 
     readonly List<(Command Command, Action<OrderResult>? Done)> _commands = [];
+    /// <summary>Optional log of the pending commands in dispatch order (differential tests).</summary>
+    public List<Command>? CommandTrace { get; set; }
+    /// <summary>When set, called with every executed command and its result (soak tests).</summary>
+    public Action<Command, OrderResult>? Executed { get; set; }
+
     /// <summary>
     /// Appends a command (player/AI order) to the pending command list; <paramref name="done"/> receives the result
     /// when it runs. The list is ordered by the controller sequence (lowest first); unnumbered commands (sequence 0)
     /// keep FIFO order among themselves and run first (the original destroys a sequence-0 command; the sim keeps them
     /// for tests, replays and the UI's immediate orders).
     /// </summary>
-    /// <summary>Optional log of the pending commands in dispatch order (differential tests).</summary>
-    public List<Command>? CommandTrace { get; set; }
-    /// <summary>When set, called with every executed command and its result (soak tests).</summary>
-    public Action<Command, OrderResult>? Executed { get; set; }
-
-    /// <summary>Adds a command to the pending list; done receives its result when it runs.</summary>
     public void Submit(Command command, Action<OrderResult>? done = null) =>
         _commands.Insert(_commands.FindLastIndex(c => c.Command.Sequence <= command.Sequence) + 1, (command, done));
 

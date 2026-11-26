@@ -30,6 +30,7 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     /// <summary>The first special-force type id of the type cycle (90 to 93).</summary>
     const int FirstSpecialForceType = 90;
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
         ProductFilter.TrainingFacility, TurnSlot.SpecialForce,
         x => x.TrainingSlot, x => x.TrainingFacilities, r => r.TrainingRole || r.Unrest, TrainingOf, FreeSlotsOf, 4, 30,
@@ -41,6 +42,7 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     ProductFilter _filter;
     uint _product;
 
+    /// <summary>Leaves the template and goes to this planner's own phase.</summary>
     protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.SpecialForce,
         (int)SpecialForceState.Start, true);
     void EndUnit() => (Phase, State, Done) = ((int)PlannerPhase.Facility, (int)TemplateStep.Start, true);

@@ -6,9 +6,42 @@ namespace OpenSWR.Sim;
 public enum AdvisorValue
 {
     /// <summary>100 for an own system, the side's support share when Populated.</summary>
-    Support, Energy, RawMaterial, Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores,
-    DeathStarShields, Batteries,
-    FreeRaw, FreeEnergy, Troops, Fighters, TroopMaintenance, DefenceMaintenance, ProducerMaintenance,
+    Support,
+    /// <summary>Energy of the system.</summary>
+    Energy,
+    /// <summary>Raw material of the system.</summary>
+    RawMaterial,
+    /// <summary>Mine count.</summary>
+    Mines,
+    /// <summary>Refinery count.</summary>
+    Refineries,
+    /// <summary>Shipyard count.</summary>
+    Shipyards,
+    /// <summary>Training facility count.</summary>
+    TrainingFacilities,
+    /// <summary>Construction yard count.</summary>
+    ConstructionYards,
+    /// <summary>Gen core count.</summary>
+    GenCores,
+    /// <summary>Death Star shield count.</summary>
+    DeathStarShields,
+    /// <summary>Defence battery count.</summary>
+    Batteries,
+    /// <summary>Raw material not yet used.</summary>
+    FreeRaw,
+    /// <summary>Energy not yet used.</summary>
+    FreeEnergy,
+    /// <summary>Troop count.</summary>
+    Troops,
+    /// <summary>Fighter count.</summary>
+    Fighters,
+    /// <summary>Maintenance of the troops.</summary>
+    TroopMaintenance,
+    /// <summary>Maintenance of the defences.</summary>
+    DefenceMaintenance,
+    /// <summary>Maintenance of the production facilities.</summary>
+    ProducerMaintenance,
+    /// <summary>Maintenance of the fighters.</summary>
     FighterMaintenance,
     /// <summary>Own only.</summary>
     TroopNeed,
@@ -21,11 +54,53 @@ public enum AdvisorValue
 /// <summary>Advisor sector value i.</summary>
 public enum AdvisorSectorValue
 {
-    Explored, Populated, OwnSystems, EnemySystems, NeutralSystems, Destroyed,
+    /// <summary>Explored systems.</summary>
+    Explored,
+    /// <summary>Populated systems.</summary>
+    Populated,
+    /// <summary>Own systems.</summary>
+    OwnSystems,
+    /// <summary>Enemy systems.</summary>
+    EnemySystems,
+    /// <summary>Neutral systems.</summary>
+    NeutralSystems,
+    /// <summary>Destroyed systems.</summary>
+    Destroyed,
     // Own systems' sums (i = 6 ... 22).
-    Mines, Refineries, Shipyards, TrainingFacilities, ConstructionYards, GenCores, DeathStarShields, Batteries,
-    Fighters, FreeRaw, FreeEnergy,
-    TroopMaintenance, DefenceMaintenance, ProducerMaintenance, FighterMaintenance, TotalMaintenance, Support,
+    /// <summary>Mines of the own systems.</summary>
+    Mines,
+    /// <summary>Refineries of the own systems.</summary>
+    Refineries,
+    /// <summary>Shipyards of the own systems.</summary>
+    Shipyards,
+    /// <summary>Training facilities of the own systems.</summary>
+    TrainingFacilities,
+    /// <summary>Construction yards of the own systems.</summary>
+    ConstructionYards,
+    /// <summary>Gen cores of the own systems.</summary>
+    GenCores,
+    /// <summary>Death Star shields of the own systems.</summary>
+    DeathStarShields,
+    /// <summary>Batteries of the own systems.</summary>
+    Batteries,
+    /// <summary>Fighters of the own systems.</summary>
+    Fighters,
+    /// <summary>Unused raw material of the own systems.</summary>
+    FreeRaw,
+    /// <summary>Unused energy of the own systems.</summary>
+    FreeEnergy,
+    /// <summary>Troop maintenance of the own systems.</summary>
+    TroopMaintenance,
+    /// <summary>Defence maintenance of the own systems.</summary>
+    DefenceMaintenance,
+    /// <summary>Producer maintenance of the own systems.</summary>
+    ProducerMaintenance,
+    /// <summary>Fighter maintenance of the own systems.</summary>
+    FighterMaintenance,
+    /// <summary>Total maintenance of the own systems.</summary>
+    TotalMaintenance,
+    /// <summary>Support of the own systems.</summary>
+    Support,
     /// <summary>Neutral systems' support.</summary>
     NeutralSupport,
     /// <summary>Enemy systems' support.</summary>

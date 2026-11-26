@@ -4,7 +4,7 @@ namespace OpenSWR.Sim.Ai;
 public sealed partial class WorldModel
 {
     /// <summary>
-    /// Sector list: sector records in key order passing the masks, value at <paramref name="offset"/>.
+    /// Sector list: sector records in key order passing the masks, value by <paramref name="value"/>.
     /// </summary>
     public RankedList SectorList(Func<AiSector, bool> pass, Func<AiSector, int> value, RankOrder dir) =>
         new(Sectors.Where(pass).Select(x => ((object)x, value(x))), dir, Rand);

@@ -67,6 +67,7 @@ public enum TurnSlot
 /// </summary>
 public enum SiteSlot
 {
+    /// <summary>The planner has no own site slot.</summary>
     None,
     /// <summary>Planner 6's training site.</summary>
     Troop,
@@ -182,6 +183,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// them.
     /// </summary>
     protected int _fCount;
+    /// <summary>Product of the facility template, with the count above.</summary>
     protected uint _fProduct;
     // Hub set.
     StarSystem? _hub;
@@ -189,17 +191,24 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// <summary>The current phase as its enum (<see cref="Planner.Phase"/> is int).</summary>
     protected PlannerPhase CurrentPhase => (PlannerPhase)Phase;
 
+    /// <summary>An own fleet that is free.</summary>
     protected static bool OwnFree(AiFleet f) => f.Own && f.Free;
+    /// <summary>An own ship that is free.</summary>
     protected static bool OwnFreeShip(AiShip s) => s.Own && s.Free;
+    /// <summary>An own garrison fleet with fighter room.</summary>
     protected static bool HeldWithRoom(AiFleet f) => f.Own && f.Garrison && f.HasFighterRoom;
+    /// <summary>An own free fleet with fighter room.</summary>
     protected static bool FreeWithRoom(AiFleet f) => f.Own && f.Free && f.HasFighterRoom;
+    /// <summary>An own system.</summary>
     protected static bool Own(AiSystem r) => r.Own;
     /// <summary>No Uprising, no Blockade.</summary>
     protected static bool Calm(AiSystem r) => !r.Unrest;
 
 
+    /// <summary>Ends the run and returns to the start phase and step.</summary>
     protected void Finish() => (Phase, State, Done) = ((int)PlannerPhase.Start, (int)TemplateStep.Start, true);
 
+    /// <summary>The system's manager of the kind, or null without a system.</summary>
     protected static ManufacturingManager? ManagerOf(StarSystem? s, ManufacturingKind kind) => s?.Managers[(int)kind];
     /// <summary>The system's manager of the producer kind is idle over a Usable producer.</summary>
     protected static bool IsIdle(AiSystem r, ManufacturingKind k) => k switch
@@ -218,10 +227,15 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         _ => r.AnyConstructionRole,
     };
     // Clone parameters.
+    /// <summary>Shipyard count of the system.</summary>
     protected static int ShipyardsOf(AiSystem r) => r.Shipyards;
+    /// <summary>Training facility count of the system.</summary>
     protected static int TrainingOf(AiSystem r) => r.TrainingFacilities;
+    /// <summary>Construction yard count of the system.</summary>
     protected static int YardsOf(AiSystem r) => r.ConstructionYards;
+    /// <summary>Free slots of the system.</summary>
     protected static int FreeSlotsOf(AiSystem r) => r.FreeSlots;
+    /// <summary>Producer family of a manufacturing kind.</summary>
     protected static uint FamilyOf(ManufacturingKind k) => k switch
     {
         ManufacturingKind.Ship => Families.Shipyard,
@@ -279,6 +293,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         return stack.Pick();
     }
 
+    /// <summary>A command that scraps the objects.</summary>
     protected static Command Scrap(Owner side, IEnumerable<GameObject> objects) => new(CommandType.Scrap,
         side)
     { Targets = [.. objects.Select(o => (o, GroupMode.Object))] };
@@ -286,6 +301,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// <summary>A command that ends this run with priority +1 (the planner stays urgent for its next step).</summary>
     protected Command Urgent(Command c) { Priority++; Done = true; return c; }
 
+    /// <summary>Facility budget from the clone parameters and the role list.</summary>
     protected int FacilityBudget(WorldModel m) => m.FacilityBudget(K.Percent, K.G, K.Field, List);
 
     /// <summary>
@@ -446,7 +462,15 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// <summary>
     /// Result of the G count: an order (1), H scrap one when the budget is negative (-1), or nothing (0).
     /// </summary>
-    protected enum OrderCountResult { ScrapOne, None, Order }
+    protected enum OrderCountResult
+    {
+        /// <summary>Scrap one object.</summary>
+        ScrapOne,
+        /// <summary>Do nothing.</summary>
+        None,
+        /// <summary>Order the count.</summary>
+        Order
+    }
 
     /// <summary>
     /// G count: b &gt; 0 gives the producer type with the smallest ProcessingRate, count = b div its cost clamped to
@@ -512,9 +536,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     /// <summary>
     /// C request: b = facility budget; b >= 1: one sector (bit, value dir Ascending) picked once; when its value is
     /// &gt; 0 its systems (own, excl the clone's mask and Coruscant, by the count field dir Ascending) are popped until
-    /// one with producers and field <= b gives joins the list with the role; else, with at most one listed system
-    /// without producers, the cheapest-rate producer's cost <= b gives request bit. <see cref="Build"/> is set to the
-    /// joined system, else none.
+    /// one with producers and field &lt;= b gives joins the list with the role; else, with at most one listed system
+    /// without producers, the cheapest-rate producer's cost &lt;= b gives request bit. <see cref="Build"/> is set to
+    /// the joined system, else none.
     /// </summary>
     protected void Request(WorldModel m)
     {
@@ -640,6 +664,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     protected virtual void Exit() => Finish();
     /// <summary>N found nothing: default back to the unit phase.</summary>
     protected virtual Command? NewSystemFailed(WorldModel m, Owner side) { Exit(); return null; }
+    /// <summary>Enters the facility phase at its new-system step.</summary>
     protected void EnterFacility() => (Phase, State) = ((int)PlannerPhase.Facility, (int)TemplateStep.NewSystem);
 
     /// <summary>

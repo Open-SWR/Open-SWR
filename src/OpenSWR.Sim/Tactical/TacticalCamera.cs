@@ -5,7 +5,24 @@ namespace OpenSWR.Sim;
 /// </summary>
 public enum TacticalCameraOperation
 {
-    ZoomIn, ZoomOut, RotateLeft, RotateRight, TiltUp, TiltDown, ResetView, Remember, ResetSubject,
+    /// <summary>Zoom in.</summary>
+    ZoomIn,
+    /// <summary>Zoom out.</summary>
+    ZoomOut,
+    /// <summary>Rotate left.</summary>
+    RotateLeft,
+    /// <summary>Rotate right.</summary>
+    RotateRight,
+    /// <summary>Tilt up.</summary>
+    TiltUp,
+    /// <summary>Tilt down.</summary>
+    TiltDown,
+    /// <summary>Reset the view.</summary>
+    ResetView,
+    /// <summary>Remember the view.</summary>
+    Remember,
+    /// <summary>Reset the subject.</summary>
+    ResetSubject,
 }
 
 /// <summary>

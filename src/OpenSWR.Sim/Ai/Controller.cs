@@ -11,6 +11,7 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public abstract class Controller
 {
+    /// <summary>Starts the command sequence counter at the base of the side.</summary>
     protected Controller(Owner side)
     {
         Side = side;
@@ -264,10 +265,28 @@ public sealed class HumanController(Owner side) : Controller(side)
 /// Think state of the computer controller: new (model not built), model built (planners not yet created), issuing
 /// commands, idle between thinks.
 /// </summary>
-public enum ComputerThinkState { New, ModelReady, Issuing, Idle }
+public enum ComputerThinkState
+{
+    /// <summary>No model yet.</summary>
+    New,
+    /// <summary>Model built, planners not yet created.</summary>
+    ModelReady,
+    /// <summary>Issuing the commands of a decision.</summary>
+    Issuing,
+    /// <summary>Waiting between decisions.</summary>
+    Idle
+}
 
 /// <summary>Planner status: active, suspended, other = idle.</summary>
-public enum PlannerStatus { Idle, Active, Suspended }
+public enum PlannerStatus
+{
+    /// <summary>Not running.</summary>
+    Idle,
+    /// <summary>Running its steps.</summary>
+    Active,
+    /// <summary>Paused until it is resumed.</summary>
+    Suspended
+}
 
 /// <summary>
 /// Planner (base): status (1 active, 2 suspended, other idle), done flag, priority. The shared think makes an
@@ -628,7 +647,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
     }
 
     /// <summary>
-    /// Strategy slot: S not own or without usable fighters (S fighters <= 0) gives 0.9; own HQ / Coruscant (a key
+    /// Strategy slot: S not own or without usable fighters (S fighters &lt;= 0) gives 0.9; own HQ / Coruscant (a key
     /// system) gives 0.0; else own / enemy sum of the fleets' strength at S, capped at 0.9 (no enemy strength gives
     /// 0.9). Before the model exists: 0.9 (Inferred).
     /// </summary>

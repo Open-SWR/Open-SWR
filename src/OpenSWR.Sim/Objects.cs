@@ -9,6 +9,7 @@ namespace OpenSWR.Sim;
 /// <summary>Why an object was destroyed.</summary>
 public enum DestroyedReason
 {
+    /// <summary>No reason.</summary>
     None,
     /// <summary>Meaning in the original is unknown.</summary>
     Other,
@@ -20,24 +21,33 @@ public enum DestroyedReason
     Overflow,
     /// <summary>Has to travel but cannot.</summary>
     CannotTravel,
+    /// <summary>Destroyed by sabotage.</summary>
     Sabotage,
+    /// <summary>Killed by an assassination.</summary>
     Assassination,
-    /// <summary>A captured special force.</summary>
     /// <summary>Destroyed by an uprising incident.</summary>
     Incident,
+    /// <summary>A captured special force.</summary>
     SpecialForceCaptured,
     /// <summary>A minor character died of a wound, or was on a destroyed planet.</summary>
     Killed,
+    /// <summary>Destroyed by a disaster.</summary>
     Disaster,
+    /// <summary>Destroyed in a battle.</summary>
     Battle,
+    /// <summary>Lost while running a blockade.</summary>
     RanBlockade,
+    /// <summary>Destroyed in an assault.</summary>
     Assault,
+    /// <summary>Destroyed by a bombardment.</summary>
     Bombardment,
     /// <summary>Bombardment of a unit of the bombarding side.</summary>
     OwnBombardment,
+    /// <summary>Scrapped by the player.</summary>
     Scrapped,
     /// <summary>Scrapped by maintenance enforcement.</summary>
     MaintenanceScrap,
+    /// <summary>Production was cancelled.</summary>
     ProductionCancelled,
 }
 

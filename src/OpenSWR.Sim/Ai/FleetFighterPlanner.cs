@@ -26,6 +26,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
         Produce,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
         ProductFilter.Shipyard, TurnSlot.FleetFighter,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, r => r.Energy, 8, 20,
@@ -46,6 +47,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     /// </summary>
     internal override void AfterLoad() => (_product, _fProduct) = (0, 0);
 
+    /// <summary>Leaves the template and goes to this planner's own phase.</summary>
     protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.FleetFighter,
         (int)FleetFighterState.Site, true);
     /// <summary>Every unit-phase end: facility phase at N, with done.</summary>

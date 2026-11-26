@@ -39,6 +39,7 @@ public abstract class DelegatedPlanner(int key)
         return Run(game, model);
     }
 
+    /// <summary>Runs one step of the planner and returns the command to issue, if any.</summary>
     protected abstract Command? Run(GameState game, AdvisorModel model);
 
     /// <summary>"Fail": machine 0, done, no command.</summary>
@@ -52,6 +53,7 @@ public abstract class DelegatedPlanner(int key)
     public void Failure() => (Done, Machine, Priority) = (true, 0, 0);
 
     // A loaded game's keys are the systems themselves.
+    /// <summary>The system behind a model key (an advisor system, or the system itself in a loaded game).</summary>
     protected static StarSystem? System(object? o) => (o as AdvisorSystem)?.System ?? o as StarSystem;
 }
 
@@ -64,6 +66,7 @@ public abstract class DelegatedPlanner(int key)
 /// </summary>
 public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
 {
+    /// <summary>Runs one step of the Manage Production planner.</summary>
     protected override Command? Run(GameState game, AdvisorModel m)
     {
         Owner side = m.Side;
@@ -134,6 +137,7 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
 /// </summary>
 public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
 {
+    /// <summary>Runs one step of the Manage Garrisons planner.</summary>
     protected override Command? Run(GameState game, AdvisorModel m)
     {
         Owner side = m.Side;

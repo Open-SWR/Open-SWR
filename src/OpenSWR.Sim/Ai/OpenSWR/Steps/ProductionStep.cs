@@ -45,12 +45,12 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// troops or special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training
     /// facility when the side has none; else a shield or battery for a system that wants one (<see
     /// cref="DefenceStep.DefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a
-    /// production facility (<see cref="ProductionFacility"/>) at the safe own system with room, interior before border,
-    /// highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total capacity, nearest the
-    /// yard. Training facilities: troops for the garrisons still missing at the systems at risk, then the higher
-    /// shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the strongest that
-    /// fits) and fighters (for an own carrier in its system with room). Every order fits the free maintenance (the
-    /// production window's estimate).
+    /// production facility (<see cref="DoctrineService.ProductionFacility"/>) at the safe own system with room,
+    /// interior before border, highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total
+    /// capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk,
+    /// then the higher shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the
+    /// strongest that fits) and fighters (for an own carrier in its system with room). Every order fits the free
+    /// maintenance (the production window's estimate).
     /// </summary>
     internal void Production(GameState game, Known known, Claims used, int deficit, SectorMap map)
     {
@@ -697,8 +697,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     }
 
     /// <summary>
-    /// A wing yard's turn: the fighter (<see cref="DoctrineFighter"/>, one that can jump when the system is elsewhere;
-    /// else the cheapest at the yard's own system), unless the maintenance cannot pay both it and
+    /// A wing yard's turn: the fighter (<see cref="DoctrineService.DoctrineFighter"/>, one that can jump when the
+    /// system is elsewhere; else the cheapest at the yard's own system), unless the maintenance cannot pay both it and
     /// <paramref name="ship"/> and own fighters >= own capital ships x 2. Retargets the yard first (the fighters follow
     /// at the next decision). True: the yard's turn is used.
     /// </summary>

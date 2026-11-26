@@ -62,8 +62,8 @@ internal sealed partial class MissionStep
     /// The objective abductions with the gate: per found enemy objective character (the view places it in a system, not
     /// older than <see cref="HuntAgeDays"/>, not captured) the abductor is the free character or special force the list
     /// offers there with the highest EnhCombat (Jedi with their Force bonus, <see cref="Missions.Enhanced"/>), then the
-    /// decoys; it goes when <see cref="HuntEstimate"/> reaches <see cref="HuntGate"/>, else the target waits until the
-    /// view shows it elsewhere. Highest estimate first.
+    /// decoys; it goes when <see cref="HuntEstimate"/> reaches <see cref="AiSettings.HuntGate"/>, else the target waits
+    /// until the view shows it elsewhere. Highest estimate first.
     /// </summary>
     internal List<Covert> HuntAbductions(
         GameState game, Known known, List<Character> free, ISet<GameObject?> targeted, Claims used)

@@ -31,7 +31,7 @@ public static class Research
             && r.Get(side == Owner.Alliance ? SdField.Alliance : SdField.Empire) != 0);
 
     /// <summary>
-    /// Buildable list: the side's candidates for f with ResearchOrder <= the line's current order. For the
+    /// Buildable list: the side's candidates for f with ResearchOrder &lt;= the line's current order. For the
     /// UI and computer player; the sim's command validation never checks research.
     /// </summary>
     public static List<SdRecord> Buildable(GameState game, Owner side, uint f)

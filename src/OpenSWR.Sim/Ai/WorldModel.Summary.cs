@@ -38,8 +38,8 @@ public sealed partial class WorldModel
     }
 
     /// <summary>
-    /// Ranked list (dir Ascending) of the side's records with the mask and ResearchOrder <= level by the criterion; the
-    /// best one's value.
+    /// Ranked list (dir Ascending) of the side's records with the mask and ResearchOrder &lt;= level by the criterion;
+    /// the best one's value.
     /// </summary>
     int Best(int level, ProductFilter filter, Criterion criterion)
     {

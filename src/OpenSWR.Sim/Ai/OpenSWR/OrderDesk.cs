@@ -4,8 +4,8 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// The order desk of one OpenSWR controller: every command goes through it. It validates, remembers refusals for
-/// <see cref="OpenSWRController.RefusalDays"/>, counts the day's commands against
-/// <see cref="OpenSWRController.Budget"/> and appends the command to the controller's outbox.
+/// <see cref="RefusalDays"/>, counts the day's commands against
+/// <see cref="Budget"/> and appends the command to the controller's outbox.
 /// </summary>
 internal sealed class OrderDesk(OpenSWRController ai)
 {

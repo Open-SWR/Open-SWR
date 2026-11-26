@@ -47,13 +47,21 @@ public enum TacticalRunState
 {
     /// <summary>Not set (the default value).</summary>
     None,
+    /// <summary>The run has not started.</summary>
     NotStarted,
+    /// <summary>The Alliance fighters fly towards the Death Star.</summary>
     Flying,
+    /// <summary>The Alliance fighters run the trench.</summary>
     Run,
+    /// <summary>The run succeeded.</summary>
     Success,
+    /// <summary>The run failed.</summary>
     Failure,
+    /// <summary>The run was aborted.</summary>
     Abort,
+    /// <summary>Success, waiting for its effects.</summary>
     SuccessPending,
+    /// <summary>Failure, waiting for its effects.</summary>
     FailurePending,
 }
 

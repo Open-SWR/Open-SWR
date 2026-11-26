@@ -30,6 +30,7 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
         FacilityCheckScrap,
     }
 
+    /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
     protected override Clone K { get; } = new(SystemRole.Mine, ManufacturingKind.Construction, YardsOf,
         ProductFilter.ConstructionYard, TurnSlot.Mine,
         x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,

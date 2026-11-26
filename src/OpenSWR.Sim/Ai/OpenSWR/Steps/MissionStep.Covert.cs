@@ -170,7 +170,7 @@ internal sealed partial class MissionStep
             .Where(a => a.Owner == ai.Side && a.Existing && Family.IsSpecialForce(a.Type))
             .OrderBy(a => a.Key)];
 
-    /// <summary>Own special forces free for a mission now (<see cref="FreeUnit"/>).</summary>
+    /// <summary>Own special forces free for a mission now (<see cref="AiQueries.FreeUnit"/>).</summary>
     internal List<Agent> FreeSpecialForces(GameState game, Claims used) =>
         [.. SpecialForces(game).Where(a => ai.Queries.FreeUnit(a, used))];
 

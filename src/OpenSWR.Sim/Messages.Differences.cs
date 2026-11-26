@@ -278,10 +278,10 @@ public sealed partial class Messages
 
     /// <summary>
     /// Type MessageType.Smuggling: only a begin (old 0 to nonzero) or an end (nonzero to 0); valid for view owner 1
-    /// with old >= 0 or view owner 2 with old <= 0. Own (view owner = side): TextId.SmugglingLosses + 0 begin, + 1 end;
-    /// enemy: TextId.SmugglingBenefits + 0 begin, + 1 end; body = title + 4 (system name). Picture 1004, sound 1103 on
-    /// a begin only, category Support, no advisor code. shortcut: the side's view value = the real value while live,
-    /// else the last live value (frozen views keep no copy), so the first sight of an enemy system that already
+    /// with old >= 0 or view owner 2 with old &lt;= 0. Own (view owner = side): TextId.SmugglingLosses + 0 begin, + 1
+    /// end; enemy: TextId.SmugglingBenefits + 0 begin, + 1 end; body = title + 4 (system name). Picture 1004, sound
+    /// 1103 on a begin only, category Support, no advisor code. shortcut: the side's view value = the real value while
+    /// live, else the last live value (frozen views keep no copy), so the first sight of an enemy system that already
     /// smuggles gives no "Smuggling Benefits"; upgrade with a View snapshot field.
     /// </summary>
     void Smuggling(int day, StarSystem s, Seen now)

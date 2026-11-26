@@ -9,12 +9,13 @@ namespace OpenSWR.Sim;
 /// the complete live state: every object (class, ids, flags, fields, contents in key order; references as object refs:
 /// family and id), the game lists, sides, views, timer slots, the timed queue's timer events, pending commands, the
 /// clock, the id counter and the generator state, the event log (optional), the side controllers (optional; with them
-/// the UI generator state, which a load discards). Definitions are not saved: <see cref="Load"/> takes them from the
-/// install and resolves records by SdRef. A save is taken between host-loop ticks (<see cref="Clock.Step"/> drains the
-/// priority and FIFO queues, so the timed queue holds only timer events); queued notifications refuse the save. Not
-/// saved: trace hooks (<see cref="GameState.FactTrace"/>, <see cref="GameRandom.Trace"/>,
-/// <see cref="Clock.TimerTrace"/>), the replay input <see cref="GameState.BattleResults"/>, the result callbacks of
-/// pending commands, the distance-list cache (recomputed, no draw).
+/// the UI generator state, which a load discards). Definitions are not saved:
+/// <see cref="Load(Stream, GameDefinitions)"/> takes them from the install and resolves records by SdRef. A save is
+/// taken between host-loop ticks (<see cref="Clock.Step"/> drains the priority and FIFO queues, so the timed queue
+/// holds only timer events); queued notifications refuse the save. Not saved: trace hooks
+/// (<see cref="GameState.FactTrace"/>, <see cref="GameRandom.Trace"/>, <see cref="Clock.TimerTrace"/>), the replay
+/// input <see cref="GameState.BattleResults"/>, the result callbacks of pending commands, the distance-list cache
+/// (recomputed, no draw).
 /// </summary>
 public static partial class SaveGame
 {

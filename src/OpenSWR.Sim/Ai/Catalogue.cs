@@ -5,10 +5,42 @@ public enum ProductFilter
 {
     /// <summary>Any product.</summary>
     None,
-    Shipyard, TrainingFacility, ConstructionYard, GenCore, DeathStarShield, Battery,
+    /// <summary>Shipyard facilities.</summary>
+    Shipyard,
+    /// <summary>Training facilities.</summary>
+    TrainingFacility,
+    /// <summary>Construction yards.</summary>
+    ConstructionYard,
+    /// <summary>Gen cores.</summary>
+    GenCore,
+    /// <summary>Death Star shields.</summary>
+    DeathStarShield,
+    /// <summary>Defence batteries.</summary>
+    Battery,
     /// <summary>Special forces of type 1 to 4 (types 5 to 8 count as 1 to 4).</summary>
-    SpecialForceType1, SpecialForceType2, SpecialForceType3, SpecialForceType4,
-    AttackTroop, DefenseTroop, Fighter, CapitalShip, Armed, AntiFighter, Bombarder, DeathStar,
+    SpecialForceType1,
+    /// <summary>Special forces of type 2 (type 6 counts as 2).</summary>
+    SpecialForceType2,
+    /// <summary>Special forces of type 3 (type 7 counts as 3).</summary>
+    SpecialForceType3,
+    /// <summary>Special forces of type 4 (type 8 counts as 4).</summary>
+    SpecialForceType4,
+    /// <summary>Troops that attack better than they defend.</summary>
+    AttackTroop,
+    /// <summary>Troops that defend better than they attack.</summary>
+    DefenseTroop,
+    /// <summary>Fighters.</summary>
+    Fighter,
+    /// <summary>Capital ships.</summary>
+    CapitalShip,
+    /// <summary>Armed units.</summary>
+    Armed,
+    /// <summary>Anti-fighter units.</summary>
+    AntiFighter,
+    /// <summary>Units that can bombard.</summary>
+    Bombarder,
+    /// <summary>Death Stars.</summary>
+    DeathStar,
     /// <summary>A capital ship that is a troop carrier.</summary>
     TroopCarrierShip,
     /// <summary>A capital ship that is armed.</summary>
@@ -28,12 +60,14 @@ public enum Criterion
 {
     /// <summary>Nothing: every product ranks 0.</summary>
     None,
+    /// <summary>Maintenance cost.</summary>
     MaintenanceCost,
     /// <summary>
     /// Troop and fighter detection (Inferred); capital ships rank their squadron size, 0. Meaning in the original is
     /// unknown.
     /// </summary>
     Detection,
+    /// <summary>Refined material cost.</summary>
     RefinedMaterialCost,
     /// <summary>Capital ships (fighter capacity).</summary>
     FighterCapacity,
@@ -61,9 +95,13 @@ public enum Criterion
     DefenceAttack,
     /// <summary>Capital ships (10 * score vs ships div MaintenanceCost).</summary>
     StrengthPerMaintenance,
+    /// <summary>Diplomacy skill of a character.</summary>
     Diplomacy,
+    /// <summary>Espionage skill of a character.</summary>
     Espionage,
+    /// <summary>Combat skill of a character.</summary>
     Combat,
+    /// <summary>Leadership skill of a character.</summary>
     Leadership,
 }
 
@@ -105,9 +143,9 @@ public sealed class Product(SdRecord record)
     public bool Interdictor { get; set; }
     /// <summary>Capital ship with a Bombardment value.</summary>
     public bool Bombarder { get; set; }
-    /// <summary>Troop with DefenseStrength <= AttackStrength.</summary>
+    /// <summary>Troop with DefenseStrength &lt;= AttackStrength.</summary>
     public bool AttackTroop { get; set; }
-    /// <summary>Troop with AttackStrength <= DefenseStrength.</summary>
+    /// <summary>Troop with AttackStrength &lt;= DefenseStrength.</summary>
     public bool DefenseTroop { get; set; }
     /// <summary>A shipyard facility.</summary>
     public bool Shipyard { get; set; }

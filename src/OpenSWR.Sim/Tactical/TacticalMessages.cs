@@ -14,24 +14,56 @@ public enum TacticalMessage
     /// <summary>Mission message (group, mission number, local); see <c>TacticalAi.MissionMessage</c>.</summary>
     SetMission,
     /// <summary>Shot displays (bolts and sounds) of the four weapons.</summary>
-    LaserShot, TurbolaserShot, IonShot, TorpedoShot,
+    LaserShot,
+    /// <summary>Turbolaser shot display.</summary>
+    TurbolaserShot,
+    /// <summary>Ion shot display.</summary>
+    IonShot,
+    /// <summary>Torpedo shot display.</summary>
+    TorpedoShot,
     /// <summary>Hits (damage on the target) of the four weapons, stamped one turn after their shot display.</summary>
-    LaserHit, IonHit, TurbolaserHit, TorpedoHit,
+    LaserHit,
+    /// <summary>Ion hit.</summary>
+    IonHit,
+    /// <summary>Turbolaser hit.</summary>
+    TurbolaserHit,
+    /// <summary>Torpedo hit.</summary>
+    TorpedoHit,
     /// <summary>
     /// Shield overflow on a capital ship: engine-down and tractor-down time, arcs reset. Meaning in the original is
     /// unknown beyond this.
     /// </summary>
     ShieldOverflow,
     /// <summary>Fighter launch (launch point, carrier set) and the docking of a recovered fighter.</summary>
-    FighterLaunch, FighterDock,
+    FighterLaunch,
+    /// <summary>A recovered fighter docks.</summary>
+    FighterDock,
     /// <summary>
     /// Critical hit of each critical kind (the automatic battle's critical hit), one kind per counter.
     /// </summary>
-    CriticalHitShield, CriticalHitWeapon, CriticalHitTractor, CriticalHitSpeed, CriticalHitHyperdrive,
+    CriticalHitShield,
+    /// <summary>Critical hit on the weapons.</summary>
+    CriticalHitWeapon,
+    /// <summary>Critical hit on the tractor beam.</summary>
+    CriticalHitTractor,
+    /// <summary>Critical hit on the speed.</summary>
+    CriticalHitSpeed,
+    /// <summary>Critical hit on the hyperdrive.</summary>
+    CriticalHitHyperdrive,
     /// <summary>Damage-control repairs of one counter (shield, weapon, tractor, speed, hyperdrive).</summary>
-    RepairShield, RepairWeapon, RepairTractor, RepairSpeed, RepairHyperdrive,
+    RepairShield,
+    /// <summary>Weapon repair.</summary>
+    RepairWeapon,
+    /// <summary>Tractor repair.</summary>
+    RepairTractor,
+    /// <summary>Speed repair.</summary>
+    RepairSpeed,
+    /// <summary>Hyperdrive repair.</summary>
+    RepairHyperdrive,
     /// <summary>Tractor beam: the holder takes (hold) or lets go of (release) its target.</summary>
-    TractorHold, TractorRelease,
+    TractorHold,
+    /// <summary>The holder lets go of its target.</summary>
+    TractorRelease,
     /// <summary>Carrier assignment of a recovering fighter (carrier set, or cleared with no carrier).</summary>
     CarrierAssignment,
     /// <summary>
@@ -45,13 +77,33 @@ public enum TacticalMessage
     /// </summary>
     Scuttle,
     /// <summary>Task force of a new group (create), join and leave, and the deletion of an empty group.</summary>
-    TaskForceCreate, TaskForceJoin, TaskForceLeave, GroupDelete,
+    TaskForceCreate,
+    /// <summary>A ship joins a task force.</summary>
+    TaskForceJoin,
+    /// <summary>A ship leaves a task force.</summary>
+    TaskForceLeave,
+    /// <summary>An empty group is deleted.</summary>
+    GroupDelete,
     /// <summary>
     /// Target and nav orders: add target / remove target / replace targets, add / remove / replace nav points.
     /// </summary>
-    AddTarget, RemoveTarget, ReplaceTargets, AddNavPoint, RemoveNavPoint, ReplaceNavPoints,
+    AddTarget,
+    /// <summary>Remove a target.</summary>
+    RemoveTarget,
+    /// <summary>Replace the targets.</summary>
+    ReplaceTargets,
+    /// <summary>Add a nav point.</summary>
+    AddNavPoint,
+    /// <summary>Remove a nav point.</summary>
+    RemoveNavPoint,
+    /// <summary>Replace the nav points.</summary>
+    ReplaceNavPoints,
     /// <summary>Order kinds: set the nav point, set formation, set acceleration mode.</summary>
-    SetNavPoint, SetFormation, SetMode,
+    SetNavPoint,
+    /// <summary>Set the formation.</summary>
+    SetFormation,
+    /// <summary>Set the acceleration mode.</summary>
+    SetMode,
     /// <summary>Death Star run-state message: a run state request for a group (the state is the argument).</summary>
     RunState,
     /// <summary>

@@ -39,10 +39,32 @@ public enum ModelConstant
 }
 
 /// <summary>The production roles a planner gives a system.</summary>
-public enum SystemRole { Shipyard, Training, Construction, Mine, Defence }
+public enum SystemRole
+{
+    /// <summary>Builds ships.</summary>
+    Shipyard,
+    /// <summary>Trains troops and special forces.</summary>
+    Training,
+    /// <summary>Builds facilities.</summary>
+    Construction,
+    /// <summary>Hosts mines and refineries.</summary>
+    Mine,
+    /// <summary>Hosts defence facilities.</summary>
+    Defence
+}
 
 /// <summary>
 /// The theater argument: which site field of a sector theater the type-4 site pick uses. None for a sector with no
 /// theater.
 /// </summary>
-public enum TheaterArgument { None, Shipyards, Training, Construction }
+public enum TheaterArgument
+{
+    /// <summary>No argument.</summary>
+    None,
+    /// <summary>Ranked by shipyard count.</summary>
+    Shipyards,
+    /// <summary>Ranked by training facility count.</summary>
+    Training,
+    /// <summary>Ranked by construction yard count.</summary>
+    Construction
+}

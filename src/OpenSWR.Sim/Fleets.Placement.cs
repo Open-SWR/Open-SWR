@@ -166,7 +166,8 @@ public static partial class Fleets
     /// One solver run for a group placed together (mission Team then Decoy lists): one unit record built
     /// in list order (per member: in no category Refusal.NotPlaceable, Destroyed Refusal.Missing, not Created
     /// Refusal.NotCreated; the build stops at the first); the demand per category = the Existing members of it (sandbox
-    /// mode 3); the members leave their places; then the candidate loop of <see cref="Place"/> once with the summed
+    /// mode 3); the members leave their places; then the candidate loop of
+    /// <see cref="Place(GameState, GameObject, uint, Owner, CommandType, Sandbox, GameObject)"/> once with the summed
     /// demand (a candidate's error: acceptance errors before capacity errors, in category order; characters / special
     /// forces are unlimited wherever accepted); unsupported destination gives Refusal.WrongClass.
     /// </summary>

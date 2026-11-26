@@ -209,9 +209,9 @@ public static partial class BattleEngine
     /// <summary>
     /// Alliance attack: the formation's members by ascending key, walked circularly (next taken first);
     /// visit 101 destroys every member left. Per visit a = trunc(agility), r1 = 1 + rand(9); r1 &gt; a: t = trunc(hull
-    /// / 8), t <= 1 destroyed, else r2 = 1 + rand(t - 1) and f32(8*r2) damage. Not destroyed (hull &gt; 0): value =
-    /// f32((b + hull * f32(torpedo * 0.53333336f) / hull max) * 0.5), r3 = 1 + rand(99) <= trunc(value) gives the Death
-    /// Star is destroyed (hull and charge 0, its hangar's units destroyed) and the call ends. An empty (drained)
+    /// / 8), t &lt;= 1 destroyed, else r2 = 1 + rand(t - 1) and f32(8*r2) damage. Not destroyed (hull &gt; 0): value =
+    /// f32((b + hull * f32(torpedo * 0.53333336f) / hull max) * 0.5), r3 = 1 + rand(99) &lt;= trunc(value) gives the
+    /// Death Star is destroyed (hull and charge 0, its hangar's units destroyed) and the call ends. An empty (drained)
     /// formation does nothing (Inferred).
     /// </summary>
     static void Attack(Group g, Unit scene, Side[] sides, GameRandom rand)

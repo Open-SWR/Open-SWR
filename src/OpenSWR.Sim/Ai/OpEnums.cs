@@ -5,17 +5,29 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public enum SystemOpIndex
 {
+    /// <summary>Recruitment ops.</summary>
     Recruitment,
+    /// <summary>Ship research ops.</summary>
     ShipResearch,
+    /// <summary>Troop research ops.</summary>
     TroopResearch,
+    /// <summary>Facility research ops.</summary>
     FacilityResearch,
+    /// <summary>Subdue-uprising ops.</summary>
     SubdueUprising,
+    /// <summary>Death Star sabotage ops.</summary>
     DeathStarSabotage,
+    /// <summary>Abduction ops.</summary>
     Abduction,
+    /// <summary>Rescue ops.</summary>
     Rescue,
+    /// <summary>Reconnaissance ops.</summary>
     Reconnaissance,
+    /// <summary>Espionage ops.</summary>
     Espionage,
+    /// <summary>Diplomacy ops.</summary>
     Diplomacy,
+    /// <summary>Incite-uprising ops.</summary>
     InciteUprising,
 }
 
@@ -24,9 +36,13 @@ public enum SystemOpIndex
 /// </summary>
 public enum ObjectOpIndex
 {
+    /// <summary>Abduction and assassination ops.</summary>
     AbductionOrAssassination,
+    /// <summary>Espionage ops.</summary>
     Espionage,
+    /// <summary>Reconnaissance ops.</summary>
     Reconnaissance,
+    /// <summary>Sabotage ops.</summary>
     Sabotage,
 }
 
@@ -36,12 +52,19 @@ public enum ObjectOpIndex
 /// </summary>
 public enum OpSubtype
 {
+    /// <summary>No subtype.</summary>
     None,
+    /// <summary>Ship design research.</summary>
     ShipResearch,
+    /// <summary>Troop design research.</summary>
     TroopResearch,
+    /// <summary>Facility design research.</summary>
     FacilityResearch,
+    /// <summary>Abduction.</summary>
     Abduction,
+    /// <summary>Reconnaissance.</summary>
     Reconnaissance,
+    /// <summary>Espionage.</summary>
     Espionage,
 }
 

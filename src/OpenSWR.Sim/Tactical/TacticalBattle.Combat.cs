@@ -310,9 +310,9 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Turbolaser / laser / torpedo hit: fighter target d / ratio (not torpedoes); d >= 1;
-    /// shield held (ship target): crit 0 when rand 0...100 <= max(1, 100 * d / s0); shield broken: the whole overflow
-    /// on the hull; dead: destroy; else ship target: rand 0...100 + 100 * delta hull / hull, then crit bands. Crit
-    /// messages stamped with the stamp base. Presentation (no draws): weapon <paramref name="w"/> (0 laser, 1
+    /// shield held (ship target): crit 0 when rand 0...100 &lt;= max(1, 100 * d / s0); shield broken: the whole
+    /// overflow on the hull; dead: destroy; else ship target: rand 0...100 + 100 * delta hull / hull, then crit bands.
+    /// Crit messages stamped with the stamp base. Presentation (no draws): weapon <paramref name="w"/> (0 laser, 1
     /// turbolaser, 3 torpedo); shield held: sound laser shield hit / other shield hit and a spark; hull: sound laser
     /// hull hit / other hull hit, then either the kill voices, the death effect and the explosion sound, or the hull
     /// explosion.

@@ -7,9 +7,10 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Task force per frame: withdraw (mission 3); else the first nav point (mover r = 1, removed on
-    /// arrival); else the first target unless on hold (mission 11): stop inside the band (lo <= L + 2 <= hi); outside
-    /// in mode 2 too close, hold while the target's group targets one of ours, else back off along -forward * lo * 1.1,
-    /// and the computer side's groups of more than 7 switch to mode 1; then the mover toward nav + v * d (r = 2).
+    /// arrival); else the first target unless on hold (mission 11): stop inside the band (lo &lt;= L + 2 &lt;= hi);
+    /// outside in mode 2 too close, hold while the target's group targets one of ours, else back off along -forward *
+    /// lo * 1.1, and the computer side's groups of more than 7 switch to mode 1; then the mover toward nav + v * d (r =
+    /// 2).
     /// </summary>
     void TaskForceFrame(TacticalGroup g, double dt)
     {
@@ -162,7 +163,7 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Withdraw movement: heading := desired := -forward; the nav point moves to the own start line (z = W * heading.z
-    /// * 0.5, r = 1); arrived and the side's countdown <= 0: the first member (task force) or every member (fighter
+    /// * 0.5, r = 1); arrived and the side's countdown &lt;= 0: the first member (task force) or every member (fighter
     /// group) that is active, can jump, within 8.0 of the line and not in state 6 / 7 / 8 faces the heading, state 6,
     /// jump-start message.
     /// </summary>
