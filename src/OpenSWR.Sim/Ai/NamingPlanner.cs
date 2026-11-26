@@ -75,11 +75,11 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
     /// <summary>Failure: priority cleared, the command dropped; the walk continues.</summary>
     public override void Failure(OrderResult result, Command command) => Priority = 0;
 
-    /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
+    /// <summary>TEXTSTRA id base of the small name list of the Alliance.</summary>
     const int AllianceSmallNames = 20992;
-    /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
+    /// <summary>TEXTSTRA id base of the medium name list of the Alliance.</summary>
     const int AllianceMediumNames = 21088;
-    /// <summary>TEXTSTRA id bases of the name lists (small, medium, large), per side.</summary>
+    /// <summary>TEXTSTRA id base of the large name list of the Alliance.</summary>
     const int AllianceLargeNames = 21184;
     const int EmpireSmallNames = 20736;
     const int EmpireMediumNames = 20832;

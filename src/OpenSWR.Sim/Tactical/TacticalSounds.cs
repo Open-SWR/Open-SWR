@@ -3,157 +3,141 @@ namespace OpenSWR.Sim;
 /// <summary>Tactical voice request numbers: Alliance and Empire (suffix Empire) number of each trigger.</summary>
 public static class TacticalVoice
 {
-    /// <summary>Battle start voice, Alliance and Empire.</summary>
+    /// <summary>Alliance voice: battle start.</summary>
     public const int BattleStart = 32;
-    /// <summary>Battle start voice, Alliance and Empire.</summary>
+    /// <summary>Empire voice: battle start.</summary>
     public const int BattleStartEmpire = 154;
-    /// <summary>Own ship ordered to a nav point.</summary>
+    /// <summary>Alliance voice: own ship ordered to a nav point.</summary>
     public const int ShipToNav = 33;
-    /// <summary>Own ship ordered to a nav point.</summary>
+    /// <summary>Empire voice: own ship ordered to a nav point.</summary>
     public const int ShipToNavEmpire = 155;
-    /// <summary>Task force k (or a multi-selection) to a nav point: + k.</summary>
+    /// <summary>Alliance voice: task force k or a multi-selection to a nav point, plus k.</summary>
     public const int TaskForceToNav = 34;
-    /// <summary>Task force k (or a multi-selection) to a nav point: + k.</summary>
+    /// <summary>Empire voice: task force k or a multi-selection to a nav point, plus k.</summary>
     public const int TaskForceToNavEmpire = 156;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group ordered to a nav point, request number plus colour.</summary>
     public const int FighterGroupToNav = 42;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group ordered to a nav point, request number plus colour.</summary>
     public const int FighterGroupToNavEmpire = 164;
-    /// <summary>Reached its nav point, targets pending.</summary>
+    /// <summary>Alliance voice: unnumbered task force reached its nav point, targets pending.</summary>
     public const int UnnumberedTaskForceAtNav = 46;
-    /// <summary>Reached its nav point, targets pending.</summary>
+    /// <summary>Empire voice: unnumbered task force reached its nav point, targets pending.</summary>
     public const int UnnumberedTaskForceAtNavEmpire = 168;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: task force k reached its nav point, request number plus k.</summary>
     public const int TaskForceAtNav = 47;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: task force k reached its nav point, request number plus k.</summary>
     public const int TaskForceAtNavEmpire = 169;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group reached its nav point, request number plus colour.</summary>
     public const int FighterGroupAtNav = 55;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group reached its nav point, request number plus colour.</summary>
     public const int FighterGroupAtNavEmpire = 177;
-    /// <summary>Ship attack voice, Alliance and Empire.</summary>
+    /// <summary>Alliance voice: ship attack.</summary>
     public const int ShipAttack = 59;
-    /// <summary>Ship attack voice, Alliance and Empire.</summary>
+    /// <summary>Empire voice: ship attack.</summary>
     public const int ShipAttackEmpire = 181;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: task force k attack, request number plus k.</summary>
     public const int TaskForceAttack = 60;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: task force k attack, request number plus k.</summary>
     public const int TaskForceAttackEmpire = 182;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group attack, request number plus colour.</summary>
     public const int FighterGroupAttack = 68;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group attack, request number plus colour.</summary>
     public const int FighterGroupAttackEmpire = 190;
-    /// <summary>Target destroyed, nothing left to do.</summary>
+    /// <summary>Alliance voice: unnumbered task force: target destroyed, nothing left to do.</summary>
     public const int UnnumberedTaskForceDone = 72;
-    /// <summary>Target destroyed, nothing left to do.</summary>
+    /// <summary>Empire voice: unnumbered task force: target destroyed, nothing left to do.</summary>
     public const int UnnumberedTaskForceDoneEmpire = 194;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: task force k: target destroyed, nothing left to do, request number plus k.</summary>
     public const int TaskForceDone = 73;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: task force k: target destroyed, nothing left to do, request number plus k.</summary>
     public const int TaskForceDoneEmpire = 195;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group target destroyed, nothing left to do, plus colour.</summary>
     public const int FighterGroupDone = 81;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group target destroyed, nothing left to do, plus colour.</summary>
     public const int FighterGroupDoneEmpire = 203;
-    /// <summary>By a shooter without a numbered task force.</summary>
+    /// <summary>Alliance voice: enemy destroyed by a shooter without a numbered task force.</summary>
     public const int EnemyDestroyed = 85;
-    /// <summary>By a shooter without a numbered task force.</summary>
+    /// <summary>Empire voice: enemy destroyed by a shooter without a numbered task force.</summary>
     public const int EnemyDestroyedEmpire = 207;
-    /// <summary>Enemy destroyed by a ship of task force k: + k.</summary>
+    /// <summary>Alliance voice: enemy destroyed by a ship of task force k, request number plus k.</summary>
     public const int TaskForceKill = 86;
-    /// <summary>Enemy destroyed by a ship of task force k: + k.</summary>
+    /// <summary>Empire voice: enemy destroyed by a ship of task force k, request number plus k.</summary>
     public const int TaskForceKillEmpire = 208;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: enemy destroyed by a fighter group, request number plus colour.</summary>
     public const int FighterGroupKill = 94;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: enemy destroyed by a fighter group, request number plus colour.</summary>
     public const int FighterGroupKillEmpire = 216;
-    /// <summary>No numbered group.</summary>
+    /// <summary>Alliance voice: unit lost, no numbered group.</summary>
     public const int UnitLost = 98;
-    /// <summary>No numbered group.</summary>
+    /// <summary>Empire voice: unit lost, no numbered group.</summary>
     public const int UnitLostEmpire = 220;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: ship of task force k lost, request number plus k.</summary>
     public const int TaskForceShipLost = 99;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: ship of task force k lost, request number plus k.</summary>
     public const int TaskForceShipLostEmpire = 221;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter lost, request number plus colour.</summary>
     public const int FighterLost = 107;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter lost, request number plus colour.</summary>
     public const int FighterLostEmpire = 229;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: tactic order of task force k, request number plus k.</summary>
     public const int TaskForceTactic = 111;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: tactic order of task force k, request number plus k.</summary>
     public const int TaskForceTacticEmpire = 237;
-    /// <summary>Own ship: escort or mission order.</summary>
+    /// <summary>Alliance voice: own ship: escort or mission order.</summary>
     public const int ShipMission = 119;
-    /// <summary>Own ship: escort or mission order.</summary>
+    /// <summary>Empire voice: own ship: escort or mission order.</summary>
     public const int ShipMissionEmpire = 245;
-    /// <summary>+ k.</summary>
+    /// <summary>Alliance voice: task force k mission order, request number plus k.</summary>
     public const int TaskForceMission = 120;
-    /// <summary>+ k.</summary>
+    /// <summary>Empire voice: task force k mission order, request number plus k.</summary>
     public const int TaskForceMissionEmpire = 246;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group mission order, request number plus colour.</summary>
     public const int FighterGroupMission = 128;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group mission order, request number plus colour.</summary>
     public const int FighterGroupMissionEmpire = 254;
-    /// <summary>Multi-selection order without a free slot.</summary>
+    /// <summary>Alliance voice: multi-selection order without a free slot.</summary>
     public const int NoFreeSlot = 132;
-    /// <summary>Multi-selection order without a free slot.</summary>
+    /// <summary>Empire voice: multi-selection order without a free slot.</summary>
     public const int NoFreeSlotEmpire = 258;
-    /// <summary>Character aboard lost voice, Alliance and Empire.</summary>
+    /// <summary>Alliance voice: character aboard lost.</summary>
     public const int CharacterAboardLost = 134;
-    /// <summary>Character aboard lost voice, Alliance and Empire.</summary>
+    /// <summary>Empire voice: character aboard lost.</summary>
     public const int CharacterAboardLostEmpire = 260;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group recovered, request number plus colour.</summary>
     public const int FighterGroupRecovered = 135;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group recovered, request number plus colour.</summary>
     public const int FighterGroupRecoveredEmpire = 261;
-    /// <summary>+ colour.</summary>
+    /// <summary>Alliance voice: fighter group without a carrier, request number plus colour.</summary>
     public const int FighterGroupNoCarrier = 139;
-    /// <summary>+ colour.</summary>
+    /// <summary>Empire voice: fighter group without a carrier, request number plus colour.</summary>
     public const int FighterGroupNoCarrierEmpire = 265;
-    /// <summary>Withdraw ordered, Alliance and Empire.</summary>
+    /// <summary>Alliance voice: withdraw ordered.</summary>
     public const int WithdrawOrdered = 143;
-    /// <summary>Withdraw ordered, Alliance and Empire.</summary>
+    /// <summary>Empire voice: withdraw ordered.</summary>
     public const int WithdrawOrderedEmpire = 269;
-    /// <summary>Death Star attack possible, Alliance and Empire.</summary>
+    /// <summary>Alliance voice: Death Star attack possible.</summary>
     public const int DeathStarAttackPossible = 146;
-    /// <summary>Death Star attack possible, Alliance and Empire.</summary>
+    /// <summary>Empire voice: Death Star attack possible.</summary>
     public const int DeathStarAttackPossibleEmpire = 284;
-    /// <summary>Withdraw pressed while an own capital ship cannot jump.</summary>
+    /// <summary>Alliance voice: withdraw pressed while an own capital ship cannot jump.</summary>
     public const int CannotJump = 149;
-    /// <summary>Withdraw pressed while an own capital ship cannot jump.</summary>
+    /// <summary>Empire voice: withdraw pressed while an own capital ship cannot jump.</summary>
     public const int CannotJumpEmpire = 270;
-    /// <summary>Battle end: + outcome (0 to 3).</summary>
-    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2]
-    /// BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3; Empire S[2] BattleEndEmpire, S[3] and S[0]
-    /// BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is
-    /// unknown beyond these uses.</summary>
+    /// <summary>Alliance battle end voice: end flag S[0] (TacticalBattle.EndVoice).</summary>
     public const int BattleEnd = 150;
-    /// <summary>Battle end: + outcome (0 to 3).</summary>
-    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2]
-    /// BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3; Empire S[2] BattleEndEmpire, S[3] and S[0]
-    /// BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is
-    /// unknown beyond these uses.</summary>
+    /// <summary>Alliance battle end voice: end flags S[1] and S[2] (TacticalBattle.EndVoice).</summary>
     public const int BattleEndS1S2 = 151;
-    /// <summary>Battle end: + outcome (0 to 3).</summary>
-    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2]
-    /// BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3; Empire S[2] BattleEndEmpire, S[3] and S[0]
-    /// BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is
-    /// unknown beyond these uses.</summary>
+    /// <summary>Alliance battle end voice: end flag S[1] (TacticalBattle.EndVoice).</summary>
     public const int BattleEndS1 = 152;
-    /// <summary>Battle end: + outcome (0 to 3).</summary>
-    /// <summary>Battle end, by the end flags S (TacticalBattle.EndVoice): Alliance S[0] BattleEnd, S[1] and S[2]
-    /// BattleEndS1S2, S[1] BattleEndS1, S[3] BattleEndS3; Empire S[2] BattleEndEmpire, S[3] and S[0]
-    /// BattleEndEmpireS3S0, S[3] BattleEndEmpireS3, S[1] BattleEndEmpireS1. Meaning of the flags in the original is
-    /// unknown beyond these uses.</summary>
+    /// <summary>Alliance battle end voice: end flag S[3] (TacticalBattle.EndVoice).</summary>
     public const int BattleEndS3 = 153;
-    /// <summary>Battle end voices of the Empire.</summary>
+    /// <summary>Empire battle end voice: end flag S[2].</summary>
     public const int BattleEndEmpire = 280;
-    /// <summary>Battle end voices of the Empire.</summary>
+    /// <summary>Empire battle end voice: end flags S[3] and S[0].</summary>
     public const int BattleEndEmpireS3S0 = 281;
-    /// <summary>Battle end voices of the Empire.</summary>
+    /// <summary>Empire battle end voice: end flag S[3].</summary>
     public const int BattleEndEmpireS3 = 282;
-    /// <summary>Battle end voices of the Empire.</summary>
+    /// <summary>Empire battle end voice: end flag S[1].</summary>
     public const int BattleEndEmpireS1 = 283;
     /// <summary>
     /// Death Star scene voices: present, superlaser fired by the Alliance, shielded, too few fighters.
@@ -364,37 +348,37 @@ public static class TacticalEffectSound
     public const int LaserFighter = 3;
     /// <summary>Turbolaser and torpedo shots.</summary>
     public const int TurbolaserShot = 1;
-    /// <summary>Ion shot: a capital ship's sound; a fighter's is IonFighter.</summary>
+    /// <summary>Ion shot sound of a capital ship.</summary>
     public const int IonCapital = 2;
-    /// <summary>Ion shot: a capital ship's sound; a fighter's is IonFighter.</summary>
+    /// <summary>Ion shot sound of a fighter.</summary>
     public const int IonFighter = 5;
-    /// <summary>Hits on a shield: laser, the other shots (turbolaser, torpedo), and ion.</summary>
+    /// <summary>Sound of a laser hit on a shield.</summary>
     public const int LaserShieldHit = 13;
-    /// <summary>Hits on a shield: laser, the other shots (turbolaser, torpedo), and ion.</summary>
+    /// <summary>Sound of a hit on a shield by the other shots (turbolaser, torpedo).</summary>
     public const int OtherShieldHit = 12;
-    /// <summary>Hits on a shield: laser, the other shots (turbolaser, torpedo), and ion.</summary>
+    /// <summary>Sound of an ion hit on a shield.</summary>
     public const int IonShieldHit = 14;
-    /// <summary>Hits on the hull: laser and the other shots.</summary>
+    /// <summary>Sound of a laser hit on the hull.</summary>
     public const int LaserHullHit = 18;
-    /// <summary>Hits on the hull: laser and the other shots.</summary>
+    /// <summary>Sound of a hit on the hull by the other shots.</summary>
     public const int OtherHullHit = 17;
     /// <summary>Ion overflow (shield broken by an ion shot).</summary>
     public const int IonOverflowHit = 19;
     /// <summary>Superlaser fired.</summary>
     public const int SuperlaserFire = 20;
-    /// <summary>Tractor beam started (first holder) and released (last holder).</summary>
+    /// <summary>Sound of a tractor beam started (first holder).</summary>
     public const int TractorHold = 6;
-    /// <summary>Tractor beam started (first holder) and released (last holder).</summary>
+    /// <summary>Sound of a tractor beam released (last holder).</summary>
     public const int TractorRelease = 7;
     /// <summary>Fighter launched from a hangar.</summary>
     public const int FighterLaunch = 27;
-    /// <summary>Jump-in intro, for each unit of the local side at the start; the jump-out (hyperspace) start.</summary>
+    /// <summary>Jump-in intro sound of a fighter, for each unit of the local side at the start.</summary>
     public const int FighterJumpIn = 28;
-    /// <summary>Jump-in intro, for each unit of the local side at the start; the jump-out (hyperspace) start.</summary>
+    /// <summary>Jump-in intro sound of a capital ship, for each unit of the local side at the start.</summary>
     public const int CapitalJumpIn = 30;
-    /// <summary>Jump-in intro, for each unit of the local side at the start; the jump-out (hyperspace) start.</summary>
+    /// <summary>Jump-out (hyperspace) start sound of a fighter.</summary>
     public const int FighterJumpOut = 29;
-    /// <summary>Jump-in intro, for each unit of the local side at the start; the jump-out (hyperspace) start.</summary>
+    /// <summary>Jump-out (hyperspace) start sound of a capital ship.</summary>
     public const int CapitalJumpOut = 31;
     /// <summary>
     /// Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.
@@ -416,10 +400,10 @@ public static class TacticalEffectSound
     /// Selection of a unit: fighters by side, capital ships by hull maximum (2000 and above, 1100 and above, below).
     /// </summary>
     public const int SelectionFighterAlliance = 22;
-    /// <summary>Selection sounds of capital ships by size.</summary>
+    /// <summary>Selection sound of a large capital ship.</summary>
     public const int SelectionCapitalLarge = 23;
-    /// <summary>Selection sounds of capital ships by size.</summary>
+    /// <summary>Selection sound of a medium capital ship.</summary>
     public const int SelectionCapitalMedium = 24;
-    /// <summary>Selection sounds of capital ships by size.</summary>
+    /// <summary>Selection sound of a small capital ship.</summary>
     public const int SelectionCapitalSmall = 25;
 }

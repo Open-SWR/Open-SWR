@@ -75,9 +75,9 @@ public enum AdvisorCode
     SideMessage,
     /// <summary>Advisor tip message.</summary>
     Tip,
-    /// <summary>No setter in this build. Meaning in the original is unknown.</summary>
+    /// <summary>Random tip code. No setter in this build. Meaning in the original is unknown.</summary>
     RandomTip,
-    /// <summary>No setter in this build. Meaning in the original is unknown.</summary>
+    /// <summary>Unused tip code. No setter in this build. Meaning in the original is unknown.</summary>
     UnusedTip,
     /// <summary>Bounty hunters found Han.</summary>
     BountyHuntersFoundHan,

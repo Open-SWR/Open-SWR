@@ -17,9 +17,9 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     /// <summary>A blockade is at most this many days from its base.</summary>
     public const int BlockadeTravelDays = 30;
 
-    /// <summary>The days in which the blockades are wider and also aim at the enemy's yards.</summary>
+    /// <summary>Number of days in which the blockades are wider and also aim at the enemy's yards.</summary>
     public const int EarlyBlockadeDays = 400;
-    /// <summary>The days in which the blockades are wider and also aim at the enemy's yards.</summary>
+    /// <summary>Early days: the blockade limit is the candidate count divided by this share.</summary>
     public const int EarlyBlockadeShare = 2;
 
     /// <summary>Of the side's fleets at most one in this many is on a blockade.</summary>

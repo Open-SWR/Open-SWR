@@ -11,9 +11,9 @@ public partial class AdvisorRuntimeTests
         public int Now = 100;
         /// <summary>Values the scripted random source returns, in order; zero once empty.</summary>
         public readonly Queue<int> Draws = new();
-        /// <summary>Upper bounds the advisor asked its random source for; also holds the voices it played.</summary>
+        /// <summary>Upper bounds the advisor asked its random source for.</summary>
         public readonly List<int> Rolls = [];
-        /// <summary>Upper bounds the advisor asked its random source for; also holds the voices it played.</summary>
+        /// <summary>Voices the advisor played.</summary>
         public readonly List<int> Played = [];
         /// <summary>The advisor under test.</summary>
         public readonly Advisor A;

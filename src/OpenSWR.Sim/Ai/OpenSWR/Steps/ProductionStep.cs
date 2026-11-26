@@ -9,9 +9,9 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
-    /// <summary>The least and the most fighter squadrons a system's fighter garrison target asks for.</summary>
+    /// <summary>The least fighter squadrons a system's fighter garrison target asks for.</summary>
     public const int WingsMin = 2;
-    /// <summary>The least and the most fighter squadrons a system's fighter garrison target asks for.</summary>
+    /// <summary>The most fighter squadrons a system's fighter garrison target asks for.</summary>
     public const int WingsMax = 8;
 
     /// <summary>

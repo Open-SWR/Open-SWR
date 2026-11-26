@@ -133,25 +133,25 @@ public static partial class BattleEngine
         /// the torpedo value.
         /// </summary>
         public double Torpedo;
-        /// <summary>SD weapon range fields (Inferred mapping).</summary>
+        /// <summary>SD weapon range field (Inferred mapping): turbolaser.</summary>
         public double TlRange;
-        /// <summary>SD weapon range fields (Inferred mapping).</summary>
+        /// <summary>SD weapon range field (Inferred mapping): ion.</summary>
         public double IonRange;
-        /// <summary>SD weapon range fields (Inferred mapping).</summary>
+        /// <summary>SD weapon range field (Inferred mapping): laser.</summary>
         public double LaserRange;
         /// <summary>Fore, starboard, aft, port; each with laser, ion, turbolaser.</summary>
         public readonly double[,] Arcs = new double[4, 3];
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Critical-hit counter of the speed system.</summary>
         public int SpeedCh;
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Critical-hit counter of the shield system.</summary>
         public int ShieldCh;
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Critical-hit counter of the hyperdrive system.</summary>
         public int HyperCh;
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Critical-hit counter of the tractor system.</summary>
         public int TractorCh;
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Critical-hit counter of the weapon system.</summary>
         public int WeaponCh;
-        /// <summary>Critical-hit counters per system and the number of hyperdrives.</summary>
+        /// <summary>Number of hyperdrives.</summary>
         public int Hyperdrives;
         /// <summary>Whether the unit blocks the other side from retreating.</summary>
         public bool Blocker;
@@ -162,9 +162,9 @@ public static partial class BattleEngine
         /// sets its carrier.
         /// </summary>
         public bool Overflow;
-        /// <summary>Hangar count and capacity; a Death Star's scene hangar has the same two.</summary>
+        /// <summary>Hangar count; a Death Star's scene hangar has the same.</summary>
         public int Docked;
-        /// <summary>Hangar count and capacity; a Death Star's scene hangar has the same two.</summary>
+        /// <summary>Hangar capacity; a Death Star's scene hangar has the same.</summary>
         public int Capacity;
         /// <summary>
         /// Passenger records carried in setup order: the characters first, then the troop and special-force records
@@ -175,11 +175,11 @@ public static partial class BattleEngine
         public int Passengers => Carried.Count;
         /// <summary>Superlaser charge of a Death Star scene.</summary>
         public float Charge;
-        /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
+        /// <summary>Death Star scene flag: shield facility.</summary>
         public bool Shielded;
-        /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
+        /// <summary>Death Star scene flag: unfinished.</summary>
         public bool Unfinished;
-        /// <summary>Death Star scene flags: shield facility, unfinished, withdrawn.</summary>
+        /// <summary>Death Star scene flag: withdrawn.</summary>
         public bool Withdrawn;
         /// <summary>
         /// Tactical only: arc energy, per-arc ready flags, the recharge queue, the fighter torpedo distance,
@@ -255,11 +255,11 @@ public static partial class BattleEngine
         public List<GameObject> DeathStars { get; } = [];
         /// <summary>Running key number (the scene takes side index 1's).</summary>
         public int Keys;
-        /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
+        /// <summary>Step-end strength of the side.</summary>
         public double Strength;
-        /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
+        /// <summary>Lowest strength seen of the side.</summary>
         public double Lowest;
-        /// <summary>Step-end strength, the lowest strength seen and the stall counter of the side.</summary>
+        /// <summary>Stall counter of the side.</summary>
         public double Stall;
         /// <summary>Whether the side is withdrawing.</summary>
         public bool Withdrawing;

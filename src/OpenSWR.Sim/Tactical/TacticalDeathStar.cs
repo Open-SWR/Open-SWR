@@ -9,25 +9,25 @@ public static class RunVoice
 {
     /// <summary>Start voice request number per fighter group colour.</summary>
     public static readonly int[] StartByColour = [313, 301, 305, 309];
-    /// <summary>Offsets of the run and failure voice lines from the start line.</summary>
+    /// <summary>Offset of the run voice line from the start line.</summary>
     public const int RunOffset = 1;
-    /// <summary>Offsets of the run and failure voice lines from the start line.</summary>
+    /// <summary>Offset of the failure voice line from the start line.</summary>
     public const int FailureOffset = 2;
     /// <summary>Empty list slot: never played.</summary>
     public const int NoLine = 317;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 120 seconds of the run timer.</summary>
     public const int At120 = 286;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 108 seconds of the run timer.</summary>
     public const int At108 = 287;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 96 seconds of the run timer.</summary>
     public const int At96 = 288;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 84 seconds of the run timer.</summary>
     public const int At84 = 296;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 72 seconds of the run timer.</summary>
     public const int At72 = 289;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 60 seconds of the run timer.</summary>
     public const int At60 = 290;
-    /// <summary>Scheduled run lines by seconds of the run timer.</summary>
+    /// <summary>Scheduled run line at 48 seconds of the run timer.</summary>
     public const int At48 = 297;
     /// <summary>Scheduled lines of a run (slot order; the last two are <see cref="NoLine"/>).</summary>
     public static readonly int[] Scheduled = [At120, At108, At96, At84, At72, At60, At48, NoLine, NoLine];
@@ -92,9 +92,9 @@ public sealed partial class TacticalUnit
 {
     /// <summary>Hidden (a Death Star run member out of its spatial tree, not drawn).</summary>
     public bool Hidden { get; internal set; }
-    /// <summary>Saved hull and shield while the run members are hidden.</summary>
+    /// <summary>Saved hull while the run members are hidden.</summary>
     internal double SavedHull;
-    /// <summary>Saved hull and shield while the run members are hidden.</summary>
+    /// <summary>Saved shield while the run members are hidden.</summary>
     internal double SavedShield;
 }
 

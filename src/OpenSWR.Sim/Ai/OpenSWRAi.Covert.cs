@@ -277,9 +277,9 @@ public sealed partial class OpenSWRController
         MissionKind.Sabotage,
     ];
 
-    /// <summary>The least p_success of a gated covert kind, and of the rescue of a major character.</summary>
+    /// <summary>The least p_success of a gated covert kind.</summary>
     public const double MinCovertSuccess = 0.5;
-    /// <summary>The least p_success of a gated covert kind, and of the rescue of a major character.</summary>
+    /// <summary>The least p_success of the rescue of a major character.</summary>
     public const double MinMajorRescueSuccess = 0.3;
 
     /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>

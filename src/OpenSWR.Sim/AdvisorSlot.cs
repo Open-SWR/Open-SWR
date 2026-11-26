@@ -6,9 +6,9 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static class AdvisorSlot
 {
-    /// <summary>C-3PO 88 slots (ids 1-87), IMP-22 86 (ids 1-85).</summary>
+    /// <summary>Slot count of C-3PO: 88 slots (ids 1-87).</summary>
     public const int C3poSlots = 88;
-    /// <summary>C-3PO 88 slots (ids 1-87), IMP-22 86 (ids 1-85).</summary>
+    /// <summary>Slot count of IMP-22: 86 slots (ids 1-85).</summary>
     public const int ImpSlots = 86;
     /// <summary>
     /// Tip reactions: four slots, random generic: two, random tip: two, idle chatter: six of twelve draws.
@@ -70,9 +70,9 @@ public static class AdvisorSlot
     public static readonly SideSlot IdleFirst = new(80, 78);
 
     // Refusals.
-    /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>
+    /// <summary>Repeated refusal of the same pair: the first repeat.</summary>
     public static readonly SideSlot RepeatFirst = new(15, 16);
-    /// <summary>Repeated refusal of the same pair: the first and then the second repeat.</summary>
+    /// <summary>Repeated refusal of the same pair: the second repeat.</summary>
     public static readonly SideSlot RepeatSecond = new(16, 17);
     /// <summary>
     /// System refusals of category 144 (energy, raw material, blockade) and the Death Star limit (IMP-22 only).
@@ -87,11 +87,11 @@ public static class AdvisorSlot
     /// Manager refusals of category 160: all suspended, and the code 2 line whose meaning in the original is unknown.
     /// </summary>
     public static readonly SideSlot UnknownManager = new(2, 2);
-    /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
+    /// <summary>Ship room refusal (category 20): the ship has the capacity (room full).</summary>
     public static readonly SideSlot ShipHasCapacity = new(8, 8);
-    /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
+    /// <summary>Ship room refusal (category 20): the ship has no capacity.</summary>
     public static readonly SideSlot ShipHasNoCapacity = new(7, 7);
-    /// <summary>Ship room refusals (category 20): the ship has the capacity (room full) or none; fleet room.</summary>
+    /// <summary>Ship room refusal (category 20): fleet room.</summary>
     public static readonly SideSlot FleetRoom = new(9, 9);
     /// <summary>Maintenance refusal of the side (category 243).</summary>
     public static readonly SideSlot SideNoMaintenance = new(10, 10);

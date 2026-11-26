@@ -27,9 +27,9 @@ public enum PrisonerState
 public static class Prisoners
 {
     // Family 152, index 1088 / 1152.
-    /// <summary>Jail abodes (string ids 11600 / 11616).</summary>
+    /// <summary>Jail abode of the Alliance (string id 11600).</summary>
     public const uint AllianceJail = 2550137920;
-    /// <summary>Jail abodes (string ids 11600 / 11616).</summary>
+    /// <summary>Jail abode of the Empire (string id 11616).</summary>
     public const uint EmpireJail = 2550137984;
 
     /// <summary>Natural side: 1 if the SD record allows only side 1, 2 if only side 2, else 0.</summary>

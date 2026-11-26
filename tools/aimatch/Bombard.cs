@@ -24,9 +24,9 @@ public sealed class BombardRecorder
         public int Day;
         /// <summary>The reference of the bombarded system.</summary>
         public uint System;
-        /// <summary>The attacking and the defending side.</summary>
+        /// <summary>The attacking side.</summary>
         public Owner Attacker;
-        /// <summary>The attacking and the defending side.</summary>
+        /// <summary>The defending side.</summary>
         public Owner Defender;
         /// <summary>The side's latest accepted bombard order there (0 = none seen).</summary>
         public int Type;

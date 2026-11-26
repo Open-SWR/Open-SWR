@@ -13,34 +13,34 @@ public static class StoryVoice
     /// <summary>Voices of the final battle, the heritage reveal and the duels of Leia.</summary>
     public const int FinalBattle = 284, TrainedLukeFinalBattle = 303, Heritage = 286, LeiaVsVader = 311,
         LeiaVsPalpatine = 312;
-    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    /// <summary>Voice of the duel of Luke with Vader.</summary>
     public const int LukeVsVader = 280;
-    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    /// <summary>Voice of the duel of Luke with Palpatine.</summary>
     public const int LukeVsPalpatine = 281;
-    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    /// <summary>Voice of the duel of trained Luke with Vader.</summary>
     public const int TrainedLukeVsVader = 282;
-    /// <summary>Voices of the duels of Luke with Vader and Palpatine.</summary>
+    /// <summary>Voice of the duel of trained Luke with Palpatine.</summary>
     public const int TrainedLukeVsPalpatine = 283;
-    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    /// <summary>Voice of a detected Force user: trained Luke.</summary>
     public const int TrainedLukeDetected = 218;
-    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    /// <summary>Voice of a detected Force user: Luke.</summary>
     public const int LukeDetected = 208;
-    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    /// <summary>Voice of a detected Force user: Leia.</summary>
     public const int LeiaDetected = 228;
-    /// <summary>Voices of a Force user detected and of Luke going to Dagobah.</summary>
+    /// <summary>Voice of Luke going to Dagobah.</summary>
     public const int LukeGoesDagobah = 285;
     /// <summary>Voices of a character turning traitor.</summary>
     public const int LeiaTraitor = 295, LukeTraitor = 293, TrainedLukeTraitor = 294, VaderTraitor = 296,
         PalpatineTraitor = 297;
-    /// <summary>Voices of a character rescued.</summary>
+    /// <summary>Voice of Leia rescued.</summary>
     public const int LeiaRescue = 229;
-    /// <summary>Voices of a character rescued.</summary>
+    /// <summary>Voice of Luke rescued.</summary>
     public const int LukeRescue = 209;
-    /// <summary>Voices of a character rescued.</summary>
+    /// <summary>Voice of trained Luke rescued.</summary>
     public const int TrainedLukeRescue = 219;
-    /// <summary>Voices of prisoners delivered.</summary>
+    /// <summary>Voice of prisoners delivered.</summary>
     public const int PrisonersDelivered = 291;
-    /// <summary>Voices of prisoners delivered.</summary>
+    /// <summary>Voice of prisoners delivered, trained variant.</summary>
     public const int TrainedPrisonersDelivered = 313;
 }
 

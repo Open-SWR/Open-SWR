@@ -126,17 +126,17 @@ public sealed partial class TacticalBattle
     /// <summary>Vertical classification: above A / below B, ceiling / floor, CV / FV.</summary>
     sealed class Vertical
     {
-        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        /// <summary>Above flag.</summary>
         public bool A;
-        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        /// <summary>Below flag.</summary>
         public bool B;
-        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        /// <summary>Flag of the ceiling classification.</summary>
         public bool CV;
-        /// <summary>Above and below flags, and the two flags of the ceiling and floor classification.</summary>
+        /// <summary>Flag of the floor classification.</summary>
         public bool FV;
-        /// <summary>Floor and ceiling heights of the vertical classification.</summary>
+        /// <summary>Floor height of the vertical classification.</summary>
         public double Floor = double.MinValue;
-        /// <summary>Floor and ceiling heights of the vertical classification.</summary>
+        /// <summary>Ceiling height of the vertical classification.</summary>
         public double Ceiling = double.MaxValue;
     }
 

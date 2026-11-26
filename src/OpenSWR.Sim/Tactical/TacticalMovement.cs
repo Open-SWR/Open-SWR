@@ -64,9 +64,9 @@ public sealed partial class TacticalUnit
     public V3 Desired { get; internal set; }
     /// <summary>Velocity (units per second).</summary>
     public V3 Velocity { get; internal set; }
-    /// <summary>Floor and ceiling of the last frame update.</summary>
+    /// <summary>Floor of the last frame update.</summary>
     internal double Floor;
-    /// <summary>Floor and ceiling of the last frame update.</summary>
+    /// <summary>Ceiling of the last frame update.</summary>
     internal double Ceiling;
     /// <summary>Blocked in the last frame update.</summary>
     internal bool Blocked;
@@ -86,35 +86,35 @@ internal sealed class Navigator
         (Kind, Heading) = (kind, founderKey < 1000000 ? new V3(0, 0, 1) : new V3(0, 0, -1));
     /// <summary>The formation kind.</summary>
     public TacticalFormation Kind;
-    /// <summary>Heading and desired heading.</summary>
+    /// <summary>Heading.</summary>
     public V3 Heading;
-    /// <summary>Heading and desired heading.</summary>
+    /// <summary>Desired heading.</summary>
     public V3 Desired;
-    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    /// <summary>Nav point.</summary>
     public V3 Point;
-    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    /// <summary>The previous turn's nav point.</summary>
     public V3 Previous;
-    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    /// <summary>Velocity of the nav point.</summary>
     public V3 Velocity;
-    /// <summary>Nav point, the previous turn's nav point, its velocity, last move direction.</summary>
+    /// <summary>Last move direction.</summary>
     public V3 LastMove;
     /// <summary>Turn-rate vector (its length is the turn rate of the formation).</summary>
     public V3 TurnRate;
-    /// <summary>Slot records and override records (sidesteps): offset per member.</summary>
+    /// <summary>Slot records: offset per member.</summary>
     public readonly Dictionary<TacticalUnit, V3> Slots = [];
-    /// <summary>Slot records and override records (sidesteps): offset per member.</summary>
+    /// <summary>Override records (sidesteps): offset per member.</summary>
     public readonly Dictionary<TacticalUnit, V3> Overrides = [];
     /// <summary>The unit leading the formation.</summary>
     public TacticalUnit? Leader;
-    /// <summary>Group speed, member count, largest count seen, stuck counter, slot spacing.</summary>
+    /// <summary>Group speed.</summary>
     public double GroupSpeed;
-    /// <summary>Group speed, member count, largest count seen, stuck counter, slot spacing.</summary>
+    /// <summary>Slot spacing.</summary>
     public double Spacing = 12.0;
-    /// <summary>Member count, largest count seen and stuck counter.</summary>
+    /// <summary>Member count.</summary>
     public int Count;
-    /// <summary>Member count, largest count seen and stuck counter.</summary>
+    /// <summary>Largest member count seen.</summary>
     public int MaxCount;
-    /// <summary>Member count, largest count seen and stuck counter.</summary>
+    /// <summary>Stuck counter.</summary>
     public int Stuck;
 
     /// <summary>Slot offset of a member (none: 0).</summary>
@@ -140,13 +140,13 @@ internal sealed class RangeBand(TacticalTactic mode)
 {
     /// <summary>The tactic the band belongs to.</summary>
     public TacticalTactic Mode { get; } = mode;
-    /// <summary>Distance, band low and high, value.</summary>
+    /// <summary>Distance.</summary>
     public double Distance = 5.0;
-    /// <summary>Distance, band low and high, value.</summary>
+    /// <summary>Band low.</summary>
     public double Lo;
-    /// <summary>Distance, band low and high, value.</summary>
+    /// <summary>Band high.</summary>
     public double Hi = 5.0;
-    /// <summary>Distance, band low and high, value.</summary>
+    /// <summary>Value.</summary>
     public double Value;
 }
 
@@ -162,9 +162,9 @@ public sealed partial class TacticalGroup
     public V3 NavPoint => Nav?.Point ?? V3.Zero;
     /// <summary>Formation: sphere, line or fighter.</summary>
     public TacticalFormation Formation => Nav?.Kind ?? TacticalFormation.None;
-    /// <summary>Requested and applied acceleration mode (stand off at creation).</summary>
+    /// <summary>Requested acceleration mode (stand off at creation).</summary>
     internal TacticalTactic RequestedMode = TacticalTactic.StandOff;
-    /// <summary>Requested and applied acceleration mode (stand off at creation).</summary>
+    /// <summary>Applied acceleration mode (stand off at creation).</summary>
     internal TacticalTactic AppliedMode = TacticalTactic.StandOff;
     // Inferred: the stand-off object at creation (both modes stand off).
     internal RangeBand Range = new(TacticalTactic.StandOff);

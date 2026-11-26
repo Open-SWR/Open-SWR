@@ -19,13 +19,13 @@ public sealed class TraceReader
     /// </summary>
     sealed class Surf(string name, string kind, int w, int h, string? res)
     {
-        /// <summary>The name and kind of the surface.</summary>
+        /// <summary>The name of the surface.</summary>
         public readonly string Name = name;
-        /// <summary>The name and kind of the surface.</summary>
+        /// <summary>The kind of the surface.</summary>
         public readonly string Kind = kind;
-        /// <summary>The size of the surface.</summary>
+        /// <summary>The width of the surface.</summary>
         public readonly int W = w;
-        /// <summary>The size of the surface.</summary>
+        /// <summary>The height of the surface.</summary>
         public readonly int H = h;
         /// <summary>The install resource the surface was made from, null if none.</summary>
         public readonly string? Res = res;
@@ -44,29 +44,29 @@ public sealed class TraceReader
 
     sealed class Dc(string id, string kind)
     {
-        /// <summary>The id and kind of the device context.</summary>
+        /// <summary>The id of the device context.</summary>
         public readonly string Id = id;
-        /// <summary>The id and kind of the device context.</summary>
+        /// <summary>The kind of the device context.</summary>
         public readonly string Kind = kind;
-        /// <summary>The size of the context.</summary>
+        /// <summary>The width of the context.</summary>
         public int W;
-        /// <summary>The size of the context.</summary>
+        /// <summary>The height of the context.</summary>
         public int H;
-        /// <summary>The surface selected into the context and the one it owns.</summary>
+        /// <summary>The surface selected into the context.</summary>
         public Surf? Selected;
-        /// <summary>The surface selected into the context and the one it owns.</summary>
+        /// <summary>The surface the context owns.</summary>
         public Surf? Own;
         /// <summary>The current font.</summary>
         public string Font = SystemFont;
         /// <summary>The current text colour.</summary>
         public string TextColour = Black;
-        /// <summary>The current brush and pen colours.</summary>
+        /// <summary>The current brush colour.</summary>
         public string Brush = White;
-        /// <summary>The current brush and pen colours.</summary>
+        /// <summary>The current pen colour.</summary>
         public string Pen = Black;
-        /// <summary>The current pen position.</summary>
+        /// <summary>The current pen X position.</summary>
         public int CurX;
-        /// <summary>The current pen position.</summary>
+        /// <summary>The current pen Y position.</summary>
         public int CurY;
     }
 

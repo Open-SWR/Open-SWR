@@ -8,11 +8,11 @@ public sealed partial class TacticalBattle
     /// <summary>One arc's three shot slots: (value, target) for turbolaser, laser and ion.</summary>
     sealed class Slots
     {
-        /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
+        /// <summary>Value per shot slot of the arc, for turbolaser.</summary>
         public readonly double[] Tl = new double[4];
-        /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
+        /// <summary>Value per shot slot of the arc, for laser.</summary>
         public readonly double[] Laser = new double[4];
-        /// <summary>Value per shot slot of the arc, for turbolaser, laser and ion.</summary>
+        /// <summary>Value per shot slot of the arc, for ion.</summary>
         public readonly double[] Ion = new double[4];
         /// <summary>Target per shot slot of the arc, for turbolaser, laser and ion.</summary>
         public readonly TacticalUnit?[] TlT = new TacticalUnit?[4], LaserT = new TacticalUnit?[4],

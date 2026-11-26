@@ -30,9 +30,9 @@ public partial class EncyclopediaWindow : GameWindow
         public uint Family => OpenSWR.Sim.Family.Of(Ref);
     }
 
-    /// <summary>The All topic lists every family: [0, 256).</summary>
+    /// <summary>First family of the All topic, which lists every family: [0, 256).</summary>
     const uint AllFamiliesFirst = 0;
-    /// <summary>The All topic lists every family: [0, 256).</summary>
+    /// <summary>End (exclusive) of the All topic, which lists every family: [0, 256).</summary>
     const uint AllFamiliesEnd = 256;
 
     // Topic id, x, tooltip, family range, A (up, down), E (up, down).

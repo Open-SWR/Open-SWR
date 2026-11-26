@@ -64,9 +64,9 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
             Yes = 34646, No = 34645, None = 34644, Enroute = 34628, UnderConstruction = 34647, Active = 34659,
             Awaiting = 34632,
             NotAssigned = 34658, OnMission = 34629, Captured = 34630, Injured = 34631;
-        /// <summary>Header rows with no value (a label only).</summary>
+        /// <summary>Header row with no value (a label only): capacity.</summary>
         public const int CapacityHeader = 34564;
-        /// <summary>Header rows with no value (a label only).</summary>
+        /// <summary>Header row with no value (a label only): aboard.</summary>
         public const int AboardHeader = 34566;
         // Fleet.
         /// <summary>Fleet page labels.</summary>
@@ -108,22 +108,22 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
             DeathStarShields = 34454,
             ForcesHeader = 34455, TroopsInSystem = 34456;
         // Mission.
-        /// <summary>Mission page labels.</summary>
+        /// <summary>Mission page label: target.</summary>
         public const int Target = 34423;
-        /// <summary>Mission page labels.</summary>
+        /// <summary>Mission page label: no target.</summary>
         public const int TargetNone = 34087;
-        /// <summary>Mission page labels.</summary>
+        /// <summary>Mission page label: members.</summary>
         public const int Members = 34424;
-        /// <summary>Mission page labels.</summary>
+        /// <summary>Mission page label: decoys.</summary>
         public const int Decoys = 34425;
         // Special force (agent skills).
-        /// <summary>Special force page: skill labels.</summary>
+        /// <summary>Special force page skill label: diplomacy.</summary>
         public const int AgentDiplomacy = 34418;
-        /// <summary>Special force page: skill labels.</summary>
+        /// <summary>Special force page skill label: espionage.</summary>
         public const int AgentEspionage = 34419;
-        /// <summary>Special force page: skill labels.</summary>
+        /// <summary>Special force page skill label: combat.</summary>
         public const int AgentCombat = 34420;
-        /// <summary>Special force page: skill labels.</summary>
+        /// <summary>Special force page skill label: leadership.</summary>
         public const int AgentLeadership = 34421;
         // Manufacturing manager.
         /// <summary>Manufacturing manager page labels.</summary>
@@ -153,28 +153,28 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     /// <summary>STRATEGY bitmaps of the Objectives page pictures.</summary>
     public static class ObjectivePicture
     {
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the Coruscant objective picture.</summary>
         public const int Coruscant = 1068;
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the HQ objective picture.</summary>
         public const int Hq = 904;
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the Palpatine objective picture.</summary>
         public const int Palpatine = 11013;
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the Vader objective picture.</summary>
         public const int Vader = 11055;
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the Luke objective picture.</summary>
         public const int Luke = 11028;
-        /// <summary>STRATEGY bitmap ids of the objective pictures.</summary>
+        /// <summary>STRATEGY bitmap id of the Mothma objective picture.</summary>
         public const int Mothma = 11032;
     }
 
     /// <summary>GOKRES pictures of the manager pages: construction, ship, training.</summary>
     public static class ManagerPictures
     {
-        /// <summary>GOKRES picture ids of the manager pages.</summary>
+        /// <summary>GOKRES picture id of the construction manager page.</summary>
         public const int Construction = 263;
-        /// <summary>GOKRES picture ids of the manager pages.</summary>
+        /// <summary>GOKRES picture id of the ship manager page.</summary>
         public const int Ship = 262;
-        /// <summary>GOKRES picture ids of the manager pages.</summary>
+        /// <summary>GOKRES picture id of the training manager page.</summary>
         public const int Training = 264;
     }
 

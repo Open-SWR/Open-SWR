@@ -8,9 +8,9 @@ public sealed record CursorImage(ushort Id, int Width, int Height, int Bpp, int 
 /// <summary>RT_GROUP_CURSOR (12) / RT_CURSOR (1) resources.</summary>
 public static class Cursors
 {
-    /// <summary>Resource types of the cursor groups and of the single cursor images.</summary>
+    /// <summary>Resource type of the cursor groups.</summary>
     public static readonly ResId GroupType = new(12);
-    /// <summary>Resource types of the cursor groups and of the single cursor images.</summary>
+    /// <summary>Resource type of the single cursor images.</summary>
     public static readonly ResId ImageType = new(1);
 
     /// <summary>The image ids and bit depths a group lists, in resource order.</summary>

@@ -18,13 +18,13 @@ public static class TacticalTypeIndex
 {
     /// <summary>Last type index of the first capital-ship model block.</summary>
     public const int LastFirstBlockShip = 14;
-    /// <summary>First and last type index of the second capital-ship model block.</summary>
+    /// <summary>First type index of the second capital-ship model block.</summary>
     public const int FirstSecondBlockShip = 15;
-    /// <summary>First and last type index of the second capital-ship model block.</summary>
+    /// <summary>Last type index of the second capital-ship model block.</summary>
     public const int LastSecondBlockShip = 28;
-    /// <summary>Fighter classes: type indexes FirstFighter to LastFighter.</summary>
+    /// <summary>First type index of the fighter classes.</summary>
     public const int FirstFighter = 29;
-    /// <summary>Fighter classes: type indexes FirstFighter to LastFighter.</summary>
+    /// <summary>Last type index of the fighter classes.</summary>
     public const int LastFighter = 36;
 
     /// <summary>

@@ -11,17 +11,17 @@ public partial class TopBar : Control
 {
     /// <summary>True for the first side, whose frame and colours differ.</summary>
     public bool SideOne { get; set; } = true;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: day.</summary>
     public int Day;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: speed.</summary>
     public int Speed;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: raw.</summary>
     public int Raw;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: refined.</summary>
     public int Refined;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: maintenance.</summary>
     public int Maintenance;
-    /// <summary>Values shown in the bar: day, speed, raw, refined, maintenance and capacity.</summary>
+    /// <summary>Value shown in the bar: capacity.</summary>
     public int Capacity;
 
     /// <summary>Creates the top bar.</summary>

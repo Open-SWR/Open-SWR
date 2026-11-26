@@ -31,11 +31,11 @@ public sealed partial class ObjectivesRecorder
     {
         /// <summary>The first day the character was captured, null if never.</summary>
         public int? FirstCaptured;
-        /// <summary>Times captured, times rescued and times escaped.</summary>
+        /// <summary>Times captured.</summary>
         public int Captures;
-        /// <summary>Times captured, times rescued and times escaped.</summary>
+        /// <summary>Times rescued.</summary>
         public int Rescued;
-        /// <summary>Times captured, times rescued and times escaped.</summary>
+        /// <summary>Times escaped.</summary>
         public int Escaped;
         /// <summary>The character was captured at the last day seen.</summary>
         public bool CapturedAtEnd;
@@ -155,9 +155,9 @@ public sealed partial class ObjectivesRecorder
     /// </summary>
     public List<string> AlliancePath { get; } = [];
     (bool Vader, bool Palpatine, bool Coruscant, bool Luke) _allianceState;
-    /// <summary>Of the 3 conditions, at the last day seen.</summary>
+    /// <summary>How many of the 3 conditions the Empire meets, at the last day seen.</summary>
     public int EmpireMet;
-    /// <summary>Of the 3 conditions, at the last day seen.</summary>
+    /// <summary>How many of the 3 conditions the Alliance meets, at the last day seen.</summary>
     public int AllianceMet;
     /// <summary>Empire score at the last day seen: 1 per Empire system, 25 for Luke held, 10 for Mon Mothma held, 5
     /// each for Han and Chewbacca held, 10 for the Alliance HQ gone; minus 1 per system the Empire lost during the
@@ -166,21 +166,21 @@ public sealed partial class ObjectivesRecorder
     public int EmpireScore;
     /// <summary>The score's parts at the last day seen, for the report.</summary>
     public string EmpireScoreParts = "";
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's hunt (Hunt): espionage missions sent.</summary>
     public int HuntSpies;
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's HQ search (Empire side): candidate systems left at the end.</summary>
     public int HqLeft;
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's HQ search (Empire side): relocations seen.</summary>
     public int HqRelocations;
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's siege: decisions with a siege target.</summary>
     public int SiegeDays;
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's siege: bombardments tried.</summary>
     public int SiegeTries;
-    /// <summary>The openswr side's hunt (Hunt): espionage sent, track gaps, HQ search (Empire side).</summary>
+    /// <summary>The openswr side's siege: bombardments issued.</summary>
     public int SiegeBombards;
-    /// <summary>Counts of bare single-system hunts and of headquarters searches.</summary>
+    /// <summary>Count of bare single-system hunts.</summary>
     public int BareSingleUses;
-    /// <summary>Counts of bare single-system hunts and of headquarters searches.</summary>
+    /// <summary>Count of headquarters searches.</summary>
     public int HqSearches;
     /// <summary>
     /// TailBombard: bombardments issued under the flag, and those followed by an own landing on the system within 10
@@ -202,9 +202,9 @@ public sealed partial class ObjectivesRecorder
     /// defence), days the Empire view knew the HQ system.
     /// </summary>
     public List<(int Day, uint Target, double Estimate, int AssumedCombat, bool Seen)> HuntEstimates { get; } = [];
-    /// <summary>Siege groups formed and days the Empire view knew the headquarters system.</summary>
+    /// <summary>Siege groups formed.</summary>
     public int SiegeGroups;
-    /// <summary>Siege groups formed and days the Empire view knew the headquarters system.</summary>
+    /// <summary>Days the Empire view knew the headquarters system.</summary>
     public int HqKnownDays;
     /// <summary>Siege launches: day, strength and known defence.</summary>
     public List<(int Day, int Strength, int Defence)> SiegeLaunches { get; } = [];
@@ -258,9 +258,9 @@ public sealed partial class ObjectivesRecorder
     /// </summary>
     public int LukeSystemTakenForce;
     StarSystem? _lukeIn;
-    /// <summary>Empire minor characters with Force above 0 at day 600 and at the last day seen.</summary>
+    /// <summary>Empire minor characters with Force above 0 at day 600.</summary>
     public int ForceMinors600;
-    /// <summary>Empire minor characters with Force above 0 at day 600 and at the last day seen.</summary>
+    /// <summary>Empire minor characters with Force above 0 at the last day seen.</summary>
     public int ForceMinorsEnd;
     /// <summary>
     /// Per take under Luke: the day before (Empire fleet in orbit, view placed him there and its age, Vader free and

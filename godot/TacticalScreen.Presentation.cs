@@ -46,23 +46,23 @@ public partial class TacticalScreen
     /// <summary>A unit's effect sub-frames: a sequence (spark / hull / death) and a loop (tractor / gravity).</summary>
     sealed class Fx
     {
-        /// <summary>Decals for the one-shot hit sequence and the looping effect.</summary>
+        /// <summary>Decal for the one-shot hit sequence.</summary>
         public readonly Sprite3D Hit = Decal();
-        /// <summary>Decals for the one-shot hit sequence and the looping effect.</summary>
+        /// <summary>Decal for the looping effect.</summary>
         public readonly Sprite3D Loop = Decal();
-        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
+        /// <summary>Effect flag of the running sequence.</summary>
         public int Flag;
-        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
+        /// <summary>Base bitmap id of the running sequence.</summary>
         public int Base;
-        /// <summary>Effect flag, base bitmap id and frame count of the running sequence.</summary>
+        /// <summary>Frame count of the running sequence.</summary>
         public int Frames;
-        /// <summary>Playback time of the sequence and of the loop.</summary>
+        /// <summary>Playback time of the sequence.</summary>
         public double Time;
-        /// <summary>Playback time of the sequence and of the loop.</summary>
+        /// <summary>Playback time of the loop.</summary>
         public double LoopTime;
-        /// <summary>Whether the unit's mesh is gone, and whether loops are switched off.</summary>
+        /// <summary>Whether the unit's mesh is gone.</summary>
         public bool MeshGone;
-        /// <summary>Whether the unit's mesh is gone, and whether loops are switched off.</summary>
+        /// <summary>Whether loops are switched off.</summary>
         public bool LoopsOff;
     }
 

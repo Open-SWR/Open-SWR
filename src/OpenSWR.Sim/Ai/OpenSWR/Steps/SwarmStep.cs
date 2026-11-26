@@ -41,9 +41,9 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>The most groups sharing one target.</summary>
     public const int MaxShareGroups = 2;
 
-    /// <summary>The sweep: the most enemy systems left and the most groups on one of them.</summary>
+    /// <summary>The sweep: the most enemy systems left.</summary>
     public const int SweepSystems = 6;
-    /// <summary>The sweep: the most enemy systems left and the most groups on one of them.</summary>
+    /// <summary>The sweep: the most groups on one enemy system.</summary>
     public const int SweepGroups = 3;
 
     /// <summary>The most enemy systems the view shows for the troop-room rules to act.</summary>

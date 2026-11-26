@@ -46,9 +46,9 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     public const int HuntRallyDays = 15;
 
-    /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
+    /// <summary>Enemy systems not seen for this many days get a scout.</summary>
     public const int HuntScoutDays = 30;
-    /// <summary>Enemy systems not seen for this many days get a scout; scouts running at once at most.</summary>
+    /// <summary>Scouts running at once at most.</summary>
     public const int HuntScoutsMax = 6;
 
     /// <summary>The fleets on a strike, each with its target system (saved as "hunters").</summary>

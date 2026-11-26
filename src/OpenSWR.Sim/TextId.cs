@@ -6,9 +6,9 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static class TextId
 {
-    /// <summary>TEXTSTRA base of the advice topics: side 1 (Alliance), side 2 (Empire); topic n at base + 3n.</summary>
+    /// <summary>TEXTSTRA base of the advice topics of side 1 (Alliance); topic n at base + 3n.</summary>
     public const int AdviceAllianceBase = 24576;
-    /// <summary>TEXTSTRA base of the advice topics: side 1 (Alliance), side 2 (Empire); topic n at base + 3n.</summary>
+    /// <summary>TEXTSTRA base of the advice topics of side 2 (Empire); topic n at base + 3n.</summary>
     public const int AdviceEmpireBase = 26624;
     /// <summary>Message template text, in short: uprising begins.</summary>
     public const int UprisingBegins = 28720;

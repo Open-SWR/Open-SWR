@@ -11,27 +11,27 @@ public static partial class Missions
         /// <summary>The system the encounters are resolved at.</summary>
         public StarSystem X { get; } = location;
         // AgentPass and TravelPass have no sim reader. Meaning in the original is unknown.
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Pool flag of the resolver: travel pass.</summary>
         public bool TravelPass;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Pool flag of the resolver: agent pass.</summary>
         public bool AgentPass;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Pool flag of the resolver: system units.</summary>
         public bool SystemUnits;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Pool flag of the resolver: fleet units.</summary>
         public bool FleetUnits;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Walk flag of the resolver: ships.</summary>
         public bool WalkShips;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Walk flag of the resolver: fighters.</summary>
         public bool WalkFighters;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>Walk flag of the resolver: troops.</summary>
         public bool WalkTroops;
-        /// <summary>Pool flags, the foiled flag and the walk flags of the resolver.</summary>
+        /// <summary>The foiled flag of the resolver.</summary>
         public bool Foiled;
-        /// <summary>Counts of agents, decoys and units met.</summary>
+        /// <summary>Count of agents met.</summary>
         public int Agents;
-        /// <summary>Counts of agents, decoys and units met.</summary>
+        /// <summary>Count of decoys met.</summary>
         public int Decoys;
-        /// <summary>Counts of agents, decoys and units met.</summary>
+        /// <summary>Count of units met.</summary>
         public int Units;
     }
 

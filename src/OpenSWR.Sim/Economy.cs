@@ -11,9 +11,9 @@ public readonly record struct ProductionEstimate(int Maintenance, int Refined, i
 /// </summary>
 public static class Economy
 {
-    /// <summary>Refill events: raw and refined.</summary>
+    /// <summary>Refill event priority: raw.</summary>
     const int RawRefillPriority = 32;
-    /// <summary>Refill events: raw and refined.</summary>
+    /// <summary>Refill event priority: refined.</summary>
     const int RefinedRefillPriority = 33;
 
     // Facility state machine.

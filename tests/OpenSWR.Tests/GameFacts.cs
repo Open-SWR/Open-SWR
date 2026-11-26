@@ -10,7 +10,7 @@ public sealed class GameFactAttribute : FactAttribute
 /// <summary>Theory that runs only when the original game install is available.</summary>
 public sealed class GameTheoryAttribute : TheoryAttribute
 {
-    /// <summary>Theory that runs only when the original game install is available.</summary>
+    /// <summary>Creates the theory; it runs only when the install and the extra env vars are available.</summary>
     public GameTheoryAttribute(params string[] extraEnvVars) => Skip = GameDir.MissingInput(extraEnvVars);
 }
 

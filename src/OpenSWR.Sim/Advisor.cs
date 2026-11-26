@@ -24,11 +24,11 @@ public sealed partial class Advisor
     /// </summary>
     public const int Helper = 23;
 
-    /// <summary>Record states: enabled and idle, has work, disabled.</summary>
+    /// <summary>Record state: enabled and idle.</summary>
     public const int RecordEnabled = 0;
-    /// <summary>Record states: enabled and idle, has work, disabled.</summary>
+    /// <summary>Record state: has work.</summary>
     public const int RecordHasWork = 1;
-    /// <summary>Record states: enabled and idle, has work, disabled.</summary>
+    /// <summary>Record state: disabled.</summary>
     public const int Disabled = 2;
 
     /// <summary>

@@ -47,15 +47,15 @@ public static class Families
     public const uint RefineryEnd = 46;
     /// <summary>Major characters [MajorCharacter, MinorCharacter); characters [MajorCharacter, SpecialForce).</summary>
     public const uint MajorCharacter = 48;
-    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    /// <summary>Family of Leia; one family per major character after Mothma (MajorCharacter).</summary>
     public const uint Leia = 49;
-    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    /// <summary>Family of Luke; one family per major character after Mothma (MajorCharacter).</summary>
     public const uint Luke = 50;
-    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    /// <summary>Family of Han; one family per major character after Mothma (MajorCharacter).</summary>
     public const uint Han = 51;
-    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    /// <summary>Family of Palpatine; one family per major character after Mothma (MajorCharacter).</summary>
     public const uint Palpatine = 52;
-    /// <summary>One family per major character after Mothma (MajorCharacter).</summary>
+    /// <summary>Family of Vader; one family per major character after Mothma (MajorCharacter).</summary>
     public const uint Vader = 53;
     /// <summary>Minor characters [MinorCharacter, SpecialForce).</summary>
     public const uint MinorCharacter = 56;

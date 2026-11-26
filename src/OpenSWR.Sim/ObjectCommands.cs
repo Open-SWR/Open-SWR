@@ -11,9 +11,9 @@ public readonly record struct CommandRow(CommandType Id, bool Enabled, bool Chec
 /// </summary>
 public static class ObjectCommands
 {
-    /// <summary>The Encyclopedia and Status commands, kept as constants for the menu code.</summary>
+    /// <summary>The Encyclopedia command, kept as a constant for the menu code.</summary>
     public const CommandType Encyclopedia = CommandType.Encyclopedia;
-    /// <summary>The Encyclopedia and Status commands, kept as constants for the menu code.</summary>
+    /// <summary>The Status command, kept as a constant for the menu code.</summary>
     public const CommandType Status = CommandType.Status;
 
     /// <summary>

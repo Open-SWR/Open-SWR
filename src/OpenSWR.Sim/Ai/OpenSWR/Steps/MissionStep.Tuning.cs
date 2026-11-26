@@ -3,17 +3,17 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>The mission step's tuning.</summary>
 internal sealed partial class MissionStep
 {
-    /// <summary>The pool target and the cap, as shares of the maintenance capacity.</summary>
+    /// <summary>The pool target, as a share of the maintenance capacity.</summary>
     public const double AgentPool = 0.03;
-    /// <summary>The pool target and the cap, as shares of the maintenance capacity.</summary>
+    /// <summary>The pool cap, as a share of the maintenance capacity.</summary>
     public const double AgentShare = 0.05;
 
     /// <summary>A pivot lasts at most this many days.</summary>
     public const int PivotDays = 60;
 
-    /// <summary>Running sabotage / incite missions at most.</summary>
+    /// <summary>Running sabotage missions at most.</summary>
     public const int MaxSabotage = 2;
-    /// <summary>Running sabotage / incite missions at most.</summary>
+    /// <summary>Running incite missions at most.</summary>
     public const int MaxIncite = 1;
 
     /// <summary>At most this many covert missions run at a time (at most one of them Jedi training).</summary>
@@ -95,8 +95,8 @@ internal sealed partial class MissionStep
     /// <summary>The view age that makes a system in reach an intel target.</summary>
     public const int CoverDays = 60;
 
-    /// <summary>The most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
+    /// <summary>The most abductions of Mon Mothma at once.</summary>
     public const int MothmaTeams = 2;
-    /// <summary>The most abductions of Mon Mothma at once, and the most decoys with a lead.</summary>
+    /// <summary>The most decoys with a lead.</summary>
     public const int MothmaDecoys = 3;
 }

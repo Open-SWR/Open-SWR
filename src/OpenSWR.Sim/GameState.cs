@@ -78,9 +78,9 @@ bool HeadToHead = false,
 /// <summary>A yes / no per side: which sides observe an object, see it live, or acknowledged it.</summary>
 public readonly record struct SideSet(bool Alliance, bool Empire)
 {
-    /// <summary>The empty set and the set of both sides.</summary>
+    /// <summary>The empty set of sides.</summary>
     public static readonly SideSet None = default;
-    /// <summary>The empty set and the set of both sides.</summary>
+    /// <summary>The set of both sides.</summary>
     public static readonly SideSet Both = new(true, true);
     /// <summary>The value of a side; false for any other owner.</summary>
     public bool this[Owner side] => side == Owner.Alliance ? Alliance : side == Owner.Empire && Empire;

@@ -250,11 +250,11 @@ public static class SkillIndex
 /// </summary>
 public static class CommandKind
 {
-    /// <summary>Command kind numbers of a character.</summary>
+    /// <summary>Command kind number of a commander.</summary>
     public const int Commander = 1;
-    /// <summary>Command kind numbers of a character.</summary>
+    /// <summary>Command kind number of an admiral.</summary>
     public const int Admiral = 2;
-    /// <summary>Command kind numbers of a character.</summary>
+    /// <summary>Command kind number of a general.</summary>
     public const int General = 3;
 }
 

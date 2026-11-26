@@ -7,17 +7,17 @@ namespace OpenSWR.Data.Advisor;
 /// <summary>Sprite command entry referenced by an SPT step: words [Type, ResId, W2, W3].</summary>
 public readonly record struct SpriteCommand(ushort Type, ushort ResId, ushort W2, ushort W3)
 {
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: clip.</summary>
     public const ushort Clip = 4;
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: still.</summary>
     public const ushort Still = 17;
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: hold.</summary>
     public const ushort Hold = 18;
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: voice clip.</summary>
     public const ushort VoiceClip = 19;
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: relay.</summary>
     public const ushort Relay = 20;
-    /// <summary>Command entry types: clip, still, hold, voice clip, relay and secondary still.</summary>
+    /// <summary>Command entry type: secondary still.</summary>
     public const ushort SecondaryStill = 21;
 
     /// <summary>Step parameters replace W2/W3 when nonzero.</summary>

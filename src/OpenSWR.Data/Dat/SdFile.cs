@@ -30,9 +30,9 @@ public delegate T SdRecordParser<T>(SdCommon common, ReadOnlySpan<byte> rest);
 /// <summary>Generic reader of *SD.DAT files: header, fixed-size records and the common prefix.</summary>
 public static class SdFile
 {
-    /// <summary>Size in bytes of the file header and of the common prefix of every record.</summary>
+    /// <summary>Size in bytes of the file header.</summary>
     public const int HeaderSize = 16;
-    /// <summary>Size in bytes of the file header and of the common prefix of every record.</summary>
+    /// <summary>Size in bytes of the common prefix of every record.</summary>
     public const int CommonSize = 24;
 
     /// <summary>

@@ -558,23 +558,23 @@ public static class TextLayout
             public int Height, Ascent, Descent, InternalLeading, ExternalLeading, AveCharWidth, MaxCharWidth, Weight,
                 Overhang,
                 DigitizedAspectX, DigitizedAspectY;
-            /// <summary>The character range and default and break characters of the font.</summary>
+            /// <summary>First character of the font's character range.</summary>
             public char FirstChar;
-            /// <summary>The character range and default and break characters of the font.</summary>
+            /// <summary>Last character of the font's character range.</summary>
             public char LastChar;
-            /// <summary>The character range and default and break characters of the font.</summary>
+            /// <summary>Default character of the font.</summary>
             public char DefaultChar;
-            /// <summary>The character range and default and break characters of the font.</summary>
+            /// <summary>Break character of the font.</summary>
             public char BreakChar;
-            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            /// <summary>Italic byte of the font.</summary>
             public byte Italic;
-            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            /// <summary>Underlined byte of the font.</summary>
             public byte Underlined;
-            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            /// <summary>Struck-out byte of the font.</summary>
             public byte StruckOut;
-            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            /// <summary>Pitch and family byte of the font.</summary>
             public byte PitchAndFamily;
-            /// <summary>Style, pitch and character set bytes of the font.</summary>
+            /// <summary>Character set byte of the font.</summary>
             public byte FontCharSet;
         }
 
