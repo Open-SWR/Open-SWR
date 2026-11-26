@@ -47,10 +47,15 @@ public sealed class Item
     public IEnumerable<(string Name, string? Value)> Attributes()
     {
         yield return ("size", $"{W}x{H}");
-        if (Kind == "bitmap") { yield return ("src", Src); yield return ("key", Key?.ToString(CultureInfo.InvariantCulture)); }
-        if (Kind == "text") { yield return ("fmt", Fmt?.ToString(CultureInfo.InvariantCulture)); yield return ("font", Font); }
+        if (Kind == "bitmap")
+        { yield return ("src", Src); yield return ("key", Key?.ToString(CultureInfo.InvariantCulture)); }
+        if (Kind == "text")
+        { yield return ("fmt", Fmt?.ToString(CultureInfo.InvariantCulture)); yield return ("font", Font); }
         yield return ("colour", Colour);
-        if (Kind is "fill" or "ellipse") yield return ("pen", Pen);
+        if (Kind is "fill" or "ellipse")
+        {
+            yield return ("pen", Pen);
+        }
     }
 
     public string Signature => Group + "|" + string.Join("|", Attributes().Select(a => a.Value));
@@ -60,9 +65,20 @@ public sealed class Item
     public string Describe()
     {
         var s = new StringBuilder();
-        if (Kind == "text") s.Append(Text is null ? TextHash : Strings.Quote(Text)).Append(' ');
+        if (Kind == "text")
+        {
+            s.Append(Text is null ? TextHash : Strings.Quote(Text)).Append(' ');
+        }
+
         s.Append("at ").Append(Position);
-        foreach (var (n, v) in Attributes()) if (v is not null) s.Append(' ').Append(n).Append(' ').Append(v);
+        foreach (var (n, v) in Attributes())
+        {
+            if (v is not null)
+            {
+                s.Append(' ').Append(n).Append(' ').Append(v);
+            }
+        }
+
         return s.ToString();
     }
 }
@@ -88,9 +104,17 @@ public static class Strings
     /// <summary>A COLORREF of the trace: an RGB colour as <see cref="Rgb"/>, or a palette index (PALETTEINDEX) as "iN".</summary>
     public static string? ColorRef(string? traced)
     {
-        if (traced is null) return null;
+        if (traced is null)
+        {
+            return null;
+        }
+
         uint v = TraceNumber(traced);
-        if (v >> 24 == 1) return $"i{v % 65536}";
+        if (v >> 24 == 1)
+        {
+            return $"i{v % 65536}";
+        }
+
         return Rgb(v % 256, v / 256 % 256, v / 65536 % 256);
     }
 
@@ -112,11 +136,19 @@ public static class Strings
     {
         foreach (var line in lines)
         {
-            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
             JsonElement e;
-            try { using var d = JsonDocument.Parse(line); e = d.RootElement.Clone(); }
+            try
+            { using var d = JsonDocument.Parse(line); e = d.RootElement.Clone(); }
             catch (JsonException) { continue; }
-            if (e.ValueKind == JsonValueKind.Object) yield return e;
+            if (e.ValueKind == JsonValueKind.Object)
+            {
+                yield return e;
+            }
         }
     }
 
@@ -177,13 +209,22 @@ public sealed class TraceReader
     public static List<Item> Read(IEnumerable<string> lines, (long From, long To)? window = null)
     {
         var r = new TraceReader();
-        foreach (var e in Strings.Records(lines)) r.Add(e);
+        foreach (var e in Strings.Records(lines))
+        {
+            r.Add(e);
+        }
+
         r.Resolve();
         var items = new List<Item>();
         foreach (var (item, surf, lx, ly) in r._items)
         {
-            if (window is { } w && (item.T < w.From || item.T > w.To)) continue;
-            if (surf.Origin is { } o) { item.X = o.X + lx; item.Y = o.Y + ly; }
+            if (window is { } w && (item.T < w.From || item.T > w.To))
+            {
+                continue;
+            }
+
+            if (surf.Origin is { } o)
+            { item.X = o.X + lx; item.Y = o.Y + ly; }
             item.Where = surf.Describe();
             items.Add(item);
         }
@@ -206,7 +247,11 @@ public sealed class TraceReader
     /// </summary>
     void ScreenIf(Surf b, Dc d, int x, int y, int sx, int sy)
     {
-        if (d.Kind != "paint" || !b.Composite || b.Kind != "section" || (b.W, b.H) != (640, 480) || x != sx || y != sy) return;
+        if (d.Kind != "paint" || !b.Composite || b.Kind != "section" || (b.W, b.H) != (640, 480) || x != sx || y != sy)
+        {
+            return;
+        }
+
         var s = SurfOf(d);
         s.Root = true;
         s.Origin = (0, 0);
@@ -216,134 +261,205 @@ public sealed class TraceReader
     {
         string ev = Strings.Str(e, "ev") ?? "";
         long t = e.TryGetProperty("t", out var tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
-        if (ev is "meta" or "hook" or "module") return;
+        if (ev is "meta" or "hook" or "module")
+        {
+            return;
+        }
+
         _t0 ??= t;
         t -= _t0.Value;
         switch (ev)
         {
             case "bm_new":
-            {
-                string tag = Strings.Str(e, "bm")!, kind = Strings.Str(e, "kind")!;
-                var s = _bms[tag] = new Surf(tag, kind, Math.Abs(Strings.Num(e, "w")), Math.Abs(Strings.Num(e, "h")), Strings.Str(e, "res"));
-                // the DIB section's GDI bitmap is created just before the object (CreateDIBSection inside the constructor)
-                if (kind == "section" && _lastSection is not null) { _gdiBitmaps[_lastSection] = s; _lastSection = null; }
+                {
+                    string tag = Strings.Str(e, "bm")!, kind = Strings.Str(e, "kind")!;
+                    var s = _bms[tag] = new Surf(tag, kind, Math.Abs(Strings.Num(e, "w")), Math.Abs(Strings.Num(e, "h")), Strings.Str(e, "res"));
+                    // the DIB section's GDI bitmap is created just before the object (CreateDIBSection inside the constructor)
+                    if (kind == "section" && _lastSection is not null)
+                    { _gdiBitmaps[_lastSection] = s; _lastSection = null; }
+                    break;
+                }
+            case "bm_free":
+                _bms.Remove(Strings.Str(e, "bm")!);
                 break;
-            }
-            case "bm_free": _bms.Remove(Strings.Str(e, "bm")!); break;
             case "bitmap":
-            {
-                string obj = Strings.Str(e, "obj")!;
-                if (Strings.Str(e, "kind") == "section") _lastSection = obj;
-                _gdiBitmaps[obj] = new Surf(obj, Strings.Str(e, "kind") ?? "bitmap", Math.Abs(Strings.Num(e, "w")), Math.Abs(Strings.Num(e, "h")), null);
+                {
+                    string obj = Strings.Str(e, "obj")!;
+                    if (Strings.Str(e, "kind") == "section")
+                    {
+                        _lastSection = obj;
+                    }
+
+                    _gdiBitmaps[obj] = new Surf(obj, Strings.Str(e, "kind") ?? "bitmap", Math.Abs(Strings.Num(e, "w")), Math.Abs(Strings.Num(e, "h")), null);
+                    break;
+                }
+            case "dc":
+                _dcs[Strings.Str(e, "dc")!] = new Dc(Strings.Str(e, "dc")!, Strings.Str(e, "kind") + (Strings.Str(e, "from") is { } f ? "<" + DcOf(f).Kind : ""));
                 break;
-            }
-            case "dc": _dcs[Strings.Str(e, "dc")!] = new Dc(Strings.Str(e, "dc")!, Strings.Str(e, "kind") + (Strings.Str(e, "from") is { } f ? "<" + DcOf(f).Kind : "")); break;
             case "paint":
-            {
-                var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                _dcs[Strings.Str(e, "dc")!] = new Dc(Strings.Str(e, "dc")!, "paint") { W = r[2] - r[0], H = r[3] - r[1] };
-                break;
-            }
+                {
+                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    _dcs[Strings.Str(e, "dc")!] = new Dc(Strings.Str(e, "dc")!, "paint") { W = r[2] - r[0], H = r[3] - r[1] };
+                    break;
+                }
             case "font":
                 _fonts[Strings.Str(e, "font")!] = $"{Strings.Num(e, "height")}/{Strings.Num(e, "weight")}/{Strings.Str(e, "face")}";
                 break;
-            case "brush": _brushes[Strings.Str(e, "obj")!] = Strings.ColorRef(Strings.Str(e, "color"))!; break;
-            case "pen": _pens[Strings.Str(e, "obj")!] = Strings.Num(e, "style") == 5 ? "none" : Strings.ColorRef(Strings.Str(e, "color"))!; break;
-            case "select": Select(DcOf(Strings.Str(e, "dc")), Strings.Str(e, "obj") ?? ""); break;
-            case "textcolor": DcOf(Strings.Str(e, "dc")).TextColour = Strings.ColorRef(Strings.Str(e, "color")) ?? Black; break;
+            case "brush":
+                _brushes[Strings.Str(e, "obj")!] = Strings.ColorRef(Strings.Str(e, "color"))!;
+                break;
+            case "pen":
+                _pens[Strings.Str(e, "obj")!] = Strings.Num(e, "style") == 5 ? "none" : Strings.ColorRef(Strings.Str(e, "color"))!;
+                break;
+            case "select":
+                Select(DcOf(Strings.Str(e, "dc")), Strings.Str(e, "obj") ?? "");
+                break;
+            case "textcolor":
+                DcOf(Strings.Str(e, "dc")).TextColour = Strings.ColorRef(Strings.Str(e, "color")) ?? Black;
+                break;
             case "bm_blit":
             case "bm_kblit":
-            {
-                Surf b = Bm(Strings.Str(e, "src")), d = Bm(Strings.Str(e, "dst"));
-                int dx = Strings.Num(e, "dx"), dy = Strings.Num(e, "dy"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
-                _edges.Add(new Edge(b, d, dx - sx, dy - sy, ev == "bm_blit"));
-                if (b.Res is not null) AddBitmap(b, d, dx, dy, sx, sy, Strings.Num(e, "w"), Strings.Num(e, "h"), ev == "bm_kblit" ? Strings.Num(e, "key") : null, t);
-                break;
-            }
+                {
+                    Surf b = Bm(Strings.Str(e, "src")), d = Bm(Strings.Str(e, "dst"));
+                    int dx = Strings.Num(e, "dx"), dy = Strings.Num(e, "dy"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
+                    _edges.Add(new Edge(b, d, dx - sx, dy - sy, ev == "bm_blit"));
+                    if (b.Res is not null)
+                    {
+                        AddBitmap(b, d, dx, dy, sx, sy, Strings.Num(e, "w"), Strings.Num(e, "h"), ev == "bm_kblit" ? Strings.Num(e, "key") : null, t);
+                    }
+
+                    break;
+                }
             // bm_kdraw is skipped: it runs bm_kblit with the source's own key, and that call is traced too
             case "bm_draw":
-            {
-                var dc = DcOf(Strings.Str(e, "dc"));
-                Surf b = Bm(Strings.Str(e, "bm")), d = SurfOf(dc);
-                int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
-                ScreenIf(b, dc, x, y, sx, sy);
-                _edges.Add(new Edge(b, d, x - sx, y - sy, false));
-                if (b.Res is not null) AddBitmap(b, d, x, y, sx, sy, Strings.Num(e, "w"), Strings.Num(e, "h"), null, t);
-                break;
-            }
+                {
+                    var dc = DcOf(Strings.Str(e, "dc"));
+                    Surf b = Bm(Strings.Str(e, "bm")), d = SurfOf(dc);
+                    int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
+                    ScreenIf(b, dc, x, y, sx, sy);
+                    _edges.Add(new Edge(b, d, x - sx, y - sy, false));
+                    if (b.Res is not null)
+                    {
+                        AddBitmap(b, d, x, y, sx, sy, Strings.Num(e, "w"), Strings.Num(e, "h"), null, t);
+                    }
+
+                    break;
+                }
             case "bitblt":
-            {
-                // a bitmap object's own DC copied to a window: places that object (the bm_draw copy is recorded above as well)
-                if (Strings.Str(e, "src") is not { } src || DcOf(src).Selected is not { Composite: true } b) break;
-                var dc = DcOf(Strings.Str(e, "dst"));
-                int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
-                ScreenIf(b, dc, x, y, sx, sy);
-                _edges.Add(new Edge(b, SurfOf(dc), x - sx, y - sy, false));
-                break;
-            }
+                {
+                    // a bitmap object's own DC copied to a window: places that object (the bm_draw copy is recorded above as well)
+                    if (Strings.Str(e, "src") is not { } src || DcOf(src).Selected is not { Composite: true } b)
+                    {
+                        break;
+                    }
+
+                    var dc = DcOf(Strings.Str(e, "dst"));
+                    int x = Strings.Num(e, "x"), y = Strings.Num(e, "y"), sx = Strings.Num(e, "sx"), sy = Strings.Num(e, "sy");
+                    ScreenIf(b, dc, x, y, sx, sy);
+                    _edges.Add(new Edge(b, SurfOf(dc), x - sx, y - sy, false));
+                    break;
+                }
             case "bm_fill":
-            {
-                var d = Bm(Strings.Str(e, "dst"));
-                Place(new Item { Kind = "fill", W = Strings.Num(e, "w"), H = Strings.Num(e, "h"), Colour = $"i{Strings.Num(e, "c")}", T = t },
-                    d, Strings.Num(e, "x"), Strings.Num(e, "y"));
-                break;
-            }
+                {
+                    var d = Bm(Strings.Str(e, "dst"));
+                    Place(new Item { Kind = "fill", W = Strings.Num(e, "w"), H = Strings.Num(e, "h"), Colour = $"i{Strings.Num(e, "c")}", T = t },
+                        d, Strings.Num(e, "x"), Strings.Num(e, "y"));
+                    break;
+                }
             case "drawtext":
-            {
-                int fmt = (int)Strings.TraceNumber(Strings.Str(e, "fmt")!);
-                if ((fmt & DrawTextCalcRect) != 0) break; // measures, draws nothing
-                var dc = DcOf(Strings.Str(e, "dc"));
-                var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                var (hash, text) = Strings.TextOf(e);
-                Place(new Item { Kind = "text", TextHash = hash, Text = text, W = r[2] - r[0], H = r[3] - r[1], Fmt = fmt, Font = dc.Font, Colour = dc.TextColour, T = t },
-                    SurfOf(dc), r[0], r[1]);
-                break;
-            }
+                {
+                    int fmt = (int)Strings.TraceNumber(Strings.Str(e, "fmt")!);
+                    if ((fmt & DrawTextCalcRect) != 0)
+                    {
+                        break; // measures, draws nothing
+                    }
+
+                    var dc = DcOf(Strings.Str(e, "dc"));
+                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    var (hash, text) = Strings.TextOf(e);
+                    Place(new Item { Kind = "text", TextHash = hash, Text = text, W = r[2] - r[0], H = r[3] - r[1], Fmt = fmt, Font = dc.Font, Colour = dc.TextColour, T = t },
+                        SurfOf(dc), r[0], r[1]);
+                    break;
+                }
             case "rectangle":
-            {
-                var dc = DcOf(Strings.Str(e, "dc"));
-                var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                Place(new Item { Kind = "fill", W = r[2] - r[0], H = r[3] - r[1], Colour = dc.Brush, Pen = dc.Pen, T = t }, SurfOf(dc), r[0], r[1]);
-                break;
-            }
-            case "moveto": { var dc = DcOf(Strings.Str(e, "dc")); dc.CurX = Strings.Num(e, "x"); dc.CurY = Strings.Num(e, "y"); break; }
+                {
+                    var dc = DcOf(Strings.Str(e, "dc"));
+                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                    Place(new Item { Kind = "fill", W = r[2] - r[0], H = r[3] - r[1], Colour = dc.Brush, Pen = dc.Pen, T = t }, SurfOf(dc), r[0], r[1]);
+                    break;
+                }
+            case "moveto":
+                { var dc = DcOf(Strings.Str(e, "dc")); dc.CurX = Strings.Num(e, "x"); dc.CurY = Strings.Num(e, "y"); break; }
             case "lineto":
-            {
-                var dc = DcOf(Strings.Str(e, "dc"));
-                int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
-                Place(new Item { Kind = "line", W = Math.Abs(x - dc.CurX), H = Math.Abs(y - dc.CurY), Colour = dc.Pen, T = t },
-                    SurfOf(dc), Math.Min(x, dc.CurX), Math.Min(y, dc.CurY));
-                dc.CurX = x; dc.CurY = y;
-                break;
-            }
+                {
+                    var dc = DcOf(Strings.Str(e, "dc"));
+                    int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
+                    Place(new Item { Kind = "line", W = Math.Abs(x - dc.CurX), H = Math.Abs(y - dc.CurY), Colour = dc.Pen, T = t },
+                        SurfOf(dc), Math.Min(x, dc.CurX), Math.Min(y, dc.CurY));
+                    dc.CurX = x;
+                    dc.CurY = y;
+                    break;
+                }
         }
     }
 
     void Select(Dc dc, string obj)
     {
-        if (_fonts.TryGetValue(obj, out var f)) dc.Font = f;
-        else if (_brushes.TryGetValue(obj, out var b)) dc.Brush = b;
-        else if (_pens.TryGetValue(obj, out var p)) dc.Pen = p;
+        if (_fonts.TryGetValue(obj, out var f))
+        {
+            dc.Font = f;
+        }
+        else if (_brushes.TryGetValue(obj, out var b))
+        {
+            dc.Brush = b;
+        }
+        else if (_pens.TryGetValue(obj, out var p))
+        {
+            dc.Pen = p;
+        }
         else if (_gdiBitmaps.TryGetValue(obj, out var s))
         {
             dc.Selected = s;
-            if (!s.Composite) { dc.W = s.W; dc.H = s.H; dc.Selected = null; dc.Own = new Surf($"{dc.Id}:{s.Name}", $"{dc.Kind} {s.Kind}", s.W, s.H, null); }
+            if (!s.Composite)
+            { dc.W = s.W; dc.H = s.H; dc.Selected = null; dc.Own = new Surf($"{dc.Id}:{s.Name}", $"{dc.Kind} {s.Kind}", s.W, s.H, null); }
         }
         else if (obj.StartsWith("stock", StringComparison.Ordinal) && int.TryParse(obj[5..], out int n))
         {
             switch (n)
             {
-                case 0: dc.Brush = White; break;
-                case 1: dc.Brush = Strings.Rgb(192, 192, 192); break;
-                case 2: dc.Brush = Strings.Rgb(128, 128, 128); break;
-                case 3: dc.Brush = Strings.Rgb(64, 64, 64); break;
-                case 4: dc.Brush = Black; break;
-                case 5: dc.Brush = "none"; break;
-                case 6: dc.Pen = White; break;
-                case 7: dc.Pen = Black; break;
-                case 8: dc.Pen = "none"; break;
-                case 13: dc.Font = SystemFont; break;
-                case >= 10 and <= 17: dc.Font = obj; break;
+                case 0:
+                    dc.Brush = White;
+                    break;
+                case 1:
+                    dc.Brush = Strings.Rgb(192, 192, 192);
+                    break;
+                case 2:
+                    dc.Brush = Strings.Rgb(128, 128, 128);
+                    break;
+                case 3:
+                    dc.Brush = Strings.Rgb(64, 64, 64);
+                    break;
+                case 4:
+                    dc.Brush = Black;
+                    break;
+                case 5:
+                    dc.Brush = "none";
+                    break;
+                case 6:
+                    dc.Pen = White;
+                    break;
+                case 7:
+                    dc.Pen = Black;
+                    break;
+                case 8:
+                    dc.Pen = "none";
+                    break;
+                case 13:
+                    dc.Font = SystemFont;
+                    break;
+                case >= 10 and <= 17:
+                    dc.Font = obj;
+                    break;
             }
         }
         // anything else (a raw handle: the DC's original bitmap / font put back) changes nothing that is drawn later
@@ -351,8 +467,16 @@ public sealed class TraceReader
 
     void AddBitmap(Surf b, Surf d, int dx, int dy, int sx, int sy, int w, int h, int? key, long t)
     {
-        if (w == 0) w = b.W - sx; // 0 = the full source: from sx / sy to the bitmap edge (Inferred)
-        if (h == 0) h = b.H - sy;
+        if (w == 0)
+        {
+            w = b.W - sx; // 0 = the full source: from sx / sy to the bitmap edge (Inferred)
+        }
+
+        if (h == 0)
+        {
+            h = b.H - sy;
+        }
+
         Place(new Item { Kind = "bitmap", Res = b.Res, W = w, H = h, Src = $"{sx},{sy} {w}x{h}", Key = key, T = t }, d, dx, dy);
     }
 
@@ -365,7 +489,8 @@ public sealed class TraceReader
     /// </summary>
     void Resolve()
     {
-        while (Step(forward: true) || Step(forward: false)) { }
+        while (Step(forward: true) || Step(forward: false))
+        { }
         Unplace();
     }
 
@@ -379,7 +504,8 @@ public sealed class TraceReader
             .GroupBy(e => e.B, e => (e.T.Origin!.Value.X + e.Ox, e.T.Origin!.Value.Y + e.Oy))
             .Where(g => g.Distinct().Count() > 1).Select(g => g.Key).ToList();
         var placed = _edges.SelectMany(e => new[] { e.B, e.T }).Distinct().Where(s => s.Origin is not null && !s.Root).ToList();
-        foreach (var s in bad) { s.Origin = null; s.From = null; }
+        foreach (var s in bad)
+        { s.Origin = null; s.From = null; }
         for (bool changed = bad.Count > 0; changed;)
         {
             changed = false;
@@ -403,7 +529,11 @@ public sealed class TraceReader
         foreach (var g in groups.ToList())
         {
             var at = g.Select(x => x.At).Distinct().ToList();
-            if (at.Count != 1) continue;
+            if (at.Count != 1)
+            {
+                continue;
+            }
+
             g.Key.Origin = at[0];
             g.Key.From = g.First().From;
             changed = true;
@@ -431,72 +561,117 @@ public static class OpenSWRLogReader
             {
                 case "bm_blit":
                 case "bm_kblit":
-                {
-                    // art not from the install: its origin tag is the match key, never present in the original
-                    string? res = Strings.Str(e, "res") ?? (Strings.Str(e, "src") is { } tag ? "src:" + tag : null);
-                    if (res is not null && alias is not null && alias.TryGetValue(res, out var a)) res = a;
-                    items.Add(new Item
                     {
-                        Kind = "bitmap", Res = res, X = Strings.Num(e, "dx"), Y = Strings.Num(e, "dy"), W = Strings.Num(e, "dw"), H = Strings.Num(e, "dh"),
-                        Src = $"{Strings.Num(e, "sx")},{Strings.Num(e, "sy")} {Strings.Num(e, "w")}x{Strings.Num(e, "h")}",
-                        Key = e.TryGetProperty("key", out _) ? Strings.Num(e, "key") : null, Where = node, T = t,
-                    });
-                    break;
-                }
-                case "drawtext":
-                {
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                    var (hash, text) = Strings.TextOf(e);
-                    int font = Strings.Num(e, "font");
-                    items.Add(new Item
-                    {
-                        Kind = "text", TextHash = hash, Text = text, X = r[0], Y = r[1], W = r[2] - r[0], H = r[3] - r[1],
-                        Fmt = Strings.Num(e, "fmt"),
-                        Font = font switch
+                        // art not from the install: its origin tag is the match key, never present in the original
+                        string? res = Strings.Str(e, "res") ?? (Strings.Str(e, "src") is { } tag ? "src:" + tag : null);
+                        if (res is not null && alias is not null && alias.TryGetValue(res, out var a))
                         {
-                            -1 => "?/?/godot", // Godot's own font (Label, Button, LineEdit, RichTextLabel, DrawString)
-                            TextLayout.SystemFont => "16/700/System",
-                            >= 0 and < TextLayout.SystemFont => $"{TextLayout.Height(font)}/{TextLayout.Weight(font)}/Arial",
-                            _ => $"?/?/font{font}",
-                        },
-                        Colour = Strings.Str(e, "c"), Where = node, T = t,
-                    });
-                    break;
-                }
+                            res = a;
+                        }
+
+                        items.Add(new Item
+                        {
+                            Kind = "bitmap",
+                            Res = res,
+                            X = Strings.Num(e, "dx"),
+                            Y = Strings.Num(e, "dy"),
+                            W = Strings.Num(e, "dw"),
+                            H = Strings.Num(e, "dh"),
+                            Src = $"{Strings.Num(e, "sx")},{Strings.Num(e, "sy")} {Strings.Num(e, "w")}x{Strings.Num(e, "h")}",
+                            Key = e.TryGetProperty("key", out _) ? Strings.Num(e, "key") : null,
+                            Where = node,
+                            T = t,
+                        });
+                        break;
+                    }
+                case "drawtext":
+                    {
+                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        var (hash, text) = Strings.TextOf(e);
+                        int font = Strings.Num(e, "font");
+                        items.Add(new Item
+                        {
+                            Kind = "text",
+                            TextHash = hash,
+                            Text = text,
+                            X = r[0],
+                            Y = r[1],
+                            W = r[2] - r[0],
+                            H = r[3] - r[1],
+                            Fmt = Strings.Num(e, "fmt"),
+                            Font = font switch
+                            {
+                                -1 => "?/?/godot", // Godot's own font (Label, Button, LineEdit, RichTextLabel, DrawString)
+                                TextLayout.SystemFont => "16/700/System",
+                                >= 0 and < TextLayout.SystemFont => $"{TextLayout.Height(font)}/{TextLayout.Weight(font)}/Arial",
+                                _ => $"?/?/font{font}",
+                            },
+                            Colour = Strings.Str(e, "c"),
+                            Where = node,
+                            T = t,
+                        });
+                        break;
+                    }
                 case "rectangle":
-                {
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                    string brush = Strings.Str(e, "brush") ?? "none";
-                    if (Strings.Dbl(e, "a") is { } alpha) brush += string.Create(CultureInfo.InvariantCulture, $"@{alpha:0.##}");
-                    items.Add(new Item
                     {
-                        Kind = "fill", X = r[0], Y = r[1], W = r[2] - r[0], H = r[3] - r[1], Colour = brush, Pen = Strings.Str(e, "pen") ?? "none",
-                        Where = node, T = t,
-                    });
-                    break;
-                }
+                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        string brush = Strings.Str(e, "brush") ?? "none";
+                        if (Strings.Dbl(e, "a") is { } alpha)
+                        {
+                            brush += string.Create(CultureInfo.InvariantCulture, $"@{alpha:0.##}");
+                        }
+
+                        items.Add(new Item
+                        {
+                            Kind = "fill",
+                            X = r[0],
+                            Y = r[1],
+                            W = r[2] - r[0],
+                            H = r[3] - r[1],
+                            Colour = brush,
+                            Pen = Strings.Str(e, "pen") ?? "none",
+                            Where = node,
+                            T = t,
+                        });
+                        break;
+                    }
                 case "ellipse": // openswr only (galaxy map circles and arcs)
-                {
-                    var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
-                    items.Add(new Item
                     {
-                        Kind = "ellipse", X = r[0], Y = r[1], W = r[2] - r[0], H = r[3] - r[1], Colour = Strings.Str(e, "brush") ?? "none",
-                        Pen = Strings.Str(e, "pen") ?? "none", Where = node, T = t,
-                    });
+                        var r = Strings.Ints(e, "r") ?? [0, 0, 0, 0];
+                        items.Add(new Item
+                        {
+                            Kind = "ellipse",
+                            X = r[0],
+                            Y = r[1],
+                            W = r[2] - r[0],
+                            H = r[3] - r[1],
+                            Colour = Strings.Str(e, "brush") ?? "none",
+                            Pen = Strings.Str(e, "pen") ?? "none",
+                            Where = node,
+                            T = t,
+                        });
+                        break;
+                    }
+                case "moveto":
+                    cur = (Strings.Num(e, "x"), Strings.Num(e, "y"));
                     break;
-                }
-                case "moveto": cur = (Strings.Num(e, "x"), Strings.Num(e, "y")); break;
                 case "lineto":
-                {
-                    int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
-                    items.Add(new Item
                     {
-                        Kind = "line", X = Math.Min(x, cur.X), Y = Math.Min(y, cur.Y), W = Math.Abs(x - cur.X), H = Math.Abs(y - cur.Y),
-                        Colour = Strings.Str(e, "pen"), Where = node, T = t,
-                    });
-                    cur = (x, y);
-                    break;
-                }
+                        int x = Strings.Num(e, "x"), y = Strings.Num(e, "y");
+                        items.Add(new Item
+                        {
+                            Kind = "line",
+                            X = Math.Min(x, cur.X),
+                            Y = Math.Min(y, cur.Y),
+                            W = Math.Abs(x - cur.X),
+                            H = Math.Abs(y - cur.Y),
+                            Colour = Strings.Str(e, "pen"),
+                            Where = node,
+                            T = t,
+                        });
+                        cur = (x, y);
+                        break;
+                    }
             }
         }
         return items;
@@ -532,13 +707,25 @@ public sealed class Report
         {
             s.AppendLine().Append('[').Append(g.Key).Append(']');
             var text = g.Select(f => f.Original?.Text ?? f.OpenSWR?.Text).FirstOrDefault(x => x is not null);
-            if (text is not null) s.Append(' ').Append(Strings.Quote(text));
+            if (text is not null)
+            {
+                s.Append(' ').Append(Strings.Quote(text));
+            }
+
             s.AppendLine();
             foreach (var f in g.OrderBy(f => ClassOrder(f.Class)))
             {
                 s.Append("  ").Append(f.Class.PadRight(10)).Append(f.Detail);
-                if (f.Original is { } o) s.Append($"  [original x{f.OriginalCount} in {o.Where}]");
-                if (f.OpenSWR is { } r) s.Append($"  [openswr x{f.OpenSWRCount} in {r.Where}]");
+                if (f.Original is { } o)
+                {
+                    s.Append($"  [original x{f.OriginalCount} in {o.Where}]");
+                }
+
+                if (f.OpenSWR is { } r)
+                {
+                    s.Append($"  [openswr x{f.OpenSWRCount} in {r.Where}]");
+                }
+
                 s.AppendLine();
             }
         }
@@ -565,13 +752,18 @@ public static class Differ
             foreach (var x in left.ToList())
             {
                 int i = right.FindIndex(y => y.Item.Full == x.Item.Full);
-                if (i < 0) continue;
+                if (i < 0)
+                {
+                    continue;
+                }
+
                 matched++;
                 left.Remove(x);
                 right.RemoveAt(i);
             }
             // then the closest pairs: same size first, then fewest differing attributes, then the shortest distance
-            var pairs = (from x in left from y in right
+            var pairs = (from x in left
+                         from y in right
                          let d = Differences(x.Item, y.Item)
                          orderby d.Any(n => n.StartsWith("size", StringComparison.Ordinal)) ? 1 : 0, d.Count, Distance(x.Item, y.Item)
                          select (x, y, d)).ToList();
@@ -579,28 +771,51 @@ public static class Differ
             var usedB = new HashSet<Item>();
             foreach (var (x, y, d) in pairs)
             {
-                if (usedA.Contains(x.Item) || usedB.Contains(y.Item)) continue;
+                if (usedA.Contains(x.Item) || usedB.Contains(y.Item))
+                {
+                    continue;
+                }
+
                 usedA.Add(x.Item);
                 usedB.Add(y.Item);
                 bool placed = x.Item.X is not null && y.Item.X is not null;
                 string delta = placed ? $" delta ({y.Item.X - x.Item.X},{y.Item.Y - x.Item.Y})" : "";
-                if (d.Count == 0 && !placed) { matched++; continue; } // position unknown on the original side, all else equal
+                if (d.Count == 0 && !placed)
+                { matched++; continue; } // position unknown on the original side, all else equal
                 if (d.Count == 0)
+                {
                     findings.Add(new Finding("moved", ga.Key, x.Item, y.Item, x.Count, y.Count, $"{x.Item.Position} -> {y.Item.Position}{delta}"));
+                }
                 else
+                {
                     findings.Add(new Finding("different", ga.Key, x.Item, y.Item, x.Count, y.Count,
                         string.Join(", ", d) + $" at {x.Item.Position} -> {y.Item.Position}{delta}"));
+                }
             }
             foreach (var x in left.Where(x => !usedA.Contains(x.Item)))
+            {
                 findings.Add(new Finding("missing", ga.Key, x.Item, null, x.Count, 0, x.Item.Describe()));
+            }
+
             foreach (var y in right.Where(y => !usedB.Contains(y.Item)))
+            {
                 findings.Add(new Finding("extra", ga.Key, null, y.Item, 0, y.Count, y.Item.Describe() + Scaled(y.Item)));
+            }
         }
         foreach (var y in bByGroup.Values.SelectMany(v => v))
+        {
             findings.Add(new Finding("extra", y.Item.Group, null, y.Item, 0, y.Count, y.Item.Describe() + Scaled(y.Item)));
+        }
+
         return new Report
         {
-            Findings = findings, Matched = matched, OriginalDraws = original.Count, OriginalPlaced = original.Count(i => i.X is not null), OriginalUnique = a.Count, OpenSWRDraws = openSWR.Count, OpenSWRUnique = b.Count,
+            Findings = findings,
+            Matched = matched,
+            OriginalDraws = original.Count,
+            OriginalPlaced = original.Count(i => i.X is not null),
+            OriginalUnique = a.Count,
+            OpenSWRDraws = openSWR.Count,
+            OpenSWRUnique = b.Count,
         };
     }
 
@@ -639,13 +854,28 @@ public static class Vector
     public static IEnumerable<string> Make(IEnumerable<string> lines, (long From, long To)? window = null)
     {
         var recs = Strings.Records(lines).Where(e => Strings.Str(e, "ev") is { } ev && Kept.Contains(ev)).ToList();
-        if (recs.Count == 0) yield break;
+        if (recs.Count == 0)
+        {
+            yield break;
+        }
+
         long t0 = T(recs[0]);
         bool inside(JsonElement e) => window is not { } w || (T(e) - t0 >= w.From && T(e) - t0 <= w.To);
         int start = recs.FindIndex(inside), end = recs.FindLastIndex(inside);
-        if (start < 0) yield break;
-        foreach (int i in Before(recs, start)) yield return Write(recs[i]);
-        for (int i = start; i <= end; i++) yield return Write(recs[i]);
+        if (start < 0)
+        {
+            yield break;
+        }
+
+        foreach (int i in Before(recs, start))
+        {
+            yield return Write(recs[i]);
+        }
+
+        for (int i = start; i <= end; i++)
+        {
+            yield return Write(recs[i]);
+        }
     }
 
     static long T(JsonElement e) => e.TryGetProperty("t", out var tp) && tp.ValueKind == JsonValueKind.Number ? tp.GetInt64() : 0;
@@ -680,43 +910,75 @@ public static class Vector
             {
                 case "bm_new":
                     bmNew[S("bm")!] = i;
-                    if (S("res") is null && S("kind") is "canvas" or "section") composite.Add(S("bm")!); else composite.Remove(S("bm")!);
-                    if (S("kind") == "section" && lastSection is { } ls) { sectionOf[i] = ls; ownerOf[ls] = i; lastSection = null; }
+                    if (S("res") is null && S("kind") is "canvas" or "section")
+                    {
+                        composite.Add(S("bm")!);
+                    }
+                    else
+                    {
+                        composite.Remove(S("bm")!);
+                    }
+
+                    if (S("kind") == "section" && lastSection is { } ls)
+                    { sectionOf[i] = ls; ownerOf[ls] = i; lastSection = null; }
                     break;
-                case "bm_free": bmNew.Remove(S("bm")!); composite.Remove(S("bm")!); break;
+                case "bm_free":
+                    bmNew.Remove(S("bm")!);
+                    composite.Remove(S("bm")!);
+                    break;
                 case "bitmap":
                     def[S("obj")!] = i;
-                    if (S("kind") == "section") lastSection = i;
+                    if (S("kind") == "section")
+                    {
+                        lastSection = i;
+                    }
+
                     break;
-                case "font": def[S("font")!] = i; break;
-                case "brush" or "pen": def[S("obj")!] = i; break;
-                case "dc" or "paint": dcDef[S("dc")!] = i; break;
+                case "font":
+                    def[S("font")!] = i;
+                    break;
+                case "brush" or "pen":
+                    def[S("obj")!] = i;
+                    break;
+                case "dc" or "paint":
+                    dcDef[S("dc")!] = i;
+                    break;
                 case "select":
-                    if (Category(S("obj") ?? "") is { } cat) selects[(S("dc")!, cat)] = (i, def.TryGetValue(S("obj")!, out int d) ? d : null);
-                    if (Category(S("obj") ?? "") == "bmp") selected[S("dc")!] = def.TryGetValue(S("obj")!, out int b) ? b : -1;
+                    if (Category(S("obj") ?? "") is { } cat)
+                    {
+                        selects[(S("dc")!, cat)] = (i, def.TryGetValue(S("obj")!, out int d) ? d : null);
+                    }
+
+                    if (Category(S("obj") ?? "") == "bmp")
+                    {
+                        selected[S("dc")!] = def.TryGetValue(S("obj")!, out int b) ? b : -1;
+                    }
+
                     break;
-                case "textcolor": textColour[S("dc")!] = i; break;
+                case "textcolor":
+                    textColour[S("dc")!] = i;
+                    break;
                 case "bm_blit" or "bm_kblit" when composite.Contains(S("src") ?? ""):
-                {
-                    int ox = Strings.Num(e, "dx") - Strings.Num(e, "sx"), oy = Strings.Num(e, "dy") - Strings.Num(e, "sy");
-                    edges[$"{ev}|{S("src")}|{bmNew[S("src")!]}|{S("dst")}|{(S("dst") is { } dt && bmNew.TryGetValue(dt, out int n) ? n : -1)}|{ox}|{oy}"] =
-                        (i, S("src")!, S("dst") ?? "", ev == "bm_blit", [S("src")!, S("dst") ?? ""], []);
-                    break;
-                }
+                    {
+                        int ox = Strings.Num(e, "dx") - Strings.Num(e, "sx"), oy = Strings.Num(e, "dy") - Strings.Num(e, "sy");
+                        edges[$"{ev}|{S("src")}|{bmNew[S("src")!]}|{S("dst")}|{(S("dst") is { } dt && bmNew.TryGetValue(dt, out int n) ? n : -1)}|{ox}|{oy}"] =
+                            (i, S("src")!, S("dst") ?? "", ev == "bm_blit", [S("src")!, S("dst") ?? ""], []);
+                        break;
+                    }
                 case "bm_draw" when composite.Contains(S("bm") ?? ""):
-                {
-                    int ox = Strings.Num(e, "x") - Strings.Num(e, "sx"), oy = Strings.Num(e, "y") - Strings.Num(e, "sy");
-                    edges[$"{ev}|{S("bm")}|{bmNew[S("bm")!]}|{Target(S("dc"))}|{ox}|{oy}"] = (i, S("bm")!, Node(S("dc")), false, [S("bm")!], [S("dc") ?? ""]);
-                    break;
-                }
+                    {
+                        int ox = Strings.Num(e, "x") - Strings.Num(e, "sx"), oy = Strings.Num(e, "y") - Strings.Num(e, "sy");
+                        edges[$"{ev}|{S("bm")}|{bmNew[S("bm")!]}|{Target(S("dc"))}|{ox}|{oy}"] = (i, S("bm")!, Node(S("dc")), false, [S("bm")!], [S("dc") ?? ""]);
+                        break;
+                    }
                 // only a section object's own DC places anything (TraceReader); one draw per distinct source, target kind and offset
                 case "bitblt" when S("src") is { } src && selected.TryGetValue(src, out int sb) && ownerOf.ContainsKey(sb):
-                {
-                    int ox = Strings.Num(e, "x") - Strings.Num(e, "sx"), oy = Strings.Num(e, "y") - Strings.Num(e, "sy");
-                    bool inPlace = Strings.Num(e, "x") == Strings.Num(e, "sx") && Strings.Num(e, "y") == Strings.Num(e, "sy");
-                    edges[$"{ev}|{sb}|{Target(S("dst"))}|{ox}|{oy}|{inPlace}"] = (i, Strings.Str(recs[ownerOf[sb]], "bm")!, Node(S("dst")), false, [], [S("src")!, S("dst") ?? ""]);
-                    break;
-                }
+                    {
+                        int ox = Strings.Num(e, "x") - Strings.Num(e, "sx"), oy = Strings.Num(e, "y") - Strings.Num(e, "sy");
+                        bool inPlace = Strings.Num(e, "x") == Strings.Num(e, "sx") && Strings.Num(e, "y") == Strings.Num(e, "sy");
+                        edges[$"{ev}|{sb}|{Target(S("dst"))}|{ox}|{oy}|{inPlace}"] = (i, Strings.Str(recs[ownerOf[sb]], "bm")!, Node(S("dst")), false, [], [S("src")!, S("dst") ?? ""]);
+                        break;
+                    }
             }
         }
 
@@ -724,8 +986,21 @@ public static class Vector
         var bms = new HashSet<string>();
         var dcs = new HashSet<string>();
         for (int i = start; i < recs.Count; i++)
+        {
             foreach (var n in new[] { "bm", "src", "dst", "dc" })
-                if (Strings.Str(recs[i], n) is { } v) { if (v.StartsWith("dc", StringComparison.Ordinal)) dcs.Add(v); else bms.Add(v); }
+            {
+                if (Strings.Str(recs[i], n) is { } v)
+                { if (v.StartsWith("dc", StringComparison.Ordinal))
+                    {
+                        dcs.Add(v);
+                    }
+                    else
+                    {
+                        bms.Add(v);
+                    }
+                }
+            }
+        }
         // the placement draws those objects depend on: their draws into targets (and the targets' draws, onwards), and the captures
         // filling them from placed objects (and those objects' placement); the objects must still be the same ones at the window start
         var valid = edges.Values.Where(x => !x.Bms.Any(b => b != "" && !(bmNew.TryGetValue(b, out int n) && n < x.Index)) && x.Dcs.All(dcDef.ContainsKey)).ToList();
@@ -738,33 +1013,66 @@ public static class Vector
             foreach (var e in valid)
             {
                 string? next = e.B == x ? e.T : e.Capture && e.T == x ? e.B : null;
-                if (next is null) continue;
+                if (next is null)
+                {
+                    continue;
+                }
+
                 placement.Add(e.Index);
                 bms.UnionWith(e.Bms.Where(b => b != ""));
                 dcs.UnionWith(e.Dcs);
-                if (seen.Add(next)) queue.Enqueue(next);
+                if (seen.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
             }
         }
         placement = placement.Distinct().ToList();
         var keep = new HashSet<int>();
         foreach (var d in dcs)
         {
-            if (dcDef.TryGetValue(d, out int i)) keep.Add(i);
-            if (textColour.TryGetValue(d, out int c)) keep.Add(c);
+            if (dcDef.TryGetValue(d, out int i))
+            {
+                keep.Add(i);
+            }
+
+            if (textColour.TryGetValue(d, out int c))
+            {
+                keep.Add(c);
+            }
+
             foreach (var ((dc, _), (sel, defIndex)) in selects)
             {
-                if (dc != d) continue;
+                if (dc != d)
+                {
+                    continue;
+                }
+
                 keep.Add(sel);
-                if (defIndex is not { } di) continue;
+                if (defIndex is not { } di)
+                {
+                    continue;
+                }
+
                 keep.Add(di);
-                if (ownerOf.TryGetValue(di, out int owner)) bms.Add(Strings.Str(recs[owner], "bm")!);
+                if (ownerOf.TryGetValue(di, out int owner))
+                {
+                    bms.Add(Strings.Str(recs[owner], "bm")!);
+                }
             }
         }
         foreach (var b in bms)
         {
-            if (!bmNew.TryGetValue(b, out int i)) continue;
+            if (!bmNew.TryGetValue(b, out int i))
+            {
+                continue;
+            }
+
             keep.Add(i);
-            if (sectionOf.TryGetValue(i, out int sec)) keep.Add(sec);
+            if (sectionOf.TryGetValue(i, out int sec))
+            {
+                keep.Add(sec);
+            }
         }
         // state in trace order, then the placement draws (they see the DC state of the window start)
         var result = keep.Order().ToList();
@@ -789,8 +1097,13 @@ public static class Vector
             j.WriteStartObject();
             foreach (var p in e.EnumerateObject())
             {
-                if (p.Name is "ra" or "seq" or "rop" or "mode") continue; // not read by the diff
-                if (p.Name == "s" && p.Value.ValueKind == JsonValueKind.String) { j.WriteString("sh", Strings.Hash(p.Value.GetString()!)); continue; }
+                if (p.Name is "ra" or "seq" or "rop" or "mode")
+                {
+                    continue; // not read by the diff
+                }
+
+                if (p.Name == "s" && p.Value.ValueKind == JsonValueKind.String)
+                { j.WriteString("sh", Strings.Hash(p.Value.GetString()!)); continue; }
                 p.WriteTo(j);
             }
             j.WriteEndObject();
@@ -801,7 +1114,11 @@ public static class Vector
     public static (long, long) ParseWindow(string s)
     {
         var parts = s.Split("..");
-        if (parts.Length != 2) throw new FormatException($"window '{s}': expected t0..t1 (ms)");
+        if (parts.Length != 2)
+        {
+            throw new FormatException($"window '{s}': expected t0..t1 (ms)");
+        }
+
         return (long.Parse(parts[0], CultureInfo.InvariantCulture), long.Parse(parts[1], CultureInfo.InvariantCulture));
     }
 }

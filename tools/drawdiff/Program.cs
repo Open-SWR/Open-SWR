@@ -19,18 +19,33 @@ try
     {
         switch (args[i])
         {
-            case "--window": window = Vector.ParseWindow(args[++i]); break;
-            case "--out": output = args[++i]; break;
-            case "--make-vector": makeVector = true; break;
+            case "--window":
+                window = Vector.ParseWindow(args[++i]);
+                break;
+            case "--out":
+                output = args[++i];
+                break;
+            case "--make-vector":
+                makeVector = true;
+                break;
             case "--alias":
                 var kv = args[++i].Split('=');
-                if (kv.Length != 2) throw new FormatException($"alias '{args[i]}': expected res=res");
+                if (kv.Length != 2)
+                {
+                    throw new FormatException($"alias '{args[i]}': expected res=res");
+                }
+
                 alias[kv[0]] = kv[1];
                 break;
-            default: files.Add(args[i]); break;
+            default:
+                files.Add(args[i]);
+                break;
         }
     }
-    if (files.Count != 2) throw new FormatException("two files expected");
+    if (files.Count != 2)
+    {
+        throw new FormatException("two files expected");
+    }
 }
 catch (Exception e) when (e is FormatException or IndexOutOfRangeException)
 {
@@ -47,6 +62,10 @@ if (makeVector)
 
 var report = Differ.Compare(TraceReader.Read(File.ReadLines(files[0]), window), OpenSWRLogReader.Read(File.ReadLines(files[1]), alias));
 string text = report.Text(Path.GetFileName(files[0]), Path.GetFileName(files[1]));
-if (output is null) Console.Write(text);
-else { File.WriteAllText(output, text); Console.WriteLine(report.Summary); }
+if (output is null)
+{
+    Console.Write(text);
+}
+else
+{ File.WriteAllText(output, text); Console.WriteLine(report.Summary); }
 return 0;
