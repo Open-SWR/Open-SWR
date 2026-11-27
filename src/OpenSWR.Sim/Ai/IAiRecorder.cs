@@ -120,4 +120,7 @@ public interface IAiRecorder
 
     /// <summary>Jedi path missions sent with Luke (foil trials and heritage trials).</summary>
     int LukeTrials { get; set; }
+
+    /// <summary>Jedi path decisions for Luke, counted by outcome (sent, no target, dropped, busy or claimed).</summary>
+    Dictionary<string, int> LukeTrialReasons { get; }
 }

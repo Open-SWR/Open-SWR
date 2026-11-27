@@ -44,6 +44,9 @@ public sealed partial class ObjectivesRecorder
     /// <summary>The openswr side's Jedi path missions sent with Luke.</summary>
     public int LukeTrials;
 
+    /// <summary>The openswr side's Jedi path decisions for Luke, counted by outcome.</summary>
+    public Dictionary<string, int> LukeTrialReasons = [];
+
     /// <summary>
     /// Luke's evasions of foiled missions: his Force gains of the evasion size on days with no Force duel of his.
     /// </summary>
@@ -187,5 +190,11 @@ public sealed partial class ObjectivesRecorder
             + $"Luke captures while trialling {F(Mean(x => x.LukeTrialCaptures))}; "
             + $"days free in an own system: Vader at Coruscant {F(Mean(x => x.VaderHome.Coruscant))} elsewhere {F(Mean(x => x.VaderHome.Elsewhere))}, "
             + $"Palpatine at Coruscant {F(Mean(x => x.PalpatineHome.Coruscant))} elsewhere {F(Mean(x => x.PalpatineHome.Elsewhere))}");
+        IEnumerable<string> reasons = games.SelectMany(x => x.Recorder.LukeTrialReasons)
+            .GroupBy(p => p.Key)
+            .OrderByDescending(g => g.Sum(p => p.Value))
+            .ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => $"{g.Key} {F((double)g.Sum(p => p.Value) / games.Count)}");
+        text.AppendLine($"    Luke trial decisions per game: {string.Join(", ", reasons)}");
     }
 }

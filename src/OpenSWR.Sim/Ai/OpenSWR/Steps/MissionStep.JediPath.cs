@@ -9,7 +9,10 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed partial class MissionStep
 {
-    /// <summary>True while the Jedi path sends its own trial, which the guard on Luke's other missions lets pass.</summary>
+    /// <summary>
+    /// True while the Jedi path sends its own trial, which the guard on Luke's other missions and the covert cap let
+    /// pass.
+    /// </summary>
     bool _lukeTrialSending;
 
     /// <summary>
@@ -28,35 +31,97 @@ internal sealed partial class MissionStep
         Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
-        if (game.Known.Luke is not { KnowsHeritage: false, Captured: false } luke
-            || !free.Contains(luke)
-            || used.Contains(luke)
-            || Missions.Location(luke) is not StarSystem at)
+        if (game.Known.Luke is not { KnowsHeritage: false, Captured: false } luke)
         {
             return;
         }
 
-        Covert? trial = luke.Force < game.Rules.FinalBattleWinForce
-            ? FoilTrial(game, known, luke, at, targeted)
-            : HeritageTrial(game, known, luke, free, used);
-        if (trial is not { } covert || targeted.Contains(covert.Target))
+        bool winForce = luke.Force >= game.Rules.FinalBattleWinForce;
+        string stage = winForce ? "B" : "A";
+        if (!free.Contains(luke) || used.Contains(luke) || Missions.Location(luke) is not StarSystem at)
         {
+            TrialReason(
+                used.ClaimedBy(luke) is { } step
+                    ? $"{stage} claimed by {step}"
+                    : luke.Mission is { } mission
+                        ? $"{stage} on {mission.Kind}"
+                        : $"{stage} not free otherwise");
             return;
         }
 
-        _lukeTrialSending = true;
-        sendCovert([covert]);
-        _lukeTrialSending = false;
-        if (!free.Contains(luke) && ai.Recorder is not null)
+        Covert? trial = winForce
+            ? HeritageTrial(game, known, luke, free, used)
+            : FoilTrial(game, known, luke, at, targeted);
+        if (trial is { } covert && !targeted.Contains(covert.Target))
+        {
+            _lukeTrialSending = true;
+            sendCovert([covert]);
+            _lukeTrialSending = false;
+            TrialReason(free.Contains(luke) ? $"{stage} dropped by a cap" : $"{stage} sent");
+            if (!free.Contains(luke) && ai.Recorder is not null)
+            {
+                // Measurement only.
+                ai.Recorder.LukeTrials++;
+            }
+        }
+        else if (ai.Recorder is not null)
         {
             // Measurement only.
-            ai.Recorder.LukeTrials++;
+            TrialReason($"{stage} no target{(winForce ? "" : NoTargetReason(game, known))}");
+        }
+
+        // Below the win Force Luke waits for the next trial rather than taking a long mission elsewhere.
+        if (!winForce && free.Remove(luke))
+        {
+            used.Claim(luke);
+        }
+    }
+
+    /// <summary>
+    /// Measurement only: why no foil trial target was found. Systems that qualify but are targeted or fail the
+    /// eligibility check, else enemy systems with enough detecting units but an enemy character in a view at most
+    /// twice <see cref="FreshDays"/> old, else such systems without a character but only older views, else too few
+    /// detecting units everywhere.
+    /// </summary>
+    string NoTargetReason(GameState game, Known known)
+    {
+        if (FoilTrialTargets(game, known, 2 * FreshDays).Any())
+        {
+            return ": targeted or not eligible";
+        }
+
+        bool withCharacter = false;
+        bool stale = false;
+        foreach (StarSystem system in game.Systems.Where(s => s != game.Known.Coruscant
+            && Knowledge.See(game, s, ai.Side) is { Destroyed: false, Owner: var owner } && owner == ai.Enemy))
+        {
+            (int detectors, bool character) = Detectors(known, system);
+            if (detectors < TrialDetectors)
+            {
+                continue;
+            }
+
+            bool fresh = game.Day - Knowledge.UpdatedDay(game, system, ai.Side) <= 2 * FreshDays;
+            withCharacter |= fresh && character;
+            stale |= !fresh && !character;
+        }
+
+        return withCharacter ? ": characters there" : stale ? ": views stale" : ": too few detectors";
+    }
+
+    /// <summary>Measurement only: counts one decision's Jedi path outcome for Luke under its reason.</summary>
+    void TrialReason(string reason)
+    {
+        if (ai.Recorder is { } recorder)
+        {
+            recorder.LukeTrialReasons[reason] = recorder.LukeTrialReasons.GetValueOrDefault(reason) + 1;
         }
     }
 
     /// <summary>
     /// Stage A: Luke alone on espionage at the nearest system of <see cref="FoilTrialTargets"/> (ties: key) that
-    /// passes the eligibility check and is not targeted yet; null when none does.
+    /// passes the eligibility check and is not targeted yet, with views at most <see cref="FreshDays"/> old first,
+    /// then up to twice that; null when none does.
     /// </summary>
     Covert? FoilTrial(GameState game, Known known, Character luke, StarSystem at, ISet<GameObject?> targeted)
     {
@@ -65,15 +130,18 @@ internal sealed partial class MissionStep
             return null;
         }
 
-        foreach (StarSystem system in FoilTrialTargets(game, known)
-                     .OrderBy(s => Orders.TravelDays(game, at, s, 100))
-                     .ThenBy(s => s.Key))
+        foreach (int maxAge in new[] { FreshDays, 2 * FreshDays })
         {
-            if (!targeted.Contains(system)
-                && MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, [luke], [], system) is null)
+            foreach (StarSystem system in FoilTrialTargets(game, known, maxAge)
+                         .OrderBy(s => Orders.TravelDays(game, at, s, 100))
+                         .ThenBy(s => s.Key))
             {
-                return new(MissionKind.Espionage, system, [luke], 0, -1, []);
+                if (!targeted.Contains(system)
+                    && MissionEligibility.Validate(
+                        game, CommandType.CreateMission, ai.Side, type.Common.Ref, [luke], [], system) is null)
+                {
+                    return new(MissionKind.Espionage, system, [luke], 0, -1, []);
+                }
             }
         }
 
@@ -81,12 +149,12 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// The systems for a foil trial: enemy systems a view at most <see cref="FreshDays"/> old shows with at least
-    /// <see cref="TrialDetectors"/> detecting units and no enemy character, not Coruscant and not the system of any
-    /// view of Vader. With no character there the evasion roll meets no defender's combat skill, so Luke nearly always
-    /// evades, and a capture by Vader would end in a lost final battle.
+    /// The systems for a foil trial: enemy systems a view at most <paramref name="maxAge"/> days old shows with at
+    /// least <see cref="TrialDetectors"/> detecting units and no enemy character, not Coruscant and not the system of
+    /// any view of Vader. With no character there the evasion roll meets no defender's combat skill, so Luke nearly
+    /// always evades, and a capture by Vader would end in a lost final battle.
     /// </summary>
-    IEnumerable<StarSystem> FoilTrialTargets(GameState game, Known known)
+    IEnumerable<StarSystem> FoilTrialTargets(GameState game, Known known, int maxAge)
     {
         StarSystem? vaderAt = game.Known.Vader is { } vader ? SeenSystem(game, vader, int.MaxValue) : null;
         foreach (StarSystem system in game.Systems)
@@ -95,7 +163,7 @@ internal sealed partial class MissionStep
                 || system == vaderAt
                 || Knowledge.See(game, system, ai.Side) is not { Destroyed: false } view
                 || view.Owner != ai.Enemy
-                || game.Day - Knowledge.UpdatedDay(game, system, ai.Side) > FreshDays)
+                || game.Day - Knowledge.UpdatedDay(game, system, ai.Side) > maxAge)
             {
                 continue;
             }
@@ -193,7 +261,8 @@ internal sealed partial class MissionStep
     {
         IReadOnlyList<ViewObject> here = known.Contents(target);
         bool EnemyFacility(ViewObject v) => v.Owner == ai.Enemy && v.Usable && v.Object is not Character;
-        GameObject? shield = here.Where(v => EnemyFacility(v) && v.In(Families.PlanetaryShield, Families.DeathStarShield))
+        GameObject? shield = here
+            .Where(v => EnemyFacility(v) && v.In(Families.PlanetaryShield, Families.DeathStarShield))
             .Select(v => v.Object)
             .OrderBy(o => o.Key)
             .FirstOrDefault();
@@ -234,6 +303,16 @@ internal sealed partial class MissionStep
 
         return null;
     }
+
+    /// <summary>
+    /// <summary>
+    /// A running Jedi path trial (Jedi path on): Luke alone on espionage. It does not count against
+    /// <see cref="MaxCovert"/>, so the other covert missions do not hold Luke's trials back.
+    /// </summary>
+    bool LukeTrialRunning(Mission mission) =>
+        ai.On(V7.JediPath)
+        && mission.Kind == MissionKind.Espionage
+        && mission.Team is [Character { Ref: Refs.Luke }];
 
     /// <summary>
     /// The guard on Luke's other missions (Jedi path on, Force below the final battle win Force): none

@@ -432,14 +432,14 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         // Covert missions: running count, one send.
-        int covert = running.Count(m => CovertKinds.Contains(m.Kind));
+        int covert = running.Count(m => CovertKinds.Contains(m.Kind) && !LukeTrialRunning(m));
         bool training = running.Any(m => m.Kind == MissionKind.JediTraining);
         var sentKinds = new List<MissionKind>();
         void SendCovert(IEnumerable<Covert> candidates)
         {
             foreach (Covert candidate in candidates)
             {
-                if (covert >= MaxCovert || !ai.Desk.Room)
+                if ((covert >= MaxCovert && !_lukeTrialSending) || !ai.Desk.Room)
                 {
                     if (ai.Recorder?.Probe is { } probe)
                     {
@@ -533,7 +533,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 }
 
                 targeted.Add(candidate.Target);
-                covert++;
+                if (!_lukeTrialSending)
+                {
+                    covert++;
+                }
+
                 if (candidate.Kind == MissionKind.JediTraining)
                 {
                     training = true;
