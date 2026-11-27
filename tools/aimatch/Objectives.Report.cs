@@ -176,6 +176,13 @@ public sealed partial class ObjectivesRecorder
         // The openswr side's guarded rest (GuardedRest; zero without the flag).
         text.AppendLine(
             $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? F(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
+        // The openswr side's support hold (SupportHold; zero without the flag).
+        text.AppendLine(
+            $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");
+        // The openswr side's evacuations of large garrisons; lost: of the garrisons seen.
+        int seen = runs.Sum(x => x.Recorder.GarrisonsSeen);
+        text.AppendLine(
+            $"  openswr garrisons facing a seen assault (6+ troops): {F(G(x => x.GarrisonsSeen))} per game, evacuated {F(G(x => x.GarrisonsEvacuated))}, troops moved {F(G(x => x.GarrisonTroopsMoved))}; lost within 10 days {(seen == 0 ? "-" : F(100.0 * runs.Sum(x => x.Recorder.GarrisonsLost) / seen))} %");
         var empire = runs.Where(x => x.Result.OpenSWR == Owner.Empire).ToList();
         var found = empire.Where(x => x.Recorder.HqFound is not null).ToList();
         text.AppendLine(

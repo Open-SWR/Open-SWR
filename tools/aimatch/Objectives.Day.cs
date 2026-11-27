@@ -127,6 +127,11 @@ public sealed partial class ObjectivesRecorder
             _empireLandings.Add((a.Day, a.System));
         }
 
+        foreach (BombardRecorder.AssaultStrike a in newAssaults.Where(a => a.Won))
+        {
+            _wonLandings.Add((a.Day, a.System, a.Defender));
+        }
+
         var allianceSystems = game.SystemsOf(Owner.Alliance).ToList();
         IReadOnlyCollection<uint> blockading =
             (game.Controllers.GetValueOrDefault(Owner.Empire) as OpenSWRController)?.BlockadeFleetRefs

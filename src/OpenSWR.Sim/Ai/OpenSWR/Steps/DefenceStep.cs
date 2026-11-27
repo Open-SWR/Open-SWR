@@ -103,11 +103,16 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
 
                 continue;
             }
+            // Measurement only: the own usable troops at the evacuate decision.
+            int guards = ai.Recorder?.Evacuations is null
+                ? 0
+                : system.Contents.Count(t => AiQueries.OwnTroop(t, ai.Side) && t.Usable && !t.Enroute);
             StarSystem? safe = own
                 .Where(o => o != system && !Incomings.ContainsKey(o) && known.Fleets(o, ai.Enemy).Count == 0)
                 .OrderBy(o => Orders.Distance(o, system)).ThenBy(o => o.Key).FirstOrDefault();
             if (safe is null)
             {
+                ai.Recorder?.Evacuations?.Add((game.Day, system.Ref, ai.Side, guards, 0));
                 continue;
             }
 
@@ -132,13 +137,18 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
             var troops = system.Contents
                 .Where(t => AiQueries.OwnTroop(t, ai.Side) && t.Usable && !t.Enroute && !used.Contains(t))
                 .OrderBy(t => t.Key).Skip(1).ToList();
+            int moved = 0;
             foreach (GameObject? troop in troops)
             {
                 if (!ai.Desk.Room || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, safe), used))
                 {
                     break;
                 }
+
+                moved++;
             }
+
+            ai.Recorder?.Evacuations?.Add((game.Day, system.Ref, ai.Side, guards, moved));
         }
     }
 

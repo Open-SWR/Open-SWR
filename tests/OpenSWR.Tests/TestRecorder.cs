@@ -27,6 +27,7 @@ sealed class TestRecorder : IAiRecorder
         SiegeJoined = [],
         TailBombardLog = [],
         RimDropped = [],
+        Evacuations = [],
     };
 
     /// <inheritdoc/>
@@ -130,6 +131,15 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public Dictionary<string, int> LukeTrialReasons { get; } = [];
+
+    /// <inheritdoc/>
+    public int SupportHoldSent { get; set; }
+
+    /// <inheritdoc/>
+    public int SupportHoldLifted { get; set; }
+
+    /// <inheritdoc/>
+    public List<(int Day, uint System, Owner Side, int Troops, int Moved)>? Evacuations { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>

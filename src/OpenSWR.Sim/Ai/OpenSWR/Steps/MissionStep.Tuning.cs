@@ -63,6 +63,9 @@ internal sealed partial class MissionStep
     /// <summary>Diplomacy and subdue start only at this attempt chance (%) or more.</summary>
     public const int MinChance = 25;
 
+    /// <summary>Support hold: diplomacy at a fragile own system starts at this attempt chance (%) or more.</summary>
+    public const int FragileChance = 10;
+
     /// <summary>
     /// A running diplomacy or subdue whose attempt chance stays below this (%) for <see cref="RecallDays"/> is recalled
     /// (MissionOrder command).

@@ -26,6 +26,12 @@ public sealed partial class OpenSWRController
 
         /// <summary>Alliance: while it holds both Vader and Palpatine, Coruscant becomes the siege target.</summary>
         CoruscantFinish,
+
+        /// <summary>
+        /// Alliance: own populated systems below the control share, with own troops and no known Empire fleet, get
+        /// diplomacy first and at a lower chance gate (not from Luke or Mon Mothma), and keep it from recall.
+        /// </summary>
+        SupportHold,
     }
 
     /// <summary>
@@ -67,7 +73,8 @@ public sealed partial class OpenSWRController
     /// The steps under test that act only when this AI plays the Alliance; as the Empire the AI plays without them.
     /// Empty when none is being tested.
     /// </summary>
-    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures = [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish];
+    public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
+        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

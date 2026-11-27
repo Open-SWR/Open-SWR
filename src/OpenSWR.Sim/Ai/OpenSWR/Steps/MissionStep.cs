@@ -119,12 +119,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _lowSince.Remove(mission.Ref);
                 continue;
             }
-            // A high-value own system below the safe share keeps its diplomacy until it is back above.
+            // A high-value own system below the safe share keeps its diplomacy until it is back above; under the
+            // support hold so does any own system below the control share.
             if (mission.Kind == MissionKind.Diplomacy
                 && mission.Objective is StarSystem { } held
                 && held.Owner == ai.Side
-                && ai.SystemValues.HighValue(held)
-                && held.SupportFor(ai.Side) < AiQueries.SafeShare)
+                && ((ai.SystemValues.HighValue(held) && held.SupportFor(ai.Side) < AiQueries.SafeShare)
+                    || (ai.On(V7.SupportHold) && held.SupportFor(ai.Side) < game.Rules.SupportControlShare)))
             {
                 continue;
             }
@@ -222,6 +223,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             .Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)
             .ToList();
         Recall(game, known, running, used);
+        CountSupportHoldLifted(game);
         // Idle special forces alone can still go.
         if ((free.Count == 0 && scoutUnits.Count == 0 && !(FreeSpecialForces(game, used).Count > 0)) || !ai.Desk.Room)
         {
@@ -350,6 +352,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 // A race target takes the nearest character whose chance passes (Palpatine stays out), so it arrives
                 // first.
                 bool race = target == _raceTarget;
+                bool fragile = target == _fragileTarget;
                 IOrderedEnumerable<Character> order = race
                     ? free.Where(c => c.Ref != Refs.Palpatine)
                         .OrderBy(c => Orders.TravelDays(
@@ -363,8 +366,14 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         return false;
                     }
 
+                    // The leaders stay off the fragile systems, where an enemy force may land.
+                    if (fragile && character.Ref is Refs.Luke or Refs.Mothma)
+                    {
+                        continue;
+                    }
+
                     if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                        && Chance(game, known, kind, character, target) < MinChance)
+                        && Chance(game, known, kind, character, target) < (fragile ? FragileChance : MinChance))
                     {
                         // Chance too low: a race target tries the next character; else the best-suited one is too low,
                         // so the target is skipped.
@@ -422,6 +431,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                             ? Chance(game, known, kind, character, target)
                             : -1,
                         -1);
+                    if (fragile)
+                    {
+                        CountSupportHoldSent(target);
+                    }
+
                     free.Remove(character);
                     targeted.Add(target);
                     return true;
@@ -721,7 +735,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         // 3. Strengthen: every own system below the safe share, highest value first, then the home sector's neutral
-        // systems, lowest support for the side first.
+        // systems, lowest support for the side first. Under the support hold the fragile own systems come first.
         var own = game.Systems
             .Where(s => views[s].Owner == ai.Side && views[s].Populated && Share(s) < AiQueries.SafeShare)
             .OrderByDescending(s => ai.SystemValues.Values.GetValueOrDefault(s.Ref))
@@ -733,7 +747,10 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             .OrderBy(Share)
             .ThenBy(s => s.Key)
             .ToList();
-        foreach (StarSystem? system in own.Concat(homeNeutrals))
+        List<StarSystem> fragileOwn = ai.On(V7.SupportHold) ? FragileSystems(game, known, views, Share) : [];
+        foreach (StarSystem? system in fragileOwn
+            .Concat(own.Where(s => !fragileOwn.Contains(s)))
+            .Concat(homeNeutrals))
         {
             if (free.Count == 0)
             {
@@ -741,7 +758,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 break;
             }
 
+            _fragileTarget = fragileOwn.Contains(system) ? system : null;
             Send(system, MissionKind.Diplomacy);
+            _fragileTarget = null;
         }
 
         // 4. Expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support

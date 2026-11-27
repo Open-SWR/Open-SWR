@@ -249,6 +249,23 @@ public sealed partial class ObjectivesRecorder
     public int GuardedRestMoves;
     /// <summary>The day of the openswr side's first guarded rest move (null: none).</summary>
     public int? GuardedRestFirstDay;
+    /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
+    public int SupportHoldSent;
+    /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
+    public int SupportHoldLifted;
+    /// <summary>
+    /// The openswr side's evacuate decisions at systems with at least 6 own usable troops (one per system and incoming
+    /// episode): episodes, those with troops moved out, the troops moved, those lost to a troop landing within 10 days.
+    /// </summary>
+    public int GarrisonsSeen;
+    /// <summary>Of <see cref="GarrisonsSeen"/>: episodes with troops moved out.</summary>
+    public int GarrisonsEvacuated;
+    /// <summary>Of <see cref="GarrisonsSeen"/>: troops moved out.</summary>
+    public int GarrisonTroopsMoved;
+    /// <summary>Of <see cref="GarrisonsSeen"/>: systems lost to a troop landing within 10 days.</summary>
+    public int GarrisonsLost;
+    /// <summary>Every won troop landing: day, system ref, the defending side.</summary>
+    readonly List<(int Day, uint System, Owner Defender)> _wonLandings = [];
     /// <summary>
     /// The Alliance's last systems (truth, per day the Alliance owns 2 or fewer systems): system-days by the first
     /// reason a zero-defender Empire landing there would fail or not happen (shields, no Empire fleet in orbit, not
@@ -345,6 +362,8 @@ public sealed partial class ObjectivesRecorder
         GuardedRestFirstDay = ai.GuardedRestFirstDay;
         LukeTrials = ai.LukeTrials;
         LukeTrialReasons = ai.LukeTrialReasons;
+        (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
+        Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System
             && l.Day >= b.Day && l.Day <= b.Day + 10));
@@ -355,6 +374,40 @@ public sealed partial class ObjectivesRecorder
             SiegeAtTarget[why] = n;
         }
     }
+    /// <summary>
+    /// Folds the evacuate decisions into episodes: a system's decisions belong to one episode while each comes within
+    /// 10 days of the one before. An episode counts when its first decision saw at least 6 own usable troops.
+    /// </summary>
+    void Garrisons(List<(int Day, uint System, Owner Side, int Troops, int Moved)> evacuations)
+    {
+        const int Window = 10;
+        foreach (IGrouping<uint, (int Day, uint System, Owner Side, int Troops, int Moved)> bySystem
+            in evacuations.GroupBy(e => e.System))
+        {
+            var episodes = new List<List<(int Day, uint System, Owner Side, int Troops, int Moved)>>();
+            foreach ((int Day, uint System, Owner Side, int Troops, int Moved) e in bySystem.OrderBy(e => e.Day))
+            {
+                if (episodes.Count == 0 || e.Day - episodes[^1][^1].Day > Window)
+                {
+                    episodes.Add([]);
+                }
+
+                episodes[^1].Add(e);
+            }
+            foreach (List<(int Day, uint System, Owner Side, int Troops, int Moved)> episode
+                in episodes.Where(x => x[0].Troops >= 6))
+            {
+                int moved = episode.Sum(e => e.Moved);
+                GarrisonsSeen++;
+                GarrisonsEvacuated += moved > 0 ? 1 : 0;
+                GarrisonTroopsMoved += moved;
+                (int day, uint system, Owner side, _, _) = episode[0];
+                GarrisonsLost += _wonLandings.Any(l => l.System == system && l.Defender == side
+                    && l.Day >= day && l.Day <= day + Window) ? 1 : 0;
+            }
+        }
+    }
+
     readonly Dictionary<Mission, Attempt> _missions = [];
     readonly Dictionary<uint, bool> _captured = [];
     HashSet<Fleet> _atHq = [];

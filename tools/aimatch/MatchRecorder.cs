@@ -145,4 +145,13 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public Dictionary<string, int> LukeTrialReasons { get; } = [];
+
+    /// <inheritdoc/>
+    public int SupportHoldSent { get; set; }
+
+    /// <inheritdoc/>
+    public int SupportHoldLifted { get; set; }
+
+    /// <inheritdoc/>
+    public List<(int Day, uint System, Owner Side, int Troops, int Moved)> Evacuations { get; } = [];
 }

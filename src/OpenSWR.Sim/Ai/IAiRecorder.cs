@@ -123,4 +123,18 @@ public interface IAiRecorder
 
     /// <summary>Jedi path decisions for Luke, counted by outcome (sent, no target, dropped, busy or claimed).</summary>
     Dictionary<string, int> LukeTrialReasons { get; }
+
+    /// <summary>Support hold diplomacy missions sent to fragile own systems.</summary>
+    int SupportHoldSent { get; set; }
+
+    /// <summary>
+    /// Fragile own systems with a support hold diplomacy that reached the control share while still own.
+    /// </summary>
+    int SupportHoldLifted { get; set; }
+
+    /// <summary>
+    /// Every evacuate decision of the hold or evacuate step: day, system ref, the side, own usable troops there, and
+    /// the troops moved out.
+    /// </summary>
+    List<(int Day, uint System, Owner Side, int Troops, int Moved)>? Evacuations { get; }
 }
