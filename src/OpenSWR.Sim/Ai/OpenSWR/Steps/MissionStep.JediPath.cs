@@ -38,10 +38,8 @@ internal sealed partial class MissionStep
 
         Covert? trial = luke.Force < game.Rules.FinalBattleWinForce
             ? FoilTrial(game, known, luke, at, targeted)
-            : HeritageTrial(game, known, luke, free, used) is { } raid && !targeted.Contains(raid.Target)
-                ? raid
-                : null;
-        if (trial is not { } covert)
+            : HeritageTrial(game, known, luke, free, used);
+        if (trial is not { } covert || targeted.Contains(covert.Target))
         {
             return;
         }
