@@ -20,6 +20,19 @@ public static partial class Systems
             return;
         }
 
+        // openreb deviation: the original starts the waves on every owner change, so opposite waves pending in one
+        // tick can make two systems flip each other through neutral forever, and the day never ends. Normal play
+        // never comes near the cap.
+        if (!FirstOwnerChangeThisTick(game, s))
+        {
+            if (s.Type == Refs.Coruscant)
+            {
+                Victory.Recompute(game);
+            }
+
+            return;
+        }
+
         Owner o2 = o == Owner.Neutral ? Opp(n) : o;
         Owner n2 = n == Owner.Neutral ? Opp(o) : n;
         RuleSettings p = game.Rules;
@@ -49,6 +62,23 @@ public static partial class Systems
 
         Victory.Recompute(game);
         Wave(game, s, o2, n2, p.For(col).CoruscantOwnerChangeLimit, Both(s => s.CoruscantOwnerChangeDelta));
+    }
+
+    /// <summary>A system starts sector waves on this many owner changes per tick at most (openreb guard).</summary>
+    const int MaxOwnerChangeWaves = 8;
+
+    /// <summary>Counts the system's owner change in this tick; true while it may still start sector waves.</summary>
+    static bool FirstOwnerChangeThisTick(GameState game, StarSystem s)
+    {
+        if (game.WavedTick != game.Clock.Tick)
+        {
+            game.WavedTick = game.Clock.Tick;
+            game.WavedSystems.Clear();
+        }
+
+        int n = game.WavedSystems.GetValueOrDefault(s) + 1;
+        game.WavedSystems[s] = n;
+        return n <= MaxOwnerChangeWaves;
     }
 
     /// <summary>

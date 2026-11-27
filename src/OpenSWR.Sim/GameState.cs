@@ -207,6 +207,13 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     public int WaveTick { get; set; }
     /// <summary>Sector wave counts per side.</summary>
     public Dictionary<Owner, int> WaveCounts { get; } = [];
+    /// <summary>
+    /// Owner changes per system in <see cref="WavedTick"/>, for the cap on the sector waves they start. Not saved:
+    /// saves fall between ticks.
+    /// </summary>
+    public Dictionary<StarSystem, int> WavedSystems { get; } = [];
+    /// <summary>The tick of <see cref="WavedSystems"/>.</summary>
+    public int WavedTick { get; set; }
     /// <summary>State of the Alliance and the Empire side objects.</summary>
     public Dictionary<Owner, SideState> Sides { get; } = new()
     { [Owner.Alliance] = new(Refs.AllianceSide), [Owner.Empire] = new(Refs.EmpireSide) };
