@@ -254,6 +254,16 @@ public sealed class BombardRecorder
                 .OrderBy(b => b.Key)
                 .Select(b => string.Create(CultureInfo.InvariantCulture,
                 $"{b.Key}: {b.Count()} ({100.0 * b.Count(a => a.Landed) / b.Count():F0} % landed)"))));
+            if (g.Key.Who == "original")
+            {
+                // A defending general shows as a leadership term above 0 (the term rounds down per duel).
+                var met = l.Where(a => a.LeadDefenderSum > 0).ToList();
+                var without = l.Where(a => a.LeadDefenderSum == 0).ToList();
+                string Landed(List<AssaultDetail> x) => x.Count == 0 ? "-"
+                    : string.Create(CultureInfo.InvariantCulture, $"{100.0 * x.Count(a => a.Landed) / x.Count:F0}");
+                text.AppendLine(
+                    $"    original assaults met by a defence general: {met.Count} (landed {Landed(met)} %) / without: {without.Count} (landed {Landed(without)} %)");
+            }
         }
         return text.ToString();
     }

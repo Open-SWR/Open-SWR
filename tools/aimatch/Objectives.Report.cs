@@ -181,6 +181,9 @@ public sealed partial class ObjectivesRecorder
         double T(string trigger) => G(x => x.HqShiftTriggers.GetValueOrDefault(trigger));
         text.AppendLine(
             $"  HqShift: moves per game {F(G(x => x.HqShiftMoves))}, games with a move {shifted.Count}, first day {(shifted.Count == 0 ? "-" : F(shifted.Average(x => x.Recorder.HqShiftFirstDay!.Value)))}, by trigger incoming / sector fleet / uprising {F(T("incoming"))} / {F(T("sector fleet"))} / {F(T("uprising"))}");
+        // The openswr side's defence generals (DefenceGeneral; zero without the flag).
+        text.AppendLine(
+            $"  defence generals per game: moves {F(G(x => x.DefenceGeneralMoves))}, posts {F(G(x => x.DefenceGeneralPosts))}");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");

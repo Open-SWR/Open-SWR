@@ -163,4 +163,10 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public Dictionary<string, int> HqShiftTriggers { get; } = [];
+
+    /// <inheritdoc/>
+    public int DefenceGeneralPosts { get; set; }
+
+    /// <inheritdoc/>
+    public int DefenceGeneralMoves { get; set; }
 }

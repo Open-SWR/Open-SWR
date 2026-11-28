@@ -255,6 +255,10 @@ public sealed partial class ObjectivesRecorder
     public int? HqShiftFirstDay;
     /// <summary>The openswr side's HQ shift moves by trigger.</summary>
     public Dictionary<string, int> HqShiftTriggers = [];
+    /// <summary>The openswr side's defence generals made general in threatened systems.</summary>
+    public int DefenceGeneralPosts;
+    /// <summary>The openswr side's defence general moves to threatened systems.</summary>
+    public int DefenceGeneralMoves;
     /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
@@ -370,6 +374,7 @@ public sealed partial class ObjectivesRecorder
         LukeTrialReasons = ai.LukeTrialReasons;
         (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
         (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
+        (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System

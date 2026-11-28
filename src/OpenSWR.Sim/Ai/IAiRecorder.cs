@@ -146,4 +146,10 @@ public interface IAiRecorder
 
     /// <summary>HQ shift moves by trigger (incoming, sector fleet, uprising).</summary>
     Dictionary<string, int> HqShiftTriggers { get; }
+
+    /// <summary>Defence generals made general in a threatened own system.</summary>
+    int DefenceGeneralPosts { get; set; }
+
+    /// <summary>Defence general candidates moved to a threatened own system.</summary>
+    int DefenceGeneralMoves { get; set; }
 }

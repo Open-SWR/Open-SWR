@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
@@ -25,9 +26,11 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
         PostIdleGenerals(context.Game, context.Used);
     }
 
-    /// <summary>A system general made by this step (Empire side), still free for missions.</summary>
+    /// <summary>
+    /// A system general made by this step (Empire side) or posted by the defence generals, still free for missions.
+    /// </summary>
     internal bool IdleGeneral(Character character) =>
-        ai.IsEmpire && character.CommandKind == CommandKind.General && _idleGenerals.Contains(character.Ref);
+        (ai.IsEmpire || ai.On(V7.DefenceGeneral)) && character.CommandKind == CommandKind.General && _idleGenerals.Contains(character.Ref);
 
     /// <summary>
     /// After the missions: each own system without a general gets the idle minor character there with the best
@@ -35,8 +38,7 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     /// </summary>
     void PostIdleGenerals(GameState game, Claims used)
     {
-        _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r)
-            is not { Existing: true, CommandKind: CommandKind.General });
+        Prune(game);
         IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used)
             && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
             && c.Container is StarSystem at && at.Owner == ai.Side
@@ -62,6 +64,14 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
             }
         }
     }
+
+    /// <summary>Forgets the characters that are no longer existing system generals.</summary>
+    internal void Prune(GameState game) =>
+        _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r)
+            is not { Existing: true, CommandKind: CommandKind.General });
+
+    /// <summary>A system general posted by the defence generals, free for missions like this step's own.</summary>
+    internal void Adopt(Character general) => _idleGenerals.Add(general.Ref);
 
     /// <inheritdoc/>
     public void Save(JsonObject json)

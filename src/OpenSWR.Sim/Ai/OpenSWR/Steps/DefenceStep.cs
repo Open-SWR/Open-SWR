@@ -8,7 +8,7 @@ namespace OpenSWR.Sim.Ai;
 /// the attack and the carriers. Also keeps the watch starts of the espionage on the own high-value border systems (the
 /// mission step sends the watches).
 /// </summary>
-internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
+internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
     /// <summary>Days between two watches of one system.</summary>
     public const int WatchDays = 15;
@@ -41,6 +41,11 @@ internal sealed class DefenceStep(OpenSWRController ai) : IAiStep, IAiPersisted
         context.Threatened = Defence(context.Game, context.K, context.Used);
         // Measurement (aimatch only; no effect on play).
         ai.Sightings.WatchThreats(context.Game, context.K);
+        if (ai.On(V7.DefenceGeneral))
+        {
+            PostDefenceGenerals(context.Game, ai.Sightings.Threats(context.Game, context.K), context.Used);
+        }
+
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "other";

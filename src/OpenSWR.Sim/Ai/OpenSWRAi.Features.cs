@@ -44,6 +44,12 @@ public sealed partial class OpenSWRController
         /// a garrison of two, so a system diplomacy just lifted does not lose all but one troop at once.
         /// </summary>
         SupportHoldMargin,
+
+        /// <summary>
+        /// Alliance: an own system facing a known Empire troop fleet, with own troops and no general, gets a general
+        /// with high leadership before the landing, so its defending troops win more duels; free for missions after.
+        /// </summary>
+        DefenceGeneral,
     }
 
     /// <summary>
@@ -86,7 +92,8 @@ public sealed partial class OpenSWRController
     /// Empty when none is being tested.
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
-        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin];
+        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
+        V7.DefenceGeneral];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

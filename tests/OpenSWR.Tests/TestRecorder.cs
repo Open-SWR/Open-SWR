@@ -149,6 +149,12 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public Dictionary<string, int> HqShiftTriggers { get; } = [];
+
+    /// <inheritdoc/>
+    public int DefenceGeneralPosts { get; set; }
+
+    /// <inheritdoc/>
+    public int DefenceGeneralMoves { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>
