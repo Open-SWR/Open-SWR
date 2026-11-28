@@ -63,6 +63,13 @@ public sealed partial class OpenSWRController
         /// the nearest group fleet at its staging system instead of forming groups of their own.
         /// </summary>
         LineFleet,
+
+        /// <summary>
+        /// Alliance: diplomats other than Mon Mothma go to the populated neutral systems before recruitment and before
+        /// own systems, the strongest to the neutral with their best chance; own systems get diplomacy only when at
+        /// risk, and idle diplomats take frontier neutrals at a lower chance gate.
+        /// </summary>
+        NeutralFirst,
     }
 
     /// <summary>
@@ -106,7 +113,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
-        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet];
+        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

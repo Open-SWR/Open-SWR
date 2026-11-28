@@ -373,7 +373,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     }
 
                     if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                        && Chance(game, known, kind, character, target) < (fragile ? FragileChance : MinChance))
+                        && Chance(game, known, kind, character, target) < (fragile ? FragileChance : _idleGate ? IdleChance : MinChance))
                     {
                         // Chance too low: a race target tries the next character; else the best-suited one is too low,
                         // so the target is skipped.
@@ -592,10 +592,19 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // 1b. A major character's rescue, when worth it.
         // 1a. Recruitment first while characters are left to recruit, counted as the recruit count:
         // running recruitment missions never exceed what is left.
-        if (TypeOf(game, MissionKind.Recruitment) is { } recruit)
+        // Under the neutral first rule only Mon Mothma recruits here, the others after the diplomacy.
+        bool neutralFirst = ai.On(V7.NeutralFirst);
+        MissionRecord? recruit = TypeOf(game, MissionKind.Recruitment);
+        int waiting = recruit is null ? 0 : RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
+        void Recruit(bool mothmaOnly)
         {
-            int waiting = RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
-            var recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
+            if (recruit is null)
+            {
+                return;
+            }
+
+            var recruiters = free.Where(c => !mothmaOnly || c.Ref == Refs.Mothma)
+                .OrderByDescending(c => c.Skills[SkillIndex.Leadership])
                 .ThenBy(c => c.Key)
                 .ToList();
             foreach (Character? character in recruiters)
@@ -630,6 +639,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             }
         }
 
+        Recruit(neutralFirst);
         SendCovert(CovertCandidates(game, known, map, free, targeted, rescueOnly: true, used));
 
         // 1c. Espionage on the own high-value border systems (at most MaxWatches running; they count as scouting).
@@ -748,19 +758,26 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             .ThenBy(s => s.Key)
             .ToList();
         List<StarSystem> fragileOwn = ai.On(V7.SupportHold) ? FragileSystems(game, known, views, Share) : [];
-        foreach (StarSystem? system in fragileOwn
-            .Concat(own.Where(s => !fragileOwn.Contains(s)))
-            .Concat(homeNeutrals))
+        void Strengthen(IEnumerable<StarSystem> list)
         {
-            if (free.Count == 0)
+            foreach (StarSystem? system in list)
             {
-                // The later steps need free characters, or special forces.
-                break;
-            }
+                if (free.Count == 0)
+                {
+                    // The later steps need free characters, or special forces.
+                    break;
+                }
 
-            _fragileTarget = fragileOwn.Contains(system) ? system : null;
-            Send(system, MissionKind.Diplomacy);
-            _fragileTarget = null;
+                _fragileTarget = fragileOwn.Contains(system) ? system : null;
+                Send(system, MissionKind.Diplomacy);
+                _fragileTarget = null;
+            }
+        }
+        IEnumerable<StarSystem> ownFirst = fragileOwn.Concat(own.Where(s => !fragileOwn.Contains(s)));
+        // Under the neutral first rule the own systems wait until after the neutrals.
+        if (!neutralFirst)
+        {
+            Strengthen(ownFirst.Concat(homeNeutrals));
         }
 
         // 4. Expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support
@@ -811,8 +828,20 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _raceTarget = null;
             }
         }
+        if (neutralFirst)
+        {
+            StrongDiplomatsFirst(game, known, [.. homeNeutrals.Concat(ordered)], targeted, free,
+                target => Send(target, MissionKind.Diplomacy));
+            Expand(homeNeutrals);
+        }
+
         Expand(ordered.Where(races.Contains));
         Expand(ordered.Where(s => !races.Contains(s)));
+        if (neutralFirst)
+        {
+            Strengthen(ownFirst.Where(s => OwnAtRisk(game, known, s)));
+            Recruit(false);
+        }
 
         // Covert missions worth running, highest worth first.
         if (covert < MaxCovert)
@@ -831,6 +860,14 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         {
             // Measurement only.
             skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)";
+        }
+
+        // Under the neutral first rule the diplomats still idle take the frontier neutrals at a lower chance gate.
+        if (neutralFirst)
+        {
+            _idleGate = true;
+            Strengthen(ordered.Where(s => map.Frontier.Contains(s.Sector)));
+            _idleGate = false;
         }
 
         // The enemy systems stay in view.
