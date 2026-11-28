@@ -16,21 +16,12 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
     /// <paramref name="trialSystems"/>, with the Espionage mission type in <paramref name="espionage"/>), and the mission
     /// orders of one decision of a controller for <paramref name="side"/> with or without the two steps.
     /// </summary>
-    List<string> Orders(Owner side, bool stepsOn, out List<uint> trialSystems, out uint espionage)
+    /// <summary>
+    /// Moves the Empire characters of every Empire system other than Coruscant with at least three detecting units to
+    /// Coruscant and gives those systems a fresh Alliance view; returns them.
+    /// </summary>
+    static List<StarSystem> TrialSystems(GameState game)
     {
-        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
-            Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
-        if (stepsOn)
-        {
-            ai.Features = [OpenSWRController.V7.JediPath, OpenSWRController.V7.CoruscantFinish];
-        }
-
-        game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-        game.BattleResults = _ => null;
-        game.Clock.Step(game);
-        Character luke = game.Known.Luke!;
         static IEnumerable<GameObject> Tree(GameObject o) => o.Contents.SelectMany(c => Tree(c).Prepend(c));
         static bool Detector(GameObject o) =>
             Family.IsTroop(o.Type) || Family.IsCapitalShip(o.Type)
@@ -49,7 +40,27 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
             Knowledge.Update(game, system, 10, Owner.Alliance);
         }
 
+        Knowledge.Update(game, coruscant, 10, Owner.Alliance);
         game.Clock.Flush(game);
+        return trial;
+    }
+
+    List<string> Orders(Owner side, bool stepsOn, out List<uint> trialSystems, out uint espionage)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
+        var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
+        if (stepsOn)
+        {
+            ai.Features = [OpenSWRController.V7.JediPath, OpenSWRController.V7.CoruscantFinish];
+        }
+
+        game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        game.BattleResults = _ => null;
+        game.Clock.Step(game);
+        Character luke = game.Known.Luke!;
+        List<StarSystem> trial = TrialSystems(game);
         trialSystems = [.. trial.Select(s => s.Ref)];
         espionage = OpenSWRController.TypeOf(game, MissionKind.Espionage)!.Common.Ref;
         output.WriteLine($"Luke Force {luke.Force} at {luke.System?.Ref}, trial systems {trial.Count}");
@@ -105,5 +116,33 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
         Assert.Same(coruscant, Ai(Owner.Alliance, true).Swarm.FinishTarget(game));
         Assert.Null(Ai(Owner.Alliance, false).Swarm.FinishTarget(game));
         Assert.Null(Ai(Owner.Empire, true).Swarm.FinishTarget(game));
+    }
+
+    /// <summary>
+    /// The Vader clear rule drops exactly the foil trial targets Vader, from the system his view shows, reaches at most
+    /// the stay days after Luke does, and none without the rule.
+    /// </summary>
+    [GameFact]
+    public void VaderClearDropsTargetsVaderReachesInTime()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
+        game.Clock.Step(game);
+        TrialSystems(game);
+        StarSystem lukeAt = Assert.IsType<StarSystem>(Missions.Location(game.Known.Luke!));
+        StarSystem vaderAt = Assert.IsType<StarSystem>(Missions.Location(game.Known.Vader!));
+        var ai = new OpenSWRController(Owner.Alliance);
+        var known = new OpenSWRController.Known(game, Owner.Alliance);
+        List<StarSystem> all = [.. ai.CharacterMissions.FoilTrialTargets(game, known, lukeAt, int.MaxValue, false)];
+        // No view of Vader yet: the rule is skipped.
+        Assert.Equal(all, ai.CharacterMissions.FoilTrialTargets(game, known, lukeAt, int.MaxValue, true));
+        Knowledge.Update(game, vaderAt, 10, Owner.Alliance);
+        game.Clock.Flush(game);
+        List<StarSystem> clear = [.. ai.CharacterMissions.FoilTrialTargets(game, known, lukeAt, int.MaxValue, true)];
+        bool Near(StarSystem s) => Sim.Orders.TravelDays(game, vaderAt, s, 100)
+            <= Sim.Orders.TravelDays(game, lukeAt, s, 100) + MissionStep.VaderClearStayDays;
+        output.WriteLine($"targets {all.Count}, with Vader clear {clear.Count}");
+        Assert.Contains(all, Near);
+        Assert.Equal(all.Where(s => !Near(s)), clear);
     }
 }

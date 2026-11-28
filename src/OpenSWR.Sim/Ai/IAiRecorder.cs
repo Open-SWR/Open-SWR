@@ -152,4 +152,13 @@ public interface IAiRecorder
 
     /// <summary>Defence general candidates moved to a threatened own system.</summary>
     int DefenceGeneralMoves { get; set; }
+
+    /// <summary>Foil trial targets dropped by the Vader clear rule, summed over the decisions.</summary>
+    int VaderClearDrops { get; set; }
+
+    /// <summary>The ages of the side's view of Vader when a Jedi path trial is ordered, summed.</summary>
+    int LukeTrialVaderAgeSum { get; set; }
+
+    /// <summary>Jedi path trials ordered with a view of Vader (the count behind the age sum).</summary>
+    int LukeTrialVaderAges { get; set; }
 }

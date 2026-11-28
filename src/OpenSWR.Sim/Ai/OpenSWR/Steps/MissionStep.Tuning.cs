@@ -87,6 +87,12 @@ internal sealed partial class MissionStep
     public const int TrialDetectors = 2;
 
     /// <summary>
+    /// Vader clear: a foil trial target is dropped when Vader's travel there is at most this many days longer than
+    /// Luke's, about the time Luke stays on the mission.
+    /// </summary>
+    public const int VaderClearStayDays = 10;
+
+    /// <summary>
     /// Vader's abduction: the longest travel to the target's system (a target that sits still is still there when Vader
     /// arrives).
     /// </summary>

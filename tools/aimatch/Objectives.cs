@@ -372,6 +372,7 @@ public sealed partial class ObjectivesRecorder
         GuardedRestFirstDay = ai.GuardedRestFirstDay;
         LukeTrials = ai.LukeTrials;
         LukeTrialReasons = ai.LukeTrialReasons;
+        (VaderClearDrops, TrialVaderAges) = (ai.VaderClearDrops, (ai.LukeTrialVaderAgeSum, ai.LukeTrialVaderAges));
         (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
         (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
         (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);

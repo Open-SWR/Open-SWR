@@ -58,6 +58,21 @@ public sealed partial class ObjectivesRecorder
     /// </summary>
     public int LukeTrialCaptures;
 
+    /// <summary>
+    /// Luke's Force duels with Vader below the final battle win Force, by what Luke did the day before: alone on
+    /// espionage (on trial), returning, idle, or on another mission.
+    /// </summary>
+    public (int Trial, int Returning, int Idle, int Other) LowVaderDuels;
+
+    /// <summary>The openswr side's foil trial targets dropped by the Vader clear rule.</summary>
+    public int VaderClearDrops;
+
+    /// <summary>The openswr side's Vader view ages when a trial is ordered: summed, and how many.</summary>
+    public (int Sum, int Count) TrialVaderAges;
+
+    /// <summary>What Luke did at the end of the day before: trial, return, idle or other.</summary>
+    string _lukeErrand = "idle";
+
     bool _lukeTrialling;
 
     /// <summary>The install's final battle and Force detection values, as read at the first day.</summary>
@@ -95,6 +110,14 @@ public sealed partial class ObjectivesRecorder
                 LukeTrialCaptures++;
             }
 
+            string errandBefore = _lukeErrand;
+            _lukeErrand = luke.Mission switch
+            {
+                null => "idle",
+                { Kind: MissionKind.Espionage, Team.Count: 1, Decoys.Count: 0 } => "trial",
+                { Kind: MissionKind.Return } => "return",
+                _ => "other",
+            };
             _lukeTrialling = !luke.Captured
                 && !luke.KnowsHeritage
                 && luke.Mission is { Kind: MissionKind.Espionage } m
@@ -122,6 +145,17 @@ public sealed partial class ObjectivesRecorder
 
                 if (e.Other?.Ref == Refs.Vader)
                 {
+                    if (luke.Force < game.Rules.FinalBattleWinForce)
+                    {
+                        LowVaderDuels = errandBefore switch
+                        {
+                            "trial" => LowVaderDuels with { Trial = LowVaderDuels.Trial + 1 },
+                            "return" => LowVaderDuels with { Returning = LowVaderDuels.Returning + 1 },
+                            "idle" => LowVaderDuels with { Idle = LowVaderDuels.Idle + 1 },
+                            _ => LowVaderDuels with { Other = LowVaderDuels.Other + 1 },
+                        };
+                    }
+
                     VaderDuels = luke.Captured
                         ? (VaderDuels.Evaded, VaderDuels.Captured + 1)
                         : (VaderDuels.Evaded + 1, VaderDuels.Captured);
@@ -175,6 +209,9 @@ public sealed partial class ObjectivesRecorder
         string ForceAt(int day) => games.Where(x => x.Recorder.LukeForce.ContainsKey(day)).ToList() is { Count: > 0 } at
             ? F(at.Average(x => x.Recorder.LukeForce[day]))
             : "-";
+        string VaderAge() => games.Sum(x => x.Recorder.TrialVaderAges.Count) is var n and > 0
+            ? F((double)games.Sum(x => x.Recorder.TrialVaderAges.Sum) / n)
+            : "-";
         var heritage = games.Where(x => x.Recorder.HeritageDay is not null).ToList();
         text.AppendLine($"    Jedi path rules: {games[0].Recorder.JediRules}");
         text.AppendLine(
@@ -187,9 +224,14 @@ public sealed partial class ObjectivesRecorder
             + $"days both leaders held {F(Mean(x => x.LeadersHeldDays))} (in {games.Count(x => x.Recorder.LeadersHeldDays > 0)} games)");
         text.AppendLine(
             $"    JediPath per game: LukeTrials orders {F(Mean(x => x.LukeTrials))}, Luke foil evasions {F(Mean(x => x.LukeFoilEvasions))}, "
-            + $"Luke captures while trialling {F(Mean(x => x.LukeTrialCaptures))}; "
+            + $"Luke captures while trialling {F(Mean(x => x.LukeTrialCaptures))}, "
+            + $"VaderClear drops {F(Mean(x => x.VaderClearDrops))}, Vader view age at a trial order {VaderAge()}; "
             + $"days free in an own system: Vader at Coruscant {F(Mean(x => x.VaderHome.Coruscant))} elsewhere {F(Mean(x => x.VaderHome.Elsewhere))}, "
             + $"Palpatine at Coruscant {F(Mean(x => x.PalpatineHome.Coruscant))} elsewhere {F(Mean(x => x.PalpatineHome.Elsewhere))}");
+        text.AppendLine(
+            $"    Luke Vader duels below win Force per game: on trial {F(Mean(x => x.LowVaderDuels.Trial))}, "
+            + $"returning {F(Mean(x => x.LowVaderDuels.Returning))}, idle {F(Mean(x => x.LowVaderDuels.Idle))}, "
+            + $"other {F(Mean(x => x.LowVaderDuels.Other))}");
         IEnumerable<string> reasons = games.SelectMany(x => x.Recorder.LukeTrialReasons)
             .GroupBy(p => p.Key)
             .OrderByDescending(g => g.Sum(p => p.Value))

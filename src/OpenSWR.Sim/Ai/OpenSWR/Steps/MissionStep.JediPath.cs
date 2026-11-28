@@ -62,12 +62,13 @@ internal sealed partial class MissionStep
             {
                 // Measurement only.
                 ai.Recorder.LukeTrials++;
+                VaderViewAge(game);
             }
         }
         else if (ai.Recorder is not null)
         {
             // Measurement only.
-            TrialReason($"{stage} no target{(winForce ? "" : NoTargetReason(game, known))}");
+            TrialReason($"{stage} no target{(winForce ? "" : NoTargetReason(game, known, at))}");
         }
 
         // Below the win Force Luke waits for the next trial rather than taking a long mission elsewhere.
@@ -80,14 +81,19 @@ internal sealed partial class MissionStep
     /// <summary>
     /// Measurement only: why no foil trial target was found. Systems that qualify but are targeted or fail the
     /// eligibility check, else enemy systems with enough detecting units but an enemy character in a view at most
-    /// twice <see cref="FreshDays"/> old, else such systems without a character but only older views, else too few
-    /// detecting units everywhere.
+    /// twice <see cref="FreshDays"/> old, else systems only the Vader clear rule removed, else such systems without a
+    /// character but only older views, else too few detecting units everywhere.
     /// </summary>
-    string NoTargetReason(GameState game, Known known)
+    string NoTargetReason(GameState game, Known known, StarSystem at)
     {
-        if (FoilTrialTargets(game, known, 2 * FreshDays).Any())
+        if (FoilTrialTargets(game, known, at, 2 * FreshDays, ai.On(V7.VaderClear)).Any())
         {
             return ": targeted or not eligible";
+        }
+
+        if (ai.On(V7.VaderClear) && FoilTrialTargets(game, known, at, 2 * FreshDays, false).Any())
+        {
+            return ": Vader near";
         }
 
         bool withCharacter = false;
@@ -107,6 +113,17 @@ internal sealed partial class MissionStep
         }
 
         return withCharacter ? ": characters there" : stale ? ": views stale" : ": too few detectors";
+    }
+
+    /// <summary>Measurement only: the age of the side's view of Vader when a trial is ordered.</summary>
+    void VaderViewAge(GameState game)
+    {
+        if (ai.Recorder is { } recorder && game.Known.Vader is { } vader
+            && SeenSystem(game, vader, int.MaxValue) is not null)
+        {
+            recorder.LukeTrialVaderAgeSum += game.Day - Knowledge.UpdatedDay(game, vader, ai.Side);
+            recorder.LukeTrialVaderAges++;
+        }
     }
 
     /// <summary>Measurement only: counts one decision's Jedi path outcome for Luke under its reason.</summary>
@@ -130,9 +147,17 @@ internal sealed partial class MissionStep
             return null;
         }
 
+        bool vaderClear = ai.On(V7.VaderClear);
+        if (vaderClear && ai.Recorder is { } recorder)
+        {
+            // Measurement only.
+            recorder.VaderClearDrops += FoilTrialTargets(game, known, at, 2 * FreshDays, false).Count()
+                - FoilTrialTargets(game, known, at, 2 * FreshDays, true).Count();
+        }
+
         foreach (int maxAge in new[] { FreshDays, 2 * FreshDays })
         {
-            foreach (StarSystem system in FoilTrialTargets(game, known, maxAge)
+            foreach (StarSystem system in FoilTrialTargets(game, known, at, maxAge, vaderClear)
                          .OrderBy(s => Orders.TravelDays(game, at, s, 100))
                          .ThenBy(s => s.Key))
             {
@@ -152,9 +177,11 @@ internal sealed partial class MissionStep
     /// The systems for a foil trial: enemy systems a view at most <paramref name="maxAge"/> days old shows with at
     /// least <see cref="TrialDetectors"/> detecting units and no enemy character, not Coruscant and not the system of
     /// any view of Vader. With no character there the evasion roll meets no defender's combat skill, so Luke nearly
-    /// always evades, and a capture by Vader would end in a lost final battle.
+    /// always evades, and a capture by Vader would end in a lost final battle. With <paramref name="vaderClear"/> also
+    /// not a system Vader, from his last seen system, reaches at most <see cref="VaderClearStayDays"/> days after Luke
+    /// does from <paramref name="at"/>, since Vader can come while Luke is still there.
     /// </summary>
-    IEnumerable<StarSystem> FoilTrialTargets(GameState game, Known known, int maxAge)
+    internal IEnumerable<StarSystem> FoilTrialTargets(GameState game, Known known, StarSystem at, int maxAge, bool vaderClear)
     {
         StarSystem? vaderAt = game.Known.Vader is { } vader ? SeenSystem(game, vader, int.MaxValue) : null;
         foreach (StarSystem system in game.Systems)
@@ -169,7 +196,10 @@ internal sealed partial class MissionStep
             }
 
             (int detectors, bool character) = Detectors(known, system);
-            if (!character && detectors >= TrialDetectors)
+            if (!character && detectors >= TrialDetectors
+                && !(vaderClear && vaderAt is not null
+                    && Orders.TravelDays(game, vaderAt, system, 100)
+                        <= Orders.TravelDays(game, at, system, 100) + VaderClearStayDays))
             {
                 yield return system;
             }
@@ -304,7 +334,6 @@ internal sealed partial class MissionStep
         return null;
     }
 
-    /// <summary>
     /// <summary>
     /// A running Jedi path trial (Jedi path on): Luke alone on espionage. It does not count against
     /// <see cref="MaxCovert"/>, so the other covert missions do not hold Luke's trials back.

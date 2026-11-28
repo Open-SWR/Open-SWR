@@ -50,6 +50,12 @@ public sealed partial class OpenSWRController
         /// with high leadership before the landing, so its defending troops win more duels; free for missions after.
         /// </summary>
         DefenceGeneral,
+
+        /// <summary>
+        /// Alliance, with the Jedi path: Luke's foil trial skips systems Vader, from where he was last seen, reaches
+        /// about as soon as Luke or before he would leave, so Vader does not meet him there below the win Force.
+        /// </summary>
+        VaderClear,
     }
 
     /// <summary>
@@ -93,7 +99,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
-        V7.DefenceGeneral];
+        V7.DefenceGeneral, V7.VaderClear];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
