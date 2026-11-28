@@ -38,6 +38,12 @@ public sealed partial class OpenSWRController
         /// system, a known Empire fleet is in its sector or its system rises up, at most once per cooldown.
         /// </summary>
         HqShift,
+
+        /// <summary>
+        /// Alliance: an own populated system between the safe share and the share where a diplomacy is released keeps
+        /// a garrison of two, so a system diplomacy just lifted does not lose all but one troop at once.
+        /// </summary>
+        SupportHoldMargin,
     }
 
     /// <summary>
@@ -80,7 +86,7 @@ public sealed partial class OpenSWRController
     /// Empty when none is being tested.
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
-        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift];
+        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

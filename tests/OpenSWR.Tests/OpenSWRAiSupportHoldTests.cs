@@ -61,4 +61,29 @@ public class OpenSWRAiSupportHoldTests(ITestOutputHelper output)
         Assert.DoesNotContain($" {Refs.Mothma} ", order, StringComparison.Ordinal);
         Assert.Equal(1, sent);
     }
+
+    /// <summary>
+    /// The support hold margin: an own populated system between the safe share and the release share keeps two
+    /// troops with the flag on and one without; at the release share it keeps one.
+    /// </summary>
+    [GameFact]
+    public void MarginSystemKeepsTwoTroops()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
+        StarSystem system = game.Systems.Where(s => s.Owner == Owner.Alliance && s.Populated).OrderBy(s => s.Key).First();
+        int Garrison(bool on, int share)
+        {
+            system.Support = share;
+            var ai = new OpenSWRController(Owner.Alliance)
+            {
+                Features = on ? [OpenSWRController.V7.SupportHoldMargin] : [],
+            };
+            return ai.Queries.Garrison(system);
+        }
+
+        Assert.Equal(2, Garrison(true, AiQueries.SafeShare + 5));
+        Assert.Equal(1, Garrison(false, AiQueries.SafeShare + 5));
+        Assert.Equal(1, Garrison(true, MissionStep.ReleaseShare));
+    }
 }

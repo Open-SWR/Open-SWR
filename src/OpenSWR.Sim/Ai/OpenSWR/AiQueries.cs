@@ -1,5 +1,6 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
+using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
@@ -62,11 +63,23 @@ internal sealed class AiQueries(OpenSWRController ai)
 
     /// <summary>
     /// Rule 1's garrison of an own system: the garrison requirement when at risk (at least 1), else 1 in a populated
-    /// system (rim-first rule: 1 in an unpopulated rim system, the drop's troop).
+    /// system (rim-first rule: 1 in an unpopulated rim system, the drop's troop). Under the support hold margin a
+    /// system just above the safe share keeps MarginTroops.
     /// </summary>
     internal int Garrison(StarSystem system) => !system.Populated
         ? (!system.Sector.IsCore ? 1 : 0)
-        : AtRisk(system) ? Math.Max(1, system.GarrisonRequirement) : 1;
+        : AtRisk(system) ? Math.Max(1, system.GarrisonRequirement)
+        : HoldMargin(system) ? MarginTroops : 1;
+
+    /// <summary>Troops an own system in the support hold margin keeps.</summary>
+    public const int MarginTroops = 2;
+
+    /// <summary>
+    /// The support hold margin: a populated system at or above the safe share but below the share where a diplomacy
+    /// is released, while the flag is on.
+    /// </summary>
+    internal bool HoldMargin(StarSystem system) =>
+        ai.On(V7.SupportHoldMargin) && system.SupportFor(ai.Side) < MissionStep.ReleaseShare;
 
     /// <summary>Known enemy troops at a system: the enemy's troops the side's view shows there.</summary>
     internal int EnemyTroops(Known known, StarSystem system) =>
