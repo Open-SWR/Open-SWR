@@ -284,12 +284,18 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
         }
         // Rule 1: new groups for the fleets idle past IdleDays.
+        bool lineFleet = ai.On(V7.LineFleet);
         foreach (Fleet? fleet in fleets
             .Where(f => _idleSince.TryGetValue(f.Ref, out int since)
                 && game.Day - since > IdleDays
                 && _groups.All(g => g.Fleet != f.Ref))
             .OrderBy(f => f.Key))
         {
+            if (lineFleet && _groups.Count >= DoctrineService.MainFleets)
+            {
+                break;
+            }
+
             if (Nearest((StarSystem)fleet.Container!, fleet) is not { } target)
             {
                 ai.Attacks.NoLaunchWhy(game, false, candidates.Count == 0 ? "no target in reach"
@@ -406,6 +412,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             ai.Attacks.Run(game, known, used, group, (_siege is { } at && group.Target == at)
                 ? [.. _groups.Where(x => x.Target == group.Target).Select(x => fleets.First(f => f.Ref == x.Fleet))]
                 : [fleets.First(x => x.Ref == group.Fleet)]);
+        }
+
+        // After the groups' turn, so the joining fleets do not use up the order budget the groups need.
+        if (lineFleet && _groups.Count >= DoctrineService.MainFleets)
+        {
+            GatherMainFleets(game, used, fleets);
         }
     }
 

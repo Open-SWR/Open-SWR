@@ -56,6 +56,13 @@ public sealed partial class OpenSWRController
         /// about as soon as Luke or before he would leave, so Vader does not meet him there below the win Force.
         /// </summary>
         VaderClear,
+
+        /// <summary>
+        /// Alliance: only the two strongest attack groups want screens, interdictors (one each, side-wide), transports
+        /// and bombardment, so the yards build line ships otherwise; with two groups formed, the other idle fleets join
+        /// the nearest group fleet at its staging system instead of forming groups of their own.
+        /// </summary>
+        LineFleet,
     }
 
     /// <summary>
@@ -99,7 +106,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
-        V7.DefenceGeneral, V7.VaderClear];
+        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

@@ -1,6 +1,7 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
 using ProductionPlan = OpenSWR.Sim.Ai.OpenSWRController.ProductionPlan;
+using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
@@ -21,6 +22,12 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>Screens are wanted only below this share of the side's whole fleet maintenance.</summary>
     public const double MaxScreenShare = 0.25;
 
+    /// <summary>
+    /// The line fleet (Alliance): the attack groups whose fleets get screens, interdictors, transports and bombardment,
+    /// and the most groups the swarm forms; the other idle fleets join them.
+    /// </summary>
+    public const int MainFleets = 2;
+
     Dictionary<uint, UnitRoles>? _roles;
     string _rolesKey = "";
     // While the side decides the state does not change (its orders run after the decision), so the buildable roles and
@@ -31,6 +38,12 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>The largest bombardment gap of the last <see cref="RoleShortfall"/> (raw bombardment points).</summary>
     double _bombardGap;
+
+    /// <summary>
+    /// The line fleet: interdictors the side may still order (one per main group, side-wide, under construction
+    /// included), counted down by this decision's picks.
+    /// </summary>
+    int _interdictorRoom;
 
     /// <summary>The attack groups (the attack board's list).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;
@@ -96,7 +109,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// group's troop places), interdictor (one per group when one is buildable), bombard (the target holds known
     /// defence facilities or more than 4 known troops: the group's bombardment against the known planetary shields + 1,
     /// Inferred: shots = bombardment - shields). The screen share is capped at <see cref="MaxScreenShare"/> of the
-    /// whole fleet's maintenance.
+    /// whole fleet's maintenance. With the line fleet only the <see cref="MainFleets"/> strongest groups want roles
+    /// other than line, screens under construction count as present, and an interdictor is wanted only while the side
+    /// holds fewer than the main groups.
     /// </summary>
     internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known known)
     {
@@ -110,6 +125,18 @@ internal sealed class DoctrineService(OpenSWRController ai)
         void Max(UnitRole role, double value) =>
             result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
+        bool lineFleet = ai.On(V7.LineFleet);
+        List<Fleet> GroupFleets(AttackGroup group) => [.. ai.Queries.Fleets(game)
+            .Where(f => f.Container == group.Staging || f.Container == group.Target)];
+        HashSet<AttackGroup>? main = lineFleet
+            ? [.. _groups.OrderByDescending(g => GroupFleets(g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)]
+            : null;
+        List<GameObject> ownShips = lineFleet
+            ? game.Created.Where(o => o.Owner == ai.Side && !o.Destroyed && Family.IsCapitalShip(o.Type)).ToList()
+            : [];
+        int screensBuilding = ownShips.Count(o => !o.Completed && RolesOf(game, o.Type)?.Main == UnitRole.Screen);
+        int interdictors = ownShips.Count(o => game.Definitions.Resolve(o.Type)?.Get(SdField.InterdictionStrength) > 0);
+        bool mainLacksInterdictor = false;
         // The screen cap over the whole fleet.
         var allShips = ai.Queries.Fleets(game).SelectMany(f => f.Contents)
             .Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
@@ -120,14 +147,18 @@ internal sealed class DoctrineService(OpenSWRController ai)
             && screenMaintenance >= MaxScreenShare * fleetMaintenance;
         foreach (AttackGroup group in _groups)
         {
-            var fleets = ai.Queries.Fleets(game)
-                .Where(f => f.Container == group.Staging || f.Container == group.Target).ToList();
+            List<Fleet> fleets = GroupFleets(group);
             var ships = fleets
                 .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
             var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
             double need = 1.5 * known.Strength(group.Target, ai.Enemy),
                 have = fleets.Sum(f => known.Strength(f, ai.Side));
             Max(UnitRole.Line, need <= 0 ? 0 : (need - have) / need);
+            if (main is not null && !main.Contains(group))
+            {
+                continue;
+            }
+
             IEnumerable<ViewObject> seen = known.Contents(group.Target).Where(v => v.Owner == ai.Enemy)
                 .SelectMany(v => v.Object is Fleet f
                     ? known.Contents(f).SelectMany(c => known.Contents(c.Object).Prepend(c))
@@ -136,7 +167,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
             int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / SquadronsPerScreen));
             if (!screensFull)
             {
-                Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen)) / screens);
+                Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen) - screensBuilding)
+                    / screens);
             }
 
             int troops = ai.Queries.AttackTroopsFor(known, group.Target),
@@ -145,8 +177,12 @@ internal sealed class DoctrineService(OpenSWRController ai)
             Max(UnitRole.Transport, (double)(troops - places) / troops);
             if (interdictorBuildable && !roles.Any(r => r.Interdictor))
             {
-                // Durability stands for the interdictor slot.
-                Max(UnitRole.Durability, 1);
+                mainLacksInterdictor = true;
+                if (!lineFleet)
+                {
+                    // Durability stands for the interdictor slot.
+                    Max(UnitRole.Durability, 1);
+                }
             }
 
             bool fortified = known.Contents(group.Target)
@@ -160,6 +196,15 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 _bombardGap = Math.Max(_bombardGap, bombardNeed - bombard);
             }
         }
+        if (lineFleet)
+        {
+            _interdictorRoom = mainLacksInterdictor ? Math.Max(0, main!.Count - interdictors) : 0;
+            if (_interdictorRoom > 0)
+            {
+                Max(UnitRole.Durability, 1);
+            }
+        }
+
         if (_deciding)
         {
             _decisionShortfall = (new(result), _bombardGap);
@@ -171,7 +216,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>
     /// The capital ship to build (doctrine): the role with the largest shortfall (<see cref="RoleShortfall"/>; ties in
     /// role order; the interdictor slot first among equals), then the best buildable non-dominated ship in it per
-    /// maintenance that fits; with no shortfall, the best line ship. Null: none fits.
+    /// maintenance that fits; with no shortfall, the best line ship (the most turbolaser and ion fire per maintenance).
+    /// With the line fleet the interdictor slot is skipped once this decision's picks fill the side's interdictor room.
+    /// Null: none fits.
     /// </summary>
     internal SdRecord? DoctrineShip(GameState game, Known known, int free)
     {
@@ -179,8 +226,14 @@ internal sealed class DoctrineService(OpenSWRController ai)
         // bombardment.
         var shortfall = RoleShortfall(game, known).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
+        bool lineFleet = ai.On(V7.LineFleet);
         foreach (UnitRole role in shortfall.Append(UnitRole.Line))
         {
+            if (lineFleet && role == UnitRole.Durability && _interdictorRoom <= 0)
+            {
+                continue;
+            }
+
             SdRecord? pick = role == UnitRole.Durability
                 ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
                 : role == UnitRole.Bombard
@@ -191,6 +244,11 @@ internal sealed class DoctrineService(OpenSWRController ai)
                         ?? BestFor(game, UnitKind.CapitalShip, role, free);
             if (pick is not null)
             {
+                if (lineFleet && role == UnitRole.Durability)
+                {
+                    _interdictorRoom--;
+                }
+
                 return pick;
             }
         }
