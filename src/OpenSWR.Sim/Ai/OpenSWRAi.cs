@@ -39,11 +39,12 @@ public sealed partial class OpenSWRController : Controller
         IdleGenerals = new IdleGeneralStep(this);
         Productions = new ProductionStep(this);
         CharacterMissions = new MissionStep(this);
+        After = new AfterStep(this);
         _steps =
         [
             new SetupStep(this), new GarrisonStep(this), Defences, Productions, Bombards,
             RimDrop, Attacks, new CarrierStep(this), CharacterMissions, IdleGenerals,
-            new IdleProbeStep(this), new AfterStep(this),
+            new IdleProbeStep(this), After,
         ];
     }
 
@@ -107,6 +108,9 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The idle general step and the generals it made.</summary>
     internal IdleGeneralStep IdleGenerals { get; }
+
+    /// <summary>The closing step and the HQ shift's last arrival.</summary>
+    internal AfterStep After { get; }
 
     /// <summary>The production step: rule 3, the fighter wings, the agent training and the late-economy flag.</summary>
     internal ProductionStep Productions { get; }

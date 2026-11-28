@@ -176,6 +176,11 @@ public sealed partial class ObjectivesRecorder
         // The openswr side's guarded rest (GuardedRest; zero without the flag).
         text.AppendLine(
             $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? F(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
+        // The openswr side's HQ shift (HqShift; zero without the flag).
+        var shifted = runs.Where(x => x.Recorder.HqShiftFirstDay is not null).ToList();
+        double T(string trigger) => G(x => x.HqShiftTriggers.GetValueOrDefault(trigger));
+        text.AppendLine(
+            $"  HqShift: moves per game {F(G(x => x.HqShiftMoves))}, games with a move {shifted.Count}, first day {(shifted.Count == 0 ? "-" : F(shifted.Average(x => x.Recorder.HqShiftFirstDay!.Value)))}, by trigger incoming / sector fleet / uprising {F(T("incoming"))} / {F(T("sector fleet"))} / {F(T("uprising"))}");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");

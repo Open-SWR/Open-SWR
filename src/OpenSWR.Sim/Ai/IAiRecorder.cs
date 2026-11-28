@@ -137,4 +137,13 @@ public interface IAiRecorder
     /// the troops moved out.
     /// </summary>
     List<(int Day, uint System, Owner Side, int Troops, int Moved)>? Evacuations { get; }
+
+    /// <summary>HQ shift moves issued.</summary>
+    int HqShiftMoves { get; set; }
+
+    /// <summary>The day of the first HQ shift move (null: none yet).</summary>
+    int? HqShiftFirstDay { get; set; }
+
+    /// <summary>HQ shift moves by trigger (incoming, sector fleet, uprising).</summary>
+    Dictionary<string, int> HqShiftTriggers { get; }
 }

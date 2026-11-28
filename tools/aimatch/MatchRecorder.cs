@@ -154,4 +154,13 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public List<(int Day, uint System, Owner Side, int Troops, int Moved)> Evacuations { get; } = [];
+
+    /// <inheritdoc/>
+    public int HqShiftMoves { get; set; }
+
+    /// <inheritdoc/>
+    public int? HqShiftFirstDay { get; set; }
+
+    /// <inheritdoc/>
+    public Dictionary<string, int> HqShiftTriggers { get; } = [];
 }

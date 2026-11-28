@@ -32,6 +32,12 @@ public sealed partial class OpenSWRController
         /// diplomacy first and at a lower chance gate (not from Luke or Mon Mothma), and keep it from recall.
         /// </summary>
         SupportHold,
+
+        /// <summary>
+        /// Alliance: the HQ moves to a guarded own system in another sector when an Empire force is coming to its
+        /// system, a known Empire fleet is in its sector or its system rises up, at most once per cooldown.
+        /// </summary>
+        HqShift,
     }
 
     /// <summary>
@@ -74,7 +80,7 @@ public sealed partial class OpenSWRController
     /// Empty when none is being tested.
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
-        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold];
+        [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
