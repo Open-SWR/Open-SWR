@@ -286,13 +286,14 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// The minimum p_success of a covert kind for a target (0 = no gate); <paramref name="covertPush"/>: the covert
-    /// push step is on, a lower gate for the gated kinds.
+    /// push step is on, a lower gate for sabotage and incite.
     /// </summary>
     internal static double MinSuccess(MissionKind kind, GameObject target, bool covertPush = false) =>
         kind == MissionKind.Rescue && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
             ? MinMajorRescueSuccess
             : !GatedKinds.Contains(kind) ? 0
-            : covertPush ? MinCovertPushSuccess : MinCovertSuccess;
+            : covertPush && kind is MissionKind.Sabotage or MissionKind.InciteUprising ? MinCovertPushSuccess
+            : MinCovertSuccess;
 
     // Foil marks per system.
 

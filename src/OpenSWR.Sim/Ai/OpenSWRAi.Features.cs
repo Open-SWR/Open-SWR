@@ -91,8 +91,8 @@ public sealed partial class OpenSWRController
         AllianceBombard,
 
         /// <summary>
-        /// Alliance: sabotage, incite uprising, abduction, assassination and minor rescues start at a lower success
-        /// gate, so idle special forces take more covert missions against Empire-held systems.
+        /// Alliance: sabotage and incite uprising start at a lower success gate, so more covert missions go against
+        /// Empire-held systems.
         /// </summary>
         CovertPush,
     }

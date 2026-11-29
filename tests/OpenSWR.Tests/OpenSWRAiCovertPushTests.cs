@@ -11,7 +11,7 @@ public class OpenSWRAiCovertPushTests
 
     /// <summary>
     /// With the step the Alliance's sabotage and incite gate is lower; without it the gate is unchanged. The Empire
-    /// is unchanged, and ungated kinds stay ungated.
+    /// is unchanged, the other gated kinds keep their gate, and ungated kinds stay ungated.
     /// </summary>
     [GameFact]
     public void AllianceLowersTheCovertGate()
@@ -32,6 +32,7 @@ public class OpenSWRAiCovertPushTests
         Assert.Equal(OpenSWRController.MinCovertPushSuccess, Gate(Owner.Alliance, true, MissionKind.Sabotage));
         Assert.Equal(OpenSWRController.MinCovertPushSuccess, Gate(Owner.Alliance, true, MissionKind.InciteUprising));
         Assert.True(OpenSWRController.MinCovertPushSuccess < OpenSWRController.MinCovertSuccess);
+        Assert.Equal(OpenSWRController.MinCovertSuccess, Gate(Owner.Alliance, true, MissionKind.Assassination));
         Assert.Equal(0, Gate(Owner.Alliance, true, MissionKind.Espionage));
         Assert.Equal(Gate(Owner.Empire, false, MissionKind.Sabotage), Gate(Owner.Empire, true, MissionKind.Sabotage));
     }
