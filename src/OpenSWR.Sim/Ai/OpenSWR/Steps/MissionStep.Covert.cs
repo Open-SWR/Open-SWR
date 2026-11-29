@@ -127,7 +127,7 @@ internal sealed partial class MissionStep
             List<Agent> team = [agent];
             int attempt = Attempt(game, known, kind, agent, target);
             double success = Math.Min(Success(game, team, attempt, covertKnown), cap ?? 1);
-            if (success < MinSuccess(kind, target))
+            if (success < MinSuccess(kind, target, ai.On(V7.CovertPush)))
             {
                 // The stricter gate.
                 return null;

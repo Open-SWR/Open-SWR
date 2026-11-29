@@ -279,14 +279,20 @@ public sealed partial class OpenSWRController
 
     /// <summary>The least p_success of a gated covert kind.</summary>
     public const double MinCovertSuccess = 0.5;
+    /// <summary>The least p_success of a gated covert kind with the covert push step on.</summary>
+    public const double MinCovertPushSuccess = 0.35;
     /// <summary>The least p_success of the rescue of a major character.</summary>
     public const double MinMajorRescueSuccess = 0.3;
 
-    /// <summary>The minimum p_success of a covert kind for a target (0 = no gate).</summary>
-    internal static double MinSuccess(MissionKind kind, GameObject target) =>
+    /// <summary>
+    /// The minimum p_success of a covert kind for a target (0 = no gate); <paramref name="covertPush"/>: the covert
+    /// push step is on, a lower gate for the gated kinds.
+    /// </summary>
+    internal static double MinSuccess(MissionKind kind, GameObject target, bool covertPush = false) =>
         kind == MissionKind.Rescue && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
             ? MinMajorRescueSuccess
-            : GatedKinds.Contains(kind) ? MinCovertSuccess : 0;
+            : !GatedKinds.Contains(kind) ? 0
+            : covertPush ? MinCovertPushSuccess : MinCovertSuccess;
 
     // Foil marks per system.
 

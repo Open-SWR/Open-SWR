@@ -89,6 +89,12 @@ public sealed partial class OpenSWRController
         /// support is below one half bombard the garrison and defences before the landings.
         /// </summary>
         AllianceBombard,
+
+        /// <summary>
+        /// Alliance: sabotage, incite uprising, abduction, assassination and minor rescues start at a lower success
+        /// gate, so idle special forces take more covert missions against Empire-held systems.
+        /// </summary>
+        CovertPush,
     }
 
     /// <summary>
@@ -133,7 +139,7 @@ public sealed partial class OpenSWRController
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
-        V7.AssaultTroops, V7.AllianceBombard];
+        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
