@@ -13,6 +13,9 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     /// <summary>Drop trips at once (the Empire side: <see cref="WideDropMax"/>).</summary>
     public const int RimDropMax = 1;
 
+    /// <summary>Rim fan-out (Alliance): drop trips at once.</summary>
+    public const int FanOutDropMax = 3;
+
     /// <summary>The most troops a drop fleet loads at once.</summary>
     public const int DropLoadMax = 3;
 
@@ -86,9 +89,31 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     /// <summary>Empire side, late in the game: drops nearer the enemy systems, none into the HQ sector.</summary>
     bool NearBorder(GameState game) => ai.IsEmpire && ai.Queries.LateGame(game);
 
+    /// <summary>Drop trips at once, before the late extra trips.</summary>
+    internal int DropMax => ai.IsEmpire ? WideDropMax : ai.On(V7.RimFanOut) ? FanOutDropMax : RimDropMax;
+
+    /// <summary>
+    /// The targets a new trip may take. Rim fan-out (Alliance): a target another own fleet is at or on the way to is
+    /// left out, so the trips spread.
+    /// </summary>
+    internal List<StarSystem> FreeTargets(List<StarSystem> targets, IEnumerable<Fleet> fleets) =>
+        ai.On(V7.RimFanOut) ? [.. targets.Where(t => !fleets.Any(f => f.Container == t))] : targets;
+
+    /// <summary>
+    /// The targets a loaded fleet at <paramref name="from"/> may head for, nearest first. Rim fan-out (Alliance): the
+    /// targets with a free raw-material slot (room for a Mine) come first.
+    /// </summary>
+    internal IEnumerable<StarSystem> SendOrder(IEnumerable<StarSystem> targets, StarSystem from)
+    {
+        bool fanOut = ai.On(V7.RimFanOut);
+        return targets.OrderBy(t => fanOut && t.RawMaterials - t.UsedRaw <= 0 ? 1 : 0)
+            .ThenBy(t => Orders.Distance(from, t))
+            .ThenBy(t => t.Key);
+    }
+
     /// <summary>
     /// The drops of one decision: a fleet at a target lands one troop there; with fewer than
-    /// <see cref="RimDropMax"/> fleets at or on the way to a target, the weakest idle fleet (not in a swarm group) at
+    /// <see cref="DropMax"/> fleets at or on the way to a target, the weakest idle fleet (not in a swarm group) at
     /// an own system with a troop aboard moves to the nearest target, else the weakest with troop room and a spare
     /// troop at its system loads one.
     /// </summary>
@@ -146,7 +171,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         }
         // The extra trips in the late game only.
         bool extraTrips = ai.IsEmpire && ai.Queries.LateGame(game);
-        int Cap(int open) => (ai.IsEmpire ? WideDropMax : RimDropMax)
+        int Cap(int open) => DropMax
             + (extraTrips && targets.Count > open * DropLoadMax ? LateTripsMostExtra : 0);
         // A fleet at or on the way to a target is an open trip (a moving fleet's container is already its destination).
         int trips = fleets.Count(f => f.Container is StarSystem at && targets.Contains(at));
@@ -163,6 +188,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             targets = [.. targets.Where(t => t.Sector != hqAt.Sector)];
         }
 
+        targets = FreeTargets(targets, fleets);
         if (targets.Count == 0)
         {
             return;
@@ -177,8 +203,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         {
             var from = (StarSystem)carrier.Container!;
             int aboard = ai.Queries.FleetTroops(carrier, used).Count;
-            if (targets.Where(t => Needed(t) <= aboard).OrderBy(t => Orders.Distance(from, t)).ThenBy(t => t.Key)
-                .FirstOrDefault() is { } to)
+            if (SendOrder(targets.Where(t => Needed(t) <= aboard), from).FirstOrDefault() is { } to)
             {
                 if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, carrier, to), used) && EnemyAt(to)
                     && ai.Attacks.BareSingleSend(known, to, aboard) && ai.Recorder is not null)

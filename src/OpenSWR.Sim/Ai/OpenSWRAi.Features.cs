@@ -70,6 +70,13 @@ public sealed partial class OpenSWRController
         /// risk, and idle diplomats take frontier neutrals at a lower chance gate.
         /// </summary>
         NeutralFirst,
+
+        /// <summary>
+        /// Alliance: more rim drop trips at once, spread over different targets, those with a free raw-material slot
+        /// first; with a quarter or more of the maintenance free and no production facility to order, construction
+        /// yards order Mines and Refineries at the own unpopulated rim systems.
+        /// </summary>
+        RimFanOut,
     }
 
     /// <summary>
@@ -113,7 +120,7 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
-        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst];
+        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

@@ -202,7 +202,11 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                                 : "gated: production facility maintenance + mine 25 %");
                         }
 
-                        if (facility is null && (EconomyOnly || 4 * free < capacity))
+                        // Rim fan-out: the free maintenance a production facility left unused develops the own
+                        // unpopulated rim systems (Mines and Refineries raise the maintenance capacity).
+                        bool rimEconomy = facility is null && !EconomyOnly && 4 * free >= capacity
+                            && ai.On(V7.RimFanOut);
+                        if (facility is null && (EconomyOnly || 4 * free < capacity || rimEconomy))
                         {
                             uint family = Capacity(Families.Mine) <= Capacity(Families.Refinery)
                                 ? Families.Mine
@@ -218,7 +222,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             int RoomFor(StarSystem candidate) => family == Families.Mine
                                 ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, EnergyLeft(candidate))
                                 : EnergyLeft(candidate);
-                            site = own.Where(x => RoomFor(x) > 0)
+                            site = own.Where(x => RoomFor(x) > 0 && (!rimEconomy || (!x.Populated && !x.Sector.IsCore)))
                                 .OrderBy(x => x == manager.TargetKey ? 0 : 1)
                                 .ThenByDescending(RoomFor)
                                 .ThenBy(x => Orders.Distance(x, system))
