@@ -127,7 +127,7 @@ internal sealed partial class MissionStep
             List<Agent> team = [agent];
             int attempt = Attempt(game, known, kind, agent, target);
             double success = Math.Min(Success(game, team, attempt, covertKnown), cap ?? 1);
-            if (success < MinSuccess(kind, target, ai.On(V7.CovertPush)))
+            if (success < MinSuccess(kind, target) && !TeamGated(kind))
             {
                 // The stricter gate.
                 return null;
@@ -163,6 +163,13 @@ internal sealed partial class MissionStep
 
         return best;
     }
+
+    /// <summary>
+    /// With the covert push step on, sabotage and incite pass the stricter gate on the planned team (further agents and
+    /// decoys included) instead of on the single first agent.
+    /// </summary>
+    bool TeamGated(MissionKind kind) =>
+        ai.On(V7.CovertPush) && kind is MissionKind.Sabotage or MissionKind.InciteUprising;
 
     /// <summary>Own special forces (Existing; on a mission or under construction too).</summary>
     internal List<Agent> SpecialForces(GameState game) =>
@@ -376,6 +383,12 @@ internal sealed partial class MissionStep
                 {
                     Success = TeamSuccess(game, known, chosen.Kind, target, team, decoys, covertKnown, cap)
                 };
+                if (TeamGated(chosen.Kind) && chosen.Success < MinSuccess(chosen.Kind, target, covertPush: true))
+                {
+                    // Covert push: even the planned team with its decoys does not pass the gate.
+                    result[index] = chosen with { Worth = double.NegativeInfinity };
+                    continue;
+                }
                 result[index] = chosen with { Team = team, Decoys = decoys, Worth = worth };
                 foreach (Agent? member in team.Concat(decoys))
                 {

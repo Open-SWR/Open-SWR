@@ -91,8 +91,8 @@ public sealed partial class OpenSWRController
         AllianceBombard,
 
         /// <summary>
-        /// Alliance: sabotage and incite uprising start at a lower success gate, so more covert missions go against
-        /// Empire-held systems.
+        /// Alliance: sabotage and incite uprising start at a lower success gate, checked on the planned team with its
+        /// decoys instead of the single first agent, so more covert missions go against Empire-held systems.
         /// </summary>
         CovertPush,
     }
