@@ -83,6 +83,12 @@ public sealed partial class OpenSWRController
         /// also when it garrisons poorly; garrisons keep the cheapest troop, and landings load the strongest first.
         /// </summary>
         AssaultTroops,
+
+        /// <summary>
+        /// Alliance: the bombard step runs for the Alliance too, so its fleets in Empire-held systems where Alliance
+        /// support is below one half bombard the garrison and defences before the landings.
+        /// </summary>
+        AllianceBombard,
     }
 
     /// <summary>
@@ -127,7 +133,7 @@ public sealed partial class OpenSWRController
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
-        V7.AssaultTroops];
+        V7.AssaultTroops, V7.AllianceBombard];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
