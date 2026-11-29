@@ -77,6 +77,12 @@ public sealed partial class OpenSWRController
         /// yards order Mines and Refineries at the own unpopulated rim systems.
         /// </summary>
         RimFanOut,
+
+        /// <summary>
+        /// Alliance: the training facilities train the troop with the best attack strength for the attack groups' need
+        /// also when it garrisons poorly; garrisons keep the cheapest troop, and landings load the strongest first.
+        /// </summary>
+        AssaultTroops,
     }
 
     /// <summary>
@@ -120,7 +126,8 @@ public sealed partial class OpenSWRController
     /// </summary>
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
-        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut];
+        V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
+        V7.AssaultTroops];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

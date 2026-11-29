@@ -276,7 +276,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the
-    /// attack troops of every current target; 0 while a garrison at risk is short.
+    /// attack troops of every current target; 0 while a garrison at risk is short, and 0 when the best assault troop
+    /// garrisons poorly, unless the assault troops step is on.
     /// </summary>
     internal int AssaultShortfall(GameState game, int deficit)
     {
@@ -285,7 +286,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
             return 0;
         }
 
-        if (!AssaultTroopGarrisons(game))
+        // Assault troops (Alliance): trained for the landings even when they garrison poorly.
+        if (!AssaultTroopGarrisons(game) && !ai.On(V7.AssaultTroops))
         {
             return 0;
         }
