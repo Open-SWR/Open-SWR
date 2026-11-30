@@ -57,14 +57,17 @@ internal sealed partial class AttackStep
                     : "assault";
             atTarget[why] = atTarget.GetValueOrDefault(why) + 1;
         }
-        if (siege && ai.Swarm.SiegeBombard(game, known, target, used))
-        { }
-        else if (clear && ai.Desk.Issue(game, new Command(CommandType.Assault, ai.Side)
+        bool Land()
         {
-            Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))],
-            ArgRef = target,
-        }, used))
-        {
+            if (!clear || !ai.Desk.Issue(game, new Command(CommandType.Assault, ai.Side)
+            {
+                Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))],
+                ArgRef = target,
+            }, used))
+            {
+                return false;
+            }
+
             ai.Queries.RecordAge(game, "assault", target);
             // Measurement only.
             RecordOwnLanding(game, target, landing, ai.Queries.AttackTroopsFor(known, target));
@@ -72,6 +75,22 @@ internal sealed partial class AttackStep
             {
                 ai.Recorder.SweepLandings++;
             }
+
+            return true;
+        }
+
+        if (siege && ai.Swarm.CoruscantSiege)
+        {
+            // A landing into live troops is held and the empty fleets go home, so the Coruscant siege lands only into
+            // an empty garrison and bombards from orbit otherwise.
+            if (ai.Queries.EnemyTroops(known, target) > 0 || !Land())
+            {
+                ai.Swarm.SiegeBombard(game, known, target, used);
+            }
+        }
+        else if (!(siege && ai.Swarm.SiegeBombard(game, known, target, used)))
+        {
+            Land();
         }
 
         // Gather.
@@ -165,6 +184,11 @@ internal sealed partial class AttackStep
             troops = Math.Max(troops, ai.Swarm.SiegeTroopsFor(game, known, target));
         }
 
+        if (siege && ai.Swarm.CoruscantSiege)
+        {
+            troops = ai.Swarm.CoruscantSiegeTroops(game, known, target, fleets.Sum(f => ai.Swarm.FleetRoom(game, f)));
+        }
+
         if (Launch(
             game,
             gathered,
@@ -234,7 +258,8 @@ internal sealed partial class AttackStep
         attackGroup.HeldSince ??= game.Day;
         if (game.Day - attackGroup.HeldSince >= TargetPatienceDays
             && !committed
-            && !ai.Swarm.SweepTargets.Contains(target))
+            && !ai.Swarm.SweepTargets.Contains(target)
+            && !(siege && ai.Swarm.CoruscantSiege))
         {
             _passed[target.Ref] = game.Day + PassDays;
             _groups.Remove(attackGroup);

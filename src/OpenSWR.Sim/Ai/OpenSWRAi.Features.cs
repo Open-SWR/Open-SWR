@@ -110,6 +110,14 @@ public sealed partial class OpenSWRController
         /// those nearest a known Empire system.
         /// </summary>
         LastScout,
+
+        /// <summary>
+        /// Alliance, with the Alliance bombard step: once the side owns at least thirty systems and twice the systems
+        /// its view shows Empire-held, an Empire-held Coruscant is the siege target. The siege groups launch with the
+        /// attack troops their room carries, bombard while the view shows Empire troops there, land only into an empty
+        /// garrison and never pass the target over.
+        /// </summary>
+        CoruscantSiege,
     }
 
     /// <summary>
@@ -154,7 +162,7 @@ public sealed partial class OpenSWRController
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
-        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout];
+        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
