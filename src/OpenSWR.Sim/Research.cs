@@ -24,11 +24,19 @@ public static class Research
     /// Candidates of side for facility family f: any SD record whose producer range contains f, with
     /// RefinedMaterialCost != 0 and the side's flag (Alliance or Empire) set.
     /// </summary>
-    public static IEnumerable<SdRecord> Candidates(GameState game, Owner side, uint f) =>
-        game.Definitions.SdFiles.SelectMany(x => x.Records).Where(r =>
-            r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax && r.Has(SdField.ResearchDifficulty)
-            && r.Get(SdField.RefinedMaterialCost) != 0
-            && r.Get(side == Owner.Alliance ? SdField.Alliance : SdField.Empire) != 0);
+    public static IEnumerable<SdRecord> Candidates(GameState game, Owner side, uint f)
+    {
+        if (!game.ResearchCandidates.TryGetValue((side, f), out List<SdRecord>? candidates))
+        {
+            game.ResearchCandidates[(side, f)] = candidates = [.. game.Definitions.SdFiles.SelectMany(x => x.Records)
+                .Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
+                    && r.Has(SdField.ResearchDifficulty)
+                    && r.Get(SdField.RefinedMaterialCost) != 0
+                    && r.Get(side == Owner.Alliance ? SdField.Alliance : SdField.Empire) != 0)];
+        }
+
+        return candidates;
+    }
 
     /// <summary>
     /// Buildable list: the side's candidates for f with ResearchOrder &lt;= the line's current order. For the

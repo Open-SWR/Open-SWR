@@ -296,9 +296,16 @@ public static partial class Match
             }
             foreach (StarSystem s in state.Systems)
             {
-                bool foreign = s.Contents.OfType<Fleet>()
-                    .Any(f => f.Usable && f.Existing && f.Owner is Owner.Alliance or Owner.Empire
-                    && f.Owner != s.Owner);
+                bool foreign = false;
+                foreach (GameObject x in s.Contents)
+                {
+                    if (x is Fleet f && f.Usable && f.Existing && f.Owner is Owner.Alliance or Owner.Empire
+                        && f.Owner != s.Owner)
+                    {
+                        foreign = true;
+                        break;
+                    }
+                }
                 if (!foreign)
                 {
                     orbitSince.Remove(s);

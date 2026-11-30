@@ -19,9 +19,16 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     List<Agent> ScoutUnits(GameState game)
     {
         HashSet<uint> types = ReconTypes(game, ai.Side);
-        return [.. game.Created.OfType<Agent>()
-            .Where(a => a.Owner == ai.Side && a.Existing && types.Contains(a.Type))
-            .OrderBy(a => a.Key)];
+        var units = new List<Agent>();
+        foreach (GameObject o in game.Created)
+        {
+            if (o is Agent a && a.Owner == ai.Side && a.Existing && types.Contains(a.Type))
+            {
+                units.Add(a);
+            }
+        }
+
+        return KeyOrder.Sorted(units, a => a.Key);
     }
 
     /// <summary>

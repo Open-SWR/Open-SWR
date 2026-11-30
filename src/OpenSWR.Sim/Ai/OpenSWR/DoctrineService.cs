@@ -262,11 +262,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     internal SdRecord? DoctrineFighter(GameState game, Known known, int free, bool jumping = false)
     {
-        var enemy = game.Systems.SelectMany(s => known.Fleets(s, ai.Enemy))
-            .SelectMany(f => known.Contents(f)).ToList();
-        int ships = enemy.Count(v => Family.IsCapitalShip(v.Object.Type));
-        int fighters = enemy.Count(v => v.In(Families.Fighter, Families.Headquarters))
-            + enemy.Sum(v => known.Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
+        (int ships, int fighters) = known.FleetUnits(ai.Enemy);
         UnitRole role = ships > 2 * fighters ? UnitRole.Bomber
             : fighters > 2 * ships ? UnitRole.Interceptor
             : UnitRole.Superiority;

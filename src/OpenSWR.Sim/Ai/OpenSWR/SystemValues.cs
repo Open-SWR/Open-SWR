@@ -80,10 +80,28 @@ internal sealed class SystemValues(OpenSWRController ai)
             value += 10;
         }
 
-        var sector = game.Systems.Where(x => x.Sector == system.Sector)
-            .Select(x => x == system ? (Owner: side, system.Populated) : see(x)).Where(x => x.Populated).ToList();
-        int owned = sector.Count(x => x.Owner == side);
-        if (system.Populated && 2 * owned > sector.Count && 2 * (owned - 1) <= sector.Count)
+        // The populated systems of the sector and the side's share of them.
+        int populated = 0;
+        int owned = 0;
+        foreach (StarSystem x in game.Systems)
+        {
+            if (x.Sector != system.Sector)
+            {
+                continue;
+            }
+
+            (Owner owner, bool isPopulated) = x == system ? (side, system.Populated) : see(x);
+            if (isPopulated)
+            {
+                populated++;
+                if (owner == side)
+                {
+                    owned++;
+                }
+            }
+        }
+
+        if (system.Populated && 2 * owned > populated && 2 * (owned - 1) <= populated)
         {
             value += 10;
         }
@@ -152,11 +170,20 @@ internal sealed class SystemValues(OpenSWRController ai)
             threat += ai.Queries.EnemyTroops(known, place) * near;
             foreach (GameObject fleet in known.Fleets(place, ai.Enemy))
             {
-                var ships = known.Contents(fleet).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
-                int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShips
-                    .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0));
-                bool aboard = ships.Any(v =>
-                    known.Contents(v.Object).Any(x => x.In(Families.Troop, Families.CapitalShip)));
+                int capacity = 0;
+                bool aboard = false;
+                foreach (ViewObject v in known.Contents(fleet))
+                {
+                    if (!Family.IsCapitalShip(v.Object.Type))
+                    {
+                        continue;
+                    }
+
+                    capacity += (int)(game.Definitions.CapitalShips
+                        .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0);
+                    aboard = aboard || known.Contents(v.Object).Any(x => x.In(Families.Troop, Families.CapitalShip));
+                }
+
                 threat += capacity * (aboard ? 1 : near);
             }
         }

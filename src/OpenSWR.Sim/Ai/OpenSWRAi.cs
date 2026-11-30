@@ -549,6 +549,8 @@ public sealed partial class OpenSWRController : Controller
         readonly Dictionary<uint, int> _values = [];
         // Per container, read once (the views do not change while a Known is in use).
         readonly Dictionary<GameObject, List<ViewObject>> _contents = [];
+        // Per owner, counted once from the contents above.
+        readonly Dictionary<Owner, (int Ships, int Fighters)> _fleetUnits = [];
 
         /// <summary>The knowledge of <paramref name="side"/> in <paramref name="game"/>, read lazily.</summary>
         public Known(GameState game, Owner side)
@@ -595,7 +597,25 @@ public sealed partial class OpenSWRController : Controller
                 }
             }
 
-            return [.. seen.OrderBy(v => v.Object.Key)];
+            return KeyOrder.Sorted(seen, v => v.Object.Key);
+        }
+
+        /// <summary>
+        /// The capital ships and fighters known in <paramref name="owner"/>'s fleets over all systems: the fleets'
+        /// direct contents, plus the fighters aboard those contents.
+        /// </summary>
+        public (int Ships, int Fighters) FleetUnits(Owner owner)
+        {
+            if (_fleetUnits.TryGetValue(owner, out (int Ships, int Fighters) counts))
+            {
+                return counts;
+            }
+
+            var units = _game.Systems.SelectMany(s => Fleets(s, owner)).SelectMany(Contents).ToList();
+            int ships = units.Count(v => Family.IsCapitalShip(v.Object.Type));
+            int fighters = units.Count(v => v.In(Families.Fighter, Families.Headquarters))
+                + units.Sum(v => Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
+            return _fleetUnits[owner] = (ships, fighters);
         }
 
         /// <summary>

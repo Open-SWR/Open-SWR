@@ -163,6 +163,11 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     RuleSettings? _rules;
     /// <summary>Named values of the settings column; built on first use from Params.</summary>
     public RuleSettings Rules => _rules ??= new(Params);
+    /// <summary>
+    /// Research candidates per side and facility family, read once: they come from the definitions only, which do not
+    /// change during a game.
+    /// </summary>
+    internal Dictionary<(Owner Side, uint Family), List<SdRecord>> ResearchCandidates { get; } = [];
     /// <summary>The game generator.</summary>
     public GameRandom Random { get; } = new(settings.Seed);
 

@@ -172,10 +172,19 @@ internal sealed partial class MissionStep
         ai.On(V7.CovertPush) && kind is MissionKind.Sabotage or MissionKind.InciteUprising;
 
     /// <summary>Own special forces (Existing; on a mission or under construction too).</summary>
-    internal List<Agent> SpecialForces(GameState game) =>
-        [.. game.Created.OfType<Agent>()
-            .Where(a => a.Owner == ai.Side && a.Existing && Family.IsSpecialForce(a.Type))
-            .OrderBy(a => a.Key)];
+    internal List<Agent> SpecialForces(GameState game)
+    {
+        var forces = new List<Agent>();
+        foreach (GameObject o in game.Created)
+        {
+            if (Family.IsSpecialForce(o.Type) && o is Agent a && a.Owner == ai.Side && a.Existing)
+            {
+                forces.Add(a);
+            }
+        }
+
+        return KeyOrder.Sorted(forces, a => a.Key);
+    }
 
     /// <summary>Own special forces free for a mission now (<see cref="AiQueries.FreeUnit"/>).</summary>
     internal List<Agent> FreeSpecialForces(GameState game, Claims used) =>

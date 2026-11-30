@@ -108,7 +108,7 @@ public sealed partial class WorldModel
             }
         }
 
-        return [.. contents.OrderBy(x => x.Key)];
+        return KeyOrder.Sorted(contents, x => x.Key);
     }
 
     // Notifications.

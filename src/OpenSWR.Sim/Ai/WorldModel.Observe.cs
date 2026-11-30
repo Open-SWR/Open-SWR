@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Computer world model, part: load effects and reactions to view messages.</summary>
@@ -119,14 +121,14 @@ public sealed partial class WorldModel
 
     void Snapshot(GameState game, bool record)
     {
-        void Diff<T>(Dictionary<GameObject, T> seen, GameObject o, T now, Action<T> changed)
+        // Stores now; true when an earlier value differs from now (and this is no recording pass), with that value.
+        // One lookup and no handler delegate: this runs for every live unit on every snapshot.
+        bool Diff<T>(Dictionary<GameObject, T> seen, GameObject o, T now, out T was)
         {
-            if (seen.TryGetValue(o, out T? was) && !EqualityComparer<T>.Default.Equals(was, now) && !record)
-            {
-                changed(was);
-            }
-
-            seen[o] = now;
+            ref T? slot = ref CollectionsMarshal.GetValueRefOrAddDefault(seen, o, out bool exists);
+            was = slot!;
+            slot = now;
+            return exists && !EqualityComparer<T>.Default.Equals(was, now) && !record;
         }
         foreach (StarSystem s in game.Systems)
         {
@@ -135,8 +137,8 @@ public sealed partial class WorldModel
                 continue;
             }
 
-            Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising),
-                was =>
+            if (Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising),
+                out (Owner, int, int, int, bool, bool, bool) was))
             {
                 if (was.Item1 != s.Owner)
                 {
@@ -144,12 +146,15 @@ public sealed partial class WorldModel
                 }
 
                 Changed(game, s);
-            });
+            }
             foreach (ManufacturingManager mm in s.Managers)
             {
                 if (mm is not null)
                 {
-                    Diff(_queues, mm, mm.Orders.Count, _ => Changed(game, mm));
+                    if (Diff(_queues, mm, mm.Orders.Count, out _))
+                    {
+                        Changed(game, mm);
+                    }
                 }
             }
         }
@@ -177,19 +182,18 @@ public sealed partial class WorldModel
             // Agent's mission ref / OnMission: changed.
             var agent = o as Agent;
             // Injury / Captured: every change dirties the agent record.
-            Diff(_unitFields, o, (o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0, bits,
+            // Damaged, crit counters (six messages): changed.
+            if (Diff(_unitFields, o, (o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0, bits,
                 agent?.Mission?.Ref ?? 0, agent?.OnMission ?? false,
-                c?.Injury ?? 0, c?.Captured ?? false, o.Damaged, o.CriticalHits), was =>
+                c?.Injury ?? 0, c?.Captured ?? false, o.Damaged, o.CriticalHits),
+                out (int, int, int, int, (bool, bool, bool), uint, bool, int, bool, bool, CriticalHitCounts) was)
+                && (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0)
+                || was.Item7 != (agent?.OnMission ?? false)
+                || was.Item8 != (c?.Injury ?? 0) || was.Item9 != (c?.Captured ?? false) || was.Item10 != o.Damaged
+                || was.Item11 != o.CriticalHits))
             {
-                // Damaged, crit counters (six messages): changed.
-                if (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0)
-                    || was.Item7 != (agent?.OnMission ?? false)
-                    || was.Item8 != (c?.Injury ?? 0) || was.Item9 != (c?.Captured ?? false) || was.Item10 != o.Damaged
-                    || was.Item11 != o.CriticalHits)
-                {
-                    Changed(game, o);
-                }
-            });
+                Changed(game, o);
+            }
         }
     }
 

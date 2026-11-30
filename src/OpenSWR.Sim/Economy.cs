@@ -802,21 +802,26 @@ public static class Economy
     /// </summary>
     static (int Capacity, int Allocated) Reallocate(GameState game, Owner side, uint family, int demand)
     {
-        var facilities = new List<Facility>();
+        bool Counts(Facility f) => f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended;
         int c = 0;
         int t = 0;
         foreach (Facility f in game.Facilities)
         {
-            if (f.Owner == side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
+            if (Counts(f))
             {
-                facilities.Add(f);
                 c = checked(c + f.Capacity);
                 t = checked(t + f.Allocated);
             }
         }
 
-        facilities = [.. facilities.OrderBy(f => f.Key)];
         int d = Math.Min(demand, c) - t;
+        if (d == 0)
+        {
+            // Nothing to spread: most calls end here, so the facility list is only built when needed.
+            return (c, t);
+        }
+
+        List<Facility> facilities = [.. game.Facilities.Where(Counts).OrderBy(f => f.Key)];
         bool increase = d > 0;
         d = Math.Abs(d);
         for (bool again = d > 0; again && d > 0;)
