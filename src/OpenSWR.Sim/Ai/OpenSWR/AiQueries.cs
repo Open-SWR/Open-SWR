@@ -38,6 +38,27 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     public const int NinetySystems = 90;
 
+    /// <summary>The last-systems endgame: the most enemy systems the view shows.</summary>
+    public const int LastSystemsEnemy = 10;
+    /// <summary>The last-systems endgame: the fewest own systems.</summary>
+    public const int LastSystemsOwn = 60;
+
+    /// <summary>
+    /// The Alliance's last-systems endgame: the view shows at most LastSystemsEnemy Empire systems, not destroyed (none
+    /// counts too: the last ones may be hidden), and the side owns at least LastSystemsOwn systems. The own count, not
+    /// a day, tells it from the opening, when the Empire also owns few systems. Never for the Empire side.
+    /// </summary>
+    internal bool LastSystems(GameState game) =>
+        !ai.IsEmpire
+        && LastSystemsHold(
+            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
+                && owner == ai.Enemy),
+            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+
+    /// <summary>The last-systems endgame's thresholds on the enemy systems seen and the own systems.</summary>
+    internal static bool LastSystemsHold(int enemySystems, int ownSystems) =>
+        enemySystems <= LastSystemsEnemy && ownSystems >= LastSystemsOwn;
+
     /// <summary>Own systems, not destroyed, in key order.</summary>
     internal List<StarSystem> Own(GameState game) =>
         [.. game.Systems.Where(s => s.Owner == ai.Side && !s.Destroyed).OrderBy(s => s.Key)];

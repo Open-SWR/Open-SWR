@@ -178,4 +178,19 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int LukeTrialVaderAges { get; set; }
+
+    /// <inheritdoc/>
+    public int SweepDecisions { get; set; }
+
+    /// <inheritdoc/>
+    public int SweepLaunches { get; set; }
+
+    /// <inheritdoc/>
+    public int SweepLandings { get; set; }
+
+    /// <inheritdoc/>
+    public int LastScoutRecon { get; set; }
+
+    /// <inheritdoc/>
+    public int LastScoutHidden { get; set; }
 }

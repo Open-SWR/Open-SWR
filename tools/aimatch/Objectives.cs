@@ -264,6 +264,19 @@ public sealed partial class ObjectivesRecorder
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
     public int SupportHoldLifted;
     /// <summary>
+    /// The openswr side's last-systems endgame (Alliance): swarm decisions in it, attack launches and troop landings
+    /// ordered in it, reconnaissance sent in it and those of them sent to a hidden Empire system.
+    /// </summary>
+    public int SweepDecisions;
+    /// <summary>See <see cref="SweepDecisions"/>.</summary>
+    public int SweepLaunches;
+    /// <summary>See <see cref="SweepDecisions"/>.</summary>
+    public int SweepLandings;
+    /// <summary>See <see cref="SweepDecisions"/>.</summary>
+    public int LastScoutRecon;
+    /// <summary>See <see cref="SweepDecisions"/>.</summary>
+    public int LastScoutHidden;
+    /// <summary>
     /// The openswr side's evacuate decisions at systems with at least 6 own usable troops (one per system and incoming
     /// episode): episodes, those with troops moved out, the troops moved, those lost to a troop landing within 10 days.
     /// </summary>
@@ -374,6 +387,8 @@ public sealed partial class ObjectivesRecorder
         LukeTrialReasons = ai.LukeTrialReasons;
         (VaderClearDrops, TrialVaderAges) = (ai.VaderClearDrops, (ai.LukeTrialVaderAgeSum, ai.LukeTrialVaderAges));
         (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
+        (SweepDecisions, SweepLaunches, SweepLandings) = (ai.SweepDecisions, ai.SweepLaunches, ai.SweepLandings);
+        (LastScoutRecon, LastScoutHidden) = (ai.LastScoutRecon, ai.LastScoutHidden);
         (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
         (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         Garrisons(ai.Evacuations);

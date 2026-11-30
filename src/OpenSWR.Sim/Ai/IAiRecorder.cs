@@ -161,4 +161,24 @@ public interface IAiRecorder
 
     /// <summary>Jedi path trials ordered with a view of Vader (the count behind the age sum).</summary>
     int LukeTrialVaderAges { get; set; }
+
+    /// <summary>Swarm decisions in the Alliance's last-systems endgame (with or without the last sweep).</summary>
+    int SweepDecisions { get; set; }
+
+    /// <summary>Attack launches in the Alliance's last-systems endgame.</summary>
+    int SweepLaunches { get; set; }
+
+    /// <summary>Troop landings ordered in the Alliance's last-systems endgame.</summary>
+    int SweepLandings { get; set; }
+
+    /// <summary>
+    /// Reconnaissance missions sent in the Alliance's last-systems endgame (with or without the last scout).
+    /// </summary>
+    int LastScoutRecon { get; set; }
+
+    /// <summary>
+    /// Of <see cref="LastScoutRecon"/>: those sent to a system the Empire owned while the view did not show it
+    /// Empire-held (truth at the send).
+    /// </summary>
+    int LastScoutHidden { get; set; }
 }

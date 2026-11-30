@@ -680,17 +680,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         StarSystem? origin = map.Home is { } homeSector
             ? game.Systems.Where(s => s.Sector == homeSector).OrderBy(s => s.Key).First()
             : null;
-        var unscouted = game.Systems.Where(s => views[s].Owner != ai.Side
-                && !views[s].Destroyed
-                && !Knowledge.IsLive(s, ai.Side)
-                && (!ai.Memory.Seen.TryGetValue(s.Ref, out int day) || game.Day - day >= ScoutAgainDays))
-            .OrderBy(s => map.RingOf(s))
-            .ThenBy(s => origin is null ? 0 : Orders.Distance(origin, s))
-            .ThenBy(s => s.Key)
-            .ToList();
+        // The last scout: in the last-systems endgame, sooner and where the last Empire systems are likely first.
+        bool lastSystems = (ai.Recorder is not null || ai.On(V7.LastScout)) && ai.Queries.LastSystems(game);
+        bool lastScout = lastSystems && ai.On(V7.LastScout);
+        List<StarSystem> unscouted = Unscouted(game, views, map, origin, lastScout);
         if (TypeOf(game, MissionKind.Reconnaissance) is { } recon)
         {
-            foreach (StarSystem? system in unscouted.Where(s => !views[s].Explored))
+            foreach (StarSystem? system in unscouted.Where(s => !views[s].Explored || lastScout))
             {
                 if (scoutUnits.Count == 0 || !ai.Desk.Room)
                 {
@@ -720,6 +716,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     continue;
                 }
                 ai.Recorder?.Probe?.Recon.Add((system, "sent"));
+                CountLastScout(system, views[system], lastSystems);
                 scoutUnits.Remove(unit);
                 targeted.Add(system);
             }

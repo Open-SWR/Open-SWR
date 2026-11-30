@@ -68,6 +68,10 @@ internal sealed partial class AttackStep
             ai.Queries.RecordAge(game, "assault", target);
             // Measurement only.
             RecordOwnLanding(game, target, landing, ai.Queries.AttackTroopsFor(known, target));
+            if (ai.Swarm.LastSystems && ai.Recorder is not null)
+            {
+                ai.Recorder.SweepLandings++;
+            }
         }
 
         // Gather.
@@ -185,6 +189,10 @@ internal sealed partial class AttackStep
             {
                 // Measurement.
                 ai.Recorder.AttackLaunches++;
+                if (ai.Swarm.LastSystems)
+                {
+                    ai.Recorder.SweepLaunches++;
+                }
             }
 
             if (single && ai.Recorder is not null)

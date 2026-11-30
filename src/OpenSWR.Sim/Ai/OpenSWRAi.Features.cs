@@ -95,6 +95,21 @@ public sealed partial class OpenSWRController
         /// decoys instead of the single first agent, so more covert missions go against Empire-held systems.
         /// </summary>
         CovertPush,
+
+        /// <summary>
+        /// Alliance, in the last-systems endgame: the swarm runs the Empire's last-systems rules (every known Empire
+        /// system a sweep target taken by several groups and never passed over, targets within the troop room, reloads,
+        /// the single last system as siege target, shared targets, retargets and the troop-room merge), and every idle
+        /// fleet forms a group, with no cap of main fleets.
+        /// </summary>
+        LastSweep,
+
+        /// <summary>
+        /// Alliance, in the last-systems endgame: non-own systems are scouted again after FreshDays, free scouting
+        /// units also take explored stale systems by reconnaissance, and systems last seen Empire-held go first, then
+        /// those nearest a known Empire system.
+        /// </summary>
+        LastScout,
     }
 
     /// <summary>
@@ -139,7 +154,7 @@ public sealed partial class OpenSWRController
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
-        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush];
+        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
