@@ -32,6 +32,10 @@ internal sealed partial class AttackStep
         bool clear = there.Count > 0 && !ai.Swarm.EnemyFleetBars(known, target);
         // The siege target: bombard until the defence and troops are gone, then land.
         bool siege = attackGroup.Fleet is not null && ai.Swarm.Siege == target;
+        bool coruscantSiege = siege && ai.Swarm.CoruscantSiege;
+        List<Fleet> orbit = coruscantSiege
+            ? [.. ai.Queries.Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute)]
+            : [];
         // Measurement only: why a siege decision at the target lands or not.
         if (siege && ai.Recorder?.SiegeAtTarget is { } atTarget && committed)
         {
@@ -51,7 +55,9 @@ internal sealed partial class AttackStep
                         Orders.Validate(game, probe) is { Success: false } r
                             ? $"refused ({r.Category}, {r.Code})"
                             : "valid")}"
-                : ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
+                : coruscantSiege && ai.Queries.EnemyTroops(known, target) > 0
+                    ? (ai.Swarm.BombardReaches(game, known, target, orbit) ? "bombard" : "bombardment below the shields")
+                : !coruscantSiege && ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
                 : Orders.Validate(game, probe) is { Success: false } refused
                     ? $"assault refused ({refused.Category}, {refused.Code})"
                     : "assault";
@@ -79,13 +85,19 @@ internal sealed partial class AttackStep
             return true;
         }
 
-        if (siege && ai.Swarm.CoruscantSiege)
+        // The Coruscant siege's fleets that can neither land nor bombard through the shields go home.
+        bool stalled = false;
+        if (coruscantSiege)
         {
             // A landing into live troops is held and the empty fleets go home, so the Coruscant siege lands only into
             // an empty garrison and bombards from orbit otherwise.
             if (ai.Queries.EnemyTroops(known, target) > 0 || !Land())
             {
-                ai.Swarm.SiegeBombard(game, known, target, used);
+                stalled = !ai.Swarm.BombardReaches(game, known, target, orbit);
+                if (!stalled)
+                {
+                    ai.Swarm.SiegeBombard(game, known, target, used);
+                }
             }
         }
         else if (!(siege && ai.Swarm.SiegeBombard(game, known, target, used)))
@@ -95,7 +107,7 @@ internal sealed partial class AttackStep
 
         // Gather.
         foreach (Fleet? fleet in fleets
-            .Where(f => f.Container != staging && !there.Contains(f) && ai.Queries.Idle(game, f, used))
+            .Where(f => f.Container != staging && (stalled || !there.Contains(f)) && ai.Queries.Idle(game, f, used))
             .OrderBy(f => f.Key)
             .ToList())
         {
@@ -184,9 +196,12 @@ internal sealed partial class AttackStep
             troops = Math.Max(troops, ai.Swarm.SiegeTroopsFor(game, known, target));
         }
 
-        if (siege && ai.Swarm.CoruscantSiege)
+        if (coruscantSiege)
         {
-            troops = ai.Swarm.CoruscantSiegeTroops(game, known, target, fleets.Sum(f => ai.Swarm.FleetRoom(game, f)));
+            troops = ai.Swarm.CoruscantSiegeTroops(game, known, target, gathered.Sum(f => ai.Swarm.FleetRoom(game, f)));
+            // The group also needs the bombardment to get through the shields, or it could neither bombard nor land.
+            accept = group => group.Sum(f => known.Strength(f, ai.Side)) >= 1.5 * known.Strength(target, ai.Enemy)
+                && ai.Swarm.BombardReaches(game, known, target, group);
         }
 
         if (Launch(
@@ -259,7 +274,7 @@ internal sealed partial class AttackStep
         if (game.Day - attackGroup.HeldSince >= TargetPatienceDays
             && !committed
             && !ai.Swarm.SweepTargets.Contains(target)
-            && !(siege && ai.Swarm.CoruscantSiege))
+            && !coruscantSiege)
         {
             _passed[target.Ref] = game.Day + PassDays;
             _groups.Remove(attackGroup);

@@ -115,6 +115,13 @@ internal sealed partial class SwarmStep
         return Math.Min(Math.Max(ai.Queries.AttackTroopsFor(known, target), floor), room);
     }
 
+    /// <summary>
+    /// The Coruscant siege: the fleets' bombardment gets through the planetary shields the view shows. A bombardment
+    /// at or below the shields does no damage, while the planet's defences still fire on the ships.
+    /// </summary>
+    internal bool BombardReaches(GameState game, Known known, StarSystem target, IEnumerable<Fleet> fleets) =>
+        fleets.Sum(f => Combat.FleetBombard(game, f)) >= ai.Doctrine.BombardNeed(game, known, target);
+
     /// <summary>This decision's siege target.</summary>
     StarSystem? _siege;
 
@@ -175,6 +182,7 @@ internal sealed partial class SwarmStep
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
     {
         _siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
+        _coruscantSiege = _siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
         return SiegeReach(game, from) ? _siege : null;
     }
 
