@@ -114,8 +114,9 @@ public sealed partial class OpenSWRController
         /// <summary>
         /// Alliance, with the Alliance bombard step: once the side owns at least thirty systems and twice the systems
         /// its view shows Empire-held, an Empire-held Coruscant is the siege target. The siege groups launch with the
-        /// attack troops their room carries, bombard while the view shows Empire troops there, land only into an empty
-        /// garrison and never pass the target over.
+        /// attack troops their room carries and a bombardment above the known shields, bombard while the view shows
+        /// Empire troops there, land only into an empty garrison, go home when they can do neither, and never pass the
+        /// target over.
         /// </summary>
         CoruscantSiege,
     }
