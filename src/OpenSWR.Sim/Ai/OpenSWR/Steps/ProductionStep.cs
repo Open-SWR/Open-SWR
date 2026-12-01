@@ -120,7 +120,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         double Score(ManufacturingKind kind) => kind switch
         {
             ManufacturingKind.Construction => double.MaxValue,
-            ManufacturingKind.Training => Math.Max(plan.Troops, plan.SpecialForces),
+            // The assault corps: with no garrison short, training orders take the maintenance the shipyards leave.
+            ManufacturingKind.Training => ai.On(V7.AssaultCorps) && deficit == 0
+                ? -1
+                : Math.Max(plan.Troops, plan.SpecialForces),
             _ => Math.Max(plan.CapitalShips, plan.Fighters),
         };
         // Stable: else system order.

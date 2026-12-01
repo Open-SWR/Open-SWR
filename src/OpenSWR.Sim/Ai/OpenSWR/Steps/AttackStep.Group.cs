@@ -126,6 +126,20 @@ internal sealed partial class AttackStep
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key))
             .ToList();
         var room = ships.ToDictionary(x => x, x => AiQueries.TroopRoom(game, x));
+        // The assault corps at a target the view shows defended: garrison troops aboard go back to the staging
+        // garrison and none load, so the holds take assault troops.
+        bool corps = ai.On(V7.AssaultCorps) && ai.Queries.EnemyTroops(known, target) > 0;
+        bool Loads(GameObject troop) => !corps || ai.Doctrine.RolesOf(game, troop.Type)?.Main == UnitRole.Assault;
+        if (corps)
+        {
+            foreach (GameObject troop in ships.SelectMany(x => x.Contents)
+                .Where(x => AiQueries.OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x) && !Loads(x))
+                .ToList())
+            {
+                ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, staging), used);
+            }
+        }
+
         if (attackGroup.Fleet is not null && ai.Recorder is not null)
         {
             // Measurement only.
@@ -133,9 +147,9 @@ internal sealed partial class AttackStep
         }
 
         // Rule 4: 2 troops stay.
-        foreach (GameObject troop in attackGroup.Fleet is null
+        foreach (GameObject troop in (attackGroup.Fleet is null
             ? ai.Queries.Spare(staging, used, game)
-            : ai.Swarm.SwarmSpare(game, staging, used))
+            : ai.Swarm.SwarmSpare(game, staging, used)).Where(Loads))
         {
             if (ships.FirstOrDefault(x => room[x] > 0) is { } ship
                 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, ship.Container!), used))
@@ -157,7 +171,7 @@ internal sealed partial class AttackStep
             .SelectMany(x => ai.Queries.Spare(x, used, game))
             .ToList();
         // The strongest spare troops of all own systems first, the nearest among equals.
-        foreach (GameObject? troop in sources.OrderByDescending(x => AiQueries.TroopAttack(game, x)).ToList())
+        foreach (GameObject? troop in sources.Where(Loads).OrderByDescending(x => AiQueries.TroopAttack(game, x)).ToList())
         {
             if (wanted > 0 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, staging), used))
             {

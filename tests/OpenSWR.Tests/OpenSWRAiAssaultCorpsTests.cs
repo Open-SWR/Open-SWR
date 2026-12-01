@@ -64,28 +64,43 @@ public class OpenSWRAiAssaultCorpsTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The training: with the step and a current target the view shows defended, the assault troop shortfall has no
-    /// head-count limit (the free maintenance limits the order); 0 while a garrison at risk is short; for the Empire the
-    /// step changes nothing.
+    /// The training: with the step and a main group's target the view shows defended, the assault troop shortfall is
+    /// that group's launch troops less the assault troops waiting at its staging system and those under construction;
+    /// 0 while a garrison at risk is short; for the Empire the step changes nothing.
     /// </summary>
     [GameFact]
-    public void AssaultTroopsTrainWithoutHeadCountLimit()
+    public void AssaultTrainingIsCappedAtTheMainGroupsNeed()
     {
         GameState game = Game();
         StarSystem coruscant = game.Known.Coruscant!;
+        StarSystem staging = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).First();
+        OpenSWRController ai = Ai(Owner.Alliance, true);
+        ai.Board.AddGroup(coruscant, staging);
+        SdRecord assault = ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue)!;
+        bool Assault(GameObject o) => o.Owner == Owner.Alliance && Family.IsTroop(o.Type) && !o.Destroyed
+            && ai.Doctrine.RolesOf(game, o.Type)?.Main == UnitRole.Assault;
         var known = new OpenSWRController.Known(game, Owner.Alliance);
-        OpenSWRController Need(OpenSWRController ai)
+        int building = game.Created.Count(o => Assault(o) && !o.Completed);
+        int waiting = staging.Contents.Count(o => Assault(o) && o.Completed);
+        int expected = ai.Queries.AttackTroopsFor(known, coruscant) - waiting - building;
+        output.WriteLine($"attack troops {ai.Queries.AttackTroopsFor(known, coruscant)}, waiting {waiting}, building {building}");
+        Assert.True(expected > 1);
+        Assert.Equal(expected, ai.Doctrine.AssaultShortfall(game, known, 0));
+        Assert.Equal(0, ai.Doctrine.AssaultShortfall(game, known, 1));
+
+        Objects.Create(game, assault.Common.Ref, Owner.Alliance, staging, completed: true);
+        game.Clock.Flush(game);
+        Assert.Equal(expected - 1, ai.Doctrine.AssaultShortfall(game, known, 0));
+
+        var empireView = new OpenSWRController.Known(game, Owner.Empire);
+        int Empire(bool stepOn)
         {
-            ai.Need = new OpenSWRController.TroopNeeds(3, [], new() { [coruscant] = 3 });
-            return ai;
+            OpenSWRController e = Ai(Owner.Empire, stepOn);
+            e.Need = new OpenSWRController.TroopNeeds(3, [], new() { [staging] = 3 });
+            e.Board.AddGroup(staging, coruscant);
+            return e.Doctrine.AssaultShortfall(game, empireView, 0);
         }
 
-        Assert.Equal(int.MaxValue, Need(Ai(Owner.Alliance, true)).Doctrine.AssaultShortfall(game, known, 0));
-        Assert.Equal(0, Need(Ai(Owner.Alliance, true)).Doctrine.AssaultShortfall(game, known, 1));
-        Assert.True(Need(Ai(Owner.Alliance, false)).Doctrine.AssaultShortfall(game, known, 0) < int.MaxValue);
-        var empireView = new OpenSWRController.Known(game, Owner.Empire);
-        Assert.Equal(
-            Need(Ai(Owner.Empire, false)).Doctrine.AssaultShortfall(game, empireView, 0),
-            Need(Ai(Owner.Empire, true)).Doctrine.AssaultShortfall(game, empireView, 0));
+        Assert.Equal(Empire(false), Empire(true));
     }
 }

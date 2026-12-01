@@ -126,11 +126,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
         bool lineFleet = ai.On(V7.LineFleet);
-        List<Fleet> GroupFleets(AttackGroup group) => [.. ai.Queries.Fleets(game)
-            .Where(f => f.Container == group.Staging || f.Container == group.Target)];
-        HashSet<AttackGroup>? main = lineFleet
-            ? [.. _groups.OrderByDescending(g => GroupFleets(g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)]
-            : null;
+        HashSet<AttackGroup>? main = lineFleet ? [.. MainGroups(game, known)] : null;
         List<GameObject> ownShips = lineFleet
             ? game.Created.Where(o => o.Owner == ai.Side && !o.Destroyed && Family.IsCapitalShip(o.Type)).ToList()
             : [];
@@ -147,7 +143,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             && screenMaintenance >= MaxScreenShare * fleetMaintenance;
         foreach (AttackGroup group in _groups)
         {
-            List<Fleet> fleets = GroupFleets(group);
+            List<Fleet> fleets = GroupFleets(game, group);
             var ships = fleets
                 .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
             var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
@@ -273,8 +269,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the
     /// attack troops of every current target; 0 while a garrison at risk is short, and 0 when the best assault troop
-    /// garrisons poorly, unless the assault troops step is on. With the assault corps no head-count limit while the view
-    /// shows enemy troops at a current target: the free maintenance limits the order.
+    /// garrisons poorly, unless the assault troops step is on. With the assault corps, while the view shows enemy troops at a
+    /// main group's target, the need is <see cref="CorpsShortfall"/>.
     /// </summary>
     internal int AssaultShortfall(GameState game, Known known, int deficit)
     {
@@ -290,9 +286,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
             return 0;
         }
 
-        if (corps && ai.Need.Attack.Keys.Any(t => ai.Queries.EnemyTroops(known, t) > 0))
+        if (corps && CorpsGroups(game, known).Count > 0)
         {
-            return int.MaxValue;
+            return CorpsShortfall(game, known);
         }
 
         IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
@@ -300,6 +296,44 @@ internal sealed class DoctrineService(OpenSWRController ai)
             && (roles.TryGetValue(o.Type, out UnitRoles? r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, ai.Need.Attack.Values.Sum() - assaultTroops);
     }
+
+    /// <summary>
+    /// The assault corps' groups: the main groups (<see cref="MainGroups"/>) whose target the view shows enemy troops at.
+    /// </summary>
+    List<AttackGroup> CorpsGroups(GameState game, Known known) =>
+        [.. MainGroups(game, known).Where(g => ai.Queries.EnemyTroops(known, g.Target) > 0)];
+
+    /// <summary>
+    /// The assault corps' training need: for each of <see cref="CorpsGroups"/> the troops its launch needs (the swarm
+    /// group's troop-room fit, else the attack troops), less the assault troops aboard its fleets and those at its
+    /// staging system; less the own assault troops still under construction.
+    /// </summary>
+    int CorpsShortfall(GameState game, Known known)
+    {
+        bool Assault(GameObject troop) => RolesOf(game, troop.Type)?.Main == UnitRole.Assault;
+        int need = 0;
+        foreach (AttackGroup group in CorpsGroups(game, known))
+        {
+            List<Fleet> fleets = GroupFleets(game, group);
+            int want = fleets.FirstOrDefault(f => f.Ref == group.Fleet) is { } host
+                ? ai.Swarm.SwarmTroopsFor(game, known, host, group.Target)
+                : ai.Queries.AttackTroopsFor(known, group.Target);
+            int waiting = group.Staging?.Contents
+                .Count(x => AiQueries.OwnTroop(x, ai.Side) && x.Completed && Assault(x)) ?? 0;
+            need += Math.Max(0, want - ai.Queries.LandingTroops(game, known, group.Target, fleets) - waiting);
+        }
+
+        int building = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side) && !o.Completed && Assault(o));
+        return Math.Max(0, need - building);
+    }
+
+    /// <summary>The own fleets of an attack group: those at its staging system or at its target.</summary>
+    List<Fleet> GroupFleets(GameState game, AttackGroup group) =>
+        [.. ai.Queries.Fleets(game).Where(f => f.Container == group.Staging || f.Container == group.Target)];
+
+    /// <summary>The <see cref="MainFleets"/> strongest attack groups by the known strength of their fleets.</summary>
+    List<AttackGroup> MainGroups(GameState game, Known known) =>
+        [.. _groups.OrderByDescending(g => GroupFleets(game, g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)];
 
     /// <summary>
     /// The best assault troop also garrisons well, its defence per maintenance at least half the best garrison troop's;
