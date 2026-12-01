@@ -251,7 +251,7 @@ internal sealed partial class AttackStep
         // Measurement.
         string reason = ai.Recorder?.NoLaunchLog is null && ai.Recorder?.TroopRoomLog is null
             ? ""
-            : LaunchReason(known, gathered, target, troops);
+            : LaunchReason(game, known, gathered, target, troops);
         if (ai.Recorder?.NoLaunchLog is not null)
         {
             NoLaunchWhy(game, true, reason);
@@ -301,7 +301,8 @@ internal sealed partial class AttackStep
         bool Predicted(List<Fleet> group) => group.Sum(value) >= 1.5 * defence;
         bool Ready(List<Fleet> group) => group.Count > 0
             && group.Any(ai.Queries.Carrying)
-            && ai.Queries.TroopsAboard(group) >= troops
+            && (known is null ? ai.Queries.TroopsAboard(group) : ai.Queries.LandingTroops(game, known, target, group))
+                >= troops
             && (accept ?? Predicted)(group);
         if (!Ready(gathered) || !ai.Desk.Room)
         {
@@ -369,7 +370,7 @@ internal sealed partial class AttackStep
     /// The first reason a group's gathered fleets did not launch (measurement): gathering, strength, troops, escort,
     /// other.
     /// </summary>
-    string LaunchReason(Known known, List<Fleet> gathered, StarSystem target, int troops)
+    string LaunchReason(GameState game, Known known, List<Fleet> gathered, StarSystem target, int troops)
     {
         if (gathered.Count == 0)
         {
@@ -382,7 +383,7 @@ internal sealed partial class AttackStep
             return "target known strength above own";
         }
 
-        if (!gathered.Any(ai.Queries.Carrying) || ai.Queries.TroopsAboard(gathered) < troops)
+        if (!gathered.Any(ai.Queries.Carrying) || ai.Queries.LandingTroops(game, known, target, gathered) < troops)
         {
             return "not enough troops loaded";
         }

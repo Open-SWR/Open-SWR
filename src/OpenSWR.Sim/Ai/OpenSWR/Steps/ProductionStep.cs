@@ -297,7 +297,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             break;
                         }
                         // The best assault troop up to the attack groups' need, also while the total need is met.
-                        if (ai.Doctrine.AssaultShortfall(game, deficit) is > 0 and var shortfall
+                        if (ai.Doctrine.AssaultShortfall(game, known, deficit) is > 0 and var shortfall
                             && ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, free) is { } assault)
                         {
                             int built = Build(

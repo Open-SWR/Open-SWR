@@ -39,14 +39,14 @@ public class OpenSWRAiAssaultTroopsTests(ITestOutputHelper output)
     public void AllianceTrainsAssaultTroops()
     {
         (GameState plain, OpenSWRController without) = Setup(Owner.Alliance, false);
-        Assert.Equal(0, without.Doctrine.AssaultShortfall(plain, 0));
+        Assert.Equal(0, without.Doctrine.AssaultShortfall(plain, new OpenSWRController.Known(plain, Owner.Alliance), 0));
         (GameState game, OpenSWRController ai) = Setup(Owner.Alliance, true);
         // The side starts with some assault troops; the need is three beyond them.
         int held = game.Created.Count(o => o.Owner == Owner.Alliance && Family.IsTroop(o.Type)
             && ai.Doctrine.RolesOf(game, o.Type)?.Main == UnitRole.Assault);
         ai.Need = ai.Need with { Attack = new() { [ai.Need.Attack.Keys.Single()] = held + 3 } };
-        Assert.Equal(3, ai.Doctrine.AssaultShortfall(game, 0));
-        Assert.Equal(0, ai.Doctrine.AssaultShortfall(game, 1));
+        Assert.Equal(3, ai.Doctrine.AssaultShortfall(game, new OpenSWRController.Known(game, Owner.Alliance), 0));
+        Assert.Equal(0, ai.Doctrine.AssaultShortfall(game, new OpenSWRController.Known(game, Owner.Alliance), 1));
 
         SdRecord assault = ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, int.MaxValue)!;
         // The trained troop counts against the need, so the training stops once the need is met.
@@ -63,7 +63,7 @@ public class OpenSWRAiAssaultTroopsTests(ITestOutputHelper output)
         int Empire(bool stepOn)
         {
             (GameState g, OpenSWRController e) = Setup(Owner.Empire, stepOn);
-            return e.Doctrine.AssaultShortfall(g, 0);
+            return e.Doctrine.AssaultShortfall(g, new OpenSWRController.Known(g, Owner.Empire), 0);
         }
 
         Assert.Equal(Empire(false), Empire(true));

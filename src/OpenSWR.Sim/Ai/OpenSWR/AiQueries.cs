@@ -170,6 +170,18 @@ internal sealed class AiQueries(OpenSWRController ai)
         group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
             .Sum(x => x.Contents.Count(y => OwnTroop(y, ai.Side) && y.Usable));
 
+    /// <summary>
+    /// The troops aboard that count toward a landing's need at the target: every own troop aboard; with the assault
+    /// corps at a target the view shows enemy troops at, only the assault-role troops, since a garrison troop dies there
+    /// without a kill.
+    /// </summary>
+    internal int LandingTroops(GameState game, Known known, StarSystem target, IEnumerable<Fleet> group) =>
+        ai.On(V7.AssaultCorps) && EnemyTroops(known, target) > 0
+            ? group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
+                .Sum(x => x.Contents.Count(y => OwnTroop(y, ai.Side) && y.Usable
+                    && ai.Doctrine.RolesOf(game, y.Type)?.Main == UnitRole.Assault))
+            : TroopsAboard(group);
+
     /// <summary>A fleet with own Usable troops aboard a Usable capital ship.</summary>
     internal bool Carrying(Fleet fleet) => fleet.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable
         && x.Contents.Any(y => OwnTroop(y, ai.Side) && y.Usable));

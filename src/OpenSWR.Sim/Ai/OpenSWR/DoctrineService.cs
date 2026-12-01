@@ -273,19 +273,26 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the
     /// attack troops of every current target; 0 while a garrison at risk is short, and 0 when the best assault troop
-    /// garrisons poorly, unless the assault troops step is on.
+    /// garrisons poorly, unless the assault troops step is on. With the assault corps no head-count limit while the view
+    /// shows enemy troops at a current target: the free maintenance limits the order.
     /// </summary>
-    internal int AssaultShortfall(GameState game, int deficit)
+    internal int AssaultShortfall(GameState game, Known known, int deficit)
     {
         if (deficit > 0)
         {
             return 0;
         }
 
+        bool corps = ai.On(V7.AssaultCorps);
         // Assault troops (Alliance): trained for the landings even when they garrison poorly.
-        if (!AssaultTroopGarrisons(game) && !ai.On(V7.AssaultTroops))
+        if (!AssaultTroopGarrisons(game) && !ai.On(V7.AssaultTroops) && !corps)
         {
             return 0;
+        }
+
+        if (corps && ai.Need.Attack.Keys.Any(t => ai.Queries.EnemyTroops(known, t) > 0))
+        {
+            return int.MaxValue;
         }
 
         IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);

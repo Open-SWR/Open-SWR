@@ -85,7 +85,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
             }
 
             var carrying = there.Where(ai.Queries.Carrying).ToList();
-            if (carrying.Count > 0 && ai.Queries.TroopsAboard(carrying) >= ai.Queries.AttackTroopsFor(known, system))
+            if (carrying.Count > 0 && ai.Queries.LandingTroops(game, known, system, carrying) >= ai.Queries.AttackTroopsFor(known, system))
             {
                 used.Release(carrying);
             }

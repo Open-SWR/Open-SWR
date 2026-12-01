@@ -466,7 +466,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             return null;
         }
 
-        int lack = SwarmTroopsFor(game, known, fleet, group.Target) - ai.Queries.TroopsAboard([fleet]);
+        int lack = SwarmTroopsFor(game, known, fleet, group.Target)
+            - ai.Queries.LandingTroops(game, known, group.Target, [fleet]);
         if (lack <= 0)
         {
             return null;

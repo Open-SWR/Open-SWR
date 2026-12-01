@@ -119,6 +119,13 @@ public sealed partial class OpenSWRController
         /// target over.
         /// </summary>
         CoruscantSiege,
+
+        /// <summary>
+        /// Alliance, with the assault troops step's training and loading: at a target the view shows defended, only
+        /// assault-role troops aboard count toward the landing's troops, and the training facilities train assault
+        /// troops while a current target is defended, limited only by the free maintenance.
+        /// </summary>
+        AssaultCorps,
     }
 
     /// <summary>
@@ -163,7 +170,8 @@ public sealed partial class OpenSWRController
     public static readonly ImmutableHashSet<V7> AllianceOnlyFeatures =
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
-        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege];
+        V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
+        V7.AssaultCorps];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
