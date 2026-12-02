@@ -126,6 +126,14 @@ public sealed partial class OpenSWRController
         /// troops while a current target is defended, limited only by the free maintenance.
         /// </summary>
         AssaultCorps,
+
+        /// <summary>
+        /// Alliance, with the line fleet, while the side dominates (it owns at least one and a half times the systems
+        /// its view shows Empire-held, and the view shows one): idle fleets form groups beyond the main fleets. These
+        /// extra groups take only targets with no known Empire fleet whose attack troops fit their fleet's troop room;
+        /// the main groups keep every target.
+        /// </summary>
+        OpenSwarm,
     }
 
     /// <summary>
@@ -171,7 +179,7 @@ public sealed partial class OpenSWRController
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
-        V7.AssaultCorps];
+        V7.AssaultCorps, V7.OpenSwarm];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

@@ -59,6 +59,24 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal static bool LastSystemsHold(int enemySystems, int ownSystems) =>
         enemySystems <= LastSystemsEnemy && ownSystems >= LastSystemsOwn;
 
+    /// <summary>Dominance: the fewest own systems per Empire system the view shows.</summary>
+    public const double DominantRatio = 1.5;
+
+    /// <summary>
+    /// The Alliance dominates: the view shows at least one Empire system, not destroyed, and the side owns at least
+    /// <see cref="DominantRatio"/> times as many. A state of the galaxy, not a day. Never for the Empire side.
+    /// </summary>
+    internal bool Dominant(GameState game) =>
+        !ai.IsEmpire
+        && DominantHold(
+            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
+                && owner == ai.Enemy),
+            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+
+    /// <summary>The dominance thresholds on the enemy systems seen and the own systems.</summary>
+    internal static bool DominantHold(int enemySystems, int ownSystems) =>
+        enemySystems >= 1 && ownSystems >= DominantRatio * enemySystems;
+
     /// <summary>Own systems, not destroyed, in key order.</summary>
     internal List<StarSystem> Own(GameState game) =>
         [.. game.Systems.Where(s => s.Owner == ai.Side && !s.Destroyed).OrderBy(s => s.Key)];

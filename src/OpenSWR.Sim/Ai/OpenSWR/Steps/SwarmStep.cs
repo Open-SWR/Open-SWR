@@ -228,11 +228,16 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             FollowSiege(_groups);
         }
 
-        StarSystem? Nearest(StarSystem from, Fleet fleet) => SiegeReach(game, from)
+        // The open swarm: the groups beyond the main ones take only targets with no known enemy fleet whose attack
+        // troops fit their fleet's troop room, so the main fleets alone meet the enemy's fleets.
+        bool openSwarm = ai.On(V7.OpenSwarm) && ai.On(V7.LineFleet) && !sweeping;
+        HashSet<AttackGroup> mainGroups = openSwarm ? [.. ai.Doctrine.MainGroups(game, known)] : [];
+        StarSystem? Nearest(StarSystem from, Fleet fleet, bool extra = false) => SiegeReach(game, from)
             ? _siege
             : (candidates
                 .Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? SweepGroups : 1)
-                    && (!_lastReload || FitsRoom(game, known, fleet, c)))
+                    && (!_lastReload || FitsRoom(game, known, fleet, c))
+                    && (!extra || (known.Fleets(c, ai.Enemy).Count == 0 && FitsRoom(game, known, fleet, c))))
                 .OrderBy(c => Orders.Distance(from, c))
                 .ThenByDescending(c => ai.SystemValues.Value(game, c, home))
                 .ThenBy(c => c.Key)
@@ -291,7 +296,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         foreach (AttackGroup? group in _groups.Where(g => g.Target is null).ToList())
         {
             Fleet fleet = fleets.First(x => x.Ref == group.Fleet);
-            if ((fleet.Container as StarSystem ?? group.Staging) is { } from && Nearest(from, fleet) is { } next)
+            if ((fleet.Container as StarSystem ?? group.Staging) is { } from
+                && Nearest(from, fleet, openSwarm && !mainGroups.Contains(group)) is { } next)
             {
                 group.Target = next;
             }
@@ -302,21 +308,25 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         // Rule 1: new groups for the fleets idle past IdleDays.
         bool lineFleet = ai.On(V7.LineFleet);
+        bool dominant = openSwarm && ai.Queries.Dominant(game);
         foreach (Fleet? fleet in fleets
             .Where(f => _idleSince.TryGetValue(f.Ref, out int since)
                 && game.Day - since > IdleDays
                 && _groups.All(g => g.Fleet != f.Ref))
             .OrderBy(f => f.Key))
         {
-            // The last sweep sends every idle fleet: the last systems need more groups than the main fleets.
-            if (lineFleet && !sweeping && _groups.Count >= DoctrineService.MainFleets)
+            // The last sweep sends every idle fleet: the last systems need more groups than the main fleets. So does
+            // the open swarm while the side dominates, as extra groups.
+            bool beyondMain = lineFleet && !sweeping && _groups.Count >= DoctrineService.MainFleets;
+            if (beyondMain && !dominant)
             {
                 break;
             }
 
-            if (Nearest((StarSystem)fleet.Container!, fleet) is not { } target)
+            if (Nearest((StarSystem)fleet.Container!, fleet, beyondMain) is not { } target)
             {
                 ai.Attacks.NoLaunchWhy(game, false, candidates.Count == 0 ? "no target in reach"
+                    : beyondMain ? "no open target for an extra group"
                     : _lastReload && candidates.Any(c => _groups.All(g => g.Target != c)) ? "no target fits room"
                     : "target taken by another group");
                 continue;

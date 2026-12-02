@@ -332,7 +332,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         [.. ai.Queries.Fleets(game).Where(f => f.Container == group.Staging || f.Container == group.Target)];
 
     /// <summary>The <see cref="MainFleets"/> strongest attack groups by the known strength of their fleets.</summary>
-    List<AttackGroup> MainGroups(GameState game, Known known) =>
+    internal List<AttackGroup> MainGroups(GameState game, Known known) =>
         [.. _groups.OrderByDescending(g => GroupFleets(game, g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)];
 
     /// <summary>
