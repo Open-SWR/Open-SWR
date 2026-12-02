@@ -59,6 +59,25 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal static bool LastSystemsHold(int enemySystems, int ownSystems) =>
         enemySystems <= LastSystemsEnemy && ownSystems >= LastSystemsOwn;
 
+    /// <summary>The early sweep: the most enemy systems the view shows.</summary>
+    public const int EarlySweepEnemy = 20;
+
+    /// <summary>
+    /// The Alliance's state just before the last-systems endgame: the view shows more than LastSystemsEnemy and at most
+    /// EarlySweepEnemy Empire systems, not destroyed, and the side owns at least LastSystemsOwn systems. A state of the
+    /// galaxy, not a day. Never for the Empire side.
+    /// </summary>
+    internal bool EarlySweep(GameState game) =>
+        !ai.IsEmpire
+        && EarlySweepHold(
+            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
+                && owner == ai.Enemy),
+            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+
+    /// <summary>The early sweep's thresholds on the enemy systems seen and the own systems.</summary>
+    internal static bool EarlySweepHold(int enemySystems, int ownSystems) =>
+        enemySystems > LastSystemsEnemy && enemySystems <= EarlySweepEnemy && ownSystems >= LastSystemsOwn;
+
     /// <summary>Dominance: the fewest own systems per Empire system the view shows.</summary>
     public const double DominantRatio = 1.5;
 

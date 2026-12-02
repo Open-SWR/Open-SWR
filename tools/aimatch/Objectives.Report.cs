@@ -187,9 +187,9 @@ public sealed partial class ObjectivesRecorder
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");
-        // The openswr side's last-systems endgame (Alliance; counted with or without LastSweep and LastScout).
+        // The openswr side's last-systems endgame (Alliance; with or without LastSweep and LastScout) and early sweep.
         text.AppendLine(
-            $"  openswr last systems: sweep decisions {F(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {F(G(x => x.SweepLaunches))}, landings {F(G(x => x.SweepLandings))}; reconnaissance sent {F(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {F(G(x => x.LastScoutHidden))}");
+            $"  openswr last systems: sweep decisions {F(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {F(G(x => x.SweepLaunches))}, landings {F(G(x => x.SweepLandings))}; reconnaissance sent {F(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {F(G(x => x.LastScoutHidden))}; early sweep decisions {F(G(x => x.EarlySweepDecisions))} per game (in {runs.Count(x => x.Recorder.EarlySweepDecisions > 0)} of {runs.Count} games)");
         // The openswr side's evacuations of large garrisons; lost: of the garrisons seen.
         int seen = runs.Sum(x => x.Recorder.GarrisonsSeen);
         text.AppendLine(

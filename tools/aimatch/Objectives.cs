@@ -268,6 +268,8 @@ public sealed partial class ObjectivesRecorder
     /// ordered in it, reconnaissance sent in it and those of them sent to a hidden Empire system.
     /// </summary>
     public int SweepDecisions;
+    /// <summary>The openswr side's early sweep (Alliance): swarm decisions under it.</summary>
+    public int EarlySweepDecisions;
     /// <summary>See <see cref="SweepDecisions"/>.</summary>
     public int SweepLaunches;
     /// <summary>See <see cref="SweepDecisions"/>.</summary>
@@ -389,6 +391,7 @@ public sealed partial class ObjectivesRecorder
         (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
         (SweepDecisions, SweepLaunches, SweepLandings) = (ai.SweepDecisions, ai.SweepLaunches, ai.SweepLandings);
         (LastScoutRecon, LastScoutHidden) = (ai.LastScoutRecon, ai.LastScoutHidden);
+        EarlySweepDecisions = ai.EarlySweepDecisions;
         (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
         (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         Garrisons(ai.Evacuations);

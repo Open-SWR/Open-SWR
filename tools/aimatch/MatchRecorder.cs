@@ -183,6 +183,9 @@ public sealed class MatchRecorder : IAiRecorder
     public int SweepDecisions { get; set; }
 
     /// <inheritdoc/>
+    public int EarlySweepDecisions { get; set; }
+
+    /// <inheritdoc/>
     public int SweepLaunches { get; set; }
 
     /// <inheritdoc/>

@@ -165,6 +165,9 @@ public interface IAiRecorder
     /// <summary>Swarm decisions in the Alliance's last-systems endgame (with or without the last sweep).</summary>
     int SweepDecisions { get; set; }
 
+    /// <summary>Swarm decisions under the Alliance's early sweep, before the last-systems endgame.</summary>
+    int EarlySweepDecisions { get; set; }
+
     /// <summary>Attack launches in the Alliance's last-systems endgame.</summary>
     int SweepLaunches { get; set; }
 

@@ -186,12 +186,19 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         Sector? home = HomeSector(game, ai.Side);
         // The Alliance's last sweep: in the last-systems endgame the Empire's last-systems rules below act for it too.
+        // With the early sweep they act already in the state just before that endgame.
         LastSystems = (ai.Recorder is not null || ai.On(V7.LastSweep)) && ai.Queries.LastSystems(game);
-        bool sweeping = LastSystems && ai.On(V7.LastSweep);
+        bool sweeping = ai.On(V7.LastSweep)
+            && (LastSystems || (ai.On(V7.EarlySweep) && ai.Queries.EarlySweep(game)));
         if (LastSystems && ai.Recorder is not null)
         {
             // Measurement.
             ai.Recorder.SweepDecisions++;
+        }
+        else if (sweeping && ai.Recorder is not null)
+        {
+            // Measurement.
+            ai.Recorder.EarlySweepDecisions++;
         }
         // The Empire's sweep: late in the game, with at most SweepSystems enemy systems left and none of them defended,
         // the last targets take up to SweepGroups groups and are never passed over.
