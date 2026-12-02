@@ -322,6 +322,8 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// order (value x (1 + threat)); the side's troops cover them in that order after the uprising garrisons of rule 1
     /// (a system they
     /// cannot cover is skipped, the next one tried). Returns all targets and the covered ones (both in priority order).
+    /// Under the lean guard, while the side dominates, such a target is at most <see cref="LeanGuardExtra"/> troops
+    /// above the system's garrison, except at the system with the side's headquarters.
     /// </summary>
     internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) Defence(
         GameState game, Known known)
@@ -339,6 +341,10 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         // Threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons).
         bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
+        // The lean guard: a dominant side's threat garrisons lock troops the attack needs, so they shrink to the
+        // garrison and a small reserve. The headquarters system (where the headquarters is now) keeps its full target.
+        bool leanGuard = ai.On(V7.LeanGuard) && ai.Queries.Dominant(game);
+        GameObject? headquarters = leanGuard ? game.Known.Headquarters : null;
         foreach ((StarSystem? system, double threat) in ai.Queries.Own(game)
                      .Where(s => !lean && s.Populated && ai.SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
                      .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
@@ -347,6 +353,11 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                      .ThenBy(x => x.s.Key))
         {
             int target = threat > 0 ? (int)Math.Ceiling(threat * 1.2 + 1) : 0;
+            if (leanGuard && headquarters?.Container != system)
+            {
+                target = LeanTarget(target, ai.Queries.Garrison(system));
+            }
+
             targets[system] = target;
         }
         int available = ai.Queries.OwnTroops(game)
@@ -363,6 +374,14 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
 
         return (targets, covered);
     }
+
+    /// <summary>Troops a lean threat garrison keeps above the system's garrison.</summary>
+    public const int LeanGuardExtra = 2;
+
+    /// <summary>
+    /// The lean guard's threat garrison: the full target, at most <see cref="LeanGuardExtra"/> above the garrison.
+    /// </summary>
+    internal static int LeanTarget(int fullTarget, int garrison) => Math.Min(fullTarget, garrison + LeanGuardExtra);
 
     /// <summary>Threat garrisons are kept only with troops of at most this maintenance.</summary>
     public const int LeanTroopMaintenance = 1;
