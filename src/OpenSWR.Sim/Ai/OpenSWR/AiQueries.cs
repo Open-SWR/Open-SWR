@@ -182,12 +182,12 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// Own troops in the system beyond <paramref name="keep"/>. Every own troop counts, also those still arriving; for
     /// the Empire side only the Usable troops sitting there count (only they give military control), and a system the
     /// side holds only by its troops (support control not its own) keeps at least 1, so the troop that holds it never
-    /// leaves before its relief arrives.
+    /// leaves before its relief arrives. Under the sitting keep the Alliance follows the Empire side's rule.
     /// </summary>
     internal int Extra(StarSystem system, Claims used, int keep)
     {
         int all = system.Contents.Count(x => OwnTroop(x, ai.Side) && !used.Contains(x)) - keep;
-        if (!ai.IsEmpire)
+        if (!ai.IsEmpire && !ai.On(V7.SittingKeep))
         {
             return all;
         }

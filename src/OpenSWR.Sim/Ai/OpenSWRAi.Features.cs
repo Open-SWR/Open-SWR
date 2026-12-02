@@ -148,6 +148,13 @@ public sealed partial class OpenSWRController
         /// the view shows eleven to twenty Empire systems and the side owns at least sixty.
         /// </summary>
         EarlySweep,
+
+        /// <summary>
+        /// Alliance: the troops spare at an own system follow the Empire side's rule. Troops still arriving free none
+        /// of the troops sitting there: the Usable troops sitting in the system must cover what it keeps, and a system
+        /// whose support control is not the side's keeps at least one, so no garrison leaves before its relief lands.
+        /// </summary>
+        SittingKeep,
     }
 
     /// <summary>
@@ -193,7 +200,7 @@ public sealed partial class OpenSWRController
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
-        V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep];
+        V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
