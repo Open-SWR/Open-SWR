@@ -153,6 +153,9 @@ public sealed class MatchRecorder : IAiRecorder
     public int SupportHoldLifted { get; set; }
 
     /// <inheritdoc/>
+    public int RaceDiplomacySent { get; set; }
+
+    /// <inheritdoc/>
     public List<(int Day, uint System, Owner Side, int Troops, int Moved)> Evacuations { get; } = [];
 
     /// <inheritdoc/>

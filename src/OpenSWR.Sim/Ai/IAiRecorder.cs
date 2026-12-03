@@ -127,6 +127,9 @@ public interface IAiRecorder
     /// <summary>Support hold diplomacy missions sent to fragile own systems.</summary>
     int SupportHoldSent { get; set; }
 
+    /// <summary>Race diplomacy missions sent: contested neutrals near a known enemy system.</summary>
+    int RaceDiplomacySent { get; set; }
+
     /// <summary>
     /// Fragile own systems with a support hold diplomacy that reached the control share while still own.
     /// </summary>

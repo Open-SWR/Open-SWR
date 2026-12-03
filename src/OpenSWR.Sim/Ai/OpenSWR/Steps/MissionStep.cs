@@ -356,12 +356,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         return true;
                     }
                 }
-                // A race target takes the nearest character whose chance passes (Palpatine stays out), so it arrives
-                // first.
+                // A race target takes the nearest character whose chance passes (Palpatine, Luke and Mon Mothma stay
+                // out), so it arrives first.
                 bool race = target == _raceTarget;
                 bool fragile = target == _fragileTarget;
                 IOrderedEnumerable<Character> order = race
-                    ? free.Where(c => c.Ref != Refs.Palpatine)
+                    ? free.Where(c => c.Ref is not (Refs.Palpatine or Refs.Luke or Refs.Mothma))
                         .OrderBy(c => Orders.TravelDays(
                             game, (StarSystem)Missions.Location(c)!, target, Orders.Speed(game, c)))
                         .ThenBy(c => c.Key)
@@ -441,6 +441,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     if (fragile)
                     {
                         CountSupportHoldSent(target);
+                    }
+
+                    if (race && ai.Recorder is { } recorder)
+                    {
+                        recorder.RaceDiplomacySent++;
                     }
 
                     free.Remove(character);
@@ -791,10 +796,10 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         bool RimSafeAt(StarSystem system) => ai.Queries.RimSafe(game, system, rimPlaces);
         IEnumerable<StarSystem> expand = game.Systems
             .Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed);
-        // The Empire, early on: a populated neutral near a known enemy system, where the enemy's share is at most
-        // RaceShare and an own free character arrives no later than from the nearest enemy system, comes first (two
-        // enemy successes there lock it).
-        List<StarSystem> enemySystems = ai.IsEmpire && game.Day < RaceDays
+        // The Empire, early on (the Alliance under the contested neutrals, with no day limit): a populated neutral near
+        // a known enemy system, where the enemy's share is at most RaceShare and an own free character arrives no later
+        // than from the nearest enemy system, comes first (two enemy successes there lock it).
+        List<StarSystem> enemySystems = (ai.IsEmpire && game.Day < RaceDays) || ai.On(V7.ContestedNeutrals)
             ? game.Systems.Where(s => views[s].Owner == ai.Enemy && !views[s].Destroyed).ToList()
             : [];
         bool Race(StarSystem system)

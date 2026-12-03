@@ -163,6 +163,14 @@ public sealed partial class OpenSWRController
         /// the capital-ship order instead.
         /// </summary>
         UsableHangar,
+
+        /// <summary>
+        /// Alliance: the Empire side's race for the neutral systems, with no day limit. A populated neutral near a
+        /// known Empire system, where the Empire's share is at most the race share and a free own character arrives
+        /// no later than from the nearest Empire system, comes first in the expansion, before the safe rim neutrals;
+        /// it takes the nearest character whose chance passes, Luke and Mon Mothma kept out.
+        /// </summary>
+        ContestedNeutrals,
     }
 
     /// <summary>
@@ -209,7 +217,7 @@ public sealed partial class OpenSWRController
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
-        V7.UsableHangar];
+        V7.UsableHangar, V7.ContestedNeutrals];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

@@ -263,6 +263,8 @@ public sealed partial class ObjectivesRecorder
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
     public int SupportHoldLifted;
+    /// <summary>The openswr side's race diplomacy missions sent to contested neutrals.</summary>
+    public int RaceDiplomacySent;
     /// <summary>
     /// The openswr side's last-systems endgame (Alliance): swarm decisions in it, attack launches and troop landings
     /// ordered in it, reconnaissance sent in it and those of them sent to a hidden Empire system.
@@ -389,6 +391,7 @@ public sealed partial class ObjectivesRecorder
         LukeTrialReasons = ai.LukeTrialReasons;
         (VaderClearDrops, TrialVaderAges) = (ai.VaderClearDrops, (ai.LukeTrialVaderAgeSum, ai.LukeTrialVaderAges));
         (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
+        RaceDiplomacySent = ai.RaceDiplomacySent;
         (SweepDecisions, SweepLaunches, SweepLandings) = (ai.SweepDecisions, ai.SweepLaunches, ai.SweepLandings);
         (LastScoutRecon, LastScoutHidden) = (ai.LastScoutRecon, ai.LastScoutHidden);
         EarlySweepDecisions = ai.EarlySweepDecisions;

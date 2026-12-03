@@ -187,6 +187,8 @@ public sealed partial class ObjectivesRecorder
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");
+        // The openswr side's race diplomacy (the Empire early on, the Alliance with ContestedNeutrals).
+        text.AppendLine($"  openswr race diplomacy: sent {F(G(x => x.RaceDiplomacySent))} per game");
         // The openswr side's last-systems endgame (Alliance; with or without LastSweep and LastScout) and early sweep.
         text.AppendLine(
             $"  openswr last systems: sweep decisions {F(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {F(G(x => x.SweepLaunches))}, landings {F(G(x => x.SweepLandings))}; reconnaissance sent {F(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {F(G(x => x.LastScoutHidden))}; early sweep decisions {F(G(x => x.EarlySweepDecisions))} per game (in {runs.Count(x => x.Recorder.EarlySweepDecisions > 0)} of {runs.Count} games)");
