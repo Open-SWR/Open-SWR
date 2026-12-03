@@ -406,6 +406,100 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Assert.True(2 * atYards >= withRoom);
     }
 
+    /// <summary>
+    /// The usable hangar (an Alliance-only experimental step). An own fleet elsewhere holds the side's only free
+    /// fighter room, on a capital ship still under construction; the game places fighters only on Usable ships, so a
+    /// fighter order aimed at that fleet is refused. Without the step the shipyards aim their fighters at the fleet
+    /// and, once aimed, place no order; with it they leave the fleet alone and order a capital ship.
+    /// </summary>
+    [GameFact]
+    public void UsableHangarSkipsCarriersNotYetUsable()
+    {
+        static bool Fighter(uint type) => Family.Of(type) is >= Families.Fighter and < Families.Headquarters;
+        void Check(bool stepOn)
+        {
+            GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, DefaultSeed,
+                Opponent: ComputerOpponent.OpenSWR), Definitions);
+            var ai = new OpenSWRController(Owner.Alliance)
+            {
+                Recorder = new TestRecorder { IssueTrace = [], IdleReasons = [] },
+                Features = stepOn ? [OpenSWRController.V7.UsableHangar] : [],
+            };
+            game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
+            game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+            game.BattleResults = _ => null;
+            game.Clock.Step(game);
+            // Maintenance is not what decides here: every order below fits.
+            game.Sides[Owner.Alliance].MaintenanceCapacity += 100_000;
+            uint fighter = Research.Buildable(game, Owner.Alliance, Families.Shipyard)
+                .First(r => Fighter(r.Common.Ref)).Common.Ref;
+            // The hangars of the starting fleets are full, so no other fleet has fighter room.
+            foreach (GameObject ship in ai.Queries.Fleets(game).SelectMany(f => f.Contents)
+                .Where(x => Family.IsCapitalShip(x.Type)).ToList())
+            {
+                int room = (int)Definitions.CapitalShips.First(r => r.Common.Ref == ship.Type).FighterCapacity
+                    - ship.Contents.Count(y => Fighter(y.Type));
+                for (int i = 0; i < room; i++)
+                {
+                    Objects.Create(game, fighter, Owner.Alliance, ship, completed: true);
+                }
+            }
+
+            Assert.All(ai.Queries.Fleets(game), f => Assert.Equal(0, AiQueries.FighterRoom(game, f)));
+            ManufacturingManager yard = ai.Queries.Own(game)
+                .SelectMany(s => ScreenViews.Managers(s, Owner.Alliance))
+                .First(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0
+                    && Economy.Members(m).Any(f => !f.Suspended));
+            StarSystem elsewhere = ai.Queries.Own(game).First(s => s != yard.System);
+            uint carrierType = Definitions.CapitalShips
+                .First(r => r.Alliance != 0 && r.FighterCapacity > 0).Common.Ref;
+            var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, elsewhere, completed: true);
+            GameObject carrier = Objects.Create(game, carrierType, Owner.Alliance, fleet, completed: false);
+            Assert.True(carrier.Existing && !carrier.Usable);
+            Assert.True(fleet.Existing && fleet.Completed && !fleet.Enroute);
+            Assert.True(AiQueries.FighterRoom(game, fleet) > 0);
+            Assert.Equal(0, AiQueries.FighterRoom(game, fleet, usableOnly: true));
+
+            var known = new OpenSWRController.Known(game, Owner.Alliance);
+            bool AimedAtFleet((Command Command, OrderResult Result) t) =>
+                t.Result.Success && t.Command.Type == CommandType.SetProductionTarget && t.Command.ArgRef == fleet;
+            bool YardOrdered((Command Command, OrderResult Result) t) =>
+                t.Result.Success && t.Command.Type == CommandType.ProduceShip && t.Command.Targets[0].Target == yard;
+            ai.Productions.Production(game, known, new Claims(), 0, ai.Queries.Sectors(game));
+            OpenSWRController.ProductionPlan plan = ai.Productions.CurrentPlan;
+            Assert.True(plan.Fighters > 0 && plan.Fighters >= plan.CapitalShips);
+            List<(Command Command, OrderResult Result)> first = [.. ai.Recorded().IssueTrace!];
+            if (stepOn)
+            {
+                Assert.DoesNotContain(first, AimedAtFleet);
+                Assert.Contains(first, t => YardOrdered(t) && Family.IsCapitalShip(t.Command.Fields[0]));
+                Assert.Equal("ordered", ai.Recorded().IdleReasons![yard]);
+                return;
+            }
+
+            Assert.Contains(first, t => AimedAtFleet(t) && t.Command.Targets[0].Target == yard);
+            Assert.DoesNotContain(first, YardOrdered);
+            Assert.Equal("remote carrier: retarget", ai.Recorded().IdleReasons![yard]);
+            // The destination command has run: the game refuses the fighters, and the yard's turn ends there.
+            yard.TargetKey = fleet;
+            Assert.Equal(Refusal.WrongDestinationKind, Orders.Validate(game,
+                new Command(CommandType.ProduceShip, Owner.Alliance)
+                {
+                    Targets = [(yard, GroupMode.Object)],
+                    Fields = [fighter, 1],
+                }));
+            ai.DayDue();
+            ai.Productions.Production(game, known, new Claims(), 0, ai.Queries.Sectors(game));
+            Assert.DoesNotContain(ai.Recorded().IssueTrace!.Skip(first.Count), YardOrdered);
+            Assert.Equal("remote carrier: refused: estimate", ai.Recorded().IdleReasons![yard]);
+        }
+
+        Assert.False(new OpenSWRController(Owner.Empire) { Features = [OpenSWRController.V7.UsableHangar] }
+            .On(OpenSWRController.V7.UsableHangar));
+        Check(stepOn: false);
+        Check(stepOn: true);
+    }
+
     /// <summary>At most <c>OrderDesk.Budget</c> counted commands per day.</summary>
     [GameFact]
     public void DailyBudget()

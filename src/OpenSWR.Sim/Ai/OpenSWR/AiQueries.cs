@@ -416,9 +416,13 @@ internal sealed class AiQueries(OpenSWRController ai)
             .Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
             .MinBy(o => o.Key);
 
-    /// <summary>Free fighter places over a fleet's capital ships (own fleet: real contents).</summary>
-    internal static int FighterRoom(GameState game, Fleet fleet) =>
-        fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).Sum(ship =>
+    /// <summary>
+    /// Free fighter places over a fleet's Existing capital ships (own fleet: real contents). With
+    /// <paramref name="usableOnly"/> only its Usable ships count: the game places new fighters on no other ship, so
+    /// room on a ship still under construction or still travelling to the fleet takes no fighter order yet.
+    /// </summary>
+    internal static int FighterRoom(GameState game, Fleet fleet, bool usableOnly = false) =>
+        fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && (usableOnly ? x.Usable : x.Existing)).Sum(ship =>
             (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0)
             - ship.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
 

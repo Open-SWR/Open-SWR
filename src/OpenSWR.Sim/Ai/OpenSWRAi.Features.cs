@@ -155,6 +155,14 @@ public sealed partial class OpenSWRController
         /// whose support control is not the side's keeps at least one, so no garrison leaves before its relief lands.
         /// </summary>
         SittingKeep,
+
+        /// <summary>
+        /// Alliance: the shipyards count a fleet's free fighter room only on its Usable capital ships, the only ships
+        /// the game places new fighters on. A yard then no longer aims fighters at a fleet whose free room is on ships
+        /// still under construction or still travelling to join it, an order the game refuses, and its turn reaches
+        /// the capital-ship order instead.
+        /// </summary>
+        UsableHangar,
     }
 
     /// <summary>
@@ -200,7 +208,8 @@ public sealed partial class OpenSWRController
         [V7.GuardedRest, V7.JediPath, V7.CoruscantFinish, V7.SupportHold, V7.HqShift, V7.SupportHoldMargin,
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
-        V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep];
+        V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
+        V7.UsableHangar];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

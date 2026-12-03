@@ -89,7 +89,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         // Fighters ordered into each carrier this decision: the orders run only after the decision, so two yards would
         // otherwise both fill the same free room and the later order is refused at execution (category 20, code 1).
         var hangarOrdered = new Dictionary<Fleet, int>();
-        int HangarLeft(Fleet fleet) => AiQueries.FighterRoom(game, fleet) - hangarOrdered.GetValueOrDefault(fleet);
+        // The usable hangar: room only on the ships the game places fighters on.
+        bool usableHangar = ai.On(V7.UsableHangar);
+        int HangarLeft(Fleet fleet) =>
+            AiQueries.FighterRoom(game, fleet, usableHangar) - hangarOrdered.GetValueOrDefault(fleet);
         int BuildFighters(ManufacturingManager manager, SdRecord fighter, Fleet carrier, int count, ref int free)
         {
             int ordered = Build(
@@ -392,15 +395,24 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                         {
                             if (manager.TargetKey != remote)
                             {
-                                ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side)
-                                {
-                                    Targets = [(manager, GroupMode.Object)],
-                                    ArgRef = remote,
-                                }, used);
+                                bool retargeted = ai.Desk.Issue(
+                                    game,
+                                    new Command(CommandType.SetProductionTarget, ai.Side)
+                                    {
+                                        Targets = [(manager, GroupMode.Object)],
+                                        ArgRef = remote,
+                                    },
+                                    used);
+                                Why(manager, "remote carrier: "
+                                    + (retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget"));
                             }
                             else
                             {
-                                BuildFighters(manager, jumper, remote, AiQueries.FighterRoom(game, remote), ref free);
+                                int room = AiQueries.FighterRoom(game, remote, usableHangar);
+                                Why(manager, "remote carrier: "
+                                    + (BuildFighters(manager, jumper, remote, room, ref free) > 0
+                                        ? "ordered"
+                                        : _buildFail));
                             }
 
                             break;
@@ -582,7 +594,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// A carrier fleet's free fighter room minus the fighters already queued for it (own shipyards aimed at it).
     /// </summary>
     int FreeHangar(GameState game, Fleet carrier) =>
-        AiQueries.FighterRoom(game, carrier) - ai.Queries.Own(game)
+        AiQueries.FighterRoom(game, carrier, ai.On(V7.UsableHangar)) - ai.Queries.Own(game)
             .SelectMany(x => ScreenViews.Managers(x, ai.Side))
             .Where(x => x.Kind == ManufacturingKind.Ship && x.TargetKey == carrier)
             .Sum(x => x.Orders.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters));
