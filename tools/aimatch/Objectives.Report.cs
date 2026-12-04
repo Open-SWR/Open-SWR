@@ -190,6 +190,8 @@ public sealed partial class ObjectivesRecorder
         int reserveDecisions = runs.Sum(x => x.Recorder.RiskReserveDecisions);
         text.AppendLine(
             $"  risk reserve: decisions with a reserve {F(G(x => x.RiskReserveDecisions))} per game, mean reserve {(reserveDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.RiskReserveSum) / reserveDecisions))}");
+        // The openswr side's neutral release (NeutralRelease; zero without the flag).
+        text.AppendLine($"  openswr neutral release: recalled {F(G(x => x.NeutralReleases))} per game");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");

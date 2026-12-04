@@ -83,7 +83,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// diplomacy or subdue whose best member's attempt chance has been below <see cref="RecallChance"/> for
     /// <see cref="RecallDays"/>. The Empire: before <see cref="RaceDays"/> also a diplomacy on an own system whose own
     /// share has reached <see cref="ReleaseShare"/> (a mission there runs on to full support), so the diplomat is free
-    /// for the contested neutrals.
+    /// for the contested neutrals; the Alliance under the neutral release the same while a core neutral is winnable.
     /// </summary>
     void Recall(GameState game, Known known, List<Mission> running, Claims used)
     {
@@ -99,12 +99,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
         foreach (Mission? mission in watched)
         {
-            if (ai.IsEmpire
-                && game.Day < RaceDays
+            bool early = ai.IsEmpire && game.Day < RaceDays;
+            if ((early || ai.On(V7.NeutralRelease))
                 && mission.Kind == MissionKind.Diplomacy
                 && mission.Objective is StarSystem { } joined
                 && joined.Owner == ai.Side
-                && joined.SupportFor(ai.Side) >= ReleaseShare)
+                && joined.SupportFor(ai.Side) >= ReleaseShare
+                && (early || NeutralReleaseAllowed(game, known, mission, joined, running)))
             {
                 if (mission.Phase == 8 && ai.Desk.Room)
                 {
@@ -112,7 +113,10 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     {
                         Targets = [(mission, GroupMode.Object)]
                     };
-                    ai.Desk.Issue(game, command, used);
+                    if (ai.Desk.Issue(game, command, used) && !early && ai.Recorder is { } recorder)
+                    {
+                        recorder.NeutralReleases++;
+                    }
                 }
 
                 continue;

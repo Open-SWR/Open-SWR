@@ -208,4 +208,7 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int RiskReserveDecisions { get; set; }
+
+    /// <inheritdoc/>
+    public int NeutralReleases { get; set; }
 }

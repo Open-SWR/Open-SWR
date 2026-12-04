@@ -265,6 +265,8 @@ public sealed partial class ObjectivesRecorder
     public int RiskReserveSum;
     /// <summary>The openswr side's production decisions with a risk reserve.</summary>
     public int RiskReserveDecisions;
+    /// <summary>The openswr side's diplomacy missions on own systems recalled by the neutral release.</summary>
+    public int NeutralReleases;
     /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
@@ -405,6 +407,7 @@ public sealed partial class ObjectivesRecorder
         (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         BombardAdmiralPosts = ai.BombardAdmiralPosts;
         (RiskReserveSum, RiskReserveDecisions) = (ai.RiskReserveSum, ai.RiskReserveDecisions);
+        NeutralReleases = ai.NeutralReleases;
         Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System

@@ -196,4 +196,7 @@ public interface IAiRecorder
 
     /// <summary>Production decisions with a risk reserve above 0 (the count behind the sum).</summary>
     int RiskReserveDecisions { get; set; }
+
+    /// <summary>Diplomacy missions on own systems recalled by the neutral release.</summary>
+    int NeutralReleases { get; set; }
 }

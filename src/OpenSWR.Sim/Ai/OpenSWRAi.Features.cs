@@ -187,6 +187,14 @@ public sealed partial class OpenSWRController
         /// the scrapping of units. Training and construction orders keep the full free maintenance.
         /// </summary>
         RiskReserve,
+
+        /// <summary>
+        /// Alliance: a diplomacy on an own system is recalled once the side's own share there reaches the release
+        /// share, as the Empire side does early on, but only while the view shows a populated core neutral with no own
+        /// mission where the mission's diplomat can still win (chance at least the minimum). The freed diplomat goes
+        /// through the normal expansion. Luke, Mon Mothma and the HQ system's mission are never released.
+        /// </summary>
+        NeutralRelease,
     }
 
     /// <summary>
@@ -233,7 +241,8 @@ public sealed partial class OpenSWRController
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
-        V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals, V7.RiskReserve];
+        V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals, V7.RiskReserve,
+        V7.NeutralRelease];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the
