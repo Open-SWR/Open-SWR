@@ -188,6 +188,12 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int LastScoutHidden { get; set; }
+
+    /// <inheritdoc/>
+    public int RiskReserveSum { get; set; }
+
+    /// <inheritdoc/>
+    public int RiskReserveDecisions { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>

@@ -500,6 +500,125 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
         Check(stepOn: true);
     }
 
+    /// <summary>
+    /// The risk reserve (an Alliance-only experimental step). An own system with a Mine and a Refinery is in uprising
+    /// (at risk), and the free maintenance is exactly the cheapest capital ship's. Without the step a shipyard orders
+    /// it; with the step the shipyards keep back that system's share of the maintenance capacity and order no capital
+    /// ship, while a training facility still orders troops from the full free maintenance.
+    /// </summary>
+    [GameFact]
+    public void RiskReserveHoldsBackShipOrders()
+    {
+        static bool Fighter(uint type) => Family.Of(type) is >= Families.Fighter and < Families.Headquarters;
+        void Check(bool stepOn)
+        {
+            GameState game = Sim.NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, DefaultSeed,
+                Opponent: ComputerOpponent.OpenSWR), Definitions);
+            var ai = new OpenSWRController(Owner.Alliance)
+            {
+                Recorder = new TestRecorder { IssueTrace = [], IdleReasons = [] },
+                Features = stepOn ? [OpenSWRController.V7.RiskReserve] : [],
+            };
+            game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
+            game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+            game.BattleResults = _ => null;
+            game.Clock.Step(game);
+            // The hangars of the starting fleets are full, so the yards have no carrier to fill.
+            uint fighter = Research.Buildable(game, Owner.Alliance, Families.Shipyard)
+                .First(r => Fighter(r.Common.Ref)).Common.Ref;
+            foreach (GameObject ship in ai.Queries.Fleets(game).SelectMany(f => f.Contents)
+                .Where(x => Family.IsCapitalShip(x.Type)).ToList())
+            {
+                int room = (int)Definitions.CapitalShips.First(r => r.Common.Ref == ship.Type).FighterCapacity
+                    - ship.Contents.Count(y => Fighter(y.Type));
+                for (int i = 0; i < room; i++)
+                {
+                    Objects.Create(game, fighter, Owner.Alliance, ship, completed: true);
+                }
+            }
+
+            bool Producing(GameObject f, uint family) =>
+                f is Facility { Usable: true, Suspended: false } && f.Owner == Owner.Alliance
+                && Family.Of(f.Type) == family;
+            StarSystem risk = ai.Queries.Own(game)
+                .Where(s => s.Populated
+                    && s.Contents.Any(f => Producing(f, Families.Mine))
+                    && s.Contents.Any(f => Producing(f, Families.Refinery)))
+                .OrderBy(s => s.Key)
+                .First();
+            risk.Uprising = true;
+            Assert.True(ai.Queries.AtRisk(risk));
+            Assert.Contains(ai.Queries.Own(game), s => s != risk
+                && s.Contents.Any(f => Producing(f, Families.Mine))
+                && s.Contents.Any(f => Producing(f, Families.Refinery)));
+
+            int cheapestShip = Research.Buildable(game, Owner.Alliance, Families.Shipyard)
+                .Where(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
+                .Min(r => game.MaintenanceCost(r.Common.Ref));
+            // The reserve of the system at risk alone: the capacity less the capacity without its Mines and Refineries.
+            int Capacity(uint family, bool withRisk) => game.Facilities
+                .Where(f => Producing(f, family) && (withRisk || f.System != risk))
+                .Sum(f => f.Capacity);
+            int expected = Math.Min(Capacity(Families.Mine, true), Capacity(Families.Refinery, true))
+                - Math.Min(Capacity(Families.Mine, false), Capacity(Families.Refinery, false));
+            var view = new OpenSWRController.Known(game, Owner.Alliance);
+            Assert.Equal(expected, ai.Productions.RiskReserve(game, view, [risk]));
+            Assert.Equal(0, ai.Productions.RiskReserve(game, view, []));
+            Assert.True(expected >= cheapestShip, $"reserve {expected} below the cheapest capital ship {cheapestShip}");
+            SideState side = game.Sides[Owner.Alliance];
+            side.MaintenanceAllocated = side.MaintenanceCapacity - cheapestShip;
+            output.WriteLine($"step {stepOn}: capacity {side.MaintenanceCapacity}, free {cheapestShip}");
+
+            List<ManufacturingManager> managers = [.. ai.Queries.Own(game)
+                .SelectMany(s => ScreenViews.Managers(s, Owner.Alliance))
+                .Where(m => m.Orders.Count == 0 && Economy.Members(m).Any(f => !f.Suspended))];
+            var known = new OpenSWRController.Known(game, Owner.Alliance);
+            // The shipyards alone: every other manager is taken.
+            var shipsOnly = new Claims();
+            foreach (ManufacturingManager other in managers.Where(m => m.Kind != ManufacturingKind.Ship))
+            {
+                shipsOnly.Claim(other);
+            }
+
+            ai.Productions.Production(game, known, shipsOnly, 0, ai.Queries.Sectors(game));
+            List<(Command Command, OrderResult Result)> first = [.. ai.Recorded().IssueTrace!];
+            bool shipOrdered = first.Any(t => t.Result.Success && t.Command.Type == CommandType.ProduceShip
+                && Family.IsCapitalShip(t.Command.Fields[0]));
+            Assert.Equal(!stepOn, shipOrdered);
+            Assert.Equal(stepOn, ai.Recorded().RiskReserveSum > 0);
+            if (stepOn)
+            {
+                Assert.DoesNotContain(first, t => t.Result.Success && t.Command.Type == CommandType.ProduceShip
+                    && Fighter(t.Command.Fields[0]));
+            }
+
+            // The training facilities alone, aimed at the system at risk: troops from the full free maintenance.
+            var trainingOnly = new Claims();
+            foreach (ManufacturingManager other in managers.Where(m => m.Kind != ManufacturingKind.Training))
+            {
+                trainingOnly.Claim(other);
+            }
+
+            // The side starts with no training facility: one at the system at risk.
+            uint trainingType = Research.Buildable(game, Owner.Alliance, Families.ConstructionYard)
+                .First(r => Family.Of(r.Common.Ref) == Families.TrainingFacility).Common.Ref;
+            Objects.Create(game, trainingType, Owner.Alliance, risk, completed: true);
+            ManufacturingManager training = ScreenViews.Managers(risk, Owner.Alliance)
+                .First(m => m.Kind == ManufacturingKind.Training);
+            Assert.Contains(Economy.Members(training), f => !f.Suspended);
+            training.TargetKey = risk;
+            ai.DayDue();
+            ai.Productions.Production(game, known, trainingOnly, 1, ai.Queries.Sectors(game));
+            Assert.Contains(ai.Recorded().IssueTrace!.Skip(first.Count), t => t.Result.Success
+                && t.Command.Type == CommandType.ProduceTroop && t.Command.Targets[0].Target == training);
+        }
+
+        Assert.False(new OpenSWRController(Owner.Empire) { Features = [OpenSWRController.V7.RiskReserve] }
+            .On(OpenSWRController.V7.RiskReserve));
+        Check(stepOn: false);
+        Check(stepOn: true);
+    }
+
     /// <summary>At most <c>OrderDesk.Budget</c> counted commands per day.</summary>
     [GameFact]
     public void DailyBudget()

@@ -202,4 +202,10 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int LastScoutHidden { get; set; }
+
+    /// <inheritdoc/>
+    public int RiskReserveSum { get; set; }
+
+    /// <inheritdoc/>
+    public int RiskReserveDecisions { get; set; }
 }

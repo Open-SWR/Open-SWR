@@ -190,4 +190,10 @@ public interface IAiRecorder
     /// Empire-held (truth at the send).
     /// </summary>
     int LastScoutHidden { get; set; }
+
+    /// <summary>The risk reserve kept back from the shipyards, summed over the decisions that had one.</summary>
+    int RiskReserveSum { get; set; }
+
+    /// <summary>Production decisions with a risk reserve above 0 (the count behind the sum).</summary>
+    int RiskReserveDecisions { get; set; }
 }

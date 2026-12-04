@@ -179,6 +179,14 @@ public sealed partial class OpenSWRController
         /// bombardment through the shields. One admiral per fleet, kept in the post.
         /// </summary>
         BombardAdmirals,
+
+        /// <summary>
+        /// Alliance: the shipyards' capital-ship and fighter orders keep back a reserve of maintenance, the most
+        /// maintenance capacity one threatened own system carries (an own system at risk, or within reach of a known
+        /// Empire fleet), so losing that system's mines or refineries does not put the side over its capacity and start
+        /// the scrapping of units. Training and construction orders keep the full free maintenance.
+        /// </summary>
+        RiskReserve,
     }
 
     /// <summary>
@@ -225,7 +233,7 @@ public sealed partial class OpenSWRController
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
-        V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals];
+        V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals, V7.RiskReserve];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

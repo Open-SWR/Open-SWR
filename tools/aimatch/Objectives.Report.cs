@@ -186,6 +186,10 @@ public sealed partial class ObjectivesRecorder
             $"  defence generals per game: moves {F(G(x => x.DefenceGeneralMoves))}, posts {F(G(x => x.DefenceGeneralPosts))}");
         // The openswr side's bombard admirals (BombardAdmirals; zero without the flag).
         text.AppendLine($"  bombard admirals per game: posts {F(G(x => x.BombardAdmiralPosts))}");
+        // The openswr side's risk reserve (RiskReserve; zero without the flag): mean per decision that had one.
+        int reserveDecisions = runs.Sum(x => x.Recorder.RiskReserveDecisions);
+        text.AppendLine(
+            $"  risk reserve: decisions with a reserve {F(G(x => x.RiskReserveDecisions))} per game, mean reserve {(reserveDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.RiskReserveSum) / reserveDecisions))}");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");

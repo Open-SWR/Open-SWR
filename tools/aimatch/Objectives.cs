@@ -261,6 +261,10 @@ public sealed partial class ObjectivesRecorder
     public int DefenceGeneralMoves;
     /// <summary>The openswr side's bombard admirals made admiral aboard group fleets.</summary>
     public int BombardAdmiralPosts;
+    /// <summary>The openswr side's risk reserve kept back from the shipyards, summed over the decisions.</summary>
+    public int RiskReserveSum;
+    /// <summary>The openswr side's production decisions with a risk reserve.</summary>
+    public int RiskReserveDecisions;
     /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
@@ -400,6 +404,7 @@ public sealed partial class ObjectivesRecorder
         (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
         (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         BombardAdmiralPosts = ai.BombardAdmiralPosts;
+        (RiskReserveSum, RiskReserveDecisions) = (ai.RiskReserveSum, ai.RiskReserveDecisions);
         Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System
