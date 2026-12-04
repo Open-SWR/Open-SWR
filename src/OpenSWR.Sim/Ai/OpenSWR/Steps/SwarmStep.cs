@@ -344,6 +344,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // general's leadership counts; an undefended landing needs none, and the character stays free for missions.
         AssignGenerals(game, used, [.. _groups.Where(g => g.Target is { } t && ai.Queries.EnemyTroops(known, t) > 0)
             .Select(g => fleets.First(f => f.Ref == g.Fleet))]);
+        AssignAdmirals(game, known, used, fleets);
         // Rule 4: a group without troops aboard and none spare at its base returns to the nearest own base.
         foreach (AttackGroup group in _groups)
         {
@@ -529,6 +530,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void AssignGenerals(GameState game, Claims used, List<Fleet> fleets)
     {
+        // A bombard admiral aboard is no general on its way: the fleet still takes a general.
+        bool admirals = ai.On(V7.BombardAdmirals);
         foreach (Fleet? fleet in fleets
             .Where(f => !f.Enroute && f.Container is StarSystem && !HasGeneral(f))
             .Distinct()
@@ -553,7 +556,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 .Where(c => c.Owner == ai.Side
                     && c.Existing
                     && c.Definition.CanBeGeneral != 0
-                    && Family.Of(c.Type) >= Families.MinorCharacter)
+                    && Family.Of(c.Type) >= Families.MinorCharacter
+                    && !(admirals && c.CommandKind == CommandKind.Admiral))
                 .ToList();
             if (aboard.Count > 0)
             {
@@ -584,6 +588,103 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     game,
                     new Command(CommandType.MakeGeneral, ai.Side) { Targets = [(pick, GroupMode.Object)] },
                     used);
+            }
+        }
+    }
+
+    /// <summary>The fleet carries an own admiral aboard one of its capital ships.</summary>
+    internal static bool HasAdmiral(Fleet fleet) =>
+        Combat.Commander(fleet, (StarSystem)fleet.Container!, CommandKind.Admiral) is not null;
+
+    /// <summary>A free minor character with no command post that can be an admiral.</summary>
+    bool AdmiralCandidate(Character character, Claims used) =>
+        ai.Queries.Free(character, used)
+        && character.CommandKind == 0
+        && character.Definition.CanBeAdmiral != 0
+        && Family.Of(character.Type) >= Families.MinorCharacter;
+
+    /// <summary>
+    /// Bombard admirals (Alliance, while the side dominates): each attack group fleet with bombardment whose target the
+    /// view shows with an enemy planetary shield and that has no admiral takes the nearest free admiral candidate, the
+    /// best leader first, made admiral once aboard. The admiral multiplies the fleet's bombardment by its leadership,
+    /// and a bombardment at or below the shields does no damage. The admiral keeps the post.
+    /// </summary>
+    internal void AssignAdmirals(GameState game, Known known, Claims used, List<Fleet> fleets)
+    {
+        if (!ai.On(V7.BombardAdmirals) || !ai.Queries.Dominant(game))
+        {
+            return;
+        }
+
+        foreach (Fleet fleet in _groups
+            .Where(g => known.Contents(g.Target)
+                .Any(v => v.Owner == ai.Enemy && v.In(Families.PlanetaryShield, Families.DeathStarShield)))
+            .Select(g => fleets.FirstOrDefault(f => f.Ref == g.Fleet))
+            .OfType<Fleet>()
+            .Where(f => !f.Enroute && f.Container is StarSystem && !HasAdmiral(f) && Combat.FleetBombard(game, f) > 0)
+            .Distinct()
+            .OrderBy(f => f.Key))
+        {
+            if (!ai.Desk.Room)
+            {
+                return;
+            }
+
+            var at = (StarSystem)fleet.Container!;
+            if (fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key).FirstOrDefault()
+                is not { } ship)
+            {
+                continue;
+            }
+            // An admiral candidate already aboard (arrived, or still on its way) becomes the fleet's admiral.
+            var aboard = fleet.Contents
+                .Where(x => Family.IsCapitalShip(x.Type))
+                .SelectMany(x => x.Contents)
+                .OfType<Character>()
+                .Where(c => c.Owner == ai.Side
+                    && c.Existing
+                    && c.CommandKind == 0
+                    && c.Definition.CanBeAdmiral != 0
+                    && Family.Of(c.Type) >= Families.MinorCharacter)
+                .ToList();
+            if (aboard.Count > 0)
+            {
+                if (aboard.FirstOrDefault(c => !c.Enroute && AdmiralCandidate(c, used)) is { } ready)
+                {
+                    MakeAdmiral(game, ready, used);
+                }
+
+                continue;
+            }
+            Character? pick = game.Characters
+                .Where(c => AdmiralCandidate(c, used))
+                .OrderBy(c => Orders.Distance((StarSystem)Missions.Location(c)!, at))
+                .ThenByDescending(c => Missions.Enhanced(game, c, SkillIndex.Leadership))
+                .ThenBy(c => c.Key)
+                .FirstOrDefault();
+            if (pick is null || !ai.Desk.Issue(game, OrderDesk.Move(ai.Side, pick, ship), used))
+            {
+                continue;
+            }
+
+            if (Missions.Location(pick) == at)
+            {
+                MakeAdmiral(game, pick, used);
+            }
+        }
+    }
+
+    /// <summary>Orders the character's admiral post and counts it.</summary>
+    void MakeAdmiral(GameState game, Character character, Claims used)
+    {
+        if (ai.Desk.Issue(
+            game,
+            new Command(CommandType.MakeAdmiral, ai.Side) { Targets = [(character, GroupMode.Object)] },
+            used))
+        {
+            if (ai.Recorder is not null)
+            {
+                ai.Recorder.BombardAdmiralPosts++;
             }
         }
     }

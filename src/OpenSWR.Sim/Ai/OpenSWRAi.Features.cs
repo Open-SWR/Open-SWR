@@ -171,6 +171,14 @@ public sealed partial class OpenSWRController
         /// it takes the nearest character whose chance passes, Luke and Mon Mothma kept out.
         /// </summary>
         ContestedNeutrals,
+
+        /// <summary>
+        /// Alliance, while the side dominates (as the open swarm reads it): an attack group fleet with bombardment
+        /// whose target the view shows with an Empire planetary shield takes a free minor character that can be an
+        /// admiral, the nearest and best leader, made admiral aboard, so its leadership multiplies the fleet's
+        /// bombardment through the shields. One admiral per fleet, kept in the post.
+        /// </summary>
+        BombardAdmirals,
     }
 
     /// <summary>
@@ -217,7 +225,7 @@ public sealed partial class OpenSWRController
         V7.DefenceGeneral, V7.VaderClear, V7.LineFleet, V7.NeutralFirst, V7.RimFanOut,
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
-        V7.UsableHangar, V7.ContestedNeutrals];
+        V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

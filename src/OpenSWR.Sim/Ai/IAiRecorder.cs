@@ -156,6 +156,9 @@ public interface IAiRecorder
     /// <summary>Defence general candidates moved to a threatened own system.</summary>
     int DefenceGeneralMoves { get; set; }
 
+    /// <summary>Bombard admirals made admiral aboard an attack group fleet.</summary>
+    int BombardAdmiralPosts { get; set; }
+
     /// <summary>Foil trial targets dropped by the Vader clear rule, summed over the decisions.</summary>
     int VaderClearDrops { get; set; }
 

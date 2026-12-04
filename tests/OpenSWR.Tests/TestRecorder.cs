@@ -160,6 +160,9 @@ sealed class TestRecorder : IAiRecorder
     public int DefenceGeneralMoves { get; set; }
 
     /// <inheritdoc/>
+    public int BombardAdmiralPosts { get; set; }
+
+    /// <inheritdoc/>
     public int VaderClearDrops { get; set; }
 
     /// <inheritdoc/>
