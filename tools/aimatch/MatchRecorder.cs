@@ -211,4 +211,13 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int NeutralReleases { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelThreats { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelProtects { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelDetectors { get; set; }
 }

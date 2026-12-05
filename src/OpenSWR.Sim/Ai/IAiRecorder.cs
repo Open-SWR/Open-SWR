@@ -199,4 +199,13 @@ public interface IAiRecorder
 
     /// <summary>Diplomacy missions on own systems recalled by the neutral release.</summary>
     int NeutralReleases { get; set; }
+
+    /// <summary>Enemy missions the side's view showed as hostile at own systems (counter-intelligence).</summary>
+    int CounterIntelThreats { get; set; }
+
+    /// <summary>Major characters moved away from a seen threat (counter-intelligence).</summary>
+    int CounterIntelProtects { get; set; }
+
+    /// <summary>Troops sent to a seen threat to foil it (counter-intelligence).</summary>
+    int CounterIntelDetectors { get; set; }
 }

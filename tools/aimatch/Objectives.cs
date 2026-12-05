@@ -267,6 +267,12 @@ public sealed partial class ObjectivesRecorder
     public int RiskReserveDecisions;
     /// <summary>The openswr side's diplomacy missions on own systems recalled by the neutral release.</summary>
     public int NeutralReleases;
+    /// <summary>The openswr side's enemy missions seen as hostile at own systems (counter-intelligence).</summary>
+    public int CounterIntelThreats;
+    /// <summary>The openswr side's major characters moved away from a seen threat (counter-intelligence).</summary>
+    public int CounterIntelProtects;
+    /// <summary>The openswr side's troops sent to a seen threat (counter-intelligence).</summary>
+    public int CounterIntelDetectors;
     /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
@@ -408,6 +414,8 @@ public sealed partial class ObjectivesRecorder
         BombardAdmiralPosts = ai.BombardAdmiralPosts;
         (RiskReserveSum, RiskReserveDecisions) = (ai.RiskReserveSum, ai.RiskReserveDecisions);
         NeutralReleases = ai.NeutralReleases;
+        (CounterIntelThreats, CounterIntelProtects, CounterIntelDetectors) =
+            (ai.CounterIntelThreats, ai.CounterIntelProtects, ai.CounterIntelDetectors);
         Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System

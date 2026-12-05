@@ -39,6 +39,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         context.Used.Current = "defence";
         HoldOrEvacuate(context.Game, context.K, context.Used);
         context.Threatened = Defence(context.Game, context.K, context.Used);
+        CounterIntel(context.Game, context.K, context.Used);
         // Measurement (aimatch only; no effect on play).
         ai.Sightings.WatchThreats(context.Game, context.K);
         if (ai.On(V7.DefenceGeneral))
@@ -167,13 +168,16 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
             .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
         List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
-        return [.. ai.Queries.Own(game)
+        IEnumerable<StarSystem> border = ai.Queries.Own(game)
             .Where(s => ai.SystemValues.HighValue(s)
                 && enemies.Any(e => Orders.TravelDays(game, s, e, 100) <= ReachDays))
             .Select(s => (s, p: ai.SystemValues.Values.GetValueOrDefault(s.Ref)
                 * (1 + ai.SystemValues.Threat(game, known, s, places))))
-            .OrderByDescending(x => x.p).ThenBy(x => x.s.Key).Take(WatchTop).Select(x => x.s)
-            .Where(s => !_watched.TryGetValue(s.Ref, out int day) || game.Day - day >= WatchDays)];
+            .OrderByDescending(x => x.p).ThenBy(x => x.s.Key).Take(WatchTop).Select(x => x.s);
+        // Counter-intelligence: the systems with the headquarters or the key characters are watched first, so enemy
+        // agents there are seen.
+        IEnumerable<StarSystem> watch = ai.On(V7.CounterIntel) ? KeySystems(game).Concat(border).Distinct() : border;
+        return [.. watch.Where(s => !_watched.TryGetValue(s.Ref, out int day) || game.Day - day >= WatchDays)];
     }
 
     /// <summary>Records the watch start of a system.</summary>
@@ -475,6 +479,8 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         {
             json["watched"] = new JsonArray([.. _watched.Select(e => (JsonNode)new JsonArray((uint)e.Key, e.Value))]);
         }
+
+        SaveGuarded(json);
     }
 
     /// <inheritdoc/>
@@ -487,5 +493,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                 _watched[(uint)entry![0]!] = (int)entry[1]!;
             }
         }
+
+        LoadGuarded(json);
     }
 }

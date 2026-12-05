@@ -195,6 +195,14 @@ public sealed partial class OpenSWRController
         /// through the normal expansion. Luke, Mon Mothma and the HQ system's mission are never released.
         /// </summary>
         NeutralRelease,
+
+        /// <summary>
+        /// Both sides: enemy agents the side's view shows at an own system on a hostile mission (seen by the own
+        /// espionage there) make the free own major characters there leave for the nearest safe own system when the
+        /// mission can take a character, and send the spare own troop with the best detection there as one more unit
+        /// that can foil the mission. The systems with an own headquarters or the key characters are watched first.
+        /// </summary>
+        CounterIntel,
     }
 
     /// <summary>

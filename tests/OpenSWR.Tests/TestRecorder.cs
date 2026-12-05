@@ -197,6 +197,15 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int NeutralReleases { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelThreats { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelProtects { get; set; }
+
+    /// <inheritdoc/>
+    public int CounterIntelDetectors { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>
