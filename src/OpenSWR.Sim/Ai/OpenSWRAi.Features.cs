@@ -203,6 +203,14 @@ public sealed partial class OpenSWRController
         /// that can foil the mission. The systems with an own headquarters or the key characters are watched first.
         /// </summary>
         CounterIntel,
+
+        /// <summary>
+        /// Alliance: the blockade step runs for the Alliance too. Idle fleets at an own base take station over the
+        /// Empire systems with the most known mines and refineries, so the facilities there stop. A fleet of an attack
+        /// group or one carrying Luke or Mon Mothma never goes, and the blockades keep their later form from the start:
+        /// mines and refineries only, at most one fleet in three, the enemy HQ system not skipped.
+        /// </summary>
+        AllianceBlockade,
     }
 
     /// <summary>
@@ -250,7 +258,7 @@ public sealed partial class OpenSWRController
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
         V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals, V7.RiskReserve,
-        V7.NeutralRelease];
+        V7.NeutralRelease, V7.AllianceBlockade];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

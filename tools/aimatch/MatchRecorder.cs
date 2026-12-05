@@ -220,4 +220,10 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int CounterIntelDetectors { get; set; }
+
+    /// <inheritdoc/>
+    public int BlockadeCandidateSum { get; set; }
+
+    /// <inheritdoc/>
+    public int BlockadeDecisions { get; set; }
 }

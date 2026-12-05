@@ -206,6 +206,12 @@ sealed class TestRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int CounterIntelDetectors { get; set; }
+
+    /// <inheritdoc/>
+    public int BlockadeCandidateSum { get; set; }
+
+    /// <inheritdoc/>
+    public int BlockadeDecisions { get; set; }
 }
 
 /// <summary>Reads the test recorder attached to an OpenSWR controller.</summary>

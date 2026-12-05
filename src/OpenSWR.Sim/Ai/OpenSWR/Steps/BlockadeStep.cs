@@ -35,8 +35,11 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     int EnemyEconomy(Known known, StarSystem system) =>
         known.Contents(system).Count(v => v.Owner == ai.Enemy && v.In(Families.Mine, Families.RefineryEnd));
 
-    /// <summary>True in the days in which the blockades are wider and also aim at the enemy's yards.</summary>
-    bool EarlyBlockading(GameState game) => game.Day < EarlyBlockadeDays;
+    /// <summary>
+    /// True in the days in which the blockades are wider and also aim at the enemy's yards; the Empire only, the
+    /// Alliance's blockades never depend on the game day.
+    /// </summary>
+    bool EarlyBlockading(GameState game) => ai.IsEmpire && game.Day < EarlyBlockadeDays;
 
     /// <summary>
     /// The blockade value of an enemy system: its known mines and refineries; early on also its shipyards, training
@@ -58,7 +61,9 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void BlockadeFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
-        if (!ai.IsEmpire)
+        bool allianceBlockade = ai.On(V7.AllianceBlockade);
+        // Without the flag the Alliance only counts its free fleets, and only when measured.
+        if (!ai.IsEmpire && !allianceBlockade && ai.Recorder is null)
         {
             return;
         }
@@ -115,6 +120,18 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
                 && !_blockades.ContainsValue(s)
                 && !ai.Queries.Unscouted(game, s) && BlockadeValue(game, known, s) > 0 && s != hqAt)
             .OrderByDescending(s => BlockadeValue(game, known, s)).ThenBy(s => s.Key).ToList();
+        if (!ai.IsEmpire && ai.Recorder is not null)
+        {
+            // Measurement only.
+            ai.Recorder.BlockadeCandidateSum += all.Count(f => targets.Any(t => CanTake(game, known, used, f, t)));
+            ai.Recorder.BlockadeDecisions++;
+        }
+
+        if (!ai.IsEmpire && !allianceBlockade)
+        {
+            return;
+        }
+
         foreach (StarSystem? target in targets)
         {
             if (!ai.Desk.Room || _blockades.Count >= limit)
@@ -122,12 +139,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
                 break;
             }
 
-            double needed = HuntStep.HuntFactor * ai.Hunt.SpaceStrength(known, target);
-            Fleet? fleet = all.Where(f => !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref)
-                    && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
-                    && f.Container is StarSystem { } at && at.Owner == ai.Side
-                    && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
-                    && known.Strength(f, ai.Side) >= Math.Max(1, needed))
+            Fleet? fleet = all.Where(f => CanTake(game, known, used, f, target))
                 .OrderBy(f => f.Contents.Sum(x => x.Contents.Count(t => AiQueries.OwnTroop(t, ai.Side))))
                 .ThenBy(f => known.Strength(f, ai.Side)).ThenBy(f => f.Key)
                 .FirstOrDefault();
@@ -146,6 +158,23 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             }
         }
     }
+
+    /// <summary>
+    /// The fleet may blockade the target: idle at an own base, not on a blockade, a strike or a rally, near enough and
+    /// <see cref="HuntStep.HuntFactor"/> times the enemy's known strength in space there. The Alliance also keeps the
+    /// fleets of its attack groups and the fleets carrying Luke or Mon Mothma.
+    /// </summary>
+    bool CanTake(GameState game, Known known, Claims used, Fleet f, StarSystem target) =>
+        !_blockades.ContainsKey(f.Ref) && !ai.Hunt.FleetHunters.Contains(f.Ref)
+        && !ai.Hunt.Rallied.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
+        && f.Container is StarSystem { } at && at.Owner == ai.Side
+        && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
+        && known.Strength(f, ai.Side) >= Math.Max(1, HuntStep.HuntFactor * ai.Hunt.SpaceStrength(known, target))
+        && (ai.IsEmpire || (ai.Board.Groups.All(g => g.Fleet != f.Ref) && !CarriesLeader(f)));
+
+    /// <summary>Luke or Mon Mothma is in the fleet or aboard one of its ships.</summary>
+    static bool CarriesLeader(Fleet fleet) =>
+        fleet.Contents.Concat(fleet.Contents.SelectMany(x => x.Contents)).Any(x => x.Ref is Refs.Luke or Refs.Mothma);
 
     /// <inheritdoc/>
     public void Save(JsonObject json)

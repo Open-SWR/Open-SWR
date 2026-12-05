@@ -208,4 +208,12 @@ public interface IAiRecorder
 
     /// <summary>Troops sent to a seen threat to foil it (counter-intelligence).</summary>
     int CounterIntelDetectors { get; set; }
+
+    /// <summary>
+    /// The Alliance's blockade turns, with the flag or without it: the sum over them of the fleets the step could take.
+    /// </summary>
+    int BlockadeCandidateSum { get; set; }
+
+    /// <summary>The Alliance's blockade turns counted in <see cref="BlockadeCandidateSum"/>.</summary>
+    int BlockadeDecisions { get; set; }
 }

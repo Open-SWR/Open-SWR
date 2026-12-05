@@ -195,6 +195,11 @@ public sealed partial class ObjectivesRecorder
         // The openswr side's counter-intelligence (CounterIntel; zero without the flag).
         text.AppendLine(
             $"  openswr counter intel: threats seen {F(G(x => x.CounterIntelThreats))} per game, protect moves {F(G(x => x.CounterIntelProtects))} per game, detectors sent {F(G(x => x.CounterIntelDetectors))} per game");
+        // The openswr side's blockades (the Empire always, the Alliance with AllianceBlockade), and for the Alliance with
+        // or without the flag the fleets the blockade step could take per turn.
+        int blockadeDecisions = runs.Sum(x => x.Recorder.BlockadeDecisions);
+        text.AppendLine(
+            $"  openswr blockades: sent {F(G(x => x.BlockadesSent))} per game, Alliance fleets free for one per turn {(blockadeDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.BlockadeCandidateSum) / blockadeDecisions))}");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");
