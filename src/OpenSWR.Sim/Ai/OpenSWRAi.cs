@@ -188,7 +188,8 @@ public sealed partial class OpenSWRController : Controller
         V7.UsableHangar,
         V7.BombardAdmirals,
         V7.NeutralRelease,
-        V7.AllianceBlockade
+        V7.AllianceBlockade,
+        V7.AllianceHunt
     ];
 
     /// <summary>

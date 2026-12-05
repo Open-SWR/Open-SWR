@@ -79,6 +79,8 @@ public class OpenSWRAiFleetHuntTests
     static (GameState Game, OpenSWRController Ai) AllianceReady()
     {
         (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(Owner.Alliance);
+        // Played without the game's default steps, so the hunt itself does not use up the chance first.
+        ai.Features = [];
         while (game.Day < 900 && !CanStrike(game, ai))
         {
             game.Clock.Step(game);
@@ -112,7 +114,7 @@ public class OpenSWRAiFleetHuntTests
     {
         ai.Features = on
             ? OpenSWRController.DefaultFeatures.Add(OpenSWRController.V7.AllianceHunt)
-            : OpenSWRController.DefaultFeatures;
+            : OpenSWRController.DefaultFeatures.Remove(OpenSWRController.V7.AllianceHunt);
         ai.DayDue();
         ai.Hunt.HuntFleets(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(),
             [.. ai.Queries.Own(game)]);
