@@ -130,6 +130,7 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
             uint key = side == Owner.Alliance ? Refs.Mothma : Refs.Palpatine;
             var at = (StarSystem)Sim.Missions.Location(game.Characters.Single(c => c.Ref == key))!;
             var known = new OpenSWRController.Known(game, side);
+            ai.Features = [];
             Assert.DoesNotContain(at, ai.Defences.WatchTargets(game, known));
             ai.Features = [OpenSWRController.V7.CounterIntel];
             Assert.Contains(at, ai.Defences.WatchTargets(game, known));

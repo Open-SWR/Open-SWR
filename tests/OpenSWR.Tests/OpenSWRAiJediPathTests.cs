@@ -52,7 +52,7 @@ public class OpenSWRAiJediPathTests(ITestOutputHelper output)
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
         if (stepsOn)
         {
-            ai.Features = [OpenSWRController.V7.JediPath, OpenSWRController.V7.CoruscantFinish];
+            ai.Features = ai.Features.Union([OpenSWRController.V7.JediPath, OpenSWRController.V7.CoruscantFinish]);
         }
 
         game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);

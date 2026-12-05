@@ -104,9 +104,11 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 }
             }
 
+            // Only watches count: a scouting espionage whose target became own meanwhile is not one.
             Assert.True(game.Missions.Count(m => m.Owner == Owner.Empire && m.Kind == MissionKind.Espionage
                 && m.CompletionStatus == MissionCompletion.None
-                && m.TargetLocation is StarSystem { Owner: Owner.Empire }) <= MissionStep.MaxWatches);
+                && m.TargetLocation is StarSystem { Owner: Owner.Empire } watched
+                && started.ContainsKey(watched.Ref)) <= MissionStep.MaxWatches);
         }
         output.WriteLine($"watches started {watchesStarted}");
         Assert.True(watchesStarted > 0);

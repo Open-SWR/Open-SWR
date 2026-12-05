@@ -173,9 +173,10 @@ public sealed partial class OpenSWRController : Controller
     internal bool IsEmpire => Side == Owner.Empire;
 
     /// <summary>
-    /// The experimental steps the OpenSWR AI plays with by default: none while no step is being tested.
+    /// The steps the OpenSWR AI plays with in the game, for both sides: counter-intelligence. A run that names its own
+    /// list plays with that list only.
     /// </summary>
-    public static readonly ImmutableHashSet<V7> DefaultFeatures = [];
+    public static readonly ImmutableHashSet<V7> DefaultFeatures = [V7.CounterIntel];
 
     /// <summary>
     /// The experimental steps in use (default <see cref="DefaultFeatures"/>). Not saved (a run setting).
