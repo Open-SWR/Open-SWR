@@ -211,6 +211,14 @@ public sealed partial class OpenSWRController
         /// mines and refineries only, at most one fleet in three, the enemy HQ system not skipped.
         /// </summary>
         AllianceBlockade,
+
+        /// <summary>
+        /// Alliance: the fleet hunt runs for the Alliance too. Idle fleets of one own base strike an Empire fleet the
+        /// views show nearby when they are clearly stronger than the Empire's known strength in space there; the
+        /// strikes go first at Empire fleets near the own HQ that could land more troops than it holds. A fleet of an
+        /// attack group, on a blockade, or carrying Luke or Mon Mothma never goes.
+        /// </summary>
+        AllianceHunt,
     }
 
     /// <summary>
@@ -258,7 +266,7 @@ public sealed partial class OpenSWRController
         V7.AssaultTroops, V7.AllianceBombard, V7.CovertPush, V7.LastSweep, V7.LastScout, V7.CoruscantSiege,
         V7.AssaultCorps, V7.OpenSwarm, V7.LeanGuard, V7.EarlySweep, V7.SittingKeep,
         V7.UsableHangar, V7.ContestedNeutrals, V7.BombardAdmirals, V7.RiskReserve,
-        V7.NeutralRelease, V7.AllianceBlockade];
+        V7.NeutralRelease, V7.AllianceBlockade, V7.AllianceHunt];
 
     /// <summary>
     /// A step under test is on: in <see cref="Features"/>, for the Empire side only when it is Empire-only, and for the

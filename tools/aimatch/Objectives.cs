@@ -279,6 +279,8 @@ public sealed partial class ObjectivesRecorder
     public int BlockadeCandidateSum;
     /// <summary>The Alliance openswr side's blockade turns.</summary>
     public int BlockadeDecisions;
+    /// <summary>The openswr side's fleet hunt strikes launched.</summary>
+    public int FleetHuntLaunches;
     /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
     public int SupportHoldSent;
     /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
@@ -424,6 +426,7 @@ public sealed partial class ObjectivesRecorder
             (ai.CounterIntelThreats, ai.CounterIntelProtects, ai.CounterIntelDetectors);
         (BlockadesSent, BlockadeCandidateSum, BlockadeDecisions) =
             (ai.BlockadesSent, ai.BlockadeCandidateSum, ai.BlockadeDecisions);
+        FleetHuntLaunches = ai.FleetHuntLaunches;
         Garrisons(ai.Evacuations);
         TailBombards = ai.TailBombardLog.Count;
         TailBombardLandings = ai.TailBombardLog.Count(b => _empireLandings.Any(l => l.System == b.System

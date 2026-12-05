@@ -200,6 +200,8 @@ public sealed partial class ObjectivesRecorder
         int blockadeDecisions = runs.Sum(x => x.Recorder.BlockadeDecisions);
         text.AppendLine(
             $"  openswr blockades: sent {F(G(x => x.BlockadesSent))} per game, Alliance fleets free for one per turn {(blockadeDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.BlockadeCandidateSum) / blockadeDecisions))}");
+        // The openswr side's fleet hunt strikes (the Empire always, the Alliance with AllianceHunt).
+        text.AppendLine($"  openswr fleet hunt: strikes {F(G(x => x.FleetHuntLaunches))} per game");
         // The openswr side's support hold (SupportHold; zero without the flag).
         text.AppendLine(
             $"  openswr support hold: sent {F(G(x => x.SupportHoldSent))} per game, lifted {F(G(x => x.SupportHoldLifted))} per game");

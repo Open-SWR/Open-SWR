@@ -173,7 +173,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
         && (ai.IsEmpire || (ai.Board.Groups.All(g => g.Fleet != f.Ref) && !CarriesLeader(f)));
 
     /// <summary>Luke or Mon Mothma is in the fleet or aboard one of its ships.</summary>
-    static bool CarriesLeader(Fleet fleet) =>
+    internal static bool CarriesLeader(Fleet fleet) =>
         fleet.Contents.Concat(fleet.Contents.SelectMany(x => x.Contents)).Any(x => x.Ref is Refs.Luke or Refs.Mothma);
 
     /// <inheritdoc/>

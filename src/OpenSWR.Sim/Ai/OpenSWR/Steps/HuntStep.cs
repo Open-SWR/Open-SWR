@@ -4,7 +4,8 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Empire side: own fleets that idle together at one base go after an enemy fleet the views show in a system nearby.
+/// Empire side (the Alliance with AllianceHunt): own fleets that idle together at one base go after an enemy fleet the
+/// views show in a system nearby.
 /// The swarm groups avoid enemy fleets, so the enemy's main fleet is never fought although the side's navy is larger;
 /// that fleet is the one that carries the enemy's landings. A strike goes only when the fleets of one base, arriving
 /// together, are clearly stronger than the enemy fleets and fighters known in the target system (a beaten fleet is
@@ -151,7 +152,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void HuntFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
-        if (!ai.IsEmpire)
+        if (!ai.IsEmpire && !ai.On(V7.AllianceHunt))
         {
             return;
         }
@@ -202,12 +203,25 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         }
 
         int Strength(IEnumerable<Fleet> list) => list.Sum(f => known.Strength(f, ai.Side));
-        // The strikes go first at the known enemy fleets near the side's Coruscant that could land more troops than it
-        // holds.
+        // The Alliance keeps the fleets of its attack groups and of its blockades and the fleets carrying Luke or Mon
+        // Mothma out of the strikes.
+        bool Takes(Fleet fleet) => ai.IsEmpire
+            || (ai.Board.Groups.All(g => g.Fleet != fleet.Ref) && !ai.Blockades.FleetRefs.Contains(fleet.Ref)
+                && !BlockadeStep.CarriesLeader(fleet));
+        // The system the strikes guard first: the Empire's Coruscant, the Alliance's HQ system; none when the side
+        // does not hold it.
+        StarSystem? capital = ai.IsEmpire
+            ? game.Known.Coruscant
+            : AiQueries.HqObject(game) is { Existing: true, Container: StarSystem hq } ? hq : null;
+        if (capital is not null && capital.Owner != ai.Side)
+        {
+            capital = null;
+        }
+
+        // The strikes go first at the known enemy fleets near that system that could land more troops than it holds.
         bool CapitalThreat(GameState game, Known known, StarSystem system)
         {
-            if (game.Known.Coruscant is not { } cor
-                || cor.Owner != ai.Side
+            if (capital is not { } cor
                 || Orders.TravelDays(game, system, cor, 100) > ReachDays)
             {
                 return false;
@@ -231,7 +245,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && ai.Queries.ViewAge(game, s) <= HuntSeenDays
                 && StrongestEnemyFleet(known, s) > 0)
             .OrderBy(s => CapitalThreat(game, known, s) ? 0 : 1)
-            .ThenBy(s => CapitalThreat(game, known, s) && game.Known.Coruscant is { } cor
+            .ThenBy(s => CapitalThreat(game, known, s) && capital is { } cor
                 ? Orders.TravelDays(game, s, cor, 100)
                 : 0)
             .ThenByDescending(s => StrongestEnemyFleet(known, s))
@@ -246,7 +260,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 
             double needed = HuntFactor * SpaceStrength(known, target);
             (int Days, List<Fleet> Fleets) wave = bases.Where(b => b != target).SelectMany(b => all
-                    .Where(f => f.Container == b && !_hunters.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used))
+                    .Where(f => f.Container == b && !_hunters.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
+                        && Takes(f))
                     .GroupBy(f => Orders.TravelDays(game, b, target, Orders.Speed(game, f)))
                     .Where(g => g.Key <= HuntTravelDays)
                     .Select(g => (Days: g.Key, Fleets: g.OrderBy(f => f.Key).ToList())))
@@ -314,6 +329,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             double needed = HuntFactor * SpaceStrength(known, first);
             bool Free(Fleet fleet) => !_hunters.ContainsKey(fleet.Ref)
                 && (_rallied.ContainsKey(fleet.Ref) || ai.Queries.Idle(game, fleet, used))
+                && Takes(fleet)
                 && fleet.Container is StarSystem { } at
                 && at.Owner == ai.Side;
             var near = bases
