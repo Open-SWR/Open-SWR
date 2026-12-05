@@ -173,10 +173,22 @@ public sealed partial class OpenSWRController : Controller
     internal bool IsEmpire => Side == Owner.Empire;
 
     /// <summary>
-    /// The steps the OpenSWR AI plays with in the game, for both sides: counter-intelligence. A run that names its own
-    /// list plays with that list only.
+    /// The steps the OpenSWR AI plays with in the game: counter-intelligence for both sides, and the kept Alliance steps
+    /// (they act only for the Alliance). A run that names its own list plays with that list only.
     /// </summary>
-    public static readonly ImmutableHashSet<V7> DefaultFeatures = [V7.CounterIntel];
+    public static readonly ImmutableHashSet<V7> DefaultFeatures =
+    [
+        V7.CounterIntel,
+        V7.GuardedRest,
+        V7.LineFleet,
+        V7.AllianceBombard,
+        V7.LastSweep,
+        V7.LastScout,
+        V7.OpenSwarm,
+        V7.UsableHangar,
+        V7.BombardAdmirals,
+        V7.NeutralRelease
+    ];
 
     /// <summary>
     /// The experimental steps in use (default <see cref="DefaultFeatures"/>). Not saved (a run setting).
