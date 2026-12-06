@@ -309,24 +309,26 @@ public sealed partial class OpenSWRController : Controller
         }
         // The fighter rule: the Empire side only, before the late game.
         bool fighterRule = IsEmpire && !Queries.LateGame(game);
+        int enemy = known.Strength(s, Enemy);
         if (!fighterRule)
         {
-            return own >= known.Strength(s, Enemy) ? FightOn : WithdrawAtOnce;
+            return own >= enemy ? FightOn : WithdrawAtOnce;
         }
 
-        if (own >= known.Strength(s, Enemy))
+        if (own >= enemy)
         {
             // The strength test first, then the fighter rule below.
             return FightOn;
         }
 
-        SpacePrediction prediction = Predictor.PredictSpace(
-            game, known, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), known.Fleets(s, Enemy));
+        List<Fleet> ownFleets = [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)];
+        List<GameObject> enemyFleets = known.Fleets(s, Enemy);
+        SpacePrediction prediction = Predictor.PredictSpace(game, known, s, ownFleets, enemyFleets);
         // A fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25,
         // trading ships for squadrons.
         bool fightFighters = fighterRule && prediction.Win >= FighterFightWin
-            && Queries.TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
-            && !known.Fleets(s, Enemy).Any(f => known.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
+            && Queries.TroopsAboard(ownFleets) == 0
+            && !enemyFleets.Any(f => known.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
         return fightFighters ? FightOn : WithdrawAtOnce;
     }
 
@@ -597,17 +599,19 @@ public sealed partial class OpenSWRController : Controller
         List<ViewObject> Collect(GameObject container)
         {
             var objects = new List<GameObject>();
+            var listed = new HashSet<GameObject>();
             foreach (GameObject content in container.Contents)
             {
                 if (ScreenViews.Sees(content, _side))
                 {
                     objects.Add(content);
+                    listed.Add(content);
                 }
             }
 
             foreach (GameObject frozen in _game.Views.ParentedTo(container, _side))
             {
-                if (!ScreenViews.Sees(frozen, _side) && !objects.Contains(frozen))
+                if (!ScreenViews.Sees(frozen, _side) && listed.Add(frozen))
                 {
                     objects.Add(frozen);
                 }
@@ -649,6 +653,10 @@ public sealed partial class OpenSWRController : Controller
         public List<GameObject> Fleets(StarSystem system, Owner owner) =>
             [.. Contents(system).Where(v => v.Object is Fleet && v.Owner == owner).Select(v => v.Object)];
 
+        /// <summary>Whether the side's view of a system holds any fleet of <paramref name="owner"/>.</summary>
+        public bool HasFleets(StarSystem system, Owner owner) =>
+            Contents(system).Any(v => v.Object is Fleet && v.Owner == owner);
+
         /// <summary>
         /// Known combat value of <paramref name="owner"/>'s units in a container and in its fleets and ships, from the
         /// definitions.
@@ -682,19 +690,19 @@ public sealed partial class OpenSWRController : Controller
             value = Family.Of(type) switch
             {
                 >= Families.CapitalShip and < Families.Fighter =>
-                    definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == type) is { } ship
+                    definitions.CapitalShip(type) is { } ship
                         ? (int)(ship.TotalAttackStrength + ship.ShieldStrength + ship.Hull)
                         : 0,
                 >= Families.Fighter and < Families.Headquarters =>
-                    definitions.Fighters.FirstOrDefault(r => r.Common.Ref == type) is { } fighter
+                    definitions.Fighter(type) is { } fighter
                         ? (int)(fighter.TotalAttackStrength + fighter.ShieldStrength)
                         : 0,
                 >= Families.Troop and < Families.CapitalShip =>
-                    definitions.Troops.FirstOrDefault(r => r.Common.Ref == type) is { } troop
+                    definitions.Troop(type) is { } troop
                         ? (int)(troop.AttackStrength + troop.DefenseStrength)
                         : 0,
                 >= Families.IonCannon and < Families.Shipyard =>
-                    definitions.DefenseFacilities.FirstOrDefault(r => r.Common.Ref == type) is { } facility
+                    definitions.DefenseFacility(type) is { } facility
                         ? (int)(facility.AttackStrength + facility.ShieldStrength)
                         : 0,
                 _ => 0,

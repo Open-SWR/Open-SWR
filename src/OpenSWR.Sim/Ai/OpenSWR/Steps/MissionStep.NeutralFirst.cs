@@ -65,6 +65,6 @@ internal sealed partial class MissionStep
     internal bool OwnAtRisk(GameState game, Known known, StarSystem system) =>
         system.SupportFor(ai.Side) < AiQueries.SafeShare
         && (system.Uprising
-            || game.Systems.Any(s => known.Fleets(s, ai.Enemy).Count > 0
+            || game.Systems.Any(s => known.HasFleets(s, ai.Enemy)
                 && Orders.TravelDays(game, s, system, ReachSpeed) <= ReachDays));
 }

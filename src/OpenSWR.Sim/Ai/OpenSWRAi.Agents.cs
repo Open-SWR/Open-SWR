@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
@@ -111,10 +113,29 @@ public sealed partial class OpenSWRController
 
     /// <summary>The playable type of a mission kind.</summary>
     internal static MissionRecord? TypeOf(GameState game, MissionKind kind) =>
-        game.Definitions.Missions
-            .Where(r => !r.Unlisted && KindOf(r.Common.Ref) == kind)
-            .OrderBy(r => r.Common.Ref)
-            .FirstOrDefault();
+        PlayableTypes.GetValue(game.Definitions, ListPlayableTypes).GetValueOrDefault(kind);
+
+    /// <summary>The playable mission types by kind, per definitions (they never change once loaded).</summary>
+    static readonly ConditionalWeakTable<GameDefinitions, Dictionary<MissionKind, MissionRecord>> PlayableTypes = [];
+
+    /// <summary>
+    /// The listed mission type of each kind with the lowest ref; on equal refs the first in list order.
+    /// </summary>
+    static Dictionary<MissionKind, MissionRecord> ListPlayableTypes(GameDefinitions definitions)
+    {
+        var types = new Dictionary<MissionKind, MissionRecord>();
+        foreach (MissionRecord record in definitions.Missions)
+        {
+            MissionKind kind = KindOf(record.Common.Ref);
+            if (!record.Unlisted
+                && (!types.TryGetValue(kind, out MissionRecord? lowest) || record.Common.Ref < lowest.Common.Ref))
+            {
+                types[kind] = record;
+            }
+        }
+
+        return types;
+    }
 
     /// <summary>
     /// The special-force types the reconnaissance mission accepts for the side: the eligibility list's mask and side

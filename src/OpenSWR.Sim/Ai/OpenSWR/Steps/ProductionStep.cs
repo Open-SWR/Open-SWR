@@ -516,7 +516,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         int mines = game.Facilities.Where(f => Counts(f, Families.Mine)).Sum(f => f.Capacity);
         int refineries = game.Facilities.Where(f => Counts(f, Families.Refinery)).Sum(f => f.Capacity);
         int capacity = Math.Min(mines, refineries);
-        var fleets = ai.Queries.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
+        var fleets = ai.Queries.EnemyPlaces(game, known).Where(e => known.HasFleets(e, ai.Enemy)).ToList();
         int reserve = 0;
         foreach (StarSystem system in own.Where(s =>
             ai.Queries.AtRisk(s) || fleets.Any(e => Orders.TravelDays(game, e, s, ReachSpeed) <= ReachDays)))
@@ -691,7 +691,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// </summary>
     internal List<(StarSystem System, int Want)> WingNeeds(GameState game, Known known)
     {
-        var places = ai.Queries.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
+        var places = ai.Queries.EnemyPlaces(game, known).Where(e => known.HasFleets(e, ai.Enemy)).ToList();
         var needs = new List<(StarSystem System, int Want, int Enemy)>();
         foreach (StarSystem? system in ai.Queries.Own(game).Where(s => !s.Blockade))
         {

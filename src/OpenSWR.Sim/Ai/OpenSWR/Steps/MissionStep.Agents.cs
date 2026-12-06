@@ -360,7 +360,7 @@ internal sealed partial class MissionStep
             CovertKnown covertKnown = KnownAt(game, known, at, true, null);
             int value = CharacterValue(target, ScreenViews.Sees(target, ai.Side));
             bool Capable(Agent candidate) =>
-                game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == candidate.Type) is { } definition
+                game.Definitions.SpecialForce(candidate.Type) is { } definition
                 && KindsFor(game, ai.Side, definition).Contains(pivot.Kind);
             foreach (Agent? agent in free.Where(a => !_reserved.ContainsKey(a))
                          .OrderBy(a => Capable(a) ? 0 : 1)

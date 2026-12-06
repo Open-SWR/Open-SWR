@@ -347,7 +347,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal List<StarSystem> EnemyPlaces(GameState game, Known known) =>
         [.. game.Systems.Where(s =>
             (Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            || known.Fleets(s, ai.Enemy).Count > 0)];
+            || known.HasFleets(s, ai.Enemy))];
 
     /// <summary>
     /// A rim system more than <see cref="OpenSWRController.ReachDays"/> from every known enemy system and fleet
@@ -413,11 +413,11 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     internal static int FighterRoom(GameState game, Fleet fleet, bool usableOnly = false) =>
         fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && (usableOnly ? x.Usable : x.Existing)).Sum(ship =>
-            (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0)
+            (int)(game.Definitions.CapitalShip(ship.Type)?.FighterCapacity ?? 0)
             - ship.Contents.Count(y => Family.IsFighter(y.Type)));
 
     /// <summary>Free troop places on a capital ship (own ship: real contents).</summary>
     internal static int TroopRoom(GameState game, GameObject ship) =>
-        (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.TroopCapacity ?? 0)
+        (int)(game.Definitions.CapitalShip(ship.Type)?.TroopCapacity ?? 0)
         - ship.Contents.Count(y => Family.IsTroop(y.Type));
 }

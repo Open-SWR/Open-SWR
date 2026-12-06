@@ -114,7 +114,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                 ? 0
                 : system.Contents.Count(t => AiQueries.OwnTroop(t, ai.Side) && t.Usable && !t.Enroute);
             StarSystem? safe = own
-                .Where(o => o != system && !Incomings.ContainsKey(o) && known.Fleets(o, ai.Enemy).Count == 0)
+                .Where(o => o != system && !Incomings.ContainsKey(o) && !known.HasFleets(o, ai.Enemy))
                 .OrderBy(o => Orders.Distance(o, system)).ThenBy(o => o.Key).FirstOrDefault();
             if (safe is null)
             {
@@ -193,7 +193,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     internal List<StarSystem> CoverThreatened(GameState game, Known known, Claims used)
     {
         List<StarSystem> own = ai.Queries.Own(game);
-        var threatened = own.Where(s => known.Fleets(s, ai.Enemy).Count > 0).ToList();
+        var threatened = own.Where(s => known.HasFleets(s, ai.Enemy)).ToList();
         int Enemies(StarSystem at) => known.Fleets(at, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy));
         int Mine(StarSystem at) =>
             ai.Queries.Fleets(game).Where(f => f.Container == at).Sum(f => known.Strength(f, ai.Side));
@@ -286,8 +286,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
 
             int troops = fleets.Sum(f => known.Contents(f)
                 .Where(v => Family.IsCapitalShip(v.Object.Type))
-                .Sum(v => (int)(game.Definitions.CapitalShips
-                    .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0)));
+                .Sum(v => (int)(game.Definitions.CapitalShip(v.Object.Type)?.TroopCapacity ?? 0)));
             int force = fleets.Sum(f => known.Strength(f, ai.Enemy)) + troops;
             int days = Math.Max(
                 1, enemies.Select(e => Orders.TravelDays(game, e, system, ReachSpeed)).DefaultIfEmpty(1).Min());

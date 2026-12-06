@@ -222,8 +222,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             return known.Fleets(system, ai.Enemy).Any(f =>
             {
                 var ships = known.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
-                int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShips
-                    .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0));
+                int capacity = ships.Sum(v => (int)(game.Definitions.CapitalShip(v.Object.Type)?.TroopCapacity ?? 0));
                 int aboard = ships.Sum(v =>
                     known.Contents(v.Object).Count(x => x.In(Families.Troop, Families.CapitalShip)));
                 return Math.Max(capacity, aboard) > held;

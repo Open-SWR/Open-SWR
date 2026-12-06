@@ -53,7 +53,7 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
             return ("h", "reserved for a pivot");
         }
 
-        SpecialForceRecord? record = game.Definitions.SpecialForces.FirstOrDefault(f => f.Common.Ref == agent.Type);
+        SpecialForceRecord? record = game.Definitions.SpecialForce(agent.Type);
         List<MissionKind> kinds = record is null ? [] : KindsFor(game, ai.Side, record);
         if (kinds.Count == 0)
         {

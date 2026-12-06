@@ -178,4 +178,46 @@ public sealed class GameDefinitions
     }
 
     Dictionary<uint, SdRecord>[]? _byIndex;
+
+    /// <summary>The capital ship record with this SdRef (the first in list order), or null.</summary>
+    public CapitalShipRecord? CapitalShip(uint sdRef) =>
+        ByRef(ref _capitalShips, CapitalShips, r => r.Common.Ref).GetValueOrDefault(sdRef);
+
+    /// <summary>The fighter record with this SdRef (the first in list order), or null.</summary>
+    public FighterRecord? Fighter(uint sdRef) =>
+        ByRef(ref _fighters, Fighters, r => r.Common.Ref).GetValueOrDefault(sdRef);
+
+    /// <summary>The troop record with this SdRef (the first in list order), or null.</summary>
+    public TroopRecord? Troop(uint sdRef) => ByRef(ref _troops, Troops, r => r.Common.Ref).GetValueOrDefault(sdRef);
+
+    /// <summary>The defence facility record with this SdRef (the first in list order), or null.</summary>
+    public DefenseFacilityRecord? DefenseFacility(uint sdRef) =>
+        ByRef(ref _defenseFacilities, DefenseFacilities, r => r.Common.Ref).GetValueOrDefault(sdRef);
+
+    /// <summary>The special force record with this SdRef (the first in list order), or null.</summary>
+    public SpecialForceRecord? SpecialForce(uint sdRef) =>
+        ByRef(ref _specialForces, SpecialForces, r => r.Common.Ref).GetValueOrDefault(sdRef);
+
+    // Built on first use, the first record of a ref winning as a scan would. shortcut: assumes the record lists no
+    // longer change after the first lookup (true: mods build a new GameDefinitions), as Resolve does.
+    static Dictionary<uint, T> ByRef<T>(ref Dictionary<uint, T>? cache, List<T> records, Func<T, uint> key)
+    {
+        if (cache is null)
+        {
+            var map = new Dictionary<uint, T>();
+            foreach (T record in records)
+            {
+                map.TryAdd(key(record), record);
+            }
+            cache = map;
+        }
+
+        return cache;
+    }
+
+    Dictionary<uint, CapitalShipRecord>? _capitalShips;
+    Dictionary<uint, FighterRecord>? _fighters;
+    Dictionary<uint, TroopRecord>? _troops;
+    Dictionary<uint, DefenseFacilityRecord>? _defenseFacilities;
+    Dictionary<uint, SpecialForceRecord>? _specialForces;
 }

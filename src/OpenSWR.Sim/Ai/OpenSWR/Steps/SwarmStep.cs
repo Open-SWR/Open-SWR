@@ -103,8 +103,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     {
         int room = fleet.Contents
             .Where(x => Family.IsCapitalShip(x.Type) && x.Existing)
-            .Sum(x => (int)(game.Definitions.CapitalShips
-                .FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
+            .Sum(x => (int)(game.Definitions.CapitalShip(x.Type)?.TroopCapacity ?? 0));
         // Late in the game the Empire's target takes only its attack troops, so a load can take two bare systems (with
         // known enemy troops there the attack troops already cover them).
         if (ai.IsEmpire && ai.Queries.LateGame(game))
@@ -227,7 +226,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             : (candidates
                 .Where(c => _groups.Count(g => g.Target == c) < (SweepTargets.Contains(c) ? SweepGroups : 1)
                     && (!LastReload || FitsRoom(game, known, fleet, c))
-                    && (!extra || (known.Fleets(c, ai.Enemy).Count == 0 && FitsRoom(game, known, fleet, c))))
+                    && (!extra || (!known.HasFleets(c, ai.Enemy) && FitsRoom(game, known, fleet, c))))
                 .OrderBy(c => Orders.Distance(from, c))
                 .ThenByDescending(c => ai.SystemValues.Value(game, c, home))
                 .ThenBy(c => c.Key)
@@ -484,7 +483,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>A fleet's troop room: the troop capacity of its existing capital ships.</summary>
     internal int FleetRoom(GameState game, Fleet fleet) => fleet.Contents
         .Where(x => Family.IsCapitalShip(x.Type) && x.Existing)
-        .Sum(x => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.TroopCapacity ?? 0));
+        .Sum(x => (int)(game.Definitions.CapitalShip(x.Type)?.TroopCapacity ?? 0));
 
     /// <summary>The fleet carries an own general aboard one of its capital ships.</summary>
     internal static bool HasGeneral(Fleet fleet) =>

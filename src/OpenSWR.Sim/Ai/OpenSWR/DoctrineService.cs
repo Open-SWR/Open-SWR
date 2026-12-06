@@ -30,6 +30,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     Dictionary<uint, UnitRoles>? _roles;
     string _rolesKey = "";
+    // The roles of unbuildable types among the side's types, for the definitions they came from.
+    Dictionary<uint, UnitRoles?> _sideRoles = [];
+    GameDefinitions? _sideRolesDefinitions;
     // While the side decides the state does not change (its orders run after the decision), so the buildable roles and
     // the role shortfall are worked out once per decision.
     bool _deciding;
@@ -97,10 +100,27 @@ internal sealed class DoctrineService(OpenSWRController ai)
     }
 
     /// <summary>The roles of a unit type: from the buildable roles, else computed among the side's types.</summary>
-    internal UnitRoles? RolesOf(GameState game, uint type) =>
-        BuildableRoles(game).TryGetValue(type, out UnitRoles? roles)
-            ? roles
-            : Roles.Compute(game, Roles.SideTypes(game, ai.Side).Append(type)).GetValueOrDefault(type);
+    internal UnitRoles? RolesOf(GameState game, uint type)
+    {
+        if (BuildableRoles(game).TryGetValue(type, out UnitRoles? roles))
+        {
+            return roles;
+        }
+
+        // The side's types come from the definitions only, so the answer holds while they stay the same.
+        if (_sideRolesDefinitions != game.Definitions)
+        {
+            (_sideRoles, _sideRolesDefinitions) = ([], game.Definitions);
+        }
+
+        if (!_sideRoles.TryGetValue(type, out roles))
+        {
+            _sideRoles[type] = roles =
+                Roles.Compute(game, Roles.SideTypes(game, ai.Side).Append(type)).GetValueOrDefault(type);
+        }
+
+        return roles;
+    }
 
     /// <summary>
     /// The role shortfalls of the attack groups, each 0-1, the largest over the groups: line (1.5 x the target's known
@@ -396,14 +416,13 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>A capital ship type's bombardment.</summary>
     internal static int Bombardment(GameState game, uint type) =>
-        (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == type)?.Bombardment ?? 0);
+        (int)(game.Definitions.CapitalShip(type)?.Bombardment ?? 0);
 
     /// <summary>Bombardment a fortified target wants: its known planetary shields + 1.</summary>
     internal int BombardNeed(GameState game, Known known, StarSystem target) =>
         1 + known.Contents(target)
             .Where(v => v.Owner == ai.Enemy && v.In(Families.PlanetaryShield, Families.DeathStarShield))
-            .Sum(v => (int)(game.Definitions.DefenseFacilities
-                .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.ShieldStrength ?? 0));
+            .Sum(v => (int)(game.Definitions.DefenseFacility(v.Object.Type)?.ShieldStrength ?? 0));
 
     /// <summary>
     /// The shipyard's fighter target away from its system: its current target fleet if it still has room, else the
@@ -424,7 +443,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 Orders.TravelDays(game, e, system, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays)
             .SelectMany(e => known.Fleets(e, ai.Enemy)).SelectMany(f => known.Contents(f))
             .Any(v => Family.IsCapitalShip(v.Object.Type)
-                && game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.Bombardment > 0);
+                && game.Definitions.CapitalShip(v.Object.Type)?.Bombardment > 0);
 
     /// <summary>
     /// The plan: per category the shortfall (need - have) / need (0 when nothing is needed) x the phase's weight.
@@ -451,7 +470,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         var ships = fleets
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         int fighterRoom = ships.Sum(x =>
-            (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
+            (int)(game.Definitions.CapitalShip(x.Type)?.FighterCapacity ?? 0));
         int fighters = ships.Sum(x =>
             x.Contents.Count(y => Family.IsFighter(y.Type)));
         var knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))

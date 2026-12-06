@@ -178,8 +178,7 @@ internal sealed class SystemValues(OpenSWRController ai)
                         continue;
                     }
 
-                    capacity += (int)(game.Definitions.CapitalShips
-                        .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0);
+                    capacity += (int)(game.Definitions.CapitalShip(v.Object.Type)?.TroopCapacity ?? 0);
                     aboard = aboard || known.Contents(v.Object).Any(x => x.In(Families.Troop, Families.CapitalShip));
                 }
 

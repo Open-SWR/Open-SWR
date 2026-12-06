@@ -416,7 +416,9 @@ internal sealed partial class MissionStep
             .ToList();
         // Stale targets take its pools; the foil is computed per candidate team.
         StarSystem? median = MedianSystem(game, known);
-        bool Important(StarSystem system) => ai.Board.Targets().Contains(system)
+        // The board does not change during the mission step.
+        HashSet<StarSystem> attackTargets = [.. ai.Board.Targets()];
+        bool Important(StarSystem system) => attackTargets.Contains(system)
             || map.PowerBase.Contains(system.Sector)
             || map.Frontier.Contains(system.Sector);
 

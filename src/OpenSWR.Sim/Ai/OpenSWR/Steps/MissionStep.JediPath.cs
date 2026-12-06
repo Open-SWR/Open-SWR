@@ -254,7 +254,7 @@ internal sealed partial class MissionStep
             || game.Known.Palpatine is not { } palpatine
             || !PalpatineIdleAtHome(game, palpatine)
             || SeenSystem(game, vader, FreshDays) is not { } target
-            || (known.Fleets(target, ai.Enemy).Count > 0 && Knowledge.ViewParent(game, vader, ai.Side) == target))
+            || (known.HasFleets(target, ai.Enemy) && Knowledge.ViewParent(game, vader, ai.Side) == target))
         {
             return null;
         }
@@ -354,5 +354,5 @@ internal sealed partial class MissionStep
         && luke.Force < game.Rules.FinalBattleWinForce
         && at is not null
         && ((game.Known.Vader is { } vader && SeenSystem(game, vader, int.MaxValue) == at)
-            || known.Fleets(at, ai.Enemy).Count > 0);
+            || known.HasFleets(at, ai.Enemy));
 }

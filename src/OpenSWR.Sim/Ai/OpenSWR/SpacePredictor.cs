@@ -85,8 +85,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
                     known.Value(real.Type),
                     fighter
                         ? 0
-                        : (int)(game.Definitions.CapitalShips
-                            .FirstOrDefault(r => r.Common.Ref == real.Type)?.Hull ?? 0));
+                        : (int)(game.Definitions.CapitalShip(real.Type)?.Hull ?? 0));
             }
 
             return clone;

@@ -67,7 +67,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
         }
 
         string? trigger = context.Incomings.ContainsKey(at) ? "incoming"
-            : game.Systems.Any(s => s.Sector == at.Sector && known.Fleets(s, ai.Enemy).Count > 0) ? "sector fleet"
+            : game.Systems.Any(s => s.Sector == at.Sector && known.HasFleets(s, ai.Enemy)) ? "sector fleet"
             : at.Uprising ? "uprising"
             : null;
         if (trigger is null)
@@ -84,7 +84,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
             .Where(s => s.Sector != at.Sector
                 && !s.Blockade
                 && !context.Incomings.ContainsKey(s)
-                && known.Fleets(s, ai.Enemy).Count == 0)
+                && !known.HasFleets(s, ai.Enemy))
             .OrderByDescending(OutOfReach)
             .ThenByDescending(s => DetectingUnits(s, ai.Side))
             .ThenByDescending(s => s.SupportFor(ai.Side))
@@ -148,7 +148,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
         Known known = context.K;
         context.Used.Current = "guardedRest";
         List<StarSystem> guarded = [.. ai.Queries.Own(game)
-            .Where(s => !context.Incomings.ContainsKey(s) && known.Fleets(s, ai.Enemy).Count == 0)];
+            .Where(s => !context.Incomings.ContainsKey(s) && !known.HasFleets(s, ai.Enemy))];
         foreach (Character leader in game.Characters.Where(c => c.Ref is Refs.Mothma or Refs.Luke).OrderBy(c => c.Key))
         {
             if (!ai.Queries.Free(leader, context.Used) || Missions.Location(leader) is not StarSystem at)

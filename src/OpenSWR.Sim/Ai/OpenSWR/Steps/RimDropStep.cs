@@ -53,18 +53,15 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
                 .ToList()
             : [];
         List<StarSystem> enemyFleets = wide
-            ? game.Systems.Where(s => known.Fleets(s, ai.Enemy).Count > 0).ToList()
+            ? game.Systems.Where(s => known.HasFleets(s, ai.Enemy)).ToList()
             : [];
         // Also the enemy systems the view shows bare (no troops, capital ships, guns, yards, shields or fleet), out of
         // reach of every known enemy fleet.
-        List<StarSystem> fleetsAt = ai.IsEmpire
-            ? game.Systems.Where(s => known.Fleets(s, ai.Enemy).Count > 0).ToList()
-            : [];
         bool Bare(StarSystem system) => ai.IsEmpire
             && Knowledge.See(game, system, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
             && !ai.Queries.EnemyGarrisonSeen(known, system)
             && AttackStep.ViewShields(known, system) == 0
-            && fleetsAt.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays);
+            && enemyFleets.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays);
         return [.. game.Systems
             .Where(s => (Knowledge.See(game, s, ai.Side)
                     is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }

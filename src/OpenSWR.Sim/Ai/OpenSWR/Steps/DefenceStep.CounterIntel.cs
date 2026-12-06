@@ -123,7 +123,7 @@ internal sealed partial class DefenceStep
 
         StarSystem? safe = own
             .Where(o => o != system && !threatened.Contains(o) && !Incomings.ContainsKey(o)
-                && known.Fleets(o, ai.Enemy).Count == 0)
+                && !known.HasFleets(o, ai.Enemy))
             .OrderBy(o => Orders.Distance(o, system)).ThenBy(o => o.Key).FirstOrDefault();
         if (safe is null)
         {

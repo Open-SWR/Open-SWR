@@ -125,7 +125,7 @@ internal sealed partial class SwarmStep
     /// <summary>
     /// A known enemy fleet at the target holds back a landing or a siege bombard.
     /// </summary>
-    internal bool EnemyFleetBars(Known known, StarSystem target) => known.Fleets(target, ai.Enemy).Count > 0;
+    internal bool EnemyFleetBars(Known known, StarSystem target) => known.HasFleets(target, ai.Enemy);
 
     /// <summary>The previous decision's siege target (the siege follows the HQ). Saved.</summary>
     uint? _lastSiege;

@@ -37,8 +37,7 @@ internal sealed class AssaultSightings(OpenSWRController ai)
             .ToList();
         int Capacity(GameObject fleet) => known.Contents(fleet)
             .Where(v => Family.IsCapitalShip(v.Object.Type))
-            .Sum(v => (int)(game.Definitions.CapitalShips
-                .FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.TroopCapacity ?? 0))
+            .Sum(v => (int)(game.Definitions.CapitalShip(v.Object.Type)?.TroopCapacity ?? 0))
             + known.Contents(fleet)
                 .SelectMany(v => known.Contents(v.Object))
                 .Count(v => v.In(Families.Troop, Families.CapitalShip));

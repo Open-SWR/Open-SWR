@@ -233,7 +233,7 @@ public static class Roles
                     + Sd(SdField.Torpedoes) * squad * 0.5333
                     + Sd(SdField.FighterBombardment);
                 scores[UnitRole.Superiority] =
-                    (int)(game.Definitions.Fighters.FirstOrDefault(f => f.Common.Ref == type)?.TotalAttackStrength ?? 0)
+                    (int)(game.Definitions.Fighter(type)?.TotalAttackStrength ?? 0)
                     * Math.Max(1, Sd(SdField.ShieldStrength) * squad);
                 break;
             case UnitKind.Troop:
