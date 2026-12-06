@@ -99,7 +99,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
             busy.Claim(f);
         }
 
-        List<StarSystem> threatened = ai.Defences.Defence(game, k, busy);
+        List<StarSystem> threatened = ai.Defences.CoverThreatened(game, k, busy);
         Assert.Contains(own[0], threatened);
         Assert.DoesNotContain(ai.Outbox.Skip(before), c => c.Targets.Any(t => t.Target == holder));
     }

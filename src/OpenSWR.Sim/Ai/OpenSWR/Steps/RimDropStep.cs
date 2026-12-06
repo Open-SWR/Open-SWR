@@ -64,7 +64,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             && Knowledge.See(game, system, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
             && !ai.Queries.EnemyGarrisonSeen(known, system)
             && AttackStep.ViewShields(known, system) == 0
-            && fleetsAt.All(e => Orders.TravelDays(game, e, system, 100) > ReachDays);
+            && fleetsAt.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays);
         return [.. game.Systems
             .Where(s => (Knowledge.See(game, s, ai.Side)
                     is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }
@@ -81,9 +81,9 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     /// out). An unpopulated system has no garrison requirement, so it changes owner only when enemy troops land.
     /// </summary>
     bool DropSafe(GameState game, StarSystem system, List<StarSystem> enemySystems, List<StarSystem> enemyFleets) =>
-        enemyFleets.All(e => Orders.TravelDays(game, e, system, 100) > ReachDays)
+        enemyFleets.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays)
         // Late in the game, a quarter of it.
-        && enemySystems.All(e => Orders.TravelDays(game, e, system, 100)
+        && enemySystems.All(e => Orders.TravelDays(game, e, system, ReachSpeed)
             > (NearBorder(game) ? ReachDays / 4 : ReachDays / 2));
 
     /// <summary>Empire side, late in the game: drops nearer the enemy systems, none into the HQ sector.</summary>

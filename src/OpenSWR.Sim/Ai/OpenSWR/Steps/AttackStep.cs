@@ -14,16 +14,16 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     /// <summary>A system lost to the enemy is a counter-attack target for this many days.</summary>
     public const int CounterDays = 60;
 
-    /// <summary>
-    /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
-    /// passed over.
-    /// </summary>
+    /// <summary>Days a target may stay too strong for the gathered fleets before it is passed over.</summary>
     public const int TargetPatienceDays = 10;
-    /// <summary>
-    /// Days a target may stay too strong for the gathered fleets before it is passed over, and how long it then stays
-    /// passed over.
-    /// </summary>
+    /// <summary>Days a passed-over target stays passed over.</summary>
     public const int PassDays = 30;
+
+    /// <summary>
+    /// A group launches only with at least this many times the known strength of the target's defence, so that it
+    /// wins with ships to spare.
+    /// </summary>
+    public const double LaunchMargin = 1.5;
 
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;
@@ -100,7 +100,8 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
             map.PowerBase.Contains(system.Sector) ? 0 : map.Frontier.Contains(system.Sector) ? 1 : 2;
         int From(StarSystem system) => bases.Count == 0 ? int.MaxValue : bases.Min(b => Orders.Distance(b, system));
         var candidates = enemies
-            .Where(s => !_passed.ContainsKey(s.Ref) && bases.Any(b => Orders.TravelDays(game, b, s, 100) <= ReachDays))
+            .Where(s => !_passed.ContainsKey(s.Ref)
+                && bases.Any(b => Orders.TravelDays(game, b, s, ReachSpeed) <= ReachDays))
             .OrderBy(Counter)
             .ThenByDescending(s => _lost.TryGetValue(s.Ref, out (int Day, int Value) l) ? l.Value : 0)
             .ThenBy(Group)
@@ -111,7 +112,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
 
         StarSystem? Stage(StarSystem target) =>
             // The power base is preferred only among the systems within reach of the target.
-            bases.OrderBy(s => Orders.TravelDays(game, s, target, 100) <= ReachDays ? 0 : 1)
+            bases.OrderBy(s => Orders.TravelDays(game, s, target, ReachSpeed) <= ReachDays ? 0 : 1)
                 .ThenBy(s => map.PowerBase.Contains(s.Sector) ? 0 : 1)
                 .ThenBy(s => Orders.Distance(s, target))
                 .ThenBy(s => s.Key)

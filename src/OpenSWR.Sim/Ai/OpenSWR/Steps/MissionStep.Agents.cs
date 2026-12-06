@@ -200,28 +200,6 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rule 7 and rule 4 for a grown team: the team and its decoys as <see cref="StepDecoys"/> picks them. Null: not
-    /// enough free special forces (the mission waits; <paramref name="shortBy"/> the decoys missing).
-    /// </summary>
-    internal (List<Agent> Team, List<Agent> Decoys)? AgentDecoys(
-        GameState game,
-        MissionKind kind,
-        GameObject target,
-        CovertKnown covertKnown,
-        List<Agent> team,
-        List<Agent> decoys,
-        IEnumerable<Agent> pool,
-        Func<List<Agent>, List<Agent>, bool> valid,
-        out int shortBy,
-        Known? known = null,
-        int value = 0,
-        double? successCap = null)
-    {
-        return StepDecoys(
-            game, kind, target, covertKnown, team, decoys, pool, valid, out shortBy, known, value, successCap);
-    }
-
-    /// <summary>
     /// The p_success of a team with its decoys (the success cap included): (1 - foil) * (1 - product (1 - p_i)).
     /// </summary>
     internal double TeamSuccess(
@@ -398,14 +376,15 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rules 2-4 for one team: a character-led team takes <see cref="DecoysCharacter"/>
-    /// decoys (a major character's abduction, rescue or assassination <see cref="DecoysMajor"/>), within the team cap;
-    /// special-force espionage takes 1 while the idle pool exceeds <see cref="IdleReserve"/>. Decoys come from the free
-    /// special forces outside other missions' pivot reservations, the lowest worth as agents for the mission first, and
-    /// never lower the estimated success. Fewer free than the target: the mission goes with what is free; a retry still
-    /// waits below max(1, known detectors).
+    /// Rules 2-4 for one team: a character-led team takes <see cref="DecoysCharacter"/> decoys (a major character's
+    /// abduction, rescue or assassination <see cref="DecoysMajor"/>), within the team cap; special-force espionage
+    /// takes 1 while the idle pool exceeds <see cref="IdleReserve"/>. Decoys come from the free special forces outside
+    /// other missions' pivot reservations, the lowest worth as agents for the mission first, and never lower the
+    /// estimated success. Fewer free than the target: the mission goes with what is free; a retry still waits below
+    /// max(1, known detectors). Null: not enough free special forces (the mission waits; <paramref name="shortBy"/> the
+    /// decoys missing).
     /// </summary>
-    internal (List<Agent> Team, List<Agent> Decoys)? StepDecoys(
+    internal (List<Agent> Team, List<Agent> Decoys)? AgentDecoys(
         GameState game,
         MissionKind kind,
         GameObject target,
@@ -415,9 +394,9 @@ internal sealed partial class MissionStep
         IEnumerable<Agent> pool,
         Func<List<Agent>, List<Agent>, bool> valid,
         out int shortBy,
-        Known? known,
-        int value,
-        double? successCap)
+        Known? known = null,
+        int value = 0,
+        double? successCap = null)
     {
         shortBy = 0;
         int room = TeamCap(kind, target) - team.Count;
@@ -505,13 +484,13 @@ internal sealed partial class MissionStep
                 && owner == ai.Enemy
                 && (map.PowerBase.Contains(s.Sector)
                     || map.Frontier.Contains(s.Sector)
-                    || own.Any(ownSystem => Orders.TravelDays(game, ownSystem, s, 100) <= ReachDays)))
+                    || own.Any(ownSystem => Orders.TravelDays(game, ownSystem, s, ReachSpeed) <= ReachDays)))
             .OrderBy(s => s.Key)];
     }
 
     /// <summary>
     /// The top covert band (rules 3 and 6): worth at least the upper quartile of the decision's candidates (Inferred:
-    /// the doc names the band, not its edge).
+    /// the band's edge is a choice of this AI, not a measured value).
     /// </summary>
     static double TopWorth(IReadOnlyList<Covert> candidates)
     {

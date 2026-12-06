@@ -35,14 +35,15 @@ internal sealed class SetupStep(OpenSWRController ai) : IAiStep
 
     /// <summary>
     /// The troop need, the sum of: the garrisons (rule 1's need of each own system at risk, 1 in every other populated
-    /// own system); the defence garrisons beyond those (<see cref="DefenceStep.Defence(GameState, Known)"/>: every
+    /// own system); the defence garrisons beyond those (<see cref="DefenceStep.GarrisonTargets"/>: every
     /// high-value threatened system's target garrison, covered or not); the attack troops of each current target. <see
     /// cref="TroopNeeds.Defend"/> holds the systems the side's troops cover.
     /// </summary>
     internal TroopNeeds TroopNeed(GameState game, Known known)
     {
         var own = ai.Queries.Own(game).Where(s => s.Populated).ToList();
-        (Dictionary<StarSystem, int>? targets, Dictionary<StarSystem, int>? covered) = ai.Defences.Defence(game, known);
+        (Dictionary<StarSystem, int>? targets, Dictionary<StarSystem, int>? covered) =
+            ai.Defences.GarrisonTargets(game, known);
         var attack =
             ai.Board.Targets().ToDictionary(t => t, t => ai.Queries.AttackTroopsFor(known, t));
         return new(

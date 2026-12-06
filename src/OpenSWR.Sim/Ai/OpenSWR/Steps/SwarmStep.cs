@@ -17,25 +17,13 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>The first day the merge acts before the late game.</summary>
     public const int EarlyMergeDay = 250;
 
-    /// <summary>
-    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
-    /// and the days enemy fleet strengths are remembered.
-    /// </summary>
+    /// <summary>Days a fleet idles before it forms a group.</summary>
     public const int IdleDays = 10;
-    /// <summary>
-    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
-    /// and the days enemy fleet strengths are remembered.
-    /// </summary>
+    /// <summary>The troops a group loads at least.</summary>
     public const int SwarmTroops = 4;
-    /// <summary>
-    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
-    /// and the days enemy fleet strengths are remembered.
-    /// </summary>
+    /// <summary>The troops a taken system keeps.</summary>
     public const int SwarmGarrison = 2;
-    /// <summary>
-    /// Days a fleet idles before it forms a group, the troops a group loads at least, the troops a taken system keeps,
-    /// and the days enemy fleet strengths are remembered.
-    /// </summary>
+    /// <summary>The days enemy fleet strengths are remembered.</summary>
     public const int SwarmMemoryDays = 60;
 
     /// <summary>The most groups sharing one target.</summary>
@@ -64,16 +52,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     bool _sweep;
 
     /// <summary>This decision's targets that take several groups and are never passed over.</summary>
-    HashSet<StarSystem> _sweepTargets = [];
-
-    /// <summary>
-    /// This decision's test (the view shows the enemy owning at most LastReloadSystems systems). Groups at the last
-    /// enemy systems otherwise wait for ever at a base with no spare troops, short of the troops a landing needs.
-    /// </summary>
-    bool _lastReload;
-
-    /// <summary>This decision's targets that take several groups and are never passed over.</summary>
-    internal HashSet<StarSystem> SweepTargets => _sweepTargets;
+    internal HashSet<StarSystem> SweepTargets { get; private set; } = [];
 
     /// <summary>
     /// This decision's test of the Alliance's last-systems endgame, worked out while the last sweep is on or a recorder
@@ -81,8 +60,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal bool LastSystems { get; private set; }
 
-    /// <summary>This decision's last-systems test (see <see cref="LastReloadSystems"/>).</summary>
-    internal bool LastReload => _lastReload;
+    /// <summary>
+    /// This decision's last-systems test: the view shows the enemy owning at most <see cref="LastReloadSystems"/>
+    /// systems. Groups at the last enemy systems otherwise wait for ever at a base with no spare troops, short of the
+    /// troops a landing needs.
+    /// </summary>
+    internal bool LastReload { get; private set; }
 
     /// <summary>
     /// Rule 2: the median known enemy fleet strength of the last <see cref="SwarmMemoryDays"/> (0 when none seen).
@@ -202,7 +185,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         // The Empire's sweep: late in the game, with at most SweepSystems enemy systems left and none of them defended,
         // the last targets take up to SweepGroups groups and are never passed over.
-        _lastReload = (ai.IsEmpire && enemies.Count <= LastReloadSystems) || sweeping;
+        LastReload = (ai.IsEmpire && enemies.Count <= LastReloadSystems) || sweeping;
         bool Bare(StarSystem system) =>
             !ai.Queries.EnemyGarrisonSeen(known, system) && AttackStep.ViewShields(known, system) == 0;
         _sweep = ai.IsEmpire
@@ -212,18 +195,18 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             && enemies.All(Bare);
         // The last sweep takes every known enemy system, defended or not.
         _sweep = _sweep || (sweeping && enemies.Count > 0);
-        _sweepTargets = _sweep ? [.. enemies] : [];
+        SweepTargets = _sweep ? [.. enemies] : [];
         // With the enemy down to its last systems, only targets whose attack troops fit the fleet's troop room.
-        _siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
-        _coruscantSiege = _siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
+        Siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
+        CoruscantSiege = Siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
         // With no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there.
-        if (_siege is null && _lastReload && enemies.Count == 1)
+        if (Siege is null && LastReload && enemies.Count == 1)
         {
-            _siege = enemies[0];
+            Siege = enemies[0];
         }
 
-        if (_siege is not null && ai.Recorder is not null)
+        if (Siege is not null && ai.Recorder is not null)
         {
             // Measurement.
             ai.Recorder.SiegeDays++;
@@ -240,10 +223,10 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         bool openSwarm = ai.On(V7.OpenSwarm) && ai.On(V7.LineFleet) && !sweeping;
         HashSet<AttackGroup> mainGroups = openSwarm ? [.. ai.Doctrine.MainGroups(game, known)] : [];
         StarSystem? Nearest(StarSystem from, Fleet fleet, bool extra = false) => SiegeReach(game, from)
-            ? _siege
+            ? Siege
             : (candidates
-                .Where(c => _groups.Count(g => g.Target == c) < (_sweepTargets.Contains(c) ? SweepGroups : 1)
-                    && (!_lastReload || FitsRoom(game, known, fleet, c))
+                .Where(c => _groups.Count(g => g.Target == c) < (SweepTargets.Contains(c) ? SweepGroups : 1)
+                    && (!LastReload || FitsRoom(game, known, fleet, c))
                     && (!extra || (known.Fleets(c, ai.Enemy).Count == 0 && FitsRoom(game, known, fleet, c))))
                 .OrderBy(c => Orders.Distance(from, c))
                 .ThenByDescending(c => ai.SystemValues.Value(game, c, home))
@@ -263,7 +246,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             .ThenBy(c => c.Key)
             .FirstOrDefault();
         // A group not yet at or on the way to its target, in reach of the siege target, takes it.
-        if (_siege is { } siege)
+        if (Siege is { } siege)
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != siege))
             {
@@ -280,7 +263,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // troops (a landing on no defenders always takes it).
         if (ai.IsEmpire || sweeping)
         {
-            foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != _siege).ToList())
+            foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege).ToList())
             {
                 if (fleets.First(x => x.Ref == group.Fleet) is { Enroute: false, Container: StarSystem from } fleet
                     && from == group.Staging
@@ -334,7 +317,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             {
                 ai.Attacks.NoLaunchWhy(game, false, candidates.Count == 0 ? "no target in reach"
                     : beyondMain ? "no open target for an extra group"
-                    : _lastReload && candidates.Any(c => _groups.All(g => g.Target != c)) ? "no target fits room"
+                    : LastReload && candidates.Any(c => _groups.All(g => g.Target != c)) ? "no target fits room"
                     : "target taken by another group");
                 continue;
             }
@@ -351,7 +334,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             Fleet fleet = fleets.First(x => x.Ref == group.Fleet);
             // With the enemy down to its last systems, a short group with no spare at its base reloads where the spare
             // troops are.
-            if (_lastReload
+            if (LastReload
                 && fleet.Container == group.Staging
                 && ReloadBase(game, known, group, fleet, used) is { } reload)
             {
@@ -368,14 +351,14 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
         }
         // The siege groups share one staging system and gather there.
-        if (_siege is { } sieged && stage(sieged) is { } common)
+        if (Siege is { } sieged && stage(sieged) is { } common)
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target == sieged))
             {
                 group.Staging = common;
                 // With the enemy down to its last systems, a siege group short of troops with none spare at the common
                 // staging system reloads where the spare troops are.
-                if (_lastReload
+                if (LastReload
                     && fleets.FirstOrDefault(f => f.Ref == group.Fleet) is { Enroute: false } waiting
                     && waiting.Container == common
                     && ReloadBase(game, known, group, waiting, used) is { } reload)
@@ -397,7 +380,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         bool earlyMerge = (ai.IsEmpire || sweeping) && !ai.Queries.LateGame(game) && game.Day >= EarlyMergeDay;
         if (((ai.IsEmpire || sweeping) && ai.Queries.LateGame(game)) || earlyMerge)
         {
-            foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != _siege))
+            foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege))
             {
                 if (fleets.First(x => x.Ref == group.Fleet) is not { Enroute: false } host
                     || host.Container != group.Staging
@@ -445,7 +428,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 break;
             }
 
-            ai.Attacks.Run(game, known, used, group, (_siege is { } at && group.Target == at)
+            ai.Attacks.Run(game, known, used, group, (Siege is { } at && group.Target == at)
                 ? [.. _groups.Where(x => x.Target == group.Target).Select(x => fleets.First(f => f.Ref == x.Fleet))]
                 : [fleets.First(x => x.Ref == group.Fleet)]);
         }
@@ -599,7 +582,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>A free minor character with no command post that can be an admiral.</summary>
     bool AdmiralCandidate(Character character, Claims used) =>
         ai.Queries.Free(character, used)
-        && character.CommandKind == 0
+        && character.CommandKind == CommandKind.None
         && character.Definition.CanBeAdmiral != 0
         && Family.Of(character.Type) >= Families.MinorCharacter;
 
@@ -643,7 +626,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 .OfType<Character>()
                 .Where(c => c.Owner == ai.Side
                     && c.Existing
-                    && c.CommandKind == 0
+                    && c.CommandKind == CommandKind.None
                     && c.Definition.CanBeAdmiral != 0
                     && Family.Of(c.Type) >= Families.MinorCharacter)
                 .ToList();

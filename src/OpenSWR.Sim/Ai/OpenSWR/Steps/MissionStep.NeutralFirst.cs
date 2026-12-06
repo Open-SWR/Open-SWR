@@ -66,5 +66,5 @@ internal sealed partial class MissionStep
         system.SupportFor(ai.Side) < AiQueries.SafeShare
         && (system.Uprising
             || game.Systems.Any(s => known.Fleets(s, ai.Enemy).Count > 0
-                && Orders.TravelDays(game, s, system, 100) <= ReachDays));
+                && Orders.TravelDays(game, s, system, ReachSpeed) <= ReachDays));
 }

@@ -55,7 +55,10 @@ internal sealed class AssaultSightings(OpenSWRController ai)
             bool orbit = views.Any(v => !v.Enroute);
             int landing = orbit
                 ? 1
-                : Math.Max(1, enemies.Select(e => Orders.TravelDays(game, e, system, 100)).DefaultIfEmpty(1).Min());
+                : Math.Max(1, enemies
+                    .Select(e => Orders.TravelDays(game, e, system, OpenSWRController.ReachSpeed))
+                    .DefaultIfEmpty(1)
+                    .Min());
             var fleets = views.Select(v => v.Object).ToList();
             result.Add(new(system, fleets, fleets.Sum(f => known.Strength(f, ai.Enemy)), fleets.Sum(Capacity),
                 landing));

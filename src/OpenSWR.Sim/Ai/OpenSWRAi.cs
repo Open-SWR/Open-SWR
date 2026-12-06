@@ -124,10 +124,15 @@ public sealed partial class OpenSWRController : Controller
     public override int Kind => 4;
 
     /// <summary>
-    /// Attack targets within this many travel days at speed 100 (the slowest speed; real fleets are faster) of the
-    /// staging system.
+    /// Attack targets within this many travel days at <see cref="ReachSpeed"/> of the staging system.
     /// </summary>
     public const int ReachDays = 60;
+
+    /// <summary>
+    /// The speed every reach test measures travel days at: the slowest speed, so a test does not depend on which
+    /// fleet would go (real fleets are faster).
+    /// </summary>
+    public const int ReachSpeed = 100;
 
     /// <summary>The most days a fresh view is old.</summary>
     public const int FreshDays = 30;
@@ -282,10 +287,16 @@ public sealed partial class OpenSWRController : Controller
         Recorder?.Part(null);
     }
 
+    /// <summary>The battle answer that fights on: never withdraw.</summary>
+    const double FightOn = 0.0;
+
+    /// <summary>The battle answer that withdraws at once.</summary>
+    const double WithdrawAtOnce = 10000.0;
+
     /// <summary>
-    /// Fight (0.0 = never withdraw) when the own known strength is at least the enemy's, or (Empire side, before the
-    /// late game) when a
-    /// troop-free fleet against fighters only wins with at least <see cref="FighterFightWin"/>; else withdraw at once.
+    /// Fight (<see cref="FightOn"/>) when the own known strength is at least the enemy's, or (Empire side, before the
+    /// late game) when a troop-free fleet against fighters only wins with at least <see cref="FighterFightWin"/>; else
+    /// withdraw at once (<see cref="WithdrawAtOnce"/>).
     /// </summary>
     internal override double BattleFloat(GameState game, StarSystem s)
     {
@@ -300,24 +311,23 @@ public sealed partial class OpenSWRController : Controller
         bool fighterRule = IsEmpire && !Queries.LateGame(game);
         if (!fighterRule)
         {
-            return own >= known.Strength(s, Enemy) ? 0.0 : 10000.0;
+            return own >= known.Strength(s, Enemy) ? FightOn : WithdrawAtOnce;
         }
 
         if (own >= known.Strength(s, Enemy))
         {
             // The strength test first, then the fighter rule below.
-            return 0.0;
+            return FightOn;
         }
 
         SpacePrediction prediction = Predictor.PredictSpace(
             game, known, s, s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable), known.Fleets(s, Enemy));
         // A fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25,
-        // trading
-        // ships for squadrons.
+        // trading ships for squadrons.
         bool fightFighters = fighterRule && prediction.Win >= FighterFightWin
             && Queries.TroopsAboard(s.Contents.OfType<Fleet>().Where(f => f.Owner == Side && f.Usable)) == 0
             && !known.Fleets(s, Enemy).Any(f => known.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
-        return fightFighters ? 0.0 : 10000.0;
+        return fightFighters ? FightOn : WithdrawAtOnce;
     }
 
     /// <summary>A battle the side took part in has run (forwards to <see cref="ChatLines.BattleDone"/>).</summary>
@@ -628,8 +638,8 @@ public sealed partial class OpenSWRController : Controller
 
             var units = _game.Systems.SelectMany(s => Fleets(s, owner)).SelectMany(Contents).ToList();
             int ships = units.Count(v => Family.IsCapitalShip(v.Object.Type));
-            int fighters = units.Count(v => v.In(Families.Fighter, Families.Headquarters))
-                + units.Sum(v => Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
+            int fighters = units.Count(v => Family.IsFighter(v.Object.Type))
+                + units.Sum(v => Contents(v.Object).Count(c => Family.IsFighter(c.Object.Type)));
             return _fleetUnits[owner] = (ships, fighters);
         }
 

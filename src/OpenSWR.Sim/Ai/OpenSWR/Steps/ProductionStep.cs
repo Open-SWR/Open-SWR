@@ -63,12 +63,12 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         bool trainingWanted = !game.Facilities.Any(f =>
             f.Owner == ai.Side && f.Existing && Family.Of(f.Type) == Families.TrainingFacility);
         // Late economy: below 10 % free maintenance only economy facilities, until back above 25 %.
-        int free0 = state.MaintenanceCapacity - state.MaintenanceAllocated;
-        if (10 * free0 < state.MaintenanceCapacity)
+        int free = state.MaintenanceCapacity - state.MaintenanceAllocated;
+        if (10 * free < state.MaintenanceCapacity)
         {
             EconomyOnly = true;
         }
-        else if (4 * free0 > state.MaintenanceCapacity)
+        else if (4 * free > state.MaintenanceCapacity)
         {
             EconomyOnly = false;
         }
@@ -76,7 +76,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         StarSystem? homeOrigin = map.Home is { } home
             ? game.Systems.Where(x => x.Sector == home).OrderBy(x => x.Key).First()
             : null;
-        int free = state.MaintenanceCapacity - state.MaintenanceAllocated;
         int capacity = state.MaintenanceCapacity;
         List<StarSystem> own = ai.Queries.Own(game);
         // The risk reserve, once per decision: the shipyards keep back what one threatened system's loss would cost.
@@ -95,7 +94,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         // A shield and a gun at the rim drops before facilities.
         defenceSites.AddRange(ai.Defences.RimDefenceSites(game));
         // Fighters ordered into each carrier this decision: the orders run only after the decision, so two yards would
-        // otherwise both fill the same free room and the later order is refused at execution (category 20, code 1).
+        // otherwise both fill the same free room and the later order is refused at execution (Refusal.NoFighterRoom).
         var hangarOrdered = new Dictionary<Fleet, int>();
         // The usable hangar: room only on the ships the game places fighters on.
         bool usableHangar = ai.On(V7.UsableHangar);
@@ -115,7 +114,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             return ordered;
         }
         // Facilities ordered into each system this decision; several yards would otherwise take the same last energy
-        // slot and the later orders are refused at execution (category 144, code 1).
+        // slot and the later orders are refused at execution (Refusal.NoEnergy).
         var energyOrdered = new Dictionary<StarSystem, int>();
         int EnergyLeft(StarSystem system) =>
             system.Energy - system.UsedEnergy - energyOrdered.GetValueOrDefault(system);
@@ -123,8 +122,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         var enemies = game.Systems
             .Where(x => Knowledge.See(game, x, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
             .ToList();
-        bool Border(StarSystem system) => enemies.Any(e => Orders.TravelDays(game, system, e, 100) <= ReachDays);
-        Sector? home2 = map.Home;
+        bool Border(StarSystem system) => enemies.Any(e => Orders.TravelDays(game, system, e, ReachSpeed) <= ReachDays);
         int Capacity(uint family) => game.Facilities
             .Where(f => f.Owner == ai.Side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
             .Sum(f => f.Capacity);
@@ -175,11 +173,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                     {
                         SdRecord? facility = null;
                         StarSystem? site = null;
-                        if (EconomyOnly)
-                        {
-                            // Straight to the economy facilities below.
-                        }
-                        else if (trainingWanted && TrainingFacility(game, free) is { } training)
+                        // Economy only: straight to the economy facilities below.
+                        if (!EconomyOnly && trainingWanted && TrainingFacility(game, free) is { } training)
                         {
                             // A training facility goes to the own system nearest the home sector with room; one at a
                             // time.
@@ -191,7 +186,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                                 .FirstOrDefault();
                             trainingWanted = false;
                         }
-                        else if (defenceSites.FirstOrDefault() is var (at, product)
+                        else if (!EconomyOnly
+                            && defenceSites.FirstOrDefault() is var (at, product)
                             && at is not null
                             && game.MaintenanceCost(product!.Common.Ref) <= free)
                         {
@@ -199,14 +195,15 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             (facility, site) = (product, at);
                             defenceSites.RemoveAt(0);
                         }
-                        else if (4 * free >= capacity
+                        else if (!EconomyOnly
+                            && 4 * free >= capacity
                             && ai.Doctrine.ProductionFacility(game, free) is { } productionFacility)
                         {
                             // Production facilities first.
                             facility = productionFacility;
                             site = own.Where(x => EnergyLeft(x) > 0 && !ai.Queries.AtRisk(x))
                                 .OrderBy(x => Border(x) ? 1 : 0)
-                                .ThenByDescending(x => ai.SystemValues.Value(game, x, home2))
+                                .ThenByDescending(x => ai.SystemValues.Value(game, x, map.Home))
                                 .ThenBy(x => x.Key)
                                 .FirstOrDefault();
                         }
@@ -522,7 +519,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         var fleets = ai.Queries.EnemyPlaces(game, known).Where(e => known.Fleets(e, ai.Enemy).Count > 0).ToList();
         int reserve = 0;
         foreach (StarSystem system in own.Where(s =>
-            ai.Queries.AtRisk(s) || fleets.Any(e => Orders.TravelDays(game, e, s, 100) <= ReachDays)))
+            ai.Queries.AtRisk(s) || fleets.Any(e => Orders.TravelDays(game, e, s, ReachSpeed) <= ReachDays)))
         {
             int Here(uint family) =>
                 system.Contents.Where(f => Counts(f, family)).Sum(f => ((Facility)f).Capacity);
@@ -546,14 +543,18 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             : null;
 
     /// <summary>
-    /// The buildable product of the manager family in [family, family + 4) (the strongest, or the cheapest in
-    /// maintenance).
+    /// The buildable product of the manager in the family (any troop family for the troops, any fighter family for the
+    /// fighters): the strongest, or the cheapest in maintenance.
     /// </summary>
     internal SdRecord? Pick(GameState game, uint manager, uint family, bool cheapest = false)
     {
         IEnumerable<SdRecord> list = Research.Buildable(game, ai.Side, manager)
-            .Where(r => Family.Of(r.Common.Ref) >= family
-                && Family.Of(r.Common.Ref) < family + (family is Families.Troop or Families.Fighter ? 4u : 1u));
+            .Where(r => family switch
+            {
+                Families.Troop => Family.IsTroop(r.Common.Ref),
+                Families.Fighter => Family.IsFighter(r.Common.Ref),
+                _ => Family.Of(r.Common.Ref) == family,
+            });
         return (cheapest
                 ? list.OrderBy(r => game.MaintenanceCost(r.Common.Ref))
                 : list.OrderByDescending(r => game.MaintenanceCost(r.Common.Ref)))
@@ -638,7 +639,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         AiQueries.FighterRoom(game, carrier, ai.On(V7.UsableHangar)) - ai.Queries.Own(game)
             .SelectMany(x => ScreenViews.Managers(x, ai.Side))
             .Where(x => x.Kind == ManufacturingKind.Ship && x.TargetKey == carrier)
-            .Sum(x => x.Orders.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters));
+            .Sum(x => x.Orders.Count(o => Family.IsFighter(o.Type)));
 
     /// <summary>Records why a manager placed no order this decision (measurement only).</summary>
     void Why(ManufacturingManager manager, string reason)
@@ -695,20 +696,20 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         foreach (StarSystem? system in ai.Queries.Own(game).Where(s => !s.Blockade))
         {
             var units = places
-                .Where(e => Orders.TravelDays(game, e, system, 100) <= ReachDays)
+                .Where(e => Orders.TravelDays(game, e, system, ReachSpeed) <= ReachDays)
                 .SelectMany(e => known.Fleets(e, ai.Enemy))
                 .SelectMany(f => known.Contents(f))
                 .ToList();
             int enemy = units.Count(v =>
-                    Family.IsCapitalShip(v.Object.Type) || v.In(Families.Fighter, Families.Headquarters))
-                + units.Sum(v => known.Contents(v.Object).Count(c => c.In(Families.Fighter, Families.Headquarters)));
+                    Family.IsCapitalShip(v.Object.Type) || Family.IsFighter(v.Object.Type))
+                + units.Sum(v => known.Contents(v.Object).Count(c => Family.IsFighter(c.Object.Type)));
             if (enemy == 0)
             {
                 continue;
             }
 
             int have = system.Contents.Count(x =>
-                x.Owner == ai.Side && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters);
+                x.Owner == ai.Side && Family.IsFighter(x.Type));
             if (WingTarget(enemy) > have)
             {
                 needs.Add((system, WingTarget(enemy) - have, enemy));
@@ -783,7 +784,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             && game.MaintenanceCost(fighter.Common.Ref) * wing.Want + game.MaintenanceCost(ship.Common.Ref) > free)
         {
             var units = game.Created.Where(o => o.Owner == ai.Side && o.Existing).ToList();
-            if (units.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters)
+            if (units.Count(o => Family.IsFighter(o.Type))
                 >= 2 * units.Count(o => Family.IsCapitalShip(o.Type)))
             {
                 return false;

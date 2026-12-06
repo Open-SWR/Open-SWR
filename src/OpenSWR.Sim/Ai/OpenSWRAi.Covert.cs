@@ -1,22 +1,18 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Covert missions of the OpenSWR AI: rescue, abduction,
-/// assassination, sabotage, incite uprising and Jedi training, each run only when its worth is above 0. Inferred,
-/// openswr's own
-/// estimate: arithmetic on the chances of the success rule and the foil check over the detectors the
-/// side's views show; no draw.
+/// Covert missions of the OpenSWR AI: rescue, abduction, assassination, sabotage, incite uprising and Jedi training,
+/// each run only when its worth is above 0. Inferred, openswr's own estimate: arithmetic on the chances of the success
+/// rule and the foil check over the detectors the side's views show; no draw.
 /// </summary>
 public sealed partial class OpenSWRController
 {
-
     /// <summary>The covert mission kinds: a foil of one of them makes its kind and objective wait.</summary>
     internal static readonly MissionKind[] CovertKinds =
     [
         MissionKind.InciteUprising, MissionKind.JediTraining, MissionKind.Rescue, MissionKind.Abduction,
         MissionKind.Assassination, MissionKind.Sabotage,
     ];
-
 
     /// <summary>
     /// One detecting unit the side's views show: its detection value (foil a4) and the defender for its kind
@@ -43,13 +39,12 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// Character value: a major character 100; else 10 + best skill / 4, + 15 with a command rank; + 20 for a Jedi. Not
-    /// live
-    /// (an enemy the views do not show): the definition's skills (base + variance / 2), its known-Jedi flag, no command
-    /// rank.
+    /// live (an enemy the views do not show): the definition's skills (base + variance / 2), its known-Jedi flag, no
+    /// command rank.
     /// </summary>
     public static int CharacterValue(Character character, bool live)
     {
-        bool major = Family.Of(character.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
+        bool major = Major(character);
         Skills baseSkills = character.Definition.Skills;
         int best = live ? character.Skills.Take(SkillIndex.Loyalty).Max()
             : (int)new[]
@@ -58,17 +53,15 @@ public sealed partial class OpenSWRController
                 baseSkills.FacilityDesign, baseSkills.Combat, baseSkills.Leadership,
             }.Max(s => s.Base + s.Variance / 2);
         bool jedi = live ? character.Force > 0 : character.Definition.IsKnownJedi != 0;
-        int value = major ? 100 : 10 + best / 4 + (live && character.CommandKind != 0 ? 15 : 0);
+        int value = major ? 100 : 10 + best / 4 + (live && character.CommandKind != CommandKind.None ? 15 : 0);
         return value + (jedi ? 20 : 0);
     }
 
     /// <summary>
     /// Chance (0-1) that the mission is foiled: each phase pool is one pass of foil checks, 1 - product (1 - foil p)
-    /// over its units
-    /// (a1 the team's average EnhancedEspionage, a2 the unit's defender's espionage, a4 its detection value, a5 the
-    /// team's special forces). Inferred (openswr's estimate): the decoy stage, Force detection, betrayal and the origin
-    /// phases 2 / 3
-    /// are left out; the phase-7 and phase-9 passes count as independent.
+    /// over its units (a1 the team's average EnhancedEspionage, a2 the unit's defender's espionage, a4 its detection
+    /// value, a5 the team's special forces). Inferred (openswr's estimate): the decoy stage, Force detection, betrayal
+    /// and the origin phases 2 / 3 are left out; the phase-7 and phase-9 passes count as independent.
     /// </summary>
     public static double FoilChance(
         GameState game, IReadOnlyList<Agent> team, CovertKnown known, IReadOnlyList<Agent>? decoys = null) =>
@@ -96,10 +89,10 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// Chance (0-1) that a foiled member is lost: the evasion fails, T(RLEVADTB, EnhCombat - v) averaged over the
-    /// pool units (the unit pick is uniform; v = the unit's defender's combat), or, for a minor character, the injury
-    /// check then
-    /// the death test GeneralParam.MinorDeathChance kill it after an evasion. Inferred: the average over both pools.
+    /// Chance (0-1) that a foiled member is lost: the evasion fails, T(RLEVADTB, EnhCombat - v) averaged over the pool
+    /// units (the unit pick is uniform; v = the unit's defender's combat), or, for a minor character, the injury check
+    /// then the death test GeneralParam.MinorDeathChance kill it after an evasion. Inferred: the average over both
+    /// pools.
     /// </summary>
     public static double LostChance(GameState game, Agent agent, CovertKnown known)
     {
@@ -119,11 +112,9 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// Worth = p_success * value - p_lost * loss: p_success = (1 - foil) *
-    /// the success rule's chance; p_lost = foil * the lost chance (<see cref="LostChance"/>, the team's worst member);
-    /// loss = the
-    /// team's character value. A plain failed attempt costs nothing. Jedi training: no encounter (foil 0, loss 0). Pure
-    /// arithmetic.
+    /// Worth = p_success * value - p_lost * loss: p_success = (1 - foil) * the success rule's chance; p_lost = foil *
+    /// the lost chance (<see cref="LostChance"/>, the team's worst member); loss = the team's character value. A plain
+    /// failed attempt costs nothing. Jedi training: no encounter (foil 0, loss 0). Pure arithmetic.
     /// <paramref name="attempt"/> = the success rule's p (0-100) for the team at the target, <paramref name="value"/>
     /// the target's.
     /// </summary>
@@ -135,12 +126,10 @@ public sealed partial class OpenSWRController
             : TeamWorth(game, team, [.. team.Select(_ => attempt)], value, known, decoys ?? [], cap);
 
     /// <summary>
-    /// Worth of a team: every agent makes its own attempt in phase 10, so the
-    /// success rule's chance is 1 - product (1 - p_i) over <paramref name="attempts"/>; p_success = (1 - foil) * that,
-    /// at most
-    /// <paramref name="cap"/>; on a foil every member draws its own evasion: the expected loss is foil * sum lost
-    /// chance * value; the
-    /// decoys' expected loss comes on top (<see cref="DecoyPass"/>). One agent: the plain worth.
+    /// Worth of a team: every agent makes its own attempt in phase 10, so the success rule's chance is 1 - product (1 -
+    /// p_i) over <paramref name="attempts"/>; p_success = (1 - foil) * that, at most <paramref name="cap"/>; on a foil
+    /// every member draws its own evasion: the expected loss is foil * sum lost chance * value; the decoys' expected
+    /// loss comes on top (<see cref="DecoyPass"/>). One agent: the plain worth.
     /// </summary>
     /// <remarks>
     /// <paramref name="memberLoss"/>: a member's lost chance times its loss value, when the caller keeps them (same
@@ -177,13 +166,11 @@ public sealed partial class OpenSWRController
     /// <summary>A special force's value per maintenance point.</summary>
     public const double SpecialForceValueFactor = 1.0;
 
-
     /// <summary>
-    /// Decoy check p (0-1) of the decoys against one known unit: one decoy is picked at random
-    /// per unit, so the mean over the decoys of T(TDECOYTB, or FDECOYTB through a fleet, EnhancedEspionage(decoy) - the
-    /// unit's
-    /// value - pct(the defender's EnhancedEspionage, GeneralParam.DecoyKeyPercent)) (
-    /// <see cref="Missions.DecoyChance"/>). No decoy: 0.
+    /// Decoy check p (0-1) of the decoys against one known unit: one decoy is picked at random per unit, so the mean
+    /// over the decoys of T(TDECOYTB, or FDECOYTB through a fleet, EnhancedEspionage(decoy) - the unit's value -
+    /// pct(the defender's EnhancedEspionage, GeneralParam.DecoyKeyPercent)) (<see cref="Missions.DecoyChance"/>). No
+    /// decoy: 0.
     /// </summary>
     public static double DecoyChance(GameState game, IReadOnlyList<Agent> decoys, Detector detector) =>
         decoys.Count == 0
@@ -198,14 +185,11 @@ public sealed partial class OpenSWRController
                 0, 100) / 100.0);
 
     /// <summary>
-    /// The decoy stage over the known units in walk order, as expected values: each unit draws
-    /// one decoy at random among those left; a success decoys the unit (it drops out of the foil pass); a failure is a
-    /// foil of that
-    /// decoy (its lost chance at its own value) and the decoy leaves the count. Returns per unit the chance it stays in
-    /// the foil pass,
-    /// and the decoys' expected loss. Inferred: the remaining decoys count by their mean (the distribution over how
-    /// many are left is
-    /// exact, which ones are left is not); each unit is visited once.
+    /// The decoy stage over the known units in walk order, as expected values: each unit draws one decoy at random
+    /// among those left; a success decoys the unit (it drops out of the foil pass); a failure is a foil of that decoy
+    /// (its lost chance at its own value) and the decoy leaves the count. Returns per unit the chance it stays in the
+    /// foil pass, and the decoys' expected loss. Inferred: the remaining decoys count by their mean (the distribution
+    /// over how many are left is exact, which ones are left is not); each unit is visited once.
     /// </summary>
     public static (double[] Active, double Loss) DecoyPass(
         GameState game, IReadOnlyList<Agent> decoys, CovertKnown known, Func<Agent, double>? memberLoss = null)
@@ -249,16 +233,13 @@ public sealed partial class OpenSWRController
     internal static readonly MissionKind[] ExperienceKinds =
         [MissionKind.InciteUprising, MissionKind.Rescue, MissionKind.Abduction];
 
-
-
     /// <summary>
-    /// The team cap: <see cref="MaxTeamSmall"/> for espionage, reconnaissance,
-    /// sabotage, incite and the abduction, rescue or assassination of a minor character; none (worth only) for a major
-    /// character's.
+    /// The team cap: <see cref="MaxTeamSmall"/> for espionage, reconnaissance, sabotage, incite and the abduction,
+    /// rescue or assassination of a minor character; none (worth only) for a major character's.
     /// </summary>
     internal static int TeamCap(MissionKind kind, GameObject target) =>
         kind is MissionKind.Rescue or MissionKind.Abduction or MissionKind.Assassination
-        && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
+        && Major(target)
             ? int.MaxValue
             : MaxTeamSmall;
 
@@ -289,14 +270,11 @@ public sealed partial class OpenSWRController
     /// push step is on, a lower gate for sabotage and incite.
     /// </summary>
     internal static double MinSuccess(MissionKind kind, GameObject target, bool covertPush = false) =>
-        kind == MissionKind.Rescue && Family.Of(target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
+        kind == MissionKind.Rescue && Major(target)
             ? MinMajorRescueSuccess
             : !GatedKinds.Contains(kind) ? 0
             : covertPush && kind is MissionKind.Sabotage or MissionKind.InciteUprising ? MinCovertPushSuccess
             : MinCovertSuccess;
-
-    // Foil marks per system.
-
 
     /// <summary>One covert candidate: kind, target, team, the target's value, worth.</summary>
     internal readonly record struct Covert(
@@ -306,5 +284,4 @@ public sealed partial class OpenSWRController
         double Worth,
         double Success = -1,
         List<Agent>? Decoys = null);
-
 }

@@ -151,13 +151,13 @@ internal sealed partial class MissionStep
         Claims used,
         Action<IEnumerable<Covert>> sendCovert)
     {
-        if (running.Any(m => m.Kind == MissionKind.Abduction && m.Objective is Character { Ref: MonMothma }))
+        if (running.Any(m => m.Kind == MissionKind.Abduction && m.Objective is Character { Ref: Refs.Mothma }))
         {
             return;
         }
 
         sendCovert(HuntAbductions(game, known, free, targeted, used)
-            .Where(x => x.Target.Ref == MonMothma)
+            .Where(x => x.Target.Ref == Refs.Mothma)
             .Take(1));
     }
 
@@ -260,12 +260,9 @@ internal sealed partial class MissionStep
         }
     }
 
-    /// <summary>Mon Mothma's character ref.</summary>
-    const uint MonMothma = Refs.Mothma;
-
     /// <summary>The objective characters of a side: Alliance Luke and Mon Mothma, Empire Vader and Palpatine.</summary>
     static uint[] ObjectiveRefs(Owner side) =>
-        side == Owner.Alliance ? [Refs.Luke, MonMothma] : [Refs.Vader, Refs.Palpatine];
+        side == Owner.Alliance ? [Refs.Luke, Refs.Mothma] : [Refs.Vader, Refs.Palpatine];
 
     /// <summary>
     /// Travel days of a team to <paramref name="to"/>: the slowest member, each as a travel start (Fleets.Travel) from

@@ -78,7 +78,8 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
         context.Used.Current = "hqShift";
         List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         bool OutOfReach(StarSystem system) =>
-            places.All(e => Orders.TravelDays(game, e, system, 100) > OpenSWRController.ReachDays);
+            places.All(e =>
+                Orders.TravelDays(game, e, system, OpenSWRController.ReachSpeed) > OpenSWRController.ReachDays);
         Command? order = ai.Queries.Own(game)
             .Where(s => s.Sector != at.Sector
                 && !s.Blockade
@@ -87,7 +88,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
             .OrderByDescending(OutOfReach)
             .ThenByDescending(s => DetectingUnits(s, ai.Side))
             .ThenByDescending(s => s.SupportFor(ai.Side))
-            .ThenBy(s => Orders.TravelDays(game, at, s, 100))
+            .ThenBy(s => Orders.TravelDays(game, at, s, OpenSWRController.ReachSpeed))
             .ThenBy(s => s.Key)
             .Select(s => OrderDesk.Move(ai.Side, hq, s))
             .FirstOrDefault(c => Orders.Validate(game, c).Success);
@@ -132,11 +133,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
             .Where(f => f.Owner == side && f.Usable && !f.Enroute)
             .SelectMany(f => f.Contents)
             .Where(ship => Family.IsCapitalShip(ship.Type) && ship.Usable)
-            .Sum(ship => 1 + ship.Contents.Count(x => IsFighter(x) && x.Usable));
-
-    /// <summary>A fighter squadron (the fighter families).</summary>
-    static bool IsFighter(GameObject unit) =>
-        Family.Of(unit.Type) is >= Families.Fighter and < Families.Headquarters;
+            .Sum(ship => 1 + ship.Contents.Count(x => Family.IsFighter(x.Type) && x.Usable));
 
     /// <summary>
     /// Mon Mothma and Luke, when no step gave them an order this decision, move to a guarded own system: no force
@@ -161,7 +158,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep, IAiPersisted
 
             StarSystem? best = guarded.Where(s => s != at)
                 .OrderByDescending(s => DetectingUnits(s, ai.Side))
-                .ThenBy(s => Orders.TravelDays(game, at, s, 100))
+                .ThenBy(s => Orders.TravelDays(game, at, s, OpenSWRController.ReachSpeed))
                 .ThenBy(s => s.Key)
                 .FirstOrDefault();
             if (best is null)

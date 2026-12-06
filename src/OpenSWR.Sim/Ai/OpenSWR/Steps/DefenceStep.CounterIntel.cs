@@ -153,7 +153,7 @@ internal sealed partial class DefenceStep
     {
         GameObject? troop = own
             .Where(o => o != system && !threatened.Contains(o) && !ai.Queries.AtRisk(o)
-                && Orders.TravelDays(game, o, system, 100) <= ReachDays)
+                && Orders.TravelDays(game, o, system, ReachSpeed) <= ReachDays)
             .SelectMany(o => ai.Queries.Spare(o, used).Select(t => (Troop: t, From: o)))
             .OrderByDescending(x => game.Definitions.Resolve(x.Troop.Type)?.GetOrZero(SdField.Detection) ?? 0)
             .ThenBy(x => Orders.Distance(x.From, system))

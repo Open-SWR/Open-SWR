@@ -250,6 +250,8 @@ public static class SkillIndex
 /// </summary>
 public static class CommandKind
 {
+    /// <summary>Command kind number of a character with no command post.</summary>
+    public const int None = 0;
     /// <summary>Command kind number of a commander.</summary>
     public const int Commander = 1;
     /// <summary>Command kind number of an admiral.</summary>

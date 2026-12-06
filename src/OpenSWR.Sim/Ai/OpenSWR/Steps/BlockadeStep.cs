@@ -48,7 +48,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     int BlockadeValue(GameState game, Known known, StarSystem system) => EnemyEconomy(known, system)
         + (EarlyBlockading(game)
             ? known.Contents(system).Count(v => v.Owner == ai.Enemy
-                && v.In(Families.Shipyard, Families.ConstructionYard + 1))
+                && v.In(Families.Shipyard, Families.ManufacturingEnd))
             : 0);
 
     /// <summary>

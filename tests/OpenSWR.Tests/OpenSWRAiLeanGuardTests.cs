@@ -77,7 +77,7 @@ public class OpenSWRAiLeanGuardTests(ITestOutputHelper output)
             }
 
             Assert.True(ai.Defences.CheapestTroopMaintenance(game) <= DefenceStep.LeanTroopMaintenance);
-            return ([.. ai.Defences.Defence(game, known).Targets], ai);
+            return ([.. ai.Defences.GarrisonTargets(game, known).Targets], ai);
         }
 
         bool Clamped(OpenSWRController ai, KeyValuePair<StarSystem, int> target) =>

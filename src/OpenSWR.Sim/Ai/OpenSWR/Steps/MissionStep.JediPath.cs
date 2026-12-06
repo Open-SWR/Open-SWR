@@ -158,7 +158,7 @@ internal sealed partial class MissionStep
         foreach (int maxAge in new[] { FreshDays, 2 * FreshDays })
         {
             foreach (StarSystem system in FoilTrialTargets(game, known, at, maxAge, vaderClear)
-                         .OrderBy(s => Orders.TravelDays(game, at, s, 100))
+                         .OrderBy(s => Orders.TravelDays(game, at, s, ReachSpeed))
                          .ThenBy(s => s.Key))
             {
                 if (!targeted.Contains(system)
@@ -198,8 +198,8 @@ internal sealed partial class MissionStep
             (int detectors, bool character) = Detectors(known, system);
             if (!character && detectors >= TrialDetectors
                 && !(vaderClear && vaderAt is not null
-                    && Orders.TravelDays(game, vaderAt, system, 100)
-                        <= Orders.TravelDays(game, at, system, 100) + VaderClearStayDays))
+                    && Orders.TravelDays(game, vaderAt, system, ReachSpeed)
+                        <= Orders.TravelDays(game, at, system, ReachSpeed) + VaderClearStayDays))
             {
                 yield return system;
             }
@@ -216,7 +216,7 @@ internal sealed partial class MissionStep
         int detectors = 0;
         bool character = false;
         bool Detector(ViewObject v) =>
-            v.Usable && (v.In(Families.Fighter, Families.Headquarters) || Family.IsTroop(v.Object.Type));
+            v.Usable && (Family.IsFighter(v.Object.Type) || Family.IsTroop(v.Object.Type));
         void Count(IEnumerable<ViewObject> views)
         {
             foreach (ViewObject v in views.Where(v => v.Owner == ai.Enemy))

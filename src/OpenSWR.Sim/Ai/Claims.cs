@@ -2,10 +2,8 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// The units one decision of the OpenSWR computer opponent has taken: a unit claimed by one step is left alone by the
-/// later
-/// steps of the same decision. Each claim keeps the name of the step that made it first. Play code only asks whether a
-/// unit
-/// is claimed; it never walks the claims, so their order cannot affect play.
+/// later steps of the same decision. Each claim keeps the name of the step that made it first. Play code only asks
+/// whether a unit is claimed; it never walks the claims, so their order cannot affect play.
 /// </summary>
 public sealed class Claims
 {

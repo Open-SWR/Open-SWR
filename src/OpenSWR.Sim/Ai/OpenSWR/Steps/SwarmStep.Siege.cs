@@ -97,10 +97,7 @@ internal sealed partial class SwarmStep
     }
 
     /// <summary>This decision's siege target came from the Coruscant siege's trigger.</summary>
-    bool _coruscantSiege;
-
-    /// <summary>This decision's siege target came from the Coruscant siege's trigger.</summary>
-    internal bool CoruscantSiege => _coruscantSiege;
+    internal bool CoruscantSiege { get; private set; }
 
     /// <summary>
     /// The troops a Coruscant siege launches with: the target's attack troops, at most the siege fleets' troop room
@@ -122,11 +119,8 @@ internal sealed partial class SwarmStep
     internal bool BombardReaches(GameState game, Known known, StarSystem target, IEnumerable<Fleet> fleets) =>
         fleets.Sum(f => Combat.FleetBombard(game, f)) >= ai.Doctrine.BombardNeed(game, known, target);
 
-    /// <summary>This decision's siege target.</summary>
-    StarSystem? _siege;
-
     /// <summary>This decision's siege target (null: none).</summary>
-    internal StarSystem? Siege => _siege;
+    internal StarSystem? Siege { get; private set; }
 
     /// <summary>
     /// A known enemy fleet at the target holds back a landing or a siege bombard.
@@ -160,15 +154,15 @@ internal sealed partial class SwarmStep
     /// </summary>
     void FollowSiege(IEnumerable<AttackGroup> groups)
     {
-        if (_lastSiege is { } old && old != _siege?.Ref)
+        if (_lastSiege is { } old && old != Siege?.Ref)
         {
             foreach (AttackGroup? group in groups.Where(g => g.Target?.Ref == old))
             {
-                group.Target = _siege!;
+                group.Target = Siege!;
             }
         }
 
-        _lastSiege = _siege?.Ref;
+        _lastSiege = Siege?.Ref;
     }
 
     /// <summary>
@@ -176,20 +170,19 @@ internal sealed partial class SwarmStep
     /// groups hold.
     /// </summary>
     bool SiegeReach(GameState game, StarSystem from) =>
-        _siege is { } siege && Orders.TravelDays(game, from, siege, 100) <= ReachDays;
+        Siege is { } siege && Orders.TravelDays(game, from, siege, ReachSpeed) <= ReachDays;
 
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
     {
-        _siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
-        _coruscantSiege = _siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
-        return SiegeReach(game, from) ? _siege : null;
+        Siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
+        CoruscantSiege = Siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
+        return SiegeReach(game, from) ? Siege : null;
     }
 
     /// <summary>
     /// Siege at the target: while own fleets hold the orbit with no known enemy fleet and the view shows enemy troops
-    /// or defence facilities (families 34 to 39) there, they bombard.
-    /// True when a bombardment went out (no landing this decision).
+    /// or defence facilities there, they bombard. True when a bombardment went out (no landing this decision).
     /// </summary>
     internal bool SiegeBombard(GameState game, Known known, StarSystem target, Claims used)
     {

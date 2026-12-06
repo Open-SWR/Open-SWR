@@ -21,14 +21,10 @@ internal sealed class CovertMemory(OpenSWRController ai)
     public const double ExperiencePrior = 0.1;
 
     /// <summary>
-    /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
-    /// <see cref="PauseDays"/>.
+    /// After this many foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses.
     /// </summary>
     public const int PauseFoils = 3;
-    /// <summary>
-    /// After <see cref="PauseFoils"/> foils of one kind within <see cref="PauseDays"/>, side-wide, that kind pauses
-    /// <see cref="PauseDays"/>.
-    /// </summary>
+    /// <summary>The days the foils of <see cref="PauseFoils"/> count over, and the days a paused kind waits.</summary>
     public const int PauseDays = 90;
 
     /// <summary>Days a foil mark lasts after the system's last foil.</summary>

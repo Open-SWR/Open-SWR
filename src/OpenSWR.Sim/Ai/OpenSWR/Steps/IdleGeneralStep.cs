@@ -39,7 +39,8 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     void PostIdleGenerals(GameState game, Claims used)
     {
         Prune(game);
-        IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == 0 && ai.Queries.Free(c, used)
+        IEnumerable<Character> idle = game.Characters.Where(c => c.CommandKind == CommandKind.None
+            && ai.Queries.Free(c, used)
             && c.Definition.CanBeGeneral != 0 && Family.Of(c.Type) >= Families.MinorCharacter
             && c.Container is StarSystem at && at.Owner == ai.Side
             && Combat.Commander(null, at, CommandKind.General) is null

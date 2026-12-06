@@ -191,7 +191,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             var own = game.Systems.Where(s => s.Owner == Owner.Empire).ToList();
             int high = own.Count(ai.SystemValues.HighValue);
             Assert.InRange(high, own.Count / 3, (own.Count + 2) / 3);
-            (Dictionary<StarSystem, int> t, Dictionary<StarSystem, int>? c) = ai.Defences.Defence(game, k);
+            (Dictionary<StarSystem, int> t, Dictionary<StarSystem, int>? c) = ai.Defences.GarrisonTargets(game, k);
             foreach ((StarSystem s, int n) in t)
             {
                 Assert.True(ai.SystemValues.HighValue(s) && s.Owner == Owner.Empire,
@@ -251,7 +251,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
             }
 
             var k = new OpenSWRController.Known(game, Owner.Empire);
-            (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.Defence(game, k);
+            (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.GarrisonTargets(game, k);
             var held = ai.Defences.Incomings.Values.Where(x => x.Hold && x.System.Populated).Select(x => x.System)
                 .ToHashSet();
             Assert.True(ai.Defences.CheapestTroopMaintenance(game) > DefenceStep.LeanTroopMaintenance);

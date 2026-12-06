@@ -2,10 +2,8 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Measurement of the OpenSWR computer opponent: logs and counters the controller fills while it decides, read only by
-/// the
-/// benchmark tool and by tests. Recording never changes a decision: the controller plays the same with or without a
-/// recorder.
-/// A null list or dictionary is off (nothing recorded, and the measurement work behind it skipped).
+/// the benchmark tool and by tests. Recording never changes a decision: the controller plays the same with or without a
+/// recorder. A null list or dictionary is off (nothing recorded, and the measurement work behind it skipped).
 /// </summary>
 public interface IAiRecorder
 {

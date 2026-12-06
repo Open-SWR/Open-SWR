@@ -159,7 +159,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 .SelectMany(v => v.Object is Fleet f
                     ? known.Contents(f).SelectMany(c => known.Contents(c.Object).Prepend(c))
                     : [v]);
-            int squadrons = seen.Count(v => v.In(Families.Fighter, Families.Headquarters));
+            int squadrons = seen.Count(v => Family.IsFighter(v.Object.Type));
             int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / SquadronsPerScreen));
             if (!screensFull)
             {
@@ -372,7 +372,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
         foreach ((StarSystem? site, double _) in ai.Queries.Own(game).Where(s => ai.SystemValues.HighValue(s))
             .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
             .Where(x => x.threat > 0
-                || enemies.Any(e => Orders.TravelDays(game, x.s, e, 100) <= OpenSWRController.ReachDays))
+                || enemies.Any(e =>
+                    Orders.TravelDays(game, x.s, e, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
             .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
             if (site.Energy <= site.UsedEnergy)
@@ -419,7 +420,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>Known enemy capital ships with bombardment in reach of the system.</summary>
     internal bool EnemyBombardInReach(GameState game, Known known, StarSystem system, List<StarSystem> places) =>
-        places.Where(e => Orders.TravelDays(game, e, system, 100) <= OpenSWRController.ReachDays)
+        places.Where(e =>
+                Orders.TravelDays(game, e, system, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays)
             .SelectMany(e => known.Fleets(e, ai.Enemy)).SelectMany(f => known.Contents(f))
             .Any(v => Family.IsCapitalShip(v.Object.Type)
                 && game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == v.Object.Type)?.Bombardment > 0);
@@ -441,7 +443,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
         int own = fleets.Sum(f => known.Strength(f, ai.Side));
         var powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
         int enemyFleets = game.Systems
-            .Where(s => powerBase.Any(b => Orders.TravelDays(game, b, s, 100) <= OpenSWRController.ReachDays))
+            .Where(s => powerBase.Any(b =>
+                Orders.TravelDays(game, b, s, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
             .Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
         int allEnemy = game.Systems.Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
         double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * known.Strength(g.Target, ai.Enemy)));
@@ -450,29 +453,30 @@ internal sealed class DoctrineService(OpenSWRController ai)
         int fighterRoom = ships.Sum(x =>
             (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
         int fighters = ships.Sum(x =>
-            x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
+            x.Contents.Count(y => Family.IsFighter(y.Type)));
         var knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))
             .Where(v => v.Populated && !v.Destroyed).ToList();
         bool expansion = game.Day < 150
             || (knownSystems.Count > 0 && knownSystems.Count(v => v.Owner == ai.Side) < 0.3 * knownSystems.Count);
         bool buildUp = !expansion && own < allEnemy;
+        bool hold = !expansion && !buildUp;
         string phase = expansion ? "expansion" : buildUp ? "build-up" : "hold";
         return new(
             phase,
-            Short(ai.Need.Total, ai.Queries.OwnTroops(game)) * (phase == "hold" ? 1.5 : 1),
+            Short(ai.Need.Total, ai.Queries.OwnTroops(game)) * (hold ? 1.5 : 1),
             Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
             Short(fighterRoom, fighters),
             Short(
                 MissionStep.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
                 ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
                 * (expansion ? 1.5 : 1),
-            (ai.Defences.DefenceSites(game, known).Count > 0 ? 1 : 0) * (phase == "hold" ? 1.2 : 1));
+            (ai.Defences.DefenceSites(game, known).Count > 0 ? 1 : 0) * (hold ? 1.2 : 1));
     }
 
     /// <summary>
-    /// The production facility kind a construction yard orders: shipyard (family 40), then training facility (family
-    /// 41), then construction yard (family 42); a kind with an idle manager (a non-suspended member, empty queue) is
-    /// skipped; the facility must be buildable with its maintenance within <paramref name="free"/>. Null: none.
+    /// The production facility kind a construction yard orders: shipyard, then training facility, then construction
+    /// yard; a kind with an idle manager (a non-suspended member, empty queue) is skipped; the facility must be
+    /// buildable with its maintenance within <paramref name="free"/>. Null: none.
     /// </summary>
     internal SdRecord? ProductionFacility(GameState game, int free)
     {

@@ -38,10 +38,9 @@ internal sealed class SystemValues(OpenSWRController ai)
     /// <summary>
     /// The value of an own system: HQ (Alliance: a system holding an own headquarters facility) or Coruscant (Empire)
     /// 100; each own shipyard, training facility, construction yard 20; each Mine and Refinery 5; each defence facility
-    /// (families 34 to 39) 5; each free energy or raw-material slot 1, at most 10 in all; in the home sector + 10; + 10
-    /// when losing it costs the side its majority of the populated systems in its sector. <paramref name="see"/> gives
-    /// the side's knowledge of another system (owner, populated): the side's views for the AI, the real state for an
-    /// observer.
+    /// 5; each free energy or raw-material slot 1, at most 10 in all; in the home sector + 10; + 10 when losing it
+    /// costs the side its majority of the populated systems in its sector. <paramref name="see"/> gives the side's
+    /// knowledge of another system (owner, populated): the side's views for the AI, the real state for an observer.
     /// </summary>
     public static int SystemValue(
         GameState game,
@@ -160,7 +159,7 @@ internal sealed class SystemValues(OpenSWRController ai)
         double threat = 0;
         foreach (StarSystem place in enemyPlaces)
         {
-            int days = Orders.TravelDays(game, place, system, 100);
+            int days = Orders.TravelDays(game, place, system, OpenSWRController.ReachSpeed);
             if (days > OpenSWRController.ReachDays)
             {
                 continue;

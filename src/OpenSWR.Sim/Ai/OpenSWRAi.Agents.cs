@@ -76,7 +76,7 @@ public sealed partial class OpenSWRController
         public string? Outcome { get; set; }
     }
 
-    /// <summary>A major character (families 48 to 55).</summary>
+    /// <summary>A major character (the major character families).</summary>
     internal static bool Major(GameObject candidate) =>
         candidate is Character
         && Family.Of(candidate.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
@@ -92,13 +92,9 @@ public sealed partial class OpenSWRController
             .ThenBy(x => x.Kind)
             .ThenBy(x => x.Target.Key)];
 
-    /// <summary>
-    /// The decoys wanted with a character-led team (against a major character: <see cref="DecoysMajor"/>).
-    /// </summary>
+    /// <summary>The decoys wanted with a character-led team.</summary>
     public const int DecoysCharacter = 2;
-    /// <summary>
-    /// The decoys wanted with a character-led team (against a major character: <see cref="DecoysMajor"/>).
-    /// </summary>
+    /// <summary>The decoys wanted with a character-led team against a major character.</summary>
     public const int DecoysMajor = 3;
 
     /// <summary>

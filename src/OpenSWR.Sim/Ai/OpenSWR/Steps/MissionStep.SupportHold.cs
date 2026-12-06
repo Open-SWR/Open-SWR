@@ -29,7 +29,7 @@ internal sealed partial class MissionStep
             .Where(x => x.Count > 0)
             .ToList();
         int InReach(StarSystem system) =>
-            fleetsAt.Where(x => Orders.TravelDays(game, x.System, system, 100) <= ReachDays).Sum(x => x.Count);
+            fleetsAt.Where(x => Orders.TravelDays(game, x.System, system, ReachSpeed) <= ReachDays).Sum(x => x.Count);
         return [.. game.Systems
             .Where(s => views[s].Owner == ai.Side
                 && views[s].Populated

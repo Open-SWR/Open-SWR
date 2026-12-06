@@ -17,25 +17,15 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     public const int SafeShare = 60;
 
-    /// <summary>
-    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
-    /// NinetySystems).
-    /// </summary>
+    /// <summary>The late game starts on this day (the Empire's: <see cref="LaterLateDay"/>).</summary>
     public const int LateDay = 800;
-    /// <summary>
-    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
-    /// NinetySystems).
-    /// </summary>
+    /// <summary>The day the Empire's late game starts.</summary>
     public const int LaterLateDay = 1000;
     /// <summary>
-    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
-    /// NinetySystems).
+    /// The late game also starts once the side owns this many systems (the Empire: <see cref="NinetySystems"/>).
     /// </summary>
     public const int LateSystems = 80;
-    /// <summary>
-    /// The late game: from this day (the Empire: LaterLateDay), or once the side owns this many systems (the Empire:
-    /// NinetySystems).
-    /// </summary>
+    /// <summary>The own systems that start the Empire's late game.</summary>
     public const int NinetySystems = 90;
 
     /// <summary>The last-systems endgame: the most enemy systems the view shows.</summary>
@@ -311,7 +301,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     {
         if (character.Owner != ai.Side || !character.Existing || !character.Completed || character.Enroute
             || character.OnMission || character.Captured || character.Injury != 0
-            || (character.CommandKind != 0 && !ai.IdleGenerals.IdleGeneral(character))
+            || (character.CommandKind != CommandKind.None && !ai.IdleGenerals.IdleGeneral(character))
             || used.Contains(character) || Missions.Location(character) is not StarSystem)
         {
             return false;
@@ -364,17 +354,17 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// (<paramref name="places"/> = <see cref="EnemyPlaces"/>).
     /// </summary>
     internal bool RimSafe(GameState game, StarSystem system, List<StarSystem> places) =>
-        !system.Sector.IsCore && places.All(e => Orders.TravelDays(game, e, system, 100) > OpenSWRController.ReachDays);
+        !system.Sector.IsCore
+        && places.All(e =>
+            Orders.TravelDays(game, e, system, OpenSWRController.ReachSpeed) > OpenSWRController.ReachDays);
 
     /// <summary>Days since the side's view of the system was last updated (never: the day itself).</summary>
     internal int ViewAge(GameState game, StarSystem system) => game.Day - Knowledge.UpdatedDay(game, system, ai.Side);
 
     /// <summary>
     /// The side's view of the system was never refreshed after game setup: not live, and its frozen view never written
-    /// or written
-    /// only on day 1 (the setup refresh). Its contents are unknown, so it is never fresh (GitHub issue 1: early attacks
-    /// at
-    /// unscouted systems counted as fresh for the first <see cref="OpenSWRController.FreshDays"/>).
+    /// or written only on day 1 (the setup refresh). Its contents are unknown, so it is never fresh (GitHub issue 1:
+    /// early attacks at unscouted systems counted as fresh for the first <see cref="OpenSWRController.FreshDays"/>).
     /// </summary>
     internal bool Unscouted(GameState game, StarSystem system) =>
         !Knowledge.IsLive(system, ai.Side) && Knowledge.UpdatedDay(game, system, ai.Side) <= 1;
@@ -401,15 +391,15 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool HqDown(GameState game) => HqObject(game) is not { } hq || Knowledge.See(game, hq, ai.Side).Destroyed;
 
     /// <summary>
-    /// The view shows enemy troops (families 16 to 19) or defence facilities (families 34 to 39) in the system.
+    /// The view shows enemy troops or defence facilities in the system.
     /// </summary>
     internal bool EnemyGarrisonSeen(Known known, StarSystem system) =>
         known.Contents(system).Any(v => v.Owner == ai.Enemy
             && (v.In(Families.Troop, Families.CapitalShip) || v.In(Families.IonCannon, Families.Shipyard)));
 
     /// <summary>
-    /// The Alliance HQ: the first object of families 32 and 33 by key (as Victory.Recompute; the real registry, its
-    /// view is read through Knowledge).
+    /// The Alliance HQ: the first object of the headquarters families by key (as Victory.Recompute; the real registry,
+    /// its view is read through Knowledge).
     /// </summary>
     internal static GameObject? HqObject(GameState game) =>
         game.Created
@@ -424,7 +414,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal static int FighterRoom(GameState game, Fleet fleet, bool usableOnly = false) =>
         fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && (usableOnly ? x.Usable : x.Existing)).Sum(ship =>
             (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == ship.Type)?.FighterCapacity ?? 0)
-            - ship.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters));
+            - ship.Contents.Count(y => Family.IsFighter(y.Type)));
 
     /// <summary>Free troop places on a capital ship (own ship: real contents).</summary>
     internal static int TroopRoom(GameState game, GameObject ship) =>

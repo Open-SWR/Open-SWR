@@ -153,7 +153,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         ai.SystemValues.RefreshValues(game);
         ai.Defences.RefreshIncoming(game, k);
         ai.Defences.HoldOrEvacuate(game, k, new Claims());
-        (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.Defence(game, k);
+        (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.GarrisonTargets(game, k);
         DefenceStep.Incoming x1 = ai.Defences.Incomings[held];
         DefenceStep.Incoming x2 = ai.Defences.Incomings[weak];
         output.WriteLine($"held {Family.Of(held.Ref)}:{SdRef.IndexOf(held.Ref)}: force {x1.Force} defence {x1.Defence} hold {x1.Hold}; weak {Family.Of(weak.Ref)}:{SdRef.IndexOf(weak.Ref)}: force {x2.Force} defence {x2.Defence} hold {x2.Hold}");

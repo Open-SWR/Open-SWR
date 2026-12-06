@@ -39,13 +39,9 @@ internal sealed partial class MissionStep
     /// <summary>Fewer free characters than this after steps 1-4: one goes recruiting.</summary>
     public const int RecruitBelow = 4;
 
-    /// <summary>
-    /// The early days of the race for the neutral systems, and the highest enemy share of a race target.
-    /// </summary>
+    /// <summary>The early days of the race for the neutral systems.</summary>
     public const int RaceDays = 400;
-    /// <summary>
-    /// The early days of the race for the neutral systems, and the highest enemy share of a race target.
-    /// </summary>
+    /// <summary>The highest enemy share of a race target.</summary>
     public const int RaceShare = 55;
 
     /// <summary>The own share at which an early diplomacy on an own system is recalled.</summary>
@@ -71,11 +67,14 @@ internal sealed partial class MissionStep
     /// (MissionOrder command).
     /// </summary>
     public const int RecallChance = 15;
-    /// <summary>
-    /// A running diplomacy or subdue whose attempt chance stays below this (%) for <see cref="RecallDays"/> is recalled
-    /// (MissionOrder command).
-    /// </summary>
+    /// <summary>The days a running mission's chance stays below <see cref="RecallChance"/> before the recall.</summary>
     public const int RecallDays = 10;
+
+    /// <summary>
+    /// The mission phase in which the team works at its objective (the phase timer runs); a recall order is issued only
+    /// then.
+    /// </summary>
+    const int WorkPhase = 8;
 
     /// <summary>A character location older than this many days counts as lost.</summary>
     public const int HuntAgeDays = 30;

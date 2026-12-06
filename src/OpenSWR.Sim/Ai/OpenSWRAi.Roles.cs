@@ -87,12 +87,9 @@ public sealed record UnitRoles(
 /// <item>Torpedoes (value x squadron size, x 0.5333) hit only ships whose shields are down; fighter bombardment is a
 /// separate field.</item>
 /// <item>Durability = hull + shield + 20 x shield recharge (shields restore every battle step; 20 steps Inferred).
-/// Damage
-/// control is strategic repair, not used in battle: left out.</item>
-/// <item>Bombardment: ship bombard field (+ fighters' field); defence ion cannons (family 34) and batteries (family 35)
-/// fire at the bombarding ships,
-/// GenCore shields (family 36) subtract from the shots. Assault: every Usable defence facility fires at the landing
-/// troops with
+/// Damage control is strategic repair, not used in battle: left out.</item>
+/// <item>Bombardment: ship bombard field (+ fighters' field); defence ion cannons and guns fire at the bombarding ships,
+/// planetary shields subtract from the shots. Assault: every Usable defence facility fires at the landing troops with
 /// chance attack / GeneralParam.AssaultFireDivisor; troop duels compare the attacker's attack with the defender's
 /// defence.
 /// Planetary defences take no part in the space battle.</item>
@@ -148,16 +145,15 @@ public static class Roles
     };
 
     /// <summary>
-    /// The kind of a unit type: capital ships (families 20 to 23) (the Death-Star class, families 24 to 27, has its own
-    /// rules: none), fighters, troops, defence facilities (families 34 to 39) except the Death Star shield (family 37).
+    /// The kind of a unit type: capital ships except the Death-Star class (it has its own rules: none), fighters,
+    /// troops, defence facilities except the Death Star shield.
     /// </summary>
     public static UnitKind? KindOf(uint type) => Family.Of(type) switch
     {
         >= Families.CapitalShip and < Families.DeathStar => UnitKind.CapitalShip,
         >= Families.Fighter and < Families.Headquarters => UnitKind.Fighter,
         >= Families.Troop and < Families.CapitalShip => UnitKind.Troop,
-        Families.IonCannon or Families.Gun or Families.PlanetaryShield or Families.DeathStarShieldEnd or 39
-            => UnitKind.Defence,
+        >= Families.IonCannon and < Families.Shipyard and not Families.DeathStarShield => UnitKind.Defence,
         _ => null,
     };
 

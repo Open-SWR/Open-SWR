@@ -139,6 +139,8 @@ public static class Family
     public static bool IsTroop(uint sdRef) => Of(sdRef) is >= Families.Troop and < Families.CapitalShip;
     /// <summary>True for capital ship families.</summary>
     public static bool IsCapitalShip(uint sdRef) => Of(sdRef) is >= Families.CapitalShip and < Families.Fighter;
+    /// <summary>True for fighter squadron families.</summary>
+    public static bool IsFighter(uint sdRef) => Of(sdRef) is >= Families.Fighter and < Families.Headquarters;
     /// <summary>True for facility families.</summary>
     public static bool IsFacility(uint sdRef) => Of(sdRef) is >= Families.Headquarters and < Families.MajorCharacter;
     /// <summary>True for special force families.</summary>

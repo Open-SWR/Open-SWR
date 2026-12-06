@@ -201,7 +201,8 @@ internal sealed partial class AttackStep
         if (siege)
         {
             // The siege groups together.
-            accept = group => group.Sum(f => known.Strength(f, ai.Side)) >= 1.5 * known.Strength(target, ai.Enemy);
+            accept = group =>
+                group.Sum(f => known.Strength(f, ai.Side)) >= LaunchMargin * known.Strength(target, ai.Enemy);
         }
         // Rule 1: attack troops + requirement; with the enemy down to its last systems only the attack troops (taking
         // the HQ system destroys the HQ, holding it after matters less).
@@ -214,7 +215,8 @@ internal sealed partial class AttackStep
         {
             troops = ai.Swarm.CoruscantSiegeTroops(game, known, target, gathered.Sum(f => ai.Swarm.FleetRoom(game, f)));
             // The group also needs the bombardment to get through the shields, or it could neither bombard nor land.
-            accept = group => group.Sum(f => known.Strength(f, ai.Side)) >= 1.5 * known.Strength(target, ai.Enemy)
+            accept = group =>
+                group.Sum(f => known.Strength(f, ai.Side)) >= LaunchMargin * known.Strength(target, ai.Enemy)
                 && ai.Swarm.BombardReaches(game, known, target, group);
         }
 
@@ -296,10 +298,10 @@ internal sealed partial class AttackStep
     }
 
     /// <summary>
-    /// The launch: the group (value >= 1.5 x <paramref name="defence"/>, a troop aboard) in one move. Refused as one
-    /// order: every fleet's own move is validated first, the refused ones drop out, and the rest go only if they still
-    /// meet both conditions and the day's budget covers all of them (no piecemeal launch, no lead fleet sent alone by
-    /// accident).
+    /// The launch: the group (value >= <see cref="LaunchMargin"/> x <paramref name="defence"/>, a troop aboard) in one
+    /// move. Refused as one order: every fleet's own move is validated first, the refused ones drop out, and the rest
+    /// go only if they still meet both conditions and the day's budget covers all of them (no piecemeal launch, no lead
+    /// fleet sent alone by accident).
     /// </summary>
     internal bool Launch(
         GameState game,
@@ -312,7 +314,7 @@ internal sealed partial class AttackStep
         Known? known = null,
         Func<List<Fleet>, bool>? accept = null)
     {
-        bool Predicted(List<Fleet> group) => group.Sum(value) >= 1.5 * defence;
+        bool Predicted(List<Fleet> group) => group.Sum(value) >= LaunchMargin * defence;
         bool Ready(List<Fleet> group) => group.Count > 0
             && group.Any(ai.Queries.Carrying)
             && (known is null ? ai.Queries.TroopsAboard(group) : ai.Queries.LandingTroops(game, known, target, group))
@@ -368,7 +370,7 @@ internal sealed partial class AttackStep
     /// <summary>The enemy shipyards, training facilities and construction yards the view shows in the system.</summary>
     int ViewYards(Known known, StarSystem system) =>
         known.Contents(system)
-            .Count(v => v.Owner == ai.Enemy && v.In(Families.Shipyard, Families.ConstructionYard + 1));
+            .Count(v => v.Owner == ai.Enemy && v.In(Families.Shipyard, Families.ManufacturingEnd));
 
     /// <summary>The planetary shields the view shows in a system.</summary>
     internal static int ViewShields(Known known, StarSystem system) =>
@@ -402,7 +404,7 @@ internal sealed partial class AttackStep
             return "not enough troops loaded";
         }
 
-        if (mine < 1.5 * theirs)
+        if (mine < LaunchMargin * theirs)
         {
             return "escort check";
         }

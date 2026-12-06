@@ -76,7 +76,8 @@ internal sealed partial class DefenceStep
             }
 
             Character? pick = candidates
-                .Select(c => (c, days: Orders.TravelDays(game, (StarSystem)Missions.Location(c)!, system, 100)))
+                .Select(c => (c, days: Orders.TravelDays(
+                    game, (StarSystem)Missions.Location(c)!, system, OpenSWRController.ReachSpeed)))
                 .Where(x => x.days <= threat.LandingDays)
                 .OrderBy(x => x.days).ThenBy(x => x.c.Key)
                 .Select(x => x.c).FirstOrDefault();

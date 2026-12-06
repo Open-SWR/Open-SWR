@@ -20,20 +20,11 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     public const double HuntFactor = 1.5;
 
-    /// <summary>
-    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
-    /// at most one in this many is on a strike.
-    /// </summary>
+    /// <summary>A hunted enemy fleet was seen within this many days.</summary>
     public const int HuntSeenDays = 60;
-    /// <summary>
-    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
-    /// at most one in this many is on a strike.
-    /// </summary>
+    /// <summary>A strike is at most this many travel days away.</summary>
     public const int HuntTravelDays = 30;
-    /// <summary>
-    /// The enemy fleet was seen within this many days; the strike is at most this many days away; of the side's fleets
-    /// at most one in this many is on a strike.
-    /// </summary>
+    /// <summary>Of the side's fleets at most one in this many is on a strike.</summary>
     public const int HuntShare = 3;
 
     /// <summary>
@@ -85,7 +76,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     internal int SpaceStrength(Known known, StarSystem system) =>
         known.Fleets(system, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy))
         + known.Contents(system)
-            .Where(v => v.Owner == ai.Enemy && v.In(Families.Fighter, Families.Headquarters))
+            .Where(v => v.Owner == ai.Enemy && Family.IsFighter(v.Object.Type))
             .Sum(v => known.Value(v.Object.Type));
 
     /// <summary>
@@ -222,7 +213,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         bool CapitalThreat(GameState game, Known known, StarSystem system)
         {
             if (capital is not { } cor
-                || Orders.TravelDays(game, system, cor, 100) > ReachDays)
+                || Orders.TravelDays(game, system, cor, ReachSpeed) > ReachDays)
             {
                 return false;
             }
@@ -246,7 +237,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && StrongestEnemyFleet(known, s) > 0)
             .OrderBy(s => CapitalThreat(game, known, s) ? 0 : 1)
             .ThenBy(s => CapitalThreat(game, known, s) && capital is { } cor
-                ? Orders.TravelDays(game, s, cor, 100)
+                ? Orders.TravelDays(game, s, cor, ReachSpeed)
                 : 0)
             .ThenByDescending(s => StrongestEnemyFleet(known, s))
             .ThenBy(s => s.Key)
@@ -333,7 +324,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && fleet.Container is StarSystem { } at
                 && at.Owner == ai.Side;
             var near = bases
-                .Where(b => b != first && Orders.TravelDays(game, b, first, 100) <= HuntTravelDays)
+                .Where(b => b != first && Orders.TravelDays(game, b, first, ReachSpeed) <= HuntTravelDays)
                 .ToList();
             StarSystem? rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
                 ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f))))

@@ -107,7 +107,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 && joined.SupportFor(ai.Side) >= ReleaseShare
                 && (early || NeutralReleaseAllowed(game, known, mission, joined, running)))
             {
-                if (mission.Phase == 8 && ai.Desk.Room)
+                if (mission.Phase == WorkPhase && ai.Desk.Room)
                 {
                     var command = new Command(CommandType.MissionOrder, ai.Side)
                     {
@@ -146,7 +146,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _lowSince[mission.Ref] = since = game.Day;
             }
 
-            if (game.Day - since >= RecallDays && mission.Phase == 8 && ai.Desk.Room)
+            if (game.Day - since >= RecallDays && mission.Phase == WorkPhase && ai.Desk.Room)
             {
                 var command = new Command(CommandType.MissionOrder, ai.Side)
                 {
@@ -813,7 +813,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 return false;
             }
 
-            int enemy = enemySystems.Min(e => Orders.TravelDays(game, e, system, 100));
+            int enemy = enemySystems.Min(e => Orders.TravelDays(game, e, system, ReachSpeed));
             return enemy <= ReachDays
                 && free.Min(c => Orders.TravelDays(
                     game, (StarSystem)Missions.Location(c)!, system, Orders.Speed(game, c))) <= enemy;
@@ -935,7 +935,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         if (ai.IsEmpire
             && ai.Queries.LateGame(game)
             && TypeOf(game, MissionKind.Abduction) is { } abduction
-            && game.Characters.FirstOrDefault(c => c.Ref == MonMothma) is { } mothma
+            && game.Characters.FirstOrDefault(c => c.Ref == Refs.Mothma) is { } mothma
             && Knowledge.See(game, mothma, ai.Side)
                 is { Captured: false, Destroyed: false, Location: StarSystem mothmaAt })
         {
@@ -1066,14 +1066,5 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         MissionKind.Diplomacy => SkillIndex.Diplomacy,
         MissionKind.Espionage or MissionKind.Reconnaissance => SkillIndex.Espionage,
         _ => SkillIndex.Leadership
-    };
-
-    /// <summary>A special-force type's skill for a kind.</summary>
-    static int SkillFor(SpecialForceRecord force, MissionKind kind) => kind switch
-    {
-        MissionKind.Espionage or MissionKind.Reconnaissance => (int)force.Skills.Espionage.Base,
-        MissionKind.InciteUprising => (int)force.Skills.Leadership.Base,
-        MissionKind.Sabotage => (int)(force.Skills.Espionage.Base + force.Skills.Combat.Base) / 2,
-        _ => (int)force.Skills.Combat.Base,
     };
 }

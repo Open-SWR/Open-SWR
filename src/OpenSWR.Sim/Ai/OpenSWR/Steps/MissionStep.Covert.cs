@@ -192,13 +192,13 @@ internal sealed partial class MissionStep
 
     /// <summary>
     /// The known pools at a system for an objective, from the side's views, Usable units only:
-    /// - phase 7 (`A`): with an enemy fleet there (`F`) and no own Usable ion cannon (ion cannon family 34, Index 1,
+    /// - phase 7 (`A`): with an enemy fleet there (`F`) and no own Usable ion cannon (the first ion cannon type,
     ///   `C`): the enemy fleets' capital ships and their fighters;
     /// - phase 9: an objective that is the system or sits directly in it (`T`): the system's own troops when the enemy
     ///   owns it (`O`; no fighters); else, with `F`: the fleets' capital ships and fighters again.
-    /// Defenders: the commander of the unit's kind (CommandKind 2 ships, 1 fighters, 3 troops) aboard the fleet's
-    /// ships, else directly in the system, only if the views show it live. A stale system takes
-    /// <paramref name="median"/>'s pools (none without one).
+    /// Defenders: the commander of the unit's kind (the admiral for ships, the commander for fighters, the general for
+    /// troops) aboard the fleet's ships, else directly in the system, only if the views show it live. A stale system
+    /// takes <paramref name="median"/>'s pools (none without one).
     /// </summary>
     internal CovertKnown KnownAt(
         GameState game, Known known, StarSystem system, bool objectiveInSystem, StarSystem? median) =>
@@ -240,17 +240,17 @@ internal sealed partial class MissionStep
                 .ToList();
             foreach (ViewObject ship in ships)
             {
-                fleet.Add(Unit(ship.Object, 2, aboard) with { Fleet = true });
+                fleet.Add(Unit(ship.Object, CommandKind.Admiral, aboard) with { Fleet = true });
                 fleet.AddRange(known.Contents(ship.Object)
-                    .Where(v => v.In(Families.Fighter, Families.Headquarters) && v.Usable)
-                    .Select(v => Unit(v.Object, 1, aboard) with { Fleet = true }));
+                    .Where(v => Family.IsFighter(v.Object.Type) && v.Usable)
+                    .Select(v => Unit(v.Object, CommandKind.Commander, aboard) with { Fleet = true }));
             }
         }
         List<Detector> phase7 = fleet.Count > 0 && !cannon ? fleet : [];
         List<Detector> phase9 = objectiveInSystem
             ? owned
                 ? [.. here.Where(v => v.Owner == ai.Enemy && v.Usable && v.In(Families.Troop, Families.CapitalShip))
-                    .Select(v => Unit(v.Object, 3, []))]
+                    .Select(v => Unit(v.Object, CommandKind.General, []))]
                 : []
             : fleet;
         return new(phase7, phase9);

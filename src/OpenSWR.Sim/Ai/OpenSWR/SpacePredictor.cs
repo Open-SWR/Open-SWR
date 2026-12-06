@@ -12,6 +12,12 @@ internal sealed class SpacePredictor(OpenSWRController ai)
     /// <summary>Runs per prediction.</summary>
     public const int PredictRuns = 5;
 
+    /// <summary>
+    /// The sandbox copies' ids count up from here: a fixed start gives the copies the same ids, and so the battle the
+    /// same order, on every run. The copies never enter the game.
+    /// </summary>
+    const uint SandboxFirstId = 8323072;
+
     readonly Dictionary<(uint System, int Day, int Forces), SpacePrediction> _spaceCache = [];
     int _cacheDay = -1;
 
@@ -58,7 +64,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         }
 
         var sandbox = new StarSystem(system.Definition, system.Sector);
-        uint id = 8323072;
+        uint id = SandboxFirstId;
         var values = new Dictionary<GameObject, (bool Own, int Value, int Size)>();
         GameObject Copy(GameObject real, Owner owner, GameObject into, bool damage)
         {
@@ -71,7 +77,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
                     (real.HullDamage, real.SquadSizeDamage, real.CriticalHits);
             }
             into.Add(clone);
-            bool fighter = Family.Of(real.Type) is >= Families.Fighter and < Families.Headquarters;
+            bool fighter = Family.IsFighter(real.Type);
             if (fighter || Family.IsCapitalShip(real.Type))
             {
                 values[clone] = (
@@ -93,14 +99,14 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             {
                 GameObject shipCopy = Copy(ship, ai.Side, fleetCopy, true);
                 foreach (GameObject? fighter in ship.Contents
-                    .Where(y => Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable))
+                    .Where(y => Family.IsFighter(y.Type) && y.Usable))
                 {
                     Copy(fighter, ai.Side, shipCopy, true);
                 }
             }
         }
         foreach (GameObject? fighter in system.Contents.Where(y =>
-            Family.Of(y.Type) is >= Families.Fighter and < Families.Headquarters && y.Usable && y.Owner == ai.Side))
+            Family.IsFighter(y.Type) && y.Usable && y.Owner == ai.Side))
         {
             Copy(fighter, ai.Side, sandbox, true);
         }
@@ -113,14 +119,14 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             {
                 GameObject shipCopy = Copy(ship.Object, ai.Enemy, fleetCopy, false);
                 foreach (ViewObject fighter in known.Contents(ship.Object)
-                    .Where(v => v.In(Families.Fighter, Families.Headquarters)))
+                    .Where(v => Family.IsFighter(v.Object.Type)))
                 {
                     Copy(fighter.Object, ai.Enemy, shipCopy, false);
                 }
             }
         }
         foreach (ViewObject fighter in known.Contents(system)
-            .Where(v => v.Owner == ai.Enemy && v.In(Families.Fighter, Families.Headquarters)))
+            .Where(v => v.Owner == ai.Enemy && Family.IsFighter(v.Object.Type)))
         {
             Copy(fighter.Object, ai.Enemy, sandbox, false);
         }
