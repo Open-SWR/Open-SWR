@@ -15,22 +15,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// <summary>The target of the Send call in progress when it is a race target.</summary>
     StarSystem? _raceTarget;
 
-    /// <summary>Own scouting units (Existing; on a mission or under construction too).</summary>
-    List<Agent> ScoutUnits(GameState game)
-    {
-        HashSet<uint> types = ReconTypes(game, ai.Side);
-        var units = new List<Agent>();
-        foreach (GameObject o in game.Created)
-        {
-            if (o is Agent a && a.Owner == ai.Side && a.Existing && types.Contains(a.Type))
-            {
-                units.Add(a);
-            }
-        }
-
-        return KeyOrder.Sorted(units, a => a.Key);
-    }
-
     /// <summary>
     /// Scouting units still to build: <see cref="ScoutUnitsWanted"/> while the views show unexplored systems in the
     /// power base, the frontier or ring 0-1, minus those the side has.
@@ -383,8 +367,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         continue;
                     }
 
-                    if (kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                        && Chance(game, known, kind, character, target) < (fragile ? FragileChance : _idleGate ? IdleChance : MinChance))
+                    bool chanced = kind is MissionKind.Diplomacy or MissionKind.SubdueUprising;
+                    int chance = chanced ? Chance(game, known, kind, character, target) : -1;
+                    if (chanced && chance < (fragile ? FragileChance : _idleGate ? IdleChance : MinChance))
                     {
                         // Chance too low: a race target tries the next character; else the best-suited one is too low,
                         // so the target is skipped.
@@ -438,9 +423,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         kind,
                         target,
                         [character],
-                        kind is MissionKind.Diplomacy or MissionKind.SubdueUprising
-                            ? Chance(game, known, kind, character, target)
-                            : -1,
+                        chance,
                         -1);
                     if (fragile)
                     {

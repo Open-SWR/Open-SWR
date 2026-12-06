@@ -41,9 +41,8 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool LastSystems(GameState game) =>
         !ai.IsEmpire
         && LastSystemsHold(
-            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
-                && owner == ai.Enemy),
-            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+            EnemySystems(game).Count,
+            OwnCount(game));
 
     /// <summary>The last-systems endgame's thresholds on the enemy systems seen and the own systems.</summary>
     internal static bool LastSystemsHold(int enemySystems, int ownSystems) =>
@@ -60,9 +59,8 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool EarlySweep(GameState game) =>
         !ai.IsEmpire
         && EarlySweepHold(
-            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
-                && owner == ai.Enemy),
-            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+            EnemySystems(game).Count,
+            OwnCount(game));
 
     /// <summary>The early sweep's thresholds on the enemy systems seen and the own systems.</summary>
     internal static bool EarlySweepHold(int enemySystems, int ownSystems) =>
@@ -78,21 +76,40 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool Dominant(GameState game) =>
         !ai.IsEmpire
         && DominantHold(
-            game.Systems.Count(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
-                && owner == ai.Enemy),
-            game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed));
+            EnemySystems(game).Count,
+            OwnCount(game));
 
     /// <summary>The dominance thresholds on the enemy systems seen and the own systems.</summary>
     internal static bool DominantHold(int enemySystems, int ownSystems) =>
         enemySystems >= 1 && ownSystems >= DominantRatio * enemySystems;
 
-    /// <summary>Own systems, not destroyed, in key order.</summary>
+    /// <summary>Own systems, not destroyed, in key order (a new list each call).</summary>
     internal List<StarSystem> Own(GameState game) =>
+        ai.ListsFor(game) is { } lists ? [.. lists.Own ??= OwnSystems(game)] : OwnSystems(game);
+
+    /// <summary>The number of own systems, not destroyed.</summary>
+    internal int OwnCount(GameState game) =>
+        ai.ListsFor(game) is { } lists
+            ? (lists.Own ??= OwnSystems(game)).Count
+            : game.Systems.Count(s => s.Owner == ai.Side && !s.Destroyed);
+
+    List<StarSystem> OwnSystems(GameState game) =>
         [.. game.Systems.Where(s => s.Owner == ai.Side && !s.Destroyed).OrderBy(s => s.Key)];
+
+    /// <summary>The systems the side's views show enemy-held and not destroyed, in system order.</summary>
+    internal IReadOnlyList<StarSystem> EnemySystems(GameState game) =>
+        ai.ListsFor(game) is { } lists ? lists.EnemySystems ??= SeenEnemySystems(game) : SeenEnemySystems(game);
+
+    List<StarSystem> SeenEnemySystems(GameState game) =>
+        [.. game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
+            && owner == ai.Enemy)];
 
     /// <summary>Own Existing fleets in systems.</summary>
     internal IEnumerable<Fleet> Fleets(GameState game) =>
-        game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == ai.Side && f.Existing);
+        ai.ListsFor(game) is { } lists ? lists.Fleets ??= OwnFleets(game) : OwnFleets(game);
+
+    List<Fleet> OwnFleets(GameState game) =>
+        [.. game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == ai.Side && f.Existing)];
 
     /// <summary>An own fleet free to move: Usable, not Enroute, in a system, with a ship and a speed.</summary>
     internal bool Idle(GameState game, Fleet fleet, Claims used) =>
@@ -219,7 +236,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     internal bool LateGame(GameState game) =>
         game.Day >= (ai.IsEmpire ? LaterLateDay : LateDay)
-        || Own(game).Count >= (ai.IsEmpire ? NinetySystems : LateSystems);
+        || OwnCount(game) >= (ai.IsEmpire ? NinetySystems : LateSystems);
 
     /// <summary>
     /// Home sector: the Empire's is Coruscant's sector, the Alliance's its HQ system's (else its first own system's).
@@ -401,7 +418,22 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// The Alliance HQ: the first object of the headquarters families by key (as Victory.Recompute; the real registry,
     /// its view is read through Knowledge).
     /// </summary>
-    internal static GameObject? HqObject(GameState game) =>
+    internal GameObject? HqObject(GameState game)
+    {
+        if (ai.ListsFor(game) is not { } lists)
+        {
+            return FindHq(game);
+        }
+
+        if (!lists.HqLookedUp)
+        {
+            (lists.Hq, lists.HqLookedUp) = (FindHq(game), true);
+        }
+
+        return lists.Hq;
+    }
+
+    static GameObject? FindHq(GameState game) =>
         game.Created
             .Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
             .MinBy(o => o.Key);

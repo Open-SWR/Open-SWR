@@ -46,9 +46,9 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
             _bombarded.Remove(stale);
         }
 
-        foreach (StarSystem? system in game.Systems
+        foreach (StarSystem? system in ai.Queries.EnemySystems(game)
             .Where(s => !_bombarded.ContainsKey(s.Ref)
-                && Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } v && o == ai.Enemy
+                && Knowledge.See(game, s, ai.Side) is var v
                 && (ai.Side == Owner.Alliance ? v.Support : 100 - v.Support) < 50)
             .OrderBy(s => s.Key))
         {

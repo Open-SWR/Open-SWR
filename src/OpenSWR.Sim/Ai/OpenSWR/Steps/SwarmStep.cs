@@ -142,6 +142,16 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         var fleets = ai.Queries.Fleets(game)
             .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))
             .ToList();
+        // The groups look up their fleets many times; the list does not change during the step.
+        var fleetByRef = new Dictionary<uint, Fleet>();
+        foreach (Fleet f in fleets)
+        {
+            fleetByRef.TryAdd(f.Ref, f);
+        }
+
+        Fleet FleetOf(AttackGroup group) => fleetByRef[group.Fleet!.Value];
+        Fleet? FleetOrNull(AttackGroup group) =>
+            group.Fleet is { } fleetRef ? fleetByRef.GetValueOrDefault(fleetRef) : null;
         foreach (uint fleetRef in _idleSince.Keys
             .Where(r => fleets.All(f => f.Ref != r
                 || !(ai.Queries.Idle(game, f, used) && f.Container is StarSystem { } at && at.Owner == ai.Side)))
@@ -239,7 +249,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 && _groups.Count(g => g.Target == c) < MaxShareGroups
                 && _groups.Count(g => g.Target == c) > 0
                 && _groups.Where(g => g.Target == c)
-                    .All(g => fleets.FirstOrDefault(x => x.Ref == g.Fleet) is not { } holder
+                    .All(g => FleetOrNull(g) is not { } holder
                         || !FitsRoom(game, known, holder, c)))
             .OrderBy(c => Orders.Distance(from, c))
             .ThenBy(c => c.Key)
@@ -249,7 +259,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != siege))
             {
-                if (fleets.First(x => x.Ref == group.Fleet) is { Enroute: false, Container: StarSystem from } fleet
+                if (FleetOf(group) is { Enroute: false, Container: StarSystem from } fleet
                     && from != group.Target
                     && SiegeReach(game, from))
                 {
@@ -264,7 +274,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege).ToList())
             {
-                if (fleets.First(x => x.Ref == group.Fleet) is { Enroute: false, Container: StarSystem from } fleet
+                if (FleetOf(group) is { Enroute: false, Container: StarSystem from } fleet
                     && from == group.Staging
                     && !FitsRoom(game, known, fleet, group.Target)
                     && fleets.All(x => x.Container != group.Target)
@@ -284,7 +294,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
 
         foreach (AttackGroup? group in _groups.Where(g => g.Target is null).ToList())
         {
-            Fleet fleet = fleets.First(x => x.Ref == group.Fleet);
+            Fleet fleet = FleetOf(group);
             if ((fleet.Container as StarSystem ?? group.Staging) is { } from
                 && Nearest(from, fleet, openSwarm && !mainGroups.Contains(group)) is { } next)
             {
@@ -325,12 +335,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // Generals go only to the groups whose target holds known enemy troops, where landing troops duel and a
         // general's leadership counts; an undefended landing needs none, and the character stays free for missions.
         AssignGenerals(game, used, [.. _groups.Where(g => g.Target is { } t && ai.Queries.EnemyTroops(known, t) > 0)
-            .Select(g => fleets.First(f => f.Ref == g.Fleet))]);
+            .Select(g => FleetOf(g))]);
         AssignAdmirals(game, known, used, fleets);
         // Rule 4: a group without troops aboard and none spare at its base returns to the nearest own base.
         foreach (AttackGroup group in _groups)
         {
-            Fleet fleet = fleets.First(x => x.Ref == group.Fleet);
+            Fleet fleet = FleetOf(group);
             // With the enemy down to its last systems, a short group with no spare at its base reloads where the spare
             // troops are.
             if (LastReload
@@ -358,7 +368,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 // With the enemy down to its last systems, a siege group short of troops with none spare at the common
                 // staging system reloads where the spare troops are.
                 if (LastReload
-                    && fleets.FirstOrDefault(f => f.Ref == group.Fleet) is { Enroute: false } waiting
+                    && FleetOrNull(group) is { Enroute: false } waiting
                     && waiting.Container == common
                     && ReloadBase(game, known, group, waiting, used) is { } reload)
                 {
@@ -381,7 +391,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege))
             {
-                if (fleets.First(x => x.Ref == group.Fleet) is not { Enroute: false } host
+                if (FleetOf(group) is not { Enroute: false } host
                     || host.Container != group.Staging
                     || FitsRoom(game, known, host, group.Target))
                 {
@@ -428,8 +438,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
 
             ai.Attacks.Run(game, known, used, group, (Siege is { } at && group.Target == at)
-                ? [.. _groups.Where(x => x.Target == group.Target).Select(x => fleets.First(f => f.Ref == x.Fleet))]
-                : [fleets.First(x => x.Ref == group.Fleet)]);
+                ? [.. _groups.Where(x => x.Target == group.Target).Select(x => FleetOf(x))]
+                : [FleetOf(group)]);
         }
 
         // After the groups' turn, so the joining fleets do not use up the order budget the groups need.

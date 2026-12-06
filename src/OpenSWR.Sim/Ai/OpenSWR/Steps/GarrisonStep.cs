@@ -54,7 +54,8 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
 
             missing += Math.Max(0, need - have);
         }
-        foreach (StarSystem? system in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && own.Contains(x)))
+        var owned = own.ToHashSet();
+        foreach (StarSystem? system in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && owned.Contains(x)))
         {
             int have = system.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             // The spare troops of the other own systems not at risk, nearest first.

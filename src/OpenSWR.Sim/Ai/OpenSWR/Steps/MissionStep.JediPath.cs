@@ -98,8 +98,7 @@ internal sealed partial class MissionStep
 
         bool withCharacter = false;
         bool stale = false;
-        foreach (StarSystem system in game.Systems.Where(s => s != game.Known.Coruscant
-            && Knowledge.See(game, s, ai.Side) is { Destroyed: false, Owner: var owner } && owner == ai.Enemy))
+        foreach (StarSystem system in ai.Queries.EnemySystems(game).Where(s => s != game.Known.Coruscant))
         {
             (int detectors, bool character) = Detectors(known, system);
             if (detectors < TrialDetectors)

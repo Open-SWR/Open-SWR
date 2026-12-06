@@ -208,6 +208,15 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The troop need of the current decision (<see cref="SetupStep.TroopNeed"/>); not saved.</summary>
     internal TroopNeeds Need { get; set; } = TroopNeeds.None;
 
+    /// <summary>The lists of the decision in progress (null outside a decision); not saved.</summary>
+    DecisionLists? _lists;
+
+    /// <summary>
+    /// The lists of the decision in progress for this game; null outside a decision, where every query computes its
+    /// answer afresh (tests and battle answers run between decisions, after the game has changed).
+    /// </summary>
+    internal DecisionLists? ListsFor(GameState game) => _lists is { } lists && lists.Game == game ? lists : null;
+
     // Read-outs for aimatch and the tests.
 
     /// <summary>Forwards to <see cref="AttackBoard.Staging"/>.</summary>
@@ -270,20 +279,29 @@ public sealed partial class OpenSWRController : Controller
 
         Decided = game.Day;
         var context = new DecisionContext(game);
-        string? part = null;
-        foreach (IAiStep step in _steps)
+        _lists = new DecisionLists(game);
+        try
         {
-            // A part is announced once, by the first step in it.
-            if (step.Part != part)
+            string? part = null;
+            foreach (IAiStep step in _steps)
             {
-                part = step.Part;
-                Recorder?.Part(part);
-            }
-            if (step.ShouldRun(context))
-            {
-                step.Run(context);
+                // A part is announced once, by the first step in it.
+                if (step.Part != part)
+                {
+                    part = step.Part;
+                    Recorder?.Part(part);
+                }
+                if (step.ShouldRun(context))
+                {
+                    step.Run(context);
+                }
             }
         }
+        finally
+        {
+            _lists = null;
+        }
+
         Recorder?.Part(null);
     }
 

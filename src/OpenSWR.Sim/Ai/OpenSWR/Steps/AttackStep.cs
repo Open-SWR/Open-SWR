@@ -91,10 +91,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
             _lost.Remove(systemRef);
         }
 
-        var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .OrderBy(s => s.Key)
-            .ToList();
+        var enemies = ai.Queries.EnemySystems(game).OrderBy(s => s.Key).ToList();
         int Counter(StarSystem system) => _lost.ContainsKey(system.Ref) ? 0 : 1;
         int Group(StarSystem system) =>
             map.PowerBase.Contains(system.Sector) ? 0 : map.Frontier.Contains(system.Sector) ? 1 : 2;

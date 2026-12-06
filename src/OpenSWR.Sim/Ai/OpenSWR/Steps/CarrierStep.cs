@@ -33,6 +33,9 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
             return;
         }
 
+        // The yards' queues do not change during the decision (orders run after it).
+        var emptyQueue = yards.Where(x => ScreenViews.Managers(x, ai.Side)
+            .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0)).ToHashSet();
         var staging = ai.Board.StagingSystems.ToHashSet();
         foreach (Fleet? fleet in ai.Queries.Fleets(game)
             .Where(f => ai.Queries.Idle(game, f, used) && AiQueries.FighterRoom(game, f) > 0 && !ai.Queries.Carrying(f))
@@ -49,15 +52,13 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
             if (staging.Contains(at) || threatened.Contains(at)
                 || (yards.Contains(at)
                     && (idleYardHere
-                        || !yards.Any(x => x != at && ScreenViews.Managers(x, ai.Side)
-                            .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0)))))
+                        || !yards.Any(x => x != at && emptyQueue.Contains(x)))))
             {
                 continue;
             }
             // A yard whose ship manager has an empty queue first (a long capital ship would keep the fighters waiting).
             StarSystem to = yards
-                .OrderBy(x => ScreenViews.Managers(x, ai.Side)
-                    .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0) ? 0 : 1)
+                .OrderBy(x => emptyQueue.Contains(x) ? 0 : 1)
                 .ThenBy(x => Orders.TravelDays(game, at, x, Orders.Speed(game, fleet))).ThenBy(x => x.Key).First();
             ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, to), used);
         }

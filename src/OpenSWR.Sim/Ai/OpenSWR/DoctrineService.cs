@@ -379,9 +379,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     internal List<(StarSystem? Site, SdRecord? Product)> DoctrineDefenceSites(GameState game, Known known)
     {
         List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
-        var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
         SdRecord? gun = BestFor(game, UnitKind.Defence, UnitRole.Gun, int.MaxValue, r => r.Main == UnitRole.Gun);
         SdRecord? shield =
             BestFor(game, UnitKind.Defence, UnitRole.Shield, int.MaxValue, r => r.Main == UnitRole.Shield);

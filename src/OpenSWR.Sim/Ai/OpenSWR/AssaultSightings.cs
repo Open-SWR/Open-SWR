@@ -32,9 +32,7 @@ internal sealed class AssaultSightings(OpenSWRController ai)
     internal List<AssaultThreat> Threats(GameState game, Known known)
     {
         var result = new List<AssaultThreat>();
-        var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
         int Capacity(GameObject fleet) => known.Contents(fleet)
             .Where(v => Family.IsCapitalShip(v.Object.Type))
             .Sum(v => (int)(game.Definitions.CapitalShip(v.Object.Type)?.TroopCapacity ?? 0))

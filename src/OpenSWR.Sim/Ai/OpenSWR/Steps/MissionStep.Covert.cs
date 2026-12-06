@@ -171,8 +171,12 @@ internal sealed partial class MissionStep
     bool TeamGated(MissionKind kind) =>
         ai.On(V7.CovertPush) && kind is MissionKind.Sabotage or MissionKind.InciteUprising;
 
-    /// <summary>Own special forces (Existing; on a mission or under construction too).</summary>
-    internal List<Agent> SpecialForces(GameState game)
+    /// <summary>Own special forces (Existing; on a mission or under construction too), a new list each call.</summary>
+    internal List<Agent> SpecialForces(GameState game) => ai.ListsFor(game) is { } lists
+        ? [.. lists.SpecialForces ??= FindSpecialForces(game)]
+        : FindSpecialForces(game);
+
+    List<Agent> FindSpecialForces(GameState game)
     {
         var forces = new List<Agent>();
         foreach (GameObject o in game.Created)
@@ -184,6 +188,26 @@ internal sealed partial class MissionStep
         }
 
         return KeyOrder.Sorted(forces, a => a.Key);
+    }
+
+    /// <summary>Own scouting units (Existing; on a mission or under construction too), a new list each call.</summary>
+    List<Agent> ScoutUnits(GameState game) => ai.ListsFor(game) is { } lists
+        ? [.. lists.ScoutUnits ??= FindScoutUnits(game)]
+        : FindScoutUnits(game);
+
+    List<Agent> FindScoutUnits(GameState game)
+    {
+        HashSet<uint> types = ReconTypes(game, ai.Side);
+        var units = new List<Agent>();
+        foreach (GameObject o in game.Created)
+        {
+            if (o is Agent a && a.Owner == ai.Side && a.Existing && types.Contains(a.Type))
+            {
+                units.Add(a);
+            }
+        }
+
+        return KeyOrder.Sorted(units, a => a.Key);
     }
 
     /// <summary>Own special forces free for a mission now (<see cref="AiQueries.FreeUnit"/>).</summary>
@@ -262,10 +286,8 @@ internal sealed partial class MissionStep
     /// </summary>
     internal StarSystem? MedianSystem(GameState game, Known known)
     {
-        var ranked = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
-                && owner == ai.Enemy
-                && !ai.Memory.Stale(game, s))
+        var ranked = ai.Queries.EnemySystems(game)
+            .Where(s => !ai.Memory.Stale(game, s))
             .Select(s => (s, Pools(game, known, s, true).Count))
             .OrderBy(x => x.Count)
             .ThenBy(x => x.s.Key)
@@ -411,9 +433,7 @@ internal sealed partial class MissionStep
             return result;
         }
 
-        var enemySystems = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false } && owner == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemySystems = ai.Queries.EnemySystems(game);
         // Stale targets take its pools; the foil is computed per candidate team.
         StarSystem? median = MedianSystem(game, known);
         // The board does not change during the mission step.

@@ -48,9 +48,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         bool wide = ai.IsEmpire;
         List<StarSystem> enemySystems = wide
-            ? game.Systems
-                .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-                .ToList()
+            ? [.. ai.Queries.EnemySystems(game)]
             : [];
         List<StarSystem> enemyFleets = wide
             ? game.Systems.Where(s => known.HasFleets(s, ai.Enemy)).ToList()
@@ -179,7 +177,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         }
         // Late in the game no new trip into the sector the view places the enemy HQ in (a fleet in its sector moves the
         // HQ away).
-        if (NearBorder(game) && AiQueries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
+        if (NearBorder(game) && ai.Queries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
             && Knowledge.Location(game, hq, ai.Side) is StarSystem hqAt)
         {
             targets = [.. targets.Where(t => t.Sector != hqAt.Sector)];

@@ -111,15 +111,15 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
         bool early = EarlyBlockading(game);
         int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShareWide);
         // Early on, not the system the view places the enemy HQ in (fleets in its orbit make it relocate).
-        GameObject? hqAt = EarlyBlockading(game) && AiQueries.HqObject(game) is { } hq
+        GameObject? hqAt = early && ai.Queries.HqObject(game) is { } hq
             && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side)
             : null;
-        var targets = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
-                && !_blockades.ContainsValue(s)
-                && !ai.Queries.Unscouted(game, s) && BlockadeValue(game, known, s) > 0 && s != hqAt)
-            .OrderByDescending(s => BlockadeValue(game, known, s)).ThenBy(s => s.Key).ToList();
+        var targets = ai.Queries.EnemySystems(game)
+            .Where(s => !_blockades.ContainsValue(s) && !ai.Queries.Unscouted(game, s))
+            .Select(s => (System: s, Value: BlockadeValue(game, known, s)))
+            .Where(x => x.Value > 0 && x.System != hqAt)
+            .OrderByDescending(x => x.Value).ThenBy(x => x.System.Key).Select(x => x.System).ToList();
         if (!ai.IsEmpire && ai.Recorder is not null)
         {
             // Measurement only.

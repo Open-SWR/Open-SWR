@@ -93,10 +93,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         int left = HuntScoutsMax - running.Count(m => m.Kind == MissionKind.Reconnaissance
             && m.TargetLocation is StarSystem at
             && Knowledge.See(game, at, ai.Side).Owner == ai.Enemy);
-        foreach (StarSystem? system in game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false }
-                && o == ai.Enemy
-                && !Knowledge.IsLive(s, ai.Side)
+        foreach (StarSystem? system in ai.Queries.EnemySystems(game)
+            .Where(s => !Knowledge.IsLive(s, ai.Side)
                 && ai.Queries.ViewAge(game, s) > HuntScoutDays
                 && !targeted.Contains(s))
             .OrderByDescending(s => ai.Queries.ViewAge(game, s))
@@ -203,7 +201,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         // does not hold it.
         StarSystem? capital = ai.IsEmpire
             ? game.Known.Coruscant
-            : AiQueries.HqObject(game) is { Existing: true, Container: StarSystem hq } ? hq : null;
+            : ai.Queries.HqObject(game) is { Existing: true, Container: StarSystem hq } ? hq : null;
         if (capital is not null && capital.Owner != ai.Side)
         {
             capital = null;
@@ -234,12 +232,14 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && !ai.Queries.Unscouted(game, s)
                 && ai.Queries.ViewAge(game, s) <= HuntSeenDays
                 && StrongestEnemyFleet(known, s) > 0)
-            .OrderBy(s => CapitalThreat(game, known, s) ? 0 : 1)
-            .ThenBy(s => CapitalThreat(game, known, s) && capital is { } cor
-                ? Orders.TravelDays(game, s, cor, ReachSpeed)
+            .Select(s => (System: s, Threat: CapitalThreat(game, known, s)))
+            .OrderBy(x => x.Threat ? 0 : 1)
+            .ThenBy(x => x.Threat && capital is { } cor
+                ? Orders.TravelDays(game, x.System, cor, ReachSpeed)
                 : 0)
-            .ThenByDescending(s => StrongestEnemyFleet(known, s))
-            .ThenBy(s => s.Key)
+            .ThenByDescending(x => StrongestEnemyFleet(known, x.System))
+            .ThenBy(x => x.System.Key)
+            .Select(x => x.System)
             .ToList();
         foreach (StarSystem? target in targets)
         {

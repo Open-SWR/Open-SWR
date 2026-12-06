@@ -480,9 +480,7 @@ internal sealed partial class MissionStep
     internal List<StarSystem> IntelReach(GameState game, SectorMap map)
     {
         List<StarSystem> own = ai.Queries.Own(game);
-        return [.. game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
-                && owner == ai.Enemy
-                && (map.PowerBase.Contains(s.Sector)
+        return [.. ai.Queries.EnemySystems(game).Where(s => (map.PowerBase.Contains(s.Sector)
                     || map.Frontier.Contains(s.Sector)
                     || own.Any(ownSystem => Orders.TravelDays(game, ownSystem, s, ReachSpeed) <= ReachDays)))
             .OrderBy(s => s.Key)];

@@ -164,9 +164,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// </summary>
     internal List<StarSystem> WatchTargets(GameState game, Known known)
     {
-        var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
         List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
         IEnumerable<StarSystem> border = ai.Queries.Own(game)
             .Where(s => ai.SystemValues.HighValue(s)
@@ -194,11 +192,15 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     {
         List<StarSystem> own = ai.Queries.Own(game);
         var threatened = own.Where(s => known.HasFleets(s, ai.Enemy)).ToList();
-        int Enemies(StarSystem at) => known.Fleets(at, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy));
-        int Mine(StarSystem at) =>
-            ai.Queries.Fleets(game).Where(f => f.Container == at).Sum(f => known.Strength(f, ai.Side));
+        // The known strengths do not change during the decision, so each threatened system's are worked out once.
+        var enemies = threatened.ToDictionary(
+            s => s,
+            s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
+        var mines = threatened.ToDictionary(
+            s => s,
+            s => ai.Queries.Fleets(game).Where(f => f.Container == s).Sum(f => known.Strength(f, ai.Side)));
         foreach (Fleet? fleet in ai.Queries.Fleets(game)
-            .Where(f => f.Container is StarSystem x && threatened.Contains(x) && Mine(x) >= Enemies(x)).ToList())
+            .Where(f => f.Container is StarSystem x && threatened.Contains(x) && mines[x] >= enemies[x]).ToList())
         {
             used.Claim(fleet);
         }
@@ -210,8 +212,8 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                 break;
             }
 
-            int enemy = Enemies(system);
-            int mine = Mine(system);
+            int enemy = enemies[system];
+            int mine = mines[system];
             if (mine >= enemy)
             {
                 continue;
@@ -269,9 +271,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     internal void RefreshIncoming(GameState game, Known known)
     {
         var result = new Dictionary<StarSystem, Incoming>();
-        var enemies = game.Systems
-            .Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
         var used = new Claims();
         foreach (StarSystem system in ai.Queries.Own(game))
         {

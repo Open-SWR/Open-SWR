@@ -16,12 +16,12 @@ internal sealed partial class SwarmStep
     /// </summary>
     internal StarSystem? SiegeTarget(GameState game)
     {
-        StarSystem? target = AiQueries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
+        StarSystem? target = ai.Queries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side) as StarSystem
             : null;
         // Once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for
         // at most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it.
-        bool hqDown = AiQueries.HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
+        bool hqDown = ai.Queries.HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
         if (!hqDown && target is not null)
         {
             _ruinsAt = target.Ref;
@@ -90,9 +90,8 @@ internal sealed partial class SwarmStep
             return false;
         }
 
-        int own = ai.Queries.Own(game).Count;
-        int enemy = game.Systems.Count(s =>
-            Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false } && owner == ai.Enemy);
+        int own = ai.Queries.OwnCount(game);
+        int enemy = ai.Queries.EnemySystems(game).Count;
         return own >= CoruscantSiegeSystems && own >= CoruscantSiegeRatio * enemy;
     }
 

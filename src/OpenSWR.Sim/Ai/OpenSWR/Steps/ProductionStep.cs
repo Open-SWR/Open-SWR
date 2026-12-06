@@ -119,10 +119,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         int EnergyLeft(StarSystem system) =>
             system.Energy - system.UsedEnergy - energyOrdered.GetValueOrDefault(system);
         Dictionary<ManufacturingManager, (StarSystem System, int Want)> wingYards = WingYards(game, known, used);
-        var enemies = game.Systems
-            .Where(x => Knowledge.See(game, x, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy)
-            .ToList();
+        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
         bool Border(StarSystem system) => enemies.Any(e => Orders.TravelDays(game, system, e, ReachSpeed) <= ReachDays);
+        // The facilities do not change during the decision, so the economy family is chosen once.
+        uint? economyFamily = null;
         int Capacity(uint family) => game.Facilities
             .Where(f => f.Owner == ai.Side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
             .Sum(f => f.Capacity);
@@ -223,7 +223,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             && ai.On(V7.RimFanOut);
                         if (facility is null && (EconomyOnly || 4 * free < capacity || rimEconomy))
                         {
-                            uint family = Capacity(Families.Mine) <= Capacity(Families.Refinery)
+                            uint family = economyFamily ??= Capacity(Families.Mine) <= Capacity(Families.Refinery)
                                 ? Families.Mine
                                 : Families.Refinery;
                             facility = Pick(game, Families.ConstructionYard, family);
@@ -426,9 +426,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
 
                             break;
                         }
-                        var buildable = Research.Buildable(game, ai.Side, Families.Shipyard)
-                            .Where(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
-                            .ToList();
                         // The role with the largest shortfall.
                         List<SdRecord> ships = ai.Doctrine.DoctrineShip(game, known, free) is { } role ? [role] : [];
                         // The threatened system's fighters at its wing yard, after the carriers' room.
@@ -439,9 +436,15 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             break;
                         }
 
-                        Why(manager, ships.Count > 0
-                            ? "refused"
-                            : buildable.Count > 0 ? "gated: maintenance" : "none buildable");
+                        // Measurement only, so the buildable ships are looked up only for a recorder.
+                        if (ai.Recorder?.IdleReasons is not null)
+                        {
+                            Why(manager, ships.Count > 0 ? "refused"
+                                : Research.Buildable(game, ai.Side, Families.Shipyard)
+                                    .Any(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
+                                    ? "gated: maintenance"
+                                    : "none buildable");
+                        }
                         if (!fightersFirst && ships.Count > 0)
                         {
                             // A target left on a fleet that travels, is gone or is elsewhere goes back to the
