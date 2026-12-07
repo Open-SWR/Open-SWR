@@ -8,6 +8,39 @@ namespace OpenSWR.Tests;
 public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(output)
 {
     /// <summary>
+    /// Hold: the own fleets already at the held system count once (the known strength there holds them). With the
+    /// force set so the known strength stays below the hold mark but would pass it with those fleets counted twice, an
+    /// idle fleet from elsewhere is sent.
+    /// </summary>
+    [GameFact]
+    public void HoldCountsTheFleetsThereOnce()
+    {
+        (GameState game, OpenSWRController ai) = AllianceGame(Owner.Empire);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        game.Clock.Step(game);
+        ai.DayDue();
+        var k = new OpenSWRController.Known(game, Owner.Empire);
+        var claims = new Claims();
+        var idle = ai.Queries.Fleets(game).Where(f => f.Container is StarSystem && ai.Queries.Idle(game, f, claims)
+            && f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing) && Orders.Speed(game, f) > 0)
+            .OrderBy(f => f.Key).ToList();
+        Fleet there = idle.First();
+        var held = (StarSystem)there.Container!;
+        Assert.Contains(idle, f => f.Container != held);
+        int known = k.Strength(held, Owner.Empire), fleets = ai.Queries.Fleets(game).Where(f => f.Container == held)
+            .Sum(f => k.Strength(f, Owner.Empire));
+        int force = (int)((known + fleets / 2.0) / DefenceStep.HoldFactor);
+        Assert.True(known < DefenceStep.HoldFactor * force);
+        ai.SystemValues.RefreshValues(game);
+        ai.Defences.Incomings.Clear();
+        ai.Defences.Incomings[held] = new DefenceStep.Incoming(held, [], force, 0, 1000, true);
+        int start = ai.Recorded().IssueTrace!.Count;
+        ai.Defences.HoldOrEvacuate(game, k, claims);
+        Assert.Contains(ai.Recorded().IssueTrace!.Skip(start),
+            t => t.Result.Success && t.Command.Type == CommandType.Move && t.Command.ArgRef == held);
+    }
+
+    /// <summary>
     /// Watch missions, the check first: an enemy fleet sent
     /// towards an own system is not in the side's views before; an own espionage on the own system (validated, run to
     /// its success) makes it visible there, Enroute, through the mode-10 update.

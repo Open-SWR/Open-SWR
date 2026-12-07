@@ -33,9 +33,11 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
             return;
         }
 
-        // The yards' queues do not change during the decision (orders run after it).
+        // The yards' queues do not change during the decision (orders run after it). A yard with an empty ship queue
+        // has a ship manager with members and nothing queued.
         var emptyQueue = yards.Where(x => ScreenViews.Managers(x, ai.Side)
-            .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0)).ToHashSet();
+            .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0 && Economy.Members(m).Any()))
+            .ToHashSet();
         var staging = ai.Board.StagingSystems.ToHashSet();
         foreach (Fleet? fleet in ai.Queries.Fleets(game)
             .Where(f => ai.Queries.Idle(game, f, used) && AiQueries.FighterRoom(game, f) > 0 && !ai.Queries.Carrying(f))
@@ -47,11 +49,9 @@ internal sealed class CarrierStep(OpenSWRController ai) : IAiStep
             }
 
             var at = (StarSystem)fleet.Container!;
-            bool idleYardHere = ScreenViews.Managers(at, ai.Side)
-                .Any(m => m.Kind == ManufacturingKind.Ship && m.Orders.Count == 0 && Economy.Members(m).Any());
             if (staging.Contains(at) || threatened.Contains(at)
                 || (yards.Contains(at)
-                    && (idleYardHere
+                    && (emptyQueue.Contains(at)
                         || !yards.Any(x => x != at && emptyQueue.Contains(x)))))
             {
                 continue;

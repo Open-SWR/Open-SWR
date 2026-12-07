@@ -221,6 +221,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         EndPivots(game);
         ReserveForPivots(game, known, used);
         _decoyShort = 0;
+        _plannedAt.Clear();
         var free = game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList();
         var scoutUnits = ScoutUnits(game).Where(a => ai.Queries.FreeUnit(a, used)).ToList();
         var running = game.Missions
@@ -234,6 +235,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         var targeted = running.Select(m => m.Objective).Where(o => o is not null).ToHashSet();
+        // The missions sent this decision; the running list holds only the ones sent before.
+        var sentNow = new List<(MissionKind Kind, GameObject Target)>();
         var views = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, ai.Side));
         int Share(StarSystem system) => ai.Side == Owner.Alliance ? views[system].Support : 100 - views[system].Support;
         bool Home(StarSystem system) => system.Sector == map.Home;
@@ -269,7 +272,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _decoyShort += shortBy;
                 return null;
             }
-            if (_foiledTargets.Contains(target.Ref))
+            if (_foiledTargets.ContainsKey(target.Ref))
             {
                 ai.Recorder?.RetryRecords?.Add(new(game.Day, MissionKind.Espionage, target.Ref, team.Decoys.Count));
             }
@@ -343,6 +346,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                         RecordEstimate(game, known, kind, target, [force], -1, -1);
                         targeted.Add(target);
+                        sentNow.Add((kind, target));
                         if (views[target].Owner != ai.Side)
                         {
                             sentSpying++;
@@ -432,6 +436,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                     free.Remove(character);
                     targeted.Add(target);
+                    sentNow.Add((kind, target));
                     return true;
                 }
             }
@@ -511,7 +516,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                             ?? Knowledge.Location(game, candidate.Target, ai.Side) as StarSystem);
                 }
 
-                if (_foiledTargets.Contains(candidate.Target.Ref))
+                if (_foiledTargets.ContainsKey(candidate.Target.Ref))
                 {
                     ai.Recorder?.RetryRecords?.Add(
                         new(game.Day, candidate.Kind, candidate.Target.Ref, candidate.Decoys?.Count ?? 0));
@@ -535,6 +540,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 }
 
                 targeted.Add(candidate.Target);
+                sentNow.Add((candidate.Kind, candidate.Target));
                 covert++;
 
                 if (candidate.Kind == MissionKind.JediTraining)
@@ -606,6 +612,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                 RecordEstimate(game, known, MissionKind.Recruitment, at, [character], -1, -1);
                 free.Remove(character);
+                sentNow.Add((MissionKind.Recruitment, at));
                 waiting--;
             }
         }
@@ -823,7 +830,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                              && s.Contents.Any(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == ai.Side))
                          .OrderBy(s => s.Key))
             {
-                int teams = running.Count(m => m.Kind == MissionKind.SubdueUprising && m.Objective == system);
+                int teams = running.Count(m => m.Kind == MissionKind.SubdueUprising && m.Objective == system)
+                    + sentNow.Count(s => s.Kind == MissionKind.SubdueUprising && s.Target == system);
                 while (teams < SubdueTeams && commandos.Count > 0 && ai.Desk.Room)
                 {
                     Agent commando = commandos.OrderBy(x => Orders.Distance((StarSystem)Missions.Location(x)!, system))
@@ -860,7 +868,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             && Knowledge.See(game, mothma, ai.Side)
                 is { Captured: false, Destroyed: false, Location: StarSystem mothmaAt })
         {
-            int teams = running.Count(m => m.Kind == MissionKind.Abduction && m.Objective == mothma);
+            int teams = running.Count(m => m.Kind == MissionKind.Abduction && m.Objective == mothma)
+                + sentNow.Count(s => s.Kind == MissionKind.Abduction && s.Target == mothma);
             var noghri = FreeSpecialForces(game, used)
                 .Where(a => a.Type == Refs.NoghriCommandos && Missions.Location(a) is StarSystem)
                 .ToList();
@@ -906,6 +915,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         if (free.Count is > 0 and < RecruitBelow
             && ai.Desk.Room
             && !running.Any(m => m.Kind == MissionKind.Recruitment)
+            && !sentNow.Any(s => s.Kind == MissionKind.Recruitment)
             && RecruitLeft(game) > 0)
         {
             foreach (Character? character in free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])

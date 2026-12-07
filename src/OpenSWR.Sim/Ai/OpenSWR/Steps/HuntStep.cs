@@ -43,8 +43,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// <summary>Scouts running at once at most.</summary>
     public const int HuntScoutsMax = 6;
 
-    /// <summary>The fleets on a strike, each with its target system (saved as "hunters").</summary>
-    readonly SortedDictionary<uint, StarSystem> _hunters = [];
+    /// <summary>The fleets on a strike (saved as "hunters").</summary>
+    readonly SortedSet<uint> _hunters = [];
     /// <summary>Per target system ref, the day until which no new strike goes there (one is on its way).</summary>
     readonly SortedDictionary<uint, int> _huntBusy = [];
     /// <summary>
@@ -56,7 +56,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     readonly SortedDictionary<uint, int> _huntArrived = [];
 
     /// <summary>The fleets on a strike now (the blockades leave them alone; tests).</summary>
-    internal IReadOnlyCollection<uint> FleetHunters => _hunters.Keys;
+    internal IReadOnlyCollection<uint> FleetHunters => _hunters;
 
     /// <summary>
     /// The fleets called to a rally base, each with the day its wait ends (the blockades leave them alone).
@@ -149,12 +149,12 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         var all = ai.Queries.Fleets(game)
             .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))
             .ToList();
-        foreach (uint fleetRef in _hunters.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
+        foreach (uint fleetRef in _hunters.Where(r => all.All(f => f.Ref != r)).ToList())
         {
             _hunters.Remove(fleetRef);
         }
 
-        foreach (uint fleetRef in _huntArrived.Keys.Where(r => !_hunters.ContainsKey(r)).ToList())
+        foreach (uint fleetRef in _huntArrived.Keys.Where(r => !_hunters.Contains(r)).ToList())
         {
             _huntArrived.Remove(fleetRef);
         }
@@ -165,7 +165,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         }
 
         // After the strike: home to the nearest base, then back to the swarm.
-        foreach (Fleet? fleet in all.Where(f => _hunters.ContainsKey(f.Ref)).OrderBy(f => f.Key).ToList())
+        foreach (Fleet? fleet in all.Where(f => _hunters.Contains(f.Ref)).OrderBy(f => f.Key).ToList())
         {
             if (fleet.Enroute)
             {
@@ -250,7 +250,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 
             double needed = HuntFactor * SpaceStrength(known, target);
             (int Days, List<Fleet> Fleets) wave = bases.Where(b => b != target).SelectMany(b => all
-                    .Where(f => f.Container == b && !_hunters.ContainsKey(f.Ref) && ai.Queries.Idle(game, f, used)
+                    .Where(f => f.Container == b && !_hunters.Contains(f.Ref) && ai.Queries.Idle(game, f, used)
                         && Takes(f))
                     .GroupBy(f => Orders.TravelDays(game, b, target, Orders.Speed(game, f)))
                     .Where(g => g.Key <= HuntTravelDays)
@@ -290,7 +290,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 
             foreach (Fleet fleet in strike)
             {
-                _hunters[fleet.Ref] = target;
+                _hunters.Add(fleet.Ref);
                 // It leaves its swarm group.
                 ai.Board.Groups.RemoveAll(g => g.Fleet == fleet.Ref);
                 used.Claim(fleet);
@@ -306,7 +306,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         // base near it that already holds the most strength; they wait there and stay out of the swarm until the strike
         // or the end of the wait.
         foreach (uint fleetRef in _rallied
-            .Where(e => e.Value <= game.Day || _hunters.ContainsKey(e.Key) || all.All(f => f.Ref != e.Key))
+            .Where(e => e.Value <= game.Day || _hunters.Contains(e.Key) || all.All(f => f.Ref != e.Key))
             .Select(e => e.Key)
             .ToList())
         {
@@ -317,7 +317,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         if (targets.FirstOrDefault() is { } first && ai.Desk.Room)
         {
             double needed = HuntFactor * SpaceStrength(known, first);
-            bool Free(Fleet fleet) => !_hunters.ContainsKey(fleet.Ref)
+            bool Free(Fleet fleet) => !_hunters.Contains(fleet.Ref)
                 && (_rallied.ContainsKey(fleet.Ref) || ai.Queries.Idle(game, fleet, used))
                 && Takes(fleet)
                 && fleet.Container is StarSystem { } at
@@ -382,7 +382,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             new([.. map.Select(e => (JsonNode)new JsonArray(e.Key, e.Value))]);
         if (_hunters.Count > 0)
         {
-            json["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)new JsonArray(e.Key, e.Value.Ref))]);
+            json["hunters"] = new JsonArray([.. _hunters.Select(e => (JsonNode)e)]);
         }
 
         if (_huntBusy.Count > 0)
@@ -418,7 +418,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         {
             foreach (JsonNode? e in hunters)
             {
-                _hunters[(uint)e![0]!] = game.Systems.First(s => s.Ref == (uint)e[1]!);
+                // Older saves hold each fleet with its target system.
+                _hunters.Add(e is JsonArray pair ? (uint)pair[0]! : (uint)e!);
             }
         }
 

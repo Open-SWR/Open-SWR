@@ -329,6 +329,10 @@ internal sealed partial class MissionStep
         };
     }
 
+    /// <summary>A rescue of a major character (the rescue-only pass runs these first).</summary>
+    static bool MajorRescue(Covert candidate) => candidate.Kind == MissionKind.Rescue
+        && Family.Of(candidate.Target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
+
     /// <summary>
     /// The covert candidates with worth above 0, highest first. Per target
     /// the best-suited free character (by the type's skill) for whom the eligibility list offers the type there.
@@ -364,7 +368,8 @@ internal sealed partial class MissionStep
                 }
                 var pool = free.Cast<Agent>()
                     .Concat(freeForces)
-                    .Where(a => !reserved.Contains(a) && !usedNow.Contains(a) && !chosen.Team.Contains(a))
+                    .Where(a => !reserved.Contains(a) && !usedNow.Contains(a) && !chosen.Team.Contains(a)
+                        && (!_reserved.TryGetValue(a, out uint pivot) || pivot == target.Ref))
                     .Distinct()
                     .ToList();
                 (List<Agent>? team, List<Agent>? decoys, double worth) = GrowTeam(
@@ -397,7 +402,12 @@ internal sealed partial class MissionStep
                         value,
                         cap) is not { } agents)
                 {
-                    _decoyShort += shortBy;
+                    // A major character's rescue is the rescue-only pass's: the full pass meets it again.
+                    if (rescueOnly || !MajorRescue(chosen))
+                    {
+                        _decoyShort += shortBy;
+                    }
+
                     // Waits for decoys.
                     result[index] = chosen with { Worth = double.NegativeInfinity };
                     continue;

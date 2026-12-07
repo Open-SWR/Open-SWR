@@ -29,6 +29,7 @@ public sealed partial class OpenSWRController
         CharacterMissions.SaveRecruits(json);
         Productions.Save(json);
         Memory.SaveGate(json);
+        SystemValues.Save(json);
         return json;
     }
 
@@ -45,7 +46,7 @@ public sealed partial class OpenSWRController
         Attacks.Load(game, json);
         Defences.Load(game, json);
         Memory.LoadExperience(json);
-        CharacterMissions.LoadAgents(json);
+        CharacterMissions.LoadAgents(json, game.Day);
         Swarm.Load(game, json);
         CharacterMissions.LoadHuntWait(json);
         Swarm.LoadSiege(json);
@@ -61,5 +62,6 @@ public sealed partial class OpenSWRController
         Attacks.LoadPassed(json);
         Memory.LoadSeen(json);
         CharacterMissions.LoadLowSince(json);
+        SystemValues.Load(json);
     }
 }

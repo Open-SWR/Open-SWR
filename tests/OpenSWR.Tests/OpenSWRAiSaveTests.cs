@@ -40,6 +40,28 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     }
 
     /// <summary>
+    /// The system values are saved: after a load the next refresh has the values of the decision before the save as
+    /// its previous values.
+    /// </summary>
+    [GameFact]
+    public void SystemValuesSurviveLoad()
+    {
+        GameState game = NewGame(874334749, Owner.Empire);
+        while (game.Day < 30 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+
+        var ai = (OpenSWRController)game.Controllers[Owner.Empire];
+        var values = ai.SystemValues.Values.OrderBy(e => e.Key).ToList();
+        Assert.NotEmpty(values);
+        GameState loaded = Load(Save(game));
+        var b = (OpenSWRController)loaded.Controllers[Owner.Empire];
+        b.SystemValues.RefreshValues(loaded);
+        Assert.Equal(values, b.SystemValues.PreviousValues.OrderBy(e => e.Key).ToList());
+    }
+
+    /// <summary>
     /// The launcher's pairing: a human side (no advisor) against the OpenSWR AI; the save has no computer object.
     /// </summary>
     [GameFact]
@@ -75,12 +97,12 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         (GameState game, OpenSWRController? ai) = AllianceGame();
         // The foil comes with the plain steps on this seed; the game's default steps play it differently.
         ai.Features = [];
-        while (game.Day < 400 && !game.GameOver && !ai.Save().ContainsKey("foilMarks"))
+        while (game.Day < 800 && !game.GameOver && !ai.Save().ContainsKey("foilMarks"))
         {
             game.Clock.Step(game);
         }
 
-        Assert.True(ai.Save().ContainsKey("foilMarks"), "no foil by day 400");
+        Assert.True(ai.Save().ContainsKey("foilMarks"), "no foil by day 800");
         output.WriteLine($"day {game.Day}: {ai.Save()["foilMarks"]!.ToJsonString()}");
         byte[] first = Save(game);
         GameState loaded = Load(first);

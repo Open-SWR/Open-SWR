@@ -275,10 +275,18 @@ internal sealed class CovertMemory(OpenSWRController ai)
 
     /// <summary>
     /// Foils older than <see cref="CovertRetryDays"/> and foil marks older than
-    /// <see cref="FoilMarkDays"/> are dropped at the start of a decision.
+    /// <see cref="FoilMarkDays"/> are dropped at the start of a decision, and the experience refs of missions no longer
+    /// in the game (mission ids are never reused).
     /// </summary>
     internal void PruneFoils(GameState game)
     {
+        if (_succeeding.Count > 0 || _counted.Count > 0)
+        {
+            var missions = game.Missions.Select(m => m.Ref).ToHashSet();
+            _succeeding.RemoveWhere(r => !missions.Contains(r));
+            _counted.RemoveWhere(r => !missions.Contains(r));
+        }
+
         foreach ((MissionKind Kind, uint Target) key in _foiled
             .Where(e => game.Day - e.Value >= CovertRetryDays).Select(e => e.Key).ToList())
         {

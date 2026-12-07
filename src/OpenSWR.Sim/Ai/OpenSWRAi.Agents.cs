@@ -46,9 +46,11 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// A running pivot (rule 3): kind, target, the target's system at the start, start day, team (with decoys).
+    /// A running pivot (rule 3): kind, target, the target's system at the start, start day, team (with decoys), and the
+    /// first object id given out after the start (missions with a lower id are older than the pivot; 0 in older saves:
+    /// every mission counts).
     /// </summary>
-    internal sealed record Pivot(MissionKind Kind, uint Target, uint System, int Start, int Team);
+    internal sealed record Pivot(MissionKind Kind, uint Target, uint System, int Start, int Team, uint FirstMission = 0);
 
     /// <summary>Pivot measurement (aimatch): started / ended with the reason.</summary>
     public sealed record PivotEvent(int Day, MissionKind Kind, uint Target, bool Started, string Reason);

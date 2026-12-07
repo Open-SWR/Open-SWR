@@ -149,16 +149,9 @@ internal sealed partial class AttackStep
         // Swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet.
         int troops = fleets.Count > 0
             ? ai.Swarm.SwarmTroopsFor(game, known, fleets[0], target)
-            : ai.Queries.AttackTroopsFor(known, target);
-        // Empire side: one troop takes a target the view shows bare.
-        bool lowered = ai.IsEmpire && troops == 2 && BareView(known, target);
-        if (lowered)
-        {
-            troops = 1;
-        }
-
+            : LandingNeed(known, target);
         // Measurement.
-        bool single = lowered && ai.Queries.TroopsAboard(gathered) == 1;
+        bool single = troops == 1 && BareSingleSend(known, target, ai.Queries.TroopsAboard(gathered));
         // An unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1).
         Func<List<Fleet>, bool>? accept = !ai.Queries.Fresh(game, target)
             ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))

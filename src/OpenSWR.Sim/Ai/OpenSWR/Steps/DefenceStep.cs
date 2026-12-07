@@ -77,8 +77,8 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
             StarSystem system = incoming.System;
             if (incoming.Hold)
             {
-                int mine = ai.Queries.Fleets(game).Where(f => f.Container == system)
-                    .Sum(f => known.Strength(f, ai.Side));
+                // The fleets sent this decision; the known strength there already holds the fleets present.
+                int mine = 0;
                 foreach (Fleet? fleet in ai.Queries.Fleets(game)
                     .Where(f => f.Container is StarSystem at && at != system && !Incomings.ContainsKey(at)
                         && ai.Queries.Idle(game, f, used)

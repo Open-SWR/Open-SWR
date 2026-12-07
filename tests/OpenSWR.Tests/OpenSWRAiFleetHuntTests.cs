@@ -13,11 +13,16 @@ public class OpenSWRAiFleetHuntTests
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    static (GameState Game, OpenSWRController Ai) Play(Owner side, int days)
+    static (GameState Game, OpenSWRController Ai) Play(Owner side, int days, bool allianceHunt = true)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
         var ai = new OpenSWRController(side) { Recorder = new TestRecorder { IssueTrace = [] } };
+        if (!allianceHunt)
+        {
+            ai.Features = ai.Features.Remove(OpenSWRController.V7.AllianceHunt);
+        }
+
         Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
         // The original AI's own generator, so the game repeats.
         var rand = new UiRandom(() => 77);
@@ -37,7 +42,10 @@ public class OpenSWRAiFleetHuntTests
         return (game, ai);
     }
 
-    /// <summary>Idle fleets strike an enemy fleet seen in a system, for the Empire side only.</summary>
+    /// <summary>
+    /// Idle fleets strike an enemy fleet seen in a system, for the Empire side only (the Alliance only with
+    /// AllianceHunt).
+    /// </summary>
     [GameFact]
     public void IdleFleetsStrikeAnEnemyFleetForTheEmpireOnly()
     {
@@ -69,7 +77,7 @@ public class OpenSWRAiFleetHuntTests
         Assert.Equal(ai.Hunt.FleetHunters, loaded.Hunt.FleetHunters);
         Assert.Equal(saved.ToJsonString(), loaded.Save().ToJsonString());
 
-        Assert.Equal(0, Play(Owner.Alliance, days: game.Day).Ai.Recorded().FleetHuntLaunches);
+        Assert.Equal(0, Play(Owner.Alliance, days: game.Day, allianceHunt: false).Ai.Recorded().FleetHuntLaunches);
     }
 
     /// <summary>

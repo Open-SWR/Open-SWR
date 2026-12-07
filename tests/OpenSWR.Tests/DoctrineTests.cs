@@ -56,6 +56,46 @@ public class DoctrineTests(ITestOutputHelper output)
         """;
 
     /// <summary>
+    /// Mod test: three invented pickets alike but for the hyperdrive: the speed score is higher for the faster one
+    /// (smaller rating), lowest without any hyperdrive, so the faster one dominates the other two.
+    /// </summary>
+    [GameFact]
+    public void FasterShipDominatesSlower()
+    {
+        uint from = Definitions.CapitalShips.First(r => r.Alliance != 0
+            && Family.Of(r.Common.Ref) == Families.CapitalShip).Common.Ref;
+        string Drive(string id, int hyperdrive) => Picket(from)
+            .Replace("\"id\": \"picket\"", $"\"id\": \"{id}\"")
+            .Replace("\"name\": \"Test Picket\"", $"\"name\": \"Test {id}\", \"hyperdrive\": {hyperdrive}, \"hyperdriveIfDamaged\": 0");
+        GameDefinitions d = Modded(string.Join(",", Drive("fast", 60), Drive("slow", 120), Drive("still", 0)));
+        (GameState game, OpenSWRController _) = Game(d, Owner.Alliance);
+        var added = d.CapitalShips.Where(r => r.Common.Ref != 0
+            && !Definitions.CapitalShips.Any(b => b.Common.Ref == r.Common.Ref)).ToList();
+        uint Rated(int hyperdrive) => added.Single(r => d.Resolve(r.Common.Ref)!.Get(SdField.Hyperdrive) == hyperdrive)
+            .Common.Ref;
+        (uint fast, uint slow, uint still) = (Rated(60), Rated(120), Rated(0));
+        Dictionary<uint, UnitRoles> roles = Roles.Compute(game, [fast, slow, still]);
+        Assert.True(roles[fast][UnitRole.Speed] > roles[slow][UnitRole.Speed]);
+        Assert.Equal(double.MinValue, roles[still][UnitRole.Speed]);
+        Assert.Equal((false, true, true), (roles[fast].Dominated, roles[slow].Dominated, roles[still].Dominated));
+    }
+
+    /// <summary>
+    /// A fighter needs a carrier only with neither a hyperdrive nor a backup hyperdrive (the game's travel rule).
+    /// </summary>
+    [GameFact]
+    public void NeedsCarrierFollowsTheTravelRule()
+    {
+        (GameState game, OpenSWRController _) = Game(Definitions, Owner.Alliance);
+        var fighters = Definitions.Fighters.Select(r => r.Common.Ref).ToList();
+        Dictionary<uint, UnitRoles> roles = Roles.Compute(game, fighters);
+        Assert.All(roles.Values, r => Assert.Equal(
+            Definitions.Resolve(r.Type)!.Get(SdField.Hyperdrive) == 0
+                && Definitions.Resolve(r.Type)!.Get(SdField.HyperdriveIfDamaged) == 0,
+            r.NeedsCarrier));
+    }
+
+    /// <summary>
     /// Mod test: an invented anti-fighter ship gets the screen role, is the best screen per maintenance, and is the
     /// ship the doctrine builds when a group lacks a screen (the other roles met or less short).
     /// </summary>

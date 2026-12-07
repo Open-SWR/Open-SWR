@@ -116,15 +116,27 @@ internal sealed partial class MissionStep
     int _decoyShort;
 
     /// <summary>
-    /// Targets of foiled own missions (rule 4, from the side's own CompletionStatus messages; saved).
+    /// Targets of foiled own missions, each with the day of its last foil (rule 4, from the side's own CompletionStatus
+    /// messages; saved). An entry lasts <see cref="CovertMemory.FoilMarkDays"/>, like the foil mark of the guards that
+    /// foiled it.
     /// </summary>
-    readonly SortedSet<uint> _foiledTargets = [];
+    readonly SortedDictionary<uint, int> _foiledTargets = [];
 
     /// <summary>Test hook / measurement: the decoys missing at the last decision.</summary>
     internal int DecoyShort { get => _decoyShort; set => _decoyShort = value; }
 
-    /// <summary>Test hook: a foiled own mission at the target.</summary>
-    internal void MarkFoiledTarget(GameObject target) => _foiledTargets.Add(target.Ref);
+    /// <summary>A foiled own mission at the target on that day.</summary>
+    internal void MarkFoiledTarget(GameObject target, int day) => _foiledTargets[target.Ref] = day;
+
+    /// <summary>Drops the foiled targets older than <see cref="CovertMemory.FoilMarkDays"/>.</summary>
+    internal void PruneFoiledTargets(int day)
+    {
+        foreach (uint target in _foiledTargets.Where(e => day - e.Value >= CovertMemory.FoilMarkDays)
+            .Select(e => e.Key).ToList())
+        {
+            _foiledTargets.Remove(target);
+        }
+    }
 
     /// <summary>
     /// The systems of the last decision's covert candidates (rule 6: espionage planned there); saved.
@@ -163,13 +175,15 @@ internal sealed partial class MissionStep
                 candidate.Target.Ref,
                 at.Ref,
                 game.Day,
-                candidate.Team.Count + (candidate.Decoys?.Count ?? 0)));
+                candidate.Team.Count + (candidate.Decoys?.Count ?? 0),
+                game.IdCounter));
             ai.Recorder?.PivotEvents?.Add(new(game.Day, candidate.Kind, candidate.Target.Ref, true, "started"));
         }
     }
 
     /// <summary>
-    /// Rule 3: a pivot ends after <see cref="PivotDays"/>, when its own mission against the target ended, or when the
+    /// Rule 3: a pivot ends after <see cref="PivotDays"/>, when its own mission against the target sent since its start
+    /// ended, or when the
     /// target left its system (side's view).
     /// </summary>
     internal void EndPivots(GameState game)
@@ -187,6 +201,7 @@ internal sealed partial class MissionStep
                 : game.Missions.Any(m => m.Owner == ai.Side
                     && m.Kind == pivot.Kind
                     && m.Objective == target
+                    && m.Id >= pivot.FirstMission
                     && m.CompletionStatus != MissionCompletion.None) ? "mission ended"
                 : null;
             if (reason is null)
@@ -258,7 +273,8 @@ internal sealed partial class MissionStep
 
         if (_foiledTargets.Count > 0)
         {
-            json["foiledTargets"] = new JsonArray([.. _foiledTargets.Select(r => (JsonNode)r)]);
+            json["foiledTargets"] =
+                new JsonArray([.. _foiledTargets.Select(e => (JsonNode)new JsonArray(e.Key, e.Value))]);
         }
 
         if (_plannedAt.Count > 0)
@@ -269,19 +285,26 @@ internal sealed partial class MissionStep
         if (_pivots.Count > 0)
         {
             json["pivots"] = new JsonArray(
-                [.. _pivots.Select(p => (JsonNode)new JsonArray((uint)p.Kind, p.Target, p.System, p.Start, p.Team))]);
+                [.. _pivots.Select(p => (JsonNode)new JsonArray((uint)p.Kind, p.Target, p.System, p.Start, p.Team, p.FirstMission))]);
         }
     }
 
-    /// <summary>Loads the agent pool state.</summary>
-    internal void LoadAgents(JsonObject json)
+    /// <summary>Loads the agent pool state; a foiled target of an older save (no day) counts as foiled on the given day.</summary>
+    internal void LoadAgents(JsonObject json, int day)
     {
         _decoyShort = (int?)json["decoyShort"] ?? 0;
         if (json["foiledTargets"] is JsonArray foiled)
         {
             foreach (JsonNode? node in foiled)
             {
-                _foiledTargets.Add((uint)node!);
+                if (node is JsonArray entry)
+                {
+                    _foiledTargets[(uint)entry[0]!] = (int)entry[1]!;
+                }
+                else
+                {
+                    _foiledTargets[(uint)node!] = day;
+                }
             }
         }
 
@@ -297,8 +320,14 @@ internal sealed partial class MissionStep
         {
             foreach (JsonNode? entry in pivots)
             {
+                // Older saves have no first mission id.
                 _pivots.Add(new(
-                    (MissionKind)(uint)entry![0]!, (uint)entry[1]!, (uint)entry[2]!, (int)entry[3]!, (int)entry[4]!));
+                    (MissionKind)(uint)entry![0]!,
+                    (uint)entry[1]!,
+                    (uint)entry[2]!,
+                    (int)entry[3]!,
+                    (int)entry[4]!,
+                    entry.AsArray().Count > 5 ? (uint)entry[5]! : 0));
             }
         }
     }
@@ -404,7 +433,7 @@ internal sealed partial class MissionStep
         int want = character
             ? CharacterTarget(kind, target)
             : kind == MissionKind.Espionage && IdleShare(game) > IdleReserve ? 1 : 0;
-        int retry = _foiledTargets.Contains(target.Ref) ? Math.Max(1, covertKnown.Count) : 0;
+        int retry = _foiledTargets.ContainsKey(target.Ref) ? Math.Max(1, covertKnown.Count) : 0;
         want = Math.Min(Math.Max(want, retry), room);
         retry = Math.Min(retry, room);
         var picked = new List<Agent>(decoys);

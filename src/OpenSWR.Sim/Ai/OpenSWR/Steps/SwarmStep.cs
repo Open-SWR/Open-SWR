@@ -96,8 +96,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal bool SwarmStaleAccept(int strength) => strength >= MedianEnemyFleet;
 
     /// <summary>
-    /// Rule 3: the troops a swarm group loads: its target's attack troops, and at least <see cref="SwarmTroops"/>
-    /// within its room.
+    /// Rule 3: the troops a swarm group loads: its target's landing need (the Empire side: one troop takes a target the
+    /// view shows bare), and at least <see cref="SwarmTroops"/> within its room.
     /// </summary>
     internal int SwarmTroopsFor(GameState game, Known known, Fleet fleet, StarSystem target)
     {
@@ -105,10 +105,10 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // known enemy troops there the attack troops already cover them).
         if (ai.IsEmpire && ai.Queries.LateGame(game))
         {
-            return ai.Queries.AttackTroopsFor(known, target);
+            return ai.Attacks.LandingNeed(known, target);
         }
 
-        return Math.Max(ai.Queries.AttackTroopsFor(known, target), Math.Min(SwarmTroops, FleetRoom(game, fleet)));
+        return Math.Max(ai.Attacks.LandingNeed(known, target), Math.Min(SwarmTroops, FleetRoom(game, fleet)));
     }
 
     /// <summary>
@@ -419,6 +419,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
         }
 
+        // The siege target runs once, with every siege group's fleet.
+        bool siegeRun = false;
         foreach (AttackGroup? group in _groups.ToList())
         {
             if (!ai.Desk.Room)
@@ -426,7 +428,14 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 break;
             }
 
-            ai.Attacks.Run(game, known, used, group, (Siege is { } at && group.Target == at)
+            bool siegeGroup = Siege is { } at && group.Target == at;
+            if (siegeGroup && siegeRun)
+            {
+                continue;
+            }
+
+            siegeRun |= siegeGroup;
+            ai.Attacks.Run(game, known, used, group, siegeGroup
                 ? [.. _groups.Where(x => x.Target == group.Target).Select(x => FleetOf(x))]
                 : [FleetOf(group)]);
         }

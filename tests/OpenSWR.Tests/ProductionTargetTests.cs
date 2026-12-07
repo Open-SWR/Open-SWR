@@ -1,4 +1,5 @@
 using OpenSWR.Sim;
+using OpenSWR.Sim.Ai;
 
 namespace OpenSWR.Tests;
 
@@ -62,6 +63,28 @@ public class ProductionTargetTests
     static OrderResult Order(GameState game, ManufacturingManager m, uint product,
         CommandType type = CommandType.ProduceShip) =>
         Run(game, new Command(type, Owner.Empire) { Targets = [(m, GroupMode.Object)], Fields = [product, 1] });
+
+    /// <summary>
+    /// Fighters ordered into a carrier fleet are created inside its carrier at order time, so the fleet's free fighter
+    /// room already counts the queue (the AI subtracts only the fighters ordered in its current decision).
+    /// </summary>
+    [GameFact]
+    public void QueuedFightersFillTheCarrierRoom()
+    {
+        (GameState game, StarSystem home, StarSystem _, ManufacturingManager? m) = Setup();
+        uint carrierType = Definitions.CapitalShips
+            .First(r => r.Empire != 0 && r.FighterCapacity > 0 && Family.Of(r.Common.Ref) < Families.DeathStar)
+            .Common.Ref;
+        var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, home, completed: true);
+        GameObject carrier = Objects.Create(game, carrierType, Owner.Empire, fleet, completed: true);
+        int room = AiQueries.FighterRoom(game, fleet);
+        Assert.True(room > 0);
+        Assert.True(Target(game, m, fleet).Success);
+        Assert.True(Order(game, m, FighterType).Success);
+        GameObject queued = Assert.Single(m.Orders);
+        Assert.Same(carrier, queued.Container);
+        Assert.Equal(room - 1, AiQueries.FighterRoom(game, fleet));
+    }
 
     /// <summary>
     /// Over a non-empty queue each queued unit is placed by the solver and moved at once (no travel, points kept).

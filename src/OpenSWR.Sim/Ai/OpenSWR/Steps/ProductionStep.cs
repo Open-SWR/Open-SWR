@@ -361,14 +361,14 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                     }
                 case ManufacturingKind.Ship:
                     {
-                        // The free room net of the fighters already queued for the carrier.
+                        // The free room net of the fighters ordered this decision (queued fighters already sit in the
+                        // carrier's ships, so the room counts them).
                         Fleet? carrier = system.Contents.OfType<Fleet>()
                             .Where(f => f.Owner == ai.Side
                                 && f.Existing
                                 && f.Completed
                                 && !f.Enroute
-                                && HangarLeft(f) > 0
-                                && FreeHangar(game, f) - hangarOrdered.GetValueOrDefault(f) > 0)
+                                && HangarLeft(f) > 0)
                             .OrderBy(f => f.Key)
                             .FirstOrDefault();
                         SdRecord? fighter = ai.Doctrine.DoctrineFighter(game, known, free)
@@ -477,7 +477,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             // Fighters at the next decision, into the carrier.
                             break;
                         }
-                        Why(manager, BuildFighters(manager, fighter, carrier, FreeHangar(game, carrier), ref free) > 0
+                        Why(manager, BuildFighters(manager, fighter, carrier, AiQueries.FighterRoom(game, carrier, usableHangar), ref free) > 0
                             ? "ordered"
                             : _buildFail);
                         break;
@@ -587,15 +587,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         manager.TargetKey is { } target
         && target != system
         && (target.Enroute || target.Destroyed || (target as StarSystem ?? target.System) != system);
-
-    /// <summary>
-    /// A carrier fleet's free fighter room minus the fighters already queued for it (own shipyards aimed at it).
-    /// </summary>
-    int FreeHangar(GameState game, Fleet carrier) =>
-        AiQueries.FighterRoom(game, carrier, ai.On(V7.UsableHangar)) - ai.Queries.Own(game)
-            .SelectMany(x => ScreenViews.Managers(x, ai.Side))
-            .Where(x => x.Kind == ManufacturingKind.Ship && x.TargetKey == carrier)
-            .Sum(x => x.Orders.Count(o => Family.IsFighter(o.Type)));
 
     /// <summary>Records why a manager placed no order this decision (measurement only).</summary>
     void Why(ManufacturingManager manager, string reason)

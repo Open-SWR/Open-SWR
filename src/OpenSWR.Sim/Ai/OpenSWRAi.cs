@@ -409,7 +409,7 @@ public sealed partial class OpenSWRController : Controller
             } any
             && any.Owner == Side)
         {
-            CharacterMissions.MarkFoiledTarget(foiledAt);
+            CharacterMissions.MarkFoiledTarget(foiledAt, game.Day);
         }
         // A covert mission foiled (CompletionStatus 3 / 4 in the CompletionStatus message): its kind and objective wait
         // CovertRetryDays.

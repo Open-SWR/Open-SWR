@@ -142,7 +142,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
         // No foil: a special-force agent needs no decoy.
         Assert.NotNull(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [],
             Any, out _));
-        ai.CharacterMissions.MarkFoiledTarget(target);
+        ai.CharacterMissions.MarkFoiledTarget(target, game.Day);
         Assert.Null(ai.CharacterMissions.AgentDecoys(game, MissionKind.Sabotage, target, known, [forces[0]], [], [],
             Any, out int shortBy));
         Assert.Equal(2, shortBy);
@@ -217,7 +217,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             ai.CharacterMissions.DecoyShort = 2;
         }
 
-        ai.CharacterMissions.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance));
+        ai.CharacterMissions.MarkFoiledTarget(game.Systems.First(s => s.Owner == Owner.Alliance), game.Day);
         if (ai.CharacterMissions.Pivots.Count == 0)
         {
             Character major = game.Characters.First(c => c.Owner == Owner.Alliance

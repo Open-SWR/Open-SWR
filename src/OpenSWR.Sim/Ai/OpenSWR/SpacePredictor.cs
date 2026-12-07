@@ -4,8 +4,9 @@ using SpacePrediction = OpenSWR.Sim.Ai.OpenSWRController.SpacePrediction;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// The space battle predictor of one OpenSWR controller: battle engine runs on a sandbox, cached per (system, day,
-/// forces) for the controller's lifetime; the cache is cleared on the first prediction of a new day.
+/// The space battle predictor of one OpenSWR controller: battle engine runs on a sandbox, cached per (system, day, tick,
+/// forces) for the controller's lifetime (the tick: damage taken earlier the same day changes the forces); the cache is
+/// cleared on the first prediction of a new day and never saved.
 /// </summary>
 internal sealed class SpacePredictor(OpenSWRController ai)
 {
@@ -18,7 +19,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
     /// </summary>
     const uint SandboxFirstId = 8323072;
 
-    readonly Dictionary<(uint System, int Day, int Forces), SpacePrediction> _spaceCache = [];
+    readonly Dictionary<(uint System, int Day, int Tick, int Forces), SpacePrediction> _spaceCache = [];
     int _cacheDay = -1;
 
     static int RunSeed(GameState game, int day, uint system, int forces, int run)
@@ -58,7 +59,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
         // A fixed hash (HashCode.Combine is seeded per process: predictions would differ between runs).
         int forces = unchecked(ownList.Aggregate(17, (h, f) => h * 31 + (int)f.Ref) * 1_000_003
             + enemyList.Aggregate(19, (h, f) => h * 31 + (int)f.Ref));
-        if (_spaceCache.TryGetValue((system.Ref, game.Day, forces), out SpacePrediction hit))
+        if (_spaceCache.TryGetValue((system.Ref, game.Day, game.Clock.Tick, forces), out SpacePrediction hit))
         {
             return hit;
         }
@@ -180,7 +181,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             wins / PredictRuns,
             ownLost / PredictRuns,
             enemyLost / PredictRuns);
-        _spaceCache[(system.Ref, game.Day, forces)] = prediction;
+        _spaceCache[(system.Ref, game.Day, game.Clock.Tick, forces)] = prediction;
         return prediction;
     }
 }

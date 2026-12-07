@@ -15,7 +15,8 @@ internal sealed partial class SwarmStep
     {
         var hosts = _groups
             .Select(g => fleets.FirstOrDefault(f => f.Ref == g.Fleet) is { Enroute: false } host
-                && host.Container == g.Staging ? host : null)
+                && host.Container == g.Staging
+                && !used.Contains(host) ? host : null)
             .OfType<Fleet>()
             .ToList();
         if (hosts.Count == 0)

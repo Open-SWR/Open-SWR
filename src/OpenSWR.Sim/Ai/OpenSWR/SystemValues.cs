@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 
 namespace OpenSWR.Sim.Ai;
@@ -166,6 +167,30 @@ internal sealed class SystemValues(OpenSWRController ai)
             .Take((own.Count + 2) / 3))
         {
             _high.Add(system.Ref);
+        }
+    }
+
+    /// <summary>
+    /// Saves the current values (saved as "systemValues"): after a load they are the values of the decision before.
+    /// </summary>
+    internal void Save(JsonObject json)
+    {
+        if (_values.Count > 0)
+        {
+            json["systemValues"] = new JsonArray(
+                [.. _values.OrderBy(e => e.Key).Select(e => (JsonNode)new JsonArray(e.Key, e.Value))]);
+        }
+    }
+
+    /// <summary>Restores the saved values; a save without them leaves them empty.</summary>
+    internal void Load(JsonObject json)
+    {
+        if (json["systemValues"] is JsonArray values)
+        {
+            foreach (JsonNode? e in values)
+            {
+                _values[(uint)e![0]!] = (int)e[1]!;
+            }
         }
     }
 

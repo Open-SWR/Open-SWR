@@ -17,7 +17,7 @@ public enum UnitRole
     Transport,
     /// <summary>Bombardment.</summary>
     Bombard,
-    /// <summary>Hyperdrive rating.</summary>
+    /// <summary>Hyperdrive speed: the negated hyperdrive rating, so higher is faster.</summary>
     Speed,
 
     // Fighters.
@@ -221,8 +221,11 @@ public static class Roles
                 scores[UnitRole.Carrier] = Sd(SdField.FighterCapacity);
                 scores[UnitRole.Transport] = Sd(SdField.TroopCapacity);
                 scores[UnitRole.Bombard] = Sd(SdField.Bombardment);
-                scores[UnitRole.Speed] =
+                // The hyperdrive rating is larger for a slower ship: negated so a higher score is faster, like every
+                // other role. A ship without any hyperdrive is the slowest.
+                int hyperdrive =
                     Sd(SdField.Hyperdrive) != 0 ? Sd(SdField.Hyperdrive) : Sd(SdField.HyperdriveIfDamaged);
+                scores[UnitRole.Speed] = hyperdrive != 0 ? -hyperdrive : double.MinValue;
                 break;
             case UnitKind.Fighter:
                 double squad = Math.Max(1, Sd(SdField.SquadronSize));
@@ -286,7 +289,9 @@ public static class Roles
             }
 
             bool interdictor = kind == UnitKind.CapitalShip && definition.Get(SdField.InterdictionStrength) > 0;
-            bool needsCarrier = kind == UnitKind.Fighter && definition.Get(SdField.Hyperdrive) == 0;
+            bool needsCarrier = kind == UnitKind.Fighter
+                && definition.Get(SdField.Hyperdrive) == 0
+                && definition.Get(SdField.HyperdriveIfDamaged) == 0;
             raw[type] = (kind, maintenance, scores, interdictor, needsCarrier);
         }
         var result = new Dictionary<uint, UnitRoles>();
