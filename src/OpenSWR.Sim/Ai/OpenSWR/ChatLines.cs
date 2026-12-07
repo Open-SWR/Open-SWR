@@ -36,7 +36,8 @@ internal sealed class ChatLines(OpenSWRController ai)
     /// <summary>
     /// Systems taken from or lost to the other side since the last decision: a chat line, losses first. Lost = own
     /// before, now seen as the other side's (not destroyed); taken = own now, seen as the other side's before. Neutral
-    /// changes say nothing.
+    /// changes say nothing. Not only chat: each loss is also marked as a counter-attack target for the attack step
+    /// (and recorded for the assault measurement).
     /// </summary>
     internal void OwnerChanges(GameState game, Known? known = null)
     {

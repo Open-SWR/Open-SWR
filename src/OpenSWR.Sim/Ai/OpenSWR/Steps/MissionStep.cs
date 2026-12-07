@@ -53,13 +53,23 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     /// </summary>
     internal int Chance(GameState game, Known known, MissionKind kind, Agent agent, StarSystem system)
     {
-        Seen view = Knowledge.See(game, system, ai.Side);
-        int opp = ai.Side == Owner.Alliance ? 100 - view.Support : view.Support;
-        int st = known.Contents(system)
-            .Count(x => x.Object.Type == Refs.Stormtroopers && x.Owner == Owner.Empire && x.Usable);
+        (int opp, int st) = Opposition(game, known, system);
         return kind == MissionKind.Diplomacy
             ? Missions.Table(game, "DIPLMSTB", Missions.Enhanced(game, agent, SkillIndex.Diplomacy) - opp + st) ?? 0
             : Missions.Table(game, "SUBDMSTB", Missions.Enhanced(game, agent, SkillIndex.Leadership) - opp + st) ?? 0;
+    }
+
+    /// <summary>
+    /// The opponent's support share at a system and the Usable Stormtrooper Regiments there, both from the side's view
+    /// of the system.
+    /// </summary>
+    (int Opponent, int Stormtroopers) Opposition(GameState game, Known known, StarSystem system)
+    {
+        int support = Knowledge.See(game, system, ai.Side).Support;
+        return (
+            ai.Side == Owner.Alliance ? 100 - support : support,
+            known.Contents(system)
+                .Count(x => x.Object.Type == Refs.Stormtroopers && x.Owner == Owner.Empire && x.Usable));
     }
 
     /// <summary>
@@ -114,13 +124,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _lowSince.Remove(mission.Ref);
                 continue;
             }
-            // A high-value own system below the safe share keeps its diplomacy until it is back above; under the
-            // support hold so does any own system below the control share.
+            // A high-value own system below the safe share keeps its diplomacy until it is back above.
             if (mission.Kind == MissionKind.Diplomacy
                 && mission.Objective is StarSystem { } held
                 && held.Owner == ai.Side
-                && ((ai.SystemValues.HighValue(held) && held.SupportFor(ai.Side) < AiQueries.SafeShare)
-                    || (ai.On(V7.SupportHold) && held.SupportFor(ai.Side) < game.Rules.SupportControlShare)))
+                && ai.SystemValues.HighValue(held)
+                && held.SupportFor(ai.Side) < AiQueries.SafeShare)
             {
                 continue;
             }
@@ -218,7 +227,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             .Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)
             .ToList();
         Recall(game, known, running, used);
-        CountSupportHoldLifted(game);
         // Idle special forces alone can still go.
         if ((free.Count == 0 && scoutUnits.Count == 0 && !(FreeSpecialForces(game, used).Count > 0)) || !ai.Desk.Room)
         {
@@ -347,7 +355,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 // A race target takes the nearest character whose chance passes (Palpatine, Luke and Mon Mothma stay
                 // out), so it arrives first.
                 bool race = target == _raceTarget;
-                bool fragile = target == _fragileTarget;
                 IOrderedEnumerable<Character> order = race
                     ? free.Where(c => c.Ref is not (Refs.Palpatine or Refs.Luke or Refs.Mothma))
                         .OrderBy(c => Orders.TravelDays(
@@ -361,15 +368,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         return false;
                     }
 
-                    // The leaders stay off the fragile systems, where an enemy force may land.
-                    if (fragile && character.Ref is Refs.Luke or Refs.Mothma)
-                    {
-                        continue;
-                    }
-
                     bool chanced = kind is MissionKind.Diplomacy or MissionKind.SubdueUprising;
                     int chance = chanced ? Chance(game, known, kind, character, target) : -1;
-                    if (chanced && chance < (fragile ? FragileChance : _idleGate ? IdleChance : MinChance))
+                    if (chanced && chance < MinChance)
                     {
                         // Chance too low: a race target tries the next character; else the best-suited one is too low,
                         // so the target is skipped.
@@ -381,8 +382,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         break;
                     }
                     if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref,
-                            [character], [], target) is not null
-                        || LukeHeldBack(game, known, character, target))
+                            [character], [], target) is not null)
                     {
                         continue;
                     }
@@ -425,11 +425,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         [character],
                         chance,
                         -1);
-                    if (fragile)
-                    {
-                        CountSupportHoldSent(target);
-                    }
-
                     if (race && ai.Recorder is { } recorder)
                     {
                         recorder.RaceDiplomacySent++;
@@ -445,14 +440,14 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         // Covert missions: running count, one send.
-        int covert = running.Count(m => CovertKinds.Contains(m.Kind) && !LukeTrialRunning(m));
+        int covert = running.Count(m => CovertKinds.Contains(m.Kind));
         bool training = running.Any(m => m.Kind == MissionKind.JediTraining);
         var sentKinds = new List<MissionKind>();
         void SendCovert(IEnumerable<Covert> candidates)
         {
             foreach (Covert candidate in candidates)
             {
-                if ((covert >= MaxCovert && !_lukeTrialSending) || !ai.Desk.Room)
+                if (covert >= MaxCovert || !ai.Desk.Room)
                 {
                     if (ai.Recorder?.Probe is { } probe)
                     {
@@ -482,13 +477,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 if ((candidate.Kind == MissionKind.JediTraining && training)
                     || targeted.Contains(candidate.Target)
                     || candidate.Team.Any(a => a is Character c ? !free.Contains(c) : used.Contains(a))
-                    || (candidate.Decoys ?? []).Any(used.Contains)
-                    || candidate.Team.Any(a => LukeHeldBack(
-                        game,
-                        known,
-                        a,
-                        candidate.Target as StarSystem
-                            ?? Knowledge.Location(game, candidate.Target, ai.Side) as StarSystem)))
+                    || (candidate.Decoys ?? []).Any(used.Contains))
                 {
                     continue;
                 }
@@ -546,10 +535,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 }
 
                 targeted.Add(candidate.Target);
-                if (!_lukeTrialSending)
-                {
-                    covert++;
-                }
+                covert++;
 
                 if (candidate.Kind == MissionKind.JediTraining)
                 {
@@ -569,11 +555,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             VaderAbduct(game, known, free, targeted, used, SendCovert);
         }
 
-        if (ai.On(V7.JediPath))
-        {
-            LukeTrial(game, known, free, targeted, used, SendCovert);
-        }
-
         // 1. Hold home: subdue every own system with an Uprising, home sector first.
         foreach (StarSystem? system in game.Systems
                      .Where(s => views[s].Owner == ai.Side && views[s].Uprising && !views[s].Destroyed)
@@ -591,19 +572,11 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         // 1b. A major character's rescue, when worth it.
         // 1a. Recruitment first while characters are left to recruit, counted as the recruit count:
         // running recruitment missions never exceed what is left.
-        // Under the neutral first rule only Mon Mothma recruits here, the others after the diplomacy.
-        bool neutralFirst = ai.On(V7.NeutralFirst);
         MissionRecord? recruit = TypeOf(game, MissionKind.Recruitment);
         int waiting = recruit is null ? 0 : RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
-        void Recruit(bool mothmaOnly)
+        if (recruit is not null)
         {
-            if (recruit is null)
-            {
-                return;
-            }
-
-            var recruiters = free.Where(c => !mothmaOnly || c.Ref == Refs.Mothma)
-                .OrderByDescending(c => c.Skills[SkillIndex.Leadership])
+            var recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
                 .ThenBy(c => c.Key)
                 .ToList();
             foreach (Character? character in recruiters)
@@ -615,8 +588,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                 if (Missions.Location(character) is not StarSystem at
                     || MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, recruit.Common.Ref, [character], [], at) is not null
-                    || LukeHeldBack(game, known, character, at))
+                        game, CommandType.CreateMission, ai.Side, recruit.Common.Ref, [character], [], at) is not null)
                 {
                     continue;
                 }
@@ -638,7 +610,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             }
         }
 
-        Recruit(neutralFirst);
         SendCovert(CovertCandidates(game, known, map, free, targeted, rescueOnly: true, used));
 
         // 1c. Espionage on the own high-value border systems (at most MaxWatches running; they count as scouting).
@@ -741,7 +712,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         }
 
         // 3. Strengthen: every own system below the safe share, highest value first, then the home sector's neutral
-        // systems, lowest support for the side first. Under the support hold the fragile own systems come first.
+        // systems, lowest support for the side first.
         var own = game.Systems
             .Where(s => views[s].Owner == ai.Side && views[s].Populated && Share(s) < AiQueries.SafeShare)
             .OrderByDescending(s => ai.SystemValues.Values.GetValueOrDefault(s.Ref))
@@ -753,27 +724,15 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             .OrderBy(Share)
             .ThenBy(s => s.Key)
             .ToList();
-        List<StarSystem> fragileOwn = ai.On(V7.SupportHold) ? FragileSystems(game, known, views, Share) : [];
-        void Strengthen(IEnumerable<StarSystem> list)
+        foreach (StarSystem system in own.Concat(homeNeutrals))
         {
-            foreach (StarSystem? system in list)
+            if (free.Count == 0)
             {
-                if (free.Count == 0)
-                {
-                    // The later steps need free characters, or special forces.
-                    break;
-                }
-
-                _fragileTarget = fragileOwn.Contains(system) ? system : null;
-                Send(system, MissionKind.Diplomacy);
-                _fragileTarget = null;
+                // The later steps need free characters, or special forces.
+                break;
             }
-        }
-        IEnumerable<StarSystem> ownFirst = fragileOwn.Concat(own.Where(s => !fragileOwn.Contains(s)));
-        // Under the neutral first rule the own systems wait until after the neutrals.
-        if (!neutralFirst)
-        {
-            Strengthen(ownFirst.Concat(homeNeutrals));
+
+            Send(system, MissionKind.Diplomacy);
         }
 
         // 4. Expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support
@@ -783,10 +742,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         bool RimSafeAt(StarSystem system) => ai.Queries.RimSafe(game, system, rimPlaces);
         IEnumerable<StarSystem> expand = game.Systems
             .Where(s => !Home(s) && views[s].Owner == Owner.Neutral && views[s].Populated && !views[s].Destroyed);
-        // The Empire, early on (the Alliance under the contested neutrals, with no day limit): a populated neutral near
-        // a known enemy system, where the enemy's share is at most RaceShare and an own free character arrives no later
+        // The Empire, early on: a populated neutral near a known enemy system, where the enemy's share is at most RaceShare and an own free character arrives no later
         // than from the nearest enemy system, comes first (two enemy successes there lock it).
-        List<StarSystem> enemySystems = (ai.IsEmpire && game.Day < RaceDays) || ai.On(V7.ContestedNeutrals)
+        List<StarSystem> enemySystems = ai.IsEmpire && game.Day < RaceDays
             ? game.Systems.Where(s => views[s].Owner == ai.Enemy && !views[s].Destroyed).ToList()
             : [];
         bool Race(StarSystem system)
@@ -824,20 +782,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 _raceTarget = null;
             }
         }
-        if (neutralFirst)
-        {
-            StrongDiplomatsFirst(game, known, [.. homeNeutrals.Concat(ordered)], targeted, free,
-                target => Send(target, MissionKind.Diplomacy));
-            Expand(homeNeutrals);
-        }
-
         Expand(ordered.Where(races.Contains));
         Expand(ordered.Where(s => !races.Contains(s)));
-        if (neutralFirst)
-        {
-            Strengthen(ownFirst.Where(s => OwnAtRisk(game, known, s)));
-            Recruit(false);
-        }
 
         // Covert missions worth running, highest worth first.
         if (covert < MaxCovert)
@@ -856,14 +802,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         {
             // Measurement only.
             skipped.CovertSkipped = $"MaxCovert ({MaxCovert} covert missions running)";
-        }
-
-        // Under the neutral first rule the diplomats still idle take the frontier neutrals at a lower chance gate.
-        if (neutralFirst)
-        {
-            _idleGate = true;
-            Strengthen(ordered.Where(s => map.Frontier.Contains(s.Sector)));
-            _idleGate = false;
         }
 
         // The enemy systems stay in view.

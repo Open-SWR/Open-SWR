@@ -182,11 +182,10 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// AssaultTroops: rule 2, a swarm base's spare troops leave highest attack strength first; rule 1,
-    /// the assault pick is a buildable troop with at least the cheapest troop's attack strength.
+    /// Assault troops: a swarm base's spare troops leave highest attack strength first, and the assault pick is a buildable troop with at least the cheapest troop's attack strength.
     /// </summary>
     [GameFact]
-    public void AssaultTroopsLeaveStrongestFirst()
+    public void SpareTroopsLeaveStrongestFirst()
     {
         (GameState game, OpenSWRController? ai) = Game(control: false);
         StarSystem s = game.Systems.Where(x => x.Owner == Owner.Empire).OrderBy(x => x.Key).First();
@@ -225,8 +224,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
 
     /// <summary>
     /// AssaultPrice, from the base install's troop stats: the Empire's best assault troop defends at least half as well
-    /// per maintenance as its best garrison troop (rule 1 of AssaultTroops stays on), the Alliance's does not (rule 1
-    /// off).
+    /// per maintenance as its best garrison troop (assault troops garrison), the Alliance's does not.
     /// </summary>
     [GameFact]
     public void AssaultTroopGarrisonsFromStats()

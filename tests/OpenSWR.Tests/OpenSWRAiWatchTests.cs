@@ -156,7 +156,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.GarrisonTargets(game, k);
         DefenceStep.Incoming x1 = ai.Defences.Incomings[held];
         DefenceStep.Incoming x2 = ai.Defences.Incomings[weak];
-        output.WriteLine($"held {Family.Of(held.Ref)}:{SdRef.IndexOf(held.Ref)}: force {x1.Force} defence {x1.Defence} hold {x1.Hold}; weak {Family.Of(weak.Ref)}:{SdRef.IndexOf(weak.Ref)}: force {x2.Force} defence {x2.Defence} hold {x2.Hold}");
+        output.WriteLine($"held {Family.Of(held.Ref)}:{SdRef.IndexOf(held.Ref)}: force {x1.Force} hold {x1.Hold}; weak {Family.Of(weak.Ref)}:{SdRef.IndexOf(weak.Ref)}: force {x2.Force} hold {x2.Hold}");
         var issued = ai.Recorded().IssueTrace!.Skip(start).Where(t => t.Result.Success).Select(t => t.Command).ToList();
         foreach (Command c in issued.Where(c => c.Type == CommandType.Move))
         {

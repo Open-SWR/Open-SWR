@@ -21,7 +21,7 @@ internal sealed partial class SwarmStep
             : null;
         // Once the view shows the HQ gone while its last system is still the enemy's, that system stays the target for
         // at most HqRuinsDays, so the siege groups there go on to land and catch the characters left in it.
-        bool hqDown = ai.Queries.HqObject(game) is not { } fallen || Knowledge.See(game, fallen, ai.Side).Destroyed;
+        bool hqDown = ai.Queries.HqDown(game);
         if (!hqDown && target is not null)
         {
             _ruinsAt = target.Ref;
@@ -51,72 +51,6 @@ internal sealed partial class SwarmStep
 
         return target;
     }
-
-    /// <summary>The Coruscant siege: the fewest own systems for the siege to start.</summary>
-    public const int CoruscantSiegeSystems = 30;
-
-    /// <summary>The Coruscant siege: own systems against the systems the view shows Empire-held, at least.</summary>
-    public const int CoruscantSiegeRatio = 2;
-
-    /// <summary>
-    /// The Alliance siege target under the Coruscant finish: Coruscant, while the Alliance holds both Vader and
-    /// Palpatine (or, with the Coruscant siege, while <see cref="CoruscantSiegeHolds"/>) and the view shows Coruscant
-    /// Empire-held and not destroyed; the last victory condition left.
-    /// </summary>
-    internal StarSystem? FinishTarget(GameState game) =>
-        ((ai.On(V7.CoruscantFinish) && LeadersHeld(game)) || CoruscantSiegeHolds(game))
-        && game.Known.Coruscant is { } coruscant
-        && Knowledge.See(game, coruscant, ai.Side) is { Owner: var owner, Destroyed: false }
-        && owner == ai.Enemy
-            ? coruscant
-            : null;
-
-    /// <summary>
-    /// Vader and Palpatine are both prisoners of the Alliance (a captured character takes the captor's side).
-    /// </summary>
-    internal static bool LeadersHeld(GameState game) =>
-        game.Known.Vader is { Captured: true, Owner: Owner.Alliance }
-        && game.Known.Palpatine is { Captured: true, Owner: Owner.Alliance };
-
-    /// <summary>
-    /// The Coruscant siege's trigger (Alliance): the side owns at least <see cref="CoruscantSiegeSystems"/> systems and
-    /// at least <see cref="CoruscantSiegeRatio"/> times the systems its view shows Empire-held, so its fleets can spare
-    /// the strength for the capital.
-    /// </summary>
-    internal bool CoruscantSiegeHolds(GameState game)
-    {
-        if (!ai.On(V7.CoruscantSiege))
-        {
-            return false;
-        }
-
-        int own = ai.Queries.OwnCount(game);
-        int enemy = ai.Queries.EnemySystems(game).Count;
-        return own >= CoruscantSiegeSystems && own >= CoruscantSiegeRatio * enemy;
-    }
-
-    /// <summary>This decision's siege target came from the Coruscant siege's trigger.</summary>
-    internal bool CoruscantSiege { get; private set; }
-
-    /// <summary>
-    /// The troops a Coruscant siege launches with: the target's attack troops, at most the siege fleets' troop room
-    /// (the bombardment clears the garrison before the landing, so the full attack troops need not wait at home), at
-    /// least the garrison requirement at the side's share there so the system holds after the landing, and never above
-    /// the room (a need the fleets cannot carry would keep the groups at their staging system for ever).
-    /// </summary>
-    internal int CoruscantSiegeTroops(GameState game, Known known, StarSystem target, int room)
-    {
-        int support = Knowledge.See(game, target, ai.Side).Support;
-        int floor = Systems.BaseRequirement(game, ai.Side == Owner.Alliance ? support : 100 - support);
-        return Math.Min(Math.Max(ai.Queries.AttackTroopsFor(known, target), floor), room);
-    }
-
-    /// <summary>
-    /// The Coruscant siege: the fleets' bombardment gets through the planetary shields the view shows. A bombardment
-    /// at or below the shields does no damage, while the planet's defences still fire on the ships.
-    /// </summary>
-    internal bool BombardReaches(GameState game, Known known, StarSystem target, IEnumerable<Fleet> fleets) =>
-        fleets.Sum(f => Combat.FleetBombard(game, f)) >= ai.Doctrine.BombardNeed(game, known, target);
 
     /// <summary>This decision's siege target (null: none).</summary>
     internal StarSystem? Siege { get; private set; }
@@ -174,8 +108,7 @@ internal sealed partial class SwarmStep
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
     {
-        Siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
-        CoruscantSiege = Siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
+        Siege = ai.IsEmpire ? SiegeTarget(game) : null;
         return SiegeReach(game, from) ? Siege : null;
     }
 

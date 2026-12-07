@@ -116,22 +116,8 @@ public interface IAiRecorder
     /// <summary>The day of the first guarded rest move (null: none yet).</summary>
     int? GuardedRestFirstDay { get; set; }
 
-    /// <summary>Jedi path missions sent with Luke (foil trials and heritage trials).</summary>
-    int LukeTrials { get; set; }
-
-    /// <summary>Jedi path decisions for Luke, counted by outcome (sent, no target, dropped, busy or claimed).</summary>
-    Dictionary<string, int> LukeTrialReasons { get; }
-
-    /// <summary>Support hold diplomacy missions sent to fragile own systems.</summary>
-    int SupportHoldSent { get; set; }
-
     /// <summary>Race diplomacy missions sent: contested neutrals near a known enemy system.</summary>
     int RaceDiplomacySent { get; set; }
-
-    /// <summary>
-    /// Fragile own systems with a support hold diplomacy that reached the control share while still own.
-    /// </summary>
-    int SupportHoldLifted { get; set; }
 
     /// <summary>
     /// Every evacuate decision of the hold or evacuate step: day, system ref, the side, own usable troops there, and
@@ -139,38 +125,11 @@ public interface IAiRecorder
     /// </summary>
     List<(int Day, uint System, Owner Side, int Troops, int Moved)>? Evacuations { get; }
 
-    /// <summary>HQ shift moves issued.</summary>
-    int HqShiftMoves { get; set; }
-
-    /// <summary>The day of the first HQ shift move (null: none yet).</summary>
-    int? HqShiftFirstDay { get; set; }
-
-    /// <summary>HQ shift moves by trigger (incoming, sector fleet, uprising).</summary>
-    Dictionary<string, int> HqShiftTriggers { get; }
-
-    /// <summary>Defence generals made general in a threatened own system.</summary>
-    int DefenceGeneralPosts { get; set; }
-
-    /// <summary>Defence general candidates moved to a threatened own system.</summary>
-    int DefenceGeneralMoves { get; set; }
-
     /// <summary>Bombard admirals made admiral aboard an attack group fleet.</summary>
     int BombardAdmiralPosts { get; set; }
 
-    /// <summary>Foil trial targets dropped by the Vader clear rule, summed over the decisions.</summary>
-    int VaderClearDrops { get; set; }
-
-    /// <summary>The ages of the side's view of Vader when a Jedi path trial is ordered, summed.</summary>
-    int LukeTrialVaderAgeSum { get; set; }
-
-    /// <summary>Jedi path trials ordered with a view of Vader (the count behind the age sum).</summary>
-    int LukeTrialVaderAges { get; set; }
-
     /// <summary>Swarm decisions in the Alliance's last-systems endgame (with or without the last sweep).</summary>
     int SweepDecisions { get; set; }
-
-    /// <summary>Swarm decisions under the Alliance's early sweep, before the last-systems endgame.</summary>
-    int EarlySweepDecisions { get; set; }
 
     /// <summary>Attack launches in the Alliance's last-systems endgame.</summary>
     int SweepLaunches { get; set; }
@@ -188,12 +147,6 @@ public interface IAiRecorder
     /// Empire-held (truth at the send).
     /// </summary>
     int LastScoutHidden { get; set; }
-
-    /// <summary>The risk reserve kept back from the shipyards, summed over the decisions that had one.</summary>
-    int RiskReserveSum { get; set; }
-
-    /// <summary>Production decisions with a risk reserve above 0 (the count behind the sum).</summary>
-    int RiskReserveDecisions { get; set; }
 
     /// <summary>Diplomacy missions on own systems recalled by the neutral release.</summary>
     int NeutralReleases { get; set; }

@@ -289,8 +289,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// <summary>
     /// The assault-role troops the attack groups need beyond those the side holds (under construction included): the
     /// attack troops of every current target; 0 while a garrison at risk is short, and 0 when the best assault troop
-    /// garrisons poorly, unless the assault troops step is on. With the assault corps, while the view shows enemy troops at a
-    /// main group's target, the need is <see cref="CorpsShortfall"/>.
+    /// garrisons poorly.
     /// </summary>
     internal int AssaultShortfall(GameState game, Known known, int deficit)
     {
@@ -299,52 +298,15 @@ internal sealed class DoctrineService(OpenSWRController ai)
             return 0;
         }
 
-        bool corps = ai.On(V7.AssaultCorps);
-        // Assault troops (Alliance): trained for the landings even when they garrison poorly.
-        if (!AssaultTroopGarrisons(game) && !ai.On(V7.AssaultTroops) && !corps)
+        if (!AssaultTroopGarrisons(game))
         {
             return 0;
-        }
-
-        if (corps && CorpsGroups(game, known).Count > 0)
-        {
-            return CorpsShortfall(game, known);
         }
 
         IReadOnlyDictionary<uint, UnitRoles> roles = BuildableRoles(game);
         int assaultTroops = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side)
             && (roles.TryGetValue(o.Type, out UnitRoles? r) ? r : RolesOf(game, o.Type))?.Main == UnitRole.Assault);
         return Math.Max(0, ai.Need.Attack.Values.Sum() - assaultTroops);
-    }
-
-    /// <summary>
-    /// The assault corps' groups: the main groups (<see cref="MainGroups"/>) whose target the view shows enemy troops at.
-    /// </summary>
-    List<AttackGroup> CorpsGroups(GameState game, Known known) =>
-        [.. MainGroups(game, known).Where(g => ai.Queries.EnemyTroops(known, g.Target) > 0)];
-
-    /// <summary>
-    /// The assault corps' training need: for each of <see cref="CorpsGroups"/> the troops its launch needs (the swarm
-    /// group's troop-room fit, else the attack troops), less the assault troops aboard its fleets and those at its
-    /// staging system; less the own assault troops still under construction.
-    /// </summary>
-    int CorpsShortfall(GameState game, Known known)
-    {
-        bool Assault(GameObject troop) => RolesOf(game, troop.Type)?.Main == UnitRole.Assault;
-        int need = 0;
-        foreach (AttackGroup group in CorpsGroups(game, known))
-        {
-            List<Fleet> fleets = GroupFleets(game, group);
-            int want = fleets.FirstOrDefault(f => f.Ref == group.Fleet) is { } host
-                ? ai.Swarm.SwarmTroopsFor(game, known, host, group.Target)
-                : ai.Queries.AttackTroopsFor(known, group.Target);
-            int waiting = group.Staging?.Contents
-                .Count(x => AiQueries.OwnTroop(x, ai.Side) && x.Completed && Assault(x)) ?? 0;
-            need += Math.Max(0, want - ai.Queries.LandingTroops(game, known, group.Target, fleets) - waiting);
-        }
-
-        int building = game.Created.Count(o => AiQueries.OwnTroop(o, ai.Side) && !o.Completed && Assault(o));
-        return Math.Max(0, need - building);
     }
 
     /// <summary>The own fleets of an attack group: those at its staging system or at its target.</summary>
@@ -448,10 +410,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// Needs: troops the troop need (<see cref="SetupStep.TroopNeed"/>); capital ships a fleet value of max(1.2 x the
     /// known enemy fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the
     /// fighter room of own capital ships; special forces their maintenance against <see cref="MissionStep.AgentPool"/>
-    /// x the maintenance capacity; defence facilities the systems that want one (<see
-    /// cref="DefenceStep.DefenceSites"/>). Phases: expansion (day &lt; 150, or under 30 % of the known populated
-    /// systems own): special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else
-    /// hold: troops 1.5, defence facilities 1.2.
+    /// x the maintenance capacity. Phases: expansion (day &lt; 150, or under 30 % of the known populated systems own):
+    /// special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else hold: troops
+    /// 1.5.
     /// </summary>
     internal ProductionPlan Plan(GameState game, Known known, SectorMap map)
     {
@@ -459,11 +420,16 @@ internal sealed class DoctrineService(OpenSWRController ai)
         var fleets = ai.Queries.Fleets(game).ToList();
         int own = fleets.Sum(f => known.Strength(f, ai.Side));
         var powerBase = ai.Queries.Own(game).Where(s => map.PowerBase.Contains(s.Sector)).ToList();
-        int enemyFleets = game.Systems
-            .Where(s => powerBase.Any(b =>
-                Orders.TravelDays(game, b, s, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
-            .Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
-        int allEnemy = game.Systems.Sum(s => known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy)));
+        // The known enemy fleet strength per system, worked out once; the reach test only where it is not 0.
+        var enemyAt = game.Systems
+            .Select(s => (System: s, Strength: known.Fleets(s, ai.Enemy).Sum(f => known.Strength(f, ai.Enemy))))
+            .Where(x => x.Strength != 0)
+            .ToList();
+        int enemyFleets = enemyAt
+            .Where(x => powerBase.Any(b =>
+                Orders.TravelDays(game, b, x.System, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
+            .Sum(x => x.Strength);
+        int allEnemy = enemyAt.Sum(x => x.Strength);
         double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * known.Strength(g.Target, ai.Enemy)));
         var ships = fleets
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
@@ -486,8 +452,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             Short(
                 MissionStep.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
                 ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
-                * (expansion ? 1.5 : 1),
-            (ai.Defences.DefenceSites(game, known).Count > 0 ? 1 : 0) * (hold ? 1.2 : 1));
+                * (expansion ? 1.5 : 1));
     }
 
     /// <summary>

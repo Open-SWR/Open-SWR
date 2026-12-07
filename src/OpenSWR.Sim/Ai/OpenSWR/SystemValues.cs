@@ -49,6 +49,35 @@ internal sealed class SystemValues(OpenSWRController ai)
         Sector? home,
         Func<StarSystem, (Owner Owner, bool Populated)> see)
     {
+        // The populated systems of the sector and the side's share of them.
+        int populated = 0;
+        int owned = 0;
+        foreach (StarSystem x in game.Systems)
+        {
+            if (x.Sector != system.Sector)
+            {
+                continue;
+            }
+
+            (Owner owner, bool isPopulated) = x == system ? (side, system.Populated) : see(x);
+            if (isPopulated)
+            {
+                populated++;
+                if (owner == side)
+                {
+                    owned++;
+                }
+            }
+        }
+
+        return ValueOf(side, system, home, populated, owned);
+    }
+
+    /// <summary>
+    /// The value of an own system given the populated systems of its sector and how many of them the side owns.
+    /// </summary>
+    static int ValueOf(Owner side, StarSystem system, Sector? home, int populated, int owned)
+    {
         int value = 0;
         var mine = system.Contents.Where(x => x.Owner == side && x.Existing).ToList();
         bool hq = side == Owner.Empire
@@ -79,27 +108,6 @@ internal sealed class SystemValues(OpenSWRController ai)
             value += 10;
         }
 
-        // The populated systems of the sector and the side's share of them.
-        int populated = 0;
-        int owned = 0;
-        foreach (StarSystem x in game.Systems)
-        {
-            if (x.Sector != system.Sector)
-            {
-                continue;
-            }
-
-            (Owner owner, bool isPopulated) = x == system ? (side, system.Populated) : see(x);
-            if (isPopulated)
-            {
-                populated++;
-                if (owner == side)
-                {
-                    owned++;
-                }
-            }
-        }
-
         if (system.Populated && 2 * owned > populated && 2 * (owned - 1) <= populated)
         {
             value += 10;
@@ -112,12 +120,14 @@ internal sealed class SystemValues(OpenSWRController ai)
     /// The value of an own system as the side knows it (its views for the other systems of the sector).
     /// </summary>
     internal int Value(GameState game, StarSystem system, Sector? home) =>
-        SystemValue(
-            game,
-            ai.Side,
-            system,
-            home,
-            x => Knowledge.See(game, x, ai.Side) is var v ? (v.Owner, v.Populated) : default);
+        SystemValue(game, ai.Side, system, home, x => SeenOwner(game, x));
+
+    /// <summary>The owner and populated flag of a system in the side's view.</summary>
+    (Owner Owner, bool Populated) SeenOwner(GameState game, StarSystem system)
+    {
+        Seen view = Knowledge.See(game, system, ai.Side);
+        return (view.Owner, view.Populated);
+    }
 
     /// <summary>
     /// The values and the top third of the own systems by value (ties: the lower Key), at the start of each decision.
@@ -134,9 +144,22 @@ internal sealed class SystemValues(OpenSWRController ai)
         _values.Clear();
         _high.Clear();
         List<StarSystem> own = ai.Queries.Own(game);
+        // The sector counts from the side's views, once per decision; each own system then counts itself as own.
+        var sectors = new Dictionary<Sector, (int Populated, int Owned)>();
+        foreach (StarSystem system in game.Systems)
+        {
+            (Owner owner, bool populated) = SeenOwner(game, system);
+            (int p, int o) = sectors.GetValueOrDefault(system.Sector);
+            sectors[system.Sector] = (p + (populated ? 1 : 0), o + (populated && owner == ai.Side ? 1 : 0));
+        }
+
         foreach (StarSystem system in own)
         {
-            _values[system.Ref] = Value(game, system, home);
+            (Owner owner, bool populated) = SeenOwner(game, system);
+            (int p, int o) = sectors[system.Sector];
+            p += (system.Populated ? 1 : 0) - (populated ? 1 : 0);
+            o += (system.Populated ? 1 : 0) - (populated && owner == ai.Side ? 1 : 0);
+            _values[system.Ref] = ValueOf(ai.Side, system, home, p, o);
         }
 
         foreach (StarSystem? system in own.OrderByDescending(s => _values[s.Ref]).ThenBy(s => s.Key)

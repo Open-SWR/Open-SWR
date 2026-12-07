@@ -1,13 +1,12 @@
 using System.Text.Json.Nodes;
-using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Idle generals (Empire side): a defending troop's duel subtracts the system general's leadership, and a general in
 /// the system also raises the foil chance against enemy missions there. After the missions are assigned, each own
-/// minor character left idle directly in an own system without a general becomes its general. Such a general stays
-/// free for missions: a mission team may hold a general.
+/// minor character left idle directly in an own system without a general, only in systems holding prisoners, becomes
+/// its general. Such a general stays free for missions: a mission team may hold a general.
 /// </summary>
 internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
@@ -27,14 +26,14 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     }
 
     /// <summary>
-    /// A system general made by this step (Empire side) or posted by the defence generals, still free for missions.
+    /// A system general made by this step (Empire side), still free for missions.
     /// </summary>
     internal bool IdleGeneral(Character character) =>
-        (ai.IsEmpire || ai.On(V7.DefenceGeneral)) && character.CommandKind == CommandKind.General && _idleGenerals.Contains(character.Ref);
+        ai.IsEmpire && character.CommandKind == CommandKind.General && _idleGenerals.Contains(character.Ref);
 
     /// <summary>
-    /// After the missions: each own system without a general gets the idle minor character there with the best
-    /// leadership.
+    /// After the missions: each own system without a general, only in systems holding prisoners, gets the idle minor
+    /// character there with the best leadership.
     /// </summary>
     void PostIdleGenerals(GameState game, Claims used)
     {
@@ -67,12 +66,9 @@ internal sealed class IdleGeneralStep(OpenSWRController ai) : IAiStep, IAiPersis
     }
 
     /// <summary>Forgets the characters that are no longer existing system generals.</summary>
-    internal void Prune(GameState game) =>
+    void Prune(GameState game) =>
         _idleGenerals.RemoveWhere(r => game.Characters.FirstOrDefault(c => c.Ref == r)
             is not { Existing: true, CommandKind: CommandKind.General });
-
-    /// <summary>A system general posted by the defence generals, free for missions like this step's own.</summary>
-    internal void Adopt(Character general) => _idleGenerals.Add(general.Ref);
 
     /// <inheritdoc/>
     public void Save(JsonObject json)

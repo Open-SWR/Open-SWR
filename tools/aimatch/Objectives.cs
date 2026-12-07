@@ -249,22 +249,8 @@ public sealed partial class ObjectivesRecorder
     public int GuardedRestMoves;
     /// <summary>The day of the openswr side's first guarded rest move (null: none).</summary>
     public int? GuardedRestFirstDay;
-    /// <summary>HQ shift moves of the openswr side (zero without the flag).</summary>
-    public int HqShiftMoves;
-    /// <summary>The day of the openswr side's first HQ shift move (null: none).</summary>
-    public int? HqShiftFirstDay;
-    /// <summary>The openswr side's HQ shift moves by trigger.</summary>
-    public Dictionary<string, int> HqShiftTriggers = [];
-    /// <summary>The openswr side's defence generals made general in threatened systems.</summary>
-    public int DefenceGeneralPosts;
-    /// <summary>The openswr side's defence general moves to threatened systems.</summary>
-    public int DefenceGeneralMoves;
     /// <summary>The openswr side's bombard admirals made admiral aboard group fleets.</summary>
     public int BombardAdmiralPosts;
-    /// <summary>The openswr side's risk reserve kept back from the shipyards, summed over the decisions.</summary>
-    public int RiskReserveSum;
-    /// <summary>The openswr side's production decisions with a risk reserve.</summary>
-    public int RiskReserveDecisions;
     /// <summary>The openswr side's diplomacy missions on own systems recalled by the neutral release.</summary>
     public int NeutralReleases;
     /// <summary>The openswr side's enemy missions seen as hostile at own systems (counter-intelligence).</summary>
@@ -281,10 +267,6 @@ public sealed partial class ObjectivesRecorder
     public int BlockadeDecisions;
     /// <summary>The openswr side's fleet hunt strikes launched.</summary>
     public int FleetHuntLaunches;
-    /// <summary>The openswr side's support hold: diplomacy missions sent to fragile own systems.</summary>
-    public int SupportHoldSent;
-    /// <summary>The openswr side's support hold: held systems lifted to the control share while still own.</summary>
-    public int SupportHoldLifted;
     /// <summary>The openswr side's race diplomacy missions sent to contested neutrals.</summary>
     public int RaceDiplomacySent;
     /// <summary>
@@ -292,8 +274,6 @@ public sealed partial class ObjectivesRecorder
     /// ordered in it, reconnaissance sent in it and those of them sent to a hidden Empire system.
     /// </summary>
     public int SweepDecisions;
-    /// <summary>The openswr side's early sweep (Alliance): swarm decisions under it.</summary>
-    public int EarlySweepDecisions;
     /// <summary>See <see cref="SweepDecisions"/>.</summary>
     public int SweepLaunches;
     /// <summary>See <see cref="SweepDecisions"/>.</summary>
@@ -409,18 +389,10 @@ public sealed partial class ObjectivesRecorder
         BareSingleUses = ai.BareSingleUses;
         GuardedRestMoves = ai.GuardedRestMoves;
         GuardedRestFirstDay = ai.GuardedRestFirstDay;
-        LukeTrials = ai.LukeTrials;
-        LukeTrialReasons = ai.LukeTrialReasons;
-        (VaderClearDrops, TrialVaderAges) = (ai.VaderClearDrops, (ai.LukeTrialVaderAgeSum, ai.LukeTrialVaderAges));
-        (SupportHoldSent, SupportHoldLifted) = (ai.SupportHoldSent, ai.SupportHoldLifted);
         RaceDiplomacySent = ai.RaceDiplomacySent;
         (SweepDecisions, SweepLaunches, SweepLandings) = (ai.SweepDecisions, ai.SweepLaunches, ai.SweepLandings);
         (LastScoutRecon, LastScoutHidden) = (ai.LastScoutRecon, ai.LastScoutHidden);
-        EarlySweepDecisions = ai.EarlySweepDecisions;
-        (HqShiftMoves, HqShiftFirstDay, HqShiftTriggers) = (ai.HqShiftMoves, ai.HqShiftFirstDay, ai.HqShiftTriggers);
-        (DefenceGeneralPosts, DefenceGeneralMoves) = (ai.DefenceGeneralPosts, ai.DefenceGeneralMoves);
         BombardAdmiralPosts = ai.BombardAdmiralPosts;
-        (RiskReserveSum, RiskReserveDecisions) = (ai.RiskReserveSum, ai.RiskReserveDecisions);
         NeutralReleases = ai.NeutralReleases;
         (CounterIntelThreats, CounterIntelProtects, CounterIntelDetectors) =
             (ai.CounterIntelThreats, ai.CounterIntelProtects, ai.CounterIntelDetectors);

@@ -1,6 +1,5 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
-using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
@@ -47,24 +46,6 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// <summary>The last-systems endgame's thresholds on the enemy systems seen and the own systems.</summary>
     internal static bool LastSystemsHold(int enemySystems, int ownSystems) =>
         enemySystems <= LastSystemsEnemy && ownSystems >= LastSystemsOwn;
-
-    /// <summary>The early sweep: the most enemy systems the view shows.</summary>
-    public const int EarlySweepEnemy = 20;
-
-    /// <summary>
-    /// The Alliance's state just before the last-systems endgame: the view shows more than LastSystemsEnemy and at most
-    /// EarlySweepEnemy Empire systems, not destroyed, and the side owns at least LastSystemsOwn systems. A state of the
-    /// galaxy, not a day. Never for the Empire side.
-    /// </summary>
-    internal bool EarlySweep(GameState game) =>
-        !ai.IsEmpire
-        && EarlySweepHold(
-            EnemySystems(game).Count,
-            OwnCount(game));
-
-    /// <summary>The early sweep's thresholds on the enemy systems seen and the own systems.</summary>
-    internal static bool EarlySweepHold(int enemySystems, int ownSystems) =>
-        enemySystems > LastSystemsEnemy && enemySystems <= EarlySweepEnemy && ownSystems >= LastSystemsOwn;
 
     /// <summary>Dominance: the fewest own systems per Empire system the view shows.</summary>
     public const double DominantRatio = 1.5;
@@ -128,23 +109,12 @@ internal sealed class AiQueries(OpenSWRController ai)
 
     /// <summary>
     /// Rule 1's garrison of an own system: the garrison requirement when at risk (at least 1), else 1 in a populated
-    /// system (rim-first rule: 1 in an unpopulated rim system, the drop's troop). Under the support hold margin a
-    /// system just above the safe share keeps MarginTroops.
+    /// system (rim-first rule: 1 in an unpopulated rim system, the drop's troop).
     /// </summary>
     internal int Garrison(StarSystem system) => !system.Populated
         ? (!system.Sector.IsCore ? 1 : 0)
         : AtRisk(system) ? Math.Max(1, system.GarrisonRequirement)
-        : HoldMargin(system) ? MarginTroops : 1;
-
-    /// <summary>Troops an own system in the support hold margin keeps.</summary>
-    public const int MarginTroops = 2;
-
-    /// <summary>
-    /// The support hold margin: a populated system at or above the safe share but below the share where a diplomacy
-    /// is released, while the flag is on.
-    /// </summary>
-    internal bool HoldMargin(StarSystem system) =>
-        ai.On(V7.SupportHoldMargin) && system.SupportFor(ai.Side) < MissionStep.ReleaseShare;
+        : 1;
 
     /// <summary>Known enemy troops at a system: the enemy's troops the side's view shows there.</summary>
     internal int EnemyTroops(Known known, StarSystem system) =>
@@ -189,12 +159,12 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// Own troops in the system beyond <paramref name="keep"/>. Every own troop counts, also those still arriving; for
     /// the Empire side only the Usable troops sitting there count (only they give military control), and a system the
     /// side holds only by its troops (support control not its own) keeps at least 1, so the troop that holds it never
-    /// leaves before its relief arrives. Under the sitting keep the Alliance follows the Empire side's rule.
+    /// leaves before its relief arrives.
     /// </summary>
     internal int Extra(StarSystem system, Claims used, int keep)
     {
         int all = system.Contents.Count(x => OwnTroop(x, ai.Side) && !used.Contains(x)) - keep;
-        if (!ai.IsEmpire && !ai.On(V7.SittingKeep))
+        if (!ai.IsEmpire)
         {
             return all;
         }
@@ -213,18 +183,6 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal int TroopsAboard(IEnumerable<Fleet> group) =>
         group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
             .Sum(x => x.Contents.Count(y => OwnTroop(y, ai.Side) && y.Usable));
-
-    /// <summary>
-    /// The troops aboard that count toward a landing's need at the target: every own troop aboard; with the assault
-    /// corps at a target the view shows enemy troops at, only the assault-role troops, since a garrison troop dies there
-    /// without a kill.
-    /// </summary>
-    internal int LandingTroops(GameState game, Known known, StarSystem target, IEnumerable<Fleet> group) =>
-        ai.On(V7.AssaultCorps) && EnemyTroops(known, target) > 0
-            ? group.SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Usable)
-                .Sum(x => x.Contents.Count(y => OwnTroop(y, ai.Side) && y.Usable
-                    && ai.Doctrine.RolesOf(game, y.Type)?.Main == UnitRole.Assault))
-            : TroopsAboard(group);
 
     /// <summary>A fleet with own Usable troops aboard a Usable capital ship.</summary>
     internal bool Carrying(Fleet fleet) => fleet.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Usable
@@ -249,9 +207,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal SectorMap Sectors(GameState game)
     {
         var all = game.Systems.Select(s => s.Sector).Distinct().OrderBy(x => x.Ref).ToList();
-        Sector? home = ai.Side == Owner.Empire ? game.Known.Coruscant?.Sector
-            : game.HeadquartersSystem is { Owner: var o } hq && o == ai.Side ? hq.Sector
-            : Own(game).FirstOrDefault()?.Sector;
+        Sector? home = SystemValues.HomeSector(game, ai.Side);
         var ring = new Dictionary<Sector, int>();
         static int SectorDistance(Sector first, Sector second)
         {

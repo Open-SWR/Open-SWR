@@ -31,11 +31,7 @@ internal sealed partial class AttackStep
         int landing = ai.Recorder?.TroopRoomLog is null ? 0 : ai.Queries.TroopsAboard(there);
         bool clear = there.Count > 0 && !ai.Swarm.EnemyFleetBars(known, target);
         // The siege target: bombard until the defence and troops are gone, then land.
-        bool siege = attackGroup.Fleet is not null && ai.Swarm.Siege == target;
-        bool coruscantSiege = siege && ai.Swarm.CoruscantSiege;
-        List<Fleet> orbit = coruscantSiege
-            ? [.. ai.Queries.Fleets(game).Where(f => f.Container == target && f.Usable && !f.Enroute)]
-            : [];
+        bool siege = ai.Swarm.Siege == target;
         // Measurement only: why a siege decision at the target lands or not.
         if (siege && ai.Recorder?.SiegeAtTarget is { } atTarget && committed)
         {
@@ -55,9 +51,7 @@ internal sealed partial class AttackStep
                         Orders.Validate(game, probe) is { Success: false } r
                             ? $"refused ({r.Category}, {r.Code})"
                             : "valid")}"
-                : coruscantSiege && ai.Queries.EnemyTroops(known, target) > 0
-                    ? (ai.Swarm.BombardReaches(game, known, target, orbit) ? "bombard" : "bombardment below the shields")
-                : !coruscantSiege && ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
+                : ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
                 : Orders.Validate(game, probe) is { Success: false } refused
                     ? $"assault refused ({refused.Category}, {refused.Code})"
                     : "assault";
@@ -85,29 +79,14 @@ internal sealed partial class AttackStep
             return true;
         }
 
-        // The Coruscant siege's fleets that can neither land nor bombard through the shields go home.
-        bool stalled = false;
-        if (coruscantSiege)
-        {
-            // A landing into live troops is held and the empty fleets go home, so the Coruscant siege lands only into
-            // an empty garrison and bombards from orbit otherwise.
-            if (ai.Queries.EnemyTroops(known, target) > 0 || !Land())
-            {
-                stalled = !ai.Swarm.BombardReaches(game, known, target, orbit);
-                if (!stalled)
-                {
-                    ai.Swarm.SiegeBombard(game, known, target, used);
-                }
-            }
-        }
-        else if (!(siege && ai.Swarm.SiegeBombard(game, known, target, used)))
+        if (!(siege && ai.Swarm.SiegeBombard(game, known, target, used)))
         {
             Land();
         }
 
         // Gather.
         foreach (Fleet? fleet in fleets
-            .Where(f => f.Container != staging && (stalled || !there.Contains(f)) && ai.Queries.Idle(game, f, used))
+            .Where(f => f.Container != staging && !there.Contains(f) && ai.Queries.Idle(game, f, used))
             .OrderBy(f => f.Key)
             .ToList())
         {
@@ -126,30 +105,14 @@ internal sealed partial class AttackStep
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key))
             .ToList();
         var room = ships.ToDictionary(x => x, x => AiQueries.TroopRoom(game, x));
-        // The assault corps at a target the view shows defended: garrison troops aboard go back to the staging
-        // garrison and none load, so the holds take assault troops.
-        bool corps = ai.On(V7.AssaultCorps) && ai.Queries.EnemyTroops(known, target) > 0;
-        bool Loads(GameObject troop) => !corps || ai.Doctrine.RolesOf(game, troop.Type)?.Main == UnitRole.Assault;
-        if (corps)
-        {
-            foreach (GameObject troop in ships.SelectMany(x => x.Contents)
-                .Where(x => AiQueries.OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x) && !Loads(x))
-                .ToList())
-            {
-                ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, staging), used);
-            }
-        }
-
-        if (attackGroup.Fleet is not null && ai.Recorder is not null)
+        if (ai.Recorder is not null)
         {
             // Measurement only.
             ai.Recorder.Step = "swarm re-embark";
         }
 
         // Rule 4: 2 troops stay.
-        foreach (GameObject troop in (attackGroup.Fleet is null
-            ? ai.Queries.Spare(staging, used, game)
-            : ai.Swarm.SwarmSpare(game, staging, used)).Where(Loads))
+        foreach (GameObject troop in ai.Swarm.SwarmSpare(game, staging, used))
         {
             if (ships.FirstOrDefault(x => room[x] > 0) is { } ship
                 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, ship.Container!), used))
@@ -164,24 +127,27 @@ internal sealed partial class AttackStep
         }
 
         int wanted = room.Values.Sum() - staging.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side) && x.Enroute);
-        var sources = ai.Queries.Own(game)
-            .Where(x => x != staging && !ai.Queries.AtRisk(x))
-            .OrderBy(x => Orders.Distance(x, staging))
-            .ThenBy(x => x.Key)
-            .SelectMany(x => ai.Queries.Spare(x, used, game))
-            .ToList();
-        // The strongest spare troops of all own systems first, the nearest among equals.
-        foreach (GameObject? troop in sources.Where(Loads).OrderByDescending(x => AiQueries.TroopAttack(game, x)).ToList())
+        if (wanted > 0)
         {
-            if (wanted > 0 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, staging), used))
+            var sources = ai.Queries.Own(game)
+                .Where(x => x != staging && !ai.Queries.AtRisk(x))
+                .OrderBy(x => Orders.Distance(x, staging))
+                .ThenBy(x => x.Key)
+                .SelectMany(x => ai.Queries.Spare(x, used, game))
+                .ToList();
+            // The strongest spare troops of all own systems first, the nearest among equals.
+            foreach (GameObject? troop in sources.OrderByDescending(x => AiQueries.TroopAttack(game, x)).ToList())
             {
-                wanted--;
+                if (wanted > 0 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, staging), used))
+                {
+                    wanted--;
+                }
             }
         }
 
         // Launch; a target the gathered fleets stay too weak for during TargetPatienceDays is passed over for PassDays.
         // Swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet.
-        int troops = attackGroup.Fleet is not null && fleets.Count > 0
+        int troops = fleets.Count > 0
             ? ai.Swarm.SwarmTroopsFor(game, known, fleets[0], target)
             : ai.Queries.AttackTroopsFor(known, target);
         // Empire side: one troop takes a target the view shows bare.
@@ -194,7 +160,7 @@ internal sealed partial class AttackStep
         // Measurement.
         bool single = lowered && ai.Queries.TroopsAboard(gathered) == 1;
         // An unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1).
-        Func<List<Fleet>, bool>? accept = attackGroup.Fleet is not null && !ai.Queries.Fresh(game, target)
+        Func<List<Fleet>, bool>? accept = !ai.Queries.Fresh(game, target)
             ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))
                 && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target))
             : null;
@@ -209,15 +175,6 @@ internal sealed partial class AttackStep
         if (siege && ai.Side == Owner.Empire && !ai.Swarm.LastReload)
         {
             troops = Math.Max(troops, ai.Swarm.SiegeTroopsFor(game, known, target));
-        }
-
-        if (coruscantSiege)
-        {
-            troops = ai.Swarm.CoruscantSiegeTroops(game, known, target, gathered.Sum(f => ai.Swarm.FleetRoom(game, f)));
-            // The group also needs the bombardment to get through the shields, or it could neither bombard nor land.
-            accept = group =>
-                group.Sum(f => known.Strength(f, ai.Side)) >= LaunchMargin * known.Strength(target, ai.Enemy)
-                && ai.Swarm.BombardReaches(game, known, target, group);
         }
 
         if (Launch(
@@ -256,7 +213,7 @@ internal sealed partial class AttackStep
                 ai.Recorder.BareSingleUses++;
             }
 
-            if (attackGroup.Fleet is not null && fleets.Count > 0)
+            if (fleets.Count > 0)
             {
                 // Measurement.
                 RecordSwarmTroops(game, attackGroup, fleets[0], staging, troops, false, used);
@@ -273,7 +230,7 @@ internal sealed partial class AttackStep
             NoLaunchWhy(game, true, reason);
         }
 
-        if (attackGroup.Fleet is not null && fleets.Count > 0)
+        if (fleets.Count > 0)
         {
             // Measurement.
             RecordSwarmTroops(
@@ -289,8 +246,7 @@ internal sealed partial class AttackStep
         attackGroup.HeldSince ??= game.Day;
         if (game.Day - attackGroup.HeldSince >= TargetPatienceDays
             && !committed
-            && !ai.Swarm.SweepTargets.Contains(target)
-            && !coruscantSiege)
+            && !ai.Swarm.SweepTargets.Contains(target))
         {
             _passed[target.Ref] = game.Day + PassDays;
             _groups.Remove(attackGroup);
@@ -317,8 +273,7 @@ internal sealed partial class AttackStep
         bool Predicted(List<Fleet> group) => group.Sum(value) >= LaunchMargin * defence;
         bool Ready(List<Fleet> group) => group.Count > 0
             && group.Any(ai.Queries.Carrying)
-            && (known is null ? ai.Queries.TroopsAboard(group) : ai.Queries.LandingTroops(game, known, target, group))
-                >= troops
+            && ai.Queries.TroopsAboard(group) >= troops
             && (accept ?? Predicted)(group);
         if (!Ready(gathered) || !ai.Desk.Room)
         {
@@ -399,7 +354,7 @@ internal sealed partial class AttackStep
             return "target known strength above own";
         }
 
-        if (!gathered.Any(ai.Queries.Carrying) || ai.Queries.LandingTroops(game, known, target, gathered) < troops)
+        if (!gathered.Any(ai.Queries.Carrying) || ai.Queries.TroopsAboard(gathered) < troops)
         {
             return "not enough troops loaded";
         }

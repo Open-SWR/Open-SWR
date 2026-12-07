@@ -59,9 +59,6 @@ internal sealed partial class MissionStep
     /// <summary>Diplomacy and subdue start only at this attempt chance (%) or more.</summary>
     public const int MinChance = 25;
 
-    /// <summary>Support hold: diplomacy at a fragile own system starts at this attempt chance (%) or more.</summary>
-    public const int FragileChance = 10;
-
     /// <summary>
     /// A running diplomacy or subdue whose attempt chance stays below this (%) for <see cref="RecallDays"/> is recalled
     /// (MissionOrder command).
@@ -78,18 +75,6 @@ internal sealed partial class MissionStep
 
     /// <summary>A character location older than this many days counts as lost.</summary>
     public const int HuntAgeDays = 30;
-
-    /// <summary>
-    /// Jedi path foil trial: the least enemy detecting units a system's view shows, so that Luke's espionage there is
-    /// likely foiled and his evasion gains him Force.
-    /// </summary>
-    public const int TrialDetectors = 2;
-
-    /// <summary>
-    /// Vader clear: a foil trial target is dropped when Vader's travel there is at most this many days longer than
-    /// Luke's, about the time Luke stays on the mission.
-    /// </summary>
-    public const int VaderClearStayDays = 10;
 
     /// <summary>
     /// Vader's abduction: the longest travel to the target's system (a target that sits still is still there when Vader

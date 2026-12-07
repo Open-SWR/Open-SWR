@@ -141,55 +141,16 @@ public sealed class MatchRecorder : IAiRecorder
     public int? GuardedRestFirstDay { get; set; }
 
     /// <inheritdoc/>
-    public int LukeTrials { get; set; }
-
-    /// <inheritdoc/>
-    public Dictionary<string, int> LukeTrialReasons { get; } = [];
-
-    /// <inheritdoc/>
-    public int SupportHoldSent { get; set; }
-
-    /// <inheritdoc/>
-    public int SupportHoldLifted { get; set; }
-
-    /// <inheritdoc/>
     public int RaceDiplomacySent { get; set; }
 
     /// <inheritdoc/>
     public List<(int Day, uint System, Owner Side, int Troops, int Moved)> Evacuations { get; } = [];
 
     /// <inheritdoc/>
-    public int HqShiftMoves { get; set; }
-
-    /// <inheritdoc/>
-    public int? HqShiftFirstDay { get; set; }
-
-    /// <inheritdoc/>
-    public Dictionary<string, int> HqShiftTriggers { get; } = [];
-
-    /// <inheritdoc/>
-    public int DefenceGeneralPosts { get; set; }
-
-    /// <inheritdoc/>
-    public int DefenceGeneralMoves { get; set; }
-
-    /// <inheritdoc/>
     public int BombardAdmiralPosts { get; set; }
 
     /// <inheritdoc/>
-    public int VaderClearDrops { get; set; }
-
-    /// <inheritdoc/>
-    public int LukeTrialVaderAgeSum { get; set; }
-
-    /// <inheritdoc/>
-    public int LukeTrialVaderAges { get; set; }
-
-    /// <inheritdoc/>
     public int SweepDecisions { get; set; }
-
-    /// <inheritdoc/>
-    public int EarlySweepDecisions { get; set; }
 
     /// <inheritdoc/>
     public int SweepLaunches { get; set; }
@@ -202,12 +163,6 @@ public sealed class MatchRecorder : IAiRecorder
 
     /// <inheritdoc/>
     public int LastScoutHidden { get; set; }
-
-    /// <inheritdoc/>
-    public int RiskReserveSum { get; set; }
-
-    /// <inheritdoc/>
-    public int RiskReserveDecisions { get; set; }
 
     /// <inheritdoc/>
     public int NeutralReleases { get; set; }

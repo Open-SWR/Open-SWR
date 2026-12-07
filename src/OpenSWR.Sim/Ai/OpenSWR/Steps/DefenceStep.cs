@@ -42,11 +42,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         CounterIntel(context.Game, context.K, context.Used);
         // Measurement (aimatch only; no effect on play).
         ai.Sightings.WatchThreats(context.Game, context.K);
-        if (ai.On(V7.DefenceGeneral))
-        {
-            PostDefenceGenerals(context.Game, ai.Sightings.Threats(context.Game, context.K), context.Used);
-        }
-
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "other";
@@ -199,12 +194,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         var mines = threatened.ToDictionary(
             s => s,
             s => ai.Queries.Fleets(game).Where(f => f.Container == s).Sum(f => known.Strength(f, ai.Side)));
-        foreach (Fleet? fleet in ai.Queries.Fleets(game)
-            .Where(f => f.Container is StarSystem x && threatened.Contains(x) && mines[x] >= enemies[x]).ToList())
-        {
-            used.Claim(fleet);
-        }
-
         foreach (StarSystem system in threatened)
         {
             if (!ai.Desk.Room)
@@ -255,7 +244,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// arrival.
     /// </summary>
     internal sealed record Incoming(
-        StarSystem System, List<GameObject> Fleets, int Force, int Troops, int Days, int Defence, bool Hold);
+        StarSystem System, List<GameObject> Fleets, int Force, int Troops, int Days, bool Hold);
 
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
@@ -302,7 +291,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                 force,
                 troops,
                 days,
-                defence,
                 ai.SystemValues.HighValue(system) && defence >= HoldFactor * force);
         }
         Incomings = result;
@@ -312,9 +300,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// Defence by value: every high-value own system with threat &gt; 0 gets a target garrison of ceil(threat x <see
     /// cref="ThreatGarrisonFactor"/> + 1), in priority order (value x (1 + threat)); the side's troops cover them in
     /// that order after the uprising garrisons of rule 1 (a system they cannot cover is skipped, the next one tried).
-    /// Returns all targets and the covered ones (both in priority order). Under the lean guard, while the side
-    /// dominates, such a target is at most <see cref="LeanGuardExtra"/> troops above the system's garrison, except at
-    /// the system with the side's headquarters.
+    /// Returns all targets and the covered ones (both in priority order).
     /// </summary>
     internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) GarrisonTargets(
         GameState game, Known known)
@@ -332,10 +318,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         // Threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons).
         bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
-        // The lean guard: a dominant side's threat garrisons lock troops the attack needs, so they shrink to the
-        // garrison and a small reserve. The headquarters system (where the headquarters is now) keeps its full target.
-        bool leanGuard = ai.On(V7.LeanGuard) && ai.Queries.Dominant(game);
-        GameObject? headquarters = leanGuard ? game.Known.Headquarters : null;
         foreach ((StarSystem? system, double threat) in ai.Queries.Own(game)
                      .Where(s => !lean && s.Populated && ai.SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
                      .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
@@ -343,13 +325,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                      .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
                      .ThenBy(x => x.s.Key))
         {
-            int target = (int)Math.Ceiling(threat * ThreatGarrisonFactor + 1);
-            if (leanGuard && headquarters?.Container != system)
-            {
-                target = LeanTarget(target, ai.Queries.Garrison(system));
-            }
-
-            targets[system] = target;
+            targets[system] = (int)Math.Ceiling(threat * ThreatGarrisonFactor + 1);
         }
         int available = ai.Queries.OwnTroops(game)
             - ai.Queries.Own(game).Where(ai.Queries.AtRisk).Sum(ai.Queries.Garrison);
@@ -369,14 +345,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// <summary>A threat garrison holds this many troops per unit of threat, plus one.</summary>
     public const double ThreatGarrisonFactor = 1.2;
 
-    /// <summary>Troops a lean threat garrison keeps above the system's garrison.</summary>
-    public const int LeanGuardExtra = 2;
-
-    /// <summary>
-    /// The lean guard's threat garrison: the full target, at most <see cref="LeanGuardExtra"/> above the garrison.
-    /// </summary>
-    internal static int LeanTarget(int fullTarget, int garrison) => Math.Min(fullTarget, garrison + LeanGuardExtra);
-
     /// <summary>Threat garrisons are kept only with troops of at most this maintenance.</summary>
     public const int LeanTroopMaintenance = 1;
 
@@ -387,43 +355,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
             .Select(r => game.MaintenanceCost(r.Common.Ref))
             .DefaultIfEmpty(int.MaxValue)
             .Min();
-
-    /// <summary>
-    /// The systems that want a shield or battery: of the top 3 own systems by priority with threat &gt; 0, each without
-    /// an own planetary shield gets one, else each without an own gun one, when the construction yards can build it. In
-    /// priority order.
-    /// </summary>
-    internal List<(StarSystem? Site, Data.Dat.SdRecord? Product)> DefenceSites(GameState game, Known known)
-    {
-        List<StarSystem> places = ai.Queries.EnemyPlaces(game, known);
-        List<SdRecord> buildable = Research.Buildable(game, ai.Side, Families.ConstructionYard);
-        var result = new List<(StarSystem?, Data.Dat.SdRecord?)>();
-        foreach ((StarSystem? system, double _) in ai.Queries.Own(game)
-                     .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
-                     .Where(x => x.threat > 0)
-                     .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))
-                     .ThenBy(x => x.s.Key)
-                     .Take(3))
-        {
-            foreach (uint family in new uint[] { Families.PlanetaryShield, Families.Gun })
-            {
-                if (system.Contents.Any(x => x.Owner == ai.Side && x.Existing && Family.Of(x.Type) == family))
-                {
-                    continue;
-                }
-
-                if (buildable.FirstOrDefault(r => Family.Of(r.Common.Ref) == family) is { } product
-                    && system.Energy > system.UsedEnergy)
-                {
-                    result.Add((system, product));
-                }
-
-                break;
-            }
-        }
-
-        return result;
-    }
 
     /// <summary>
     /// The rim defence sites: each own unpopulated rim system wants a planetary shield, then a gun, where its energy

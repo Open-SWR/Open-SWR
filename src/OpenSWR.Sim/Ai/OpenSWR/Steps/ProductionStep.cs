@@ -21,7 +21,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     internal bool EconomyOnly { get; private set; }
 
     /// <summary>The production plan of the current decision; not saved.</summary>
-    internal ProductionPlan CurrentPlan { get; private set; } = new("expansion", 0, 0, 0, 0, 0);
+    internal ProductionPlan CurrentPlan { get; private set; } = new("expansion", 0, 0, 0, 0);
 
     /// <summary>Why the last <see cref="Build"/> placed nothing (measurement).</summary>
     string _buildFail = "";
@@ -43,8 +43,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// <summary>
     /// Rule 3. Construction yards first, then the other managers by their category's weighted shortfall (training:
     /// troops or special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training
-    /// facility when the side has none; else a shield or battery for a system that wants one (<see
-    /// cref="DefenceStep.DefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a
+    /// facility when the side has none; else a gun or shield for a system that wants one (<see
+    /// cref="DoctrineService.DoctrineDefenceSites"/>, then <see cref="DefenceStep.RimDefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a
     /// production facility (<see cref="DoctrineService.ProductionFacility"/>) at the safe own system with room,
     /// interior before border, highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total
     /// capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk,
@@ -78,14 +78,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             : null;
         int capacity = state.MaintenanceCapacity;
         List<StarSystem> own = ai.Queries.Own(game);
-        // The risk reserve, once per decision: the shipyards keep back what one threatened system's loss would cost.
-        int reserve = ai.On(V7.RiskReserve) ? RiskReserve(game, known, own) : 0;
-        if (reserve > 0 && ai.Recorder is not null)
-        {
-            ai.Recorder.RiskReserveSum += reserve;
-            ai.Recorder.RiskReserveDecisions++;
-        }
-
         int troops = ai.Queries.OwnTroops(game);
         ProductionPlan plan = CurrentPlan = ai.Doctrine.Plan(game, known, map);
         // The agent types ordered this decision (each facility takes the next short type).
@@ -130,9 +122,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         {
             ManufacturingKind.Construction => double.MaxValue,
             // The assault corps: with no garrison short, training orders take the maintenance the shipyards leave.
-            ManufacturingKind.Training => ai.On(V7.AssaultCorps) && deficit == 0
-                ? -1
-                : Math.Max(plan.Troops, plan.SpecialForces),
+            ManufacturingKind.Training => Math.Max(plan.Troops, plan.SpecialForces),
             _ => Math.Max(plan.CapitalShips, plan.Fighters),
         };
         // Stable: else system order.
@@ -163,10 +153,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                 continue;
             }
             Why(manager, "no order");
-            // The shipyards see the free maintenance less the risk reserve; what they order still comes off the full
-            // free maintenance, so the reserve is given back after their turn.
-            int held = manager.Kind == ManufacturingKind.Ship ? Math.Clamp(reserve, 0, Math.Max(0, free)) : 0;
-            free -= held;
             switch (manager.Kind)
             {
                 case ManufacturingKind.Construction:
@@ -217,11 +203,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                                 : "gated: production facility maintenance + mine 25 %");
                         }
 
-                        // Rim fan-out: the free maintenance a production facility left unused develops the own
-                        // unpopulated rim systems (Mines and Refineries raise the maintenance capacity).
-                        bool rimEconomy = facility is null && !EconomyOnly && 4 * free >= capacity
-                            && ai.On(V7.RimFanOut);
-                        if (facility is null && (EconomyOnly || 4 * free < capacity || rimEconomy))
+                        if (facility is null && (EconomyOnly || 4 * free < capacity))
                         {
                             uint family = economyFamily ??= Capacity(Families.Mine) <= Capacity(Families.Refinery)
                                 ? Families.Mine
@@ -237,7 +219,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             int RoomFor(StarSystem candidate) => family == Families.Mine
                                 ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, EnergyLeft(candidate))
                                 : EnergyLeft(candidate);
-                            site = own.Where(x => RoomFor(x) > 0 && (!rimEconomy || (!x.Populated && !x.Sector.IsCore)))
+                            site = own.Where(x => RoomFor(x) > 0)
                                 .OrderBy(x => x == manager.TargetKey ? 0 : 1)
                                 .ThenByDescending(RoomFor)
                                 .ThenBy(x => Orders.Distance(x, system))
@@ -501,36 +483,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                         break;
                     }
             }
-            free += held;
         }
-    }
-
-    /// <summary>
-    /// The risk reserve: the most maintenance capacity one own system carries, over the own systems at risk or within
-    /// ReachDays of a known enemy fleet (as the wing needs read the threat); 0 when there is none. A system carries the
-    /// side's capacity less the capacity without its Mines and Refineries, by the game's rule that the capacity is the
-    /// smaller of the Mine and the Refinery capacity (Usable, not suspended).
-    /// </summary>
-    internal int RiskReserve(GameState game, Known known, List<StarSystem> own)
-    {
-        bool Counts(GameObject facility, uint family) =>
-            facility is Facility { Usable: true, Suspended: false } && facility.Owner == ai.Side
-            && Family.Of(facility.Type) == family;
-        int mines = game.Facilities.Where(f => Counts(f, Families.Mine)).Sum(f => f.Capacity);
-        int refineries = game.Facilities.Where(f => Counts(f, Families.Refinery)).Sum(f => f.Capacity);
-        int capacity = Math.Min(mines, refineries);
-        var fleets = ai.Queries.EnemyPlaces(game, known).Where(e => known.HasFleets(e, ai.Enemy)).ToList();
-        int reserve = 0;
-        foreach (StarSystem system in own.Where(s =>
-            ai.Queries.AtRisk(s) || fleets.Any(e => Orders.TravelDays(game, e, s, ReachSpeed) <= ReachDays)))
-        {
-            int Here(uint family) =>
-                system.Contents.Where(f => Counts(f, family)).Sum(f => ((Facility)f).Capacity);
-            reserve = Math.Max(
-                reserve,
-                capacity - Math.Min(mines - Here(Families.Mine), refineries - Here(Families.Refinery)));
-        }
-        return reserve;
     }
 
     /// <summary>

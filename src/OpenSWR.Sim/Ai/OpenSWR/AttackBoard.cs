@@ -32,7 +32,7 @@ internal sealed class AttackBoard
     /// <summary>Adds an attack group (tests).</summary>
     internal void AddGroup(StarSystem target, StarSystem? staging) => _groups.Add(new(target) { Staging = staging });
 
-    /// <summary>Rule 4: the first group's staging system and target (null = none), and its held-back day.</summary>
+    /// <summary>Rule 4: the first group's staging system (null = none).</summary>
     public StarSystem? Staging => _groups.FirstOrDefault()?.Staging;
 
     /// <summary>The staging systems of the attack groups (for the aimatch measurement).</summary>
@@ -41,13 +41,10 @@ internal sealed class AttackBoard
     /// <summary>The first group's target (null = none).</summary>
     public StarSystem? Target => _groups.FirstOrDefault()?.Target;
 
-    /// <summary>The first group's held-back day.</summary>
-    public int? HeldSince => _groups.FirstOrDefault()?.HeldSince;
-
-    /// <summary>The attack targets (for the aimatch fleet-shape measurement).</summary>
-    public IEnumerable<StarSystem> AttackTargets => _groups.Select(g => g.Target);
-
-    /// <summary>The current attack targets (several groups may share the siege target).</summary>
+    /// <summary>
+    /// The current attack targets, each once (several groups may share the siege target); also the aimatch fleet-shape
+    /// measurement.
+    /// </summary>
     internal IEnumerable<StarSystem> Targets() => _groups.Select(g => g.Target).Distinct();
 
     /// <summary>Writes the groups: "groups" [target, staging (0 none), held since (-1 none)(, fleet)].</summary>

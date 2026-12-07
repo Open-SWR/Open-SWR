@@ -101,9 +101,6 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal int SwarmTroopsFor(GameState game, Known known, Fleet fleet, StarSystem target)
     {
-        int room = fleet.Contents
-            .Where(x => Family.IsCapitalShip(x.Type) && x.Existing)
-            .Sum(x => (int)(game.Definitions.CapitalShip(x.Type)?.TroopCapacity ?? 0));
         // Late in the game the Empire's target takes only its attack troops, so a load can take two bare systems (with
         // known enemy troops there the attack troops already cover them).
         if (ai.IsEmpire && ai.Queries.LateGame(game))
@@ -111,7 +108,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             return ai.Queries.AttackTroopsFor(known, target);
         }
 
-        return Math.Max(ai.Queries.AttackTroopsFor(known, target), Math.Min(SwarmTroops, room));
+        return Math.Max(ai.Queries.AttackTroopsFor(known, target), Math.Min(SwarmTroops, FleetRoom(game, fleet)));
     }
 
     /// <summary>
@@ -178,19 +175,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         Sector? home = HomeSector(game, ai.Side);
         // The Alliance's last sweep: in the last-systems endgame the Empire's last-systems rules below act for it too.
-        // With the early sweep they act already in the state just before that endgame.
         LastSystems = (ai.Recorder is not null || ai.On(V7.LastSweep)) && ai.Queries.LastSystems(game);
-        bool sweeping = ai.On(V7.LastSweep)
-            && (LastSystems || (ai.On(V7.EarlySweep) && ai.Queries.EarlySweep(game)));
+        bool sweeping = ai.On(V7.LastSweep) && LastSystems;
         if (LastSystems && ai.Recorder is not null)
         {
             // Measurement.
             ai.Recorder.SweepDecisions++;
-        }
-        else if (sweeping && ai.Recorder is not null)
-        {
-            // Measurement.
-            ai.Recorder.EarlySweepDecisions++;
         }
         // The Empire's sweep: late in the game, with at most SweepSystems enemy systems left and none of them defended,
         // the last targets take up to SweepGroups groups and are never passed over.
@@ -206,8 +196,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         _sweep = _sweep || (sweeping && enemies.Count > 0);
         SweepTargets = _sweep ? [.. enemies] : [];
         // With the enemy down to its last systems, only targets whose attack troops fit the fleet's troop room.
-        Siege = ai.IsEmpire ? SiegeTarget(game) : FinishTarget(game);
-        CoruscantSiege = Siege is not null && !ai.IsEmpire && CoruscantSiegeHolds(game);
+        Siege = ai.IsEmpire ? SiegeTarget(game) : null;
         // With no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there.
         if (Siege is null && LastReload && enemies.Count == 1)
@@ -476,8 +465,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             return null;
         }
 
-        int lack = SwarmTroopsFor(game, known, fleet, group.Target)
-            - ai.Queries.LandingTroops(game, known, group.Target, [fleet]);
+        int lack = SwarmTroopsFor(game, known, fleet, group.Target) - ai.Queries.TroopsAboard([fleet]);
         if (lack <= 0)
         {
             return null;

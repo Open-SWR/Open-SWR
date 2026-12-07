@@ -127,7 +127,7 @@ internal sealed partial class MissionStep
             List<Agent> team = [agent];
             int attempt = Attempt(game, known, kind, agent, target);
             double success = Math.Min(Success(game, team, attempt, covertKnown), cap ?? 1);
-            if (success < MinSuccess(kind, target) && !TeamGated(kind))
+            if (success < MinSuccess(kind, target))
             {
                 // The stricter gate.
                 return null;
@@ -163,13 +163,6 @@ internal sealed partial class MissionStep
 
         return best;
     }
-
-    /// <summary>
-    /// With the covert push step on, sabotage and incite pass the stricter gate on the planned team (further agents and
-    /// decoys included) instead of on the single first agent.
-    /// </summary>
-    bool TeamGated(MissionKind kind) =>
-        ai.On(V7.CovertPush) && kind is MissionKind.Sabotage or MissionKind.InciteUprising;
 
     /// <summary>Own special forces (Existing; on a mission or under construction too), a new list each call.</summary>
     internal List<Agent> SpecialForces(GameState game) => ai.ListsFor(game) is { } lists
@@ -286,14 +279,29 @@ internal sealed partial class MissionStep
     /// </summary>
     internal StarSystem? MedianSystem(GameState game, Known known)
     {
+        // Worked out once per decision: the views and the seen days do not change while the missions are assigned.
+        DecisionLists? lists = ai.ListsFor(game);
+        if (lists is not null
+            && _median is { } cached
+            && ReferenceEquals(cached.Lists, lists)
+            && ReferenceEquals(cached.Known, known))
+        {
+            return cached.Median;
+        }
+
         var ranked = ai.Queries.EnemySystems(game)
             .Where(s => !ai.Memory.Stale(game, s))
             .Select(s => (s, Pools(game, known, s, true).Count))
             .OrderBy(x => x.Count)
             .ThenBy(x => x.s.Key)
             .ToList();
-        return ranked.Count == 0 ? null : ranked[ranked.Count / 2].s;
+        StarSystem? median = ranked.Count == 0 ? null : ranked[ranked.Count / 2].s;
+        _median = lists is null ? null : (lists, known, median);
+        return median;
     }
+
+    /// <summary>The median system of the decision in progress, with the lists and view it was worked out for.</summary>
+    (DecisionLists Lists, Known Known, StarSystem? Median)? _median;
 
     /// <summary>
     /// The success rule's p for one member at the target, from the side's knowledge (enemy skills: live values, else
@@ -306,14 +314,7 @@ internal sealed partial class MissionStep
         int Combat(Character character) => ScreenViews.Sees(character, ai.Side)
             ? Missions.Enhanced(game, character, SkillIndex.Combat)
             : (int)character.Definition.Skills.Combat.Base;
-        var system = target as StarSystem;
-        int opp = system is null ? 0
-            : ai.Side == Owner.Alliance ? 100 - Knowledge.See(game, system, ai.Side).Support
-            : Knowledge.See(game, system, ai.Side).Support;
-        int st = system is null
-            ? 0
-            : known.Contents(system)
-                .Count(v => v.Object.Type == Refs.Stormtroopers && v.Owner == Owner.Empire && v.Usable);
+        (int opp, int st) = target is StarSystem system ? Opposition(game, known, system) : (0, 0);
         return kind switch
         {
             MissionKind.InciteUprising => Lookup("INCTMSTB", AgentSkill(SkillIndex.Leadership) - opp - st),
@@ -414,12 +415,6 @@ internal sealed partial class MissionStep
                 {
                     Success = TeamSuccess(game, known, chosen.Kind, target, team, decoys, covertKnown, cap)
                 };
-                if (TeamGated(chosen.Kind) && chosen.Success < MinSuccess(chosen.Kind, target, covertPush: true))
-                {
-                    // Covert push: even the planned team with its decoys does not pass the gate.
-                    result[index] = chosen with { Worth = double.NegativeInfinity };
-                    continue;
-                }
                 result[index] = chosen with { Team = team, Decoys = decoys, Worth = worth };
                 foreach (Agent? member in team.Concat(decoys))
                 {

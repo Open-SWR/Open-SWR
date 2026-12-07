@@ -8,8 +8,10 @@ namespace OpenSWR.Sim.Ai;
 /// cref="ScreenViews"/>) and the player-side queries; it acts only through outbox commands that pass <see
 /// cref="Orders.Validate"/>, at most <see cref="OrderDesk.Budget"/> per day, and draws nothing. Called every tick
 /// (stage 8); it decides once per day, on the day's first think, so the commands of one decision have run before the
-/// next. Rules in order: garrisons, defence, production, attack. Never takes tactical command; characters, missions,
-/// research and the Death Star are left alone.
+/// next. Steps in order: setup (troop need), garrisons, defence (hold or evacuate, threatened systems,
+/// counter-intelligence), production, bombardment, rim drops, attack (fleet hunt, blockades, swarm groups), carriers,
+/// character missions, idle generals, the idle probe (measurement), and the closing step (guarded rest, chat lines).
+/// Never takes tactical command; research and the Death Star are left alone.
 /// </summary>
 public sealed partial class OpenSWRController : Controller
 {
@@ -109,7 +111,7 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The idle general step and the generals it made.</summary>
     internal IdleGeneralStep IdleGenerals { get; }
 
-    /// <summary>The closing step and the HQ shift's last arrival.</summary>
+    /// <summary>The closing step: the guarded rest and the chat lines.</summary>
     internal AfterStep After { get; }
 
     /// <summary>The production step: rule 3, the fighter wings, the agent training and the late-economy flag.</summary>
@@ -231,8 +233,8 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>Forwards to <see cref="AttackBoard.Target"/>.</summary>
     public StarSystem? Target => Board.Target;
 
-    /// <summary>Forwards to <see cref="AttackBoard.AttackTargets"/>.</summary>
-    public IEnumerable<StarSystem> AttackTargets => Board.AttackTargets;
+    /// <summary>Forwards to <see cref="AttackBoard.Targets"/>.</summary>
+    public IEnumerable<StarSystem> AttackTargets => Board.Targets();
 
     /// <summary>The fleets on a blockade now (aimatch and tests).</summary>
     public IReadOnlyCollection<uint> BlockadeFleetRefs => Blockades.FleetRefs;
@@ -379,14 +381,8 @@ public sealed partial class OpenSWRController : Controller
         {
             // The covert experience counts.
             Memory.ObserveMission(seen);
-        }
-
-        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus
-            && o is Mission retried
-            && retried.Owner == Side)
-        {
             // Measurement.
-            CharacterMissions.ObserveRetry(retried);
+            CharacterMissions.ObserveRetry(seen);
         }
 
         if (type == ViewMessageType.TaskStatus
@@ -452,7 +448,7 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>The production need of one decision: a weighted shortfall per category, and the phase.</summary>
     internal sealed record ProductionPlan(
-        string Phase, double Troops, double CapitalShips, double Fighters, double SpecialForces, double Defence);
+        string Phase, double Troops, double CapitalShips, double Fighters, double SpecialForces);
 
     /// <summary>A space prediction: the own side's win chance and the expected value lost by each side.</summary>
     internal readonly record struct SpacePrediction(double Win, double OwnLost, double EnemyLost);

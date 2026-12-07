@@ -260,23 +260,19 @@ public sealed partial class OpenSWRController
 
     /// <summary>The least p_success of a gated covert kind.</summary>
     public const double MinCovertSuccess = 0.5;
-    /// <summary>The least p_success of a gated covert kind with the covert push step on.</summary>
-    public const double MinCovertPushSuccess = 0.35;
     /// <summary>The least p_success of the rescue of a major character.</summary>
     public const double MinMajorRescueSuccess = 0.3;
 
     /// <summary>
-    /// The minimum p_success of a covert kind for a target (0 = no gate); <paramref name="covertPush"/>: the covert
-    /// push step is on, a lower gate for sabotage and incite.
+    /// The minimum p_success of a covert kind for a target (0 = no gate).
     /// </summary>
-    internal static double MinSuccess(MissionKind kind, GameObject target, bool covertPush = false) =>
+    internal static double MinSuccess(MissionKind kind, GameObject target) =>
         kind == MissionKind.Rescue && Major(target)
             ? MinMajorRescueSuccess
             : !GatedKinds.Contains(kind) ? 0
-            : covertPush && kind is MissionKind.Sabotage or MissionKind.InciteUprising ? MinCovertPushSuccess
             : MinCovertSuccess;
 
-    /// <summary>One covert candidate: kind, target, team, the target's value, worth.</summary>
+    /// <summary>One covert candidate: kind, target, team, worth, estimated success (-1: none), decoys.</summary>
     internal readonly record struct Covert(
         MissionKind Kind,
         GameObject Target,

@@ -7,37 +7,25 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed class Claims
 {
-    readonly HashSet<GameObject> _claimed = [];
     readonly Dictionary<GameObject, string> _claimedBy = [];
 
     /// <summary>The step name new claims are recorded under.</summary>
     public string Current { get; set; } = "";
 
     /// <summary>True when the unit has been claimed in this decision.</summary>
-    public bool Contains(GameObject unit) => _claimed.Contains(unit);
+    public bool Contains(GameObject unit) => _claimedBy.ContainsKey(unit);
 
     /// <summary>
     /// Claims the unit. True when it was not claimed yet (then the current step name is recorded); false when it
-    /// already was
-    /// (the first step name stays).
+    /// already was (the first step name stays).
     /// </summary>
-    public bool Claim(GameObject unit)
-    {
-        if (!_claimed.Add(unit))
-        {
-            return false;
-        }
-
-        _claimedBy[unit] = Current;
-        return true;
-    }
+    public bool Claim(GameObject unit) => _claimedBy.TryAdd(unit, Current);
 
     /// <summary>Releases the units, whoever claimed them; units not claimed are skipped.</summary>
     public void Release(IEnumerable<GameObject> units)
     {
         foreach (GameObject unit in units)
         {
-            _claimed.Remove(unit);
             _claimedBy.Remove(unit);
         }
     }
