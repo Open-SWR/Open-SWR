@@ -205,7 +205,7 @@ public static partial class BattleEngine
     /// the system's owner with command kind 1, then per Usable fleet of the side (key order) the first character with
     /// the kind aboard its capital ships (Existing, fleet owner); a strictly greater Combat (admiral: Leadership,
     /// fleets only) replaces. A bonus only when the pick has a record, i.e. sits aboard a ship unit: commander
-    /// clamp(f32(Combat / 20) + 1, 1, 9), admiral clamp(9 - Leadership / 10, 1, 9).
+    /// clamp(f32(Combat / 20) + 1, 1, 9), admiral <see cref="AdmiralBonus"/>.
     /// </summary>
     static void Officers(GameState game, StarSystem s, Side side, Dictionary<GameObject, Unit> shipUnits)
     {
@@ -240,7 +240,13 @@ public static partial class BattleEngine
         if (Record(admiral))
         {
             (side.AdmiralShip, side.AdmiralValue) =
-                (shipUnits[admiral!.Container!], Math.Clamp(9 - admiral.Skills[SkillIndex.Leadership] / 10, 1, 9));
+                (shipUnits[admiral!.Container!], AdmiralBonus(admiral.Skills[SkillIndex.Leadership]));
         }
     }
+
+    /// <summary>
+    /// Admiral bonus: clamp(9 - Leadership / 10, 1, 9), all in single-precision float (Leadership / 10 is not
+    /// truncated, so Leadership 45 gives 4.5).
+    /// </summary>
+    internal static double AdmiralBonus(int leadership) => Math.Clamp(F(9 - F(leadership / 10.0)), 1, 9);
 }

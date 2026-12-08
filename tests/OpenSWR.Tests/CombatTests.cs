@@ -958,4 +958,15 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0, ds.HullDamage);
         Assert.False(ship.Destroyed);
     }
+
+    /// <summary>
+    /// Admiral bonus clamp(9 - Leadership / 10, 1, 9) in single-precision float: Leadership 45 gives 4.5, not 5.
+    /// </summary>
+    [Theory]
+    [InlineData(45, 4.5)]
+    [InlineData(0, 9.0)]
+    [InlineData(95, 1.0)]
+    [InlineData(33, 9 - (double)(float)3.3)]
+    public void AdmiralBonusIsFloat(int leadership, double bonus) =>
+        Assert.Equal((double)(float)bonus, BattleEngine.AdmiralBonus(leadership));
 }
