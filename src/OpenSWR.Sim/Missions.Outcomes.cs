@@ -189,11 +189,12 @@ public static partial class Missions
     }
 
     /// <summary>
-    /// The wound hook, same routine as the injury check (reason 10): only for w &gt; 0: Injury += w, then the death
-    /// test (minor characters [56, 60) draw chance(G MinorDeathChance) gives DestroyedReason 10; Inferred class
-    /// mapping).
+    /// The wound hook of the injury check (reason 10) and the assassination (reason 7): only for w &gt; 0: Injury
+    /// += w, then the per-class death test: only minor characters [56, 60) draw chance(G MinorDeathChance), success
+    /// gives the reason; major characters draw nothing and never die.
     /// </summary>
-    internal static void ApplyWound(GameState game, Character c, int w)
+    internal static void ApplyWound(GameState game, Character c, int w,
+        DestroyedReason reason = DestroyedReason.Killed)
     {
         if (w <= 0)
         {
@@ -205,8 +206,7 @@ public static partial class Missions
             and < Families.SpecialForce
             && game.Random.Chance(game.Rules.MinorDeathChance, DrawSite.Death))
         {
-            Objects.Destroy(game, c,
-            DestroyedReason.Killed);
+            Objects.Destroy(game, c, reason);
         }
     }
 
@@ -551,25 +551,16 @@ public static partial class Missions
 
     /// <summary>
     /// Assassination wound: w = chance(G AssassinationWoundChance) ? roll(G AssassinationWoundChance) + roll(G
-    /// AssassinationWoundRoll) + G AssassinationWoundAdd : 0; w &gt; 0 gives Injury += w, then the death test chance(G
-    /// MinorDeathChance) gives DestroyedReason 7 "DestroyedAssassination".
+    /// AssassinationWoundRoll) + G AssassinationWoundAdd : 0; then the wound hook with DestroyedReason 7
+    /// "DestroyedAssassination": only a minor target can die, a major one is only wounded.
     /// </summary>
-    static void Wound(GameState game, Character target)
+    internal static void Wound(GameState game, Character target)
     {
         RuleSettings g = game.Rules;
         int w = game.Random.Chance(g.AssassinationWoundChance, DrawSite.Wound)
             ? game.Random.Roll(g.AssassinationWoundChance, DrawSite.Wound)
             + game.Random.Roll(g.AssassinationWoundRoll, DrawSite.Wound) + g.AssassinationWoundAdd : 0;
-        if (w <= 0)
-        {
-            return;
-        }
-
-        Prisoners.SetInjury(game, target, target.Injury + w);
-        if (game.Random.Chance(g.MinorDeathChance, DrawSite.Death))
-        {
-            Objects.Destroy(game, target, DestroyedReason.Assassination);
-        }
+        ApplyWound(game, target, w, DestroyedReason.Assassination);
     }
 
     /// <summary>

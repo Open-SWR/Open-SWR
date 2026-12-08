@@ -2,7 +2,7 @@ using OpenSWR.Sim;
 
 namespace OpenSWR.Tests;
 
-/// <summary>Mission execution and the encounter resolver.</summary>
+/// <summary>Mission execution, the encounter resolver and the assassination wound.</summary>
 public class MissionTests
 {
     static GameDefinitions? _definitions;
@@ -82,4 +82,37 @@ public class MissionTests
         Assert.InRange(checks, 1, Troops(hostile));
     }
 
+    /// <summary>
+    /// Assassination wound: a major target is only wounded (no death-test draw, never destroyed); a minor target draws
+    /// the death test after every wound and dies with DestroyedReason Assassination.
+    /// </summary>
+    [GameFact]
+    public void AssassinationKillsOnlyMinorCharacters()
+    {
+        GameState game = Game();
+        Character major = game.Known.Vader!;
+        Character minor = game.Characters.First(c => Family.Of(c.Type) is >= Families.MinorCharacter
+            and < Families.SpecialForce && c.Existing && c.Placed);
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
+        for (int i = 0; i < 50; i++)
+        {
+            Missions.Wound(game, major);
+        }
+
+        Assert.False(major.Destroyed);
+        Assert.True(major.Injury > 0);
+        Assert.DoesNotContain(draws, d => d.Site == DrawSite.Death);
+
+        draws.Clear();
+        int wounds = 0;
+        while (!minor.Destroyed && wounds < 100)
+        {
+            Missions.Wound(game, minor);
+            wounds++;
+        }
+
+        Assert.True(minor.Destroyed);
+        Assert.Equal(DestroyedReason.Assassination, minor.DestroyedReason);
+        Assert.Equal(wounds, draws.Count(d => d.Site == DrawSite.Death));
+    }
 }
