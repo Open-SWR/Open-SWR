@@ -48,7 +48,7 @@ public class MissionTests
     }
 
     /// <summary>
-    /// Encounter resolver in phase 2 (nibble 2, at the origin): the garrison troops directly in the system form the
+    /// Encounter resolver in phase 2 (at the origin): the garrison troops directly in the system form the
     /// unit pool only when the system belongs to the opposing side (O). An opposing system with troops gives foil
     /// checks (at most one per troop); an own system gives no draw at all.
     /// </summary>
