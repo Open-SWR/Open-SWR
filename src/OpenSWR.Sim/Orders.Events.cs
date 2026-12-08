@@ -18,6 +18,27 @@ public static partial class Orders
     };
 
     /// <summary>
+    /// Count split of a production order over its managers, in target-list order: F = sum members (suspended
+    /// included), q = count div F, r = count mod F, n_m = members(m)*q + min(members(m), r), then r -= min(members(m),
+    /// r). F = 0 gives every manager 0.
+    /// </summary>
+    internal static List<int> Shares(IReadOnlyList<ManufacturingManager> managers, int count)
+    {
+        List<int> members = [.. managers.Select(m => Economy.Members(m).Count)];
+        int f = members.Sum();
+        int q = f == 0 ? 0 : count / f;
+        int r = f == 0 ? 0 : count % f;
+        var shares = new List<int>();
+        foreach (int n in members)
+        {
+            shares.Add(n * q + Math.Min(n, r));
+            r -= Math.Min(n, r);
+        }
+
+        return shares;
+    }
+
+    /// <summary>
     /// Validation (after the pre-check slots): per manager (class refusing the type to (1, 1)) its TargetKey
     /// missing-only (never: TargetKey is always set; a Destroyed one meets container acceptance) and, if owned by
     /// another side, only families [20, 28) (DestinationRefused); product check (unresolvable product of [16, 64) gives
@@ -65,18 +86,15 @@ public static partial class Orders
             [], Refusal.NoMaintenance);
         }
 
-        int f = managers.Sum(m => Economy.Members(m).Count);
-        int q = f == 0 ? 0 : count / f;
-        int r = f == 0 ? 0 : count % f;
+        List<int> shares = Shares(managers, count);
         var events = new List<Action<GameState>>();
         var counts = new List<int>();
         // First side = the command's side.
         var sandbox = new Fleets.Sandbox { Second = targets[0].Owner };
-        foreach (ManufacturingManager m in managers)
+        for (int k = 0; k < managers.Count; k++)
         {
-            int members = Economy.Members(m).Count;
-            int n = members * q + Math.Min(members, r);
-            r -= Math.Min(members, r);
+            ManufacturingManager m = managers[k];
+            int n = shares[k];
             // The order cancels the queue.
             foreach (GameObject unit in m.Orders)
             {

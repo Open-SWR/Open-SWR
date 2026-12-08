@@ -574,7 +574,7 @@ public static class Economy
     /// <summary>
     /// Production window estimate: validation of the ProduceFacility, ProduceShip or ProduceTroop command first (valid
     /// = (1, -1)); totals MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target
-    /// managers of E(m, product, count, 0); delivery days = max over the managers of the travel days from the manager's
+    /// managers of E(m, product, n_m, 0) with n_m the manager's share of the order's count split; delivery days = max over the managers of the travel days from the manager's
     /// system to its TargetKey's system with speed = the SD speed field for families [20, 32) if nonzero, else 100. A
     /// manager without a non-suspended member also makes it invalid. UI only.
     /// </summary>
@@ -588,9 +588,12 @@ public static class Economy
         SdRecord? record = game.Definitions.Resolve(product);
         int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters
             && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
-        foreach (ManufacturingManager m in c.Targets.Select(t => t.Target).OfType<ManufacturingManager>())
+        List<ManufacturingManager> managers = [.. c.Targets.Select(t => t.Target).OfType<ManufacturingManager>()];
+        List<int> shares = Orders.Shares(managers, count);
+        for (int k = 0; k < managers.Count; k++)
         {
-            if (EstimateDays(game, m, product, count, false) is { } d)
+            ManufacturingManager m = managers[k];
+            if (EstimateDays(game, m, product, shares[k], false) is { } d)
             {
                 build = Math.Max(build, d);
             }

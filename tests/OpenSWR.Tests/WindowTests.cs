@@ -71,6 +71,33 @@ public class WindowTests
     }
 
     /// <summary>
+    /// Build days of an order over several managers: each manager's estimate uses its share of the count split (6
+    /// ships over two managers with one member each: 3 each), not the full count.
+    /// </summary>
+    [GameFact]
+    public void ProductionEstimateUsesEachManagersShare()
+    {
+        GameState game = Game();
+        List<ManufacturingManager> managers = [.. game.SystemsOf(Owner.Empire)
+            .Select(s => s.Managers[(int)ManufacturingKind.Ship])
+            .Where(m => Economy.Members(m).Count == 1 && Economy.Members(m).All(f => !f.Suspended)).Take(2)];
+        Assert.Equal(2, managers.Count);
+        uint type = Research.Buildable(game, Owner.Empire, Families.Shipyard).First(r =>
+            Family.IsCapitalShip(r.Common.Ref)).Common.Ref;
+        var order = new Command(CommandType.ProduceShip, Owner.Empire)
+        {
+            Targets = [.. managers.Select(m => ((GameObject)m, GroupMode.Object))],
+            Fields = [type, 6]
+        };
+        Assert.Equal([3, 3], Orders.Shares(managers, 6));
+
+        ProductionEstimate e = Economy.ProductionEstimate(game, order);
+
+        Assert.Equal(managers.Max(m => Economy.EstimateDays(game, m, type, 3, false)), e.BuildDays);
+        Assert.True(e.BuildDays < managers.Max(m => Economy.EstimateDays(game, m, type, 6, false)));
+    }
+
+    /// <summary>
     /// Rank order of the listed types (research by line 32 / 33 / 34). The window lists only passing types
     /// (filtered, not greyed), in that order.
     /// </summary>
