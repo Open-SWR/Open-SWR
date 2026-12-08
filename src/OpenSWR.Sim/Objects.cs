@@ -807,10 +807,10 @@ public static class Objects
     /// <summary>
     /// Existing notification handler, in order: the story hook (F8); the target reset for a Destroyed object; a unit
     /// not Completed with a manager BuilderKey joins or leaves its queue (with balancing); the parent's Existing hook
-    /// (object, new value); the location system's loss records (as captured at post time); the Existing-loss victory
-    /// check. Then, for families 16-63, a side recompute and, for a Destroyed object with DestroyedReason Scrapped,
-    /// MaintenanceScrap or ProductionCancelled that is Completed, a refund (refined += RefinedMaterialCost div 2).
-    /// Last, the final-move test.
+    /// (object, new value); the location system's loss records (as captured at post time). Then, for families 16-63, a
+    /// side recompute and, for a Destroyed object with DestroyedReason Scrapped, MaintenanceScrap or
+    /// ProductionCancelled that is Completed, a refund (refined += RefinedMaterialCost div 2); then the Existing-loss
+    /// victory check (HQ and system hooks). Last, the final-move test.
     /// </summary>
     static void OnExistingChanged(GameState game, GameObject o, GameObject? parent, StarSystem? location, bool value)
     {
@@ -832,12 +832,6 @@ public static class Objects
         {
             Combat.RecordLoss(game, location, o);
         }
-        // Victory check for a lost Existing.
-        if (!value)
-        {
-            Victory.ExistingLost(game, o, location);
-        }
-
         if (IsUnitFamily(o))
         {
             Economy.RecomputeSide(game, o.Owner);
@@ -847,6 +841,11 @@ public static class Objects
             {
                 Economy.SetRefined(game, side, side.RefinedStock + game.RefinedMaterialCost(o.Type) / 2);
             }
+        }
+        // Victory check for a lost Existing (the HQ and system hooks run after the maintenance recompute and refund).
+        if (!value)
+        {
+            Victory.ExistingLost(game, o, location);
         }
         FinalMoveTest(game, o);
     }
