@@ -12,9 +12,6 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 {
-    /// <summary>The target of the Send call in progress when it is a race target.</summary>
-    StarSystem? _raceTarget;
-
     /// <summary>
     /// Scouting units still to build: <see cref="ScoutUnitsWanted"/> while the views show unexplored systems in the
     /// power base, the frontier or ring 0-1, minus those the side has.
@@ -280,8 +277,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             CountFewer(MissionKind.Espionage, target, [agent], team.Decoys.Count);
             return [.. team.Decoys];
         }
-        // One mission of kind (kinds tried in order) at the target with the best-suited free character it passes for.
-        bool Send(StarSystem target, params MissionKind[] kinds)
+        // One mission of kind (kinds tried in order) at the target with the best-suited free character it passes for; a
+        // race target takes the nearest character instead.
+        bool Send(StarSystem target, bool race, params MissionKind[] kinds)
         {
             bool spying = kinds.Contains(MissionKind.Espionage) && views[target].Owner != ai.Side;
             // Measurement only.
@@ -358,7 +356,6 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 }
                 // A race target takes the nearest character whose chance passes (Palpatine, Luke and Mon Mothma stay
                 // out), so it arrives first.
-                bool race = target == _raceTarget;
                 IOrderedEnumerable<Character> order = race
                     ? free.Where(c => c.Ref is not (Refs.Palpatine or Refs.Luke or Refs.Mothma))
                         .OrderBy(c => Orders.TravelDays(
@@ -499,35 +496,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     continue;
                 }
 
-                RecordEstimate(
-                    game,
-                    known,
-                    candidate.Kind,
-                    candidate.Target,
-                    candidate.Team,
-                    candidate.Success < 0 ? -1 : 100 * candidate.Success,
-                    candidate.Worth);
-                if (candidate.Kind != MissionKind.JediTraining)
-                {
-                    ai.Queries.RecordAge(
-                        game,
-                        "covert",
-                        candidate.Target as StarSystem
-                            ?? Knowledge.Location(game, candidate.Target, ai.Side) as StarSystem);
-                }
-
-                if (_foiledTargets.ContainsKey(candidate.Target.Ref))
-                {
-                    ai.Recorder?.RetryRecords?.Add(
-                        new(game.Day, candidate.Kind, candidate.Target.Ref, candidate.Decoys?.Count ?? 0));
-                }
-
-                CountFewer(candidate.Kind, candidate.Target, candidate.Team, candidate.Decoys?.Count ?? 0);
-                if (ai.Recorder?.Probe is { } sentProbe)
-                {
-                    sentProbe.Sent[candidate.Kind] = sentProbe.Sent.GetValueOrDefault(candidate.Kind) + 1;
-                }
-
+                RecordCovertSent(game, known, candidate);
                 sentKinds.Add(candidate.Kind);
                 foreach (Character member in candidate.Team.OfType<Character>())
                 {
@@ -572,7 +541,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 break;
             }
 
-            Send(system, MissionKind.SubdueUprising);
+            Send(system, false, MissionKind.SubdueUprising);
         }
 
         // 1b. A major character's rescue, when worth it.
@@ -633,7 +602,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 break;
             }
 
-            if (!Send(system, MissionKind.Espionage))
+            if (!Send(system, false, MissionKind.Espionage))
             {
                 continue;
             }
@@ -651,8 +620,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             ? game.Systems.Where(s => s.Sector == homeSector).OrderBy(s => s.Key).First()
             : null;
         // The last scout: in the last-systems endgame, sooner and where the last Empire systems are likely first.
-        bool lastSystems = (ai.Recorder is not null || ai.On(V7.LastScout)) && ai.Queries.LastSystems(game);
-        bool lastScout = lastSystems && ai.On(V7.LastScout);
+        bool lastScout = ai.On(V7.LastScout) && ai.Queries.LastSystems(game);
+        // Measurement only: the endgame as the recorder counts it, with or without the last scout.
+        bool lastSystems = ai.Recorder is not null && (lastScout || ai.Queries.LastSystems(game));
         List<StarSystem> unscouted = Unscouted(game, views, map, origin, lastScout);
         if (TypeOf(game, MissionKind.Reconnaissance) is { } recon)
         {
@@ -712,7 +682,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                 break;
             }
-            if (Send(system, MissionKind.Espionage))
+            if (Send(system, false, MissionKind.Espionage))
             {
                 scouts++;
             }
@@ -739,7 +709,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 break;
             }
 
-            Send(system, MissionKind.Diplomacy);
+            Send(system, false, MissionKind.Diplomacy);
         }
 
         // 4. Expand: neutral populated systems in the power base, then the frontier; lowest ring, then highest support
@@ -784,9 +754,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     break;
                 }
 
-                _raceTarget = races.Contains(system) ? system : null;
-                Send(system, MissionKind.Diplomacy);
-                _raceTarget = null;
+                Send(system, races.Contains(system), MissionKind.Diplomacy);
             }
         }
         Expand(ordered.Where(races.Contains));

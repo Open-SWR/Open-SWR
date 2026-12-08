@@ -55,8 +55,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal HashSet<StarSystem> SweepTargets { get; private set; } = [];
 
     /// <summary>
-    /// This decision's test of the Alliance's last-systems endgame, worked out while the last sweep is on or a recorder
-    /// is attached (false otherwise).
+    /// This decision's test of the Alliance's last-systems endgame for the recorder (measurement only; false while no
+    /// recorder is attached).
     /// </summary>
     internal bool LastSystems { get; private set; }
 
@@ -175,11 +175,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         Sector? home = HomeSector(game, ai.Side);
         // The Alliance's last sweep: in the last-systems endgame the Empire's last-systems rules below act for it too.
-        LastSystems = (ai.Recorder is not null || ai.On(V7.LastSweep)) && ai.Queries.LastSystems(game);
-        bool sweeping = ai.On(V7.LastSweep) && LastSystems;
+        bool sweeping = ai.On(V7.LastSweep) && ai.Queries.LastSystems(game);
+        // Measurement only: the endgame as the recorder counts it, with or without the last sweep.
+        LastSystems = ai.Recorder is not null && (sweeping || ai.Queries.LastSystems(game));
         if (LastSystems && ai.Recorder is not null)
         {
-            // Measurement.
             ai.Recorder.SweepDecisions++;
         }
         // The Empire's sweep: late in the game, with at most SweepSystems enemy systems left and none of them defended,
@@ -196,7 +196,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         _sweep = _sweep || (sweeping && enemies.Count > 0);
         SweepTargets = _sweep ? [.. enemies] : [];
         // With the enemy down to its last systems, only targets whose attack troops fit the fleet's troop room.
-        Siege = ai.IsEmpire ? SiegeTarget(game) : null;
+        Siege = ai.IsEmpire ? UpdateSiegeTarget(game) : null;
         // With no siege target and the view showing one enemy system left, that system is the siege target: the groups
         // gather at one staging system and launch together, strong enough for the defence left there.
         if (Siege is null && LastReload && enemies.Count == 1)

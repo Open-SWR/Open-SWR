@@ -23,9 +23,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// <summary>The production plan of the current decision; not saved.</summary>
     internal ProductionPlan CurrentPlan { get; private set; } = new("expansion", 0, 0, 0, 0);
 
-    /// <summary>Why the last <see cref="Build"/> placed nothing (measurement).</summary>
-    string _buildFail = "";
-
     /// <inheritdoc/>
     public string Part => "production";
 
@@ -92,9 +89,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         bool usableHangar = ai.On(V7.UsableHangar);
         int HangarLeft(Fleet fleet) =>
             AiQueries.FighterRoom(game, fleet, usableHangar) - hangarOrdered.GetValueOrDefault(fleet);
-        int BuildFighters(ManufacturingManager manager, SdRecord fighter, Fleet carrier, int count, ref int free)
+        (int Units, string Outcome) BuildFighters(
+            ManufacturingManager manager, SdRecord fighter, Fleet carrier, int count, ref int free)
         {
-            int ordered = Build(
+            (int ordered, string outcome) = Build(
                 game,
                 CommandType.ProduceShip,
                 manager,
@@ -103,7 +101,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                 ref free,
                 used);
             hangarOrdered[carrier] = hangarOrdered.GetValueOrDefault(carrier) + ordered;
-            return ordered;
+            return (ordered, outcome);
         }
         // Facilities ordered into each system this decision; several yards would otherwise take the same last energy
         // slot and the later orders are refused at execution (Refusal.NoEnergy).
@@ -259,9 +257,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             Why(manager, "no energy left");
                             break;
                         }
-                        int ordered = Build(game, CommandType.ProduceFacility, manager, facility, 1, ref free, used);
+                        (int ordered, string outcome) =
+                            Build(game, CommandType.ProduceFacility, manager, facility, 1, ref free, used);
                         energyOrdered[site] = energyOrdered.GetValueOrDefault(site) + ordered;
-                        Why(manager, ordered > 0 ? "ordered" : _buildFail);
+                        Why(manager, outcome);
                         break;
                     }
                 case ManufacturingKind.Training:
@@ -276,9 +275,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                         // The garrisons at risk first; then scouting units when their shortfall is the larger.
                         if (deficit == 0 && scout is not null && plan.SpecialForces >= plan.Troops)
                         {
-                            int built = Build(
+                            (int built, string outcome) = Build(
                                 game, CommandType.ProduceTroop, manager, scout, scoutsMissing, ref free, used);
-                            Why(manager, built > 0 ? "ordered" : _buildFail);
+                            Why(manager, outcome);
                             scoutsMissing -= built;
                             if (built > 0)
                             {
@@ -297,9 +296,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                         if (ai.Doctrine.AssaultShortfall(game, known, deficit) is > 0 and var shortfall
                             && ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, free) is { } assault)
                         {
-                            int built = Build(
+                            (int built, string outcome) = Build(
                                 game, CommandType.ProduceTroop, manager, assault, shortfall, ref free, used);
-                            Why(manager, built > 0 ? "ordered" : _buildFail);
+                            Why(manager, outcome);
                             troops += built;
                             if (built > 0)
                             {
@@ -327,9 +326,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                                 // Troops at the next decision, at the at-risk system.
                                 break;
                             }
-                            int troopsOrdered = Build(
+                            (int troopsOrdered, string outcome) = Build(
                                 game, CommandType.ProduceTroop, manager, troop, want, ref free, used);
-                            Why(manager, troopsOrdered > 0 ? "ordered" : _buildFail);
+                            Why(manager, outcome);
                             if (deficit > 0)
                             {
                                 deficit -= troopsOrdered;
@@ -344,7 +343,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                         if (deficit == 0 && scout is not null)
                         {
                             int built = Build(
-                                game, CommandType.ProduceTroop, manager, scout, scoutsMissing, ref free, used);
+                                game, CommandType.ProduceTroop, manager, scout, scoutsMissing, ref free, used).Units;
                             if (built > 0)
                             {
                                 Why(manager, "ordered");
@@ -401,9 +400,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             {
                                 int room = AiQueries.FighterRoom(game, remote, usableHangar);
                                 Why(manager, "remote carrier: "
-                                    + (BuildFighters(manager, jumper, remote, room, ref free) > 0
-                                        ? "ordered"
-                                        : _buildFail));
+                                    + BuildFighters(manager, jumper, remote, room, ref free).Outcome);
                             }
 
                             break;
@@ -442,10 +439,10 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                                 Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
                                 break;
                             }
-                            bool ordered =
-                                Build(game, CommandType.ProduceShip, manager, ships[0], 1, ref free, used) > 0;
-                            Why(manager, ordered ? "ordered" : _buildFail);
-                            if (ordered)
+                            (int built, string outcome) =
+                                Build(game, CommandType.ProduceShip, manager, ships[0], 1, ref free, used);
+                            Why(manager, outcome);
+                            if (built > 0)
                             {
                                 break;
                             }
@@ -477,9 +474,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                             // Fighters at the next decision, into the carrier.
                             break;
                         }
-                        Why(manager, BuildFighters(manager, fighter, carrier, AiQueries.FighterRoom(game, carrier, usableHangar), ref free) > 0
-                            ? "ordered"
-                            : _buildFail);
+                        int carrierRoom = AiQueries.FighterRoom(game, carrier, usableHangar);
+                        Why(manager, BuildFighters(manager, fighter, carrier, carrierRoom, ref free).Outcome);
                         break;
                     }
             }
@@ -520,9 +516,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
 
     /// <summary>
     /// A production order of up to <paramref name="count"/> units the free maintenance allows (the production window's
-    /// estimate); the units ordered.
+    /// estimate): the units ordered, and "ordered" or why nothing was placed (measurement).
     /// </summary>
-    int Build(
+    (int Units, string Outcome) Build(
         GameState game,
         CommandType type,
         ManufacturingManager manager,
@@ -535,8 +531,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         int units = Math.Min(Math.Min(count, 255), cost == 0 ? count : free / cost);
         if (units <= 0)
         {
-            _buildFail = "gated: maintenance";
-            return 0;
+            return (0, "gated: maintenance");
         }
         var command = new Command(type, ai.Side)
         {
@@ -546,7 +541,6 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         ProductionEstimate estimate = Economy.ProductionEstimate(game, command);
         if (!estimate.Valid || estimate.Maintenance > free)
         {
-            _buildFail = "refused: estimate";
             if (ai.Recorder is { IdleReasons: not null, RefusedEstimates: { } refusedEstimates })
             {
                 SideState side = game.Sides[ai.Side];
@@ -568,15 +562,14 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                     manager.TargetKey?.Owner ?? Owner.Neutral,
                     manager.Orders.Count > 0));
             }
-            return 0;
+            return (0, "refused: estimate");
         }
         if (!ai.Desk.Issue(game, command, used))
         {
-            _buildFail = ai.Desk.Room ? "refused: validate" : "budget";
-            return 0;
+            return (0, ai.Desk.Room ? "refused: validate" : "budget");
         }
         free -= estimate.Maintenance;
-        return units;
+        return (units, "ordered");
     }
 
     /// <summary>
@@ -618,7 +611,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             return false;
         }
 
-        int built = Build(game, CommandType.ProduceTroop, manager, product, missing, ref free, used);
+        int built = Build(game, CommandType.ProduceTroop, manager, product, missing, ref free, used).Units;
         if (built <= 0)
         {
             return false;
@@ -747,8 +740,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
             return retargeted;
         }
-        int built = Build(game, CommandType.ProduceShip, manager, fighter, wing.Want, ref free, used);
-        Why(manager, built > 0 ? "ordered" : _buildFail);
+        (int built, string outcome) = Build(game, CommandType.ProduceShip, manager, fighter, wing.Want, ref free, used);
+        Why(manager, outcome);
         return built > 0;
     }
 

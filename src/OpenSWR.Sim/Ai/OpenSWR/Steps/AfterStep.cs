@@ -4,8 +4,7 @@ using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Closes the decision: the leaders' guarded rest (when on), owner changes and arrivals (chat lines), then ends the
-/// doctrine's decision caches.
+/// The decision's last step: the leaders' guarded rest (when on), owner changes and arrivals (chat lines).
 /// </summary>
 internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 {
@@ -31,7 +30,6 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 
         ai.Chat.OwnerChanges(context.Game, context.K);
         ai.Chat.Arrivals(context.Game);
-        ai.Doctrine.Deciding(false);
     }
 
     /// <summary>

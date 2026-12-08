@@ -43,7 +43,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             game.Clock.Step(game);
             List<AttackGroup> groups = ai.Board.Groups;
             most = Math.Max(most, groups.Count);
-            StarSystem? siege = ai.Swarm.SiegeTarget(game);
+            StarSystem? siege = ai.Swarm.UpdateSiegeTarget(game);
             Assert.All(groups.Where(g => g.Target != siege).GroupBy(g => g.Target),
                 t => Assert.InRange(t.Count(), 1, SwarmStep.MaxShareGroups));
             Assert.All(groups, g => Assert.NotNull(g.Fleet));

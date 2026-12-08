@@ -39,12 +39,10 @@ internal sealed class DoctrineService(OpenSWRController ai)
     IReadOnlyDictionary<uint, UnitRoles>? _decisionRoles;
     (Dictionary<UnitRole, double> Shortfall, double BombardGap)? _decisionShortfall;
 
-    /// <summary>The largest bombardment gap of the last <see cref="RoleShortfall"/> (raw bombardment points).</summary>
-    double _bombardGap;
-
     /// <summary>
     /// The line fleet: interdictors the side may still order (one per main group, side-wide, under construction
-    /// included), counted down by this decision's picks.
+    /// included), counted down by this decision's picks. Set only where the shortfall is worked out afresh, so the
+    /// decision's cached shortfall keeps the count of the picks before it.
     /// </summary>
     int _interdictorRoom;
 
@@ -133,15 +131,20 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// other than line, screens under construction count as present, and an interdictor is wanted only while the side
     /// holds fewer than the main groups.
     /// </summary>
-    internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known known)
+    internal Dictionary<UnitRole, double> RoleShortfall(GameState game, Known known) =>
+        ShortfallAndGap(game, known).Shortfall;
+
+    /// <summary>
+    /// <see cref="RoleShortfall"/> with the largest bombardment gap over the fortified targets (raw bombardment points).
+    /// </summary>
+    (Dictionary<UnitRole, double> Shortfall, double BombardGap) ShortfallAndGap(GameState game, Known known)
     {
         if (_deciding && _decisionShortfall is { } cached)
         {
-            _bombardGap = cached.BombardGap;
-            return new(cached.Shortfall);
+            return (new(cached.Shortfall), cached.BombardGap);
         }
         var result = new Dictionary<UnitRole, double>();
-        _bombardGap = 0;
+        double bombardGap = 0;
         void Max(UnitRole role, double value) =>
             result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
@@ -209,7 +212,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 double bombardNeed = BombardNeed(game, known, group.Target),
                     bombard = ships.Sum(x => Bombardment(game, x.Type));
                 Max(UnitRole.Bombard, (bombardNeed - bombard) / bombardNeed);
-                _bombardGap = Math.Max(_bombardGap, bombardNeed - bombard);
+                bombardGap = Math.Max(bombardGap, bombardNeed - bombard);
             }
         }
         if (lineFleet)
@@ -223,10 +226,10 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
         if (_deciding)
         {
-            _decisionShortfall = (new(result), _bombardGap);
+            _decisionShortfall = (new(result), bombardGap);
         }
 
-        return result;
+        return (result, bombardGap);
     }
 
     /// <summary>
@@ -240,7 +243,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
     {
         // Bombardment is a capability: a line ship whose bombardment covers the gap, else the ship with the most
         // bombardment.
-        var shortfall = RoleShortfall(game, known).Where(e => e.Value > 0).OrderByDescending(e => e.Value)
+        (Dictionary<UnitRole, double> shortfalls, double bombardGap) = ShortfallAndGap(game, known);
+        var shortfall = shortfalls.Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
         bool lineFleet = ai.On(V7.LineFleet);
         foreach (UnitRole role in shortfall.Append(UnitRole.Line))
@@ -254,7 +258,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 ? BestFor(game, UnitKind.CapitalShip, UnitRole.Durability, free, r => r.Interdictor)
                 : role == UnitRole.Bombard
                     ? BestFor(
-                        game, UnitKind.CapitalShip, UnitRole.Line, free, r => Bombardment(game, r.Type) >= _bombardGap)
+                        game, UnitKind.CapitalShip, UnitRole.Line, free, r => Bombardment(game, r.Type) >= bombardGap)
                         ?? BestFor(game, UnitKind.CapitalShip, UnitRole.Bombard, free)
                     : BestFor(game, UnitKind.CapitalShip, role, free, r => r.Main == role)
                         ?? BestFor(game, UnitKind.CapitalShip, role, free);

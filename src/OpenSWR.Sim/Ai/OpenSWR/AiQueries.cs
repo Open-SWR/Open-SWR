@@ -280,15 +280,7 @@ internal sealed class AiQueries(OpenSWRController ai)
             return false;
         }
 
-        for (GameObject? holder = character.Container; holder is not null and not StarSystem; holder = holder.Container)
-        {
-            if (used.Contains(holder))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !AboardClaimed(character, used);
     }
 
     /// <summary>
@@ -303,15 +295,21 @@ internal sealed class AiQueries(OpenSWRController ai)
             return false;
         }
 
-        for (GameObject? holder = agent.Container; holder is not null and not StarSystem; holder = holder.Container)
+        return !AboardClaimed(agent, used);
+    }
+
+    /// <summary>The unit is aboard something (below its system) claimed in this decision.</summary>
+    static bool AboardClaimed(GameObject unit, Claims used)
+    {
+        for (GameObject? holder = unit.Container; holder is not null and not StarSystem; holder = holder.Container)
         {
             if (used.Contains(holder))
             {
-                return false;
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     /// <summary>

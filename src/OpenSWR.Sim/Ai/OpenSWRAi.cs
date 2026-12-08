@@ -280,8 +280,9 @@ public sealed partial class OpenSWRController : Controller
         }
 
         Decided = game.Day;
-        var context = new DecisionContext(game);
+        var context = new DecisionContext(game, new Known(game, Side), new Claims());
         _lists = new DecisionLists(game);
+        Doctrine.Deciding(true);
         try
         {
             string? part = null;
@@ -301,6 +302,7 @@ public sealed partial class OpenSWRController : Controller
         }
         finally
         {
+            Doctrine.Deciding(false);
             _lists = null;
         }
 
@@ -363,74 +365,67 @@ public sealed partial class OpenSWRController : Controller
     /// </summary>
     internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
     {
-        if (type == ViewMessageType.TaskStatus
-            && o is Mission
-            {
-                Kind: MissionKind.Espionage or MissionKind.Reconnaissance,
-                TaskStatus: MissionTaskStatus.Succeeded,
-                Objective: StarSystem system
-            } mission
-            && mission.Owner == Side)
+        if (o is Mission mission && mission.Owner == Side)
         {
-            Memory.Seen[system.Ref] = game.Day;
-        }
+            switch (type)
+            {
+                case ViewMessageType.TaskStatus:
+                    if (mission is
+                        {
+                            Kind: MissionKind.Espionage or MissionKind.Reconnaissance,
+                            TaskStatus: MissionTaskStatus.Succeeded,
+                            Objective: StarSystem system
+                        })
+                    {
+                        Memory.Seen[system.Ref] = game.Day;
+                    }
 
-        if (type is ViewMessageType.TaskStatus or ViewMessageType.CompletionStatus
-            && o is Mission seen
-            && seen.Owner == Side)
-        {
-            // The covert experience counts.
-            Memory.ObserveMission(seen);
-            // Measurement.
-            CharacterMissions.ObserveRetry(seen);
-        }
+                    ObserveMission(mission);
+                    if (mission is { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded })
+                    {
+                        // Counts against the characters left to recruit.
+                        CharacterMissions.Recruited++;
+                    }
 
-        if (type == ViewMessageType.TaskStatus
-            && o is Mission { Kind: MissionKind.Recruitment, TaskStatus: MissionTaskStatus.Succeeded } recruited
-            && recruited.Owner == Side)
-        {
-            // Counts against the characters left to recruit.
-            CharacterMissions.Recruited++;
-        }
+                    break;
+                case ViewMessageType.CompletionStatus:
+                    ObserveMission(mission);
+                    if (mission is
+                        {
+                            CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,
+                            Objective: { } objective
+                        })
+                    {
+                        // Rule 4: every foiled own mission (espionage too) marks its objective.
+                        CharacterMissions.MarkFoiledTarget(objective, game.Day);
+                        // A covert mission foiled: its kind and objective wait CovertRetryDays.
+                        if (CovertKinds.Contains(mission.Kind))
+                        {
+                            Memory.Foiled[(mission.Kind, objective.Ref)] = game.Day;
+                            if ((mission.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at)
+                            {
+                                Memory.MarkFoil(at, game.Day);
+                            }
 
-        if (type == ViewMessageType.EspionageExtraSystem
-            && o is Mission espionage
-            && espionage.Owner == Side
-            && a is StarSystem extra)
-        {
-            Memory.Seen[extra.Ref] = game.Day;
-        }
-        // Rule 4: every foiled own mission (espionage too) marks its objective.
-        if (type == ViewMessageType.CompletionStatus
-            && o is Mission
-            {
-                CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,
-                Objective: { } foiledAt
-            } any
-            && any.Owner == Side)
-        {
-            CharacterMissions.MarkFoiledTarget(foiledAt, game.Day);
-        }
-        // A covert mission foiled (CompletionStatus 3 / 4 in the CompletionStatus message): its kind and objective wait
-        // CovertRetryDays.
-        if (type == ViewMessageType.CompletionStatus
-            && o is Mission
-            {
-                CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,
-                Objective: { } objective
-            } foiled
-            && foiled.Owner == Side
-            && CovertKinds.Contains(foiled.Kind))
-        {
-            Memory.Foiled[(foiled.Kind, objective.Ref)] = game.Day;
-            if ((foiled.TargetLocation ?? Knowledge.Location(game, objective, Side)) is StarSystem at)
-            {
-                Memory.MarkFoil(at, game.Day);
+                            Memory.KindFoiled(mission.Kind, game.Day);
+                        }
+                    }
+
+                    break;
+                case ViewMessageType.EspionageExtraSystem when a is StarSystem extra:
+                    Memory.Seen[extra.Ref] = game.Day;
+                    break;
             }
-
-            Memory.KindFoiled(foiled.Kind, game.Day);
         }
+
         base.Receive(game, type, o, a, b);
+    }
+
+    /// <summary>An own mission's status message: the covert experience counts, and the retry measurement.</summary>
+    void ObserveMission(Mission mission)
+    {
+        Memory.ObserveMission(mission);
+        CharacterMissions.ObserveRetry(mission);
     }
 
     // Decision records.
@@ -461,267 +456,5 @@ public sealed partial class OpenSWRController : Controller
     {
         /// <summary>The ring of the system's sector (int.MaxValue when the sector has no ring).</summary>
         public int RingOf(StarSystem system) => Ring.GetValueOrDefault(system.Sector, int.MaxValue);
-    }
-
-    // Measurement records (aimatch only; no effect on play).
-
-    /// <summary>
-    /// One own troop move order (measurement): day, troop, the system it left, the step that ordered it.
-    /// </summary>
-    public sealed record TroopMove(int Day, uint Troop, uint From, string Step);
-
-    /// <summary>
-    /// One production order turned down by the estimate (measurement, recorded only while
-    /// <see cref="IAiRecorder.IdleReasons"/> is on): the
-    /// validation result, whether the build-day estimate failed (no non-suspended member) while validation passed, the
-    /// estimate's
-    /// maintenance over the AI's free, the product and count, the AI's free against the side's real free maintenance,
-    /// the manager's
-    /// system against its TargetKey, the TargetKey's owner, and whether the queue was non-empty.
-    /// </summary>
-    public sealed record RefusedEstimate(
-        int Day, ManufacturingManager Manager, uint Product, int Count, OrderResult Validation, bool EstimateNull,
-        bool MaintenanceOver, int AiFree, int RealFree, bool SameSystem, Owner TargetOwner, bool QueueNonEmpty);
-
-    /// <summary>
-    /// One swarm group decision: its fleet's capital ships and troop room, when it lacked troops the split (a / b / c),
-    /// and whether it holds the siege target.
-    /// </summary>
-    public sealed record SwarmTroopDecision(
-        int Day, uint Fleet, uint Target, int Ships, int Room, int Need, char? Short, bool Siege);
-
-    /// <summary>
-    /// One own troop landing: troops landed against the target's need, and the outcome (null while open).
-    /// </summary>
-    public sealed class AssaultLanding(int day, uint target, int landed, int need)
-    {
-        /// <summary>The landing day.</summary>
-        public int Day { get; } = day;
-
-        /// <summary>The target system's ref.</summary>
-        public uint Target { get; } = target;
-
-        /// <summary>The troops landed.</summary>
-        public int Landed { get; } = landed;
-
-        /// <summary>The troops the target needed.</summary>
-        public int Need { get; } = need;
-
-        /// <summary>The assault won; null while it is open.</summary>
-        public bool? Won { get; set; }
-    }
-
-    /// <summary>One decision's first reason a group or an idle fleet launched no assault (measurement).</summary>
-    public sealed record NoLaunch(int Day, bool Group, string Reason);
-
-    /// <summary>
-    /// One openswr decision against a system and the side's view age there (measurement; aimatch only).
-    /// </summary>
-    public sealed record IntelDecision(int Day, string Decision, int Age);
-
-    /// <summary>One own system lost to troop assault, as the side saw it coming (measurement).</summary>
-    public sealed record AssaultSeen(
-        int Day,
-        uint System,
-        bool Seen,
-        int WarningDays,
-        int AttackerStrength,
-        int AttackerTroops,
-        int FleetStrength,
-        int FleetDays);
-
-    /// <summary>
-    /// Measurement (aimatch only): one mission order as the AI decided it: kind, target, team, the estimated
-    /// chance (percent; -1 = no estimate for the kind) and worth (-1 = none), and the known enemy defences at the
-    /// target's
-    /// system (troops, special forces, characters, fleets) from the side's views.
-    /// </summary>
-    public sealed record MissionEstimate(
-        int Day, MissionKind Kind, GameObject Target, IReadOnlyList<Agent> Team, double Chance, double Worth,
-        int Troops, int SpecialForces, int Characters, int Fleets);
-
-    /// <summary>One decision's probe; set by aimatch before the decision, filled by it.</summary>
-    public sealed class IdleProbe
-    {
-        /// <summary>The decision day.</summary>
-        public int Day { get; internal set; }
-        /// <summary>
-        /// Per idle special force: type, system ref (0: none), the reason letter (a-i) and its detail.
-        /// </summary>
-        public List<(uint Type, uint System, string Reason, string Detail)> Idle { get; } = [];
-        /// <summary>
-        /// Covert candidates per kind before the pivots, the decoy waits and the abduction / assassination band rule.
-        /// </summary>
-        public Dictionary<MissionKind, int> CandidatesBefore { get; } = [];
-        /// <summary>Covert candidates per kind after the pivots, the decoy waits and the band rule.</summary>
-        public Dictionary<MissionKind, int> CandidatesAfter { get; } = [];
-        /// <summary>Missions sent per kind.</summary>
-        public Dictionary<MissionKind, int> Sent { get; } = [];
-        /// <summary>The maintenance of the side's special-force pool.</summary>
-        public int PoolMaintenance { get; internal set; }
-        /// <summary>The pool target in maintenance points.</summary>
-        public double PoolTarget { get; internal set; }
-        /// <summary>The espionage targets and their outcome in this decision.</summary>
-        internal List<(StarSystem Target, string Outcome)> Espionage { get; } = [];
-        /// <summary>The reconnaissance targets and their outcome in this decision.</summary>
-        internal List<(StarSystem Target, string Outcome)> Recon { get; } = [];
-        /// <summary>The covert targets considered and their outcome.</summary>
-        public List<(MissionKind Kind, GameObject Target, string Outcome)> Considered { get; } = [];
-        /// <summary>The covert candidates left after the band rule.</summary>
-        internal List<Covert> Final { get; } = [];
-        /// <summary>The covert candidates a cap dropped, with the cap's name.</summary>
-        internal Dictionary<(MissionKind Kind, uint Target), string> Dropped { get; } = [];
-        /// <summary>The special forces left out as decoys because they would lower the estimated success.</summary>
-        internal HashSet<Agent> SuccessSkipped { get; } = [];
-        /// <summary>Why the covert step did not run at this decision (null: it ran).</summary>
-        internal string? CovertSkipped { get; set; }
-    }
-
-    /// <summary>
-    /// What the side knows of contents and strength, for one decision: the side's view contents of a container (real
-    /// contents it
-    /// sees plus frozen views parented to it, Existing and not Destroyed: <see cref="ScreenViews.Existing"/>'s reading,
-    /// indexed once).
-    /// </summary>
-    internal sealed class Known
-    {
-        readonly GameState _game;
-        readonly Owner _side;
-        readonly Dictionary<uint, int> _values = [];
-        // Per container, read once (the views do not change while a Known is in use).
-        readonly Dictionary<GameObject, List<ViewObject>> _contents = [];
-        // Per owner, counted once from the contents above.
-        readonly Dictionary<Owner, (int Ships, int Fighters)> _fleetUnits = [];
-
-        /// <summary>The knowledge of <paramref name="side"/> in <paramref name="game"/>, read lazily.</summary>
-        public Known(GameState game, Owner side)
-        {
-            (_game, _side) = (game, side);
-        }
-
-        /// <summary>The side's view contents of a container, by key.</summary>
-        public IReadOnlyList<ViewObject> Contents(GameObject container)
-        {
-            if (!_contents.TryGetValue(container, out List<ViewObject>? seen))
-            {
-                _contents[container] = seen = Collect(container);
-            }
-
-            return seen;
-        }
-
-        List<ViewObject> Collect(GameObject container)
-        {
-            var objects = new List<GameObject>();
-            var listed = new HashSet<GameObject>();
-            foreach (GameObject content in container.Contents)
-            {
-                if (ScreenViews.Sees(content, _side))
-                {
-                    objects.Add(content);
-                    listed.Add(content);
-                }
-            }
-
-            foreach (GameObject frozen in _game.Views.ParentedTo(container, _side))
-            {
-                if (!ScreenViews.Sees(frozen, _side) && listed.Add(frozen))
-                {
-                    objects.Add(frozen);
-                }
-            }
-
-            var seen = new List<ViewObject>(objects.Count);
-            foreach (GameObject candidate in objects)
-            {
-                if (ScreenViews.View(_game, candidate, _side) is { Existing: true, Destroyed: false } view)
-                {
-                    seen.Add(view);
-                }
-            }
-
-            return KeyOrder.Sorted(seen, v => v.Object.Key);
-        }
-
-        /// <summary>
-        /// The capital ships and fighters known in <paramref name="owner"/>'s fleets over all systems: the fleets'
-        /// direct contents, plus the fighters aboard those contents.
-        /// </summary>
-        public (int Ships, int Fighters) FleetUnits(Owner owner)
-        {
-            if (_fleetUnits.TryGetValue(owner, out (int Ships, int Fighters) counts))
-            {
-                return counts;
-            }
-
-            var units = _game.Systems.SelectMany(s => Fleets(s, owner)).SelectMany(Contents).ToList();
-            int ships = units.Count(v => Family.IsCapitalShip(v.Object.Type));
-            int fighters = units.Count(v => Family.IsFighter(v.Object.Type))
-                + units.Sum(v => Contents(v.Object).Count(c => Family.IsFighter(c.Object.Type)));
-            return _fleetUnits[owner] = (ships, fighters);
-        }
-
-        /// <summary>
-        /// Fleets of <paramref name="owner"/> in the side's view of a system (Enroute ones included).
-        /// </summary>
-        public List<GameObject> Fleets(StarSystem system, Owner owner) =>
-            [.. Contents(system).Where(v => v.Object is Fleet && v.Owner == owner).Select(v => v.Object)];
-
-        /// <summary>Whether the side's view of a system holds any fleet of <paramref name="owner"/>.</summary>
-        public bool HasFleets(StarSystem system, Owner owner) =>
-            Contents(system).Any(v => v.Object is Fleet && v.Owner == owner);
-
-        /// <summary>
-        /// Known combat value of <paramref name="owner"/>'s units in a container and in its fleets and ships, from the
-        /// definitions.
-        /// </summary>
-        public int Strength(GameObject container, Owner owner)
-        {
-            int sum = 0;
-            foreach (ViewObject view in Contents(container).Where(v => v.Owner == owner))
-            {
-                sum += Value(view.Object.Type);
-                if (view.Object is Fleet || Family.IsCapitalShip(view.Object.Type))
-                {
-                    sum += Strength(view.Object, owner);
-                }
-            }
-            return sum;
-        }
-
-        /// <summary>
-        /// Unit value: capital ships total attack + shield + hull, fighters total
-        /// attack + shield, troops attack + defence, defence facilities attack + shield; others 0.
-        /// </summary>
-        public int Value(uint type)
-        {
-            if (_values.TryGetValue(type, out int value))
-            {
-                return value;
-            }
-
-            GameDefinitions definitions = _game.Definitions;
-            value = Family.Of(type) switch
-            {
-                >= Families.CapitalShip and < Families.Fighter =>
-                    definitions.CapitalShip(type) is { } ship
-                        ? (int)(ship.TotalAttackStrength + ship.ShieldStrength + ship.Hull)
-                        : 0,
-                >= Families.Fighter and < Families.Headquarters =>
-                    definitions.Fighter(type) is { } fighter
-                        ? (int)(fighter.TotalAttackStrength + fighter.ShieldStrength)
-                        : 0,
-                >= Families.Troop and < Families.CapitalShip =>
-                    definitions.Troop(type) is { } troop
-                        ? (int)(troop.AttackStrength + troop.DefenseStrength)
-                        : 0,
-                >= Families.IonCannon and < Families.Shipyard =>
-                    definitions.DefenseFacility(type) is { } facility
-                        ? (int)(facility.AttackStrength + facility.ShieldStrength)
-                        : 0,
-                _ => 0,
-            };
-            return _values[type] = value;
-        }
     }
 }

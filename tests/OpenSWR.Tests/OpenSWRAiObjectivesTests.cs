@@ -73,7 +73,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
             .First();
         var f1 = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, from, completed: true);
         game.Clock.Flush(game);
-        Assert.Same(hq, ai.Swarm.SiegeTarget(game));
+        Assert.Same(hq, ai.Swarm.UpdateSiegeTarget(game));
         ai.Swarm.AddSwarmGroup(hq, from, f1);
         // A second group at the same place gets the HQ system as well.
         Assert.Same(hq, ai.Swarm.SiegeTargetFor(game, from));

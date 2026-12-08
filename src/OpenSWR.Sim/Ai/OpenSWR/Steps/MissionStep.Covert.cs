@@ -695,4 +695,39 @@ internal sealed partial class MissionStep
             + Missions.Enhanced(game, agent, SkillIndex.Combat)) / 2,
         _ => Missions.Enhanced(game, agent, SkillIndex.Combat),
     };
+
+    /// <summary>
+    /// Records a covert mission just sent (measurement only): its estimate, the view age at the target, a retry of a
+    /// foiled target, a team short of decoys, and the probe's sent count.
+    /// </summary>
+    void RecordCovertSent(GameState game, Known known, Covert candidate)
+    {
+        RecordEstimate(
+            game,
+            known,
+            candidate.Kind,
+            candidate.Target,
+            candidate.Team,
+            candidate.Success < 0 ? -1 : 100 * candidate.Success,
+            candidate.Worth);
+        if (candidate.Kind != MissionKind.JediTraining)
+        {
+            ai.Queries.RecordAge(
+                game,
+                "covert",
+                candidate.Target as StarSystem ?? Knowledge.Location(game, candidate.Target, ai.Side) as StarSystem);
+        }
+
+        if (_foiledTargets.ContainsKey(candidate.Target.Ref))
+        {
+            ai.Recorder?.RetryRecords?.Add(
+                new(game.Day, candidate.Kind, candidate.Target.Ref, candidate.Decoys?.Count ?? 0));
+        }
+
+        CountFewer(candidate.Kind, candidate.Target, candidate.Team, candidate.Decoys?.Count ?? 0);
+        if (ai.Recorder?.Probe is { } probe)
+        {
+            probe.Sent[candidate.Kind] = probe.Sent.GetValueOrDefault(candidate.Kind) + 1;
+        }
+    }
 }

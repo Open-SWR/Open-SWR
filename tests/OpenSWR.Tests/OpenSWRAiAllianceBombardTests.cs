@@ -18,7 +18,7 @@ public class OpenSWRAiAllianceBombardTests
         {
             Features = stepOn ? [OpenSWRController.V7.AllianceBombard] : [],
         };
-        return ai.Bombards.ShouldRun(new DecisionContext(game));
+        return ai.Bombards.ShouldRun(new DecisionContext(game, new OpenSWRController.Known(game, side), new Claims()));
     }
 
     /// <summary>

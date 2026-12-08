@@ -12,9 +12,9 @@ internal sealed partial class SwarmStep
 {
     /// <summary>
     /// The siege target (Empire side): the known enemy HQ system (the HQ's view location while not Destroyed), when the
-    /// view shows it enemy-held.
+    /// view shows it enemy-held. Updates the remembered HQ system and the day it fell (saved).
     /// </summary>
-    internal StarSystem? SiegeTarget(GameState game)
+    internal StarSystem? UpdateSiegeTarget(GameState game)
     {
         StarSystem? target = ai.Queries.HqObject(game) is { } hq && !Knowledge.See(game, hq, ai.Side).Destroyed
             ? Knowledge.Location(game, hq, ai.Side) as StarSystem
@@ -108,7 +108,7 @@ internal sealed partial class SwarmStep
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)
     {
-        Siege = ai.IsEmpire ? SiegeTarget(game) : null;
+        Siege = ai.IsEmpire ? UpdateSiegeTarget(game) : null;
         return SiegeReach(game, from) ? Siege : null;
     }
 

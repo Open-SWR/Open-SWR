@@ -35,26 +35,7 @@ internal sealed partial class AttackStep
         // Measurement only: why a siege decision at the target lands or not.
         if (siege && ai.Recorder?.SiegeAtTarget is { } atTarget && committed)
         {
-            var probe = new Command(CommandType.Assault, ai.Side)
-            {
-                Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))],
-                ArgRef = target,
-            };
-            int enemyShips = known.Fleets(target, ai.Enemy)
-                .Sum(f => known.Contents(f).Count(v => Family.IsCapitalShip(v.Object.Type)));
-            string why = there.Count == 0
-                ? (ai.Queries.Fleets(game).Any(f => f.Container == target && ai.Queries.Carrying(f))
-                    ? "fleet with troops at or bound for the target, not usable or already ordered"
-                    : "own fleets at or bound for the target carry no troops")
-                : !clear
-                    ? $"enemy fleet seen ({(enemyShips == 0 ? "no known ships" : "with ships")}), assault {(
-                        Orders.Validate(game, probe) is { Success: false } r
-                            ? $"refused ({r.Category}, {r.Code})"
-                            : "valid")}"
-                : ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
-                : Orders.Validate(game, probe) is { Success: false } refused
-                    ? $"assault refused ({refused.Category}, {refused.Code})"
-                    : "assault";
+            string why = SiegeAtTargetWhy(game, known, target, there, clear);
             atTarget[why] = atTarget.GetValueOrDefault(why) + 1;
         }
         bool Land()
@@ -323,6 +304,34 @@ internal sealed partial class AttackStep
     /// <summary>The planetary shields the view shows in a system.</summary>
     internal static int ViewShields(Known known, StarSystem system) =>
         known.Contents(system).Count(v => Family.Of(v.Object.Type) == Families.PlanetaryShield);
+
+    /// <summary>
+    /// Why a siege decision at the target lands or not (measurement only): validates the assault directly, so no
+    /// refusal is remembered.
+    /// </summary>
+    string SiegeAtTargetWhy(GameState game, Known known, StarSystem target, List<Fleet> there, bool clear)
+    {
+        var probe = new Command(CommandType.Assault, ai.Side)
+        {
+            Targets = [.. there.Select(f => ((GameObject)f, GroupMode.Object))],
+            ArgRef = target,
+        };
+        int enemyShips = known.Fleets(target, ai.Enemy)
+            .Sum(f => known.Contents(f).Count(v => Family.IsCapitalShip(v.Object.Type)));
+        return there.Count == 0
+            ? (ai.Queries.Fleets(game).Any(f => f.Container == target && ai.Queries.Carrying(f))
+                ? "fleet with troops at or bound for the target, not usable or already ordered"
+                : "own fleets at or bound for the target carry no troops")
+            : !clear
+                ? $"enemy fleet seen ({(enemyShips == 0 ? "no known ships" : "with ships")}), assault {(
+                    Orders.Validate(game, probe) is { Success: false } r
+                        ? $"refused ({r.Category}, {r.Code})"
+                        : "valid")}"
+            : ai.Queries.EnemyGarrisonSeen(known, target) ? "bombard"
+            : Orders.Validate(game, probe) is { Success: false } refused
+                ? $"assault refused ({refused.Category}, {refused.Code})"
+                : "assault";
+    }
 
     /// <summary>
     /// Records one decision's first reason a group or an idle fleet launched no assault (measurement).

@@ -7,18 +7,19 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// One decision of the OpenSWR computer opponent: the game, the side's views, the claims, and the values earlier steps
-/// hand to later ones. Each value is filled by the step that computes it, at the point the decision computes it.
+/// hand to later ones. Each value after the claims is filled by the step that computes it, at the point the decision
+/// computes it.
 /// </summary>
-internal sealed class DecisionContext(GameState game)
+internal sealed class DecisionContext(GameState game, Known known, Claims used)
 {
     /// <summary>The game being decided.</summary>
     internal GameState Game { get; } = game;
 
-    /// <summary>The side's views of this decision (set by the setup step).</summary>
-    internal Known K { get; set; } = null!;
+    /// <summary>The side's views of this decision.</summary>
+    internal Known K { get; } = known;
 
-    /// <summary>The units claimed in this decision (set by the setup step).</summary>
-    internal Claims Used { get; set; } = null!;
+    /// <summary>The units claimed in this decision.</summary>
+    internal Claims Used { get; } = used;
 
     /// <summary>The troop need (set by the setup step; the controller keeps it too).</summary>
     internal TroopNeeds Need { get; set; } = null!;
