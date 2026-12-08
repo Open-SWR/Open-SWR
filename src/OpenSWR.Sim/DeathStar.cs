@@ -3,7 +3,8 @@ namespace OpenSWR.Sim;
 /// <summary>
 /// Death Star: the Death-Star class (capital ships of families [24, 28)), the DeathStarNearby flag of systems, the
 /// one-per-system placement record and planet destruction (the planet destruction command).
-/// Not modelled: the Death Star shield facility (family 37, no sim reader).
+/// The Death Star shield facility (family 37) has one sim reader, the battle setup: it makes the Death Star scene not
+/// attackable.
 /// </summary>
 public static class DeathStar
 {

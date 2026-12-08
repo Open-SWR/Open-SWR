@@ -32,9 +32,6 @@ public readonly record struct VictoryStatus
 /// </summary>
 public static class Victory
 {
-    // Family 48, index 576.
-    const uint Mothma = 805306944;
-
     /// <summary>
     /// Recompute: nothing unless Luke, Mon Mothma, Vader, Palpatine and Coruscant resolve. HQgone = the first object of
     /// families [32, 34) in key order is missing or Destroyed. Mode (the victory setting) 0: Empire = Luke and Mothma

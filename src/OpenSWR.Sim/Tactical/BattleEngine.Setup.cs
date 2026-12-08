@@ -229,7 +229,7 @@ public static partial class BattleEngine
         Character? commander =
             Pick(CommandKind.Commander, SkillIndex.Combat,
             s.Contents.OfType<Character>()
-            .FirstOrDefault(c => c.Owner == s.Owner && c.CommandKind == CommandKind.Commander));
+            .FirstOrDefault(c => c.Existing && c.Owner == s.Owner && c.CommandKind == CommandKind.Commander));
         Character? admiral = Pick(CommandKind.Admiral, SkillIndex.Leadership, null);
         if (Record(commander))
         {
