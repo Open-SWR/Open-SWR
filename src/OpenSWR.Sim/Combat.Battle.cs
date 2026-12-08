@@ -428,7 +428,7 @@ public static partial class Combat
     /// records; v by who won; v &lt; 0 flips the winner; D = clamp(v, 0, S BattleWaveMaxDelta(w)); a sector wave
     /// notification over the sector toward w, limit S BattleWaveLimit(opp w).
     /// </summary>
-    static void PostBattleWave(GameState game, StarSystem s, Owner w, int l1, int l2)
+    internal static void PostBattleWave(GameState game, StarSystem s, Owner w, int l1, int l2)
     {
         RuleSettings p = game.Rules;
         int P(Owner side) => game.Created.Where(o => In(o, Families.Troop, Families.Headquarters) && o.Existing

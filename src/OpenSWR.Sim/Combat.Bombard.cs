@@ -351,7 +351,7 @@ public static partial class Combat
     /// bombardment records, plus side 3's when s != the stored side; then the post-battle wave (system, u, P1, P2).
     /// Verified as arithmetic, never traced with nonzero losses.
     /// </summary>
-    static void BlockadeEndWave(GameState game, StarSystem s)
+    internal static void BlockadeEndWave(GameState game, StarSystem s)
     {
         Owner stored = s.Blockader;
         Owner u = stored;

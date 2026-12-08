@@ -447,4 +447,99 @@ public class DayTickTests
         Assert.Equal(allianceBefore, alliance.Support);
     }
 
+    /// <summary>
+    /// SmugglingPercent, the worked examples: an Empire system with Empire share 37 (base 25), no fleet and no
+    /// fighters, 4 Empire troops directly in it gives v = 25 - 4 * 2 = 17, stored -17; two capital ships in an Empire
+    /// fleet there give 25 - 20 - 8 below 0, so 0.
+    /// </summary>
+    [GameFact]
+    public void SmugglingPercentWorkedExamples()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        StarSystem s = game.Systems.First(x => x.Populated && !x.DeathStarNearby && !x.Contents.Any(o => o.Existing));
+        (s.Owner, s.Support) = (Owner.Empire, 63);
+        for (int i = 0; i < 4; i++)
+        {
+            s.Add(new GameObject(Refs.EmpireArmy, Owner.Empire, game.NextId()));
+        }
+
+        Assert.Equal(-17, Economy.SmugglingPercent(game, s));
+
+        Fleet fleet = s.Add(new Fleet(SdRef.Make(Families.Fleet, 4), Owner.Empire, game.NextId()));
+        uint ship = Definitions.CapitalShips.First(r => r.Empire != 0 && !DeathStar.IsDeathStar(r.Common.Ref)).Common.Ref;
+        fleet.Add(new GameObject(ship, Owner.Empire, game.NextId()));
+        fleet.Add(new GameObject(ship, Owner.Empire, game.NextId()));
+
+        Assert.Equal(0, Economy.SmugglingPercent(game, s));
+    }
+
+    /// <summary>A ship manager of an Alliance system without shipyards, with members of the given rates.</summary>
+    static (GameState Game, ManufacturingManager Manager, List<Facility> Members) Yard(params int[] rates)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance
+            && Economy.Members(x.Managers[(int)ManufacturingKind.Ship]).Count == 0);
+        uint yard = Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == Families.Shipyard).Common.Ref;
+        List<Facility> members = [.. rates.Select(r => s.Add(new Facility(yard, Owner.Alliance, game.NextId(), r)))];
+        game.Sides[Owner.Alliance].RefinedStock = 0;
+        return (game, s.Managers[(int)ManufacturingKind.Ship], members);
+    }
+
+    /// <summary>
+    /// Balancing: need = TotalRequired - Overflow - Completed. Waking picks the IDLE member with the smallest
+    /// ProcessingRate, idling picks the WAITING one with the largest; ties go to the first in key order.
+    /// </summary>
+    [GameFact]
+    public void BalancingPicksByRateAndKeyOrder()
+    {
+        (GameState game, ManufacturingManager m, List<Facility> f) = Yard(5, 3, 3, 7);
+        uint ship = Definitions.CapitalShips.First(r => r.Alliance != 0).Common.Ref;
+        m.Orders.Add(new GameObject(ship, Owner.Alliance, game.NextId()) { Completed = false, BuilderKey = m });
+        int cost = Economy.TotalRequired(game, m);
+        FacilityState[] States() => [.. f.Select(x => x.State)];
+        (FacilityState idle, FacilityState waiting) = (FacilityState.Idle, FacilityState.Waiting);
+
+        // Need 1: the first of the two rate-3 members.
+        m.CompletedPoints = cost - 1;
+        Economy.Balance(game, m);
+        Assert.Equal([idle, waiting, idle, idle], States());
+        // Need 3: the other rate-3 member, then rate 5.
+        m.CompletedPoints = cost - 3;
+        Economy.Balance(game, m);
+        Assert.Equal([waiting, waiting, waiting, idle], States());
+        // Need 1: idle the largest (5), then the first of the equal maxima (the first rate-3 member).
+        m.CompletedPoints = cost - 1;
+        Economy.Balance(game, m);
+        Assert.Equal([idle, idle, waiting, idle], States());
+    }
+
+    /// <summary>
+    /// The same-Required carry-over: when the head completes with Completed = Required and Overflow &gt;= Required,
+    /// and the next order has the same Required, the queue update writes the unchanged Completed, no hook runs and the
+    /// next order does not complete.
+    /// </summary>
+    [GameFact]
+    public void SameRequiredOverflowDoesNotCompleteTheNextOrder()
+    {
+        (GameState game, ManufacturingManager m, List<Facility> _) = Yard(5);
+        uint ship = Definitions.CapitalShips.First(r => r.Alliance != 0).Common.Ref;
+        GameObject Unit() => m.System.Add(new GameObject(ship, Owner.Alliance, game.NextId())
+        {
+            Completed = false,
+            Constructed = false,
+            BuilderKey = m
+        });
+        (GameObject first, GameObject second) = (Unit(), Unit());
+        m.Orders.AddRange([first, second]);
+        int required = Economy.Required(game, m);
+        (m.CompletedPoints, m.Overflow) = (required, required);
+
+        first.Completed = true;
+        Economy.UpdateQueue(game, m, first);
+
+        Assert.Equal([second], m.Orders);
+        Assert.Equal((required, 0), (m.CompletedPoints, m.Overflow));
+        Assert.False(second.Completed);
+        Assert.False(second.Constructed);
+    }
 }

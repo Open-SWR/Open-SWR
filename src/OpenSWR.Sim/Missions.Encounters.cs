@@ -40,7 +40,7 @@ public static partial class Missions
     /// 4, else origin) is a system and the owner is 1 or 2: pass 1, then pass 0; each pass runs the case table and,
     /// unless done, the stages. Inferred: one resolver per phase change, its pool flags kept across both passes.
     /// </summary>
-    static void Encounters(GameState game, Mission m)
+    internal static void Encounters(GameState game, Mission m)
     {
         if (m.CompletionStatus != MissionCompletion.None
             || (m.LastPhase > 4 ? m.TargetLocation : m.Origin) is not StarSystem x
