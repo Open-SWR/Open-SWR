@@ -348,6 +348,18 @@ public static partial class Systems
         }
     }
 
+    /// <summary>
+    /// Timer GarrisonSupport: if Garrisoned, owned by the Empire and not Uprising, support change G
+    /// GarrisonSupportDelta for the owner.
+    /// </summary>
+    internal static void GarrisonSupport(GameState game, StarSystem s)
+    {
+        if (s.Garrisoned && s.Owner == Owner.Empire && !s.Uprising)
+        {
+            ChangeSupport(game, s, s.Owner, game.Rules.GarrisonSupportDelta);
+        }
+    }
+
     /// <summary>Timer Suppress: if Uprising, clears Uprising.</summary>
     internal static void SuppressTimer(GameState game, StarSystem s)
     {

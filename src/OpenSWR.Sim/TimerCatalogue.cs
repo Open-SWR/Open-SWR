@@ -148,6 +148,7 @@ public static class TimerCatalogue
                 break;
             // Garrison support change parameter is 0 in shipped data. Loyalty is not done here. No draw.
             case TimerType.GarrisonSupport:
+                Systems.GarrisonSupport(game, (StarSystem)slot.Subject!);
                 break;
             case TimerType.BlockadeSupport:
                 Combat.BlockadeSupport(game, (StarSystem)slot.Subject!);

@@ -418,4 +418,33 @@ public class DayTickTests
             x is not null && Economy.Members(x).Count == 0);
         Assert.Null(Economy.EstimateDays(game, empty, type, 1, false));
     }
+
+    /// <summary>
+    /// Timer GarrisonSupport: a Garrisoned Empire system without Uprising gets the support change G
+    /// GarrisonSupportDelta for the Empire; a Garrisoned Alliance system is left alone. The shipped value is 0, so the
+    /// test sets it.
+    /// </summary>
+    [GameFact]
+    public void GarrisonSupportTimerChangesEmpireSupport()
+    {
+        var defs = GameDefinitions.Load(GameDir.Path);
+        const int delta = 5;
+        defs.GeneralParams.Insert(0, new ParamTableEntry(0, 0, (uint)GeneralParam.GarrisonSupportDelta,
+            [delta, delta, delta, delta, delta, delta, delta, delta]));
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), defs);
+        Assert.Equal(delta, game.Rules.GarrisonSupportDelta);
+        StarSystem empire = game.Systems.First(s => s.Owner == Owner.Empire && s.Garrisoned && !s.Uprising
+            && s.Populated && s.SupportFor(Owner.Empire) <= 100 - delta);
+        StarSystem alliance = game.Systems.First(s => s.Owner == Owner.Alliance && s.Garrisoned && s.Populated);
+        Assert.True(TimerCatalogue.Slot(game, TimerType.GarrisonSupport, empire.Ref, empire).Active);
+        int before = empire.SupportFor(Owner.Empire);
+        int allianceBefore = alliance.Support;
+
+        Systems.GarrisonSupport(game, empire);
+        Systems.GarrisonSupport(game, alliance);
+
+        Assert.Equal(before + delta, empire.SupportFor(Owner.Empire));
+        Assert.Equal(allianceBefore, alliance.Support);
+    }
+
 }
