@@ -182,10 +182,12 @@ internal sealed class ChatLines(OpenSWRController ai)
         }
     }
 
-    /// <summary>Restores <see cref="SaveLastTaunt"/> and <see cref="Save"/>.</summary>
+    /// <summary>Restores <see cref="SaveLastTaunt"/>.</summary>
+    internal void LoadLastTaunt(JsonObject json) => _lastTaunt = (int?)json["lastTaunt"];
+
+    /// <summary>Restores <see cref="Save"/>.</summary>
     internal void Load(JsonObject json)
     {
-        _lastTaunt = (int?)json["lastTaunt"];
         if (json["taunts"] is JsonArray taunts)
         {
             for (int i = 0; i < Math.Min(taunts.Count, _taunts.Length); i++)

@@ -24,19 +24,25 @@ internal sealed class OrderDesk(OpenSWRController ai)
     /// </summary>
     readonly SortedDictionary<(CommandType Type, uint Target, uint Arg, uint Field), int> _refused = [];
 
+    /// <summary>
+    /// Base of the last key slot for a command with several targets: the target count is added to it, so the key stays
+    /// apart from every product and mission type.
+    /// </summary>
+    const uint SeveralTargetsKey = 2147483648u;
+
     /// <summary>Remembered refusals.</summary>
     public int Refusals => _refused.Count;
 
     /// <summary>
     /// Refusal key: type, first target, argument, and in the last slot the product (production) or the mission type
-    /// (CreateMission command); a command with several targets keeps its own key (2147483648 plus the target count in
-    /// that slot), apart from the lead target's single command.
+    /// (CreateMission command); a command with several targets keeps its own key (<see cref="SeveralTargetsKey"/> plus the target
+    /// count in that slot), apart from the lead target's single command.
     /// </summary>
     internal static (CommandType, uint, uint, uint) KeyOf(Command command) => (
         command.Type,
         command.Targets.Count > 0 ? command.Targets[0].Target.Ref : 0,
         command.ArgRef?.Ref ?? 0,
-        command.Targets.Count > 1 ? 2147483648u + (uint)command.Targets.Count
+        command.Targets.Count > 1 ? SeveralTargetsKey + (uint)command.Targets.Count
             : command.Type == CommandType.CreateMission ? command.Fields[2]
             : command.Fields.FirstOrDefault());
 
@@ -135,14 +141,15 @@ internal sealed class OrderDesk(OpenSWRController ai)
     }
 
     /// <summary>
-    /// Writes the refusal memory: "refused" [type, target, argument, first day again, field] (always written).
+    /// Writes the refusal memory: "refused" [type name, target, argument, first day again, field] (always
+    /// written).
     /// </summary>
     internal void Save(JsonObject json)
     {
         var refused = new JsonArray();
         foreach (((CommandType type, uint target, uint arg, uint field), int day) in _refused)
         {
-            refused.Add(new JsonArray((int)type, target, arg, day, field));
+            refused.Add(new JsonArray(type.ToString(), target, arg, day, field));
         }
 
         json["refused"] = refused;
@@ -153,8 +160,14 @@ internal sealed class OrderDesk(OpenSWRController ai)
     {
         foreach (JsonNode? entry in json["refused"]!.AsArray())
         {
-            _refused[((CommandType)(int)entry![0]!, (uint)entry[1]!, (uint)entry[2]!,
-                entry.AsArray().Count > 4 ? (uint)entry[4]! : 0)] = (int)entry[3]!;
+            string name = (string)entry![0]!;
+            // Saved by name only, so a number is refused instead of misread.
+            if (!Enum.GetNames<CommandType>().Contains(name))
+            {
+                throw new InvalidDataException($"Unknown command type {name} in the refusal memory.");
+            }
+
+            _refused[(Enum.Parse<CommandType>(name), (uint)entry[1]!, (uint)entry[2]!, (uint)entry[4]!)] = (int)entry[3]!;
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -37,6 +38,38 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
         }
 
         Assert.Equal(Text(Save(loaded)), Text(Save(Load(Save(loaded)))));
+    }
+
+    /// <summary>
+    /// The refusal memory saves each command type by name, loads back into the same refusals and saves byte-equal; a
+    /// type saved as a number is refused.
+    /// </summary>
+    [GameFact]
+    public void RefusalsSaveByName()
+    {
+        GameState game = NewGame(874334749, Owner.Empire);
+        var ai = (OpenSWRController)game.Controllers[Owner.Empire];
+        game.Clock.Step(game);
+        Character c = game.Characters.First(x => x.Owner == Owner.Empire && x.Existing && !x.OnMission);
+        uint espionage = game.Definitions.Missions.First(r => Family.Of(r.Common.Ref) == (uint)MissionKind.Espionage)
+            .Common.Ref;
+        // A character is no espionage target.
+        var refused = new Command(CommandType.CreateMission, Owner.Empire)
+        {
+            Targets = [(c, GroupMode.Object)],
+            ArgRef = c,
+            Fields = [0, 0, espionage]
+        };
+        Assert.False(ai.Desk.Valid(game, refused));
+        JsonObject saved = ai.Save();
+        Assert.Contains(saved["refused"]!.AsArray(), e => (string)e![0]! == nameof(CommandType.CreateMission));
+        var copy = new OpenSWRController(Owner.Empire);
+        copy.Load(game, 0, ai.Save());
+        Assert.True(copy.Desk.Refused(refused));
+        Assert.Equal(saved.ToJsonString(), copy.Save().ToJsonString());
+        JsonObject numbered = ai.Save();
+        numbered["refused"]![0]![0] = 7;
+        Assert.ThrowsAny<Exception>(() => new OpenSWRController(Owner.Empire).Load(game, 0, numbered));
     }
 
     /// <summary>
