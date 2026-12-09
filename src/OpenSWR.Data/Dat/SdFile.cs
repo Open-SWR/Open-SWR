@@ -43,7 +43,9 @@ public static class SdFile
         SdRecordParser<T> parse)
     {
         var header = new SdHeader(U32(file, 0), (int)U32(file, 4), U32(file, 8), U32(file, 12));
-        if (header.Count < 0 || file.Length != HeaderSize + (long)header.Count * recordSize)
+        // A record shorter than the common prefix (size 0 from a huge count) cannot be read and would allocate the count.
+        if (header.Count < 0 || (header.Count > 0 && recordSize < CommonSize)
+            || file.Length != HeaderSize + (long)header.Count * recordSize)
         {
             throw new InvalidDataException(
                 $"Expected {header.Count} records of {recordSize} bytes, file is {file.Length} bytes.");

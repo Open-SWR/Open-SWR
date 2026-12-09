@@ -113,6 +113,26 @@ public class SaveGameTests
             SaveGame.Load(new MemoryStream(zipped.ToArray()[..(int)(zipped.Length / 2)]), Definitions));
     }
 
+    /// <summary>A small gzip file that expands past any real save is refused instead of filling memory.</summary>
+    [Fact]
+    public void LoadRefusesGzipBomb()
+    {
+        var zipped = new MemoryStream();
+        using (var z = new System.IO.Compression.GZipStream(zipped, System.IO.Compression.CompressionLevel.Fastest,
+            true))
+        {
+            byte[] spaces = new byte[1024 * 1024];
+            Array.Fill(spaces, (byte)' ');
+            for (int i = 0; i < 300; i++)
+            {
+                z.Write(spaces);
+            }
+        }
+
+        zipped.Position = 0;
+        Assert.Throws<InvalidDataException>(() => SaveGame.Load(zipped, null!));
+    }
+
     /// <summary>A damaged save is refused with <see cref="InvalidDataException"/>, never another exception.</summary>
     [GameFact]
     public void LoadRefusesCorruptSaves()

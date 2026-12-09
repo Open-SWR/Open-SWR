@@ -191,9 +191,17 @@ public static class XFile
             return t;
         }
 
+        /// <summary>Deepest nesting of data objects read: a deeper file is corrupt (and would overflow the stack).</summary>
+        const int MaxDepth = 64;
+
         /// <summary>Reads one data object with its children and references.</summary>
-        public XNode ReadObject()
+        public XNode ReadObject(int depth = 0)
         {
+            if (depth > MaxDepth)
+            {
+                throw new InvalidDataException($"Objects nested deeper than {MaxDepth} at {_p}.");
+            }
+
             if (Token() != Name)
             {
                 throw new InvalidDataException($"Expected object type name at {_p - 2}.");
@@ -219,7 +227,7 @@ public static class XFile
                         Token();
                         return node;
                     case Name:
-                        node.Children.Add(ReadObject());
+                        node.Children.Add(ReadObject(depth + 1));
                         break;
                     // Reference: { name }.
                     case OpenBrace:

@@ -21,6 +21,8 @@ public partial class MainScreen
     const ushort MainIdle = AdvisorRcData.MainIdle;
     const ushort SecondaryEnd = AdvisorRcData.SecondaryEnd;
 
+    // Sprite DLLs by path, read once: every new game or load reuses their decoded textures.
+    static readonly Dictionary<string, AdvisorSprites> SpriteCache = [];
     Advisor? _advisor;
     AdvisorSprites? _sprites;
     AdvisorSprites? _briefing;
@@ -39,8 +41,7 @@ public partial class MainScreen
     {
         SimOwner side = game.Settings.PlayerSide;
         bool one = side == SimOwner.Alliance;
-        _sprites = new AdvisorSprites(new SpriteDll(PeResources.Load(Path.Combine(_gameDir, one ? "ALSPRITE.DLL"
-            : "EMSPRITE.DLL"))));
+        _sprites = Sprites(Path.Combine(_gameDir, one ? "ALSPRITE.DLL" : "EMSPRITE.DLL"));
         if (DrawLog.On)
         {
             _sprites.Module = one ? "ALSPRITE.DLL" : "EMSPRITE.DLL";
@@ -55,7 +56,7 @@ public partial class MainScreen
             brief += ".bak";
         }
 
-        _briefing = File.Exists(brief) ? new AdvisorSprites(new SpriteDll(PeResources.Load(brief))) : null;
+        _briefing = File.Exists(brief) ? Sprites(brief) : null;
         if (DrawLog.On && _briefing is not null)
         {
             _briefing.Module = one ? "ALBRIEF.DLL" : "EMBRIEF.DLL";
@@ -205,13 +206,26 @@ public partial class MainScreen
         }
     }
 
-    /// <summary>Frees the music player when the screen is deleted.</summary>
+    static AdvisorSprites Sprites(string path) => SpriteCache.TryGetValue(path, out AdvisorSprites? s) ? s
+        : SpriteCache[path] = new AdvisorSprites(new SpriteDll(PeResources.Load(path)));
+
+    /// <summary>
+    /// Frees the music player and closes the game log when the screen is deleted (not when the options screen takes
+    /// it out of the tree for a while).
+    /// </summary>
     public override void _Notification(int what)
     {
-        if (what == NotificationPredelete && _music is not null && IsInstanceValid(_music))
+        if (what != NotificationPredelete)
+        {
+            return;
+        }
+
+        if (_music is not null && IsInstanceValid(_music))
         {
             _music.QueueFree();
         }
+
+        _gameLog?.Dispose();
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using OpenSWR.Data;
 using System.Text.Json;
 using OpenSWR.Data.Mods;
 using OpenSWR.Sim;
@@ -266,6 +267,64 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("larger than 4096 pixels", e.Message);
     }
 
+    /// <summary>Checks that a .gltf model naming a file outside the mod folder is refused.</summary>
+    [GameTheory]
+    [InlineData("../outside.bin")]
+    [InlineData("sub/../../outside.bin")]
+    [InlineData("%2E%2E/outside.bin")]
+    [InlineData("C:/Windows/win.ini")]
+    [InlineData("file:///C:/Windows/win.ini")]
+    public void AGltfModelNamingAFileOutsideTheModFolderIsRefused(string uri)
+    {
+        byte[] gltf = System.Text.Encoding.UTF8.GetBytes(
+            $$"""{"asset": {"version": "2.0"}, "images": [{"uri": "{{uri}}"}]}""");
+        ModLoadException e = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.gltf"}""",
+            dir => Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"])), ("ship.gltf", gltf));
+        Assert.Contains("only data: URIs and files inside the mod folder", e.Message);
+    }
+
+    /// <summary>Checks that a .gltf model naming data: URIs and files inside the mod folder loads.</summary>
+    [GameFact]
+    public void AGltfModelNamingFilesInsideTheModFolderLoads()
+    {
+        byte[] gltf = System.Text.Encoding.UTF8.GetBytes(
+            """{"asset": {"version": "2.0"}, "buffers": [{"uri": "data:application/octet-stream;base64,AAAA"}, {"uri": "ship.bin"}], "images": [{"uri": "tex/../ship.png"}]}""");
+        GameDefinitions d = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.gltf"}""",
+            dir => ModLoader.Load(GameDir.Path, dir, ["m"]), ("ship.gltf", gltf));
+        Assert.NotNull(d);
+    }
+
+    /// <summary>Checks that a mod model larger than the cap is refused.</summary>
+    [GameFact]
+    public void AModModelLargerThanTheCapIsRefused()
+    {
+        ModLoadException e = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.glb"}""",
+            dir =>
+            {
+                using (FileStream f = File.Create(Path.Combine(dir, "m", "ship.glb")))
+                {
+                    f.SetLength(65L * 1048576);
+                }
+
+                return Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"]));
+            });
+        Assert.Contains("is larger than 64 MB", e.Message);
+    }
+
+    /// <summary>Checks which bitmap draws a system picture in the 25th Anniversary install.</summary>
+    [GameFact]
+    public void SystemPictureBitmapsOfTheInstall()
+    {
+        var strategy = PeResources.Load(Path.Combine(GameDir.Path, "STRATEGY.DLL"));
+        Assert.Equal((ushort)14001, SystemPictures.Bitmap(strategy, 1));
+        Assert.Equal((ushort)14200, SystemPictures.Bitmap(strategy, 200));
+        Assert.Null(SystemPictures.Bitmap(strategy, 0));
+        Assert.Null(SystemPictures.Bitmap(strategy, 201));
+    }
+
     // Refusals: one temporary mod per case.
 
     static ModLoadException Refused(string records, string? manifest = null,
@@ -329,6 +388,26 @@ public class ModTests(ITestOutputHelper output)
         "general parameter DagobahDays, column 1: 0 must be at least 1")]
     [InlineData("""{"op": "override", "type": "generalParam", "id": "TravelDistanceDivisor", "value": 0}""",
         "general parameter TravelDistanceDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "AssaultFireDivisor", "value": 0}""",
+        "general parameter AssaultFireDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "DuelLeadershipDivisor", "value": 0}""",
+        "general parameter DuelLeadershipDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "DefenseLeadershipDivisor", "value": 0}""",
+        "general parameter DefenseLeadershipDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "BombardLeadershipDivisor", "value": 0}""",
+        "general parameter BombardLeadershipDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "UprisingLeadershipDivisor", "value": 0}""",
+        "general parameter UprisingLeadershipDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "DagobahDaysPerPercent", "value": 0}""",
+        "general parameter DagobahDaysPerPercent, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "DeathStarSupportDivisor", "value": 0}""",
+        "general parameter DeathStarSupportDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "DeathStarSupportChangeDivisor", "value": 0}""",
+        "general parameter DeathStarSupportChangeDivisor, column 1: 0 must be at least 1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "GarrisonSupportPerTroop", "value": 0}""",
+        "general parameter GarrisonSupportPerTroop, column 1: 0 must be at most -1")]
+    [InlineData("""{"op": "override", "type": "generalParam", "id": "GarrisonSupportPerTroop", "value": 5}""",
+        "general parameter GarrisonSupportPerTroop, column 1: 5 must be at most -1")]
     // Research orders, side flags, field ranges, cross-references.
     [InlineData("""{"op": "add", "type": "capitalShip", "id": "x", "name": "X", "from": "base:capitalShip:64"}""",
         "researchOrder: order 2 is used by base:capitalShip:64, base:capitalShip:143 for the Alliance at producer "

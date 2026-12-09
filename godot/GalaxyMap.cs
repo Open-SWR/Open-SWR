@@ -158,7 +158,8 @@ public partial class GalaxyMap : Node2D
             "SYSTEMSD.DAT")));
         _modNames = definitions?.Names ?? new Dictionary<uint, string>();
         _sectorByIndex = _sectors.ToDictionary(s => s.Common.Index);
-        _names = StringTable.All(PeResources.Load(Path.Combine(gameDir, "TEXTSTRA.DLL")));
+        _names = StringTable.All(gameDir == Assets.GameDir ? Assets.Module("TEXTSTRA.DLL")
+            : PeResources.Load(Path.Combine(gameDir, "TEXTSTRA.DLL")));
         QueueRedraw();
     }
 

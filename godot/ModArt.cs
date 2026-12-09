@@ -9,11 +9,14 @@ using OpenSWR.Sim;
 /// Mod pictures: the PNG of <see cref="GameDefinitions.Pictures"/> is drawn in place of a record's
 /// install picture, scaled (aspect kept) into the logical size of the install pictures of the same family and form, so
 /// a PNG of any resolution draws at the same logical size (upscale-ready). Install bitmaps otherwise. Textures are
-/// cached per path; a PNG that cannot be read is reported once and the install picture (if any) is drawn instead.
+/// cached per path and size; a PNG that cannot be read is reported once and the install picture (if any) is drawn instead.
 /// </summary>
 public static class ModArt
 {
-    static readonly Dictionary<string, Texture2D?> Textures = [];
+    static readonly Dictionary<(string Path, int Side), Texture2D?> Textures = [];
+
+    /// <summary>Texels kept per logical pixel of the box a mod picture is drawn in.</summary>
+    const int TexelsPerLogicalPixel = 4;
     static readonly Dictionary<(uint Family, int Form), Vector2> Boxes = [];
 
     /// <summary>
@@ -36,20 +39,31 @@ public static class ModArt
     /// <summary>Forgets the cached pictures (a mod PNG may have been edited).</summary>
     public static void Forget() => Textures.Clear();
 
-    /// <summary>The mod picture of a record, or null.</summary>
-    public static Texture2D? Texture(GameDefinitions d, uint sdRef)
+    /// <summary>
+    /// The mod picture of a record, or null; shrunk (aspect kept) to at most four texels per logical pixel of
+    /// <paramref name="box"/>, so a large PNG does not stay in memory at full size (zero box: full size).
+    /// </summary>
+    public static Texture2D? Texture(GameDefinitions d, uint sdRef, Vector2 box)
     {
         if (!d.Pictures.TryGetValue(sdRef, out string? path))
         {
             return null;
         }
 
-        if (Textures.TryGetValue(path, out Texture2D? known))
+        int side = (int)Mathf.Ceil(Mathf.Max(box.X, box.Y)) * TexelsPerLogicalPixel;
+        if (Textures.TryGetValue((path, side), out Texture2D? known))
         {
             return known;
         }
 
         var image = Image.LoadFromFile(path);
+        if (image is not null && !image.IsEmpty() && side > 0 && Mathf.Max(image.GetWidth(), image.GetHeight()) > side)
+        {
+            float k = (float)side / Mathf.Max(image.GetWidth(), image.GetHeight());
+            image.Resize(Mathf.Max(1, (int)(image.GetWidth() * k)), Mathf.Max(1, (int)(image.GetHeight() * k)),
+                Image.Interpolation.Lanczos);
+        }
+
         Texture2D? t = image is null || image.IsEmpty() ? null : ImageTexture.CreateFromImage(image);
         if (t is null)
         {
@@ -60,7 +74,7 @@ public static class ModArt
             DrawLog.Tag(t, "mod:" + System.IO.Path.GetFileName(path));
         }
 
-        return Textures[path] = t;
+        return Textures[(path, side)] = t;
     }
 
     /// <summary><paramref name="t"/> scaled (aspect kept) to fit <paramref name="box"/>, whole pixels.</summary>
@@ -78,7 +92,7 @@ public static class ModArt
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? Picture(GameDefinitions d, uint sdRef, int form)
     {
-        if (Texture(d, sdRef) is not { } t)
+        if (!d.Pictures.ContainsKey(sdRef))
         {
             return null;
         }
@@ -102,6 +116,12 @@ public static class ModArt
 
             Boxes[(family, form)] = box;
         }
+
+        if (Texture(d, sdRef, box) is not { } t)
+        {
+            return null;
+        }
+
         return (t, box == Vector2.Zero ? t.GetSize() : Fit(t, box));
     }
 
@@ -190,6 +210,9 @@ public static class ModArt
         return Composed[id] = (texture, new Vector2(w, h));
     }
 
+    /// <summary>The install's bitmap per system picture number, null when it has none: looked up once.</summary>
+    static readonly Dictionary<int, ushort?> SystemBitmaps = [];
+
     /// <summary>
     /// Sector-window system picture (14000 + p, 37 x 37; Destroyed 10240): a system's mod picture fits the same 37 x
     /// 37.
@@ -197,20 +220,18 @@ public static class ModArt
     public static (Texture2D Texture, Vector2 Size) SystemPicture(GameDefinitions d, StarSystem s, int picture,
         bool destroyed)
     {
-        if (!destroyed && Texture(d, s.Definition.Common.Ref) is { } t)
+        if (!destroyed && Texture(d, s.Definition.Common.Ref, new Vector2(37, 37)) is { } t)
         {
             return (t, Fit(t, new Vector2(37, 37)));
         }
 
-        ushort id = (ushort)(destroyed ? StrategyBitmaps.DestroyedSystem : StrategyBitmaps.SystemPictureBase + picture);
-        // An unmodded install has no 14000 range: its SYSTEMSD p is 1-26 over bitmaps 10212-10234, 10237-10239
-        // (Inferred from the art: Bespin, Hoth, Coruscant).
-        if (!destroyed && Assets.Module("STRATEGY.DLL").Find(ResId.Bitmap, id) is null)
+        if (!SystemBitmaps.TryGetValue(picture, out ushort? found))
         {
-            id = (ushort)(picture <= 23 ? StrategyBitmaps.PlainSystemPictureBase + picture
-                : StrategyBitmaps.PlainSystemPictureHighBase + picture);
+            SystemBitmaps[picture] = found = SystemPictures.Bitmap(Assets.Module("STRATEGY.DLL"), picture);
         }
 
+        // A picture the install lacks is refused when mods load; the Destroyed picture stands in should one remain.
+        ushort id = destroyed ? StrategyBitmaps.DestroyedSystem : found ?? StrategyBitmaps.DestroyedSystem;
         return (Assets.Strategy(id), Assets.BitmapSize(id, "STRATEGY.DLL"));
     }
 }

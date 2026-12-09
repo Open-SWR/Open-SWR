@@ -243,6 +243,21 @@ public static class ModValidator
                 }
             }
         }
+
+        foreach ((uint id, int max) in GeneralMaximums)
+        {
+            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == id))
+            {
+                for (int col = 1; col < g.Values.Length; col++)
+                {
+                    if (g.Values[col] > max)
+                    {
+                        errors.Add(
+                        $"general parameter {ParamIds.Name<GeneralParam>(id)}, column {col}: {g.Values[col]} must be at most {max}.");
+                    }
+                }
+            }
+        }
         // Setup steps 11 and 21 per galaxy size and settings column (columns 1-7 = side x difficulty, head to head).
         var side = d.SideParams.GroupBy(p => p.ParamId).ToDictionary(g => g.Key, g => g.First().Values);
         int S(uint id, int column, int s) => side.TryGetValue(id, out int[]? v) ? v[2 * column + s - 1] : 0;
@@ -400,7 +415,11 @@ public static class ModValidator
         (7699, 1), (7700, 0), (7701, 1), (7702, 0), (7703, 1), (7704, 0), (7717, 1), (7718, 0), (7719, 1), (7720, 0),
         (2582, 1), (2583, 0), (2584, 1), (2585, 0),
         (5120, 1), (5152, 1), (6154, 1), (6155, 1),
+        (512, 1), (513, 1), (1536, 1), (1537, 1), (6144, 1), (6175, 1), (7680, 1), (7681, 1),
     ];
+
+    // Garrison support per troop is negative: the garrison count divides by its negation.
+    static readonly (uint Id, int Max)[] GeneralMaximums = [(7762, -1)];
 
     static void Tables(GameDefinitions d, List<string> errors, Func<string, string> at)
     {

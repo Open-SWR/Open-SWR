@@ -752,7 +752,8 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
 
         var pick = new ListStack();
         pick.Push(m.SectorList(x => x.Own && !x.EnemyFleet, x => x.EnemySystems, RankOrder.Descending));
-        if (pick.Pick() is not AiSector to)
+        var to = pick.Pick() as AiSector;
+        if (to is null)
         {
             var any = new ListStack();
             any.Push(m.SectorList(x => x.Own, x => x.EnemySystems, RankOrder.Descending));
@@ -765,7 +766,8 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
 
         var site = new ListStack();
         site.Push(m.SystemRandomList(to, r => r.HasFreeEnergy && r.Own && !r.EnemyFleet, RankOrder.Ascending));
-        if (site.Pick() is not AiSystem found)
+        var found = site.Pick() as AiSystem;
+        if (found is null)
         {
             var other = new ListStack();
             other.Push(m.SystemRandomList(to, r => r.Own && !r.EnemyFleet, RankOrder.Ascending));

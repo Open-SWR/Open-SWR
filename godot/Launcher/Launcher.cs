@@ -170,11 +170,12 @@ public partial class Launcher : Control
     }
 
     /// <summary>
-    /// The first file the menus and the strategy screen need that the folder lacks (a partial copy would end on a blank
+    /// The first file the menus, the strategy screen, the advisor and tactical battles need that the folder lacks (a partial copy would end on a blank
     /// screen), else null.
     /// </summary>
     static string? MissingFile(string dir) =>
         Array.Find([ "COMMON.DLL", "GOKRES.DLL", "REBDLOG.DLL", "TEXTCOMM.DLL", "TEXTSTRA.DLL",
+            "ALSPRITE.DLL", "EMSPRITE.DLL", "TACTICAL.DLL", "TEXTTACT.DLL",
             Path.Combine("GData", "C3POACT.SPT"), Path.Combine("GData", "IMP22ACT.SPT") ],
             f => !File.Exists(Path.Combine(dir, f)));
 
@@ -204,7 +205,8 @@ public partial class Launcher : Control
             }
         }
 
-        _status.Text = error ?? "Game files found.";
+        _status.Text = (error ?? "Game files found.")
+            + (GameFiles.SettingsProblem is { } problem ? "\n" + problem : "");
         _status.AddThemeColorOverride("font_color", error is null ? new Color(0.5f, 1f, 0.5f)
             : new Color(1f, 0.5f, 0.45f));
         _start.Disabled = error is not null;

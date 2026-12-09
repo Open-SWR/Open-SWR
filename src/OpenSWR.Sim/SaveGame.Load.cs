@@ -9,6 +9,28 @@ public static partial class SaveGame
 {
     // Load.
 
+    // A real save is a few megabytes of JSON; the cap turns a gzip bomb into a load error instead of running out of memory.
+    const long MaxSaveBytes = 256L * 1024 * 1024;
+
+    static MemoryStream ReadCapped(Stream source)
+    {
+        var json = new MemoryStream();
+        byte[] buffer = new byte[81920];
+        int read;
+        while ((read = source.Read(buffer)) > 0)
+        {
+            if (json.Length + read > MaxSaveBytes)
+            {
+                throw new InvalidDataException("Not a save game: larger than any save the game writes.");
+            }
+
+            json.Write(buffer, 0, read);
+        }
+
+        json.Position = 0;
+        return json;
+    }
+
     /// <summary>
     /// Reads a save written by <see cref="Save"/> with the install's definitions. Throws
     /// <see cref="InvalidDataException"/> for another format or version, or a save that does not fit the definitions.
@@ -32,7 +54,7 @@ public static partial class SaveGame
             : null;
         JsonNode? root;
         try
-        { root = JsonNode.Parse(unzipped ?? stream); }
+        { root = JsonNode.Parse(ReadCapped(unzipped ?? stream)); }
         catch (JsonException e) { throw new InvalidDataException("Not a save game: " + e.Message, e); }
         // A hand-edited or damaged save: every failure is a clean InvalidDataException, never a crash of the load path.
         try

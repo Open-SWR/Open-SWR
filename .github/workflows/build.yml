@@ -1,9 +1,12 @@
 name: Release
 
-# Runs only when a tag is pushed: tests, exports Windows / Linux / macOS, publishes a release with the three zips.
+# Every push to main and every pull request: build, format check, tests. A pushed tag also exports Windows / Linux /
+# macOS and publishes a release with the three zips.
 on:
   push:
+    branches: [main]
     tags: ["*"]
+  pull_request:
 
 env:
   GODOT_VERSION: "4.7.2"
@@ -21,11 +24,13 @@ jobs:
             8.0.x
             10.0.x
       - run: dotnet build OpenSWR.sln -c Release
+      - run: dotnet format OpenSWR.sln --verify-no-changes
       # Tests that need the original game files skip without OPENSWR_GAME_DIR.
       - run: dotnet test tests/OpenSWR.Tests -c Release --no-build
 
   export:
     needs: test
+    if: startsWith(github.ref, 'refs/tags/')
     strategy:
       fail-fast: false
       matrix:

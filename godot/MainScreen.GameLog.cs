@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using OpenSWR.Sim;
 
@@ -7,6 +8,8 @@ using OpenSWR.Sim;
 public partial class MainScreen
 {
     const string GameLogFolder = "user://gamelogs";
+    // Older logs are deleted when a new one starts.
+    const int KeptGameLogs = 20;
     GameLog? _gameLog;
 
     /// <summary>
@@ -28,10 +31,18 @@ public partial class MainScreen
         {
             string folder = ProjectSettings.GlobalizePath(GameLogFolder);
             System.IO.Directory.CreateDirectory(folder);
-            string file = System.IO.Path.Combine(folder,
-                $"game-{System.DateTime.Now:yyyyMMdd-HHmmss}-seed{game.Settings.Seed}.jsonl");
-            _gameLog = GameLog.Attach(game, new System.IO.StreamWriter(file), loaded);
+            string name = $"game-{System.DateTime.Now:yyyyMMdd-HHmmss}-seed{game.Settings.Seed}";
+            string file = System.IO.Path.Combine(folder, name + ".jsonl");
+            // Two games started in the same second each keep their own log.
+            for (int n = 2; System.IO.File.Exists(file); n++)
+            {
+                file = System.IO.Path.Combine(folder, $"{name}-{n}.jsonl");
+            }
+
+            _gameLog = GameLog.Attach(game, new System.IO.StreamWriter(new System.IO.FileStream(file,
+                System.IO.FileMode.CreateNew)), loaded);
             GD.Print("game log: " + file);
+            DeleteOldGameLogs(folder, file);
         }
         catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
         {
@@ -39,6 +50,20 @@ public partial class MainScreen
         }
     }
 
-    /// <summary>Releases what the main screen holds when it leaves the scene tree.</summary>
-    public override void _ExitTree() => _gameLog?.Dispose();
+    /// <summary>Deletes all but the newest game logs; the log just started is always kept.</summary>
+    static void DeleteOldGameLogs(string folder, string current)
+    {
+        foreach (string old in System.IO.Directory.GetFiles(folder, "*.jsonl").Where(f => f != current)
+            .OrderByDescending(System.IO.File.GetLastWriteTimeUtc).Skip(KeptGameLogs - 1))
+        {
+            try
+            {
+                System.IO.File.Delete(old);
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                GD.PushWarning("old game log not deleted: " + ex.Message);
+            }
+        }
+    }
 }

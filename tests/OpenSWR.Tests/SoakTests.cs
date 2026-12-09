@@ -295,11 +295,11 @@ public class SoakTests(ITestOutputHelper output)
             }
         }
         Assert.Empty(breaks);
-        Assert.Empty(refused.Where(x => x.Key.Item1.StartsWith("exec") && !Expected.Contains(x.Key.Item2)
+        Assert.DoesNotContain(refused, x => x.Key.Item1.StartsWith("exec") && !Expected.Contains(x.Key.Item2)
             && !(x.Key.Item2 == Refusal.NoMaintenance && x.Key.Item1 is "exec 210" or "exec 211" or "exec 212"
             or "exec openswr 210" or "exec openswr 211" or "exec openswr 212")
             && !(OpenSWRCovertMoved.Contains(x.Key.Item1)
-            && (x.Key.Item2 == Refusal.NoTargetLocation || x.Key.Item2 == Refusal.TargetLocationDestroyed))));
+            && (x.Key.Item2 == Refusal.NoTargetLocation || x.Key.Item2 == Refusal.TargetLocationDestroyed)));
         Assert.Empty(productRefusals);
         return game;
     }

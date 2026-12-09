@@ -71,6 +71,15 @@ public static class ModLoader
         }
 
         errors.AddRange(ModValidator.Validate(defs, origins));
+        // The validator allows pictures 1-200; an unmodded install has fewer.
+        var strategy = PeResources.Load(Path.Combine(gameDir, "STRATEGY.DLL"));
+        foreach (SystemRecord s in defs.Systems.Where(s => s.Picture is >= 1 and <= 200
+            && SystemPictures.Bitmap(strategy, (int)s.Picture) is null))
+        {
+            string id = FamilyNames.BaseId(s.Common.Ref);
+            errors.Add($"{origins.GetValueOrDefault(id) ?? id}: systemPicture: {s.Picture} has no system picture in this install.");
+        }
+
         if (errors.Count > 0)
         {
             throw new ModLoadException(errors);
@@ -117,8 +126,7 @@ public static class ModLoader
         {
             errors.Add($"{where}: {field}: a {string.Join(" or ", extensions)} path relative to the mod folder.");
         }
-        else if (!full.StartsWith(root,
-            StringComparison.OrdinalIgnoreCase))
+        else if (!Inside(root, full))
         {
             errors.Add($"{where}: {field}: must lie inside the mod folder.");
         }
@@ -137,9 +145,83 @@ public static class ModLoader
             errors.Add(
                 $"{where}: {field}: '{rel}' is larger than {MaxPictureSide} pixels on a side (it is decoded to memory).");
         }
+        else if ((full.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
+            || full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
+            && new FileInfo(full).Length > MaxModelBytes)
+        {
+            errors.Add($"{where}: {field}: '{rel}' is larger than {MaxModelBytes / 1048576} MB.");
+        }
+        else if (full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase) && GltfUriError(full, root) is { } bad)
+        {
+            errors.Add($"{where}: {field}: '{rel}' {bad}.");
+        }
         else
         {
             return full;
+        }
+
+        return null;
+    }
+
+    /// <summary>Largest mod model file: it is read whole into memory.</summary>
+    const long MaxModelBytes = 64L * 1048576;
+
+    /// <summary>Whether the full path <paramref name="full"/> lies inside the folder <paramref name="root"/> (with its
+    /// trailing separator).</summary>
+    static bool Inside(string root, string full) => full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// What is wrong with the buffer and image uris of a .gltf file, or null: each must be a data: URI or a relative
+    /// path inside the mod folder <paramref name="root"/> (the engine opens them relative to the file, unchecked).
+    /// </summary>
+    static string? GltfUriError(string gltf, string root)
+    {
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(File.ReadAllBytes(gltf));
+        }
+        catch (JsonException)
+        {
+            return "is not a glTF JSON file";
+        }
+
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return "is not a glTF JSON file";
+            }
+
+            foreach (string list in new[] { "buffers", "images" })
+            {
+                if (!doc.RootElement.TryGetProperty(list, out JsonElement items) || items.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (JsonElement item in items.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("uri", out JsonElement u))
+                    {
+                        continue;
+                    }
+
+                    string uri = u.ValueKind == JsonValueKind.String ? u.GetString()! : u.ToString();
+                    if (u.ValueKind == JsonValueKind.String && uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    string path = Uri.UnescapeDataString(uri);
+                    // A colon is a scheme or a drive: never a path relative to the mod folder.
+                    if (u.ValueKind != JsonValueKind.String || path.Contains(':')
+                        || !Inside(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(gltf)!, path))))
+                    {
+                        return $"names '{uri}' in {list}: only data: URIs and files inside the mod folder";
+                    }
+                }
+            }
         }
 
         return null;

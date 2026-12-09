@@ -88,6 +88,39 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => new PeResources(file));
     }
 
+    /// <summary>Checks that .x objects nested too deep are refused instead of overflowing the stack.</summary>
+    [Fact]
+    public void XObjectsNestedTooDeepAreRefused()
+    {
+        var file = new List<byte>("xof 0302bin 0032"u8.ToArray());
+        for (int i = 0; i < 100; i++)
+        {
+            // Name token, name "A", open brace token.
+            file.AddRange([1, 0, 1, 0, 0, 0, (byte)'A', 10, 0]);
+        }
+
+        Assert.Throws<InvalidDataException>(() => OpenSWR.Data.Tactical.XFile.Parse(file.ToArray()));
+    }
+
+    /// <summary>Checks that an SD file claiming a huge count of empty records is refused before allocating.</summary>
+    [Fact]
+    public void AnSdFileWithAHugeCountOfEmptyRecordsIsRefused() =>
+        Assert.Throws<InvalidDataException>(() => SdRecord.Read(Bytes(1, 2147483647, 0, 0)));
+
+    /// <summary>Checks that a DIB with a zero, negative or huge side is refused.</summary>
+    [Theory]
+    [InlineData(0u, 10u)]
+    [InlineData(10u, 0u)]
+    [InlineData(10u, 4294967286u)]
+    [InlineData(20000u, 10u)]
+    [InlineData(10u, 20000u)]
+    public void ADibWithABadSizeIsRefused(uint width, uint height)
+    {
+        // BITMAPINFOHEADER: size 40, width, height, 1 plane and 8 bits per pixel, then zeros.
+        byte[] dib = Bytes(40, width, height, 524289, 0, 0, 0, 0, 0, 0);
+        Assert.Throws<InvalidDataException>(() => IndexedBitmap.FromDib(dib));
+    }
+
     /// <summary>Checks that a Smacker tree of only one bits fails instead of overflowing the stack.</summary>
     [Fact]
     public void ASmackerTreeOfOnlyOneBitsFailsInsteadOfOverflowingTheStack()

@@ -29,10 +29,15 @@ public partial class MainScreen
             // The old save stays until the new one is complete (a refused save or a crash mid-write keeps it)
             // gzip: the JSON compresses ~13 x ; SaveGame.Load reads both forms.
             using (System.IO.FileStream file_ = System.IO.File.Create(tmp))
-            using (var stream = new System.IO.Compression.GZipStream(file_,
-                System.IO.Compression.CompressionLevel.Optimal))
             {
-                SaveGame.Save(_game!, stream);
+                using (var stream = new System.IO.Compression.GZipStream(file_,
+                    System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+                {
+                    SaveGame.Save(_game!, stream);
+                }
+
+                // On disk before the rename replaces the old save (a power loss must not leave an empty save).
+                file_.Flush(true);
             }
 
             System.IO.File.Move(tmp, path, true);
@@ -165,9 +170,8 @@ public partial class MainScreen
         {
             c.AskBattles = true;
         }
-        // Read by the battle report windows (not cleared).
+        // Battle reports waiting for their window; each is removed when its window opens.
         game.BattleTrace = [];
-        _reportsSeen = 0;
         CloseWindow();
         _events.Clear();
         _movie?.QueueFree();

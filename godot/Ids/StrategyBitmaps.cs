@@ -152,9 +152,6 @@ public static partial class StrategyBitmaps
     public const ushort HeadquartersOverlay = 904;
     public const ushort UprisingOverlayAlliance = 905;
     public const ushort UprisingOverlayEmpire = 906;
-    /// <summary>System pictures of an unmodded install: p 1-23 = base + p, p 24-26 = high base + p.</summary>
-    public const ushort PlainSystemPictureBase = 10211;
-    public const ushort PlainSystemPictureHighBase = 10213;
     public const ushort DestroyedSystem = 10240;
     /// <summary>
     /// Sector-window icons by colour side, per mode facilities / planet units / fleets / missions: normal = base + 2 *
@@ -167,8 +164,6 @@ public static partial class StrategyBitmaps
     public const ushort MissionsIconAlliance = 10777;
     public const ushort FacilitiesIconEmpire = 10779;
     public const ushort FacilitiesIconNeutral = 10787;
-    /// <summary>System picture of the 25th Anniversary install: base + p (p 1-200).</summary>
-    public const ushort SystemPictureBase = 14000;
 
     // System windows: owner skins (by the system's view owner).
     public const ushort TitleStripAlliance = 10200;

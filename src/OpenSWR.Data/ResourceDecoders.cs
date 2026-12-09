@@ -205,6 +205,9 @@ public readonly record struct Accelerator(ushort Flags, ushort Key, ushort Comma
 /// <summary>8-bit RT_BITMAP as palette indices.</summary>
 public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] Palette)
 {
+    /// <summary>Largest width or height of a DIB: a header can claim any size.</summary>
+    const int MaxSide = 16384;
+
     /// <summary>Bottom-up 8-bit DIB gives top-down row-major indices; Palette = 256 x RGB.</summary>
     public static IndexedBitmap FromDib(ReadOnlySpan<byte> dib)
     {
@@ -217,6 +220,12 @@ public sealed record IndexedBitmap(int Width, int Height, byte[] Pixels, byte[] 
 
         int w = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]);
         int h = BinaryPrimitives.ReadInt32LittleEndian(dib[8..]);
+        // A negative height (top-down DIB) is not read here: the game's bitmaps are bottom-up.
+        if (w is <= 0 or > MaxSide || h is <= 0 or > MaxSide)
+        {
+            throw new InvalidDataException($"Bad DIB size {w} x {h}.");
+        }
+
         int colors = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]) is var n && n != 0 ? n : 256;
         byte[] palette = new byte[768];
         for (int i = 0; i < colors; i++)

@@ -25,8 +25,6 @@ public enum DisplayOption
 /// </summary>
 public static class FrontSettings
 {
-    const string Path = "user://settings.cfg";
-
     /// <summary>Music volume setting.</summary>
     public static int MusicVolume { get; set; }
     /// <summary>Sound effects volume setting.</summary>
@@ -63,8 +61,7 @@ public static class FrontSettings
     /// <summary>Reads the settings from the settings file.</summary>
     public static void Load()
     {
-        var cfg = new ConfigFile();
-        cfg.Load(Path);
+        ConfigFile cfg = GameFiles.LoadSettings() ?? new ConfigFile();
         MusicVolume = (int)cfg.GetValue("options", "music_volume", 0);
         Volume = (int)cfg.GetValue("options", "volume", 0);
         MusicOn = (bool)cfg.GetValue("options", "music_on", true);
@@ -85,7 +82,7 @@ public static class FrontSettings
     public static void Save()
     {
         // Keeps [game] dir and [mods].
-        if (GameFiles.SettingsToWrite() is not { } cfg)
+        if (GameFiles.LoadSettings() is not { } cfg)
         {
             return;
         }
@@ -107,7 +104,7 @@ public static class FrontSettings
         cfg.SetValue("display", "fullscreen", Fullscreen);
         cfg.SetValue("options", "computer_opponent", (int)Opponent);
         cfg.SetValue("options", "computer_chat", ComputerChat);
-        cfg.Save(Path);
+        cfg.Save(GameFiles.SettingsPath);
     }
 
     /// <summary>Creates the buses if missing and sets their volume from the attenuation.</summary>

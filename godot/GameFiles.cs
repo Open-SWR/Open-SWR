@@ -9,7 +9,13 @@ using OpenSWR.Data.Dat;
 /// <summary>Locates the original game install and reads assets from it at runtime (nothing is copied).</summary>
 public static class GameFiles
 {
-    const string SettingsPath = "user://settings.cfg";
+    /// <summary>The settings file: game folder, mods and options.</summary>
+    public const string SettingsPath = "user://settings.cfg";
+
+    /// <summary>
+    /// Set when the settings file could not be read and was put aside as settings.cfg.bad; the launcher shows it.
+    /// </summary>
+    public static string? SettingsProblem { get; private set; }
 
     /// <summary>
     /// Display name (window title, launcher, options screen); the code, assemblies and user:// folder keep "openswr".
@@ -25,8 +31,7 @@ public static class GameFiles
     /// </summary>
     public static void Locate(Node owner, string explicitDir, Action<string> found, Action<string> status)
     {
-        var settings = new ConfigFile();
-        settings.Load(SettingsPath);
+        ConfigFile settings = Settings();
         string? dir = new[]
         {
             explicitDir,
@@ -77,7 +82,7 @@ public static class GameFiles
     /// </summary>
     public static void RememberGameDir(string dir)
     {
-        if (SettingsToWrite() is not { } write)
+        if (LoadSettings() is not { } write)
         {
             return;
         }
@@ -88,21 +93,37 @@ public static class GameFiles
 
     static (string Key, OpenSWR.Data.Dat.GameDefinitions Definitions)? _definitions;
 
-    static ConfigFile Settings()
-    {
-        var settings = new ConfigFile();
-        settings.Load(SettingsPath);
-        return settings;
-    }
+    static ConfigFile Settings() => LoadSettings() ?? new ConfigFile();
 
     /// <summary>
-    /// user://settings.cfg for a read-modify-write; null when the file exists but cannot be read (saving then would
-    /// keep only the writer's own section and drop the game folder and the mod list).
+    /// user://settings.cfg for reading or a read-modify-write. A file that exists but cannot be read is renamed to
+    /// settings.cfg.bad (replacing an older one) and the settings start empty, with <see cref="SettingsProblem"/> set;
+    /// null only when that rename fails too (saving then would drop the game folder and the mod list).
     /// </summary>
-    public static ConfigFile? SettingsToWrite()
+    public static ConfigFile? LoadSettings()
     {
         var settings = new ConfigFile();
-        return settings.Load(SettingsPath) is Error.Ok or Error.FileNotFound ? settings : null;
+        Error error = settings.Load(SettingsPath);
+        if (error is Error.Ok or Error.FileNotFound)
+        {
+            return settings;
+        }
+
+        string path = ProjectSettings.GlobalizePath(SettingsPath);
+        try
+        {
+            File.Move(path, path + ".bad", true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"settings file unreadable ({error}) and not renamed: {ex.Message}");
+            return null;
+        }
+
+        SettingsProblem = $"The settings file could not be read ({error}); it was kept as settings.cfg.bad and the "
+            + "settings start fresh.";
+        GD.PushWarning(SettingsProblem);
+        return new ConfigFile();
     }
 
     /// <summary>The mods folder: env OPENSWR_MODS_DIR, else user://settings.cfg [mods] dir, else user://mods.</summary>
@@ -126,7 +147,7 @@ public static class GameFiles
     /// </summary>
     public static void SaveEnabledMods(System.Collections.Generic.IEnumerable<string> ids)
     {
-        if (SettingsToWrite() is not { } settings)
+        if (LoadSettings() is not { } settings)
         {
             return;
         }

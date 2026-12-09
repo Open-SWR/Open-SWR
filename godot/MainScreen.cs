@@ -76,7 +76,6 @@ public partial class MainScreen : Node2D
     readonly Queue<GameMessage> _events = new();
     MoviePlayer? _movie;
     int _targetDay;
-    int _reportsSeen;
     List<GameObject> _battleUnits = [];
     string _message = "";
     GameMenu? _menu;
@@ -204,14 +203,16 @@ public partial class MainScreen : Node2D
         GameState game = _game!;
         while (true)
         {
-            if (game.BattleTrace!.Count > _reportsSeen)
+            if (game.BattleTrace!.Count > 0)
             {
                 if (EventFirst())
                 {
                     return;
                 }
 
-                OpenReport(game.BattleTrace[_reportsSeen++]);
+                BattleReport report = game.BattleTrace[0];
+                game.BattleTrace.RemoveAt(0);
+                OpenReport(report);
                 return;
             }
             if (game.HostedBattle is { } battle
