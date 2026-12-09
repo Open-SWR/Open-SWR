@@ -41,15 +41,7 @@ internal sealed partial class SwarmStep
             Fleet host = hosts.OrderBy(h => Orders.Distance(at, (StarSystem)h.Container!)).ThenBy(h => h.Key).First();
             if (host.Container == at)
             {
-                var cargo = fleet.Contents.Where(x => x is not Character && x.Existing && !x.Enroute).ToList();
-                if (cargo.Count > 0)
-                {
-                    ai.Desk.Issue(game, new Command(CommandType.Move, ai.Side)
-                    {
-                        Targets = [.. cargo.Select(x => (x, GroupMode.Object))],
-                        ArgRef = host,
-                    }, used);
-                }
+                HandOverCargo(game, fleet, host, used);
             }
             else if (_idleSince.TryGetValue(fleet.Ref, out int since) && game.Day - since > IdleDays)
             {
