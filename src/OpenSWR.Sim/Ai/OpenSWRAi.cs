@@ -140,8 +140,7 @@ public sealed partial class OpenSWRController : Controller
     public const int FreshDays = 30;
 
     /// <summary>
-    /// An objective abduction goes only at this estimated success or more (benchmark variants 0.25 and 0.4:
-    /// <see cref="HuntGate"/>).
+    /// An objective abduction goes only at this estimated success or more (see <see cref="HuntGate"/>).
     /// </summary>
     public const double MinHuntSuccess = 0.25;
 
@@ -175,7 +174,7 @@ public sealed partial class OpenSWRController : Controller
     internal Owner Enemy => Side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 
     /// <summary>
-    /// The steps that act only for the Empire side (benchmarked there; the Alliance plays without them).
+    /// The steps that act only for the Empire side; the Alliance plays without them.
     /// </summary>
     internal bool IsEmpire => Side == Owner.Empire;
 
