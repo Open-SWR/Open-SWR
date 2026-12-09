@@ -53,7 +53,8 @@ public partial class ConfirmWindow : GameWindow
     /// Opens the dialog for command <paramref name="id"/> on <paramref name="selection"/>; <paramref name="yes"/>
     /// submits it.
     /// </summary>
-    public static void Show(MainScreen screen, CommandType id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection,
+    public static void Show(MainScreen screen, CommandType id,
+        IReadOnlyList<(GameObject Object, GroupMode Mode)> selection,
         string text, Action yes)
     {
         var window = new WindowAddress(WindowKind.Confirm, ++_serial);
@@ -80,7 +81,8 @@ public partial class ConfirmWindow : GameWindow
         return id switch
         {
             CommandType.Scrap => a ? StrategyBitmaps.ScrapPictureAlliance : StrategyBitmaps.ScrapPictureEmpire,
-            CommandType.CharacterOrder => a ? StrategyBitmaps.RetirePictureAlliance : StrategyBitmaps.RetirePictureEmpire,
+            CommandType.CharacterOrder => a ? StrategyBitmaps.RetirePictureAlliance
+                : StrategyBitmaps.RetirePictureEmpire,
             CommandType.MissionOrder => a ? StrategyBitmaps.AbortMissionPictureAlliance
                 : StrategyBitmaps.AbortMissionPictureEmpire,
             _ => a ? StrategyBitmaps.StopConstructionPictureAlliance : StrategyBitmaps.StopConstructionPictureEmpire

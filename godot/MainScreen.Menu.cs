@@ -179,7 +179,8 @@ public partial class MainScreen
                 // the dialog holds the command built now; Yes validates again and submits it.
                 if (confirm && ObjectCommands.NeedsConfirm(_game!, _map.Side, command, selection))
                 {
-                    ConfirmWindow.Show(this, command.Type, selection, ConfirmText(command, selection), () => Submit(command));
+                    ConfirmWindow.Show(this, command.Type, selection, ConfirmText(command, selection),
+                        () => Submit(command));
                 }
                 else
                 {

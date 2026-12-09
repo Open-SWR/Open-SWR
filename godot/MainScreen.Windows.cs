@@ -626,11 +626,11 @@ public partial class MainScreen
         ManufacturingManager manager = yard.Managers[(int)kind];
         Only(null);
         OpenProduction(ObjectCommands.Build(kind switch
-            {
-                ManufacturingKind.Construction => CommandType.ProduceFacility,
-                ManufacturingKind.Ship => CommandType.ProduceShip,
-                _ => CommandType.ProduceTroop
-            }, Side,
+        {
+            ManufacturingKind.Construction => CommandType.ProduceFacility,
+            ManufacturingKind.Ship => CommandType.ProduceShip,
+            _ => CommandType.ProduceTroop
+        }, Side,
             [(manager, GroupMode.Object)]));
         if (Windows.Find(ProductionWindow.WindowId) is not ProductionWindow w)
         {
