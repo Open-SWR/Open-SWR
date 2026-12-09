@@ -89,8 +89,8 @@ public sealed partial class Messages
         };
 
     /// <summary>
-    /// Force rank bands, highest first: the least Force of the band and its title (TEXTSTRA). Below the lowest band the
-    /// title is None.
+    /// Force rank bands, highest first: the least Force of the band and its title (TEXTSTRA), the original's table for
+    /// the status page's Force row and the message rank title. Below the lowest band the title is None.
     /// </summary>
     static readonly (int MinForce, int Title)[] RankBands =
     [
