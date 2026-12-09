@@ -4,8 +4,7 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 4 of the OpenSWR AI:
-/// attack groups, each with its own target, staging system and patience clock; recently lost systems are the
+/// The attack step of the OpenSWR AI: attack groups, each with its own target, staging system and patience clock; recently lost systems are the
 /// first-choice targets. Runs the fleet hunt, the blockades and the swarm in that order; each swarm group's turn is
 /// <see cref="Run(GameState, Known, Claims, AttackGroup, List{Fleet})"/>.
 /// </summary>
@@ -68,7 +67,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
             : ai.SystemValues.PreviousValues.GetValueOrDefault(system.Ref)));
 
     /// <summary>
-    /// Rule 4. Candidates: known enemy systems within <see cref="ReachDays"/> (speed 100) of an own system that is not
+    /// Candidates: known enemy systems within <see cref="ReachDays"/> (speed 100) of an own system that is not
     /// threatened, not passed over; ordered: lost within <see cref="CounterDays"/> first (counter-attack; highest value
     /// at the loss first), then power base, frontier, the rest; within that the weakest known defence, then the
     /// nearest. The strikes and the blockades go first, then the swarm groups take these candidates.

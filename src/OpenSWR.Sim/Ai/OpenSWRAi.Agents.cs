@@ -85,10 +85,10 @@ public sealed partial class OpenSWRController
         candidate is Character
         && Family.Of(candidate.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
 
-    /// <summary>Rule 5's success band: 0 for at least 60 %, 1 for 40-60 %, 2 below.</summary>
+    /// <summary>The covert ranking's success band: 0 for at least 60 %, 1 for 40-60 %, 2 below.</summary>
     internal static int Band(double success) => success >= 0.6 ? 0 : success >= 0.4 ? 1 : 2;
 
-    /// <summary>Rule 5: by success band, then worth (then kind and target key).</summary>
+    /// <summary>Covert ranking: by success band, then worth (then kind and target key).</summary>
     internal static List<Covert> Rank(IEnumerable<Covert> candidates) =>
         [.. candidates
             .OrderBy(x => Band(x.Success))

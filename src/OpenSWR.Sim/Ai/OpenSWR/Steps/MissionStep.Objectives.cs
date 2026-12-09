@@ -23,7 +23,6 @@ internal sealed partial class MissionStep
     /// </summary>
     internal double HuntEstimate(
         GameState game,
-        Known known,
         List<Agent> team,
         List<Agent> decoys,
         Character target,
@@ -127,7 +126,7 @@ internal sealed partial class MissionStep
                 (team, decoys) = planned;
             }
 
-            double estimate = HuntEstimate(game, known, team, decoys, character, covertKnown);
+            double estimate = HuntEstimate(game, team, decoys, character, covertKnown);
             if (estimate < ai.HuntGate)
             {
                 _huntWait[character.Ref] = at.Ref;
@@ -224,7 +223,7 @@ internal sealed partial class MissionStep
                     is { } planned
                     ? planned
                     : ([vader], []);
-            double estimate = HuntEstimate(game, known, team, decoys, character, covertKnown);
+            double estimate = HuntEstimate(game, team, decoys, character, covertKnown);
             if (estimate >= MinVaderSuccess && (best is null || estimate > bestValue))
             {
                 best = new(MissionKind.Abduction, character, team, 0, estimate, decoys);

@@ -128,9 +128,15 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     public void FailedAbductionsStopAbductions()
     {
         (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
+        MissionRecord abduction = game.Definitions.Missions.First(r => r.Common.Ref == Refs.AbductionMission);
         for (int i = 0; i < CovertMemory.ExperienceSeen; i++)
         {
-            ai.Memory.RecordExperience(MissionKind.Abduction, false);
+            // An abduction that ends without a success seen.
+            ai.Memory.ObserveMission(new Mission(abduction, SdRef.Make(98, 60000 + (uint)i))
+            {
+                Owner = ai.Side,
+                CompletionStatus = MissionCompletion.Foiled,
+            });
         }
 
         Assert.Equal(0, ai.Memory.ObservedRate(MissionKind.Abduction));

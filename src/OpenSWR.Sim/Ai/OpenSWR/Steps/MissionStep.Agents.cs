@@ -234,7 +234,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Retry measurement: an own mission's TaskStatus 3 or end for an open retry record of its kind and target.
+    /// Retry measurement: an own mission's TaskStatus Succeeded or end for an open retry record of its kind and target.
     /// </summary>
     internal void ObserveRetry(Mission mission)
     {
@@ -285,26 +285,19 @@ internal sealed partial class MissionStep
         if (_pivots.Count > 0)
         {
             json["pivots"] = new JsonArray(
-                [.. _pivots.Select(p => (JsonNode)new JsonArray((uint)p.Kind, p.Target, p.System, p.Start, p.Team, p.FirstMission))]);
+                [.. _pivots.Select(p => (JsonNode)new JsonArray(p.Kind.ToString(), p.Target, p.System, p.Start, p.Team, p.FirstMission))]);
         }
     }
 
-    /// <summary>Loads the agent pool state; a foiled target of an older save (no day) counts as foiled on the given day.</summary>
-    internal void LoadAgents(JsonObject json, int day)
+    /// <summary>Loads the agent pool state.</summary>
+    internal void LoadAgents(JsonObject json)
     {
         _decoyShort = (int?)json["decoyShort"] ?? 0;
         if (json["foiledTargets"] is JsonArray foiled)
         {
-            foreach (JsonNode? node in foiled)
+            foreach (JsonNode? entry in foiled)
             {
-                if (node is JsonArray entry)
-                {
-                    _foiledTargets[(uint)entry[0]!] = (int)entry[1]!;
-                }
-                else
-                {
-                    _foiledTargets[(uint)node!] = day;
-                }
+                _foiledTargets[(uint)entry![0]!] = (int)entry[1]!;
             }
         }
 
@@ -320,14 +313,13 @@ internal sealed partial class MissionStep
         {
             foreach (JsonNode? entry in pivots)
             {
-                // Older saves have no first mission id.
                 _pivots.Add(new(
-                    (MissionKind)(uint)entry![0]!,
+                    Enum.Parse<MissionKind>((string)entry![0]!),
                     (uint)entry[1]!,
                     (uint)entry[2]!,
                     (int)entry[3]!,
                     (int)entry[4]!,
-                    entry.AsArray().Count > 5 ? (uint)entry[5]! : 0));
+                    (uint)entry[5]!));
             }
         }
     }
@@ -344,7 +336,7 @@ internal sealed partial class MissionStep
     /// Rule 1 (with the decisions): on an enemy-held system with fewer known detectors than
     /// <see cref="AssumedDetectors"/>, the median known enemy system's detectors stand in; when it has none, one
     /// detector with the detection value of the cheapest troop type the enemy side can field (definition data), no
-    /// commander, on TDECOYTB. Inferred: planning only. The foil mark stays.
+    /// commander, on TDECOYTB. Planning only. The foil mark stays.
     /// </summary>
     internal CovertKnown Assume(
         GameState game, Known known, StarSystem at, CovertKnown covertKnown, StarSystem? median)
@@ -516,8 +508,8 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// The top covert band (rules 3 and 6): worth at least the upper quartile of the decision's candidates (Inferred:
-    /// the band's edge is a choice of this AI, not a measured value).
+    /// The top covert band (rules 3 and 6): worth at least the upper quartile of the decision's candidates (the band's
+    /// edge is a choice of this AI, not a measured value).
     /// </summary>
     static double TopWorth(IReadOnlyList<Covert> candidates)
     {

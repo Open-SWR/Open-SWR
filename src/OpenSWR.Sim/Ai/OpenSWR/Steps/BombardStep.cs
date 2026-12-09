@@ -31,7 +31,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     }
 
     /// <summary>
-    /// Rule 1-3: per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard
+    /// Per enemy-held system (view, key order) holding own Usable non-Enroute fleets with fleetBombard
     /// &gt; 0, unless its known enemy fleets are stronger than those fleets, the side's support there is at least 50 %
     /// (the bombarder loses support under the combat rules), the view shows no enemy troops or defence facilities, or
     /// it was bombarded less than <see cref="BombardDays"/> ago. The bombarding fleets stay used for this decision,
@@ -61,7 +61,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
                 continue;
             }
 
-            if (!IssueBombard(game, system, there, used, CommandType.Bombard))
+            if (!IssueBombard(game, system, there, used))
             {
                 if (!ai.Desk.Room)
                 {
@@ -92,14 +92,13 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     }
 
     /// <summary>
-    /// A bombardment order by these fleets: Bombard = troops, defence, HQ, one extra shot at a production facility;
-    /// BombardVariant2 = those, production facilities and energy / raw materials. Only production / energy /
-    /// raw-material hits cost support.
+    /// A Bombard order by these fleets: troops, defence, HQ and one extra shot at a production facility (a production
+    /// hit costs support).
     /// </summary>
-    internal bool IssueBombard(GameState game, StarSystem system, List<Fleet> fleets, Claims used, CommandType type) =>
+    internal bool IssueBombard(GameState game, StarSystem system, List<Fleet> fleets, Claims used) =>
         ai.Desk.Issue(
             game,
-            new Command(type, ai.Side)
+            new Command(CommandType.Bombard, ai.Side)
             {
                 Targets = [.. fleets.Select(f => ((GameObject)f, GroupMode.Object))],
                 ArgRef = system,

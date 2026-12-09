@@ -20,7 +20,7 @@ public sealed partial class OpenSWRController
         Attacks,
         Defences,
         new SavedPart(Memory.SaveExperience, (_, json) => Memory.LoadExperience(json)),
-        new SavedPart(CharacterMissions.SaveAgents, (game, json) => CharacterMissions.LoadAgents(json, game.Day)),
+        new SavedPart(CharacterMissions.SaveAgents, (_, json) => CharacterMissions.LoadAgents(json)),
         Swarm,
         new SavedPart(CharacterMissions.SaveHuntWait, (_, json) => CharacterMissions.LoadHuntWait(json)),
         new SavedPart(Swarm.SaveSiege, (_, json) => Swarm.LoadSiege(json)),

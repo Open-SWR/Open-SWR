@@ -93,12 +93,12 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
             string outcome = open[0].Outcome;
             return outcome switch
             {
-                "budget" => ("d", "espionage budget (espionage rule 6)"),
+                "budget" => ("d", "espionage budget"),
                 "coverdays" => ("d", "CoverDays repeat"),
                 "maxscouts" => ("i", "scouting loop gate: MaxScouts (2) new or running scouts per decision"),
                 "no free character" => ("i", "scouting loop gate: stops when no character is free"),
                 "room" => ("i", "command budget (10 per decision)"),
-                "retry waits" => ("i", "retry waits for decoys (espionage rule 4)"),
+                "retry waits" => ("i", "retry waits for decoys"),
                 _ => ("i", $"{Name(kind)}: {outcome}"),
             };
         }

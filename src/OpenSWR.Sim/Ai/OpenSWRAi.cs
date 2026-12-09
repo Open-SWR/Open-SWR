@@ -336,7 +336,7 @@ public sealed partial class OpenSWRController : Controller
         SpacePrediction prediction = Predictor.PredictSpace(game, known, s, ownFleets, enemyFleets);
         // A fleet with no troops aboard stays against fighters only (no capital ship known) from a win chance of 0.25,
         // trading ships for squadrons.
-        bool fightFighters = fighterRule && prediction.Win >= FighterFightWin
+        bool fightFighters = prediction.Win >= FighterFightWin
             && Queries.TroopsAboard(ownFleets) == 0
             && !enemyFleets.Any(f => known.Contents(f).Any(v => Family.IsCapitalShip(v.Object.Type)));
         return fightFighters ? FightOn : WithdrawAtOnce;
@@ -347,7 +347,7 @@ public sealed partial class OpenSWRController : Controller
 
     /// <summary>
     /// Espionage and reconnaissance refresh only the side's frozen view of their system, so a success (the
-    /// mission's TaskStatus message with TaskStatus 3) stamps its system as seen, and an espionage's extra system
+    /// mission's TaskStatus message with TaskStatus Succeeded) stamps its system as seen, and an espionage's extra system
     /// (EspionageExtraSystem message)
     /// too. Then the base acknowledgement.
     /// </summary>

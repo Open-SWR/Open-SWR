@@ -52,7 +52,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         output.WriteLine($"agent {Family.Of(agent.Ref)}:{SdRef.IndexOf(agent.Ref)} EnhCombat {Missions.Enhanced(game, agent, SkillIndex.Combat)}, Vader EnhCombat {vaderCombat} (definition base {vader.Definition.Skills.Combat.Base})");
         Assert.Equal(120, Missions.Enhanced(game, agent, SkillIndex.Combat));
         OpenSWRController.CovertKnown known = ai.CharacterMissions.KnownAt(game, k, coruscant, true, null);
-        double estimate = ai.CharacterMissions.HuntEstimate(game, k, [agent], [], vader, known);
+        double estimate = ai.CharacterMissions.HuntEstimate(game, [agent], [], vader, known);
         int cap = Math.Clamp(Missions.Table(game, "ABDCMSTB", 120 - 220) ?? 0, 0, 100);
         output.WriteLine($"estimate {estimate:F3}, T(ABDCMSTB, -100) = {cap}");
         Assert.True(estimate <= cap / 100.0);

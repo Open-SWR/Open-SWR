@@ -70,7 +70,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     }
 
     /// <summary>
-    /// Recall (MissionOrder command, the mission's order: CompletionStatus := 2, accepted in phase 8 only) of a running
+    /// Recall (MissionOrder command, the mission's order: CompletionStatus := Aborted, accepted in phase 8 only) of a running
     /// diplomacy or subdue whose best member's attempt chance has been below <see cref="RecallChance"/> for
     /// <see cref="RecallDays"/>. The Empire: before <see cref="RaceDays"/> also a diplomacy on an own system whose own
     /// share has reached <see cref="ReleaseShare"/> (a mission there runs on to full support), so the diplomat is free
@@ -182,12 +182,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
     /// <summary>
     /// The recruit count: the side's characters not yet in play, counted once at
-    /// the first decision that needs it (Inferred: a player knows this from the side's roster); null until then. Saved.
+    /// the first decision that needs it (a player knows this from the side's roster); null until then. Saved.
     /// </summary>
     internal int? RecruitTotal { get; private set; }
 
     /// <summary>
-    /// Own recruitment successes (the side's own TaskStatus messages for the recruitment kind, TaskStatus 3). Saved.
+    /// Own recruitment successes (the side's own TaskStatus messages for the recruitment kind, TaskStatus Succeeded). Saved.
     /// </summary>
     internal int Recruited { get; set; }
 

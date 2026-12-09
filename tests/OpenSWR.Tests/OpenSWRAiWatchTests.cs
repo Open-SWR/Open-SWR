@@ -33,7 +33,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         Assert.True(known < DefenceStep.HoldFactor * force);
         ai.SystemValues.RefreshValues(game);
         ai.Defences.Incomings.Clear();
-        ai.Defences.Incomings[held] = new DefenceStep.Incoming(held, [], force, 0, 1000, true);
+        ai.Defences.Incomings[held] = new DefenceStep.Incoming(held, force, 0, 1000, true);
         int start = ai.Recorded().IssueTrace!.Count;
         ai.Defences.HoldOrEvacuate(game, k, claims);
         Assert.Contains(ai.Recorded().IssueTrace!.Skip(start),

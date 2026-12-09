@@ -5,8 +5,7 @@ namespace OpenSWR.Sim.Ai;
 
 /// <summary>
 /// Own system value, threat and priority of one OpenSWR controller: the values of the current decision and of the one
-/// before, and the high-value systems, refreshed at the start of each decision.
-/// Inferred: openswr's starting weights, to be tuned with aimatch.
+/// before, and the high-value systems, refreshed at the start of each decision. The weights are this AI's own choice.
 /// </summary>
 internal sealed class SystemValues(OpenSWRController ai)
 {

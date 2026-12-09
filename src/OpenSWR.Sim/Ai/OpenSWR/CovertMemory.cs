@@ -44,8 +44,8 @@ internal sealed class CovertMemory(OpenSWRController ai)
     readonly SortedDictionary<(MissionKind Kind, uint Target), int> _foiled = [];
 
     /// <summary>
-    /// Own ended missions per experience kind, as (succeeded, ended): missions seen succeed (TaskStatus 3) until they
-    /// end; missions counted.
+    /// Own ended missions per experience kind, as (succeeded, ended): missions seen succeed (TaskStatus Succeeded) until
+    /// they end; missions counted.
     /// </summary>
     readonly SortedDictionary<MissionKind, (int Succeeded, int Ended)> _experience = [];
     readonly SortedSet<uint> _succeeding = [];
@@ -88,15 +88,8 @@ internal sealed class CovertMemory(OpenSWRController ai)
             ? (double)counts.Succeeded / counts.Ended
             : ExperiencePrior;
 
-    /// <summary>Test hook: one ended mission of the kind.</summary>
-    internal void RecordExperience(MissionKind kind, bool succeeded)
-    {
-        (int wins, int ended) = _experience.GetValueOrDefault(kind);
-        _experience[kind] = (wins + (succeeded ? 1 : 0), ended + 1);
-    }
-
     /// <summary>
-    /// An own mission's TaskStatus 3 (success seen) or end (CompletionStatus != 0): the experience counts.
+    /// An own mission's TaskStatus Succeeded (success seen) or end (CompletionStatus not None): the experience counts.
     /// </summary>
     internal void ObserveMission(Mission mission)
     {
@@ -269,9 +262,6 @@ internal sealed class CovertMemory(OpenSWRController ai)
         && day - mark.Day < FoilMarkDays
             ? Math.Min(0.9, 0.5 + 0.15 * (mark.Count - 1))
             : 0;
-
-    /// <summary>Test hook: the side saw the system on that day.</summary>
-    internal void MarkSeen(StarSystem system, int day) => _seen[system.Ref] = day;
 
     /// <summary>
     /// Foils older than <see cref="CovertRetryDays"/> and foil marks older than

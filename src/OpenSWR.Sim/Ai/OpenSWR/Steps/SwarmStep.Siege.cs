@@ -132,7 +132,7 @@ internal sealed partial class SwarmStep
             ai.Recorder.SiegeBombardTries++;
         }
         // The military bombard aims at troops, defences and the HQ, not at the production facilities and slots.
-        bool ok = ai.Bombards.IssueBombard(game, target, there, used, CommandType.Bombard);
+        bool ok = ai.Bombards.IssueBombard(game, target, there, used);
         if (ok && ai.Recorder is not null)
         {
             ai.Recorder.SiegeBombards++;

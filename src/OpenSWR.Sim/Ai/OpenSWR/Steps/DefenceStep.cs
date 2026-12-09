@@ -4,7 +4,7 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 2: hold or evacuate the own systems with an incoming force, then the defence; hands the threatened systems to
+/// The defence step: hold or evacuate the own systems with an incoming force, then the defence; hands the threatened systems to
 /// the attack and the carriers. Also keeps the watch starts of the espionage on the own high-value border systems (the
 /// mission step sends the watches).
 /// </summary>
@@ -58,9 +58,10 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     }
 
     /// <summary>
-    /// Hold or evacuate (after rule 1, before rule 2). Hold: the idle own fleets that arrive in time go there, nearest
-    /// first, until the own known strength there reaches <see cref="HoldFactor"/> x the force (rule 2 and the garrison
-    /// targets take the system first). Evacuate: the idle own fleets there, the free characters there and the troops
+    /// Hold or evacuate (after the garrisons, before the cover of the threatened systems). Hold: the idle own fleets
+    /// that arrive in time go there, nearest first, until the own known strength there reaches
+    /// <see cref="HoldFactor"/> x the force (the threatened-system cover and the garrison targets take the system
+    /// first). Evacuate: the idle own fleets there, the free characters there and the troops
     /// beyond 1 leave for the nearest own system without an incoming force or known enemy fleets.
     /// </summary>
     internal void HoldOrEvacuate(GameState game, Known known, Claims used)
@@ -177,10 +178,10 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     internal void MarkWatched(StarSystem system, int day) => _watched[system.Ref] = day;
 
     /// <summary>
-    /// Rule 2: an own system with known enemy fleets (seen there, or seen Enroute there: the FleetsEnroute map filter's
+    /// Cover of the threatened systems: an own system with known enemy fleets (seen there, or seen Enroute there: the FleetsEnroute map filter's
     /// reading) where the own fleets' known strength is below the enemy's gets the nearest idle own fleet that brings
     /// it level; if none would, the own idle fleets there leave for the nearest own system without known enemy fleets.
-    /// Every own fleet at a threatened system is then committed for the day (rule 4 does not gather it); returns the
+    /// Every own fleet at a threatened system is then committed for the day (the attack step does not gather it); returns the
     /// threatened systems.
     /// </summary>
     internal List<StarSystem> CoverThreatened(GameState game, Known known, Claims used)
@@ -240,11 +241,11 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     }
 
     /// <summary>
-    /// An incoming force at an own system: the enemy fleets seen Enroute there, their force, the estimated days to
+    /// An incoming force at an own system: the force of the enemy fleets seen Enroute there, the estimated days to
     /// arrival.
     /// </summary>
     internal sealed record Incoming(
-        StarSystem System, List<GameObject> Fleets, int Force, int Troops, int Days, bool Hold);
+        StarSystem System, int Force, int Troops, int Days, bool Hold);
 
     /// <summary>The incoming forces of the current decision (<see cref="RefreshIncoming"/>); not saved.</summary>
     internal Dictionary<StarSystem, Incoming> Incomings { get; private set; } = [];
@@ -287,7 +288,6 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
                 .Sum(f => known.Strength(f, ai.Side));
             result[system] = new(
                 system,
-                fleets,
                 force,
                 troops,
                 days,

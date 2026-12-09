@@ -1,6 +1,6 @@
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>Rule 1: the garrisons; hands the deficit to production.</summary>
+/// <summary>The garrison step: the garrisons; hands the deficit to production.</summary>
 internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
 {
     /// <inheritdoc/>
@@ -22,10 +22,10 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
     }
 
     /// <summary>
-    /// Rule 1: every own system at risk (support share below <see cref="AiQueries.SafeShare"/> or an Uprising) needs
+    /// Every own system at risk (support share below <see cref="AiQueries.SafeShare"/> or an Uprising) needs
     /// max(1, garrison requirement) troops, counting those on the way and under construction; spare troops of the
     /// nearest own systems move there. Then the defended systems short of their target garrison, in priority order.
-    /// Returns the troops still missing at the systems at risk (rule 3 trains them first).
+    /// Returns the troops still missing at the systems at risk (production trains them first).
     /// </summary>
     int Garrisons(GameState game, Claims used)
     {

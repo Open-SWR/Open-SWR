@@ -74,7 +74,7 @@ internal sealed class ChatLines(OpenSWRController ai)
     /// </summary>
     internal void Arrivals(GameState game)
     {
-        if (_launchedAt is not { } targetRef || game.Systems.First(s => s.Ref == targetRef) is not { } at)
+        if (_launchedAt is not { } targetRef || game.Systems.FirstOrDefault(s => s.Ref == targetRef) is not { } at)
         {
             return;
         }
@@ -119,7 +119,6 @@ internal sealed class ChatLines(OpenSWRController ai)
         {
             Day = game.Day,
             Category = MessageCategory.Chat,
-            Kind = 3,
             Text = line.Replace(
                 "{system}",
                 seen ? ai.Names?.Invoke(system.Definition.Common) ?? "that system" : "that system"),

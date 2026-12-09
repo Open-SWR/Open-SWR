@@ -38,7 +38,7 @@ internal sealed partial class AttackStep
             string why = SiegeAtTargetWhy(game, known, target, there, clear);
             atTarget[why] = atTarget.GetValueOrDefault(why) + 1;
         }
-        bool Land()
+        void Land()
         {
             if (!clear || !ai.Desk.Issue(game, new Command(CommandType.Assault, ai.Side)
             {
@@ -46,7 +46,7 @@ internal sealed partial class AttackStep
                 ArgRef = target,
             }, used))
             {
-                return false;
+                return;
             }
 
             ai.Queries.RecordAge(game, "assault", target);
@@ -56,8 +56,6 @@ internal sealed partial class AttackStep
             {
                 ai.Recorder.SweepLandings++;
             }
-
-            return true;
         }
 
         if (!(siege && ai.Swarm.SiegeBombard(game, known, target, used)))
@@ -92,7 +90,7 @@ internal sealed partial class AttackStep
             ai.Recorder.Step = "swarm re-embark";
         }
 
-        // Rule 4: 2 troops stay.
+        // The swarm garrison of 2 troops stays.
         foreach (GameObject troop in ai.Swarm.SwarmSpare(game, staging, used))
         {
             if (ships.FirstOrDefault(x => room[x] > 0) is { } ship
@@ -127,13 +125,13 @@ internal sealed partial class AttackStep
         }
 
         // Launch; a target the gathered fleets stay too weak for during TargetPatienceDays is passed over for PassDays.
-        // Swarm groups: rule 3's troops, rule 2's stale-view acceptance at the median enemy fleet.
+        // Swarm groups: the swarm's troops, and a stale view accepted at the median enemy fleet.
         int troops = fleets.Count > 0
             ? ai.Swarm.SwarmTroopsFor(game, known, fleets[0], target)
             : LandingNeed(known, target);
         // Measurement.
         bool single = troops == 1 && BareSingleSend(known, target, ai.Queries.TroopsAboard(gathered));
-        // An unscouted target with no enemy fleet seen yet (median 0) waits for a look (GitHub issue 1).
+        // An unscouted target with no enemy fleet seen yet (median 0) waits for a look.
         Func<List<Fleet>, bool>? accept = !ai.Queries.Fresh(game, target)
             ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))
                 && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target))
@@ -144,7 +142,7 @@ internal sealed partial class AttackStep
             accept = group =>
                 group.Sum(f => known.Strength(f, ai.Side)) >= LaunchMargin * known.Strength(target, ai.Enemy);
         }
-        // Rule 1: attack troops + requirement; with the enemy down to its last systems only the attack troops (taking
+        // Siege troops: attack troops + requirement; with the enemy down to its last systems only the attack troops (taking
         // the HQ system destroys the HQ, holding it after matters less).
         if (siege && ai.Side == Owner.Empire && !ai.Swarm.LastReload)
         {
@@ -159,7 +157,6 @@ internal sealed partial class AttackStep
             f => known.Strength(f, ai.Side),
             used,
             troops,
-            known,
             accept))
         {
             ai.Queries.RecordAge(game, "attack", target);
@@ -241,7 +238,6 @@ internal sealed partial class AttackStep
         Func<Fleet, int> value,
         Claims used,
         int troops = 1,
-        Known? known = null,
         Func<List<Fleet>, bool>? accept = null)
     {
         bool Predicted(List<Fleet> group) => group.Sum(value) >= LaunchMargin * defence;
@@ -416,7 +412,7 @@ internal sealed partial class AttackStep
     }
 
     /// <summary>
-    /// The landings' outcomes (measurement): won when the target is the side's 3 days on (Inferred), else lost.
+    /// The landings' outcomes (measurement): won when the target is the side's 3 days on, else lost.
     /// </summary>
     void ResolveLandings(GameState game)
     {

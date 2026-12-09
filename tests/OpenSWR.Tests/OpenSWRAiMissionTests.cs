@@ -200,7 +200,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         // Only diplomacy: no scouting (every system counts as seen today), plenty of budget.
         foreach (StarSystem s in game.Systems)
         {
-            ai.Memory.MarkSeen(s, game.Day);
+            ai.Memory.Seen[s.Ref] = game.Day;
         }
 
         foreach (StarSystem s in game.Systems)

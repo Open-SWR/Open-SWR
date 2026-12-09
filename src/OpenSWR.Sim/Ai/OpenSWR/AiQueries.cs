@@ -352,8 +352,8 @@ internal sealed class AiQueries(OpenSWRController ai)
 
     /// <summary>
     /// The side's view of the system was never refreshed after game setup: not live, and its frozen view never written
-    /// or written only on day 1 (the setup refresh). Its contents are unknown, so it is never fresh (GitHub issue 1:
-    /// early attacks at unscouted systems counted as fresh for the first <see cref="OpenSWRController.FreshDays"/>).
+    /// or written only on day 1 (the setup refresh). Its contents are unknown, so it is never fresh (else an attack at an
+    /// unscouted system would count as fresh for the first <see cref="OpenSWRController.FreshDays"/>).
     /// </summary>
     internal bool Unscouted(GameState game, StarSystem system) =>
         !Knowledge.IsLive(system, ai.Side) && Knowledge.UpdatedDay(game, system, ai.Side) <= 1;
