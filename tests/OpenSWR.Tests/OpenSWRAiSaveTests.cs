@@ -121,13 +121,13 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     }
 
     /// <summary>
-    /// Foil marks appear in a real game (seed 532947196, openswr Alliance) and save gives load gives save stays
+    /// Foil marks appear in a real game (seed 123456789, openswr Alliance) and save gives load gives save stays
     /// byte-equal with them.
     /// </summary>
     [GameFact]
     public void FoilMarksSaveByteEqual()
     {
-        (GameState game, OpenSWRController? ai) = AllianceGame();
+        (GameState game, OpenSWRController? ai) = AllianceGame(seed: 123456789);
         while (game.Day < 800 && !game.GameOver && !ai.Save().ContainsKey("foilMarks"))
         {
             game.Clock.Step(game);

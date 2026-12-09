@@ -9,28 +9,13 @@ namespace OpenSWR.Tests;
 /// </summary>
 public class OpenSWRAiGuardedRestTests
 {
-    static GameDefinitions? _definitions;
-    static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-
+    /// <summary>
+    /// The game with the OpenSWR AI on <paramref name="side"/> (a seed where the Alliance's first guarded rest comes
+    /// before day 1000), played until that move or day <paramref name="days"/>.
+    /// </summary>
     static (GameState Game, OpenSWRController Ai) Play(Owner side, int days)
     {
-        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
-            Opponent: ComputerOpponent.OpenSWR), Definitions);
-        var ai = new OpenSWRController(side)
-        {
-            Recorder = new TestRecorder { IssueTrace = [] },
-        };
-        Owner other = side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-        // The original AI's own generator, so the game repeats.
-        var rand = new UiRandom(() => 77);
-        game.Controllers[side] = ai;
-        game.Controllers[other] = new ComputerController(other) { Rand = n => rand.Rand(n) };
-        foreach (SideState s in game.Sides.Values)
-        {
-            s.Speed = 12;
-        }
-
-        game.BattleResults = _ => null;
+        (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side, seed: 401859171);
         while (game.Day < days && ai.Recorded().GuardedRestMoves == 0)
         {
             game.Clock.Step(game);

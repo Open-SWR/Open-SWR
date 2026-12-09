@@ -42,7 +42,11 @@ public class OpenSWRAiOpenSwarmTests(ITestOutputHelper output)
             game.BattleResults = _ => null;
             if (dominant)
             {
-                foreach (StarSystem system in game.Systems.Where(s => s.Owner != Owner.Empire && !s.Destroyed))
+                // Dominant, but short of the own count of the last-systems endgame, whose sweep forms groups of its own.
+                int own = game.Systems.Count(s => s.Owner == Owner.Alliance && !s.Destroyed);
+                foreach (StarSystem system in game.Systems
+                    .Where(s => s.Owner is not (Owner.Empire or Owner.Alliance) && !s.Destroyed)
+                    .Take(AiQueries.LastSystemsOwn - 1 - own))
                 {
                     Systems.StoreControl(game, system, system.Control with { Owner = Owner.Alliance });
                 }
@@ -93,6 +97,7 @@ public class OpenSWRAiOpenSwarmTests(ITestOutputHelper output)
             ai.DayDue();
             Assert.Equal(fleetAtTarget, known.Fleets(free, Owner.Empire).Count > 0);
             Assert.Equal(dominant, ai.Queries.Dominant(game));
+            Assert.False(ai.Queries.LastSystems(game));
             ai.Swarm.SwarmAttack(game, known, new Claims(), enemies, [enemies[0], enemies[1], free], _ => null);
             List<AttackGroup> extra = [.. ai.Board.Groups.Skip(2)];
             output.WriteLine(
