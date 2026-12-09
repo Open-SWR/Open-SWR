@@ -13,7 +13,7 @@ public sealed partial class ObjectivesRecorder
         foreach (Mission m in game.Missions.Where(m => !_missions.ContainsKey(m) && m.Objective is Character c
             && Characters.Contains(c.Ref)))
         {
-            Attempts.Add(_missions[m] = new(m.Owner, m.Objective!.Ref, (uint)m.Kind, game.Day)
+            Attempts.Add(_missions[m] = new(m.Owner, m.Objective!.Ref, m.Kind, game.Day)
             {
                 CombatAtOrder = Missions.Enhanced(game, (Character)m.Objective, SkillIndex.Combat),
                 InSystemAtOrder = m.Objective.Container is StarSystem,
@@ -162,7 +162,6 @@ public sealed partial class ObjectivesRecorder
         // The Alliance HQ, wanted by the Empire.
         GameObject? hq = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
             .MinBy(o => o.Key);
-        bool hqGone = hq is not { Destroyed: false };
         if (hq is not null && hq.Destroyed)
         {
             Hq.DestroyedDay ??= game.Day;

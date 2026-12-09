@@ -40,11 +40,11 @@ public sealed record EconomyStats(int Mines, int Refineries, int MineCapacity, i
 public sealed record Checkpoint(int Game, int Seed, Owner OpenSWR, int Day, SideStats Alliance, SideStats Empire);
 
 /// <summary>
-/// One mission kind of the openswr side: missions started, attempts that succeeded (TaskStatus 3) and failed (2), and
-/// missions that ended otherwise: foiled (CompletionStatus 3 / 4) or ended early without a success (any other
-/// CompletionStatus than 0 and 1 while TaskStatus is not 3, e.g. 5 no valid member, 6 target gone, 15 diplomacy at
-/// share 100; a rescue that freed its captive ends with 6 after TaskStatus 3 and is not counted), as seen while the
-/// mission is registered.
+/// One mission kind of the openswr side: missions started, attempts that succeeded (task Succeeded) and failed (task
+/// Failed), and missions that ended otherwise: foiled (completion FoiledEnRoute / Foiled) or ended early without a
+/// success (any completion other than None and Done while the task has not Succeeded, e.g. no valid member, target
+/// gone, diplomacy at full support; a rescue that freed its captive ends with ObjectiveInvalid after its task
+/// Succeeded and is not counted), as seen while the mission is registered.
 /// </summary>
 public sealed record MissionCount(int Started, int Succeeded, int Failed, int Ended = 0)
 {
@@ -114,7 +114,7 @@ public enum ProductCategory
 /// </summary>
 public sealed record GameResult(int Game, int Seed, Owner OpenSWR, int Day, string Result, int Score,
     double OpenSWRShare, TimeSpan Wall, List<Checkpoint> Checkpoints,
-    Owner PlayerSide, SortedDictionary<uint, MissionCount> Missions, List<OwnerChange> Changes,
+    Owner PlayerSide, SortedDictionary<MissionKind, MissionCount> Missions, List<OwnerChange> Changes,
     List<AssaultLoss> AssaultLosses,
     Dictionary<(Owner Side, int Period, ProductCategory Category), (int Units, int Maintenance)> Production,
     List<Slice>? Slices = null,
@@ -179,7 +179,7 @@ public static partial class Match
         foreach (Owner side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
         {
             // Only the original AI reads it.
-            int ui = (seed ^ (int)side) + salt;
+            int ui = SideSeed(seed, side) + salt;
             var rand = new UiRandom(() => ui);
             state.Controllers[side] = side == openswr
                 ? Probed(new OpenSWRController(side)
@@ -202,7 +202,7 @@ public static partial class Match
             if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy
                 && c.ArgRef is StarSystem at)
             {
-                slices?.Bombard.Order(c.Side, (int)c.Type, at);
+                slices?.Bombard.Order(c.Side, c.Type, at);
             }
         };
         // The engine runs every battle (a replay feeds the logged commanded battles).
@@ -218,36 +218,36 @@ public static partial class Match
         }
         // Mission TaskStatus changes; read and cleared every tick.
         state.FactTrace = [];
-        var owners = new Dictionary<uint, (Owner Owner, uint Kind)>();
-        var missions = new SortedDictionary<uint, MissionCount>();
-        void Count(uint kind, MissionCount add) => missions[kind] = missions.GetValueOrDefault(kind, new(0, 0, 0))
-            + add;
+        var owners = new Dictionary<uint, (Owner Owner, MissionKind Kind)>();
+        var missions = new SortedDictionary<MissionKind, MissionCount>();
+        void Count(MissionKind kind, MissionCount add) =>
+            missions[kind] = missions.GetValueOrDefault(kind, new(0, 0, 0)) + add;
         var ended = new HashSet<uint>();
         void Missions()
         {
             foreach (Mission m in state.Missions.Where(m => !owners.ContainsKey(m.Ref)))
             {
-                owners[m.Ref] = (m.Owner, (uint)m.Kind);
+                owners[m.Ref] = (m.Owner, m.Kind);
                 if (m.Owner == openswr)
                 {
-                    Count((uint)m.Kind, new(1, 0, 0));
+                    Count(m.Kind, new(1, 0, 0));
                 }
             }
-            // Foiled (3 / 4), or ended early without a success (a rescue that succeeded ends with 6 after TaskStatus 3:
-            // not counted).
+            // Foiled (FoiledEnRoute / Foiled), or ended early without a success (a rescue that succeeded ends with
+            // ObjectiveInvalid after its task Succeeded: not counted).
             foreach (Mission m in state.Missions.Where(m => m.Owner == openswr
                 && (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled
                 || m.CompletionStatus is not (MissionCompletion.None or MissionCompletion.Done)
                 && m.TaskStatus != MissionTaskStatus.Succeeded)
                          && ended.Add(m.Ref)))
             {
-                Count((uint)m.Kind, new(0, 0, 0, 1));
+                Count(m.Kind, new(0, 0, 0, 1));
             }
 
             foreach (Fact f in state.FactTrace!.Where(f => f.Kind == FactKind.TaskStatus
                 && (MissionTaskStatus)f.New is MissionTaskStatus.Failed or MissionTaskStatus.Succeeded))
             {
-                if (owners.TryGetValue(f.Object, out (Owner Owner, uint Kind) o) && o.Owner == openswr)
+                if (owners.TryGetValue(f.Object, out (Owner Owner, MissionKind Kind) o) && o.Owner == openswr)
                 {
                     Count(o.Kind,
                     (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded ? new(0, 1, 0) : new(0, 0, 1));
@@ -574,6 +574,17 @@ public static partial class Match
             game.Sides[side].MaintenanceCapacity, game.Sides[side].MaintenanceAllocated,
             new TroopSplit(d, st, g, fl, en), economy, fighters, Math.Max(0, fighterCapacity - aboard), fighterCapacity,
             mix);
+    }
+
+    /// <summary>
+    /// The original AI's UI generator seed for one side: the game seed with the side's place value (1 or 2) flipped,
+    /// added when the seed lacks it and taken away when it has it.
+    /// </summary>
+    static int SideSeed(int seed, Owner side)
+    {
+        uint place = (uint)side;
+        bool has = (uint)seed / place % 2 == 1;
+        return has ? seed - (int)place : seed + (int)place;
     }
 
     /// <summary>Header line of the checkpoint CSV.</summary>

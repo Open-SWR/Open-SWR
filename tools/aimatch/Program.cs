@@ -10,7 +10,7 @@ const string Usage = """
       aimatch --replay F [--live-ai] [--days D] [--slices F] [--csv out.csv]
     The original game's folder comes from env OPENSWR_GAME_DIR. Each seed is played twice: the OpenSWR AI as Alliance, then as
     Empire, against the original AI. Seeds: S, S+1, … with --seed, else a fixed default list (reproducible runs).
-    --hunt-gate G: Hunt's objective-abduction gate (step 22; default OpenSWRController.MinHuntSuccess, 0.25).
+    --hunt-gate G: Hunt's objective-abduction gate (default OpenSWRController.MinHuntSuccess, 0.25).
     --replay F: plays the game of the game log F (written by the game under its user folder, gamelogs) again from its seed: the logged commands
       of both sides and the logged results of commanded battles, every day compared with the log. --live-ai: the computer side decides again
       (the AI of this build with the logged settings) and its commands are compared with the logged ones. --days D stops earlier than the log.
@@ -323,6 +323,6 @@ static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
     IEnumerable<string> kinds = d.Missions
         .Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask))
         .Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
-        .Select(k => Match.MissionName(k)[..3]);
+        .Select(k => Match.MissionName((MissionKind)k)[..3]);
     return $"{Family.Of(type)}:{SdRef.IndexOf(type)} {string.Join("+", kinds)} e{f.Skills.Espionage.Base}c{f.Skills.Combat.Base}m{f.MaintenanceCost}";
 }

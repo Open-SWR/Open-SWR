@@ -29,45 +29,43 @@ public static partial class Match
         }
     }
 
-    /// <summary>Mission kind names (family of the MISSNSD type).</summary>
-    public static string MissionName(MissionKind kind) => MissionName((uint)kind);
-
-    /// <summary>The name of a mission kind given as its family number.</summary>
-    public static string MissionName(uint kind) => kind switch
+    /// <summary>
+    /// Mission kind names (family of the MISSNSD type). A star marks kinds the players do not order (movement, story).
+    /// </summary>
+    public static string MissionName(MissionKind kind) => kind switch
     {
-        81 => "diplomacy",
-        82 => "espionage",
-        83 => "research",
-        84 => "reconnaissance",
-        85 => "recruitment",
-        86 => "incite",
-        87 => "subdue",
-        88 => "jedi training",
-        97 => "rescue",
-        98 => "abduction",
-        99 => "assassination",
-        105 => "sabotage",
-        65 => "move*",
-        66 => "return*",
-        67 => "autorouting*",
-        68 => "adrift*",
-        100 => "palace*",
-        101 => "bounty*",
-        113 => "dagobah*",
-        // *: not ordered by rule 5 (movement, story).
-        114 => "vacation*",
-        115 => "pickup*",
-        _ => $"kind {kind}",
+        MissionKind.Diplomacy => "diplomacy",
+        MissionKind.Espionage => "espionage",
+        MissionKind.Research => "research",
+        MissionKind.Reconnaissance => "reconnaissance",
+        MissionKind.Recruitment => "recruitment",
+        MissionKind.InciteUprising => "incite",
+        MissionKind.SubdueUprising => "subdue",
+        MissionKind.JediTraining => "jedi training",
+        MissionKind.Rescue => "rescue",
+        MissionKind.Abduction => "abduction",
+        MissionKind.Assassination => "assassination",
+        MissionKind.Sabotage => "sabotage",
+        MissionKind.Move => "move*",
+        MissionKind.Return => "return*",
+        MissionKind.Autorouting => "autorouting*",
+        MissionKind.Adrift => "adrift*",
+        MissionKind.Palace => "palace*",
+        MissionKind.Bounty => "bounty*",
+        MissionKind.Dagobah => "dagobah*",
+        MissionKind.Vacation => "vacation*",
+        MissionKind.Pickup => "pickup*",
+        _ => $"kind {(uint)kind}",
     };
 
     /// <summary>
     /// One line per mission kind: started, attempts succeeded / failed, success rate, missions foiled or ended early.
     /// </summary>
-    public static string MissionTable(IEnumerable<KeyValuePair<uint, MissionCount>> counts)
+    public static string MissionTable(IEnumerable<KeyValuePair<MissionKind, MissionCount>> counts)
     {
         var text = new StringBuilder();
         text.AppendLine($"{"mission",-15} {"started",7} {"ok",5} {"failed",6} {"rate",6} {"foiled/early",12}");
-        foreach ((uint kind, MissionCount? c) in counts.OrderBy(x => x.Key))
+        foreach ((MissionKind kind, MissionCount? c) in counts.OrderBy(x => x.Key))
         {
             int attempts = c.Succeeded + c.Failed;
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -99,10 +97,10 @@ public static partial class Match
         Line("Alliance", [.. results.Where(r => r.OpenSWR == Owner.Alliance)]);
         Line("Empire", [.. results.Where(r => r.OpenSWR == Owner.Empire)]);
         Line("all", results);
-        var all = new SortedDictionary<uint, MissionCount>();
+        var all = new SortedDictionary<MissionKind, MissionCount>();
         foreach (GameResult r in results)
         {
-            foreach ((uint kind, MissionCount? c) in r.Missions)
+            foreach ((MissionKind kind, MissionCount? c) in r.Missions)
             {
                 all[kind] = all.GetValueOrDefault(kind, new(0, 0, 0)) + c;
             }

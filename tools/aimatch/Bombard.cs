@@ -28,37 +28,19 @@ public sealed class BombardRecorder
         public Owner Attacker;
         /// <summary>The defending side.</summary>
         public Owner Defender;
-        /// <summary>The side's latest accepted bombard order there (0 = none seen).</summary>
-        public int Type;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>The side's latest accepted bombard order there (null = none seen).</summary>
+        public CommandType? Type;
+        /// <summary>Defender troops destroyed.</summary>
         public int Troops;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>Defender defence facilities destroyed.</summary>
         public int Defence;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>Other defender units destroyed.</summary>
         public int Other;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>The attacker's units lost.</summary>
         public int AttackerLost;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>The defender's troops in the system before the strike.</summary>
         public int TroopsBefore;
-        /// <summary>
-        /// Units destroyed by kind (troops, defence, other), the attacker's losses, and the defender's troops before
-        /// and after.
-        /// </summary>
+        /// <summary>The defender's troops in the system after the strike.</summary>
         public int TroopsAfter;
         /// <summary>Facilities destroyed, by record reference.</summary>
         public Dictionary<uint, int> Facilities { get; } = [];
@@ -84,12 +66,12 @@ public sealed class BombardRecorder
     /// <summary>Every assault strike.</summary>
     public List<AssaultStrike> Assaults { get; } = [];
     /// <summary>Accepted bombard orders by side and order type.</summary>
-    public Dictionary<(Owner Side, int Type), int> Orders { get; } = [];
-    readonly Dictionary<(Owner, uint), int> _lastOrder = [];
+    public Dictionary<(Owner Side, CommandType Type), int> Orders { get; } = [];
+    readonly Dictionary<(Owner, uint), CommandType> _lastOrder = [];
     int _done;
 
     /// <summary>An accepted bombard order (clock hook, mid-tick).</summary>
-    public void Order(Owner side, int type, StarSystem s)
+    public void Order(Owner side, CommandType type, StarSystem s)
     {
         Orders[(side, type)] = Orders.GetValueOrDefault((side, type)) + 1;
         _lastOrder[(side, s.Ref)] = type;
@@ -143,7 +125,7 @@ public sealed class BombardRecorder
                 System = r.System.Ref,
                 Attacker = r.Attacker,
                 Defender = r.Defender,
-                Type = _lastOrder.GetValueOrDefault((r.Attacker, r.System.Ref)),
+                Type = _lastOrder.TryGetValue((r.Attacker, r.System.Ref), out CommandType order) ? order : null,
                 Troops = troops,
                 TroopsAfter = troopsAfter,
                 TroopsBefore = troopsAfter + troops,
@@ -177,22 +159,22 @@ public sealed class BombardRecorder
         _done = trace.Count;
     }
 
-    static string Family2(uint f) => f switch
+    static string FacilityName(uint f) => f switch
     {
-        40 => "shipyard",
-        41 => "training",
-        42 => "construction yard",
-        44 => "mine",
-        45 => "refinery",
+        Families.Shipyard => "shipyard",
+        Families.TrainingFacility => "training",
+        Families.ConstructionYard => "construction yard",
+        Families.Mine => "mine",
+        Families.Refinery => "refinery",
         _ => $"family {f}",
     };
 
-    static string Kind(int type) => type switch
+    static string Kind(CommandType? type) => type switch
     {
-        544 => "544 military",
-        545 => "545 production",
-        546 => "546 all + resources",
-        547 => "547 all + Death Star",
+        CommandType.Bombard => "Bombard military",
+        CommandType.BombardVariant1 => "BombardVariant1 production",
+        CommandType.BombardVariant2 => "BombardVariant2 all + resources",
+        CommandType.BombardDestroy => "BombardDestroy all + Death Star",
         _ => "no order seen",
     };
 
@@ -299,7 +281,7 @@ public sealed class BombardRecorder
                 l.GroupBy(x => x.s.Type).OrderBy(g => g.Key)
                 .Select(g => $"{Kind(g.Key)} {F((double)g.Count() / games)}")));
             var facilities = l.SelectMany(x => x.s.Facilities).GroupBy(x => x.Key).OrderBy(g => g.Key)
-                .Select(g => $"{Family2(g.Key)} {F((double)g.Sum(x => x.Value) / l.Count)}").ToList();
+                .Select(g => $"{FacilityName(g.Key)} {F((double)g.Sum(x => x.Value) / l.Count)}").ToList();
             text.AppendLine(
                 $"    destroyed per bombardment: troops {F(l.Average(x => x.s.Troops))}, facilities {F(l.Average(x => x.s.Facilities.Values.Sum()))} ({(facilities.Count == 0 ? "none" : string.Join(", ", facilities))}), defence {F(l.Average(x => x.s.Defence))}, other {F(l.Average(x => x.s.Other))}; own units lost {F(l.Average(x => x.s.AttackerLost))}");
             text.AppendLine(

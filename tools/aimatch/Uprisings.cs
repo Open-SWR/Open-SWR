@@ -26,35 +26,17 @@ public sealed class UprisingRecorder
     {
         /// <summary>The day the system was captured, null if it was owned from the start.</summary>
         public int? Taken;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>Support share at capture.</summary>
         public int ShareAtCapture;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>The lowest support share.</summary>
         public int Lowest = 100;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>The most troops.</summary>
         public int MaxTroops;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>Support share at the start of the history.</summary>
         public int ShareAtStart = -1;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>Troops at the start of the history.</summary>
         public int TroopsAtStart;
-        /// <summary>
-        /// Support share at capture and at the start of the history, the lowest share, most troops, troops at the start
-        /// and the requirement.
-        /// </summary>
+        /// <summary>The troop requirement.</summary>
         public int Requirement;
         /// <summary>Support changes by day and cause.</summary>
         public List<(int Day, int Delta, string Cause)> Support { get; } = [];

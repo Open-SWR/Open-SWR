@@ -72,14 +72,14 @@ public static partial class Match
     /// <summary>The production category of a unit or facility type, null for anything else.</summary>
     internal static ProductCategory? Category(uint type) => Family.Of(type) switch
     {
-        >= 20 and < 28 => ProductCategory.CapitalShips,
-        >= 28 and < 32 => ProductCategory.Fighters,
-        >= 16 and < 20 => ProductCategory.Troops,
-        >= 60 and < 64 => ProductCategory.SpecialForces,
-        >= 40 and < 43 => ProductCategory.ProductionFacilities,
-        44 => ProductCategory.Mines,
-        45 => ProductCategory.Refineries,
-        >= 34 and < 40 => ProductCategory.DefenceFacilities,
+        >= Families.CapitalShip and < Families.Fighter => ProductCategory.CapitalShips,
+        >= Families.Fighter and < Families.Headquarters => ProductCategory.Fighters,
+        >= Families.Troop and < Families.CapitalShip => ProductCategory.Troops,
+        >= Families.SpecialForce and < Families.Mission => ProductCategory.SpecialForces,
+        >= Families.Shipyard and < Families.ManufacturingEnd => ProductCategory.ProductionFacilities,
+        Families.Mine => ProductCategory.Mines,
+        Families.Refinery => ProductCategory.Refineries,
+        >= Families.IonCannon and < Families.Shipyard => ProductCategory.DefenceFacilities,
         _ => null,
     };
 

@@ -21,7 +21,7 @@ public sealed class AgentRecorder
         /// <summary>The mission.</summary>
         public Mission Mission { get; } = m;
         /// <summary>The mission kind.</summary>
-        public uint Kind { get; } = (uint)m.Kind;
+        public MissionKind Kind { get; } = m.Kind;
         /// <summary>The side that owns the mission.</summary>
         public Owner Side { get; } = m.Owner;
         /// <summary>The team and the decoys.</summary>
@@ -46,7 +46,7 @@ public sealed class AgentRecorder
     { get; } = [];
     /// <summary>Per slice end day and side: (kind, special-force agent) gives (missions created, decoys).</summary>
     public Dictionary<(int Day,
-        Owner Side), Dictionary<(uint Kind, bool Force), (int Missions, int Decoys)>> Created
+        Owner Side), Dictionary<(MissionKind Kind, bool Force), (int Missions, int Decoys)>> Created
     { get; } = [];
 
     readonly Dictionary<Mission, Run> _runs = [];
@@ -120,8 +120,9 @@ public sealed class AgentRecorder
                 table[type] = (of.Count, of.Count(onMission.Contains), of.Count(o => !onMission.Contains(o)),
                     _lost.GetValueOrDefault((side, type)));
             }
-            Dictionary<(uint Kind, bool Force), (int Missions, int Decoys)> created = Created[(game.Day, side)] = [];
-            foreach (IGrouping<(uint Kind, bool ForceAgent), Run> g
+            Dictionary<(MissionKind Kind, bool Force), (int Missions, int Decoys)> created =
+                Created[(game.Day, side)] = [];
+            foreach (IGrouping<(MissionKind Kind, bool ForceAgent), Run> g
                 in _all.Where(r => r.Side == side && r.Born > game.Day - length && r.Born <= game.Day)
                 .GroupBy(r => (r.Kind, r.ForceAgent)))
             {
@@ -134,7 +135,10 @@ public sealed class AgentRecorder
         }
     }
 
-    /// <summary>The 7a tables over the games: per side played and figure, per slice the mean per game.</summary>
+    /// <summary>
+    /// The agent tables over the games (missions created, decoys, losses): per side played and figure, per slice the
+    /// mean per game.
+    /// </summary>
     public static string Tables(IReadOnlyList<(GameResult Result, AgentRecorder Recorder)> runs,
         Func<uint, string> typeName)
     {
@@ -181,7 +185,7 @@ public sealed class AgentRecorder
                 .SelectMany(e => e.Value)).GroupBy(e => e.Key)
                 .Select(g => (g.Key.Kind, g.Key.Force, Missions: g.Sum(e => e.Value.Missions),
                 Decoys: g.Sum(e => e.Value.Decoys))).OrderBy(x => x.Kind).ThenBy(x => x.Force).ToList();
-            foreach ((uint Kind, bool Force, int Missions, int Decoys) x in all)
+            foreach ((MissionKind Kind, bool Force, int Missions, int Decoys) x in all)
             {
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"    {Match.MissionName(x.Kind),-16} {(x.Force ? "special force" : "character"),-14} {(double)x.Missions / games,8:F1} per game, decoys {(double)x.Decoys / Math.Max(1, x.Missions),5:F2}"));
@@ -191,7 +195,8 @@ public sealed class AgentRecorder
             foreach (int day in days)
             {
                 int Count(bool force) => runs.Sum(x => x.Recorder.Created.Where(e => e.Key.Day == day
-                    && Who(x.Result, e.Key.Side) == who).Sum(e => e.Value.GetValueOrDefault((82u, force)).Missions));
+                    && Who(x.Result, e.Key.Side) == who)
+                    .Sum(e => e.Value.GetValueOrDefault((MissionKind.Espionage, force)).Missions));
                 line.Append(string.Create(CultureInfo.InvariantCulture,
                     $" d{day} {(double)Count(true) / games:F1}+{(double)Count(false) / games:F1}"));
             }
@@ -211,7 +216,7 @@ public sealed class AgentRecorder
                 var l = set.ToList();
                 text.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"  {who,-9} {name,-20} {(double)l.Count / games,8:F1} per game  success {100.0 * l.Count(r => r.Succeeded) / Math.Max(1, l.Count),5:F1} %  lost {100.0 * l.Count(r => r.Lost) / Math.Max(1, l.Count),5:F1} %"));
-                foreach (IGrouping<uint, Run> g in l.GroupBy(r => r.Kind).OrderByDescending(g => g.Count())
+                foreach (IGrouping<MissionKind, Run> g in l.GroupBy(r => r.Kind).OrderByDescending(g => g.Count())
                     .Take(name == "first tries" ? 0 : 4))
                 {
                     text.AppendLine(string.Create(CultureInfo.InvariantCulture,

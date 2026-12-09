@@ -165,14 +165,6 @@ public sealed partial class ObjectivesRecorder
                 }
             }
         }
-        // The openswr side's hunt (Hunt; zero without the flag).
-        var gaps = runs.SelectMany(x => x.Recorder.TrackGaps).ToList();
-        text.AppendLine(
-            $"  openswr hunt: espionage sent {F((double)runs.Sum(x => x.Recorder.HuntSpies) / Math.Max(1, runs.Count))} per game; track regained {gaps.Count} times, days from losing track to finding again {(gaps.Count == 0 ? "-" : F(gaps.Average(g => g.Days)))}"
-            + (gaps.Count == 0 ? ""
-            : " (" + string.Join(", ",
-            gaps.GroupBy(g => g.Character).OrderBy(g => Array.IndexOf(Characters, g.Key))
-            .Select(g => $"{Name(g.Key)} {g.Count()} × {F(g.Average(x => x.Days))}")) + ")"));
         // The openswr side's guarded rest (Alliance).
         text.AppendLine(
             $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? F(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
@@ -198,10 +190,6 @@ public sealed partial class ObjectivesRecorder
         int seen = runs.Sum(x => x.Recorder.GarrisonsSeen);
         text.AppendLine(
             $"  openswr garrisons facing a seen assault (6+ troops): {F(G(x => x.GarrisonsSeen))} per game, evacuated {F(G(x => x.GarrisonsEvacuated))}, troops moved {F(G(x => x.GarrisonTroopsMoved))}; lost within 10 days {(seen == 0 ? "-" : F(100.0 * runs.Sum(x => x.Recorder.GarrisonsLost) / seen))} %");
-        var empire = runs.Where(x => x.Result.OpenSWR == Owner.Empire).ToList();
-        var found = empire.Where(x => x.Recorder.HqFound is not null).ToList();
-        text.AppendLine(
-            $"  openswr HQ search (as Empire, {empire.Count} games): HQ system found in {P(found.Count, empire.Count)} of games (first day {(found.Count == 0 ? "-" : F(found.Average(x => x.Recorder.HqFound!.Value)))}), candidates left at the end {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqLeft)))}, relocations seen {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqRelocations)))} per game, searches sent {(empire.Count == 0 ? "-" : F(empire.Average(x => x.Recorder.HqSearches)))} per game");
         double G(Func<ObjectivesRecorder, int> f) => (double)runs.Sum(x => f(x.Recorder)) / Math.Max(1, runs.Count);
         text.AppendLine(
             $"  openswr siege: decisions with a siege target {F(G(x => x.SiegeDays))} per game, bombardments tried {F(G(x => x.SiegeTries))}, issued {F(G(x => x.SiegeBombards))}, siege groups formed {F(G(x => x.SiegeGroups))}");
@@ -295,40 +283,11 @@ public sealed partial class ObjectivesRecorder
             text.AppendLine(
                 $"    siege decisions with own fleets at or bound for Coruscant: {why,-40} {F((double)asAlliance.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / Math.Max(1, asAlliance.Count))} per game");
         }
-        // Objective abductions, estimate at the order against the outcome.
-        var hunted = new List<(double Estimate, string Result)>();
-        foreach ((GameResult r, ObjectivesRecorder? rec) in runs)
-        {
-            foreach ((int Day, uint Target, double Estimate, int AssumedCombat, bool Seen) e in rec.HuntEstimates)
-            {
-                if (rec.Attempts.FirstOrDefault(a => a.Side == r.OpenSWR && a.Kind == 98 && a.Target == e.Target
-                    && a.Day >= e.Day && a.Day <= e.Day + 1) is { } a)
-                {
-                    hunted.Add((e.Estimate, a.Result));
-                }
-            }
-        }
-
-        text.AppendLine(
-            $"  openswr objective abductions, estimate at the order against the outcome ({hunted.Count} matched of {runs.Sum(x => x.Recorder.HuntEstimates.Count)} sent):");
-        foreach ((string label, double lo, double hi) in new[] { ("0.25-0.40", 0.25, 0.40), ("0.40-0.60", 0.40, 0.60),
-            ("0.60-0.80", 0.60, 0.80), (">=0.80", 0.80, 9.0), ("<0.25", -1.0, 0.25) })
-        {
-            var b = hunted.Where(h => h.Estimate >= lo && h.Estimate < hi).ToList();
-            if (b.Count == 0)
-            {
-                continue;
-            }
-
-            int ended = b.Count(h => h.Result != "running");
-            text.AppendLine(
-                $"    {label,-10} {b.Count,5}  mean estimate {F(b.Average(h => h.Estimate))}, succeeded {P(b.Count(h => h.Result == "succeeded"), ended)}, foiled {P(b.Count(h => h.Result == "foiled"), ended)}, failed {P(b.Count(h => h.Result == "failed"), ended)} (ended {ended})");
-        }
         text.AppendLine("  missions against the four characters (per game; ended: succeeded / foiled / failed)");
         var attempts = runs.SelectMany(x => x.Recorder.Attempts.Select(a => (Who: Who(x.Result, a.Side), a))).ToList();
         foreach (IGrouping<(string Who, uint Target, string Kind), (string Who, Attempt a)> grp
             in attempts.GroupBy(x => (x.Who, x.a.Target,
-            Kind: x.a.Kind is 98 or 99 ? Match.MissionName(x.a.Kind)
+            Kind: x.a.Kind is MissionKind.Abduction or MissionKind.Assassination ? Match.MissionName(x.a.Kind)
             : "other")).OrderBy(x => x.Key.Who).ThenBy(x => Array.IndexOf(Characters, x.Key.Target))
             .ThenBy(x => x.Key.Kind))
         {
@@ -340,26 +299,12 @@ public sealed partial class ObjectivesRecorder
         {
             text.AppendLine("    none");
         }
-        // Abductions against the four characters by ending; Hunt orders matched as in the estimate table above.
-        var hunt = new Dictionary<Attempt, (int AssumedCombat, bool Seen)>();
-        foreach ((GameResult r, ObjectivesRecorder? rec) in runs)
-        {
-            foreach ((int Day, uint Target, double Estimate, int AssumedCombat, bool Seen) e in rec.HuntEstimates)
-            {
-                if (rec.Attempts.FirstOrDefault(a => a.Side == r.OpenSWR && a.Kind == 98 && a.Target == e.Target
-                    && a.Day >= e.Day && a.Day <= e.Day + 1) is { } a)
-                {
-                    hunt.TryAdd(a, (e.AssumedCombat, e.Seen));
-                }
-            }
-        }
 
         text.AppendLine(
-            "  abductions against the four characters by ending (step 23b; ended: success / attempt lost (TaskStatus "
-            + "2) / foiled (CompletionStatus 3, 4) / target gone (6) / other (TaskStatus/CompletionStatus × count); "
-            + "step 24: split by the target directly in a system at the order (truth), travel days order to target "
-            + "system)");
-        var abd = attempts.Where(x => x.a.Kind == 98).ToList();
+            "  abductions against the four characters by ending (ended: success / attempt lost (task Failed) / foiled "
+            + "(FoiledEnRoute, Foiled) / target gone (ObjectiveInvalid) / other (task/completion × count); split by "
+            + "the target directly in a system at the order (truth), travel days order to target system)");
+        var abd = attempts.Where(x => x.a.Kind == MissionKind.Abduction).ToList();
         foreach (IGrouping<(string Who, uint Target, bool Still), (string Who, Attempt a)> grp
             in abd.GroupBy(x => (x.Who, x.a.Target, Still: x.a.InSystemAtOrder)).OrderBy(x => x.Key.Who)
             .ThenBy(x => Array.IndexOf(Characters, x.Key.Target)).ThenByDescending(x => x.Key.Still))
@@ -372,14 +317,11 @@ public sealed partial class ObjectivesRecorder
             int N(string k) => ended.Count(a => End(a) == k);
             IEnumerable<string> other = ended.Where(a => End(a) == "other").GroupBy(a => $"{a.Task}/{a.Completion}")
                 .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} × {g.Count()}");
-            var h = ended.Where(hunt.ContainsKey).ToList();
             string M(IEnumerable<Attempt> l, Func<Attempt, double> f) => l.Any() ? F(l.Average(f)) : "-";
             text.AppendLine(
                 $"    {grp.Key.Who,-8} {Name(grp.Key.Target),-10} {(grp.Key.Still ? "in system" : "elsewhere"),-9} {grp.Count(),4} sent, {ended.Count,4} ended: {N("success")} / {N("lost")} / {N("foiled")} / {N("gone")} / {N("other")}"
                 + (N("other") == 0 ? "" : $" ({string.Join(", ", other)})")
-                + $"; in the target system at the end {ended.Count(a => a.InSystemAtEnd)}; days order to end {M(ended, a => a.EndDay - a.Day)}; travel days {M(grp.Select(x => x.a).Where(a => a.TravelDays >= 0), a => a.TravelDays)}; EnhCombat true at the order {M(ended, a => a.CombatAtOrder)}, at the end {M(ended, a => a.CombatAtEnd)}"
-                + (h.Count == 0 ? ""
-                : $"; Hunt {h.Count}: assumed {M(h, a => hunt[a].AssumedCombat)} (true at the order {M(h, a => a.CombatAtOrder)}), seen live at the order {h.Count(a => hunt[a].Seen)}"));
+                + $"; in the target system at the end {ended.Count(a => a.InSystemAtEnd)}; days order to end {M(ended, a => a.EndDay - a.Day)}; travel days {M(grp.Select(x => x.a).Where(a => a.TravelDays >= 0), a => a.TravelDays)}; EnhCombat true at the order {M(ended, a => a.CombatAtOrder)}, at the end {M(ended, a => a.CombatAtEnd)}");
         }
         if (abd.Count == 0)
         {

@@ -52,9 +52,9 @@ public sealed class IdleProbeRecorder
             return "other";
         }
 
-        bool Serves(uint kind) => d.Missions.Any(r => !r.Unlisted && Family.Of(r.Common.Ref) == kind
+        bool Serves(MissionKind kind) => d.Missions.Any(r => !r.Unlisted && Family.Of(r.Common.Ref) == (uint)kind
             && r.AllowsSpecialForce(f.MissionMask));
-        return Serves(82) ? "espionage" : Serves(84) ? "recon" : "other";
+        return Serves(MissionKind.Espionage) ? "espionage" : Serves(MissionKind.Reconnaissance) ? "recon" : "other";
     }
 
     /// <summary>The report table over the recorders of several games.</summary>

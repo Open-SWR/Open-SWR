@@ -65,7 +65,7 @@ public sealed class SliceRecorder(int length = 100)
     public List<Slice> Slices { get; } = [];
 
     static readonly Owner[] Sides = [Owner.Alliance, Owner.Empire];
-    static readonly uint[] Kinds = [40, 41, 42];
+    static readonly uint[] Kinds = [Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard];
     readonly Dictionary<(Owner, uint), (int Days, int Building, int IdleFree)> _use = [];
     readonly Dictionary<Owner, int> _lost = [];
     // Per system, its owner and whether it held own fighters directly, at the end of the previous day (the state the
@@ -358,8 +358,8 @@ public sealed class SliceRecorder(int length = 100)
                 {
                     ManufacturingKind kind = Family.Of(f.Type) switch
                     {
-                        40 => ManufacturingKind.Ship,
-                        41 => ManufacturingKind.Training,
+                        Families.Shipyard => ManufacturingKind.Ship,
+                        Families.TrainingFacility => ManufacturingKind.Training,
                         _ => ManufacturingKind.Construction
                     };
                     ManufacturingManager? m = ScreenViews.Managers(at, side).FirstOrDefault(x => x.Kind == kind);
@@ -439,8 +439,9 @@ public sealed class SliceRecorder(int length = 100)
 
     /// <summary>
     /// Weakness audit: the day's audit events. An observer like the rest (reads, draws nothing). Inferred
-    /// classifications: sabotage = DestroyedReason 6, maintenance scrap = the autoscrap flag, a battle withdrawal = a
-    /// lost battle that own capital ships survived; units counted at the battle start (BattleReport.Units).
+    /// classifications: sabotage = DestroyedReason.Sabotage, maintenance scrap = the autoscrap flag, a battle
+    /// withdrawal = a lost battle that own capital ships survived; units counted at the battle start
+    /// (BattleReport.Units).
     /// </summary>
     void Audit(GameState game, IReadOnlyList<OwnerChange> changes)
     {
@@ -605,11 +606,11 @@ public sealed class SliceRecorder(int length = 100)
             x["refined_stock"] = state.RefinedStock;
             int Facilities(uint family) => game.Facilities.Count(f => f.Owner == side && f.Usable
                 && Family.Of(f.Type) == family);
-            x["mines"] = Facilities(44);
-            x["refineries"] = Facilities(45);
-            x["construction_yards"] = Facilities(42);
-            x["shipyards"] = Facilities(40);
-            x["training_facilities"] = Facilities(41);
+            x["mines"] = Facilities(Families.Mine);
+            x["refineries"] = Facilities(Families.Refinery);
+            x["construction_yards"] = Facilities(Families.ConstructionYard);
+            x["shipyards"] = Facilities(Families.Shipyard);
+            x["training_facilities"] = Facilities(Families.TrainingFacility);
             var ships = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>())
                 .Where(f => f.Owner == side && f.Existing)
                 .SelectMany(f => f.Contents).Where(o => Family.IsCapitalShip(o.Type) && o.Existing).ToList();
@@ -630,7 +631,8 @@ public sealed class SliceRecorder(int length = 100)
                 .Where(o => o.Owner == side && o.Usable && Roles.KindOf(o.Type) == UnitKind.Defence).ToList();
             x["guns"] = defences.Count(o => Roles.RawScores(game, o.Type)![UnitRole.Gun] > 0);
             x["shields"] = defences.Count(o => Roles.RawScores(game, o.Type)![UnitRole.Shield] > 0);
-            foreach ((uint kind, string? name) in new[] { (40u, "shipyard"), (41u, "training"), (42u, "construction") })
+            foreach ((uint kind, string? name) in new[] { (Families.Shipyard, "shipyard"),
+                (Families.TrainingFacility, "training"), (Families.ConstructionYard, "construction") })
             {
                 (int d, int b, int i) = _use.GetValueOrDefault((side, kind));
                 x[$"{name}_building_pct"] = d == 0 ? 0 : 100.0 * b / d;
@@ -708,8 +710,8 @@ public sealed class SliceRecorder(int length = 100)
         var text = new StringBuilder();
         text.AppendLine(
             "openswr idle facility-days with free maintenance, by the reason at that day's decision (all games)");
-        foreach ((uint kind, string? name) in new[] { (42u, "construction yards"), (40u, "shipyards"),
-            (41u, "training facilities") })
+        foreach ((uint kind, string? name) in new[] { (Families.ConstructionYard, "construction yards"),
+            (Families.Shipyard, "shipyards"), (Families.TrainingFacility, "training facilities") })
         {
             var counts = runs.SelectMany(x => x.Recorder.IdleReasons).Where(e => e.Key.Kind == kind)
                 .GroupBy(e => e.Key.Reason).Select(g => (Reason: g.Key, Days: g.Sum(e => e.Value)))
@@ -736,6 +738,14 @@ public sealed class SliceRecorder(int length = 100)
         return text.ToString();
     }
 
+    // Order results by their name in the refusal table (the first name when two names share a result).
+    static readonly Dictionary<OrderResult, string> RefusalNames = typeof(Refusal).GetFields()
+        .Where(f => f.FieldType == typeof(OrderResult))
+        .GroupBy(f => (OrderResult)f.GetValue(null)!)
+        .ToDictionary(g => g.Key, g => g.First().Name);
+
+    static string RefusalName(OrderResult result) => RefusalNames.GetValueOrDefault(result, "unnamed refusal");
+
     /// <summary>
     /// The refused-estimate tables (measurement): codes by attempts and by facility-days, AI free - real free, top
     /// (product, code) pairs.
@@ -749,7 +759,7 @@ public sealed class SliceRecorder(int length = 100)
             x.Validation.Success
             ? (x.EstimateNull ? "valid, estimate days null" : x.MaintenanceOver ? "valid, maintenance > AI free"
             : "valid, other")
-            : $"({(int)x.Validation.Category}, {(int)x.Validation.Code}){(x.MaintenanceOver ? " + maintenance > AI free" : "")}";
+            : $"{RefusalName(x.Validation)}{(x.MaintenanceOver ? " + maintenance > AI free" : "")}";
         text.AppendLine(
             $"refused estimates of the openswr side: {attempts.Count} order attempts, {days.Count} idle facility-days");
         text.AppendLine($"  {"code",-44} {"attempts",9} {"%",6} {"fac-days",9} {"%",6}");

@@ -37,7 +37,9 @@ public sealed class Item
     public int? Fmt { get; init; }
     /// <summary>"height/weight/face".</summary>
     public string? Font { get; init; }
-    /// <summary>RGB hex (text colour, brush, pen of a line); "iN" = palette index; "none" = null brush / pen.</summary>
+    /// <summary>
+    /// Decimal "r,g,b" (text colour, brush, pen of a line); "iN" = palette index; "none" = null brush / pen.
+    /// </summary>
     public string? Colour { get; init; }
     /// <summary>Outline pen of a filled rectangle.</summary>
     public string? Pen { get; init; }
