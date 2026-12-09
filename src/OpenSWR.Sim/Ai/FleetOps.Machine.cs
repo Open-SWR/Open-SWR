@@ -5,7 +5,7 @@ public static partial class FleetOps
 {
     // Task machine.
 
-    static (Command?, bool) Machine(GameState game, WorldModel m, FleetOp op, FleetTask task, Owner side)
+    static (Command?, bool) Machine(WorldModel m, FleetOp op, FleetTask task, Owner side)
     {
         switch ((FleetTaskState)task.State)
         {
@@ -135,7 +135,7 @@ public static partial class FleetOps
             // Idle (Inferred: a finished machine starts at state 1 on the next produce pass).
             default:
                 task.State = (int)FleetTaskState.ClaimMarks;
-                return Machine(game, m, op, task, side);
+                return Machine(m, op, task, side);
         }
     }
 
@@ -322,7 +322,7 @@ public static partial class FleetOps
             IEnumerable<GameObject> usable = m.Contents(b).Where(x => Family.IsTroop(x.Type) && m.Usable(x)
                 && m.See(x).Owner == m.Side);
             IOrderedEnumerable<GameObject> ordered = task.Type == FleetTaskType.Defence
-                ? usable.OrderByDescending(t => P(t).AntiFighterFirepower).ThenByDescending(t => P(t).Firepower)
+                ? usable.OrderByDescending(t => P(t).DefenseStrength).ThenByDescending(t => P(t).Firepower)
                 : usable.OrderByDescending(t => P(t).Firepower);
             var troops = ordered.Take(Math.Max(0, n)).ToList();
             return troops.Count == 0 ? null

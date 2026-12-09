@@ -22,7 +22,7 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
     internal override void AfterLoad() => _cursor = -1;
 
     /// <summary>
-    /// Step: status != 1 gives counter 0, done, cursor 0. A run starts with one call that only
+    /// Step: a planner that is not Active gives counter 0, done and no cursor. A run starts with one call that only
     /// positions the cursor (the record of the saved key if it is a capital ship, else the first). Then one record per
     /// call: an own, completed, not travelling, unnamed ship gets a Rename command. After 10 renames the next call
     /// saves the next record's key and ends; at the list end the counter is 0 and the saved key is cleared.

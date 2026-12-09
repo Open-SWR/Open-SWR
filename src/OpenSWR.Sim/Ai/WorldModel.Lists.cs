@@ -70,7 +70,7 @@ public sealed partial class WorldModel
     public RankedList SectorStalenessList(Func<AiSector, bool> pass, RankOrder dir) =>
         new(Sectors.Where(pass).Select(x =>
         {
-            int sum = x.Systems.Where(r => r.OwnedOrPopulated && !r.Own).Sum(r => _game.Day - r.BlockadeDay),
+            int sum = x.Systems.Where(r => r.OwnedOrPopulated && !r.Own).Sum(r => _game.Day - r.LastSeenDay),
                 d = x.NeutralSystems + x.EnemySystems;
             return ((object)x, d == 0 ? sum : sum / d);
         }), dir, Rand);
@@ -137,7 +137,7 @@ public sealed partial class WorldModel
 
     /// <summary>System list: value = days since S (own systems 0).</summary>
     public RankedList SystemDaysList(AiSector sector, Func<AiSystem, bool> pass, RankOrder dir) =>
-        new(sector.Systems.Where(pass).Select(x => ((object)x, x.Own ? 0 : _game.Day - x.BlockadeDay)), dir, Rand);
+        new(sector.Systems.Where(pass).Select(x => ((object)x, x.Own ? 0 : _game.Day - x.LastSeenDay)), dir, Rand);
 
     /// <summary>Fighter order key: SD TotalAttackStrength x squadron size.</summary>
     public int FighterKey(GameObject o) => _game.Definitions.Fighters.FirstOrDefault(f

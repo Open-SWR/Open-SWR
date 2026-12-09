@@ -63,8 +63,6 @@ public sealed partial class WorldModel
 
     void TroopBest() => BestTroopDefense = Best(TroopLevel, ProductFilter.DefenseTroop, Criterion.TroopDefense);
 
-    // Load.
-
     void SectorAggregates()
     {
         // Zero every sector aggregate.

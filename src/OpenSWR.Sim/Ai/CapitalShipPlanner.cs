@@ -388,6 +388,9 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
         return null;
     }
 
+    /// <summary>The capital-ship classes planner 11 picks from.</summary>
+    enum ShipClass { None, Armed, AntiFighter, TroopCarrier, FighterCarrier, Bombarder, DeathStar, Interdictor }
+
     /// <summary>
     /// Class: the filter and criterion := none; per fleet op (key order) count its shortfalls (firepower,
     /// anti-fighters, troop capacity, fighter capacity, bombardment, interdictors, the last only with the Death Star
@@ -397,49 +400,46 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     /// Death Star; armed when that value is below 1; an anti-fighter request when the free anti-fighter count is below
     /// 1; carrier when the first value is at most the second.
     /// </summary>
-    /// <summary>The capital-ship classes planner 11 picks from.</summary>
-    enum ShipClass { None, Armed, AntiFighter, TroopCarrier, FighterCarrier, Bombarder, DeathStar, Interdictor }
-
-    bool Class(WorldModel m, Owner side)
+    void Class(WorldModel m, Owner side)
     {
         bool Open(ShipClass failure) => !_failed.Contains(failure);
-        int k1 = 0;
-        int k80 = 0;
-        int k4 = 0;
-        int k8 = 0;
-        int k10 = 0;
-        int k800 = 0;
+        int armedShort = 0;
+        int antiFighterShort = 0;
+        int troopCarrierShort = 0;
+        int fighterCarrierShort = 0;
+        int bombarderShort = 0;
+        int interdictorShort = 0;
         foreach (FleetOp op in m.FleetOps.Values)
         {
             FleetOp b = op;
             if (b.ShortFirepower && Open(ShipClass.Armed))
             {
-                k1++;
+                armedShort++;
             }
 
             if (b.ShortAntiFighters && Open(ShipClass.AntiFighter))
             {
-                k80++;
+                antiFighterShort++;
             }
 
             if (b.ShortTroopCapacity && Open(ShipClass.TroopCarrier))
             {
-                k4++;
+                troopCarrierShort++;
             }
 
             if (b.ShortFighterCapacity && Open(ShipClass.FighterCarrier))
             {
-                k8++;
+                fighterCarrierShort++;
             }
 
             if (b.ShortBombardment && Open(ShipClass.Bombarder))
             {
-                k10++;
+                bombarderShort++;
             }
 
             if (b.ShortInterdictors && Open(ShipClass.Interdictor) && m.DeathStarShieldAvailable)
             {
-                k800++;
+                interdictorShort++;
             }
         }
         (ProductFilter, Criterion, ShipClass)? byTroopCapacity = (ProductFilter.TroopCarrierShip,
@@ -448,13 +448,13 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             byAntiFighterFirepower = (ProductFilter.AntiFighterShip, Criterion.AntiFighterFirepower,
                 ShipClass.AntiFighter),
             byFighterCapacity = (ProductFilter.FighterCarrierShip, Criterion.FighterCapacity, ShipClass.FighterCarrier);
-        (ProductFilter, Criterion, ShipClass)? c = k4 >= 1 ? byTroopCapacity
-            : k1 >= 1 && k1 >= k80 && k1 >= k4 && k1 >= k10 && k1 >= k8 && k1 >= k800 ? byStrengthPerMaintenance
-            : k80 >= 1 && k80 >= k4 && k80 >= k10 && k80 >= k8 && k80 >= k800 ? byAntiFighterFirepower
-            : k10 >= 1 && k10 >= k8 && k10 >= k800
+        (ProductFilter, Criterion, ShipClass)? c = troopCarrierShort >= 1 ? byTroopCapacity
+            : armedShort >= 1 && armedShort >= antiFighterShort && armedShort >= troopCarrierShort && armedShort >= bombarderShort && armedShort >= fighterCarrierShort && armedShort >= interdictorShort ? byStrengthPerMaintenance
+            : antiFighterShort >= 1 && antiFighterShort >= troopCarrierShort && antiFighterShort >= bombarderShort && antiFighterShort >= fighterCarrierShort && antiFighterShort >= interdictorShort ? byAntiFighterFirepower
+            : bombarderShort >= 1 && bombarderShort >= fighterCarrierShort && bombarderShort >= interdictorShort
                 ? (ProductFilter.BombarderShip, Criterion.Bombardment, ShipClass.Bombarder)
-            : k8 >= 1 && k8 >= k800 ? byFighterCapacity
-            : k800 >= 1 ? (ProductFilter.InterdictorShip, Criterion.Shields, ShipClass.Interdictor)
+            : fighterCarrierShort >= 1 && fighterCarrierShort >= interdictorShort ? byFighterCapacity
+            : interdictorShort >= 1 ? (ProductFilter.InterdictorShip, Criterion.Shields, ShipClass.Interdictor)
             : Open(ShipClass.TroopCarrier) && m.CarrierTroopCapacity < m.MaxEnemyTroopsToTake ? byTroopCapacity
             : side == Owner.Empire && List.Count >= 2 && !m.OwnDeathStar && Open(ShipClass.DeathStar)
                 ? (ProductFilter.DeathStar, Criterion.Firepower, ShipClass.DeathStar)
@@ -462,9 +462,6 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
             : Open(ShipClass.AntiFighter) && m.FreeAntiFighter < 1 ? byAntiFighterFirepower
             : Open(ShipClass.FighterCarrier) && m.FreeFighterCapacity <= m.BestFighterCapacity ? byFighterCapacity
             : null;
-        if (c is not { } x)
-        { (_filter, _criterion, _failure) = (ProductFilter.None, Criterion.None, ShipClass.None); return false; }
-        (_filter, _criterion, _failure) = x;
-        return true;
+        (_filter, _criterion, _failure) = c ?? (ProductFilter.None, Criterion.None, ShipClass.None);
     }
 }

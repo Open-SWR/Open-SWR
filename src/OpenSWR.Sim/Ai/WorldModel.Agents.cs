@@ -264,6 +264,4 @@ public sealed partial class WorldModel
             r.Location = p;
         }
     }
-
-    // System record.
 }

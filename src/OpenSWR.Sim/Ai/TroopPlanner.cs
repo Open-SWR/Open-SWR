@@ -195,6 +195,9 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         Usable(m, s, TroopFamilies).Where(t => filter == ProductFilter.None
             || m.Catalogue[t.Type]?.Is(filter) == true).OrderBy(t => m.Catalogue[t.Type]?.DefenseStrength ?? 0);
 
+    /// <summary>Move sources exclude blockaded systems and fleet-op bases of task types 4-6.</summary>
+    static bool MoveExclude(AiSystem r) => r.Blockade || r.AssaultBase || r.DefenseBase;
+
     /// <summary>
     /// Move steps 1-4: destination; need n (steps 1 / 2: the troop need
     /// of the first fleet op in key order whose base is the destination; none gives 0, no command; they run only with
@@ -205,9 +208,6 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
     /// order (fallbacks own only, without Blockade or a base in every step; the system's garrison troop marks select
     /// the class).
     /// </summary>
-    /// <summary>Move sources exclude blockaded systems and fleet-op bases of task types 4-6.</summary>
-    static bool MoveExclude(AiSystem r) => r.Blockade || r.AssaultBase || r.DefenseBase;
-
     Command? Move(WorldModel m, Owner side, TroopMoveStep step)
     {
         if (step == TroopMoveStep.Defence && !m.DefenseBase || step == TroopMoveStep.Assault && !m.AssaultBase)

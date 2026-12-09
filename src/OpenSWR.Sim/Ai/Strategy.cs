@@ -136,7 +136,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                 State = (int)StrategyPlannerState.SubStep;
                 return null;
             default:
-                SubStep(game, m, controller.Side, _step);
+                SubStep(m, controller.Side, _step);
                 if (_step++ == (int)StrategyStep.Mark)
                 {
                     _step = (int)StrategyStep.Theaters;
@@ -210,7 +210,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         }
     }
 
-    void SubStep(GameState game, WorldModel m, Owner side, int step)
+    void SubStep(WorldModel m, Owner side, int step)
     {
         switch ((StrategyStep)step)
         {

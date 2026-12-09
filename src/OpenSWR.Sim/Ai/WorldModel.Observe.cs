@@ -250,7 +250,4 @@ public sealed partial class WorldModel
             Changed(game, old);
         }
     }
-
-
-    // Planner queries.
 }

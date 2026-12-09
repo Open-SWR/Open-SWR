@@ -37,7 +37,6 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     // An operation's base.
     StarSystem? _system;
     int _want;
-    int _op;
     int _nextOp;
     int _count;
     uint _product;
@@ -97,8 +96,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                         { (found, _system, _want) = (op, b, op.FighterNeed); break; }
                     }
 
-                    (_op, _nextOp) = found is null ? (0, 0)
-                        : (found.Key, m.FleetOps.Keys.FirstOrDefault(k => k > found.Key));
+                    _nextOp = found is null ? 0 : m.FleetOps.Keys.FirstOrDefault(k => k > found.Key);
                     if (found is null)
                     {
                         _fleet = PickOne(m.FleetList(f => FreeWithRoom(f) && !f.NotCompletedShip && !f.EnrouteShip

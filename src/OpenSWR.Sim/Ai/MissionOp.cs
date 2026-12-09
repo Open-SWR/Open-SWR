@@ -27,7 +27,7 @@ public sealed class MissionOp(int key, OpClass @class, Owner side)
     public bool AtStaging { get; set; }
     /// <summary>A target was found.</summary>
     public bool TargetFound { get; set; }
-    /// <summary>The score reads 0. No writer: always clear.</summary>
+    /// <summary>The score reads 0. No writer: always clear; kept because the original's score code tests it.</summary>
     public bool ScoreZero { get; set; }
     /// <summary>Object kind: the staging system lies outside the theater.</summary>
     public bool OutsideTheater { get; set; }

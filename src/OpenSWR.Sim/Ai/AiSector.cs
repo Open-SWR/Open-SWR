@@ -66,12 +66,8 @@ public sealed class AiSector(Sector sector)
     public bool OwnFighters { get; set; }
     /// <summary>A fighter shortfall with <see cref="AiSystem.UsableFighterShort"/>.</summary>
     public bool UsableFighterShort { get; set; }
-    /// <summary>An own system with a role.</summary>
-    public bool HasRoleSystem { get; set; }
     /// <summary>An own or neutral key system. Meaning in the original is unknown.</summary>
     public bool KeySystem { get; set; }
-    /// <summary>An enemy key system.</summary>
-    public bool EnemyKeySystem { get; set; }
     // Set by its systems' targets.
     /// <summary>A system that is a ship-production target.</summary>
     public bool HasShipProduction { get; set; }
@@ -87,24 +83,16 @@ public sealed class AiSector(Sector sector)
     public bool HasDiplomacyTarget { get; set; }
     /// <summary>A system that is not own.</summary>
     public bool HasNotOwn { get; set; }
-    /// <summary>An enemy character here or aboard.</summary>
-    public bool HasEnemyCharacter { get; set; }
     /// <summary>An enemy major here or aboard.</summary>
     public bool HasEnemyMajor { get; set; }
     /// <summary>A system supported by the enemy.</summary>
     public bool HasEnemySupported { get; set; }
     /// <summary>A system claimed by a fleet-op task.</summary>
     public bool HasClaimed { get; set; }
-    /// <summary>A system with enemy Mines.</summary>
-    public bool HasEnemyMines { get; set; }
-    /// <summary>A system with enemy production facilities.</summary>
-    public bool HasEnemyProducers { get; set; }
     /// <summary>A system with <see cref="AiSystem.EnemyFleetSeen"/>. Meaning in the original is unknown.</summary>
     public bool EnemyFleetSeen { get; set; }
     /// <summary>An own captured character here or aboard.</summary>
     public bool HasOwnCaptured { get; set; }
-    /// <summary>A system with an enemy Death Star.</summary>
-    public bool HasEnemyDeathStar { get; set; }
     /// <summary>
     /// A system with <see cref="AiSystem.DiplomacyTarget"/> and without <see cref="AiSystem.DiplomacyMark"/>. Meaning
     /// in the original is unknown.
@@ -131,10 +119,6 @@ public sealed class AiSector(Sector sector)
     public bool Neutral { get; set; }
     /// <summary>The sector is a rim sector.</summary>
     public bool Rim { get; set; }
-    /// <summary>A neutral system owned or populated.</summary>
-    public bool NeutralPopulated { get; set; }
-    /// <summary>Enemy victory characters in the sector.</summary>
-    public bool HasVictoryCharacters { get; set; }
     /// <summary>An enemy system with facilities but no batteries.</summary>
     public bool EnemyNoBatteries { get; set; }
     /// <summary>An own key system that is Coruscant.</summary>
@@ -193,17 +177,14 @@ public sealed class AiSector(Sector sector)
         (GarrisonSurplus, AttackGarrisonSurplus, DefenseGarrisonSurplus, GarrisonTroopsShort, RoleGarrisonShort,
             FighterShort, HasUsableFighterSurplus)
             = (false, false, false, false, false, false, false);
-        (RoleFighterShort, OwnFighters, UsableFighterShort, HasRoleSystem, KeySystem, EnemyKeySystem) = (false, false,
-            false, false, false, false);
+        (RoleFighterShort, OwnFighters, UsableFighterShort, KeySystem) = (false, false, false, false);
         (HasShipProduction, HasTrainingProduction, HasConstructionProduction, HasCharacterSite, HasUprisingNoFleet,
             HasDiplomacyTarget, HasNotOwn)
             = (false, false, false, false, false, false, false);
-        (HasEnemyCharacter, HasEnemyMajor, HasEnemySupported, HasClaimed, HasEnemyMines, HasEnemyProducers,
-            EnemyFleetSeen, HasOwnCaptured)
-            = (false, false, false, false, false, false, false, false);
-        (HasEnemyDeathStar, OpenDiplomacyTarget, OwnLowSupport, AllExplored) = (false, false, false, false);
-        (AllPopulated, AllHeld, Own, Enemy, Neutral, Rim, NeutralPopulated, HasVictoryCharacters) = (false, false,
-            false, false, false, false, false, false);
+        (HasEnemyMajor, HasEnemySupported, HasClaimed, EnemyFleetSeen, HasOwnCaptured) = (false, false, false, false,
+            false);
+        (OpenDiplomacyTarget, OwnLowSupport, AllExplored) = (false, false, false);
+        (AllPopulated, AllHeld, Own, Enemy, Neutral, Rim) = (false, false, false, false, false, false);
         (EnemyNoBatteries, OwnCoruscant, EnemyFewGenCores, AttackTroopSurplus, DefenseTroopSurplus, OpenTheater,
             ShipyardRole, EnemyFleet)
             = (false, false, false, false, false, false, false, false);
@@ -287,8 +268,6 @@ public sealed class AiSector(Sector sector)
     public int TroopSurplus { get; set; }
     /// <summary>Own troops.</summary>
     public int Troops { get; set; }
-    /// <summary>Own systems with a fighter shortfall.</summary>
-    public int FighterShortSystems { get; set; }
     /// <summary>Own usable-fighter surpluses.</summary>
     public int UsableFighterSurplus { get; set; }
     /// <summary>Maintenance of own troops.</summary>
@@ -303,8 +282,6 @@ public sealed class AiSector(Sector sector)
     public int EnemyUsedEnergy { get; set; }
     /// <summary>Enemy Mines.</summary>
     public int EnemyMines { get; set; }
-    /// <summary>Enemy Refineries.</summary>
-    public int EnemyRefineries { get; set; }
     /// <summary>Enemy and neutral shipyards.</summary>
     public int OtherShipyards { get; set; }
     /// <summary>Enemy and neutral training facilities.</summary>
@@ -313,8 +290,6 @@ public sealed class AiSector(Sector sector)
     public int OtherConstructionYards { get; set; }
     /// <summary>Enemy GenCores.</summary>
     public int EnemyGenCores { get; set; }
-    /// <summary>Enemy Death Star shields.</summary>
-    public int EnemyDeathStarShields { get; set; }
     /// <summary>Maintenance of enemy production facilities.</summary>
     public int EnemyProducerMaintenance { get; set; }
     /// <summary>The largest enemy <see cref="AiSystem.TroopsToTake"/>.</summary>
@@ -328,8 +303,6 @@ public sealed class AiSector(Sector sector)
     /// <summary>The smallest GenCore strength of an enemy system without batteries (0 when none).</summary>
     public int MinUnguardedGenCoreStrength { get; set; }
     // Systems counted per target.
-    /// <summary>Own explored systems.</summary>
-    public int OwnExploredSystems { get; set; }
     /// <summary>Systems that are ship-production targets.</summary>
     public int ShipProduction { get; set; }
     /// <summary>Systems that are training-production targets.</summary>
@@ -344,8 +317,6 @@ public sealed class AiSector(Sector sector)
     public int DiplomacyTargets { get; set; }
     /// <summary>Systems that are not own.</summary>
     public int NotOwn { get; set; }
-    /// <summary>Enemy characters here or aboard.</summary>
-    public int EnemyCharacters { get; set; }
     /// <summary>Enemy major characters here or aboard.</summary>
     public int EnemyMajors { get; set; }
     /// <summary>Systems supported by the enemy.</summary>
@@ -354,8 +325,6 @@ public sealed class AiSector(Sector sector)
     public int Claimed { get; set; }
     /// <summary>Own captured characters here or aboard.</summary>
     public int OwnCaptured { get; set; }
-    /// <summary>Enemy Death Stars.</summary>
-    public int EnemyDeathStars { get; set; }
     /// <summary>Own hubs with low support.</summary>
     public int LowSupportHubs { get; set; }
     /// <summary>+1 for a bound op without a theater, -1 for a theater without an op.</summary>
@@ -380,18 +349,17 @@ public sealed class AiSector(Sector sector)
             TrainingFacilities) = (0, 0, 0, 0, 0, 0, 0, 0);
         (RoleConstructionYards, ConstructionYards, GenCores, DeathStarShields, Batteries, Fighters,
             FighterFirepower) = (0, 0, 0, 0, 0, 0, 0);
-        (DefenceShortSystems, DefenceSurplusSystems, TroopShortfall, TroopSurplus, Troops, FighterShortSystems,
-            UsableFighterSurplus) = (0, 0, 0, 0, 0, 0, 0);
-        (TroopMaintenance, DefenceMaintenance, FighterMaintenance, ProducerMaintenance, EnemyUsedEnergy, EnemyMines,
-            EnemyRefineries) = (0, 0, 0, 0, 0, 0, 0);
-        (OtherShipyards, OtherTrainingFacilities, OtherConstructionYards, EnemyGenCores, EnemyDeathStarShields,
-            EnemyProducerMaintenance) = (0, 0, 0, 0, 0, 0);
+        (DefenceShortSystems, DefenceSurplusSystems, TroopShortfall, TroopSurplus, Troops, UsableFighterSurplus) = (0,
+            0, 0, 0, 0, 0);
+        (TroopMaintenance, DefenceMaintenance, FighterMaintenance, ProducerMaintenance, EnemyUsedEnergy, EnemyMines) =
+            (0, 0, 0, 0, 0, 0);
+        (OtherShipyards, OtherTrainingFacilities, OtherConstructionYards, EnemyGenCores, EnemyProducerMaintenance) = (0,
+            0, 0, 0, 0);
         (MaxEnemyTroopsToTake, MaxEnemyFighters, MaxEnemyFighterAntiFighterFirepower, MaxEnemyUnits,
             MinUnguardedGenCoreStrength) = (0, 0, 0, 0, 0);
-        (OwnExploredSystems, ShipProduction, TrainingProduction, ConstructionProduction, CharacterSites,
-            UprisingNoFleet, DiplomacyTargets, NotOwn) = (0, 0, 0, 0, 0, 0, 0, 0);
-        (EnemyCharacters, EnemyMajors, EnemySupported, Claimed, OwnCaptured, EnemyDeathStars, LowSupportHubs,
-            TheaterBalance) = (0, 0, 0, 0, 0, 0, 0, 0);
+        (ShipProduction, TrainingProduction, ConstructionProduction, CharacterSites, UprisingNoFleet, DiplomacyTargets,
+            NotOwn) = (0, 0, 0, 0, 0, 0, 0);
+        (EnemyMajors, EnemySupported, Claimed, OwnCaptured, LowSupportHubs, TheaterBalance) = (0, 0, 0, 0, 0, 0);
         (EnemyFirepower, EnemyAntiFighterFirepower, EnemyFleetFighters, VictoryCharacters, UnblockadedKeySystems) = (0,
             0, 0, 0, 0);
     }

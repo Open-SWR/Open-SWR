@@ -59,8 +59,8 @@ public sealed class AiAgent(Agent agent)
     /// <summary>Force >= 100, Luke or Vader.</summary>
     public bool ForceMaster { get; set; }
     /// <summary>
-    /// The special-force pick of planner 5's disband order requires it. No writer: always clear. Meaning in the
-    /// original is unknown.
+    /// The special-force pick of planner 5's disband order requires it. No writer: always clear (as in the
+    /// original, whose disband pick tests it). Meaning in the original is unknown.
     /// </summary>
     public bool Disbandable { get; set; }
     /// <summary>On a mandatory mission.</summary>

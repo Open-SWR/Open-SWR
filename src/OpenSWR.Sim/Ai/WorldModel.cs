@@ -21,8 +21,7 @@ public enum ResearchLine
 /// views only (<see cref="Knowledge"/>), the product catalogue, dirtied by the controller messages, refreshed per think
 /// cycle (agents, ships, sectors with their systems, then the aggregates); the candidate lists, product pick, budgets
 /// and the producer-facility turn of the planners. The update draws nothing; list builds draw tie flips through
-/// <see cref="Rand"/>. Not built yet: fleet records and ship fields beyond the planner-14 flags (round 7), the agent
-/// aggregate field list (Inferred parts below).
+/// <see cref="Rand"/>. The agent aggregate field list has Inferred parts (below).
 /// </summary>
 public sealed partial class WorldModel(Owner side)
 {
@@ -291,8 +290,6 @@ public sealed partial class WorldModel(Owner side)
     public bool Dirty { get; set; }
 
     GameState _game = null!;
-
-    // Init.
 
     /// <summary>
     /// Fleet records by fleet key, created with their first ship record (owner fixed at creation, free flag 4).

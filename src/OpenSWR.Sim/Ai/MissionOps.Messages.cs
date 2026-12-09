@@ -135,7 +135,7 @@ public static partial class MissionOps
                 if (op.Class.Family is MissionKind.Espionage or MissionKind.Reconnaissance
                     && m.Record(op.Target) is { } tr)
                 {
-                    tr.BlockadeDay = game.Day;
+                    tr.LastSeenDay = game.Day;
                 }
 
                 op.Failures = 0;
@@ -159,7 +159,7 @@ public static partial class MissionOps
                 {
                     if (m.Record(op.Target) is { } r)
                     {
-                        r.BlockadeDay = game.Day;
+                        r.LastSeenDay = game.Day;
                     }
 
                     (op.Target, op.Failures) = (null, 0);

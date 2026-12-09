@@ -49,8 +49,6 @@ public sealed class AiFleet(Fleet fleet)
     public bool HasFighters { get; set; }
     /// <summary>Carries troops.</summary>
     public bool HasTroops { get; set; }
-    /// <summary>Has at least one free troop slot.</summary>
-    public bool HasTroopRoom { get; set; }
     /// <summary>Has at least one free fighter slot.</summary>
     public bool HasFighterRoom { get; set; }
     /// <summary>Carries an enemy major character.</summary>
@@ -88,8 +86,8 @@ public sealed class AiFleet(Fleet fleet)
     {
         (Own, Enroute, DeathStar, Interdictor, AboardNotReady, AboardEnroute, NotCompletedShip, EnrouteShip) = (false,
             false, false, false, false, false, false, false);
-        (DamagedMoving, DamagedStopped, ReadyShip, UndamagedShip, HasFighters, HasTroops, HasTroopRoom,
-            HasFighterRoom) = (false, false, false, false, false, false, false, false);
+        (DamagedMoving, DamagedStopped, ReadyShip, UndamagedShip, HasFighters, HasTroops, HasFighterRoom) = (false,
+            false, false, false, false, false, false);
         (EnemyMajor, EnemyMinor, EnemyCaptured, OwnCaptured, EnemyCommander, OwnCharacter, CommandKind3) = (false,
             false, false, false, false, false, false);
     }
@@ -155,7 +153,7 @@ public sealed class AiFleet(Fleet fleet)
     /// <summary>Troop capacity of the TroopCarrier-class ships.</summary>
     public int CarrierTroopCapacity { get; set; }
 
-    /// <summary>Zeroes the update's sums (the last two have no writer).</summary>
+    /// <summary>Zeroes the update's sums.</summary>
     internal void ClearSums()
     {
         (Ships, Hull, Firepower, AntiFighterFirepower, ShieldRecharge, FighterShields, Bombardment, TroopAttack,

@@ -1,9 +1,9 @@
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Planner 4, the mission-operations manager. State 0 is empty. State 1 handles retire and create requests. States 2
-/// and 3 handle fleet-operation requests: the fleet op's retire, create and attach. State 5 picks the next selectable
-/// op, and state 6 runs its produce.
+/// Planner 4, the mission-operations manager. Start is empty. Counts handles retire and create requests.
+/// FleetOpRequest and FleetAttach handle fleet-operation requests: the fleet op's retire, create and attach. NextOp
+/// picks the next selectable op, and Produce runs its produce.
 /// </summary>
 public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
 {

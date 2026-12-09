@@ -45,8 +45,6 @@ public sealed class FleetOp(int key)
     public bool Empty { get; set; }
     /// <summary>The task type's goal holds (Inferred meaning).</summary>
     public bool Goal { get; set; }
-    /// <summary>Nothing is short. Meaning in the original is unknown.</summary>
-    public bool Complete { get; set; }
     /// <summary>No strength or capacity is short. Meaning in the original is unknown.</summary>
     public bool StrongEnough { get; set; }
     /// <summary>
@@ -85,15 +83,9 @@ public sealed class FleetOp(int key)
     public bool ShortAntiFighters { get; set; }
     /// <summary>Short of interdictors.</summary>
     public bool ShortInterdictors { get; set; }
-    /// <summary>A mission-op create request was set.</summary>
-    public bool MissionRequested { get; set; }
-    /// <summary>A character-op create or retire request.</summary>
-    public bool CharacterRequested { get; set; }
     /// <summary>An attached op without a full team.</summary>
     public bool OpWithoutTeam { get; set; }
     // Needs: a counter above 0 after the member sums.
-    /// <summary>The interdictor count is above 0.</summary>
-    public bool HasInterdictors { get; set; }
     /// <summary>The firepower count is above 0.</summary>
     public bool HasFirepower { get; set; }
     /// <summary>The anti-fighter firepower count is above 0.</summary>
@@ -110,10 +102,6 @@ public sealed class FleetOp(int key)
     public bool HasFighters { get; set; }
     /// <summary>The anti-fighter ship count is above 0.</summary>
     public bool HasAntiFighters { get; set; }
-    /// <summary>An attached mission op.</summary>
-    public bool HasMissionOps { get; set; }
-    /// <summary>An attached character op.</summary>
-    public bool HasCharacterOps { get; set; }
     /// <summary>An attached op with its team.</summary>
     public bool OpTeamed { get; set; }
     /// <summary>A strength, capacity or bombardment need is short.</summary>
@@ -131,18 +119,17 @@ public sealed class FleetOp(int key)
     /// <summary>Clears the status and the needs.</summary>
     internal void ClearStatus()
     {
-        (Empty, Goal, Complete, StrongEnough, NotEmpty, GeneralAtShip, CharacterAtShip, CharacterOpAttached,
-            CharacterWaiting, TheaterSet)
-            = (false, false, false, false, false, false, false, false, false, false);
+        (Empty, Goal, StrongEnough, NotEmpty, GeneralAtShip, CharacterAtShip, CharacterOpAttached, CharacterWaiting,
+            TheaterSet)
+            = (false, false, false, false, false, false, false, false, false);
         (ShortFirepower, ShortAntiFighterFirepower, ShortTroopCapacity, ShortFighterCapacity, ShortBombardment,
             ShortTroops, ShortFighters)
             = (false, false, false, false, false, false, false);
-        (ShortAntiFighters, ShortInterdictors, MissionRequested, CharacterRequested, OpWithoutTeam) = (false, false,
-            false, false, false);
-        (HasInterdictors, HasFirepower, HasAntiFighterFirepower, HasTroopCapacity, HasFighterCapacity, HasBombardment,
-            HasTroops, HasFighters)
-            = (false, false, false, false, false, false, false, false);
-        (HasAntiFighters, HasMissionOps, HasCharacterOps, OpTeamed) = (false, false, false, false);
+        (ShortAntiFighters, ShortInterdictors, OpWithoutTeam) = (false, false, false);
+        (HasFirepower, HasAntiFighterFirepower, HasTroopCapacity, HasFighterCapacity, HasBombardment, HasTroops,
+            HasFighters)
+            = (false, false, false, false, false, false, false);
+        (HasAntiFighters, OpTeamed) = (false, false);
     }
     // Need counters (state 2: member-fleet sums minus the task targets; a joining ship adds its figures).
     /// <summary>

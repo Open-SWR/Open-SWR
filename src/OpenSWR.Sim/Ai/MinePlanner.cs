@@ -1,10 +1,10 @@
 namespace OpenSWR.Sim.Ai;
 
-// Production planners 2, 3, 5, 6, 7, 10, 11. State numbers follow the original's order within each phase; the facility
+// Production planners 2, 3, 5, 6, 7, 10, 11. State numbers follow the original's order within each phase; the
 // facility phase is the shared template (ProductionPlanner.Facility). Unless a step says so, " gives X" with a command
 // = the command ends this run and the planner continues at X on its next step.
 
-/// <summary>Planner 2: Mines and Refineries with their own construction role 16777216. p = 3.</summary>
+/// <summary>Planner 2: Mines and Refineries with their own mine role (SystemRole.Mine). p = 3.</summary>
 public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
 {
     /// <summary>Planner 2's states in its Mine and Refinery phases and in the facility phase (50 / 51).</summary>

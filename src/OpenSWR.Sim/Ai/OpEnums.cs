@@ -112,7 +112,7 @@ enum MissionOpPlannerState
     FleetAttach,
     /// <summary>The next selectable op from the cursor.</summary>
     NextOp,
-    /// <summary>Produce the chosen op (the default state; state 4 is never set).</summary>
+    /// <summary>Produce the chosen op (the default state).</summary>
     Produce,
 }
 
@@ -141,7 +141,7 @@ enum GarrisonTaskState
 /// <summary>Planner 9's states (the planner's state field, an int in the save format).</summary>
 enum FleetTaskPlannerState
 {
-    /// <summary>Entry: state 1 is never set, and any other value moves to the pick (Inferred).</summary>
+    /// <summary>Entry: this and any value other than Pick and Produce move to the pick (Inferred).</summary>
     Start,
     /// <summary>Picks the next fleet task by key cursor, no wrap.</summary>
     Pick,

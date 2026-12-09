@@ -339,11 +339,6 @@ public static partial class MissionOps
         }
 
         int i = m.Rand(candidates.Count);
-        if (i >= candidates.Count)
-        {
-            return null;
-        }
-
         op.Objective = candidates[i].Agent;
         return r;
     }

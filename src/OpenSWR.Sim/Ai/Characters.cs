@@ -56,7 +56,7 @@ public enum CharacterPlannerState
 
 /// <summary>
 /// Character operation: type 1 general at an own key system (kind 2, counted in the model's count), 3 / 4 / 5 fleet
-/// commander / general / commander (fleet-attached, need fleet operations), 6 Palpatine to Coruscant (created once
+/// admiral / general / commander (fleet-attached, need fleet operations), 6 Palpatine to Coruscant (created once
 /// model counter reaches 0). State, flags (character assigned, target valid, kind issued, at the ship, waiting,
 /// retired), target, character.
 /// </summary>

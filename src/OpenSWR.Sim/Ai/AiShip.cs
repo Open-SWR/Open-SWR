@@ -22,12 +22,6 @@ public sealed class AiShip(GameObject ship)
     public bool TroopCarrier { get; set; }
     /// <summary>An armed ship with troop capacity. Meaning in the original is unknown.</summary>
     public bool ArmedTroopCarrier { get; set; }
-    /// <summary>A small-hull ship.</summary>
-    public bool SmallHull { get; set; }
-    /// <summary>A medium-hull ship.</summary>
-    public bool MediumHull { get; set; }
-    /// <summary>A large-hull ship.</summary>
-    public bool LargeHull { get; set; }
     /// <summary>The Death Star class.</summary>
     public bool DeathStar { get; set; }
     /// <summary>An interdictor ship.</summary>

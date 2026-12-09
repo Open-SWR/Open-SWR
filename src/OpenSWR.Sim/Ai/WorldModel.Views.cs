@@ -47,7 +47,7 @@ public sealed partial class WorldModel
             Sectors.Add(r);
             SystemSlots += 10;
         }
-        // 4. ship records (fleet records: round 7).
+        // 4. ship records (fleet records are built by the update).
         foreach (GameObject o in game.Created.Where(o => Family.IsCapitalShip(o.Type)))
         {
             if (HasView(o) && !See(o).Destroyed)
@@ -110,6 +110,4 @@ public sealed partial class WorldModel
 
         return KeyOrder.Sorted(contents, x => x.Key);
     }
-
-    // Notifications.
 }

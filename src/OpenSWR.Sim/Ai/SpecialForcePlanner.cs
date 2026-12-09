@@ -46,8 +46,10 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     protected override void Exit() => (Phase, State, Done) = ((int)PlannerPhase.SpecialForce,
         (int)SpecialForceState.Start, true);
     void EndUnit() => (Phase, State, Done) = ((int)PlannerPhase.Facility, (int)TemplateStep.Start, true);
-    /// <summary>"3 N gives 9, else 7; 7 facility budget &lt; 0 gives 8 H, else special-force phase state 0 without
-    /// done" (the special-force phase machine steps in the next frame of the same run).</summary>
+    /// <summary>
+    /// No new facility site: with a negative facility budget the template goes to ScrapOne; else the planner enters
+    /// its special-force phase at Start without done (that machine steps in the next frame of the same run).
+    /// </summary>
     protected override Command? NewSystemFailed(WorldModel m, Owner side)
     {
         if (FacilityBudget(m) < 0)

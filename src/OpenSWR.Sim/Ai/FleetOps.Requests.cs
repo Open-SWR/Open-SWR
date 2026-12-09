@@ -41,9 +41,7 @@ public static partial class FleetOps
             {
                 if (op.RequestKind == OpCodes.NoRequest)
                 {
-                    (op.RequestKind, op.RequestSubtype) = ((int)kind,
-                (int)subtype);
-                    op.MissionRequested = true;
+                    (op.RequestKind, op.RequestSubtype) = ((int)kind, (int)subtype);
                 }
             }
             else if (ret)
@@ -54,7 +52,6 @@ public static partial class FleetOps
 
         foreach (MissionOp mo in op.MissionOps)
         {
-            op.HasMissionOps = true;
             if (!(mo.TeamComplete && mo.DecoysDone))
             {
                 op.OpWithoutTeam = true;
@@ -89,7 +86,6 @@ public static partial class FleetOps
         }
 
         op.CharacterOpAttached = true;
-        op.HasCharacterOps = true;
         foreach (CharacterOp c in op.CharacterOps)
         {
             if (c.Waiting)

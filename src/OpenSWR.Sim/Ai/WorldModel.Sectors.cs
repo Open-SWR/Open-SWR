@@ -40,10 +40,6 @@ public sealed partial class WorldModel
             x.AllHeld = true;
         }
 
-        if (x.VictoryCharacters > 0)
-        {
-            x.HasVictoryCharacters = true;
-        }
         // The theater kind (planner 13) and its fleet op.
         if (x.TheaterKind == AiSector.NoTheaterKind && x.FleetOpKey != 0)
         {
@@ -102,11 +98,6 @@ public sealed partial class WorldModel
             x.EnemyFleet = true;
         }
         // Systems counted per target, with the sector's target mark.
-        if (y.OwnExplored)
-        {
-            x.OwnExploredSystems++;
-        }
-
         if (y.CharacterSite)
         { x.CharacterSites++; x.HasCharacterSite = true; }
         if (y.ShipProduction)
@@ -128,8 +119,6 @@ public sealed partial class WorldModel
         }
         if (y.NotOwn)
         { x.NotOwn++; x.HasNotOwn = true; }
-        if ((y.EnemyCharacter || y.EnemyCharacterAboard))
-        { x.EnemyCharacters++; x.HasEnemyCharacter = true; }
         if ((y.EnemyMajor || y.EnemyMajorAboard))
         { x.EnemyMajors++; x.HasEnemyMajor = true; }
         if (y.EnemySupported)
@@ -138,18 +127,6 @@ public sealed partial class WorldModel
         { x.Claimed++; x.HasClaimed = true; }
         if ((y.OwnCaptured || y.OwnCapturedAboard))
         { x.OwnCaptured++; x.HasOwnCaptured = true; }
-        if (y.EnemyDeathStarSeen)
-        { x.EnemyDeathStars++; x.HasEnemyDeathStar = true; }
-        if (y.EnemyMines)
-        {
-            x.HasEnemyMines = true;
-        }
-
-        if (y.EnemyProducers)
-        {
-            x.HasEnemyProducers = true;
-        }
-
         if (y.EnemyFleetSeen)
         {
             x.EnemyFleetSeen = true;
@@ -266,7 +243,6 @@ public sealed partial class WorldModel
 
             if (role)
             {
-                x.HasRoleSystem = true;
                 if (y.ShipyardRole && unblockaded)
                 {
                     x.ShipyardRole = true;
@@ -354,7 +330,6 @@ public sealed partial class WorldModel
             if (y.FighterBalance < 0)
             {
                 x.FighterShort = true;
-                x.FighterShortSystems++;
                 if (role)
                 {
                     x.RoleFighterShort = true;
@@ -399,9 +374,7 @@ public sealed partial class WorldModel
             x.Enemy = true;
             x.EnemySystems++;
             x.EnemyMines += y.Mines;
-            x.EnemyRefineries += y.Refineries;
             x.EnemyGenCores += y.GenCores;
-            x.EnemyDeathStarShields += y.DeathStarShields;
             x.EnemyProducerMaintenance += y.ProducerMaintenance;
             x.OtherShipyards += y.Shipyards;
             x.OtherTrainingFacilities += y.TrainingFacilities;
@@ -416,11 +389,6 @@ public sealed partial class WorldModel
             x.MaxEnemyFighterAntiFighterFirepower = Math.Max(x.MaxEnemyFighterAntiFighterFirepower,
                 y.FighterAntiFighterFirepower);
             x.MaxEnemyUnits = Math.Max(x.MaxEnemyUnits, y.EnemyUnits);
-            if (y.KeySystem)
-            {
-                x.EnemyKeySystem = true;
-            }
-
             if (y.NoBatteries)
             {
                 x.EnemyNoBatteries = true;
@@ -458,13 +426,6 @@ public sealed partial class WorldModel
             {
                 x.KeySystem = true;
             }
-
-            if (y.OwnedOrPopulated)
-            {
-                x.NeutralPopulated = true;
-            }
         }
     }
-
-    // Catalogue summary.
 }

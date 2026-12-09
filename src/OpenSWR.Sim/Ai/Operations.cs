@@ -9,8 +9,7 @@ public static partial class MissionOps
 {
 
     /// <summary>
-    /// Creates a new op of a (family, subtype) pair. System-kind classes are counted. The abduction and assassination
-    /// ops get their own mission-type masks.
+    /// Creates a new op of a (family, subtype) pair. System-kind classes are counted.
     /// </summary>
     public static MissionOp? Create(WorldModel m, MissionKind family, int subtype)
     {

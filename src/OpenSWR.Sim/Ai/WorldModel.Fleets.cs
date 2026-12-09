@@ -16,9 +16,6 @@ public sealed partial class WorldModel
             AntiFighter = c.AntiFighter,
             TroopCarrier = c.TroopCarrier,
             ArmedTroopCarrier = c.ArmedTroopCarrier,
-            SmallHull = c.SmallHull,
-            MediumHull = c.MediumHull,
-            LargeHull = c.LargeHull,
             DeathStar = c.DeathStar,
             Interdictor = c.Interdictor,
         };
@@ -389,11 +386,6 @@ public sealed partial class WorldModel
                 r.UndamagedShip = true;
             }
         }
-        if (r.TroopRoom > 0)
-        {
-            r.HasTroopRoom = true;
-        }
-
         if (r.FighterRoom > 0)
         {
             r.HasFighterRoom = true;

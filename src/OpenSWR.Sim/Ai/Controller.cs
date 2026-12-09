@@ -368,10 +368,7 @@ public sealed class ComputerController(Owner side) : Controller(side)
     public int DaysSinceReset { get; internal set; }
     /// <summary>World model.</summary>
     public WorldModel Model { get; } = new(side);
-    /// <summary>
-    /// Planner factory by type: production planners 1, 2, 3, 5, 6, 7, 10, 11 (planner 11's moves round 7),
-    /// 14 names; 4, 8, 9, 12, 13 are empty stubs until their rounds.
-    /// </summary>
+    /// <summary>Planner factory by type: one planner class per type.</summary>
     public Func<PlannerType, Planner> PlannerFactory { get; init; } = type => type switch
     {
         PlannerType.Construction => new ConstructionPlanner(),
@@ -401,11 +398,6 @@ public sealed class ComputerController(Owner side) : Controller(side)
 
     /// <summary>Optional log of every planner command with its validation result (differential tests).</summary>
     public List<(PlannerType Planner, Command Command, OrderResult Result)>? IssueTrace { get; set; }
-    /// <summary>
-    /// Optional per-step log of the issue phase: tick, planner (0 = null pick), phase before the step, command type (0
-    /// none), done, model dirty after it.
-    /// </summary>
-    public List<(int Tick, PlannerType Planner, int Phase, int Command, bool Done, bool Dirty)>? StepTrace { get; set; }
 
     Planner? _current;
     // List cursors; -1 = none (0 in the original).
@@ -460,11 +452,11 @@ public sealed class ComputerController(Owner side) : Controller(side)
                     Model.Changed(game, o);
                     Model.Detach(o);
                     break;
-                // Espionage ExtraSystem: changed(mission), then the system's day field := day.
+                // Espionage ExtraSystem: changed(mission), then the system's last-seen day := day.
                 case ViewMessageType.EspionageExtraSystem:
                     Model.Changed(game, o);
                     if (Model.Record(a) is { } xr)
-                    { xr.BlockadeDay = game.Day; Model.DirtySystem(xr); }
+                    { xr.LastSeenDay = game.Day; Model.DirtySystem(xr); }
                     break;
                 case ViewMessageType.Name:
                     Model.Named(game, o);
@@ -553,12 +545,14 @@ public sealed class ComputerController(Owner side) : Controller(side)
             if (_current is null)
             {
                 if ((_current = Pick()) is null)
-                { StepTrace?.Add((game.Clock.Tick, PlannerType.None, 0, 0, true, Model.Dirty)); return; }
+                {
+                    return;
+                }
+
                 continue;
             }
             Planner p = _current;
             p.Priority = 0;
-            int phase = p.Phase;
             Command? c = p.Step(game, this);
             if (c is not null)
             {
@@ -588,7 +582,6 @@ public sealed class ComputerController(Owner side) : Controller(side)
                     p.Failure(result, c);
                 }
             }
-            StepTrace?.Add((game.Clock.Tick, p.Type, phase, (int)(c?.Type ?? 0), p.Done, Model.Dirty));
             if (!p.Done)
             {
                 // Not done: stepped again in the next frame, no dirty test.
@@ -646,16 +639,19 @@ public sealed class ComputerController(Owner side) : Controller(side)
         return null;
     }
 
+    /// <summary>The highest battle value the strategy slot gives.</summary>
+    const double BattleFloatCap = 0.9;
+
     /// <summary>
-    /// Strategy slot: S not own or without usable fighters (S fighters &lt;= 0) gives 0.9; own HQ / Coruscant (a key
-    /// system) gives 0.0; else own / enemy sum of the fleets' strength at S, capped at 0.9 (no enemy strength gives
-    /// 0.9). Before the model exists: 0.9 (Inferred).
+    /// Strategy slot: S not own or without usable fighters (S fighters &lt;= 0) gives the cap 0.9; own HQ / Coruscant
+    /// (a key system) gives 0.0; else own / enemy sum of the fleets' strength at S, capped at 0.9 (no enemy strength
+    /// gives the own strength, capped at 0.9, so 0 with no own fleet there). Before the model exists: 0.9 (Inferred).
     /// </summary>
     internal override double BattleFloat(GameState game, StarSystem s)
     {
         if (State == ComputerThinkState.New || Model.Record(s) is not { } r || !r.Own || r.UsableFighters <= 0)
         {
-            return 0.9;
+            return BattleFloatCap;
         }
 
         if (r.KeySystem)
@@ -666,16 +662,13 @@ public sealed class ComputerController(Owner side) : Controller(side)
         var here = Model.FleetRecords().Where(f => f.Location == s).ToList();
         double own = here.Where(f => f.Own).Sum(f => f.Firepower),
             enemy = here.Where(f => !f.Own).Sum(f => f.Firepower);
-        return Math.Min(0.9, enemy > 0 ? own / enemy : own);
+        return Math.Min(BattleFloatCap, enemy > 0 ? own / enemy : own);
     }
 
     internal override void DayDue()
     {
-        if (++DaysSinceReset >= 0)
-        {
-            // The period is always 0.
-            (DaysSinceReset, Issued) = (0, 0);
-        }
+        // The budget period is 0 days: every day resets the counters.
+        (DaysSinceReset, Issued) = (0, 0);
     }
 
     /// <summary>

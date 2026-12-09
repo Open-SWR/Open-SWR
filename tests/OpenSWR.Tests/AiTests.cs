@@ -356,6 +356,48 @@ public class AiTests
         }
     }
 
+    /// <summary>
+    /// The strategy slot's battle value: the cap 0.9 at a system that is not own or has no usable fighters, 0 at an own
+    /// key system, else the own / enemy fleet strength there (the own strength when no enemy is there), capped at 0.9.
+    /// </summary>
+    [GameFact]
+    public void BattleFloatFollowsTheStrengthRatio()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        var ai = new ComputerController(Owner.Empire);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        game.Controllers[Owner.Empire] = ai;
+        game.Clock.RunUntilDay(game, 30);
+        bool capSeen = false;
+        bool keySeen = false;
+        foreach (StarSystem s in game.Systems)
+        {
+            double expected;
+            if (ai.Model.Record(s) is not { } r || !r.Own || r.UsableFighters <= 0)
+            {
+                expected = 0.9;
+                capSeen = true;
+            }
+            else if (r.KeySystem)
+            {
+                expected = 0.0;
+                keySeen = true;
+            }
+            else
+            {
+                var here = ai.Model.FleetRecords().Where(f => f.Location == s).ToList();
+                double own = here.Where(f => f.Own).Sum(f => f.Firepower);
+                double enemy = here.Where(f => !f.Own).Sum(f => f.Firepower);
+                expected = Math.Min(0.9, enemy > 0 ? own / enemy : own);
+            }
+
+            Assert.Equal(expected, ai.BattleFloat(game, s));
+        }
+
+        Assert.True(capSeen);
+        Assert.True(keySeen);
+    }
+
     /// <summary>Checks that fleet operation binds theater and base.</summary>
     [GameFact]
     public void FleetOperationBindsTheaterAndBase()

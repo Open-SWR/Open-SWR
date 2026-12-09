@@ -95,7 +95,7 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     }
 
     /// <summary>Clears the four claim marks (a plain write, no dirty).</summary>
-    public void ClearClaimMarks() => (AttackMark, AssaultMark, BombardMark, MoveMark) = (false, false, false, false);
+    public void ClearClaimMarks() => (AttackMark, AssaultMark, BombardMark) = (false, false, false);
 
     /// <summary>The system object key.</summary>
     public int Key { get; set; }
@@ -252,8 +252,6 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     public bool OwnedOrPopulated { get; set; }
     /// <summary>A rim system.</summary>
     public bool Rim { get; set; }
-    /// <summary>Holds a usable Death Star shield.</summary>
-    public bool UsableDeathStarShield { get; set; }
     /// <summary>More than one GenCore.</summary>
     public bool ManyGenCores { get; set; }
     /// <summary>A ready enemy fleet.</summary>
@@ -289,8 +287,6 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     public bool AssaultMark { get; set; }
     /// <summary>Claim mark: bombard target (kept).</summary>
     public bool BombardMark { get; set; }
-    /// <summary>Claim mark: move target (kept).</summary>
-    public bool MoveMark { get; set; }
     /// <summary>The system is Yavin.</summary>
     public bool Yavin { get; set; }
     /// <summary>A planner's hub system (kept).</summary>
@@ -332,15 +328,18 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
             = (false, false, false, false, false, false, false, false);
         (EnemyDeathStarSeen, HeadquartersSeen, EnemyCaptured, Explored, LowSupport) = (false, false, false, false,
             false);
-        (Own, Neutral, Enemy, Populated, Destroyed, OwnedOrPopulated, Rim, UsableDeathStarShield) = (false, false,
-            false, false, false, false, false, false);
+        (Own, Neutral, Enemy, Populated, Destroyed, OwnedOrPopulated, Rim) = (false, false, false, false, false, false,
+            false);
         (ManyGenCores, EnemyFleet, EnemyDeathStar, NoBatteries, EnemyCommander, CommandKind3, AttackTroops,
             DefenseTroops)
             = (false, false, false, false, false, false, false, false);
         (Yavin, Coruscant, Headquarters) = (false, false, false);
     }
-    /// <summary>The day the last Blockade was seen (neutral or enemy systems).</summary>
-    public int BlockadeDay { get; set; }
+    /// <summary>
+    /// The day the system was last seen up close (neutral or enemy systems): a Blockade seen there, or a successful
+    /// espionage or reconnaissance mission. The scouting lists rank systems by the days since.
+    /// </summary>
+    public int LastSeenDay { get; set; }
     // Counters, zeroed by every update.
     /// <summary>The AI side's support share (100 for an own unpopulated system).</summary>
     public int Support { get; set; }
@@ -429,20 +428,12 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
     public int EnemyFirepower { get; set; }
     /// <summary>Ready enemy fleets' <see cref="AiFleet.AntiFighterFirepowerAllFighters"/>.</summary>
     public int EnemyAntiFighterFirepower { get; set; }
-    /// <summary>Ready enemy fleets' <see cref="AiFleet.ShieldRecharge"/>.</summary>
-    public int EnemyShieldRecharge { get; set; }
     /// <summary>Ready enemy fleets' fighters.</summary>
     public int EnemyFleetFighters { get; set; }
-    /// <summary>Own-allegiance major characters, not Captured.</summary>
-    public int OwnMajors { get; set; }
-    /// <summary>Own-allegiance minor characters, not Captured.</summary>
-    public int OwnMinors { get; set; }
     /// <summary>Captured characters.</summary>
     public int Captured { get; set; }
     /// <summary>Enemy major characters here or aboard.</summary>
     public int EnemyMajors { get; set; }
-    /// <summary>Enemy minor characters here or aboard.</summary>
-    public int EnemyMinors { get; set; }
     /// <summary>Enemy victory characters (+1 for an unowned or enemy Coruscant).</summary>
     public int VictoryCharacters { get; set; }
     /// <summary>Free facility slots (own systems).</summary>
@@ -464,8 +455,7 @@ public sealed class AiSystem(StarSystem system, WorldModel model)
         (EnemyUnits, TroopMaintenance, DefenceMaintenance, FighterMaintenance, ProducerMaintenance, ShipyardMaintenance,
             TrainingMaintenance) = (0, 0, 0, 0, 0, 0, 0);
         (ConstructionMaintenance, DefenceBalance, FighterBalance, EnemyFirepower, EnemyAntiFighterFirepower,
-            EnemyShieldRecharge, EnemyFleetFighters) = (0, 0, 0, 0, 0, 0, 0);
-        (OwnMajors, OwnMinors, Captured, EnemyMajors, EnemyMinors, VictoryCharacters, FreeSlots, TroopsToTake,
-            UsableFighterBalance) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
+            EnemyFleetFighters) = (0, 0, 0, 0, 0, 0);
+        (Captured, EnemyMajors, VictoryCharacters, FreeSlots, TroopsToTake, UsableFighterBalance) = (0, 0, 0, 0, 0, 0);
     }
 }

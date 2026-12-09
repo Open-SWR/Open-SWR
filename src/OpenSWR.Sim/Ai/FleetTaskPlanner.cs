@@ -43,7 +43,7 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
                     { Priority++; Done = true; }
                     return c;
                 }
-            // Start: state 1 is never set, and any other value moves to the pick (Inferred).
+            // Start, and any other value, moves to the pick (Inferred).
             default:
                 State = (int)FleetTaskPlannerState.Pick;
                 return null;

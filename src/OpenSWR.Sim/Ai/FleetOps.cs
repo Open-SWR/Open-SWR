@@ -115,7 +115,7 @@ public static partial class FleetOps
     static void Leave(WorldModel m, FleetOp op, AiFleet f)
     {
         f.Free = true;
-        DropClaim(m, f);
+        DropClaim(f);
         (f.OpKey, f.OpEntry) = (0, 0);
         op.Fleets.Remove(f);
     }
@@ -297,17 +297,12 @@ public static partial class FleetOps
                 MissionRequests(op, side);
                 Status(op);
                 CharacterRequests(op);
-                if (op.CharacterRequest != CharacterOpType.None || op.RetireRequest is not null)
-                {
-                    op.CharacterRequested = true;
-                }
-
                 op.State = (int)FleetOpState.Task;
                 return (null, false);
             case FleetOpState.Task:
                 {
                     FleetTask task = op.Task!;
-                    (Command? c, bool done) = Machine(game, m, op, task, side);
+                    (Command? c, bool done) = Machine(m, op, task, side);
                     if (done)
                     {
                         op.State = (int)FleetOpState.Finish;
@@ -331,7 +326,7 @@ public static partial class FleetOps
                     TaskStatus(m, op, op.Task!);
                     if (!op.AnyShort)
                     {
-                        op.Complete = op.StrongEnough = op.NotEmpty = true;
+                        op.StrongEnough = op.NotEmpty = true;
                     }
                     else if (!op.HasAny)
                     {
@@ -380,7 +375,7 @@ public static partial class FleetOps
             }
         }
         (op.TroopCapacitySum, op.FighterCapacitySum) = (op.TroopCapacity, op.FighterCapacity);
-        op.HasInterdictors = op.HasFirepower = op.HasAntiFighterFirepower = op.HasTroopCapacity =
+        op.HasFirepower = op.HasAntiFighterFirepower = op.HasTroopCapacity =
             op.HasFighterCapacity = op.HasBombardment = op.HasTroops = op.HasFighters = op.HasAntiFighters = false;
         if (op.Firepower > 0)
         {
@@ -420,11 +415,6 @@ public static partial class FleetOps
         if (op.AntiFighters > 0)
         {
             op.HasAntiFighters = true;
-        }
-
-        if (op.Interdictors > 0)
-        {
-            op.HasInterdictors = true;
         }
 
         FleetTask task = op.Task!;

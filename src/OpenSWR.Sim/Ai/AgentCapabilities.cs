@@ -34,7 +34,7 @@ public sealed class AgentCapabilities
     public bool TroopTraining { get; set; }
     /// <summary>Can join a facility-design research mission.</summary>
     public bool FacilityDesign { get; set; }
-    /// <summary>No writer: always clear. Meaning in the original is unknown.</summary>
+    /// <summary>No writer: always clear; kept because the original counts it (an unfinished feature). Meaning in the original is unknown.</summary>
     public bool Unused { get; set; }
     /// <summary>SD CanBeAdmiral (minor characters).</summary>
     public bool Admiral { get; set; }

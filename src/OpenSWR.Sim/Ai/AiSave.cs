@@ -44,8 +44,7 @@ static class AiSave
         typeof(Delegate).IsAssignableFrom(f.FieldType) || f.FieldType == typeof(WorldModel)
             || f.FieldType == typeof(GameState)
         || f.FieldType == typeof(Catalogue) || f.FieldType == typeof(Clone) || f.FieldType == typeof(ComputerController)
-        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "<IssueTrace>k__BackingField"
-            or "<StepTrace>k__BackingField";
+        || f.Name is "_systemFields" or "_queues" or "_unitFields" or "<IssueTrace>k__BackingField";
 
     static readonly Dictionary<Type, List<(string Name, FieldInfo Field)>> Layouts = [];
 
@@ -140,7 +139,7 @@ static class AiSave
             AiAgent x => [r(x.Agent)],
             AiFleet x => [r(x.Fleet)],
             AiShip x => [r(x.Ship)],
-            MissionOp x => [x.Key, (uint)x.Class.Family, x.Class.Subtype, (int)x.Side],
+            MissionOp x => [x.Key, (uint)x.Class.Family, x.Class.Subtype, x.Side.ToString()],
             CharacterOp x => [x.Key, x.Type.ToString()],
             FleetOp x => [x.Key],
             FleetTask x => [x.Type.ToString()],
@@ -291,7 +290,7 @@ static class AiSave
                     nameof(AiShip) => new AiShip(o(U(0))),
                     nameof(MissionOp) => new MissionOp(I(0),
                         OpClass.Of((MissionKind)U(1), I(2)) ?? throw new InvalidDataException("unknown op class"),
-                        (Owner)I(3)),
+                        E<Owner>(3)),
                     nameof(CharacterOp) => new CharacterOp(I(0), E<CharacterOpType>(1)),
                     nameof(FleetOp) => new FleetOp(I(0)),
                     nameof(FleetTask) => new FleetTask(E<FleetTaskType>(0)),
@@ -345,7 +344,7 @@ static class AiSave
                 else if (n is JsonArray && current is not null && current is not ITuple && current is IEnumerable
                     && f.FieldType != typeof(object))
                 {
-                    Refill(current, n, f.FieldType);
+                    Refill(current, n);
                 }
                 else
                 {
@@ -354,7 +353,7 @@ static class AiSave
             }
         }
 
-        void Refill(object collection, JsonNode n, Type t)
+        void Refill(object collection, JsonNode n)
         {
             JsonArray a = n.AsArray();
             if (DictionaryOf(collection.GetType()) is { } d)
@@ -441,7 +440,7 @@ static class AiSave
             if (DictionaryOf(u) is not null || u.IsGenericType && ElementOf(u) is not null)
             {
                 object c = Activator.CreateInstance(u)!;
-                Refill(c, n, u);
+                Refill(c, n);
                 return c;
             }
             if (u.Namespace == typeof(AiSave).Namespace && u.IsClass)

@@ -460,7 +460,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>
-    /// Result of the G count: an order (1), H scrap one when the budget is negative (-1), or nothing (0).
+    /// Result of the G count: an order, H scrap one when the budget is negative, or nothing.
     /// </summary>
     protected enum OrderCountResult
     {

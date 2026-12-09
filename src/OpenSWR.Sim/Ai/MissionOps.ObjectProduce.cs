@@ -233,15 +233,15 @@ public static partial class MissionOps
         return kept is null ? (null, null) : (kept, kept.System);
     }
 
+    /// <summary>What a sabotage stage looks for.</summary>
+    enum SabotageKind { Headquarters, GenCores, DeathStarShield, Batteries, Troops, Fighters, Fleet, Producers, Mines }
+
     /// <summary>
     /// Candidates of the class from the side's view of the system: usable iterators only, non-own (Inferred): HQ,
     /// generation cores, Death Star shields, the LNR (family 35) then KDY (family 34) batteries, troops, fighters, the
     /// ships of every non-own fleet record, training facilities, shipyards and construction yards, then mines and the
     /// first refinery. One random draw over them.
     /// </summary>
-    /// <summary>What a sabotage stage looks for.</summary>
-    enum SabotageKind { Headquarters, GenCores, DeathStarShield, Batteries, Troops, Fighters, Fleet, Producers, Mines }
-
     static GameObject? SabotageObject(WorldModel m, AiSystem r, SabotageKind kind)
     {
         var contents = m.Contents(r.System).Where(x => m.Usable(x) && m.See(x).Owner != m.Side).ToList();
@@ -325,8 +325,8 @@ public static partial class MissionOps
     /// <summary>
     /// Every movable team member, then decoy, not at staging (agent location) goes into one move command to the staging
     /// system.
-    /// The staging-found flag is set only when every member with a record is movable and at staging, the team is
-    /// non-empty, and the team-complete and decoys-done flags are set.
+    /// The at-staging flag (AtStaging) is set only when every member with a record is movable and at staging, the team
+    /// is non-empty, and the team-complete and decoys-done flags are set.
     /// </summary>
     static Command? ObjectMoves(WorldModel m, MissionOp op)
     {

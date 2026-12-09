@@ -30,9 +30,6 @@ public static partial class FleetOps
             case ClaimKind.Bombard:
                 s.BombardMark = true;
                 break;
-            default:
-                s.MoveMark = true;
-                break;
         }
     }
 
@@ -60,7 +57,7 @@ public static partial class FleetOps
     /// <summary>
     /// A dropped claim: the fleet's claims and target cleared; the system keeps its mark until the next state 1.
     /// </summary>
-    static void DropClaim(WorldModel m, AiFleet f)
+    static void DropClaim(AiFleet f)
     {
         f.ClearClaims();
         f.Target = null;
@@ -70,7 +67,7 @@ public static partial class FleetOps
     static bool NotFlagship(AiShip s) => s.FlagshipWanted || s.DamagedStopped || s.NotCompleted || s.DamagedMoving
         || s.Enroute;
 
-    static AiSystem? FirstPassing(WorldModel m, Func<AiSystem, bool> check, params RankedList[] lists)
+    static AiSystem? FirstPassing(Func<AiSystem, bool> check, params RankedList[] lists)
     {
         var stack = new ListStack();
         foreach (RankedList l in lists)
@@ -111,13 +108,13 @@ public static partial class FleetOps
 
         if (s is null && f.Firepower > 0)
         {
-            s = FirstPassing(m, x => AttackCheck(m, f, x),
+            s = FirstPassing(x => AttackCheck(m, f, x),
                 m.SystemList(t, r => r.EnemyFleet && !r.AttackMark, r => r.EnemyFirepower, RankOrder.Ascending));
         }
 
         if (s is null && task.Type is FleetTaskType.Strike or FleetTaskType.Scout && f.AntiFighterFirepower > 0)
         {
-            s = FirstPassing(m, x => AttackCheck(m, f, x),
+            s = FirstPassing(x => AttackCheck(m, f, x),
                 m.SystemList(t, r => r.EnemyFighters && r.Enemy && !r.AttackMark, r => r.FighterAntiFighterFirepower,
                 RankOrder.Ascending));
         }
@@ -154,9 +151,9 @@ public static partial class FleetOps
         {
             FleetTaskType.Site => m.Record(task.Site) is { } site && AssaultCheck(m, f, site) ? site : null,
             FleetTaskType.Assault => (t.VictoryCharacters > 0
-                ? FirstPassing(m, x => AssaultCheck(m, f, x),
+                ? FirstPassing(x => AssaultCheck(m, f, x),
                 m.SystemList(t, r => r.Enemy && !excl(r), r => r.VictoryCharacters, RankOrder.Ascending)) : null)
-                ?? FirstPassing(m, x => AssaultCheck(m, f, x),
+                ?? FirstPassing(x => AssaultCheck(m, f, x),
                     m.SystemList(t, r => r.Enemy && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending),
                     m.SystemList(t, r => r.Enemy && r.OwnedOrPopulated && !excl(r), r => r.UnrestTroops,
                     RankOrder.Descending)),
@@ -198,7 +195,7 @@ public static partial class FleetOps
             _ => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending),
                 m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending)],
         };
-        AiSystem? s = FirstPassing(m, x => BombardType(m, f, x) != 0, lists);
+        AiSystem? s = FirstPassing(x => BombardType(m, f, x) != 0, lists);
         if (s is null)
         {
             return false;
@@ -220,7 +217,7 @@ public static partial class FleetOps
             return false;
         }
 
-        AiSystem? s = FirstPassing(m, x => MoveCheck(f, x),
+        AiSystem? s = FirstPassing(x => MoveCheck(f, x),
             m.SystemList(t, r => r.Neutral && !r.Populated && !r.EnemyFleet && !r.AttackMark, r => r.FreeEnergy,
             RankOrder.Ascending));
         if (s is null)
@@ -389,7 +386,7 @@ public static partial class FleetOps
         }
 
         if (f.Target is null || f.Location != f.Target || m.Record(f.Target) is not { } s)
-        { DropClaim(m, f); return null; }
+        { DropClaim(f); return null; }
         bool deathStar = f.DeathStar && s.VictoryCharacters >= 1;
         CommandType type = 0;
         if (f.AttackClaim)
@@ -429,7 +426,7 @@ public static partial class FleetOps
             return new Command(type, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = s.System };
         }
 
-        DropClaim(m, f);
+        DropClaim(f);
         return null;
     }
 

@@ -6,8 +6,9 @@ public sealed partial class WorldModel
     /// <summary>
     /// Object changed: walk from the object up its view parents to the first family with records: systems gives dirty
     /// the system record; characters / special forces gives create the agent record if missing (view present, not
-    /// Destroyed), else dirty it; capital ships, fleets, missions gives their records (not built yet, nothing);
-    /// families 241, 242, 248 and 152 to 159 gives nothing.
+    /// Destroyed), else dirty it; capital ships gives dirty the ship record or create it (view present, not
+    /// Destroyed) and dirty the model; a mission with an op's user id gives that op its mission; fleets and families
+    /// 241, 242, 248 and 152 to 159 gives nothing.
     /// </summary>
     public void Changed(GameState game, GameObject o)
     {
@@ -62,7 +63,7 @@ public sealed partial class WorldModel
                     }
 
                     return;
-                // Fleet records (round 7).
+                // Fleet records are rebuilt by the think cycle's update, not here.
                 case >= Families.Fleet and < Families.Troop:
                 case Families.Unmapped or Families.Staging or Families.MissionManager or >= Families.Abode
                     and < Families.ConstructionManager:

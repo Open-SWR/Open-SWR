@@ -63,8 +63,6 @@ public sealed class ListStack
     readonly List<RankedList> _lists = [];
     /// <summary>Adds a list to the rank-sum pick.</summary>
     public void Push(RankedList list) => _lists.Add(list);
-    /// <summary>Drops every list.</summary>
-    public void Clear() => _lists.Clear();
     /// <summary>The number of lists.</summary>
     public int Count => _lists.Count;
 

@@ -253,8 +253,6 @@ public sealed class Product(SdRecord record)
     public int ShieldRechargeRate { get; set; }
     /// <summary>Capital ship: 10 * score vs ships div MaintenanceCost.</summary>
     public int StrengthPerMaintenance { get; set; }
-    /// <summary>Capital ship: 10 * score vs ships div RefinedMaterialCost.</summary>
-    public int StrengthPerCost { get; set; }
 
     // Class readings of the fields above.
     /// <summary>The facility reading of Firepower: the processing rate.</summary>
@@ -448,11 +446,6 @@ public sealed class Catalogue
                     if (p.MaintenanceCost != 0)
                     {
                         p.StrengthPerMaintenance = 10 * p.Firepower / p.MaintenanceCost;
-                    }
-
-                    if (p.RefinedMaterialCost != 0)
-                    {
-                        p.StrengthPerCost = 10 * p.Firepower / p.RefinedMaterialCost;
                     }
 
                     if (family >= Families.DeathStar)

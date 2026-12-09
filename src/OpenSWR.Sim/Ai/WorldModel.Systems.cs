@@ -64,7 +64,7 @@ public sealed partial class WorldModel
             r.Blockade = true;
             if (!own)
             {
-                r.BlockadeDay = _game.Day;
+                r.LastSeenDay = _game.Day;
             }
         }
         // 6.
@@ -158,7 +158,6 @@ public sealed partial class WorldModel
             {
                 r.EnemyFirepower += f.FirepowerAllFighters;
                 r.EnemyAntiFighterFirepower += f.AntiFighterFirepowerAllFighters;
-                r.EnemyShieldRecharge += f.ShieldRecharge;
                 r.EnemyFleetFighters += f.Fighters;
                 r.EnemyUnits += f.Units;
                 r.EnemyFleet = true;
@@ -207,14 +206,6 @@ public sealed partial class WorldModel
             {
                 if (captured)
                 { r.OwnCaptured = true; r.Captured++; }
-                else if (major)
-                {
-                    r.OwnMajors++;
-                }
-                else
-                {
-                    r.OwnMinors++;
-                }
 
                 continue;
             }
@@ -243,10 +234,6 @@ public sealed partial class WorldModel
                 {
                     r.VictoryCharacters++;
                 }
-            }
-            else
-            {
-                r.EnemyMinors++;
             }
         }
         // 11.
@@ -326,7 +313,10 @@ public sealed partial class WorldModel
                     r.DeathStarShields++;
                     r.DefenceMaintenance += P(x.Type).MaintenanceCost;
                     if (Usable(x))
-                    { r.UsableDeathStarShield = true; shieldUsable = true; }
+                    {
+                        shieldUsable = true;
+                    }
+
                     break;
                 case Families.IonCannon or Families.Gun:
                     r.Batteries++;
@@ -674,6 +664,4 @@ public sealed partial class WorldModel
             r.DiplomacyTarget = true;
         }
     }
-
-    // Sector record.
 }
