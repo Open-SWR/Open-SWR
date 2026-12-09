@@ -43,7 +43,7 @@ public class OpenSWRAiLastSystemsTests(ITestOutputHelper output)
 
     /// <summary>
     /// The opening is not the endgame (the Alliance owns few systems); with 60 or more own systems and the Empire seen
-    /// at 10 or fewer it is, for the Alliance only. Both flags act only for the Alliance.
+    /// at 10 or fewer it is, for the Alliance only.
     /// </summary>
     [GameFact]
     public void EndgameByOwnCountForTheAllianceOnly()
@@ -58,17 +58,10 @@ public class OpenSWRAiLastSystemsTests(ITestOutputHelper output)
         Assert.InRange(seen, 1, 10);
         Assert.True(alliance.Queries.LastSystems(game));
         Assert.False(new OpenSWRController(Owner.Empire).Queries.LastSystems(game));
-
-        foreach (OpenSWRController.V7 flag in new[] { OpenSWRController.V7.LastSweep, OpenSWRController.V7.LastScout })
-        {
-            Assert.True(new OpenSWRController(Owner.Alliance) { Features = [flag] }.On(flag));
-            Assert.False(new OpenSWRController(Owner.Empire) { Features = [flag] }.On(flag));
-        }
     }
 
     /// <summary>
-    /// In the endgame the last sweep makes every known Empire system a sweep target and turns on the troop-room rules;
-    /// without the flag the Alliance's swarm has neither.
+    /// In the endgame the last sweep makes every known Empire system a sweep target and turns on the troop-room rules.
     /// </summary>
     [GameFact]
     public void LastSweepTakesEveryKnownEmpireSystem()
@@ -78,23 +71,11 @@ public class OpenSWRAiLastSystemsTests(ITestOutputHelper output)
             .Where(s => Knowledge.See(game, s, Owner.Alliance) is { Owner: Owner.Empire, Destroyed: false })
             .OrderBy(s => s.Key)
             .ToList();
-        (HashSet<StarSystem> Targets, bool Reload) Sweep(bool stepOn)
-        {
-            var ai = new OpenSWRController(Owner.Alliance)
-            {
-                Features = stepOn ? [OpenSWRController.V7.LastSweep] : [],
-            };
-            var known = new OpenSWRController.Known(game, Owner.Alliance);
-            ai.Swarm.SwarmAttack(game, known, new Claims(), enemies, [], _ => null);
-            return (ai.Swarm.SweepTargets, ai.Swarm.LastReload);
-        }
-
-        (HashSet<StarSystem> targets, bool reload) = Sweep(true);
-        Assert.Equal(enemies.ToHashSet(), targets);
-        Assert.True(reload);
-        (targets, reload) = Sweep(false);
-        Assert.Empty(targets);
-        Assert.False(reload);
+        var ai = new OpenSWRController(Owner.Alliance);
+        var known = new OpenSWRController.Known(game, Owner.Alliance);
+        ai.Swarm.SwarmAttack(game, known, new Claims(), enemies, [], _ => null);
+        Assert.Equal(enemies.ToHashSet(), ai.Swarm.SweepTargets);
+        Assert.True(ai.Swarm.LastReload);
     }
 
     /// <summary>
@@ -105,7 +86,7 @@ public class OpenSWRAiLastSystemsTests(ITestOutputHelper output)
     public void LastScoutLooksNearTheEmpireFirst()
     {
         GameState game = NewGameState();
-        var ai = new OpenSWRController(Owner.Alliance) { Features = [OpenSWRController.V7.LastScout] };
+        var ai = new OpenSWRController(Owner.Alliance);
         var views = game.Systems.ToDictionary(s => s, s => Knowledge.See(game, s, Owner.Alliance));
         var enemy = game.Systems.Where(s => views[s].Owner == Owner.Empire && !views[s].Destroyed).ToList();
         Assert.NotEmpty(enemy);

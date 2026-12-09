@@ -7,8 +7,7 @@ namespace OpenSWR.Sim.Ai;
 /// Own fleets with bombardment in an enemy-held system bombard its garrison (military-only Bombard command: no support
 /// cost unless its one extra shot hits a production facility) at most once every <see cref="BombardDays"/> per system.
 /// Commands only, no draws.
-/// Empire side, once the view shows the enemy HQ gone, before the landings; Alliance side with the Alliance bombard
-/// step on, from the start.
+/// Empire side, once the view shows the enemy HQ gone, before the landings; Alliance side from the start.
 /// </summary>
 internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
@@ -22,11 +21,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     public string Part => "attack";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext context)
-    {
-        bool empireHqDown = ai.IsEmpire && ai.Queries.HqDown(context.Game);
-        return empireHqDown || ai.On(V7.AllianceBombard);
-    }
+    public bool ShouldRun(DecisionContext context) => ai.IsAlliance || ai.Queries.HqDown(context.Game);
 
     /// <inheritdoc/>
     public void Run(DecisionContext context)

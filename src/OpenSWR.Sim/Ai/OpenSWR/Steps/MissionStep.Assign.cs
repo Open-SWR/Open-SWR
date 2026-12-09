@@ -467,7 +467,7 @@ internal sealed partial class MissionStep
             ? game.Systems.Where(s => s.Sector == homeSector).OrderBy(s => s.Key).First()
             : null;
         // The last scout: in the last-systems endgame, sooner and where the last Empire systems are likely first.
-        bool lastScout = ai.On(V7.LastScout) && ai.Queries.LastSystems(game);
+        bool lastScout = ai.IsAlliance && ai.Queries.LastSystems(game);
         // Measurement only: the endgame as the recorder counts it, with or without the last scout.
         bool lastSystems = ai.Recorder is not null && (lastScout || ai.Queries.LastSystems(game));
         List<StarSystem> unscouted = Unscouted(game, views, map, origin, lastScout);

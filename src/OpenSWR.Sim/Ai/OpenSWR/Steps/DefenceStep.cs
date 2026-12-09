@@ -169,7 +169,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
             .OrderByDescending(x => x.p).ThenBy(x => x.s.Key).Take(WatchTop).Select(x => x.s);
         // Counter-intelligence: the systems with the headquarters or the key characters are watched first, so enemy
         // agents there are seen.
-        IEnumerable<StarSystem> watch = ai.On(V7.CounterIntel) ? KeySystems(game).Concat(border).Distinct() : border;
+        IEnumerable<StarSystem> watch = KeySystems(game).Concat(border).Distinct();
         return [.. watch.Where(s => !_watched.TryGetValue(s.Ref, out int day) || game.Day - day >= WatchDays)];
     }
 

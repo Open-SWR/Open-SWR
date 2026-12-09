@@ -74,11 +74,6 @@ internal sealed partial class DefenceStep
     /// </summary>
     internal void CounterIntel(GameState game, Known known, Claims used)
     {
-        if (!ai.On(V7.CounterIntel))
-        {
-            return;
-        }
-
         foreach (uint key in _guarded.Where(e => game.Day - e.Value >= ThreatDays).Select(e => e.Key).ToList())
         {
             _guarded.Remove(key);

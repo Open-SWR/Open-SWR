@@ -161,7 +161,7 @@ public interface IAiRecorder
     int CounterIntelDetectors { get; set; }
 
     /// <summary>
-    /// The Alliance's blockade turns, with the flag or without it: the sum over them of the fleets the step could take.
+    /// The Alliance's blockade turns: the sum over them of the fleets the step could take.
     /// </summary>
     int BlockadeCandidateSum { get; set; }
 

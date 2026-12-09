@@ -4,7 +4,7 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Empire side (the Alliance with AllianceHunt): own fleets that idle together at one base go after an enemy fleet the
+/// Both sides: own fleets that idle together at one base go after an enemy fleet the
 /// views show in a system nearby.
 /// The swarm groups avoid enemy fleets, so the enemy's main fleet is never fought although the side's navy is larger;
 /// that fleet is the one that carries the enemy's landings. A strike goes only when the fleets of one base, arriving
@@ -135,12 +135,6 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void HuntFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
-        bool hunts = ai.IsEmpire || ai.On(V7.AllianceHunt);
-        if (!hunts)
-        {
-            return;
-        }
-
         List<Fleet> all = ai.Queries.WarFleets(game);
         foreach (uint fleetRef in _hunters.Where(r => all.All(f => f.Ref != r)).ToList())
         {

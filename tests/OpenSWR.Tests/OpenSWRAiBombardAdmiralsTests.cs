@@ -4,17 +4,16 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The computer opponent's bombard admirals: an Alliance-only experimental step.</summary>
+/// <summary>The computer opponent's bombard admirals (Alliance only).</summary>
 public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
     /// <summary>
-    /// A dominant Alliance whose view shows Coruscant, a controller with or without the step, and the best free admiral
-    /// candidate.
+    /// A dominant Alliance whose view shows Coruscant, its controller, and the best free admiral candidate.
     /// </summary>
-    static (GameState Game, OpenSWRController Ai, Character Pick) Setup(bool stepOn)
+    static (GameState Game, OpenSWRController Ai, Character Pick) Setup()
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
@@ -36,7 +35,6 @@ public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
         game.Clock.Flush(game);
         var ai = new OpenSWRController(Owner.Alliance)
         {
-            Features = stepOn ? [OpenSWRController.V7.BombardAdmirals] : [],
             Recorder = new TestRecorder { IssueTrace = [] },
         };
         Character pick = game.Characters
@@ -59,44 +57,34 @@ public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The group fleet is in the system of the best free minor character that can be an admiral: with the step that
-    /// character becomes the fleet's admiral at once; without the step no admiral is made.
+    /// The group fleet is in the system of the best free minor character that can be an admiral: that character
+    /// becomes the fleet's admiral at once.
     /// </summary>
     [GameFact]
     public void GroupFleetAtAShieldedTargetTakesAnAdmiral()
     {
-        Character? Admiral(bool stepOn)
+        (GameState game, OpenSWRController ai, Character pick) = Setup();
+        var at = (StarSystem)Missions.Location(pick)!;
+        Fleet fleet = GroupFleet(game, ai, at);
+        var known = new OpenSWRController.Known(game, Owner.Alliance);
+        Assert.True(ai.Queries.Dominant(game));
+        Assert.True(ai.Doctrine.BombardNeed(game, known, game.Known.Coruscant!) > 1);
+        Assert.True(Combat.FleetBombard(game, fleet) > 0);
+        ai.Swarm.AssignAdmirals(game, known, new Claims(), [fleet]);
+        foreach (Command command in ai.Recorded().IssueTrace!.Select(x => x.Command))
         {
-            (GameState game, OpenSWRController ai, Character pick) = Setup(stepOn);
-            var at = (StarSystem)Missions.Location(pick)!;
-            Fleet fleet = GroupFleet(game, ai, at);
-            var known = new OpenSWRController.Known(game, Owner.Alliance);
-            Assert.True(ai.Queries.Dominant(game));
-            Assert.True(ai.Doctrine.BombardNeed(game, known, game.Known.Coruscant!) > 1);
-            Assert.True(Combat.FleetBombard(game, fleet) > 0);
-            ai.Swarm.AssignAdmirals(game, known, new Claims(), [fleet]);
-            foreach (Command command in ai.Recorded().IssueTrace!.Select(x => x.Command))
-            {
-                game.Clock.Submit(command);
-            }
-
-            for (int i = 0; i < 24 && !SwarmStep.HasAdmiral(fleet); i++)
-            {
-                game.Clock.Step(game);
-            }
-
-            Character? admiral = Combat.Commander(fleet, at, CommandKind.Admiral);
-            output.WriteLine($"step {stepOn}: pick {pick.Key}, admiral {admiral?.Key}, "
-                + $"posts {ai.Recorded().BombardAdmiralPosts}");
-            Assert.Equal(stepOn ? 1 : 0, ai.Recorded().BombardAdmiralPosts);
-            Assert.Equal(stepOn ? pick : null, admiral);
-            return admiral;
+            game.Clock.Submit(command);
         }
 
-        Assert.Null(Admiral(stepOn: false));
-        Assert.NotNull(Admiral(stepOn: true));
-        Assert.False(new OpenSWRController(Owner.Empire) { Features = [OpenSWRController.V7.BombardAdmirals] }
-            .On(OpenSWRController.V7.BombardAdmirals));
+        for (int i = 0; i < 24 && !SwarmStep.HasAdmiral(fleet); i++)
+        {
+            game.Clock.Step(game);
+        }
+
+        Character? admiral = Combat.Commander(fleet, at, CommandKind.Admiral);
+        output.WriteLine($"pick {pick.Key}, admiral {admiral?.Key}, posts {ai.Recorded().BombardAdmiralPosts}");
+        Assert.Equal(1, ai.Recorded().BombardAdmiralPosts);
+        Assert.Equal(pick, admiral);
     }
 
     /// <summary>
@@ -106,7 +94,7 @@ public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
     [GameFact]
     public void AdmiralTravelsToAGroupFleetElsewhere()
     {
-        (GameState game, OpenSWRController ai, Character pick) = Setup(stepOn: true);
+        (GameState game, OpenSWRController ai, Character pick) = Setup();
         var from = (StarSystem)Missions.Location(pick)!;
         StarSystem at = game.Systems.Where(s => s.Owner == Owner.Alliance && s != from)
             .OrderBy(s => Orders.Distance(from, s)).ThenBy(s => s.Key).First();

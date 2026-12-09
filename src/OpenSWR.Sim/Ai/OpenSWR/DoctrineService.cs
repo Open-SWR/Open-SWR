@@ -1,7 +1,6 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
 using SectorMap = OpenSWR.Sim.Ai.OpenSWRController.SectorMap;
 using ProductionPlan = OpenSWR.Sim.Ai.OpenSWRController.ProductionPlan;
-using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
@@ -148,7 +147,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         void Max(UnitRole role, double value) =>
             result[role] = Math.Max(result.GetValueOrDefault(role), Math.Clamp(value, 0, 1));
         bool interdictorBuildable = BuildableRoles(game).Values.Any(r => r.Interdictor && !r.Dominated);
-        bool lineFleet = ai.On(V7.LineFleet);
+        bool lineFleet = ai.IsAlliance;
         HashSet<AttackGroup>? main = lineFleet ? [.. MainGroups(game, known)] : null;
         List<GameObject> ownShips = lineFleet
             ? game.Created.Where(o => o.Owner == ai.Side && !o.Destroyed && Family.IsCapitalShip(o.Type)).ToList()
@@ -246,7 +245,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
         (Dictionary<UnitRole, double> shortfalls, double bombardGap) = ShortfallAndGap(game, known);
         var shortfall = shortfalls.Where(e => e.Value > 0).OrderByDescending(e => e.Value)
             .ThenBy(e => e.Key == UnitRole.Durability ? -1 : (int)e.Key).Select(e => e.Key).ToList();
-        bool lineFleet = ai.On(V7.LineFleet);
+        bool lineFleet = ai.IsAlliance;
         foreach (UnitRole role in shortfall.Append(UnitRole.Line))
         {
             if (lineFleet && role == UnitRole.Durability && _interdictorRoom <= 0)

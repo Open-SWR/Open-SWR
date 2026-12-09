@@ -245,7 +245,7 @@ public sealed partial class ObjectivesRecorder
     /// with Mon Mothma there.
     /// </summary>
     public int HqOrbitMothmaDays;
-    /// <summary>Leader moves of the openswr side's guarded rest (zero without the flag).</summary>
+    /// <summary>Leader moves of the openswr side's guarded rest (Alliance).</summary>
     public int GuardedRestMoves;
     /// <summary>The day of the openswr side's first guarded rest move (null: none).</summary>
     public int? GuardedRestFirstDay;

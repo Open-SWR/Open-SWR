@@ -142,15 +142,15 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
         round.Home = HomeSector(game, ai.Side);
         // The Alliance's last sweep: in the last-systems endgame the Empire's last-systems rules below act for it too.
-        round.Sweeping = ai.On(V7.LastSweep) && ai.Queries.LastSystems(game);
+        round.Sweeping = ai.IsAlliance && ai.Queries.LastSystems(game);
         round.LastSystemsRules = ai.IsEmpire || round.Sweeping;
         UpdateEndgame(round, enemies);
         // The open swarm: the groups beyond the main ones take only targets with no known enemy fleet whose attack
         // troops fit their fleet's troop room, so the main fleets alone meet the enemy's fleets.
-        round.OpenSwarm = ai.On(V7.OpenSwarm) && ai.On(V7.LineFleet) && !round.Sweeping;
+        round.OpenSwarm = ai.IsAlliance && !round.Sweeping;
         round.MainGroups = round.OpenSwarm ? [.. ai.Doctrine.MainGroups(game, known)] : [];
         RetargetGroups(round);
-        round.LineFleet = ai.On(V7.LineFleet);
+        round.LineFleet = ai.IsAlliance;
         FormGroups(round);
         // Generals go only to the groups whose target holds known enemy troops, where landing troops duel and a
         // general's leadership counts; an undefended landing needs none, and the character stays free for missions.
@@ -646,7 +646,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal void AssignGenerals(GameState game, Claims used, List<Fleet> fleets)
     {
         // A bombard admiral aboard is no general on its way: the fleet still takes a general.
-        bool admirals = ai.On(V7.BombardAdmirals);
+        bool admirals = ai.IsAlliance;
         AssignCommander(
             game,
             used,
@@ -740,7 +740,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void AssignAdmirals(GameState game, Known known, Claims used, List<Fleet> fleets)
     {
-        if (!ai.On(V7.BombardAdmirals) || !ai.Queries.Dominant(game))
+        if (!ai.IsAlliance || !ai.Queries.Dominant(game))
         {
             return;
         }

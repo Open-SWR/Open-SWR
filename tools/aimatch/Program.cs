@@ -17,7 +17,8 @@ const string Usage = """
     --salt N: shifts the original AI's decision generator seed by N (default 0): same galaxies, another draw of its decisions.
     --parallel P: up to P games at once (default 1). Every output (text, CSV, slices CSV) is written in game order, as a serial run.
     --slices F: the version 9 time slices (every 100 days, per side) as CSV to F, and the openswr-minus-original table.
-    --features: the OpenSWR AI steps to switch on, comma-separated (the names of OpenSWRController.V7), or none.
+    --features: the OpenSWR AI steps under test to switch on, comma-separated (the names of OpenSWRController.V7), or
+      none or empty for no step.
     Defaults: --games 3 --days 400 --galaxy 1 --difficulty 1, the built-in steps (OpenSWRController.DefaultFeatures).
     """;
 

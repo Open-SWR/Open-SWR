@@ -128,8 +128,6 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(outpu
     public void FoilMarksSaveByteEqual()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame();
-        // The foil comes with the plain steps on this seed; the game's default steps play it differently.
-        ai.Features = [];
         while (game.Day < 800 && !game.GameOver && !ai.Save().ContainsKey("foilMarks"))
         {
             game.Clock.Step(game);

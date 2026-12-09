@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The computer opponent's counter-intelligence: an experimental step for both sides.</summary>
+/// <summary>The computer opponent's counter-intelligence (both sides).</summary>
 public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
 {
     static bool IsMajor(GameObject o) =>
@@ -17,10 +17,9 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     /// counter-intelligence decision; returns the issued commands, the major, its system, the controller and the game.
     /// </summary>
     (List<Command> Issued, Character Major, StarSystem System, OpenSWRController Ai, GameState Game) Decide(
-        Owner side, bool on, bool threat)
+        Owner side, bool threat)
     {
         (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side);
-        ai.Features = on ? [OpenSWRController.V7.CounterIntel] : [];
         Owner enemy = OpenSWRAiTests.Other(side);
         Character major = game.Characters
             .Where(c => c.Owner == side && IsMajor(c) && ai.Queries.Free(c, new Claims())
@@ -57,7 +56,7 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
         int from = ai.Recorded().IssueTrace!.Count;
         ai.Defences.CounterIntel(game, new OpenSWRController.Known(game, side), new Claims());
         var issued = ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success).Select(t => t.Command).ToList();
-        output.WriteLine($"{side} on {on} threat {threat}: major {major.Ref} at {system.Ref}, spare at {near.Ref}, "
+        output.WriteLine($"{side} threat {threat}: major {major.Ref} at {system.Ref}, spare at {near.Ref}, "
             + $"issued {issued.Count}");
         return (issued, major, system, ai, game);
     }
@@ -71,15 +70,13 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// An enemy abduction seen at an own system with an own major character: with the flag the major leaves and a
-    /// troop comes; without it nothing happens.
+    /// An enemy abduction seen at an own system with an own major character: the major leaves and a troop comes.
     /// </summary>
     [GameFact]
     public void AllianceMovesTheMajorAwayAndSendsATroop()
     {
-        Assert.Empty(Decide(Owner.Alliance, on: false, threat: true).Issued);
         (List<Command> issued, Character major, StarSystem system, OpenSWRController ai, GameState _) =
-            Decide(Owner.Alliance, on: true, threat: true);
+            Decide(Owner.Alliance, threat: true);
         AssertProtectedAndGuarded(issued, major, system);
         Assert.Equal(1, ai.Recorded().CounterIntelThreats);
         Assert.Equal(1, ai.Recorded().CounterIntelDetectors);
@@ -90,9 +87,8 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     [GameFact]
     public void EmpireMovesTheMajorAwayAndSendsATroop()
     {
-        Assert.Empty(Decide(Owner.Empire, on: false, threat: true).Issued);
         (List<Command> issued, Character major, StarSystem system, OpenSWRController _, GameState _) =
-            Decide(Owner.Empire, on: true, threat: true);
+            Decide(Owner.Empire, threat: true);
         AssertProtectedAndGuarded(issued, major, system);
     }
 
@@ -100,27 +96,27 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     [GameFact]
     public void NoThreatNoMoves()
     {
-        Assert.Empty(Decide(Owner.Alliance, on: true, threat: false).Issued);
-        Assert.Empty(Decide(Owner.Empire, on: true, threat: false).Issued);
+        Assert.Empty(Decide(Owner.Alliance, threat: false).Issued);
+        Assert.Empty(Decide(Owner.Empire, threat: false).Issued);
     }
 
     /// <summary>
-    /// The guarded systems are saved only when there are any (with the flag), and load and save again unchanged.
+    /// The guarded systems are saved only when there are any, and load and save again unchanged.
     /// </summary>
     [GameFact]
-    public void GuardedSystemsAreSavedWithTheFlagOnly()
+    public void GuardedSystemsAreSavedOnlyWhenThereAreAny()
     {
-        (List<Command> _, Character _, StarSystem _, OpenSWRController on, GameState game) =
-            Decide(Owner.Alliance, on: true, threat: true);
-        string save = on.Save().ToJsonString();
+        (List<Command> _, Character _, StarSystem _, OpenSWRController guarding, GameState game) =
+            Decide(Owner.Alliance, threat: true);
+        string save = guarding.Save().ToJsonString();
         Assert.Contains("guarded", save);
         var reloaded = new OpenSWRController(Owner.Alliance);
-        reloaded.Load(game, 0, on.Save());
+        reloaded.Load(game, 0, guarding.Save());
         Assert.Equal(save, reloaded.Save().ToJsonString());
-        Assert.DoesNotContain("guarded", Decide(Owner.Alliance, on: false, threat: true).Ai.Save().ToJsonString());
+        Assert.DoesNotContain("guarded", Decide(Owner.Alliance, threat: false).Ai.Save().ToJsonString());
     }
 
-    /// <summary>With the flag the system of an own key character is among the watch targets.</summary>
+    /// <summary>The system of an own key character is among the watch targets.</summary>
     [GameFact]
     public void KeySystemsAreWatched()
     {
@@ -130,21 +126,7 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
             uint key = side == Owner.Alliance ? Refs.Mothma : Refs.Palpatine;
             var at = (StarSystem)Sim.Missions.Location(game.Characters.Single(c => c.Ref == key))!;
             var known = new OpenSWRController.Known(game, side);
-            ai.Features = [];
-            Assert.DoesNotContain(at, ai.Defences.WatchTargets(game, known));
-            ai.Features = [OpenSWRController.V7.CounterIntel];
             Assert.Contains(at, ai.Defences.WatchTargets(game, known));
-        }
-    }
-
-    /// <summary>The flag is for both sides.</summary>
-    [Fact]
-    public void BothSidesTakeTheFlag()
-    {
-        foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
-        {
-            Assert.True(new OpenSWRController(side) { Features = [OpenSWRController.V7.CounterIntel] }
-                .On(OpenSWRController.V7.CounterIntel));
         }
     }
 }

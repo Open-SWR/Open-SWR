@@ -85,7 +85,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         // A shield and a gun at the rim drops before facilities.
         round.DefenceSites.AddRange(ai.Defences.RimDefenceSites(game));
         // The usable hangar: room only on the ships the game places fighters on.
-        round.UsableHangar = ai.On(V7.UsableHangar);
+        round.UsableHangar = ai.IsAlliance;
         round.WingYards = WingYards(game, known, used);
         round.Enemies = ai.Queries.EnemySystems(game);
         double Score(ManufacturingKind kind) => kind switch

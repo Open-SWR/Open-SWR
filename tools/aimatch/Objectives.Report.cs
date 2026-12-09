@@ -173,26 +173,25 @@ public sealed partial class ObjectivesRecorder
             : " (" + string.Join(", ",
             gaps.GroupBy(g => g.Character).OrderBy(g => Array.IndexOf(Characters, g.Key))
             .Select(g => $"{Name(g.Key)} {g.Count()} × {F(g.Average(x => x.Days))}")) + ")"));
-        // The openswr side's guarded rest (GuardedRest; zero without the flag).
+        // The openswr side's guarded rest (Alliance).
         text.AppendLine(
             $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? F(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
-        // The openswr side's bombard admirals (BombardAdmirals; zero without the flag).
+        // The openswr side's bombard admirals (Alliance).
         text.AppendLine($"  bombard admirals per game: posts {F(G(x => x.BombardAdmiralPosts))}");
-        // The openswr side's neutral release (NeutralRelease; zero without the flag).
+        // The openswr side's neutral release (Alliance).
         text.AppendLine($"  openswr neutral release: recalled {F(G(x => x.NeutralReleases))} per game");
-        // The openswr side's counter-intelligence (CounterIntel; zero without the flag).
+        // The openswr side's counter-intelligence.
         text.AppendLine(
             $"  openswr counter intel: threats seen {F(G(x => x.CounterIntelThreats))} per game, protect moves {F(G(x => x.CounterIntelProtects))} per game, detectors sent {F(G(x => x.CounterIntelDetectors))} per game");
-        // The openswr side's blockades (the Empire always, the Alliance with AllianceBlockade), and for the Alliance with
-        // or without the flag the fleets the blockade step could take per turn.
+        // The openswr side's blockades, and for the Alliance the fleets the blockade step could take per turn.
         int blockadeDecisions = runs.Sum(x => x.Recorder.BlockadeDecisions);
         text.AppendLine(
             $"  openswr blockades: sent {F(G(x => x.BlockadesSent))} per game, Alliance fleets free for one per turn {(blockadeDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.BlockadeCandidateSum) / blockadeDecisions))}");
-        // The openswr side's fleet hunt strikes (the Empire always, the Alliance with AllianceHunt).
+        // The openswr side's fleet hunt strikes.
         text.AppendLine($"  openswr fleet hunt: strikes {F(G(x => x.FleetHuntLaunches))} per game");
         // The openswr side's race diplomacy (the Empire early on).
         text.AppendLine($"  openswr race diplomacy: sent {F(G(x => x.RaceDiplomacySent))} per game");
-        // The openswr side's last-systems endgame (Alliance; with or without LastSweep and LastScout).
+        // The openswr side's last-systems endgame (Alliance).
         text.AppendLine(
             $"  openswr last systems: sweep decisions {F(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {F(G(x => x.SweepLaunches))}, landings {F(G(x => x.SweepLandings))}; reconnaissance sent {F(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {F(G(x => x.LastScoutHidden))}");
         // The openswr side's evacuations of large garrisons; lost: of the garrisons seen.

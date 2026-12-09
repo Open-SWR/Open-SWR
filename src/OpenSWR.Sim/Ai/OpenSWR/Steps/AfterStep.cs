@@ -1,10 +1,9 @@
 using Known = OpenSWR.Sim.Ai.OpenSWRController.Known;
-using V7 = OpenSWR.Sim.Ai.OpenSWRController.V7;
 
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// The decision's last step: the leaders' guarded rest (when on), owner changes and arrivals (chat lines).
+/// The decision's last step: the leaders' guarded rest (Alliance), owner changes and arrivals (chat lines).
 /// </summary>
 internal sealed class AfterStep(OpenSWRController ai) : IAiStep
 {
@@ -23,7 +22,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
     /// <inheritdoc/>
     public void Run(DecisionContext context)
     {
-        if (ai.On(V7.GuardedRest))
+        if (ai.IsAlliance)
         {
             GuardedRest(context);
         }

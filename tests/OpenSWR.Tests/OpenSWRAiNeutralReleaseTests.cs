@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The computer opponent's neutral release: an Alliance-only experimental step.</summary>
+/// <summary>The computer opponent's neutral release (Alliance only).</summary>
 public class OpenSWRAiNeutralReleaseTests(ITestOutputHelper output)
 {
     /// <summary>
@@ -12,11 +12,10 @@ public class OpenSWRAiNeutralReleaseTests(ITestOutputHelper output)
     /// system or another one), by the best other diplomat or by Mon Mothma; the side's view shows every core system
     /// Empire-held except, when asked, one core neutral at share 50. True when the mission was recalled.
     /// </summary>
-    bool Recalled(bool on, bool coreNeutral, bool mothma, bool atHq, out int releases)
+    bool Recalled(bool coreNeutral, bool mothma, bool atHq, out int releases)
     {
         const Owner side = Owner.Alliance;
         (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side);
-        ai.Features = on ? [OpenSWRController.V7.NeutralRelease] : [];
         game.Clock.Step(game);
         StarSystem own = atHq
             ? game.HeadquartersSystem!
@@ -60,17 +59,16 @@ public class OpenSWRAiNeutralReleaseTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// A diplomacy on an own system at own share 75 is recalled only with the flag, only while the view shows a core
+    /// A diplomacy on an own system at own share 75 is recalled only while the view shows a core
     /// neutral the diplomat can still win, never for Mon Mothma and never on the HQ system.
     /// </summary>
     [GameFact]
     public void DiplomatReleasedWhileACoreNeutralIsWinnable()
     {
-        Assert.False(Recalled(on: false, coreNeutral: true, mothma: false, atHq: false, out _));
-        Assert.True(Recalled(on: true, coreNeutral: true, mothma: false, atHq: false, out int releases));
+        Assert.True(Recalled(coreNeutral: true, mothma: false, atHq: false, out int releases));
         Assert.Equal(1, releases);
-        Assert.False(Recalled(on: true, coreNeutral: false, mothma: false, atHq: false, out _));
-        Assert.False(Recalled(on: true, coreNeutral: true, mothma: true, atHq: false, out _));
-        Assert.False(Recalled(on: true, coreNeutral: true, mothma: false, atHq: true, out _));
+        Assert.False(Recalled(coreNeutral: false, mothma: false, atHq: false, out _));
+        Assert.False(Recalled(coreNeutral: true, mothma: true, atHq: false, out _));
+        Assert.False(Recalled(coreNeutral: true, mothma: false, atHq: true, out _));
     }
 }
