@@ -8,7 +8,7 @@ public static partial class Orders
     /// <summary>
     /// Command check pipeline: pre-check (target expansion, empty (NoLocation), per event the pre-check slot then the
     /// single-owner test (NotOwner), own pre-check parts), class validation, event checks; the first error stands, a
-    /// sub-step returning 0 gives (1, 1). The serial is taken by the caller only on success. Missions:
+    /// sub-step returning 0 gives (WrongClass). The serial is taken by the caller only on success. Missions:
     /// <see cref="MissionEvents"/>.
     /// </summary>
     static (List<Action<GameState>> Events, OrderResult Result) BuildEvents(GameState game, Command c)
@@ -41,7 +41,7 @@ public static partial class Orders
                 return ([], Refusal.NotOwner);
             }
         }
-        bool combat = c.Type is CommandType.Assault or (>= CommandType.Bombard and <= CommandType.BombardDestroy);
+        bool combat = c.Type.IsCombat();
         // Own pre-check.
         if (c.Type == CommandType.Rename && targets.Count > 1)
         {
@@ -50,8 +50,9 @@ public static partial class Orders
 
         if (combat)
         {
-            // Own pre-checks: the prepared system event list: system direct (Missing), then the
-            // system check; then the assault pre-check (8, 7) / (8, 5) or the bombard fleet scan (8, 6) / (8, 8).
+            // Own pre-checks: the prepared system event list: system direct (Missing), then the system check; then the
+            // assault pre-check (NoBlockade) / (NoTroops) or the bombard fleet scan (NoBombardStrength) /
+            // (NoDeathStar).
             if (c.ArgRef is null || c.ArgRef.Destroyed)
             {
                 return ([], Refusal.Missing);
@@ -75,7 +76,7 @@ public static partial class Orders
             }
         }
         // 2. class validation, 3. event checks.
-        if (c.Type is >= CommandType.ProduceFacility and <= CommandType.ProduceTroop)
+        if (c.Type.IsProduce())
         {
             return ProductionEvents(game, c, targets);
         }
@@ -170,21 +171,19 @@ public static partial class Orders
                     }
                 }
                 ,
-                // Command kind = type - ClearCommand, applied at the character's post (<see cref="SetCommandKind"/>).
-                >= CommandType.ClearCommand
-                and <= CommandType.MakeGeneral => g =>
+                // The type's command kind, applied at the character's post (<see cref="SetCommandKind"/>).
+                _ when c.Type.CommandKindOf() is { } kind => g =>
                 {
                     if (t is Character ch)
                     {
-                        SetCommandKind(ch,
-                c.Type - CommandType.ClearCommand);
+                        SetCommandKind(ch, kind);
                     }
                 }
                 ,
                 // The assault event.
                 CommandType.Assault => g => ((Fleet)t).Assault = true,
                 // Event Bombard.
-                >= CommandType.Bombard and <= CommandType.BombardDestroy => g => ((Fleet)t).Bombard = true,
+                _ when c.Type.IsBombard() => g => ((Fleet)t).Bombard = true,
                 // SetReserved: Reserved := payload; the side-view copy needs nothing here (live views
                 // read the real value, Knowledge.Reserved).
                 CommandType.SetReserved => g => ((ManufacturingManager)t).Reserved = reserve,
@@ -222,11 +221,11 @@ public static partial class Orders
     /// check, characters / special forces pass, others (CannotRename). MoveObject / CreateFleet: fleets, capital ships,
     /// fighters, troops, the headquarters: the generic check; characters / special forces: pass; others
     /// (CannotRename)), then the headquarters blockade rule. ProduceFacility to ProduceTroop, SetReserved: manager
-    /// resolver (another class to (1, 1)), the generic check, a non-Suspended member (AllSuspended). CancelProduction:
-    /// manager resolver, the generic check, a non-empty queue (EmptyQueue). SetProductionTarget: manager resolver, the
-    /// generic check. Combat fleets: fleet resolver (another family to (1, 1)), the generic check, a Completed
-    /// non-Enroute capital ship ((NotCompleted) / (Enroute) / (8, 1)); Assault also the Blockade flag (8, 7). Other
-    /// types (Inferred): the generic check.
+    /// resolver (another class to (WrongClass)), the generic check, a non-Suspended member (AllSuspended).
+    /// CancelProduction: manager resolver, the generic check, a non-empty queue (EmptyQueue). SetProductionTarget:
+    /// manager resolver, the generic check. Combat fleets: fleet resolver (another family to (WrongClass)), the generic
+    /// check, a Completed non-Enroute capital ship ((NotCompleted) / (Enroute) / (NoShips)); Assault also the Blockade
+    /// flag (NoBlockade). Other types (Inferred): the generic check.
     /// </summary>
     static OrderResult PreSlot(GameState game, Command c, GameObject t)
     {
@@ -235,11 +234,10 @@ public static partial class Orders
             return OrderResult.Ok;
         }
 
-        bool combat = c.Type is CommandType.Assault or (>= CommandType.Bombard and <= CommandType.BombardDestroy);
-        bool manager = c.Type is (>= CommandType.ProduceFacility and <= CommandType.SetProductionTarget)
-            or CommandType.SetReserved;
+        bool combat = c.Type.IsCombat();
+        bool manager = c.Type.IsManagerOrder();
         // Resolver: wrong family.
-        if (combat && t is not Fleet || manager && t is not ManufacturingManager)
+        if ((combat && t is not Fleet) || (manager && t is not ManufacturingManager))
         {
             return Fail;
         }
@@ -277,7 +275,7 @@ public static partial class Orders
 
                 return ((ManufacturingManager)t).Orders.Count > 0 ? OrderResult.Ok : Refusal.EmptyQueue;
             // SetReserved: the event slot runs the same checks.
-            case (>= CommandType.ProduceFacility and <= CommandType.ProduceTroop) or CommandType.SetReserved:
+            case var produce when produce.IsProduce() || produce == CommandType.SetReserved:
                 if (Check(c, t) is { Success: false } managerFail)
                 {
                     return managerFail;
@@ -287,7 +285,7 @@ public static partial class Orders
                     .Any(x => !x.Suspended) ? OrderResult.Ok : Refusal.AllSuspended;
             case CommandType.Assault:
                 return Check(c, t) is { Success: false } fleetFail ? fleetFail : Combat.AssaultFleetCheck(t);
-            case >= CommandType.Bombard and <= CommandType.BombardDestroy:
+            case var bombard when bombard.IsBombard():
                 return Check(c, t) is { Success: false } bombardFail ? bombardFail : Combat.ShipCheck(t);
             default:
                 return Check(c, t);

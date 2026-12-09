@@ -89,11 +89,34 @@ public sealed partial class Messages
         };
 
     /// <summary>
-    /// Force rank title (placeholder kind 7): TEXTSTRA 34644 / 34633 / 34640 / 34641 / 34642 / 34643 at &lt; 10 / 20 /
-    /// 80 / 100 / 120 / more.
+    /// Force rank bands, highest first: the least Force of the band and its title (TEXTSTRA). Below the lowest band the
+    /// title is None.
     /// </summary>
-    public static int RankTitle(int force) => force < 10 ? 34644 : force < 20 ? 34633 : force < 80 ? 34640 : force < 100
-        ? 34641 : force < 120 ? 34642 : 34643;
+    static readonly (int MinForce, int Title)[] RankBands =
+    [
+        (120, StatusPage.Text.ForceRankBand5),
+        (100, StatusPage.Text.ForceRankBand4),
+        (80, StatusPage.Text.ForceRankBand3),
+        (20, StatusPage.Text.ForceRankBand2),
+        (10, StatusPage.Text.ForceRankBand1),
+    ];
+
+    /// <summary>
+    /// Force rank title of a Force value: the status page's Force row and the message placeholder kind 7 share one
+    /// table.
+    /// </summary>
+    public static int RankTitle(int force)
+    {
+        foreach ((int minForce, int title) in RankBands)
+        {
+            if (force >= minForce)
+            {
+                return title;
+            }
+        }
+
+        return StatusPage.Text.None;
+    }
 
     // The name function resolves a StringId of module 2 through the whole TEXTSTRA string table
     // (GalaxyMap.DisplayName).

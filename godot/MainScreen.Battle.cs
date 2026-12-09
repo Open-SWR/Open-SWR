@@ -123,14 +123,14 @@ public partial class MainScreen
     /// is not opened here: the strike's message (<see cref="Messages"/>) is the attacker's kind 7, whose
     /// add opens it.
     /// </summary>
-    void Strike(Fleet fleet, int type)
+    void Strike(Fleet fleet, CommandType type)
     {
         if (fleet.System is not { } s)
         {
             return;
         }
 
-        OrderResult? result = Submit(new Command((CommandType)type, _map.Side)
+        OrderResult? result = Submit(new Command(type, _map.Side)
         {
             Targets = [(fleet, GroupMode.Object)],
             ArgRef = s

@@ -280,7 +280,7 @@ public partial class MainScreen
             in ScreenViews.Drop(_game, Side, source.Kind, source.Selection,
             target.DestAt(local), target.MoveAt(local), ctrl))
         {
-            Dispatch((int)id, selection, to);
+            Dispatch(CommandIds.Of(id), selection, to);
         }
     }
 

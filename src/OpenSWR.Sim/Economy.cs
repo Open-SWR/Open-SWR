@@ -573,10 +573,11 @@ public static class Economy
 
     /// <summary>
     /// Production window estimate: validation of the ProduceFacility, ProduceShip or ProduceTroop command first (valid
-    /// = (1, -1)); totals MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target
-    /// managers of E(m, product, n_m, 0) with n_m the manager's share of the order's count split; delivery days = max over the managers of the travel days from the manager's
-    /// system to its TargetKey's system with speed = the SD speed field for families [20, 32) if nonzero, else 100. A
-    /// manager without a non-suspended member also makes it invalid. UI only.
+    /// = (Accepted)); totals MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target
+    /// managers of E(m, product, n_m, 0) with n_m the manager's share of the order's count split; delivery days = max
+    /// over the managers of the travel days from the manager's system to its TargetKey's system with speed = the SD
+    /// speed field for families [20, 32) if nonzero, else 100. A manager without a non-suspended member also makes it
+    /// invalid. UI only.
     /// </summary>
     public static ProductionEstimate ProductionEstimate(GameState game, Command c)
     {

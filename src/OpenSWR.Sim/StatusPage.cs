@@ -17,18 +17,10 @@ public readonly record struct StatusItem(int Id, int Picture, bool Gokres, int T
 /// </summary>
 public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem> Items)
 {
-    /// <summary>
-    /// The full share in per cent (support pages) and the number of critical levels a rate loses (Inferred: 4 steps of
-    /// damage).
-    /// </summary>
+    /// <summary>The full share in per cent (support pages).</summary>
     const int FullSupport = 100;
-    /// <summary>
-    /// The full share in per cent (support pages) and the number of critical levels a rate loses (Inferred: 4 steps of
-    /// damage).
-    /// </summary>
+    /// <summary>The number of critical levels a rate loses (Inferred: 4 steps of damage).</summary>
     const int CriticalLevels = 4;
-    /// <summary>GameSettings.VictoryFlag of the standard victory (any other value: headquarters victory).</summary>
-    const int StandardVictory = 0;
 
     /// <summary>Page title ids (TEXTSTRA) by object kind; managers by manufacturing kind.</summary>
     public static class Titles
@@ -93,11 +85,11 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
             Admiral = 34435, General = 34433, Commander = 34434;
         // Defence facility, fighter, troop, manufacturing facility.
         /// <summary>Labels of the defence facility, fighter, troop and manufacturing facility pages.</summary>
-        public const int AttackStrength = 34393, DefenceShield = 34627, DefenceBombardment = 34409,
+        public const int AttackStrength = 34393, DefenceShield = 34627, BombardmentDefense = 34409,
             SquadronSize = 34386, FighterSpeed = 34389,
             TorpedoRange = 34392, FighterLaserCannon = 34400, Torpedoes = 34402, TroopAttack = 34407,
             TroopDefense = 34408, TroopDetection = 34417,
-            InTraining = 34673, ProcessingRate = 34561, BombardmentDefense = 34392;
+            InTraining = 34673, ProcessingRate = 34561;
         // Star system.
         /// <summary>Star system page labels.</summary>
         public const int OwnedByAlliance = 34648, OwnedByEmpire = 34649, NeutralSystem = 34657, PopularSupport = 34436,
@@ -272,8 +264,8 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                 and < Families.Fighter
                 when game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == o.Type) is { } ship:
                 {
-                    int Ch(CriticalKind k) => live ? o.Critical((int)k) : 0;
-                    long Rate(uint b, CriticalKind k) => b * (CriticalLevels - Ch(k)) / CriticalLevels;
+                    int Ch(CriticalSlot k) => live ? o.Critical(k) : 0;
+                    long Rate(uint b, CriticalSlot k) => b * (CriticalLevels - Ch(k)) / CriticalLevels;
                     Row(Text.ShipClass, definition(ship.Common));
                     Row(Text.Parent, Name(parent));
                     Row(Text.Status, text: v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction
@@ -290,19 +282,19 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Characters, Num(aboard.Count(x => x.In(Families.MajorCharacter, Families.Mission))));
                     YesNo(Text.Damaged, v.Damaged);
                     Row(Text.HyperdriveRating,
-                        Pair(ship.Hyperdrive * (1 - Math.Min(1, Ch(CriticalKind.Hyperdrive))), ship.Hyperdrive));
+                        Pair(ship.Hyperdrive * (1 - Math.Min(1, Ch(CriticalSlot.PrimaryHyperdrive))), ship.Hyperdrive));
                     Row(Text.Hull, Pair(ship.Hull - (live ? o.HullDamage : 0), ship.Hull));
                     Row(Text.DamageControl, Num(ship.DamageControl));
                     Row(Text.ShieldRecharge,
-                        Pair(Rate(ship.ShieldRechargeRate, CriticalKind.Shield), ship.ShieldRechargeRate));
+                        Pair(Rate(ship.ShieldRechargeRate, CriticalSlot.ShieldRecharge), ship.ShieldRechargeRate));
                     Row(Text.ShieldStrength, Num(ship.ShieldStrength));
                     Row(Text.TractorBeam,
-                        Pair(Rate(ship.TractorBeamPower, CriticalKind.Tractor), ship.TractorBeamPower));
-                    Row(Text.Speed, Pair(Rate(ship.Speed, CriticalKind.Speed), ship.Speed));
+                        Pair(Rate(ship.TractorBeamPower, CriticalSlot.TractorBeam), ship.TractorBeamPower));
+                    Row(Text.Speed, Pair(Rate(ship.Speed, CriticalSlot.Speed), ship.Speed));
                     Row(Text.Maneuverability, Num(ship.Maneuverability));
                     Row(Text.Detection, Num(ship.Detection));
                     Row(Text.WeaponRecharge,
-                        Pair(Rate(ship.WeaponRechargeRate, CriticalKind.Weapon), ship.WeaponRechargeRate));
+                        Pair(Rate(ship.WeaponRechargeRate, CriticalSlot.WeaponRecharge), ship.WeaponRechargeRate));
                     Row(Text.Bombardment, Num(ship.Bombardment));
                     foreach ((int header, Weapons arc) in new[] { (Text.ArcFore, ship.Fore), (Text.ArcAft, ship.Aft),
                     (Text.ArcStarboard, ship.Starboard), (Text.ArcPort, ship.Port) })
@@ -336,9 +328,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Status, text: status);
                     EtaRow(o, v);
                     int force = live ? c.Force : (int)c.Definition.JediLevel.Base;
-                    Row(Text.ForceRank, text: force < 10 ? Text.None : force < 20 ? Text.ForceRankBand1 : force < 80
-                        ? Text.ForceRankBand2
-                        : force < 100 ? Text.ForceRankBand3 : force < 120 ? Text.ForceRankBand4 : Text.ForceRankBand5);
+                    Row(Text.ForceRank, text: Messages.RankTitle(force));
                     int Skill(int i, Skill s) => live ? c.Skills[i] : (int)s.Base;
                     Skills k = c.Definition.Skills;
                     Row(Text.Diplomacy, Num(Skill(SkillIndex.Diplomacy, k.Diplomacy)));
@@ -367,7 +357,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     {
                         Row(Text.AttackStrength, Num(d.AttackStrength));
                         Row(Text.DefenceShield, Num(d.ShieldStrength));
-                        Row(Text.DefenceBombardment, Num(d.BombardmentDefense));
+                        Row(Text.BombardmentDefense, Num(d.BombardmentDefense));
                     }
                     return new(Titles.DefenceFacility, rows, []);
                 }
@@ -602,7 +592,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
     public static StatusPage Objectives(GameState game, Owner side)
     {
         VictoryStatus w = game.VictoryState;
-        bool std = game.Settings.VictoryFlag == StandardVictory;
+        bool std = game.Settings.VictoryFlag == Victory.StandardVictory;
         bool coruscant = w.CoruscantAlliance || w.CoruscantDestroyed;
         // Row order is the sort key (1 to 6); Standard = the objective exists only in the standard victory.
         (int Picture, int Not, int Done, bool Met, bool Standard)[] rows = side == Owner.Alliance

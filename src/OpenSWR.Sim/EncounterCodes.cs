@@ -7,16 +7,10 @@ namespace OpenSWR.Sim;
 /// </summary>
 public readonly record struct EncounterCodes(int Phase2, int Phase3, int Phase7, int Phase9)
 {
-    /// <summary>
-    /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
-    /// </summary>
+    /// <summary>No encounter in any phase.</summary>
     public static readonly EncounterCodes None = default;
-    /// <summary>
-    /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
-    /// </summary>
+    /// <summary>Class-init encounter codes of the standard missions.</summary>
     public static readonly EncounterCodes Standard = new(2, 1, 1, 4);
-    /// <summary>
-    /// Class-init encounter codes: no encounter, standard missions, and missions of adrift characters.
-    /// </summary>
+    /// <summary>Class-init encounter codes of the missions of adrift characters.</summary>
     public static readonly EncounterCodes Adrift = new(3, 0, 1, 4);
 }

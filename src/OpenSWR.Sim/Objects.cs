@@ -942,17 +942,17 @@ public static class Objects
             foreach (Character c in o.Contents.OfType<Character>())
             {
                 if (Family.Of(c.Type) is >= Families.MajorCharacter
-                    and < Families.SpecialForce && c.Existing && c.CommandKind != 0)
+                    and < Families.SpecialForce && c.Existing && c.CommandKind != CommandKind.None)
                 {
-                    c.CommandKind = 0;
+                    c.CommandKind = CommandKind.None;
                 }
             }
         }
         else if (o is Character ch && Family.Of(ch.Type) is >= Families.MajorCharacter
-            and < Families.SpecialForce && ch.CommandKind != 0
+            and < Families.SpecialForce && ch.CommandKind != CommandKind.None
             && !(Capital(old) && Capital(now) && old!.Container == now.Container))
         {
-            ch.CommandKind = 0;
+            ch.CommandKind = CommandKind.None;
         }
     }
 

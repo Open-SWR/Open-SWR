@@ -310,8 +310,8 @@ public partial class FinderWindow : GameWindow
         }
 
         GameObject key = _rows[_list.Selected.Min].Key;
-        List<MenuRow> rows = OpenSWR.Data.UiRcData.BuildMenu([((int)ObjectCommands.Encyclopedia, true, false),
-            ((int)ObjectCommands.Status, key is not StarSystem, false)], Assets.Menu);
+        List<MenuRow> rows = OpenSWR.Data.UiRcData.BuildMenu([(CommandIds.Of(ObjectCommands.Encyclopedia), true, false),
+            (CommandIds.Of(ObjectCommands.Status), key is not StarSystem, false)], Assets.Menu);
         Screen.OpenMenuAt(rows, at, id => Screen.Dispatch(id, [(key, GroupMode.Object)]));
     }
 

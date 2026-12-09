@@ -18,9 +18,9 @@ public sealed class GameReplay
     /// </summary>
     sealed class ReplayController : Controller
     {
-        readonly int _kind;
+        readonly ControllerKind _kind;
         /// <summary>Creates a stand-in controller for a logged side.</summary>
-        public ReplayController(Owner side, int kind) : base(side)
+        public ReplayController(Owner side, ControllerKind kind) : base(side)
         {
             _kind = kind;
             // The tick token keeps its place after the side's commands: the logged commands carry the sequences of the
@@ -28,7 +28,7 @@ public sealed class GameReplay
             NextSequence = side == Owner.Alliance ? 1900000000u : 4000000000u;
         }
         /// <summary>Kind of the logged controller.</summary>
-        public override int Kind => _kind;
+        public override ControllerKind Kind => _kind;
         /// <summary>Battle float of the next battle.</summary>
         public double Float { get; set; }
         protected override void Start(GameState game) { }
@@ -163,7 +163,8 @@ public sealed class GameReplay
             }
 
             game.Controllers[c.Side] = controller
-                ?? new ReplayController(c.Side, c.Kind == LogControllerKind.Human ? 1 : 3);
+                ?? new ReplayController(c.Side,
+                c.Kind == LogControllerKind.Human ? ControllerKind.Human : ControllerKind.Computer);
         }
         game.BattleResults = NextBattle;
         // The battle reports are compared with the logged battles.

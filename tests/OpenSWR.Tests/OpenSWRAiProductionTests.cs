@@ -90,7 +90,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output)
         foreach (Command c in issued)
         {
             output.WriteLine(
-                $"{(int)c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
+                $"{c.Type} [{string.Join(",", c.Fields.Select(f => f.ToString()))}] -> {c.ArgRef?.Ref}");
         }
 
         Assert.DoesNotContain(issued, c => c.Type == CommandType.ProduceFacility

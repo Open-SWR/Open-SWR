@@ -492,7 +492,7 @@ public partial class TacticalPanel : Control
         {
             float part = Math.Min(Dim(k.Track).X, x1 - right - x);
             DrawTextureRectRegion(track, new Rect2(x, y, part, k.Thickness),
-                new Rect2(0, 0, track.GetWidth() * part / Dim(k.Track).X, track.GetHeight()));
+                new Rect2(0, 0, track!.GetWidth() * part / Dim(k.Track).X, track.GetHeight()));
             if (DrawLog.On)
             {
                 DrawLog.Bitmap(this, track, new Rect2(x, y, part, k.Thickness), new Rect2(0, 0, part, Dim(k.Track).Y));

@@ -86,12 +86,12 @@ public sealed partial class Advisor
     }
 
     /// <summary>"Random generic": rand(2) gives C-3PO 17 / 18, IMP 18 / 19; result 2 requests nothing.</summary>
-    void Generic(int validity = Validity.Normal)
+    void Generic()
     {
         int r = Rand(AdvisorSlot.GenericCount);
         if (r < AdvisorSlot.GenericCount)
         {
-            Request(AdvisorSlot.GenericFirst.For(Imp) + r, validity);
+            Request(AdvisorSlot.GenericFirst.For(Imp) + r, Validity.Normal);
         }
     }
 

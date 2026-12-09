@@ -53,7 +53,9 @@ public static partial class BattleEngine
             {
                 (u.HullMax, u.Hull) = (Sd(game, o, SdField.Hull), Sd(game, o, SdField.Hull) - o.HullDamage);
                 (u.ShieldCh, u.WeaponCh, u.TractorCh, u.SpeedCh, u.HyperCh) =
-                    (o.Critical(0), o.Critical(1), o.Critical(2), o.Critical(3), o.Critical(4) + o.Critical(5));
+                    (o.Critical(CriticalSlot.ShieldRecharge), o.Critical(CriticalSlot.WeaponRecharge),
+                    o.Critical(CriticalSlot.TractorBeam), o.Critical(CriticalSlot.Speed),
+                    o.Critical(CriticalSlot.PrimaryHyperdrive) + o.Critical(CriticalSlot.BackupHyperdrive));
                 u.Blocker = Sd(game, o, SdField.GravityWell) != 0;
                 u.BaseSpeed = Sd(game, o, SdField.Speed) * 0.4 * 0.6;
                 shipUnits[o] = u;

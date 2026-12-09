@@ -342,9 +342,9 @@ public static partial class Combat
     static void ApplyShip(GameState game, GameObject ship, ShipResult c)
     {
         int h = c.Hyperdrive;
-        int primary = Math.Min(h, HyperdriveMax(game, ship, 4));
+        int primary = Math.Min(h, HyperdriveMax(game, ship, CriticalSlot.PrimaryHyperdrive));
         h -= primary;
-        int backup = Math.Min(h, HyperdriveMax(game, ship, 5));
+        int backup = Math.Min(h, HyperdriveMax(game, ship, CriticalSlot.BackupHyperdrive));
         if (h - backup != 0)
         {
             return;
@@ -352,14 +352,14 @@ public static partial class Combat
 
         SetHull(game, ship, c.Hull);
         int max = game.Rules.CriticalDamageLimit;
-        foreach ((int k, int v, int limit) in new[]
+        foreach ((CriticalSlot k, int v, int limit) in new[]
         {
-            (0, c.Shield, max),
-            (1, c.Weapon, max),
-            (2, c.Tractor, max),
-            (3, c.Speed, max),
-            (4, primary, 1),
-            (5, backup, 1)
+            (CriticalSlot.ShieldRecharge, c.Shield, max),
+            (CriticalSlot.WeaponRecharge, c.Weapon, max),
+            (CriticalSlot.TractorBeam, c.Tractor, max),
+            (CriticalSlot.Speed, c.Speed, max),
+            (CriticalSlot.PrimaryHyperdrive, primary, 1),
+            (CriticalSlot.BackupHyperdrive, backup, 1)
         })
         {
             if (v < 0 || v > limit)

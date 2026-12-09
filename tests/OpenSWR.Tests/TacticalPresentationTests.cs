@@ -286,7 +286,7 @@ public class TacticalPresentationTests
         (GameState game, TacticalBattle b, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(new Script([0], []),
             [SdRef.Make(Families.CapitalShip, 66)],
             [SdRef.Make(Families.CapitalShip, 134), SdRef.Make(Families.CapitalShip, 134)], o =>
-            { if (o.Owner == Owner.Empire) { o.SetCritical(0, 4); o.SetCritical(1, 4); } });
+            { if (o.Owner == Owner.Empire) { o.SetCritical(CriticalSlot.ShieldRecharge, 4); o.SetCritical(CriticalSlot.WeaponRecharge, 4); } });
         long draws = game.Random.Draws;
         (TacticalUnit shooter, TacticalUnit? target) = (a[0], e[0]);
         Place(shooter, 0, 0);
@@ -368,7 +368,7 @@ public class TacticalPresentationTests
         (GameState _, TacticalBattle b, List<TacticalUnit> _, List<TacticalUnit>? e) = Scene(new Script([], []),
             [SdRef.Make(Families.CapitalShip, 66)],
             [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o =>
-            { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
+            { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(CriticalSlot.Speed, 4); } });
         b.Withdraw(1);
         while (!b.Ending && b.Turn < 300)
         {

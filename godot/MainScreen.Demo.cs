@@ -58,7 +58,7 @@ public partial class MainScreen
             if (manager is not null && to is not null
                 && System.Environment.GetEnvironmentVariable("OPENSWR_DEMO_TARGET") == "1")
             {
-                Dispatch((int)CommandType.SetProductionTarget, [(manager, GroupMode.Object)], to, confirm: false);
+                Dispatch(CommandIds.Of(CommandType.SetProductionTarget), [(manager, GroupMode.Object)], to, confirm: false);
             }
             // Env OPENSWR_DEMO_MISSION=1: the own system with the most free characters sends them on a diplomacy
             // mission to the nearest neutral populated system it knows (mission window, Begin).
@@ -129,7 +129,7 @@ public partial class MainScreen
         {
             if (_window is null && OwnFleets(target).FirstOrDefault() is { } arrived)
             {
-                Strike(arrived, mode.StartsWith("assault") ? (int)CommandType.Assault : (int)CommandType.Bombard);
+                Strike(arrived, mode.StartsWith("assault") ? CommandType.Assault : CommandType.Bombard);
             }
             // strikeunits / assaultunits: the system tab (+1: the attacker tab, +3: the display page).
             if (mode.Split('+')[0] is "strikeunits" or "assaultunits")

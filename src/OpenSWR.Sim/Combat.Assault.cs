@@ -250,8 +250,15 @@ public static partial class Combat
     /// Maximum of a hyperdrive modifier (k = 4 primary, 5 backup): 1 if the ship has that hyperdrive (Hyperdrive for
     /// primary, HyperdriveIfDamaged for backup), else 0.
     /// </summary>
-    internal static int HyperdriveMax(GameState game, GameObject ship, int k) => Sd(game, ship,
-        k == 4 ? SdField.Hyperdrive : SdField.HyperdriveIfDamaged) != 0 ? 1 : 0;
+    internal static int HyperdriveMax(GameState game, GameObject ship, CriticalSlot k) => Sd(game, ship,
+        k == CriticalSlot.PrimaryHyperdrive ? SdField.Hyperdrive : SdField.HyperdriveIfDamaged) != 0 ? 1 : 0;
+
+    /// <summary>
+    /// Critical-hit kinds, the CSCRHTTB table values: no hit, a hit on one of the four rate counters, a hyperdrive hit,
+    /// and the ship destroyed.
+    /// </summary>
+    const int NoCriticalHit = 1, ShieldHit = 2, WeaponHit = 3, TractorHit = 4, SpeedHit = 5, HyperdriveHit = 6,
+        DestroyingHit = 7;
 
     /// <summary>
     /// Critical-hit roll after a hull loss x: h = Hull - HullDamage; h &lt;= 0 gives kind 7; x = 0 gives kind 1 (no
@@ -264,30 +271,42 @@ public static partial class Combat
     {
         RuleSettings g = game.Rules;
         int h = Hull(game, ship) - ship.HullDamage;
-        int? kind = h <= 0 ? 7 : x == 0 ? 1
+        int? kind = h <= 0 ? DestroyingHit : x == 0 ? NoCriticalHit
             : game.Random.Roll(g.CriticalHitRoll, DrawSite.CriticalHit) + 100 * x / (h + x) >= g.CriticalHitThreshold
-                ? Missions.Table(game, "CSCRHTTB", game.Random.Roll(g.CriticalKindRoll, DrawSite.CriticalKind)) : 1;
+                ? Missions.Table(game, "CSCRHTTB", game.Random.Roll(g.CriticalKindRoll, DrawSite.CriticalKind))
+                : NoCriticalHit;
         switch (kind)
         {
-            case >= 2 and <= 5:
-                if (ship.Critical(kind.Value - 2) < g.CriticalDamageLimit)
+            case ShieldHit or WeaponHit or TractorHit or SpeedHit:
+                CriticalSlot slot = kind switch
                 {
-                    Repair.SetCritical(game, ship, kind.Value - 2, ship.Critical(kind.Value - 2) + 1);
+                    ShieldHit => CriticalSlot.ShieldRecharge,
+                    WeaponHit => CriticalSlot.WeaponRecharge,
+                    TractorHit => CriticalSlot.TractorBeam,
+                    _ => CriticalSlot.Speed,
+                };
+                if (ship.Critical(slot) < g.CriticalDamageLimit)
+                {
+                    Repair.SetCritical(game, ship, slot, ship.Critical(slot) + 1);
                 }
 
                 break;
-            case 6:
-                if (ship.Critical(4) < HyperdriveMax(game, ship, 4))
+            case HyperdriveHit:
+                if (ship.Critical(CriticalSlot.PrimaryHyperdrive)
+                    < HyperdriveMax(game, ship, CriticalSlot.PrimaryHyperdrive))
                 {
-                    Repair.SetCritical(game, ship, 4, ship.Critical(4) + 1);
+                    Repair.SetCritical(game, ship, CriticalSlot.PrimaryHyperdrive,
+                        ship.Critical(CriticalSlot.PrimaryHyperdrive) + 1);
                 }
-                else if (ship.Critical(5) < HyperdriveMax(game, ship, 5))
+                else if (ship.Critical(CriticalSlot.BackupHyperdrive)
+                    < HyperdriveMax(game, ship, CriticalSlot.BackupHyperdrive))
                 {
-                    Repair.SetCritical(game, ship, 5, ship.Critical(5) + 1);
+                    Repair.SetCritical(game, ship, CriticalSlot.BackupHyperdrive,
+                        ship.Critical(CriticalSlot.BackupHyperdrive) + 1);
                 }
 
                 break;
-            case 7:
+            case DestroyingHit:
                 if (!ship.Destroyed)
                 {
                     Objects.Destroy(game, ship, DestroyedReason.Bombardment);

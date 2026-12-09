@@ -116,16 +116,14 @@ public static class ObjectCommands
     public static Command Build(CommandType id, Owner side,
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, GameObject? target = null, string? text = null)
     {
-        bool system = id is CommandType.Assault or CommandType.CreateFleet
-            or (>= CommandType.Bombard and <= CommandType.BombardDestroy);
+        bool system = id.IsCombat() || id == CommandType.CreateFleet;
         return new Command(id, side)
         {
             Targets = [.. selection.Select(s => (s.Object, s.Mode))],
             ArgRef = system && target is null ? SystemOf(selection[0].Object) : target,
             Fields = id switch
             {
-                >= CommandType.ProduceFacility
-            and <= CommandType.ProduceTroop => [0, 0],
+                _ when id.IsProduce() => [0, 0],
                 CommandType.CreateMission
             or CommandType.CreateMoveMission => [0, 0, 0],
                 _ => []
@@ -152,9 +150,7 @@ public static class ObjectCommands
     }
 
     static bool Checked(CommandType id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection) =>
-        id is >= CommandType.ClearCommand
-        and <= CommandType.MakeGeneral
-        && selection.All(s => s.Object is Character c && c.CommandKind == id - CommandType.ClearCommand);
+        id.CommandKindOf() is { } kind && selection.All(s => s.Object is Character c && c.CommandKind == kind);
 
     /// <summary>
     /// Enabled = the command's validation passes. Inferred (the enable slot is not read): a command whose argument is

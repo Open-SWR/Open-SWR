@@ -107,13 +107,11 @@ public static partial class SaveGame
         public List<ObjectDto> Objects { get; set; } = [];
         /// <summary>Message store.</summary>
         public List<GameMessage>? Log { get; set; }
-        /// <summary>Side controllers (optional: absent without controllers and in older version-1 saves).</summary>
+        /// <summary>Side controllers (optional: absent without controllers).</summary>
         public List<ControllerDto>? Controllers { get; set; }
-        /// <summary>UI generator state, written with controllers; a load discards it (never restored).</summary>
-        public int? UiRngState { get; set; }
         /// <summary>Active mods in load order. A load needs the same list.</summary>
         public List<ModDto>? Mods { get; set; }
-        /// <summary>Map filter mode (optional: absent for the off value 128 and in older saves, version 1).</summary>
+        /// <summary>Map filter mode (optional: absent for the off value 128).</summary>
         public int? FilterMode { get; set; }
         /// <summary>Open strategy-screen windows.</summary>
         public List<SavedWindow>? Windows { get; set; }
@@ -121,9 +119,9 @@ public static partial class SaveGame
 
     sealed class ModDto
     {
-        /// <summary>Object id.</summary>
+        /// <summary>Mod id.</summary>
         public string Id { get; set; } = "";
-        /// <summary>Saved version.</summary>
+        /// <summary>Mod version.</summary>
         public string Version { get; set; } = "";
     }
 
@@ -131,8 +129,8 @@ public static partial class SaveGame
     {
         /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
-        /// <summary>1 human, 3 computer, 4 OpenSWR AI.</summary>
-        public int Kind { get; set; }
+        /// <summary>Kind of the controller.</summary>
+        public Ai.ControllerKind Kind { get; set; }
         /// <summary>Next command sequence number.</summary>
         public uint NextSequence { get; set; }
         /// <summary>Saved outbox.</summary>
@@ -145,7 +143,7 @@ public static partial class SaveGame
         public Advisor.State? Advisor { get; set; }
         /// <summary>
         /// The computer controller's AI: think state, cursors, world model with every record, the planners, operations
-        /// and tasks. Absent in older saves: the model and planners are rebuilt on the first think.
+        /// and tasks. Absent before game start: the model and planners are built on the first think.
         /// </summary>
         public JsonObject? Computer { get; set; }
         /// <summary>The OpenSWR AI's state: decision day, staging / target system, refusal memory.</summary>
@@ -264,7 +262,7 @@ public static partial class SaveGame
 
     sealed class TimerDto
     {
-        /// <summary>Type (SdRef).</summary>
+        /// <summary>Timer type.</summary>
         public TimerType Type { get; set; }
         /// <summary>Saved target.</summary>
         public uint Target { get; set; }
@@ -272,7 +270,7 @@ public static partial class SaveGame
         public uint? Subject { get; set; }
         /// <summary>Saved subject side.</summary>
         public Owner SubjectSide { get; set; }
-        /// <summary>Serial counter of commands.</summary>
+        /// <summary>Serial of the timer slot.</summary>
         public uint Serial { get; set; }
         /// <summary>Saved base.</summary>
         public int Base { get; set; }
@@ -284,13 +282,13 @@ public static partial class SaveGame
 
     sealed class EventDto
     {
-        /// <summary>Type (SdRef).</summary>
+        /// <summary>Timer type of the event's slot.</summary>
         public TimerType Type { get; set; }
         /// <summary>Saved target.</summary>
         public uint Target { get; set; }
         /// <summary>Saved fire day.</summary>
         public int FireDay { get; set; }
-        /// <summary>Serial counter of commands.</summary>
+        /// <summary>Serial copied from the slot when the event was queued.</summary>
         public uint Serial { get; set; }
         /// <summary>Saved base.</summary>
         public int Base { get; set; }
@@ -300,8 +298,8 @@ public static partial class SaveGame
 
     sealed class CommandDto
     {
-        /// <summary>Type (SdRef).</summary>
-        public int Type { get; set; }
+        /// <summary>Command type.</summary>
+        public CommandType Type { get; set; }
         /// <summary>Saved side.</summary>
         public Owner Side { get; set; }
         /// <summary>Target references.</summary>
@@ -316,7 +314,7 @@ public static partial class SaveGame
         public uint[] Fields { get; set; } = [];
         /// <summary>Decoy references.</summary>
         public List<uint> Decoys { get; set; } = [];
-        /// <summary>Serial counter of commands.</summary>
+        /// <summary>Serial taken on successful execution.</summary>
         public uint Serial { get; set; }
         /// <summary>Saved sequence.</summary>
         public uint Sequence { get; set; }
@@ -339,7 +337,7 @@ public static partial class SaveGame
         public Owner Owner { get; set; }
         /// <summary>Saved usable.</summary>
         public bool Usable { get; set; }
-        /// <summary>References of the created objects, in list order.</summary>
+        /// <summary>Saved created.</summary>
         public bool Created { get; set; }
         /// <summary>Saved completed.</summary>
         public bool Completed { get; set; }
@@ -503,11 +501,6 @@ public static partial class SaveGame
         public uint? EncounterKey { get; set; }
         /// <summary>Saved encounter serial.</summary>
         public uint EncounterSerial { get; set; }
-        /// <summary>
-        /// Pre-round-a123 saves only: ForceUserDiscoveredKey stored on the discovered character (its discoverer); read,
-        /// never written.
-        /// </summary>
-        public uint? DiscoveredBy { get; set; }
         /// <summary>ForceUserDiscoveredKey on the discoverer.</summary>
         public uint? DiscoveredForceUser { get; set; }
         /// <summary>Saved Force active.</summary>

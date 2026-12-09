@@ -93,34 +93,51 @@ public readonly record struct SideSet(bool Alliance, bool Empire)
 }
 
 /// <summary>
-/// Capital ship critical-hit counters, in counter order: 0 ShieldRechargeRateCH, 1 WeaponRechargeRateCH, 2
-/// TractorBeamPowerCH, 3 SpeedCH, 4 PrimaryHyperdriveModifier, 5 BackupHyperdriveModifier.
+/// The critical-hit counters of a capital ship, in counter order (the repair pick walks them in this order).
 /// </summary>
+public enum CriticalSlot
+{
+    /// <summary>ShieldRechargeRateCH.</summary>
+    ShieldRecharge,
+    /// <summary>WeaponRechargeRateCH.</summary>
+    WeaponRecharge,
+    /// <summary>TractorBeamPowerCH.</summary>
+    TractorBeam,
+    /// <summary>SpeedCH.</summary>
+    Speed,
+    /// <summary>PrimaryHyperdriveModifier: the primary hyperdrive is out.</summary>
+    PrimaryHyperdrive,
+    /// <summary>BackupHyperdriveModifier: the backup hyperdrive is out.</summary>
+    BackupHyperdrive,
+}
+
+/// <summary>Capital ship critical-hit counters, one per <see cref="CriticalSlot"/>.</summary>
 public readonly record struct CriticalHitCounts(int ShieldRecharge, int WeaponRecharge, int TractorBeam, int Speed,
     int PrimaryHyperdrive, int BackupHyperdrive)
 {
-    /// <summary>Counter k in counter order.</summary>
-    public int this[int k] => k switch
+    /// <summary>Every counter slot in counter order.</summary>
+    public static readonly CriticalSlot[] Slots = Enum.GetValues<CriticalSlot>();
+
+    /// <summary>The counter of one slot.</summary>
+    public int this[CriticalSlot k] => k switch
     {
-        0 => ShieldRecharge,
-        1 => WeaponRecharge,
-        2 => TractorBeam,
-        3 => Speed,
-        4 => PrimaryHyperdrive,
-        5 => BackupHyperdrive,
+        CriticalSlot.ShieldRecharge => ShieldRecharge,
+        CriticalSlot.WeaponRecharge => WeaponRecharge,
+        CriticalSlot.TractorBeam => TractorBeam,
+        CriticalSlot.Speed => Speed,
+        CriticalSlot.PrimaryHyperdrive => PrimaryHyperdrive,
+        CriticalSlot.BackupHyperdrive => BackupHyperdrive,
         _ => throw new ArgumentOutOfRangeException(nameof(k)),
     };
-    /// <summary>This set of counters with counter k replaced.</summary>
-    public CriticalHitCounts With(int k, int value) => k switch
+    /// <summary>This set of counters with the counter of one slot replaced.</summary>
+    public CriticalHitCounts With(CriticalSlot k, int value) => k switch
     {
-        0 => this with { ShieldRecharge = value },
-        1 => this with { WeaponRecharge = value },
-        2 => this with
-        { TractorBeam = value },
-        3 => this with { Speed = value },
-        4 => this with { PrimaryHyperdrive = value },
-        5 => this with
-        { BackupHyperdrive = value },
+        CriticalSlot.ShieldRecharge => this with { ShieldRecharge = value },
+        CriticalSlot.WeaponRecharge => this with { WeaponRecharge = value },
+        CriticalSlot.TractorBeam => this with { TractorBeam = value },
+        CriticalSlot.Speed => this with { Speed = value },
+        CriticalSlot.PrimaryHyperdrive => this with { PrimaryHyperdrive = value },
+        CriticalSlot.BackupHyperdrive => this with { BackupHyperdrive = value },
         _ => throw new ArgumentOutOfRangeException(nameof(k)),
     };
 }

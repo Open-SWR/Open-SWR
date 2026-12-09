@@ -37,23 +37,16 @@ public sealed partial class Advisor
     /// </summary>
     const int CooldownTicks = 60;
     /// <summary>
-    /// Ticks after a played line before a new line may play; the idle chatter counts this many ticks since the last
-    /// action.
+    /// Ticks since the last action after which the gate counts as idle (the idle chatter request).
     /// </summary>
     const int IdleTicks = 50;
     /// <summary>Ticks between two tip timer posts.</summary>
     const int TipInterval = 300;
-    /// <summary>
-    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
-    /// </summary>
+    /// <summary>Strategy music: the counter value after a mood pick.</summary>
     const int MusicRepeat = 3;
-    /// <summary>
-    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
-    /// </summary>
+    /// <summary>Strategy music: the rand range of the counter's pick.</summary>
     const int MusicDraw = 6;
-    /// <summary>
-    /// Strategy music: the counter after a mood pick, the rand range of the counter's pick and of the mood's pick.
-    /// </summary>
+    /// <summary>Strategy music: the rand range of the mood's pick.</summary>
     const int MoodDraw = 3;
 
     readonly int[] _due;
@@ -109,8 +102,7 @@ public sealed partial class Advisor
     /// <summary>Random source of the advisor draws: 0 up to n - 1.</summary>
     public Func<int, int> Rand { get; set; }
 
-    // Option and request flags; the status rules take the request flags in this order: Hidden, Shown, SkipBriefing,
-    // HelperDone,
+    // Option and request flags; the status rules take the request flags in this order: SkipBriefing, HelperDone,
     // ManageGarrisonsOn, ManageProductionOn, ManageGarrisonsOff, ManageProductionOff, ToggledOften, MenuOpened, Idle.
     /// <summary>The build helper's watched Build command was accepted.</summary>
     public bool HelperDone { get; private set; }
@@ -134,10 +126,6 @@ public sealed partial class Advisor
     public bool ToggledOften { get; private set; }
     /// <summary>The advisor window menu was opened.</summary>
     public bool MenuOpened { get; private set; }
-    /// <summary>Advisor shown / hidden requests (no setter in this build).</summary>
-    public bool Shown { get; private set; }
-    /// <summary>The advisor was hidden.</summary>
-    public bool Hidden { get; private set; }
     /// <summary>The production window holds the build helper's command (<see cref="Watched"/>).</summary>
     public bool Watching { get; private set; }
     /// <summary>More than 50 ticks passed since the last action when the gate opened.</summary>
@@ -246,7 +234,7 @@ public sealed partial class Advisor
             }
         }
 
-        Rules(now);
+        Rules();
     }
 
     /// <summary>The type-17 still's finish posts its (Param1, Param2); the next tick runs it.</summary>
@@ -275,20 +263,12 @@ public sealed partial class Advisor
     /// Status step: closes the gate, then the first set request flag (in table order) is cleared and raises its
     /// request.
     /// </summary>
-    void Rules(int now)
+    void Rules()
     {
         Gate = false;
-        if (Hidden)
-        {
-            Hidden = false;
-            Request(AdvisorSlot.Hidden, Imp ? Validity.Medium : Validity.Brief);
-        }
-        else if (Shown)
-        {
-            Shown = false;
-            Request(AdvisorSlot.Shown, Imp ? Validity.Normal : Validity.Long);
-        }
-        else if (SkipBriefing)
+        // The original's advisor shown / hidden requests come first; nothing sets them in the original either, so they
+        // are left out.
+        if (SkipBriefing)
         {
             SkipBriefing = false;
             Request(AdvisorSlot.SkipBriefing, Validity.Long);

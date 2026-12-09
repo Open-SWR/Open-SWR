@@ -54,7 +54,8 @@ public static partial class Combat
     {
         int hull = Hull(game, ship), hl = hull - ship.HullDamage, shield = Sd(game, ship, SdField.ShieldStrength),
             g800 = game.Rules.CriticalDamageLimit;
-        int sh = g800 == 0 || hull == 0 ? shield : shield * (g800 - ship.Critical(0)) / g800 * hl / hull;
+        int sh = g800 == 0 || hull == 0 ? shield
+            : shield * (g800 - ship.Critical(CriticalSlot.ShieldRecharge)) / g800 * hl / hull;
         int ion = ship.IonAccumulator;
         int tl = ship.LaserAccumulator;
         int sh0 = sh;
@@ -201,15 +202,19 @@ public static partial class Combat
             (ship.IonAccumulator, ship.LaserAccumulator, ship.ShieldsAbsorbed) = (0, 0, 0);
         }
 
+        if (destroyed || civilian)
+        {
+            // Side a loses support (gate Populated only, still set for a destroyed planet).
+            Systems.ChangeSupport(game, s, a, g.CivilianBombardSupportDelta);
+        }
+
         if (destroyed)
         {
-            // -20 for side a (gate Populated only, still set), and the galaxy-wide waves.
-            Systems.ChangeSupport(game, s, a, g.CivilianBombardSupportDelta);
+            // The galaxy-wide waves.
             DeathStar.Waves(game, a);
         }
         else if (civilian)
         {
-            Systems.ChangeSupport(game, s, a, g.CivilianBombardSupportDelta);
             // Records [a, limit, a, delta]: core [144, 146) S CoreBombardDelta / limit S CoreBombardLimit, then rim
             // [146, 148) S RimBombardDelta / S RimBombardLimit.
             Systems.Wave(game, s, a, a, g.For(a).CoreBombardLimit, g.For(a).CoreBombardDelta, Families.CoreSystem,

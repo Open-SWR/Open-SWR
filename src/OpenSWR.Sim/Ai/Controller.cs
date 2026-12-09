@@ -2,6 +2,17 @@ using System.Text.Json.Nodes;
 
 namespace OpenSWR.Sim.Ai;
 
+/// <summary>Kind of a side controller.</summary>
+public enum ControllerKind
+{
+    /// <summary>The human player (with the advisor).</summary>
+    Human,
+    /// <summary>The computer opponent of the original game.</summary>
+    Computer,
+    /// <summary>The OpenSWR computer opponent.</summary>
+    OpenSWR,
+}
+
 /// <summary>
 /// Side controller (host side 1, side 2; common base): a sequence counter (side 1 from 1, side 2 from
 /// 2000000001), an outbox ordered by sequence, the tick token. Per tick (<see cref="Clock.Step"/>): stage 1 token,
@@ -32,8 +43,8 @@ public abstract class Controller
     /// <summary>The battle has run: a human controller's request and answer are released.</summary>
     internal virtual void BattleDone() { }
 
-    /// <summary>Controller type: 1 human, 3 computer.</summary>
-    public abstract int Kind { get; }
+    /// <summary>Kind of the controller (saved by name).</summary>
+    public abstract ControllerKind Kind { get; }
     /// <summary>The side the controller plays.</summary>
     public Owner Side { get; }
     /// <summary>Outbox sequence counter: the next command's sequence.</summary>
@@ -171,8 +182,8 @@ public abstract class Controller
 /// </summary>
 public sealed class HumanController(Owner side) : Controller(side)
 {
-    /// <summary>Controller type 1: the human controller.</summary>
-    public override int Kind => 1;
+    /// <summary>The human controller.</summary>
+    public override ControllerKind Kind => ControllerKind.Human;
 
     /// <summary>
     /// With a battle window: the host waits for <see cref="BattleAnswer"/>. Off (tests, replays, no UI): the
@@ -356,8 +367,8 @@ public sealed class ComputerController(Owner side) : Controller(side)
         PlannerType.MissionOperation, PlannerType.SpecialForce, PlannerType.FleetOperation, PlannerType.FleetTask,
         PlannerType.FleetFighter, PlannerType.CapitalShip, PlannerType.CharacterOperation, PlannerType.Naming];
 
-    /// <summary>Controller type 3: the computer controller.</summary>
-    public override int Kind => 3;
+    /// <summary>The computer controller (the original's AI).</summary>
+    public override ControllerKind Kind => ControllerKind.Computer;
     /// <summary>Think state.</summary>
     public ComputerThinkState State { get; private set; } = ComputerThinkState.New;
     /// <summary>Command budget (10, set in state 2).</summary>

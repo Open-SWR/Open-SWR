@@ -381,7 +381,7 @@ public class CombatTests
             int kind = table ? Missions.Table(game, "CSCRHTTB", draws[1].Result) ?? 0 : 1;
             CriticalHitCounts expected = kind switch
             {
-                >= 2 and <= 5 => default(CriticalHitCounts).With(kind - 2, 1),
+                >= 2 and <= 5 => default(CriticalHitCounts).With((CriticalSlot)(kind - 2), 1),
                 6 => Field(record.Common.Ref, SdField.Hyperdrive) != 0 ? new CriticalHitCounts(0, 0, 0, 0, 1, 0)
                     : Field(record.Common.Ref, SdField.HyperdriveIfDamaged) != 0
                     ? new CriticalHitCounts(0, 0, 0, 0, 0, 1) : default,
@@ -523,18 +523,18 @@ public class CombatTests
         int backup = Field(type, SdField.HyperdriveIfDamaged);
         var ship = new GameObject(type, Owner.Empire, game.NextId());
         Assert.Equal(primary, Orders.Speed(game, ship));
-        ship.SetCritical(4, 1);
+        ship.SetCritical(CriticalSlot.PrimaryHyperdrive, 1);
         Assert.Equal(backup, Orders.Speed(game, ship));
-        ship.SetCritical(5, 1);
+        ship.SetCritical(CriticalSlot.BackupHyperdrive, 1);
         Assert.Equal(100, Orders.Speed(game, ship));
-        ship.SetCritical(4, 0);
+        ship.SetCritical(CriticalSlot.PrimaryHyperdrive, 0);
         Assert.Equal(primary, Orders.Speed(game, ship));
         ship.Existing = false;
         Assert.Equal(0, Orders.Speed(game, ship));
 
         uint fighterType = Definitions.Fighters.First(r => Field(r.Common.Ref, SdField.Hyperdrive) != 0).Common.Ref;
         var fighter = new GameObject(fighterType, Owner.Empire, game.NextId());
-        fighter.SetCritical(4, 1);
+        fighter.SetCritical(CriticalSlot.PrimaryHyperdrive, 1);
         Assert.Equal(Field(fighterType, SdField.Hyperdrive), Orders.Speed(game, fighter));
     }
 

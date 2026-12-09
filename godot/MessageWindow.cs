@@ -428,7 +428,7 @@ public partial class MessageWindow : GameWindow
     {
         if (!yes && _shown is { } m && Messages.Find(Game, m.Mission) is Mission mission && !mission.Destroyed)
         {
-            Screen.Dispatch((int)CommandType.MissionOrder, [(mission, GroupMode.Object)], confirm: false);
+            Screen.Dispatch(CommandIds.Of(CommandType.MissionOrder), [(mission, GroupMode.Object)], confirm: false);
         }
 
         Leave();

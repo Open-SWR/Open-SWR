@@ -77,8 +77,8 @@ public class DeletionTests
     {
         /// <summary>Every view message received, in arrival order.</summary>
         public List<(ViewMessageType Type, GameObject Object, GameObject? A, GameObject? B)> Got { get; } = [];
-        /// <summary>Controller kind code of this recording controller.</summary>
-        public override int Kind => 1;
+        /// <summary>Kind of this recording controller.</summary>
+        public override ControllerKind Kind => ControllerKind.Human;
         protected override void Start(GameState game) { }
         internal override void Receive(GameState game, ViewMessageType type, GameObject o, GameObject? a, GameObject? b)
         {

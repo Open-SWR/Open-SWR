@@ -39,10 +39,10 @@ public static partial class Orders
     }
 
     /// <summary>
-    /// Validation (after the pre-check slots): per manager (class refusing the type to (1, 1)) its TargetKey
+    /// Validation (after the pre-check slots): per manager (class refusing the type to (WrongClass)) its TargetKey
     /// missing-only (never: TargetKey is always set; a Destroyed one meets container acceptance) and, if owned by
     /// another side, only families [20, 28) (DestinationRefused); product check (unresolvable product of [16, 64) gives
-    /// (1, 1); MaintenanceCost * count > free gives (NoMaintenance)); count split over F = sum members (suspended
+    /// (WrongClass); MaintenanceCost * count > free gives (NoMaintenance)); count split over F = sum members (suspended
     /// included): q = count div F, r = count mod F, n_m = members(m)*q + min(members(m), r), r -= min(members(m), r);
     /// per manager its queue leaves the sandbox and each node is placed by the solver at TargetKey, which gives the
     /// kept placement error. Event checks: the slot again (unchanged state, passes), the second sandbox (equal sides,
@@ -124,6 +124,8 @@ public static partial class Orders
             events.Add(g => Production(g, m, product, parents));
             counts.Add(n);
         }
+        // The event check of every manager's own units. With one owner per selection and each share at most the count
+        // checked above it never refuses; kept as the original's event check.
         for (int i = 0; i < managers.Count; i++)
         {
             SideState side = game.Sides[managers[i].Owner];
@@ -308,8 +310,9 @@ public static partial class Orders
     /// - m2, if 0 (the DestroyedReason check is not modelled: 0) 100; m1 = Hyperdrive * PrimaryHyperdriveModifier, m2 =
     /// HyperdriveIfDamaged * BackupHyperdriveModifier. Fighters: modifiers 0, so Hyperdrive, else HyperdriveIfDamaged,
     /// else 100 (0 unless Existing). Characters: MissionHyperdriveModifier (initial G HyperdriveModifier) if Existing,
-    /// else 0. Fleets: over their Completed, not EnrouteActive capital ships in key order, the first sets v, a faster
-    /// one or speed 0 replaces it, 0 sticks; no ship to 0. Others: G HyperdriveModifier if Existing, else 0.
+    /// else 0. Fleets: over their Completed, not EnrouteActive capital ships in key order, the first sets v, a slower
+    /// one (larger value) or speed 0 replaces it, so the slowest ship decides; 0 sticks; no ship to 0. Others: G
+    /// HyperdriveModifier if Existing, else 0.
     /// </summary>
     public static int Speed(GameState game, GameObject o)
     {
@@ -326,10 +329,10 @@ public static partial class Orders
             SdRecord r = game.Definitions.Resolve(o.Type)!;
             int primary = r.Get(SdField.Hyperdrive);
             int backup = r.Get(SdField.HyperdriveIfDamaged);
-            int v = primary - (fighter ? 0 : primary * o.Critical(4));
+            int v = primary - (fighter ? 0 : primary * o.Critical(CriticalSlot.PrimaryHyperdrive));
             if (v == 0)
             {
-                v = backup - (fighter ? 0 : backup * o.Critical(5));
+                v = backup - (fighter ? 0 : backup * o.Critical(CriticalSlot.BackupHyperdrive));
             }
 
             return v == 0 ? 100 : v;
@@ -363,7 +366,7 @@ public static partial class Orders
     /// </summary>
     static void SetCommandKind(Character ch, int kind)
     {
-        if (kind != 0)
+        if (kind != CommandKind.None)
         {
             IEnumerable<GameObject> post = ch.Container is { } ship && Family.IsCapitalShip(ship.Type)
                 && ship.Container is Fleet f
@@ -372,7 +375,7 @@ public static partial class Orders
             foreach (Character other in post.OfType<Character>()
                 .Where(o => o != ch && o.Owner == ch.Owner && o.CommandKind == kind).ToList())
             {
-                other.CommandKind = 0;
+                other.CommandKind = CommandKind.None;
             }
         }
         ch.CommandKind = kind;
@@ -409,7 +412,7 @@ public static partial class Orders
         {
             return ([], Refusal.NoMissionType);
         }
-        // (64, 147) set, but returns 0, which gives (1, 1).
+        // The original sets its unknown-type mission refusal but returns 0, which gives (WrongClass).
         if (game.Definitions.Missions.All(m => m.Common.Ref != type))
         {
             return ([], Fail);
@@ -427,7 +430,7 @@ public static partial class Orders
         }
         // Callback 0: the TargetKey (its own errors refuse); movement types with a foreign TargetKey
         // (DestinationRefused); then Team and Decoys placed together into one container at the TargetKey (side = the
-        // first member's owner, mode 3), giving the kept error, a TargetKey that is no container gives (1, 1). Event
+        // first member's owner, mode 3), giving the kept error, a TargetKey that is no container gives (WrongClass). Event
         // fields (step 9): Header.ArgRef := the ArgRef if the chosen container is the TargetKey, else the container;
         // the event's container field is set to the container; the mission takes ObjectiveKey := Header.ArgRef,
         // TargetKey := that field.

@@ -186,15 +186,13 @@ public static partial class SaveGame
                 Updated = v.Updated,
             });
         }
-        // Dead slots are not written (audit 2026-10-26 #16: saves grew ~1 MB per 300 days): an inactive slot of an
-        // object in staging (destroyed, final move made) that no queued event names never acts again; a later start on
-        // it makes a fresh slot (same draws, only its serial restarts). The game itself keeps them, so a save changes
-        // nothing in the running game.
+        // Dead slots are not written: an inactive slot of an object in staging (destroyed, final move made) that no
+        // queued event names never acts again; a later start on it makes a fresh slot (same draws, only its serial
+        // restarts). The game itself keeps them, so a save changes nothing in the running game.
         var named = c.TimedEvents.OfType<TimerEvent>().Select(e => e.Slot).ToHashSet();
         var staged = game.Staging.Contents.Select(o => o.Ref).ToHashSet();
-        // A deleted object's slot left in the game is dead the same way
-        // their slots go with them (Compactable).
         var omitted = omit.Select(o => o.Ref).ToHashSet();
+        // A slot whose subject is a deleted object, or whose target is an omitted object, is dead the same way.
         foreach (TimerSlot? slot in game.Timers.Values
             .Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target)
             && t.Subject is not GameObject { Deleted: true })
@@ -238,7 +236,7 @@ public static partial class SaveGame
         }
         CommandDto C(Command x) => new()
         {
-            Type = (int)x.Type,
+            Type = x.Type,
             Side = x.Side,
             Targets = [.. x.Targets.Select(t => R(t.Target))],
             Modes = [.. x.Targets.Select(t => t.Mode)],
@@ -267,7 +265,6 @@ public static partial class SaveGame
                 Computer = k is Ai.ComputerController { Started: true } computer ? computer.Save(R) : null,
                 OpenSWR = (k as Ai.OpenSWRController)?.Save(),
             })];
-            d.UiRngState = UiRandom.Shared.State;
         }
         // The table grows with the references met.
         for (int i = 0; i < table.Count; i++)

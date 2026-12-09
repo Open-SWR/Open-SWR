@@ -104,17 +104,6 @@ public static class MapFilter
             new Data.TextItemSize(FixedWidth: true));
 
     /// <summary>
-    /// Modes the picker and Alt+1...9 offer. The advisor modes are advisor-only (the briefing's guided steps): computed
-    /// by <see cref="Cells"/> but never offered; the untitled advisor mode and two unnamed modes draw nothing.
-    /// </summary>
-    public static bool Supported(int mode) => mode is FilterModes.PopularSupport or FilterModes.PopularSupportVariant
-        or FilterModes.Uprisings or FilterModes.IdleFleets or FilterModes.IdleFleetsVariant or FilterModes.FleetsEnroute
-        or FilterModes.IdlePersonnel or FilterModes.ActivePersonnel
-        or (>= FilterModes.AvailableEnergy and <= FilterModes.Refineries)
-        or (>= FilterModes.Shipyards and <= FilterModes.IdleConstructionYards)
-        or (>= FilterModes.Troopers and <= FilterModes.DefenseBatteries);
-
-    /// <summary>
     /// A load: only the mode is saved. It is re-applied (the map filter command, no list, no custom title)
     /// only when it differs from the mode shown before the load. The draw then plays sound 601, unless the mode is Off.
     /// </summary>
@@ -325,7 +314,7 @@ public static class MapFilter
     static (int Own, int Other) Personnel(StarSystem s, Owner side, bool idle)
     {
         static bool Idle(Agent a) => a.Usable && !a.OnMission && a is not Character { Captured: true }
-            && a is not Character { CommandKind: not 0 };
+            && a is not Character { CommandKind: not CommandKind.None };
         bool Agent(GameObject o) => Family.Of(o.Type) is >= Families.MajorCharacter
             and < Families.Mission && o.Existing;
         IEnumerable<Agent> direct = s.Contents.OfType<Agent>().Where(a => Agent(a) && a.Owner == side);

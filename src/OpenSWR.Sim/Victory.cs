@@ -32,6 +32,11 @@ public readonly record struct VictoryStatus
 /// </summary>
 public static class Victory
 {
+    /// <summary>Victory setting of the standard victory: the leaders must be captured too.</summary>
+    public const int StandardVictory = 0;
+    /// <summary>Victory setting of the headquarters victory: the headquarters or Coruscant alone decides.</summary>
+    public const int HeadquartersVictory = 1;
+
     /// <summary>
     /// Recompute: nothing unless Luke, Mon Mothma, Vader, Palpatine and Coruscant resolve. HQgone = the first object of
     /// families [32, 34) in key order is missing or Destroyed. Mode (the victory setting) 0: Empire = Luke and Mothma
@@ -49,7 +54,7 @@ public static class Victory
         }
 
         int mode = game.Settings.VictoryFlag;
-        if (mode is not (0 or 1))
+        if (mode is not (StandardVictory or HeadquartersVictory))
         {
             return;
         }
@@ -58,8 +63,8 @@ public static class Victory
             .MinBy(o => o.Key) is not { Destroyed: false };
         bool corA = cor.Owner == Owner.Alliance;
         bool corD = cor.Destroyed;
-        bool empire = hqGone && (mode == 1 || luke.Captured && mothma.Captured);
-        bool alliance = (corA || corD) && (mode == 1 || vader.Captured && pal.Captured);
+        bool empire = hqGone && (mode == HeadquartersVictory || (luke.Captured && mothma.Captured));
+        bool alliance = (corA || corD) && (mode == HeadquartersVictory || (vader.Captured && pal.Captured));
         VictoryStatus old = game.VictoryState;
         // Both: the previous winner stays when it was the Empire alone, else the Alliance.
         bool empireWins = empire && alliance ? old.EmpireWins && !old.AllianceWins : empire;

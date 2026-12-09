@@ -41,7 +41,7 @@ public partial class TacticalTests
 
     static string State(GameState game, StarSystem x) =>
         string.Join("; ", Combat.Units(x).Concat(x.Contents.OfType<Fleet>())
-        .Select(o => $"{Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)} p{o.Container?.Ref} d{o.Destroyed} h{o.HullDamage} q{o.SquadSizeDamage} c{string.Join("", Enumerable.Range(0, 6).Select(o.Critical))}"))
+        .Select(o => $"{Family.Of(o.Ref)}:{SdRef.IndexOf(o.Ref)} p{o.Container?.Ref} d{o.Destroyed} h{o.HullDamage} q{o.SquadSizeDamage} c{string.Join("", CriticalHitCounts.Slots.Select(o.Critical))}"))
         + $" won {x.BattleWon} battle {x.Battle}";
 
     /// <summary>

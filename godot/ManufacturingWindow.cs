@@ -214,7 +214,7 @@ public partial class ManufacturingWindow : SystemWindow
                     && Knowledge.IsLive(m, Side) && m.Orders.Count > 0
                         && Product(_managers.IndexOf(m)).HasPoint(b.Position))
                 {
-                    Screen.Dispatch((int)CommandType.SetProductName, [(m, GroupMode.Object)]);
+                    Screen.Dispatch(CommandIds.Of(CommandType.SetProductName), [(m, GroupMode.Object)]);
                     break;
                 }
                 if (!b.CtrlPressed && !_selected.Contains(m))

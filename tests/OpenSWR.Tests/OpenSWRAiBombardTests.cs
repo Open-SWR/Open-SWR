@@ -53,8 +53,7 @@ public partial class OpenSWRAiBombardTests(ITestOutputHelper output)
 
     static List<Command> Bombards(OpenSWRController ai)
         => [.. ai.Recorded()
-        .IssueTrace!.Where(x => x.Result.Success && x.Command.Type is >= CommandType.Bombard
-        and <= CommandType.BombardDestroy).Select(x => x.Command)];
+        .IssueTrace!.Where(x => x.Result.Success && x.Command.Type.IsBombard()).Select(x => x.Command)];
 
     /// <summary>
     /// A fleet with bombardment in an enemy system with a weak orbit bombards (the bombard order at that system, the

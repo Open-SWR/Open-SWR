@@ -34,10 +34,6 @@ public sealed partial class Advisor
         public bool ToggledOften { get; set; }
         /// <summary>The advisor window menu was opened.</summary>
         public bool MenuOpened { get; set; }
-        /// <summary>The advisor was shown.</summary>
-        public bool Shown { get; set; }
-        /// <summary>The advisor was hidden.</summary>
-        public bool Hidden { get; set; }
         /// <summary>The production window holds the build helper command.</summary>
         public bool Watching { get; set; }
         /// <summary>More than 50 ticks passed since the last action when the gate opened.</summary>
@@ -134,8 +130,6 @@ public sealed partial class Advisor
         TipsOff = TipsOff,
         ToggledOften = ToggledOften,
         MenuOpened = MenuOpened,
-        Shown = Shown,
-        Hidden = Hidden,
         Watching = Watching,
         Idle = Idle,
         Gate = Gate,
@@ -191,8 +185,6 @@ public sealed partial class Advisor
             TipsOff = s.TipsOff,
             ToggledOften = s.ToggledOften,
             MenuOpened = s.MenuOpened,
-            Shown = s.Shown,
-            Hidden = s.Hidden,
             Watching = s.Watching,
             Idle = s.Idle,
             Gate = s.Gate,

@@ -28,13 +28,13 @@ public static class Repair
     }
 
     /// <summary>Critical-hit counter setter. Recomputes Damaged.</summary>
-    internal static void SetCritical(GameState game, GameObject ship, int k, int value)
+    internal static void SetCritical(GameState game, GameObject ship, CriticalSlot k, int value)
     {
         ship.SetCritical(k, value);
         UpdateDamaged(game, ship);
     }
 
-    static int CriticalSum(GameObject ship) => Enumerable.Range(0, 6).Sum(ship.Critical);
+    static int CriticalSum(GameObject ship) => CriticalHitCounts.Slots.Sum(ship.Critical);
 
     /// <summary>
     /// Damaged, recomputed on a change only: ships / Death Stars have HullDamage != 0 or a nonzero critical counter
@@ -225,11 +225,11 @@ public static class Repair
         }
 
         int k = game.Random.Roll(n - 1, DrawSite.RepairPick);
-        for (int i = 0; i < 6; i++)
+        foreach (CriticalSlot slot in CriticalHitCounts.Slots)
         {
-            int c = unit.Critical(i);
+            int c = unit.Critical(slot);
             if (c != 0 && k < c)
-            { SetCritical(game, unit, i, c - 1); return; }
+            { SetCritical(game, unit, slot, c - 1); return; }
             k -= c;
         }
     }

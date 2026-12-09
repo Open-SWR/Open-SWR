@@ -173,8 +173,9 @@ public static partial class Combat
     /// <summary>
     /// Assault fleet check (called by the Assault command; its event code has no name), after the generic object check:
     /// the Existing capital ships (key order) are walked until one is Completed and not Enroute; otherwise the last one
-    /// examined gives (1, 16) not Completed / (1, 17) Enroute, none at all (8, 1); then the fleet's Blockade flag clear
-    /// gives (8, 7). A non-fleet target: the fleet resolver returns 0 gives (1, 1) by the return-0 rule.
+    /// examined gives (NotCompleted) not Completed / (Enroute) Enroute, none at all (NoShips); then the fleet's
+    /// Blockade flag clear gives (NoBlockade). A non-fleet target: the fleet resolver returns 0 gives (WrongClass) by
+    /// the return-0 rule.
     /// </summary>
     internal static OrderResult AssaultFleetCheck(GameObject t)
     {
@@ -189,8 +190,8 @@ public static partial class Combat
 
     /// <summary>
     /// Fleet ship check (part of the assault fleet check, bombard fleets without the Blockade test): the Existing
-    /// capital ships (key order) until one is Completed and not Enroute; else the last one's (1, 16) / (1, 17), none
-    /// (8, 1).
+    /// capital ships (key order) until one is Completed and not Enroute; else the last one's (NotCompleted) /
+    /// (Enroute), none (NoShips).
     /// </summary>
     internal static OrderResult ShipCheck(GameObject f)
     {
@@ -209,8 +210,8 @@ public static partial class Combat
 
     /// <summary>
     /// Assault pre-check (after the base pre-check): among the targets the fleets that are not Destroyed, Usable and
-    /// have the fleet Blockade flag; none gives (8, 7); no Usable troop (Inferred) aboard their Usable capital ships
-    /// gives (8, 5). The second list is not part of the command model.
+    /// have the fleet Blockade flag; none gives (NoBlockade); no Usable troop (Inferred) aboard their Usable capital
+    /// ships gives (NoTroops). The second list is not part of the command model.
     /// </summary>
     internal static OrderResult AssaultPreCheck(IEnumerable<GameObject> targets)
     {
@@ -228,8 +229,8 @@ public static partial class Combat
     /// <summary>
     /// Bombardment command check, after the base validation: the targets in list order are scanned for a Usable fleet
     /// with fleetBombard &gt; 0 (BombardDestroy: also holding a Usable Death-Star class ship [24, 28)); the first one
-    /// passes. None: (8, 6) if the last fleet examined had fleetBombard = 0 or none was examined, else (BombardDestroy)
-    /// (8, 8).
+    /// passes. None: (NoBombardStrength) if the last fleet examined had fleetBombard = 0 or none was examined, else
+    /// (BombardDestroy) (NoDeathStar).
     /// </summary>
     internal static OrderResult BombardCheck(GameState game, Command c, IEnumerable<GameObject> targets)
     {
@@ -250,9 +251,9 @@ public static partial class Combat
     }
 
     /// <summary>
-    /// System checks: the ArgRef resolves (1, 18) and is not Destroyed (1, 34); bombardment needs nothing else; assault
-    /// also Blockade (144, 6) and fewer than G BombardShieldCount Usable planetary shields (family 36, any owner) (144,
-    /// 5).
+    /// System checks: the ArgRef resolves (Missing) and is not Destroyed (NoDestination); bombardment needs nothing
+    /// else; assault also Blockade (SystemNotBlockaded) and fewer than G BombardShieldCount Usable planetary shields
+    /// (family 36, any owner) (ShieldsBlockBombard).
     /// </summary>
     internal static OrderResult SystemCheck(GameState game, Command c)
     {

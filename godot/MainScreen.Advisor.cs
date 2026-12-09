@@ -656,7 +656,7 @@ public partial class MainScreen
         if (!valid.Success)
         {
             _advisor.Refused(valid, destination, game);
-            _message = $"{RowLabel((int)destination.Type)}: refused ({(int)valid.Category}, {(int)valid.Code})";
+            _message = $"{RowLabel(CommandIds.Of(destination.Type))}: refused ({(int)valid.Category}, {(int)valid.Code})";
             UpdateStatus();
             return;
         }
@@ -705,7 +705,7 @@ public partial class MainScreen
         _message = $"delegated {sent.Count}: "
             + string.Join(", ",
             sent.TakeLast(6)
-            .Select(c => $"{(int)c.Type} {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}"
+            .Select(c => $"{c.Type} {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}"
             + (c.ArgRef is { } r ? $">{Family.Of(r.Ref)}:{SdRef.IndexOf(r.Ref)}" : $" {c.Fields[0]}")));
         UpdateStatus();
         if (sent.LastOrDefault()?.Targets[0].Target is ManufacturingManager m)

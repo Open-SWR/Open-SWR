@@ -18,7 +18,7 @@ public partial class TacticalTests
         // Empire: Super Star Destroyer with ShieldCH 4 (no recharge) and WeaponCH 4 (never ready, never fires).
         (GameState game, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(script,
             [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134)], o =>
-            { if (o.Owner == Owner.Empire) { o.SetCritical(0, 4); o.SetCritical(1, 4); } });
+            { if (o.Owner == Owner.Empire) { o.SetCritical(CriticalSlot.ShieldRecharge, 4); o.SetCritical(CriticalSlot.WeaponRecharge, 4); } });
         long draws = game.Random.Draws;
         (TacticalUnit shooter, TacticalUnit? target) = (a[0], e[0]);
         Place(shooter, 0, 0);
@@ -85,7 +85,7 @@ public partial class TacticalTests
         var script = new Script([0, 0, 0], []);
         (GameState _, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(script,
             [SdRef.Make(Families.CapitalShip, 67)], [SdRef.Make(Families.CapitalShip, 134)], o =>
-            { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
+            { if (o.Owner == Owner.Empire) { o.SetCritical(CriticalSlot.WeaponRecharge, 4); } });
         (TacticalUnit u, TacticalUnit? t) = (a[0], e[0]);
         Tf(battle, u).G.Target = t.U;
         Place(u, 0, 0);
@@ -205,7 +205,7 @@ public partial class TacticalTests
         var script = new Script([0], [0]);
         (GameState _, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit>? e) = Scene(script,
             [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 134)], o =>
-            { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
+            { if (o.Owner == Owner.Empire) { o.SetCritical(CriticalSlot.WeaponRecharge, 4); } });
         (TacticalUnit shooter, TacticalUnit? t) = (a[0], e[0]);
         Place(shooter, 0, 0);
         Place(t, 0, 30);
@@ -343,7 +343,7 @@ public partial class TacticalTests
         (GameState _, TacticalBattle battle, List<TacticalUnit> a,
             List<TacticalUnit>? e) = Scene(new Script([1, 1, 1, 1, 0], []), [SdRef.Make(Families.CapitalShip, 66)],
             [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 134),
-            SdRef.Make(Families.CapitalShip, 132)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(1, 4); } });
+            SdRef.Make(Families.CapitalShip, 132)], o => { if (o.Owner == Owner.Empire) { o.SetCritical(CriticalSlot.WeaponRecharge, 4); } });
         TacticalGroup g = Tf(battle, a[0]);
         Place(a[0], 0, 0);
         Place(e[0], 0, 200);

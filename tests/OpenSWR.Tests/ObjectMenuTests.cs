@@ -60,10 +60,10 @@ public class ObjectMenuTests
         // Greying = the sim's validation of the command built with the selection (combat commands: ArgRef = the fleet's
         // system).
         MenuRow bombard = UiRcData.BuildMenu(ObjectCommands.Rows(game, Owner.Empire,
-            [(fleet, GroupMode.Object)]).Select(r => ((int)r.Id, r.Enabled, r.Checked)), Entries())[2];
+            [(fleet, GroupMode.Object)]).Select(r => (CommandIds.Of(r.Id), r.Enabled, r.Checked)), Entries())[2];
         Assert.All(bombard.Children, c =>
             Assert.Equal(Orders.Validate(game,
-            ObjectCommands.Build((CommandType)c.Item.Id, Owner.Empire, [(fleet, GroupMode.Object)])).Success,
+            ObjectCommands.Build(CommandIds.TypeOf(c.Item.Id)!.Value, Owner.Empire, [(fleet, GroupMode.Object)])).Success,
             c.Enabled));
         Assert.False(Orders.Validate(game,
             ObjectCommands.Build(CommandType.Assault, Owner.Empire, [(fleet, GroupMode.Object)])).Success);
@@ -83,7 +83,7 @@ public class ObjectMenuTests
         Fleet enemy = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).First(f => f.Owner == Owner.Alliance
             && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
         Assert.All(ObjectCommands.Rows(game, Owner.Empire, [(enemy, GroupMode.Object)]).Where(r =>
-            r.Id >= CommandType.Scrap), r => Assert.False(r.Enabled));
+            r.Id is not (CommandType.Encyclopedia or CommandType.Status)), r => Assert.False(r.Enabled));
 
         // Fleet + capital ship: only the shared commands.
         GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));

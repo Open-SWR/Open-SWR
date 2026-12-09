@@ -56,14 +56,14 @@ public static partial class Knowledge
                 // Refresh the Existing commanders directly in it; drop view commanders no longer there (real
                 // CommandKind, Inferred).
                 foreach (Character c in container.Contents.OfType<Character>()
-                    .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing && c.CommandKind != 0).ToList())
+                    .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing && c.CommandKind != CommandKind.None).ToList())
                 {
                     Refresh(game, c, side);
                 }
 
                 foreach ((GameObject x, View? v) in FrozenContentViews(game, container, side))
                 {
-                    if (x is Character { CommandKind: not 0 } && x.Container != container)
+                    if (x is Character { CommandKind: not CommandKind.None } && x.Container != container)
                     { Drop(game, x, side, v); Pass(game, x, side); }
                 }
             }

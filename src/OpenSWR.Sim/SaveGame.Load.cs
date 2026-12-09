@@ -218,13 +218,6 @@ public static partial class SaveGame
                 {
                     c.DiscoveredForceUser = N<Character>(dk);
                 }
-                // An old save kept the key on the discovered character: reverse it (one discoverer with several
-                // discovered characters keeps the one loaded last; no sim reader.
-                if (N<Character>(cd.DiscoveredBy) is { } by)
-                {
-                    by.DiscoveredForceUser = c;
-                }
-
                 c.ForceActive = cd.ForceActive;
                 c.MissionHyperdriveModifier = cd.MissionHyperdriveModifier;
                 c.CommandKind = cd.CommandKind;
@@ -339,7 +332,7 @@ public static partial class SaveGame
 
         game.IdCounter = d.NextId;
         game.Ready = d.Ready;
-        // Saves before this change kept manager F8 without both live sides.
+        // The mission manager is live for both sides once the game is ready.
         if (game.Ready)
         {
             (game.MissionManager.Observed, game.MissionManager.LiveSides) = (SideSet.Both, SideSet.Both);
@@ -419,7 +412,7 @@ public static partial class SaveGame
             { FireDay = e.FireDay });
         }
 
-        Command C(CommandDto c) => new((CommandType)c.Type, c.Side)
+        Command C(CommandDto c) => new(c.Type, c.Side)
         {
             Targets = [.. c.Targets.Select((r, i) => (O(r), c.Modes[i]))],
             ArgRef = N<GameObject>(c.ArgRef),
@@ -439,12 +432,12 @@ public static partial class SaveGame
         {
             Ai.Controller controller = k.Kind switch
             {
-                1 => rand is null ? new Ai.HumanController(k.Side)
+                Ai.ControllerKind.Human => rand is null ? new Ai.HumanController(k.Side)
                     : new Ai.HumanController(k.Side) { Rand = rand(k.Side) },
-                3 => rand is null ? new Ai.ComputerController(k.Side)
+                Ai.ControllerKind.Computer => rand is null ? new Ai.ComputerController(k.Side)
                 : new Ai.ComputerController(k.Side) { Rand = rand(k.Side) },
                 // Draws nothing.
-                4 => new Ai.OpenSWRController(k.Side),
+                Ai.ControllerKind.OpenSWR => new Ai.OpenSWRController(k.Side),
                 _ => throw new InvalidDataException($"Controller of side {k.Side} has the unknown kind {k.Kind}."),
             };
             controller.NextSequence = k.NextSequence;
@@ -484,8 +477,9 @@ public static partial class SaveGame
         }
 
         Messages.Migrate(game);
-        // The computer AI continues: restored, then the original's load effects with their draws (side 1, side 2). An
-        // older save without it keeps the rebuild path: game start on the first tick (not the original's behaviour).
+        // The computer AI continues: restored, then the original's load effects with their draws (side 1, side 2). A
+        // save made before game start has none and keeps the rebuild path: game start on the first tick (not the
+        // original's behaviour).
         if (d.Controllers?.Any(k => k.Computer is not null) == true)
         {
             foreach (ControllerDto k in d.Controllers)

@@ -108,10 +108,10 @@ public class GameObject(uint type, Owner owner, uint id)
     public bool FastRepair { get; set; }
     /// <summary>Capital ship critical-hit counters (<see cref="CriticalHitCounts"/>).</summary>
     public CriticalHitCounts CriticalHits { get; set; }
-    /// <summary>Critical-hit counter k in the order of <see cref="CriticalHitCounts"/>.</summary>
-    public int Critical(int k) => CriticalHits[k];
-    /// <summary>Sets critical-hit counter k.</summary>
-    public void SetCritical(int k, int value) => CriticalHits = CriticalHits.With(k, value);
+    /// <summary>The critical-hit counter of one slot.</summary>
+    public int Critical(CriticalSlot k) => CriticalHits[k];
+    /// <summary>Sets the critical-hit counter of one slot.</summary>
+    public void SetCritical(CriticalSlot k, int value) => CriticalHits = CriticalHits.With(k, value);
     /// <summary>Capital ship combat block: ion and turbolaser accumulators, shields absorbed.</summary>
     public int IonAccumulator { get; set; }
     /// <summary>Turbolaser damage accumulated.</summary>
@@ -332,8 +332,8 @@ public sealed class Character(CharacterRecord definition, Owner owner) : Agent(d
     /// </summary>
     public int? MissionHyperdriveModifier { get; set; }
     /// <summary>
-    /// CommandKind, set by the ClearCommand to MakeGeneral commands (kind = type minus the ClearCommand value); 0
-    /// initially (Inferred).
+    /// CommandKind (a <see cref="Sim.CommandKind"/> value), set by the ClearCommand to MakeGeneral commands
+    /// (<see cref="CommandTypes.CommandKindOf"/>); none initially (Inferred).
     /// </summary>
     public int CommandKind { get; set; }
 }

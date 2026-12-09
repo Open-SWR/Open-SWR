@@ -10,11 +10,6 @@ public static partial class Missions
     {
         /// <summary>The system the encounters are resolved at.</summary>
         public StarSystem X { get; } = location;
-        // AgentPass and TravelPass have no sim reader. Meaning in the original is unknown.
-        /// <summary>Pool flag of the resolver: travel pass.</summary>
-        public bool TravelPass;
-        /// <summary>Pool flag of the resolver: agent pass.</summary>
-        public bool AgentPass;
         /// <summary>Pool flag of the resolver: system units.</summary>
         public bool SystemUnits;
         /// <summary>Pool flag of the resolver: fleet units.</summary>
@@ -105,8 +100,8 @@ public static partial class Missions
     /// <summary>
     /// Case table: phase check; done if ending, no encounters in the MISSNSD record or encounter code 0. F = opp(owner)
     /// has a Usable fleet at X; C = the owner has a Usable ion cannon (family 34) at X; O = X is owned by opp(owner); T
-    /// = ObjectiveKey is itself a system or sits directly in one (its real container). A = AgentPass, TravelPass if the
-    /// target location differs from the origin, and with F and not C FleetUnits, WalkShips, WalkFighters. Then, also
+    /// = ObjectiveKey is itself a system or sits directly in one (its real container). A = with F and not C: FleetUnits,
+    /// WalkShips, WalkFighters (the original also sets two pass flags here that nothing reads). Then, also
     /// when done: every unit of the pool walk gets DetectorIsDecoyed := 0 and the counts are refreshed: units of the
     /// walk with skip, agents, decoys; every member of the decoy walk gets IsDecoying := 0. Returns done.
     /// </summary>
@@ -125,12 +120,6 @@ public static partial class Missions
             bool direct = m.Objective is StarSystem || m.Objective?.Container is StarSystem;
             void Agents()
             {
-                r.AgentPass = true;
-                if (m.TargetLocation != m.Origin)
-                {
-                    r.TravelPass = true;
-                }
-
                 if (fleet
                 && !cannon)
                 {
@@ -139,7 +128,6 @@ public static partial class Missions
             }
             void Garrison()
             {
-                r.TravelPass = true;
                 if (hostile)
                 {
                     r.SystemUnits = r.WalkTroops = true;
@@ -154,7 +142,6 @@ public static partial class Missions
                     Garrison();
                     break;
                 case (4, true):
-                    r.AgentPass = r.TravelPass = true;
                     // T chooses the branch, O inside it.
                     if (direct)
                     {

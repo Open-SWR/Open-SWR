@@ -122,8 +122,8 @@ public sealed partial class OpenSWRController : Controller
     /// </summary>
     internal MissionStep CharacterMissions { get; }
 
-    /// <summary>The controller kind number of the OpenSWR AI.</summary>
-    public override int Kind => 4;
+    /// <summary>The OpenSWR AI.</summary>
+    public override ControllerKind Kind => ControllerKind.OpenSWR;
 
     /// <summary>
     /// Attack targets within this many travel days at <see cref="ReachSpeed"/> of the staging system.

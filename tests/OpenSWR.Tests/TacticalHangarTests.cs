@@ -193,7 +193,7 @@ public class TacticalHangarTests
         (GameState _, TacticalBattle battle, List<TacticalUnit> _, List<TacticalUnit>? e) = Scene(new Script([], []),
             [SdRef.Make(Families.CapitalShip, 66)],
             [SdRef.Make(Families.CapitalShip, 133), SdRef.Make(Families.CapitalShip, 133)], o =>
-            { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(3, 4); } });
+            { if (o.Owner == Owner.Empire && n++ == 1) { o.SetCritical(CriticalSlot.Speed, 4); } });
         (TacticalUnit jumper, TacticalUnit? stuck) = (e[0], e[1]);
         Assert.Same(jumper.Group, stuck.Group);
         TacticalGroup old = jumper.Group!;
@@ -353,7 +353,7 @@ public class TacticalHangarTests
             && r.DamageControl is >= 7 and <= 54).Common.Ref;
         var script = new Script([], [7, 55]);
         (GameState _, TacticalBattle battle, List<TacticalUnit> a, List<TacticalUnit> _) = Scene(script, [type],
-            [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) { o.SetCritical(0, 1); } });
+            [SdRef.Make(Families.CapitalShip, 133)], o => { if (o.Owner == Owner.Alliance) { o.SetCritical(CriticalSlot.ShieldRecharge, 1); } });
         TacticalUnit t = a[0];
         Assert.Equal(1, t.CritTotal);
         // Turn 0.

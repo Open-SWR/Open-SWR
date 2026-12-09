@@ -120,7 +120,7 @@ public partial class MainScreen
     {
         List<CommandRow> rows = ObjectCommands.Rows(_game!, _map.Side, selection);
         List<MenuRow> built = OpenSWR.Data.UiRcData
-            .BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Assets.Menu);
+            .BuildMenu(rows.Select(r => (CommandIds.Of(r.Id), r.Enabled, r.Checked)), Assets.Menu);
         if (built.Count > 0)
         {
             OpenMenu(new GameMenu(built, at, _map.Side == SimOwner.Alliance, id => Dispatch(id, selection)));
@@ -148,33 +148,34 @@ public partial class MainScreen
         bool confirm = true)
     {
         GameObject first = selection[0].Object;
-        switch (id)
+        CommandType? type = CommandIds.TypeOf(id);
+        switch (type)
         {
-            case (int)ObjectCommands.Encyclopedia:
+            case ObjectCommands.Encyclopedia:
                 OpenEncyclopedia(first, 0);
                 break;
-            case (int)ObjectCommands.Status:
+            case ObjectCommands.Status:
                 OpenStatus(first);
                 break;
-            case (int)CommandType.Move or (int)CommandType.MoveVariant or (int)CommandType.SetProductionTarget
-                or (int)CommandType.CreateMission when target is null:
+            case CommandType.Move or CommandType.MoveVariant or CommandType.SetProductionTarget
+                or CommandType.CreateMission when target is null:
                 _pending = (id, selection);
                 // REBEXE group cursor 1002 (GameCursors).
                 Input.SetDefaultCursorShape(Input.CursorShape.Cross);
                 DisplayServer.CursorSetShape(DisplayServer.CursorShape.Cross);
                 _message = $"{RowLabel(id)}: click the target (Shift: normal click; Esc / right click: cancel)";
                 break;
-            case (int)CommandType.Rename or (int)CommandType.SetProductName:
+            case CommandType.Rename or CommandType.SetProductName:
                 TextEntry(RowLabel(id), name => Execute(id, selection, null, name));
                 return;
-            case >= (int)CommandType.ProduceFacility and <= (int)CommandType.ProduceTroop:
-                OpenProduction(ObjectCommands.Build((CommandType)id, _map.Side, selection));
+            case { } produce when produce.IsProduce():
+                OpenProduction(ObjectCommands.Build(produce, _map.Side, selection));
                 break;
-            case (int)CommandType.CreateMission:
+            case CommandType.CreateMission:
                 OpenMission(selection, target!);
                 break;
             default:
-                Command command = ObjectCommands.Build((CommandType)id, _map.Side, selection, target);
+                Command command = ObjectCommands.Build(type!.Value, _map.Side, selection, target);
                 // Validated first: a refused command gets no dialog, Execute below gives its refusal and drops it;
                 // the dialog holds the command built now; Yes validates again and submits it.
                 if (confirm && ObjectCommands.NeedsConfirm(_game!, _map.Side, command, selection))
@@ -229,13 +230,13 @@ public partial class MainScreen
     /// </summary>
     void Execute(int id, List<(GameObject Object, GroupMode Mode)> selection, GameObject? target, string? text = null)
     {
-        if (id is (int)CommandType.Assault or (>= (int)CommandType.Bombard and <= (int)CommandType.BombardDestroy)
-            && selection is [(Fleet fleet, GroupMode.Object)] && target is null)
+        CommandType type = CommandIds.TypeOf(id)!.Value;
+        if (type.IsCombat() && selection is [(Fleet fleet, GroupMode.Object)] && target is null)
         {
-            Strike(fleet, id);
+            Strike(fleet, type);
             return;
         }
-        Submit(ObjectCommands.Build((CommandType)id, _map.Side, selection, target, text));
+        Submit(ObjectCommands.Build(type, _map.Side, selection, target, text));
     }
 
     /// <summary>
@@ -255,8 +256,8 @@ public partial class MainScreen
 
         while (game.Clock.DispatchOne(game))
         { }
-        _message = result is { Success: true } ? $"{RowLabel((int)command.Type)}: done"
-            : $"{RowLabel((int)command.Type)}: refused ({result?.Category}, {result?.Code})";
+        _message = result is { Success: true } ? $"{RowLabel(CommandIds.Of(command.Type))}: done"
+            : $"{RowLabel(CommandIds.Of(command.Type))}: refused ({result?.Category}, {result?.Code})";
         _map.Selected = null;
         _map.Refresh();
         Windows.Refresh();
@@ -284,8 +285,8 @@ public partial class MainScreen
                 GameWindow? window = Windows.WindowAt(up.Position);
                 Vector2 local = window is null ? Vector2.Zero : up.Position - window.GetGlobalRect().Position;
                 GameObject? target = window is not null
-                    ? (id is (int)CommandType.Move or (int)CommandType.MoveVariant
-                    or (int)CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
+                    ? (CommandIds.TypeOf(id) is CommandType.Move or CommandType.MoveVariant
+                    or CommandType.SetProductionTarget ? window.MoveAt(local) : window.DestAt(local))
                     : _map.HoveredSystem;
                 // The build helper's pick (no command).
                 if (id is >= AdvisorMenu.BuildShips and <= AdvisorMenu.BuildFacilities)
@@ -377,14 +378,14 @@ public partial class MainScreen
         if (mode == "system")
         { OpenObjectMenu([(s, GroupMode.Fleets)], at); return; }
         if (mode == "target")
-        { Dispatch((int)CommandType.Move, [(fleet, GroupMode.Object)]); return; }
+        { Dispatch(CommandIds.Of(CommandType.Move), [(fleet, GroupMode.Object)]); return; }
         if (mode == "confirm")
-        { Dispatch((int)CommandType.Scrap, [(fleet, GroupMode.Object)]); return; }
+        { Dispatch(CommandIds.Of(CommandType.Scrap), [(fleet, GroupMode.Object)]); return; }
         // Two stacked dialogs: the scrap one under a Ctrl-drop move's transit confirmation.
         if (mode == "confirm2")
         {
-            Dispatch((int)CommandType.Scrap, [(fleet, GroupMode.Object)]);
-            Dispatch((int)CommandType.MoveVariant, [(fleet, GroupMode.Object)],
+            Dispatch(CommandIds.Of(CommandType.Scrap), [(fleet, GroupMode.Object)]);
+            Dispatch(CommandIds.Of(CommandType.MoveVariant), [(fleet, GroupMode.Object)],
                 _game!.Systems.Where(s => s != fleet.System).MinBy(s => Orders.Distance(fleet.System!, s)));
             return;
         }

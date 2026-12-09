@@ -33,81 +33,117 @@ public sealed class Command(CommandType type, Owner side)
     public string? Text { get; init; }
 }
 
-/// <summary>Command (order) types, also the object menu's row ids.</summary>
+/// <summary>
+/// Command (order) types, in the original's type order. Their install numbers (the object menu's row ids) are in
+/// <see cref="CommandIds"/>.
+/// </summary>
 public enum CommandType
 {
     /// <summary>Controller tick token: records the side's finished tick; no sim state, no serial.</summary>
-    TickToken = 1,
+    TickToken,
     /// <summary>Menu row only: open the encyclopedia.</summary>
-    Encyclopedia = 256,
+    Encyclopedia,
     /// <summary>Menu row only: open the status window.</summary>
-    Status = 259,
+    Status,
     /// <summary>Scrap objects.</summary>
-    Scrap = 512,
+    Scrap,
     /// <summary>Move objects.</summary>
-    Move = 513,
+    Move,
     /// <summary>Move variant. Meaning in the original is unknown.</summary>
-    MoveVariant = 514,
+    MoveVariant,
     /// <summary>Rename an object.</summary>
-    Rename = 515,
+    Rename,
     /// <summary>Move one object to the destination (a sub-command of Move).</summary>
-    MoveObject = 516,
+    MoveObject,
     /// <summary>Acknowledge that an object was destroyed.</summary>
-    AcknowledgeDestroyed = 517,
+    AcknowledgeDestroyed,
     /// <summary>Produce a facility.</summary>
-    ProduceFacility = 528,
+    ProduceFacility,
     /// <summary>Produce a ship.</summary>
-    ProduceShip = 529,
+    ProduceShip,
     /// <summary>Produce a troop.</summary>
-    ProduceTroop = 530,
+    ProduceTroop,
     /// <summary>Cancel a production order.</summary>
-    CancelProduction = 531,
+    CancelProduction,
     /// <summary>Set the production target system of a manager.</summary>
-    SetProductionTarget = 532,
+    SetProductionTarget,
     /// <summary>Set the name of a product.</summary>
-    SetProductName = 533,
+    SetProductName,
     /// <summary>Set the manager's Reserved value; no sim reader.</summary>
-    SetReserved = 534,
+    SetReserved,
     /// <summary>Bombard (first of four types that differ in validation only).</summary>
-    Bombard = 544,
+    Bombard,
     /// <summary>
     /// Bombard order variant; the strike setup tests it apart from Bombard. Meaning in the original is unknown.
     /// </summary>
-    BombardVariant1 = 545,
+    BombardVariant1,
     /// <summary>
     /// Bombard order variant; the strike setup treats it like BombardDestroy. Meaning in the original is unknown.
     /// </summary>
-    BombardVariant2 = 546,
+    BombardVariant2,
     /// <summary>Bombard; with a Death Star in the fleet, destroy the planet.</summary>
-    BombardDestroy = 547,
+    BombardDestroy,
     /// <summary>Assault a system.</summary>
-    Assault = 564,
+    Assault,
     /// <summary>Create a mission.</summary>
-    CreateMission = 576,
+    CreateMission,
     /// <summary>Create a Move mission for agents (a sub-command of Move).</summary>
-    CreateMoveMission = 577,
+    CreateMoveMission,
     /// <summary>Character order (computer only). Meaning in the original is unknown.</summary>
-    CharacterOrder = 578,
+    CharacterOrder,
     /// <summary>Mission order (Inferred: abort / recall).</summary>
-    MissionOrder = 592,
-    /// <summary>
-    /// Set the character's command kind to type - ClearCommand: 0 none, 1 commander (fighters), 2 admiral, 3 general.
-    /// </summary>
-    ClearCommand = 608,
+    MissionOrder,
+    /// <summary>Clear the character's command kind (see <see cref="CommandTypes.CommandKindOf"/>).</summary>
+    ClearCommand,
     /// <summary>Make a character a commander.</summary>
-    MakeCommander = 609,
+    MakeCommander,
     /// <summary>Make a character an admiral.</summary>
-    MakeAdmiral = 610,
+    MakeAdmiral,
     /// <summary>Make a character a general.</summary>
-    MakeGeneral = 611,
+    MakeGeneral,
     /// <summary>Character manager order. Meaning in the original is unknown.</summary>
-    CharacterManagerOrder = 616,
+    CharacterManagerOrder,
     /// <summary>Move ships out of a fleet into a new fleet (Create Fleet).</summary>
-    CreateFleet = 624,
+    CreateFleet,
     /// <summary>Game speed; not a command-base class, takes no serial.</summary>
-    GameSpeed = 640,
+    GameSpeed,
     /// <summary>Placement check type for an object whose parent was destroyed; not a command.</summary>
-    DestroyedParentPlacement = 1008,
+    DestroyedParentPlacement,
+}
+
+/// <summary>Groups of command types and the command kind each character command sets.</summary>
+public static class CommandTypes
+{
+    /// <summary>True for the four bombard types (Bombard, its two variants and BombardDestroy).</summary>
+    public static bool IsBombard(this CommandType type) => type is CommandType.Bombard or CommandType.BombardVariant1
+        or CommandType.BombardVariant2 or CommandType.BombardDestroy;
+
+    /// <summary>True for the fleet strikes on their system: Assault and the bombard types.</summary>
+    public static bool IsCombat(this CommandType type) => type == CommandType.Assault || type.IsBombard();
+
+    /// <summary>True for the three produce types (ProduceFacility, ProduceShip, ProduceTroop).</summary>
+    public static bool IsProduce(this CommandType type) => type is CommandType.ProduceFacility
+        or CommandType.ProduceShip or CommandType.ProduceTroop;
+
+    /// <summary>
+    /// True for the orders a manufacturing manager takes: the produce types, CancelProduction, SetProductionTarget and
+    /// SetReserved.
+    /// </summary>
+    public static bool IsManagerOrder(this CommandType type) => type.IsProduce()
+        || type is CommandType.CancelProduction or CommandType.SetProductionTarget or CommandType.SetReserved;
+
+    /// <summary>
+    /// The command kind (<see cref="CommandKind"/>) a character command sets: ClearCommand none, MakeCommander
+    /// commander (fighters), MakeAdmiral admiral, MakeGeneral general; null for every other type.
+    /// </summary>
+    public static int? CommandKindOf(this CommandType type) => type switch
+    {
+        CommandType.ClearCommand => CommandKind.None,
+        CommandType.MakeCommander => CommandKind.Commander,
+        CommandType.MakeAdmiral => CommandKind.Admiral,
+        CommandType.MakeGeneral => CommandKind.General,
+        _ => null,
+    };
 }
 
 /// <summary>Result record {category, code}; the success result is <see cref="Refusal.Accepted"/>.</summary>
@@ -570,7 +606,7 @@ public static partial class Orders
     /// <summary>
     /// Generic object order check: owner not in {1, 2} or != issuing side (NotOwner); not Completed unless the type is
     /// Rename, MoveObject, SetProductName or CreateMoveMission (NotCompleted); Destroyed (Missing); Enroute (Enroute).
-    /// The class-accepts-the-type test (1, 1) is not modelled.
+    /// The class-accepts-the-type test (WrongClass) is not modelled.
     /// </summary>
     static OrderResult Check(Command c, GameObject o) =>
         o.Owner is not (Owner.Alliance or Owner.Empire) || o.Owner != c.Side ? Refusal.NotOwner

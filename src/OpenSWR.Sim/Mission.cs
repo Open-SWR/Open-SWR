@@ -12,7 +12,7 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
     public MissionKind Kind => (MissionKind)Family.Of(Type);
     /// <summary>UserID: free controller tag, no sim reader.</summary>
     public uint UserId { get; init; }
-    /// <summary>TaskStatus: 0 pending, 2 failed, 3 succeeded.</summary>
+    /// <summary>TaskStatus: Pending, Failed or Succeeded.</summary>
     public MissionTaskStatus TaskStatus
     {
         get => _taskStatus;

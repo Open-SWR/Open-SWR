@@ -95,11 +95,11 @@ public static class Prisoners
     /// </summary>
     static void CommandKindCheck(Character c)
     {
-        if (c.CommandKind != 0
+        if (c.CommandKind != CommandKind.None
             && (c.Injury != 0 || c.Captured || !c.Existing || c.Mission?.Kind is >= MissionKind.Diplomacy
             and <= MissionKind.Pickup))
         {
-            c.CommandKind = 0;
+            c.CommandKind = CommandKind.None;
         }
     }
 

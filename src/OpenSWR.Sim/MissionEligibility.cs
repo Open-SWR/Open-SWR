@@ -4,8 +4,8 @@ namespace OpenSWR.Sim;
 /// Mission validation for commands CreateMission / CreateMoveMission and the UI lists: team checks (resolve, common
 /// location, per agent, side), the owner's view of the target, then the class chain generic, standard, target kind,
 /// class (all target fields from the owner's views; first error wins, except the character Captured rule). Queries:
-/// <see cref="TypesForTeam"/> and <see cref="TypesForTarget"/>. Inferred: a non-agent in the team gives (1, 1) (class
-/// refuses the type); a location that is not a system or abode gives (NotTogether).
+/// <see cref="TypesForTeam"/> and <see cref="TypesForTarget"/>. Inferred: a non-agent in the team gives (WrongClass)
+/// (class refuses the type); a location that is not a system or abode gives (NotTogether).
 /// </summary>
 public static class MissionEligibility
 {
@@ -15,7 +15,7 @@ public static class MissionEligibility
     /// <paramref name="perAgent"/>: base order check, OnMission (OnMission), for CreateMission Injury (Injured) and
     /// Captured (Captured)); sides (both (NotOwner), none (NoLocation)). Null = pass.
     /// </summary>
-    static OrderResult? Team(GameState game, Owner side, CommandType commandType, IReadOnlyList<GameObject> team,
+    static OrderResult? Team(Owner side, CommandType commandType, IReadOnlyList<GameObject> team,
         IReadOnlyList<GameObject> decoys, bool perAgent, bool sides = true)
     {
         // Class refuses the type (Inferred).
@@ -227,13 +227,15 @@ public static class MissionEligibility
     /// else its BuilderKey's), movement classes the ArgRef view itself. Generic: masks check (AgentNotAllowed),
     /// TargetKey Enroute (TargetEnroute), RefusesDestroyedTarget and TargetKey Destroyed (TargetDestroyed), the
     /// objective owner's relation allowed (own / enemy / neutral, (ObjectiveOwnerRefused)); movement classes stop here;
-    /// standard ((64, 16) never occurs for a command): NeedsExploredTarget and TargetKey not Explored
-    /// (TargetUnexplored), RefusesDestroyedObjective and objective Destroyed (TargetLocationDestroyed), objective
-    /// Enroute (ObjectiveEnroute), locations differ (NoTargetLocation), NeedsPopulatedTarget and not Populated (64,
-    /// 22); kind: system (ObjectiveNotSystem) and AllowsUprisingSystem / AllowsCalmSystem (NoTargetLocation), character
-    /// (ObjectiveNotCharacter) and AllowsCapturedCharacter / AllowsFreeCharacter (64, 42 / 43), unit (ObjectiveNotUnit)
-    /// / Completed (ObjectiveNotCompleted), abode (NotAbode); class: diplomacy share 100 (FullSupport), research (64,
-    /// 44 / 50), recruitment (RecruitmentDone), the class team rules, fixed targets (21, 48, 47, 46, 49, 40, 37, 41).
+    /// standard (its mission refusal of code 16 never occurs for a command): NeedsExploredTarget and TargetKey not
+    /// Explored (TargetUnexplored), RefusesDestroyedObjective and objective Destroyed (TargetLocationDestroyed),
+    /// objective Enroute (ObjectiveEnroute), locations differ (NoTargetLocation), NeedsPopulatedTarget and not
+    /// Populated (TargetNotPopulated); kind: system (ObjectiveNotSystem) and AllowsUprisingSystem / AllowsCalmSystem
+    /// (NoTargetLocation), character (ObjectiveNotCharacter) and AllowsCapturedCharacter / AllowsFreeCharacter
+    /// (CapturedCharacterRefused / FreeCharacterRefused), unit (ObjectiveNotUnit) / Completed (ObjectiveNotCompleted),
+    /// abode (NotAbode); class: diplomacy share 100 (FullSupport), research (NoResearchFacility / ResearchExhausted),
+    /// recruitment (RecruitmentDone), the class team rules, fixed targets (NotJabbasPalace, NotHan, NotDagobah,
+    /// NotHermitage, PickupNotAtPalace, SabotageDeathStar, SabotageCharacter, NotDeathStar).
     /// </summary>
     static OrderResult? Target(GameState game, MissionRecord r, Owner side, GameObject target,
         IReadOnlyList<Agent> team, IReadOnlyList<Agent> decoys)
@@ -329,7 +331,7 @@ public static class MissionEligibility
     /// </summary>
     internal static OrderResult? PreCheck(GameState game, Owner side, CommandType commandType,
         IReadOnlyList<GameObject> team, IReadOnlyList<GameObject> decoys) =>
-        Team(game, side, commandType, team, decoys, perAgent: false, sides: false);
+        Team(side, commandType, team, decoys, perAgent: false, sides: false);
 
     /// <summary>
     /// The mission's TargetKey as the side knows it (class callback 0): movement classes the target itself, others the
@@ -361,7 +363,7 @@ public static class MissionEligibility
         IReadOnlyList<GameObject> team,
         IReadOnlyList<GameObject> decoys, GameObject? target)
     {
-        if (Team(game, side, commandType, team, decoys, perAgent: true) is { } fail)
+        if (Team(side, commandType, team, decoys, perAgent: true) is { } fail)
         {
             return fail;
         }
@@ -386,7 +388,7 @@ public static class MissionEligibility
     public static List<MissionRecord> TypesForTeam(GameState game, Owner side, IReadOnlyList<Agent> team,
         IReadOnlyList<Agent> decoys)
     {
-        if (team.Count == 0 || Team(game, side, CommandType.CreateMission, team, decoys, perAgent: false) is not null)
+        if (team.Count == 0 || Team(side, CommandType.CreateMission, team, decoys, perAgent: false) is not null)
         {
             return [];
         }

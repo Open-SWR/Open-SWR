@@ -199,7 +199,7 @@ public static partial class Match
                 commands[c.Side]++;
             }
 
-            if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy
+            if (r.Success && c.Type.IsBombard()
                 && c.ArgRef is StarSystem at)
             {
                 slices?.Bombard.Order(c.Side, c.Type, at);
