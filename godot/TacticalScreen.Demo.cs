@@ -226,7 +226,7 @@ public partial class TacticalScreen
                     && u.State is TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating
                     or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn));
                 GD.Print($"demo retreat: turn {Battle.Turn}, side state {Battle.SideState(Battle.Local)}, states "
-                    + string.Join(" ", Battle.Units.Where(u => u.Side == Battle.Local).Select(u => (int)u.State)));
+                    + string.Join(" ", Battle.Units.Where(u => u.Side == Battle.Local).Select(u => u.State)));
                 break;
             case "superlaser":
                 if (Battle.Local == 1)

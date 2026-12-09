@@ -60,9 +60,6 @@ public partial class DropDownBox : Control
     /// </summary>
     public const int PopupBottom = 461;
 
-    /// <summary>True while the pop-up list is shown.</summary>
-    public bool IsOpen => _popup is not null;
-
     /// <summary>Command 1000: the pop-up list over the window layer (not clipped by the window).</summary>
     public void Open()
     {

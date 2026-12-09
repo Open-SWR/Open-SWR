@@ -55,7 +55,7 @@ public partial class MainScreen
             && c.Owner == _map.Side
             => $"{Assets.Stra(StrategyTexts.CommandRankTitleBase - c.CommandKind)} {DisplayName(c.Definition.Common)}",
         Character c => DisplayName(c.Definition.Common),
-        Fleet f => $"{_map.Text(11523) ?? "Fleet"} {f.Id}",
+        Fleet f => $"{_map.Text(StrategyTexts.FleetName) ?? "Fleet"} {f.Id}",
         Mission m => DisplayName(m.Record.Common),
         ManufacturingManager m => $"{m.Kind} manager",
         _ => _game!.Definitions.Resolve(o.Type) is { } r ? DisplayName(r.Common)
@@ -398,7 +398,7 @@ public partial class MainScreen
 
         GameWindow? sub = OpenSystemWindow(s, mode, w.GetGlobalRect().Position
             + new Vector2(ScreenViews.PicturePosition(s).X + 40, ScreenViews.PicturePosition(s).Y));
-        if (mode == GroupMode.Fleets && demo?.Container is Fleet own)
+        if (mode == GroupMode.Fleets && demo?.Container is Fleet)
         {
             sub?.SelectObject(demo);
         }
@@ -600,26 +600,6 @@ public partial class MainScreen
     }
 
     /// <summary>
-    /// Offsets from CommandType.ProduceFacility by manufacturing kind: the construction, shipyard and training facility
-    /// commands.
-    /// </summary>
-    static class ProduceFacilityOffset
-    {
-        /// <summary>
-        /// The three kinds of production a facility offers: construction, ship building and troop training.
-        /// </summary>
-        public const int Construction = 0;
-        /// <summary>
-        /// The three kinds of production a facility offers: construction, ship building and troop training.
-        /// </summary>
-        public const int Ship = 1;
-        /// <summary>
-        /// The three kinds of production a facility offers: construction, ship building and troop training.
-        /// </summary>
-        public const int Training = 2;
-    }
-
-    /// <summary>
     /// Env OPENSWR_DEMO_PRODUCTION = window | list | na: the production window for the first own shipyard (else any
     /// manager) with members; list = the product drop-down open, na = count 255 (maintenance refused: "n/a", Done
     /// greyed); order (OPENSWR_DEMO_DAYS): one unit of the first product ordered with Done. Returns the manager.
@@ -645,12 +625,11 @@ public partial class MainScreen
             : System.Enum.GetValues<ManufacturingKind>().First(k => Has(yard, k));
         ManufacturingManager manager = yard.Managers[(int)kind];
         Only(null);
-        OpenProduction(ObjectCommands.Build(CommandType.ProduceFacility
-            + kind switch
+        OpenProduction(ObjectCommands.Build(kind switch
             {
-                ManufacturingKind.Construction => ProduceFacilityOffset.Construction,
-                ManufacturingKind.Ship => ProduceFacilityOffset.Ship,
-                _ => ProduceFacilityOffset.Training
+                ManufacturingKind.Construction => CommandType.ProduceFacility,
+                ManufacturingKind.Ship => CommandType.ProduceShip,
+                _ => CommandType.ProduceTroop
             }, Side,
             [(manager, GroupMode.Object)]));
         if (Windows.Find(ProductionWindow.WindowId) is not ProductionWindow w)

@@ -118,7 +118,6 @@ public partial class AdvisorTest : Node2D
         _info.Text = $"{Sides[_side].Side} action {a.Id}/{_actions.Count}: {steps}   {Help}";
     }
 
-    // Verbose commentary is on by default.
     void Play(SptAction action)
     {
         foreach (SptStep step in action.Steps)

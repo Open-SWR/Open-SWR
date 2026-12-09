@@ -107,10 +107,10 @@ public abstract partial class SystemWindow : GameWindow
             : [.. Active.Selected.Select(i => ItemOf(Active, i)).Where(o => o is not null).Select(o => (o!,
             GroupMode.Object))];
 
-    /// <summary>Bitmap with this id from GOKRES (true) or STRATEGY (false), or null when missing.</summary>
-    protected static Texture2D? Bitmap(bool gokres, int id)
+    /// <summary>STRATEGY bitmap with this id, or null when missing.</summary>
+    protected static Texture2D? Bitmap(int id)
     {
-        return Assets.TryBitmap((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL");
+        return Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
     }
 
 
@@ -144,7 +144,7 @@ public abstract partial class SystemWindow : GameWindow
         DrawPicture(list, v, picture, small);
         if (selected && frame != 0)
         {
-            CellList.Centred(list, Bitmap(false, frame), new Vector2(61, 25), picture);
+            CellList.Centred(list, Bitmap(frame), new Vector2(61, 25), picture);
         }
 
         Color text = selected ? selectedText ?? Colors.White : Colors.White;
@@ -179,8 +179,8 @@ public abstract partial class SystemWindow : GameWindow
     {
         var b = new FrontButton
         {
-            Up = Bitmap(false, up),
-            Down = Bitmap(false, down),
+            Up = Bitmap(up),
+            Down = Bitmap(down),
             Command = select,
             TooltipText = tooltip == 0 ? "" : Assets.Tip(Assets.Stra(tooltip))
         };

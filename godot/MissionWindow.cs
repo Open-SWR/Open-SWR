@@ -45,12 +45,12 @@ public partial class MissionWindow : GameWindow
     /// <summary>Title strip text: Create Mission.</summary>
     protected override string Title => StrategyText.CreateMission;
 
-    static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
+    static Texture2D? Bmp(int id)
     {
-        return id is <= 0 or > 65535 ? null : Assets.TryBitmap((ushort)id, module);
+        return id is <= 0 or > 65535 ? null : Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
     }
 
-    static Vector2 Dim(int id, string module = "STRATEGY.DLL") => Assets.BitmapSize((ushort)id, module);
+    static Vector2 Dim(int id) => Assets.BitmapSize((ushort)id, "STRATEGY.DLL");
 
     FrontButton Add(int up, int down, int x, int y, int tip, Action command)
     {

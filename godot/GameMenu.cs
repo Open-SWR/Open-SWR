@@ -39,25 +39,6 @@ public static class UiFrame
     /// <summary>Grey of disabled menu text.</summary>
     public static readonly Color Disabled = Color.Color8(128, 128, 128);
 
-    /// <summary>Text paragraph (= panel line) under the mouse, or -1 (wrapped lines stay in their paragraph).</summary>
-    public static int Paragraph(RichTextLabel text)
-    {
-        Vector2 p = text.GetLocalMousePosition();
-        if (!new Rect2(Vector2.Zero, text.Size).HasPoint(p))
-        {
-            return -1;
-        }
-
-        for (int i = text.GetParagraphCount() - 1; i >= 0; i--)
-        {
-            if (text.GetParagraphOffset(i) <= p.Y)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
 
     /// <summary>
     /// A TEXTSTRA string as the tooltip control shows it ("&amp;" stripped); also for Godot labels, which do not run
@@ -158,17 +139,16 @@ public partial class GameMenu : Control
     static Vector2 Img(ushort id) => id == 0 ? Vector2.Zero : (Vector2)Assets.BitmapSize(id, "STRATEGY.DLL");
 
     /// <summary>
-    /// Game menu layout: icon column w0 = the largest of row image / check image of a checked row / 20 for a submenu;
-    /// row width w0 + 12 + text width, menu width the largest; one row height for all = max(image height + 4, text
-    /// height + 4); rows from y 2, text at x w0 + 6, vertically centred; height = sum rows + 2. Font: the stock System
-    /// font.
-    /// </summary>
-    /// <summary>
     /// Row font of every popup menu and the filter picker: no font is set, so the menu DC's default, System (Inferred).
     /// </summary>
     public const int RowFont = OpenSWR.Data.TextLayout.SystemFont;
 
-    /// <summary>Lays out one menu level by the original's rules.</summary>
+    /// <summary>
+    /// Lays out one menu level by the original's rules: icon column w0 = the largest of row image / check image of a
+    /// checked row / 20 for a submenu; row width w0 + 12 + text width, menu width the largest; one row height for all =
+    /// max(image height + 4, text height + 4); rows from y 2, text at x w0 + 6, vertically centred; height = sum rows +
+    /// 2. Font: the stock System font.
+    /// </summary>
     public static Level MenuLayout(List<Entry> rows)
     {
         float w0 = 0;

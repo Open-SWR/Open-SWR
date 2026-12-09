@@ -87,7 +87,7 @@ public partial class PlanetWindow : SystemWindow
                     StrategyBitmaps.FighterSquadronsTabNeutral }[t - 1], any),
             };
             FrontButton b = _tabs[t - 1];
-            (b.Up, b.Down, b.CheckedImage) = (Bitmap(false, up), Bitmap(false, down), Bitmap(false, down));
+            (b.Up, b.Down, b.CheckedImage) = (Bitmap(up), Bitmap(down), Bitmap(down));
             b.Checked = t == _tab;
         }
         _list.QueueRedraw();

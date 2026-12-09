@@ -99,9 +99,8 @@ public abstract partial class GameWindow : Control
             () => { if (System is { } s) { Screen.Windows.OpenSector(s.Sector); } });
     }
 
-    /// <summary>Adds a button with its images, position and command; returns its index.</summary>
-    protected int Button(ushort up, ushort down, int x, int y, global::System.Action command, int w = 14, int h = 14,
-        AudioStream? sound = null)
+    /// <summary>Adds a 14 x 14 button with its images, position, command and sound; returns its x.</summary>
+    protected int Button(ushort up, ushort down, int x, int y, global::System.Action command, AudioStream? sound = null)
     {
         var b = new FrontButton
         {
@@ -110,7 +109,7 @@ public abstract partial class GameWindow : Control
             Command = command,
             Sound = sound
         };
-        b.Place(x, y, w, h);
+        b.Place(x, y, 14, 14);
         AddChild(b);
         return x;
     }

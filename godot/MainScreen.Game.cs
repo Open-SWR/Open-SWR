@@ -273,7 +273,6 @@ public partial class MainScreen
         _map.Side = side;
         SendSpeed();
         _message = $"new game, galaxy size {_galaxySize} ({game.Systems.Count} systems), seed {seed}";
-        _map.Side = side;
         _map.Selected = null;
         _map.Game = game;
         // openswr choice: a new game opens on the Loyalty filter (original: the plain map).

@@ -247,7 +247,7 @@ public partial class StatusWindow : GameWindow
         (int First, int Visible, int Total) Lines => ((int)(_offset / Step), (int)(Size.Y / Step),
             (int)Math.Ceiling(_height / Step));
 
-        // The bar is drawn (and reacts) only while the rows overflow.
+        // The bar reacts only while the rows overflow; _Draw draws it whenever the list has a skin.
         OpenSWR.Data.ScrollSkin? BarSkin => Lines is var (_, visible, total) && total > visible ? _skin : null;
 
         /// <summary>Handles mouse input on the row list.</summary>

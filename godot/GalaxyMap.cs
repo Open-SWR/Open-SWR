@@ -124,8 +124,8 @@ public partial class GalaxyMap : Node2D
         set { _showSectors = value; QueueRedraw(); }
     }
 
-    /// <param name="definitions">
     /// <param name="gameDir">The game install folder.</param>
+    /// <param name="definitions">
     /// The game's definitions (mods included); null = the install's SECTORSD / SYSTEMSD.
     /// </param>
     public void Load(string gameDir, GameDefinitions? definitions = null)
@@ -467,7 +467,6 @@ public partial class GalaxyMap : Node2D
     public StarSystem? SectorSystemAt() => _hoveredSector is { } sector ? _game?.Systems.First(s => s.Sector == sector)
         : null;
 
-    /// <summary>Display name of an SD record (TEXTSTRA string), or its string id.</summary>
     /// <summary>TEXTSTRA string by id (null when absent).</summary>
     public string? Text(int id) => _names.GetValueOrDefault(id);
 

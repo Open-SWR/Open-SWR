@@ -203,14 +203,13 @@ public partial class MainScreen
         StrikeResultWindow window = null!;
         window = new StrikeResultWindow(_game, _map.DisplayName, _map.Side, m, (s, fleets) =>
         {
-            // Sector window.
-            Windows.OpenSector(s.Sector);
+            SectorWindow sector = Windows.OpenSector(s.Sector);
             // The fleet sub-window (fleets mode).
             if (fleets)
             {
-                SectorWindow sector = Windows.OpenSector(s.Sector);
+                (int X, int Y) picture = ScreenViews.PicturePosition(s);
                 OpenSystemWindow(s, GroupMode.Fleets, sector.GetGlobalRect().Position
-                    + new Vector2(ScreenViews.PicturePosition(s).X + 37, ScreenViews.PicturePosition(s).Y));
+                    + new Vector2(picture.X + 37, picture.Y));
             }
         })
         { Reopen = reopen };

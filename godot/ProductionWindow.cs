@@ -136,9 +136,7 @@ public partial class ProductionWindow : GameWindow
             Shadow = false,
             Accept = char.IsAsciiDigit,
             TooltipText = Assets.Tip(StrategyText.EditNumber),
-            // Text changed.
             TextChanged = _ => { _count = Parse(); Estimate(); },
-            // Submitted.
             Submitted = Done,
             OtherKey = k =>
             {

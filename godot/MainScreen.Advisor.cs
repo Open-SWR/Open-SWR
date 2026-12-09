@@ -228,14 +228,14 @@ public partial class MainScreen
         _gameLog?.Dispose();
     }
 
+    // Screen time for the idle chatter clock.
+    double _advisorSeconds;
+
     /// <summary>
     /// Per frame: the advisor tick, after the frame's clock work and message building; then the 300-tick tip timer (the
     /// human controller checks it every tick; here it runs per frame, so a tip posted during a day run is stamped with
     /// the day's last tick, Inferred).
     /// </summary>
-    // Screen time for the idle chatter clock.
-    double _advisorSeconds;
-
     void AdvisorFrame(double delta)
     {
         _advisorSeconds += delta;
@@ -582,10 +582,10 @@ public partial class MainScreen
     AudioStream? Voice(int wave) => wave == 0 ? null : _sprites?.Wave((ushort)wave);
 
     /// <summary>
-    /// Uprising alarm: 621 when the player's controller got view message 331 with the
-    /// new value set (a live system entering Uprising, any core system, a view refreshed to Uprising); 620 when it
-    /// got 332 with the new value set (a never-controlled system newly seen). Each played once after
-    /// each run of ticks (openswr adaptation of "at once"), on the same player pool.
+    /// Uprising alarm: 621 when the player's controller got view message 331 with the new value set (a live system
+    /// entering Uprising, any core system, a view refreshed to Uprising); 620 on a planetary assault by or against the
+    /// player. Each played once after each run of ticks (openswr adaptation of "at once"), on the same player pool; the
+    /// never-controlled count is only cleared.
     /// </summary>
     void UprisingAlarm(GameState game)
     {

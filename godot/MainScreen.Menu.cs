@@ -9,9 +9,8 @@ using SimOwner = OpenSWR.Sim.Owner;
 public partial class MainScreen
 {
     /// <summary>
-    /// Right button up: inside the speed rect: the speed menu; over an open panel (openswr's object windows): the row
-    /// object's menu (object mode): the selection's command list, greyed by validation (<see cref="ObjectCommands"/>),
-    /// plus Encyclopedia and Status. A right click on the galaxy map itself does nothing.
+    /// Right button up: over an advisor display: its advisor menu (window menu on the first, alert menu on the second);
+    /// inside the speed rect: the speed menu. Anywhere else (the galaxy map included) it does nothing.
     /// </summary>
     void RightClick(Vector2 at)
     {
@@ -85,7 +84,6 @@ public partial class MainScreen
     /// </summary>
     void AdvisorCommand(int id)
     {
-        GameState game = _game!;
         switch (id)
         {
             case AdvisorMenu.GalaxyOverview:
@@ -181,7 +179,7 @@ public partial class MainScreen
                 // the dialog holds the command built now; Yes validates again and submits it.
                 if (confirm && ObjectCommands.NeedsConfirm(_game!, _map.Side, command, selection))
                 {
-                    ConfirmWindow.Show(this, id, selection, ConfirmText(command, selection), () => Submit(command));
+                    ConfirmWindow.Show(this, command.Type, selection, ConfirmText(command, selection), () => Submit(command));
                 }
                 else
                 {

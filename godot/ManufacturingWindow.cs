@@ -36,7 +36,6 @@ public partial class ManufacturingWindow : SystemWindow
     List<ManufacturingManager> _managers = [];
     readonly List<ManufacturingManager> _selected = [];
     List<ViewObject> _items = [];
-    int _deposits;
     CellList _list = null!;
     FrontButton _manufacturing = null!;
     readonly List<FrontButton> _tabs = [];
@@ -59,18 +58,17 @@ public partial class ManufacturingWindow : SystemWindow
         {
             if (i >= _items.Count)
             {
-                CellList.Centred(l, Bitmap(false, StrategyBitmaps.EmptyDeposit), new Vector2(67, 35), r);
+                CellList.Centred(l, Bitmap(StrategyBitmaps.EmptyDeposit), new Vector2(67, 35), r);
             }
             else
             {
                 int pic = ScreenViews.FacilityPicture(_items[i]);
-                CellList.Centred(l, Bitmap(false, pic), new Vector2(67, 35), r);
+                CellList.Centred(l, Bitmap(pic), new Vector2(67, 35), r);
                 // Selected image: the owner-coloured frame over the centred picture (selected state, Inferred).
                 if (l.Selected.Contains(i))
                 {
                     CellList.Centred(l,
-                    Bitmap(false,
-                    SkinOwner switch
+                    Bitmap(SkinOwner switch
                     {
                         SimOwner.Alliance => StrategyBitmaps.FacilitySelectedAlliance,
                         SimOwner.Empire => StrategyBitmaps.FacilitySelectedEmpire,
@@ -119,14 +117,14 @@ public partial class ManufacturingWindow : SystemWindow
             SimOwner.Empire => StrategyBitmaps.ManufacturingTabEmpireUp,
             _ => StrategyBitmaps.ManufacturingTabNeutralUp
         }, down = up - 1;
-        (_manufacturing.Up, _manufacturing.Down, _manufacturing.CheckedImage) = (Bitmap(false, up),
-            Bitmap(false, down), Bitmap(false, down));
+        (_manufacturing.Up, _manufacturing.Down, _manufacturing.CheckedImage) = (Bitmap(up),
+            Bitmap(down), Bitmap(down));
         _manufacturing.Checked = _tab == ControlIds.ManufacturingTab;
         for (int i = 0; i < Tabs.Length; i++)
         {
             (int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t = Tabs[i];
             bool has = ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side).Count > 0;
-            _tabs[i].Up = Bitmap(false, has ? t.Has : t.None);
+            _tabs[i].Up = Bitmap(has ? t.Has : t.None);
             _tabs[i].Checked = t.Id == _tab;
         }
         if (_tab != ControlIds.ManufacturingTab)
@@ -134,8 +132,8 @@ public partial class ManufacturingWindow : SystemWindow
             (int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t = Tabs.First(x => x.Id == _tab);
             _items = ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side);
             // Raw material: the real value (views keep none, Inferred).
-            _deposits = _tab == ControlIds.MinesTab ? Math.Max(0, Sys.RawMaterials - _items.Count) : 0;
-            _list.Count = _items.Count + _deposits;
+            int deposits = _tab == ControlIds.MinesTab ? Math.Max(0, Sys.RawMaterials - _items.Count) : 0;
+            _list.Count = _items.Count + deposits;
         }
         _list.QueueRedraw();
         QueueRedraw();
@@ -237,7 +235,7 @@ public partial class ManufacturingWindow : SystemWindow
                     _ => 0
                 };
                 Screen.BeginDrag(this, start + GetGlobalRect().Position, image == 0 ? null
-                    : Bitmap(false, image + Math.Min(_selected.Count, 3) - 1), new Vector2(36, 36));
+                    : Bitmap(image + Math.Min(_selected.Count, 3) - 1), new Vector2(36, 36));
                 break;
             case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } up:
                 if (!_dragging && _press is not null && up.CtrlPressed && RowAt(up.Position) is { } t)
@@ -278,7 +276,7 @@ public partial class ManufacturingWindow : SystemWindow
         // kinds at y 0 / 81 / 161) with "active:total" of each facility type; position from a player screenshot,
         // Inferred.
         var strip = new Vector2(6, 72);
-        if (Bitmap(false, StrategyBitmaps.FacilityCountStrip) is { } stripImage)
+        if (Bitmap(StrategyBitmaps.FacilityCountStrip) is { } stripImage)
         {
             DrawTextureRect(stripImage,
             new Rect2(strip, new Vector2(46, 226)), false);
@@ -320,7 +318,7 @@ public partial class ManufacturingWindow : SystemWindow
                 _ => StrategyBitmaps.ManagerHeaderNeutral
             }
                 + (_selected.Contains(m) ? 0 : 1);
-            if (Bitmap(false, header) is { } bar0)
+            if (Bitmap(header) is { } bar0)
             {
                 DrawTextureRect(bar0, new Rect2(p, new Vector2(162, 13)),
                 false);

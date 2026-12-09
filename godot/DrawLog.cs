@@ -26,8 +26,8 @@ using Godot;
 /// themselves (Label, Button, LineEdit, RichTextLabel, TextureRect, ColorRect, Sprite2D) are logged from their draw
 /// signal, hooked for every node in the tree while the log is on.
 /// Known differences from the Frida trace (a diff tool maps these):
-/// - colours sit inline as RRGGBB (rectangle: a = alpha when below 1); the trace has separate brush / pen / textcolor
-/// events   with COLORREF layout (flag byte 2, then blue, green, red);
+/// - colours sit inline as decimal red,green,blue (rectangle: a = alpha when below 1); the trace has separate brush /
+/// pen / textcolor events with COLORREF layout (flag byte 2, then blue, green, red);
 /// - dx / dy are screen coordinates; the trace's are relative to the destination bitmap;
 /// - res sits inline; the trace has it on bm_new;
 /// - w / h are always real sizes; in the trace 0 means the full bitmap;

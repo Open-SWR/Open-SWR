@@ -214,17 +214,17 @@ public partial class TacticalScreen
         _ => (0.2f, s.Value >= 12.8 ? 3 : 1),
     };
 
-    /// <summary>
-    /// New shot displays become bolts: from the shooter toward the target, colour red (side index 0) / green (1), ion
-    /// blue; each frame at start + (target now - start) * t / 1.0 s, deleted at 1.0 s (wall clock, also while paused:
-    /// Inferred).
-    /// </summary>
     // The three bolt colours share their materials (never changed after creation); nav markers keep their own
     // (recoloured per frame).
     static readonly Dictionary<Color, StandardMaterial3D> BoltMaterials = [];
     static StandardMaterial3D BoltMaterial(Color c) => BoltMaterials.TryGetValue(c, out StandardMaterial3D? m) ? m
         : BoltMaterials[c] = Flat(c);
 
+    /// <summary>
+    /// New shot displays become bolts: from the shooter toward the target, colour red (side index 0) / green (1), ion
+    /// blue; each frame at start + (target now - start) * t / 1.0 s, deleted at 1.0 s (wall clock, also while paused:
+    /// Inferred).
+    /// </summary>
     void Bolts(double delta)
     {
         for (; _shotsSeen < Battle.Shots.Count; _shotsSeen++)

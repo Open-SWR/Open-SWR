@@ -53,7 +53,7 @@ public partial class ConfirmWindow : GameWindow
     /// Opens the dialog for command <paramref name="id"/> on <paramref name="selection"/>; <paramref name="yes"/>
     /// submits it.
     /// </summary>
-    public static void Show(MainScreen screen, int id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection,
+    public static void Show(MainScreen screen, CommandType id, IReadOnlyList<(GameObject Object, GroupMode Mode)> selection,
         string text, Action yes)
     {
         var window = new WindowAddress(WindowKind.Confirm, ++_serial);
@@ -62,29 +62,29 @@ public partial class ConfirmWindow : GameWindow
     }
 
     /// <summary>
-    /// The message picture (A = side 1): scrap 1032 / 1033, retire 1034 / 1035, abort 1036 / 1037, stop
-    /// construction 1038 / 1039; moves: the first moved object not a fleet, its direct parent a system whose player
-    /// view has Blockade Gives 1031 / 1030 (the reversed pair), else 1018 / 1019.
+    /// The message picture of the side: scrap, retire, abort mission or stop construction; moves: the blockade move
+    /// picture when the first moved object is not a fleet and its direct parent is a system whose player view has
+    /// Blockade, else the move picture.
     /// </summary>
-    public static ushort Picture(GameState game, OpenSWR.Sim.Owner side, int id,
+    public static ushort Picture(GameState game, OpenSWR.Sim.Owner side, CommandType id,
         IReadOnlyList<(GameObject Object, GroupMode Mode)> selection)
     {
         bool a = side == OpenSWR.Sim.Owner.Alliance;
-        if (id is (int)CommandType.Move or (int)CommandType.MoveVariant)
+        if (id is CommandType.Move or CommandType.MoveVariant)
         {
             return Blockaded(game, side, selection)
             ? (ushort)(a ? StrategyBitmaps.BlockadeMovePictureAlliance : StrategyBitmaps.BlockadeMovePictureEmpire)
             : (ushort)(a ? StrategyBitmaps.MovePictureAlliance : StrategyBitmaps.MovePictureEmpire);
         }
 
-        int first = id switch
+        return id switch
         {
-            (int)CommandType.Scrap => StrategyBitmaps.ScrapPictureAlliance,
-            (int)CommandType.CharacterOrder => StrategyBitmaps.RetirePictureAlliance,
-            (int)CommandType.MissionOrder => StrategyBitmaps.AbortMissionPictureAlliance,
-            _ => StrategyBitmaps.StopConstructionPictureAlliance
+            CommandType.Scrap => a ? StrategyBitmaps.ScrapPictureAlliance : StrategyBitmaps.ScrapPictureEmpire,
+            CommandType.CharacterOrder => a ? StrategyBitmaps.RetirePictureAlliance : StrategyBitmaps.RetirePictureEmpire,
+            CommandType.MissionOrder => a ? StrategyBitmaps.AbortMissionPictureAlliance
+                : StrategyBitmaps.AbortMissionPictureEmpire,
+            _ => a ? StrategyBitmaps.StopConstructionPictureAlliance : StrategyBitmaps.StopConstructionPictureEmpire
         };
-        return (ushort)(a ? first : first + 1);
     }
 
     /// <summary>The blockade row: a moved fleet never takes it.</summary>

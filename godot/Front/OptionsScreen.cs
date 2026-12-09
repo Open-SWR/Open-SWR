@@ -161,7 +161,7 @@ public partial class OptionsScreen : Control
             (ControlIds.OptionsDisplayHolocube, 419, 421, CommonTexts.DisplayHolocube, DisplayOption.Holocube),
     ];
 
-    FrontButton Add(int id, FrontButton b, int x, int y, int w, int h, int? tooltip, Action command)
+    void Add(int id, FrontButton b, int x, int y, int w, int h, int? tooltip, Action command)
     {
         b.Place(x, y, w, h);
         if (tooltip is { } t)
@@ -172,7 +172,6 @@ public partial class OptionsScreen : Control
         b.Command = command;
         Controls[id] = b;
         AddChild(b);
-        return b;
     }
 
     void AddSlider(int id, int x, int y, ushort track, int tooltip, int attenuation, Action<int> set)

@@ -174,7 +174,7 @@ public partial class FleetWindow : SystemWindow
             int up = (one ? StrategyBitmaps.FleetTabAllianceUpBase : StrategyBitmaps.FleetTabEmpireUpBase) + t
                 + (off ? 3 : 0),
                 down = (one ? StrategyBitmaps.FleetTabAllianceDownBase : StrategyBitmaps.FleetTabEmpireDownBase) + t;
-            (b.Up, b.Down, b.CheckedImage) = (Bitmap(false, up), Bitmap(false, down), Bitmap(false, down));
+            (b.Up, b.Down, b.CheckedImage) = (Bitmap(up), Bitmap(down), Bitmap(down));
             b.Disabled = off;
             b.Checked = ControlIds.FleetShipsTab + t == _tab;
             b.Visible = _fleets.Selected.Count > 0;
@@ -333,7 +333,7 @@ public partial class FleetWindow : SystemWindow
 
     static void DrawBitmap(CanvasItem c, int id, Vector2 at)
     {
-        if (Bitmap(false, id) is not { } t)
+        if (Bitmap(id) is not { } t)
         {
             return;
         }

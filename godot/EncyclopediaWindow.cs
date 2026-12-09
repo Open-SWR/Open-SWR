@@ -63,8 +63,8 @@ public partial class EncyclopediaWindow : GameWindow
 
     readonly List<Entry> _catalogue;
     List<Entry> _list = [];
-    // 1 index, 2 entry.
     int _topic = ControlIds.AllDatabasesTopic;
+    // 1 index, 2 entry.
     int _page = 1;
     Entry? _entry;
     readonly List<(int Id, FrontButton Button)> _topics = [];
@@ -126,9 +126,9 @@ public partial class EncyclopediaWindow : GameWindow
     static Entry Of(SdCommon c, Func<SdCommon, string> name) => new(c.Ref, c.StringId, name(c),
         c.StringModule == GameDefinitions.ModStringModule);
 
-    static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
+    static Texture2D? Bmp(int id)
     {
-        return id is <= 0 or > 65535 ? null : Assets.TryBitmap((ushort)id, module);
+        return id is <= 0 or > 65535 ? null : Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
     }
 
     FrontButton Btn(Rect2 r, int up, int down, int tip, Action command)

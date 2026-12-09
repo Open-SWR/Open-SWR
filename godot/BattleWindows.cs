@@ -238,7 +238,6 @@ public partial class BattleStartWindow : BattleWindow
         Action<double> answer, Action takeCommand) : base(side == SimOwner.Alliance)
     {
         (_game, _system, _side, _name) = (game, s, side, name);
-        SimOwner enemy = side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
         object sys = Label(game, name, s);
         object own = Assets.Side(A);
         object other = Assets.Side(!A);
@@ -394,8 +393,8 @@ public partial class BattleReportWindow : BattleWindow
     readonly string _title;
     readonly string _second;
     readonly string _body;
-    readonly string _textAc;
-    readonly string _textB8;
+    readonly string _resultText;
+    readonly string _goToText;
     readonly FrontButton _system;
     readonly FrontButton? _fleet;
     readonly List<FrontButton> _filters = [];
@@ -421,7 +420,6 @@ public partial class BattleReportWindow : BattleWindow
         };
         AddChild(_list);
         StarSystem x = report.System;
-        SimOwner other = side == SimOwner.Alliance ? SimOwner.Empire : SimOwner.Alliance;
         SimOwner w = report.Won is SimOwner.Alliance or SimOwner.Empire ? report.Won : SimOwner.None,
             m = x.BattleWithdrew;
         SimOwner u = Knowledge.See(game, x, side).Owner;
@@ -446,7 +444,7 @@ public partial class BattleReportWindow : BattleWindow
             _body = Join(Assets.Message(xt, sys, a),
                 Assets.Message(m == SimOwner.None ? MessageTemplates.FleetDestroyed : MessageTemplates.FleetWithdrawn,
                 enemy));
-            (_textAc, _textB8) = (MessageTexts.VictoriousBlockade(own, sys), MessageTexts.GoToButtons());
+            (_resultText, _goToText) = (MessageTexts.VictoriousBlockade(own, sys), MessageTexts.GoToButtons());
             (_picture, music) = A
                 ? (m == SimOwner.Empire ? StrategyBitmaps.EmpireWithdrew : StrategyBitmaps.EmpireDestroyed,
                 Music.BattleVictoryAlliance)
@@ -462,9 +460,9 @@ public partial class BattleReportWindow : BattleWindow
             _second = MessageTexts.FleetDefeated(own);
             _body = Join(Assets.Message(yt, sys, enemy), m == SimOwner.None ? MessageTexts.FleetDestroyed(own)
                 : MessageTexts.FleetWithdrawnTo(own, dest));
-            _textAc = m == SimOwner.None ? MessageTexts.DefeatedFleetDestroyed(own, sys)
+            _resultText = m == SimOwner.None ? MessageTexts.DefeatedFleetDestroyed(own, sys)
                 : MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest);
-            _textB8 = Assets.Message(m == SimOwner.None ? MessageTemplates.GoToButton : MessageTemplates.GoToButtons);
+            _goToText = Assets.Message(m == SimOwner.None ? MessageTemplates.GoToButton : MessageTemplates.GoToButtons);
             (_picture, music) = (m == side ? (A ? StrategyBitmaps.AllianceWithdrew : StrategyBitmaps.EmpireWithdrew)
                 : (A ? StrategyBitmaps.AllianceDestroyed : StrategyBitmaps.EmpireDestroyed), A
                 ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
@@ -477,9 +475,9 @@ public partial class BattleReportWindow : BattleWindow
                 : m == side ? Join(MessageTexts.FleetWithdrawnTo(own, dest), MessageTexts.FleetDestroyed(enemy))
                 : Join(MessageTexts.FleetDestroyed(own), MessageTexts.FleetWithdrawn(enemy));
             _body = Join(MessageTexts.NoVictor(own, enemy), tail);
-            _textAc = m == side ? MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest)
+            _resultText = m == side ? MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest)
                 : MessageTexts.DefeatedFleetDestroyed(own, sys);
-            _textB8 = Assets.Message(m == side ? MessageTemplates.GoToButtons : MessageTemplates.GoToButton);
+            _goToText = Assets.Message(m == side ? MessageTemplates.GoToButtons : MessageTemplates.GoToButton);
             (_picture, music) = (StrategyBitmaps.NoVictor, A ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
         }
         int[] ys = A ? [0, 54, 108, 162] : [0, 59, 118, 177];
@@ -659,8 +657,8 @@ public partial class BattleReportWindow : BattleWindow
 
                 break;
             default:
-                Shadowed(new Rect2(24, 40, 328, 80), _textAc, 6, Ink, TextFormat.Wrap);
-                Shadowed(new Rect2(24, 130, 328, 40), _textB8, 7, Ink, TextFormat.Wrap);
+                Shadowed(new Rect2(24, 40, 328, 80), _resultText, 6, Ink, TextFormat.Wrap);
+                Shadowed(new Rect2(24, 130, 328, 40), _goToText, 7, Ink, TextFormat.Wrap);
                 Assets.DrawText(this, new Rect2(29, 278, 169, h4), Label(_game, _name, _report.System), 4, White,
                     TextFormat.Centred);
                 if (_fleet is not null)

@@ -252,4 +252,6 @@ public static class StrategyTexts
     /// Rank title before an own character's name: base - command kind (1 Commander, 2 Admiral, 3 General).
     /// </summary>
     public const int CommandRankTitleBase = 34819;
+    /// <summary>The word before a fleet's number in its name.</summary>
+    public const int FleetName = 11523;
 }

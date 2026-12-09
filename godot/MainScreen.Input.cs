@@ -220,7 +220,7 @@ public partial class MainScreen
                 Pressed: false,
                 ButtonIndex: MouseButton.Right
             } up when _game is { GameOver: false }:
-                // Right button up: object menu.
+                // Right button up: advisor and speed menus.
                 RightClick(up.Position);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.S }:

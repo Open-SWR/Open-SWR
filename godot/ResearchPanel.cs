@@ -74,10 +74,10 @@ public partial class ResearchPanel : Control
             lines.Add($"{title}  points {side.ResearchPoints[k]}   level {side.ResearchOrder[k]}   {accrual}");
             if (Research.Next(game, side, k) is { } next)
             {
-                int order = (int)next.U32At(40);
+                int order = next.Get(SdField.ResearchOrder);
                 int cost = Research.Cost(side, next);
                 IEnumerable<string> unlocks = Research.Candidates(game, _side,
-                    family).Where(r => r.U32At(40) == order).Select(r => _name(r.Common));
+                    family).Where(r => r.Get(SdField.ResearchOrder) == order).Select(r => _name(r.Common));
                 lines.Add($"  next level {order}: cost {cost} ({Math.Max(0, cost - side.ResearchPoints[k])} to go) unlocks {string.Join(", ", unlocks)}");
             }
             else

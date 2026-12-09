@@ -74,12 +74,10 @@ public partial class FinderWindow : GameWindow
     public override void _Ready()
     {
         int x = A ? (Wide ? 423 : 427) : 426;
-        // 200.
         Btn(A ? new Rect2(x, 25, 32, 31) : new Rect2(426, 21, 44, 41), A ? StrategyBitmaps.FinderCloseAllianceUp
             : StrategyBitmaps.FinderCloseEmpireUp, A ? StrategyBitmaps.FinderCloseAllianceDown
             : StrategyBitmaps.FinderCloseEmpireDown, StrategyTexts.Close,
             () => Screen.Windows.Close(this)).Sound = Assets.Click;
-        // Display button.
         Btn(A ? new Rect2(x, 93, 32, 31) : new Rect2(426, 89, 44, 41), A ? StrategyBitmaps.DisplayAllianceUp
             : StrategyBitmaps.DisplayEmpireUp, A ? StrategyBitmaps.DisplayAllianceDown
             : StrategyBitmaps.DisplayEmpireDown, StrategyTexts.FinderDisplay, Display).Sound = Assets.Click;
@@ -137,7 +135,6 @@ public partial class FinderWindow : GameWindow
             Rect2 r = A ? new Rect2(423, 147 + 54 * i, 32, 31)
                 : new Rect2(426, 143 + 54 * i, Kind == WindowKind.FleetFinder ? 44 : 42, 41);
             _modes.Add((m.Id, Btn(r, A ? m.AUp : m.EUp, A ? m.ADown : m.EDown, m.Tip, () => SetMode(m.Id))));
-            // Fleet finder mode buttons.
             if (Kind == WindowKind.FleetFinder)
             {
                 _modes[^1].Button.Sound = Assets.Click;

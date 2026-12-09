@@ -365,21 +365,10 @@ public partial class MessageWindow : GameWindow
     }
 
     /// <summary>
-    /// Delete command: list mode deletes every selected message and selects the row after the last deleted; display
-    /// mode the shown one, then the next (else previous; none, then list).
+    /// Delete command (list mode only): deletes every selected message and selects the row after the last deleted.
     /// </summary>
     void Delete()
     {
-        if (_mode == 2 && _shown is { } m)
-        {
-            int i = _list.IndexOf(m);
-            Game.Log.Remove(m);
-            _list.Remove(m);
-            if (_list.Count == 0)
-            { ShowList(); return; }
-            Show(_list[Math.Min(i, _list.Count - 1)]);
-            return;
-        }
         if (_rows.Selected.Count == 0)
         {
             return;
@@ -661,7 +650,7 @@ public partial class TextBox : Control
 
     // One step up (pop) or down (push the old top) while lines remain below the shown ones (the next line's first
     // character).
-    bool Step(int dir)
+    void Step(int dir)
     {
         if (dir < 0 && _tops.Count > 0)
         {
@@ -673,12 +662,6 @@ public partial class TextBox : Control
             _tops.Push(_top);
             _top = layout.Starts[1];
         }
-        else
-        {
-            return false;
-        }
-
-        return true;
     }
 
     void ScrollTo(int first) => OpenSWR.Data.TextLayout.ScrollTo(_font, _text, (int)Size.X, (int)Size.Y,
