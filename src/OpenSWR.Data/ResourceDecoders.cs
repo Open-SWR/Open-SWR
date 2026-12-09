@@ -97,7 +97,7 @@ public static class MessageText
     {
         if (!IsMessage(data))
         {
-            throw new InvalidDataException("Message must end with 0x01.");
+            throw new InvalidDataException("Message must end with byte 1.");
         }
 
         var parts = new List<MessagePart>();

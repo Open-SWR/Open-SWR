@@ -126,7 +126,7 @@ public sealed class PeResources
             }
         }
 
-        throw new InvalidDataException($"RVA 0x{rva:X} outside all sections.");
+        throw new InvalidDataException($"RVA {rva} outside all sections.");
     }
 
     ushort U16(int at) => BinaryPrimitives.ReadUInt16LittleEndian(_file.AsSpan(at));

@@ -157,7 +157,8 @@ public sealed class GameDefinitions
     /// </summary>
     public SdRecord? Resolve(uint sdRef)
     {
-        uint family = sdRef >> 24, index = sdRef & 16777215;
+        uint family = SdRef.FamilyOf(sdRef);
+        uint index = SdRef.IndexOf(sdRef);
         // Per-file Index maps built on first use (hot path: maintenance sums); the first record of an Index wins, as a
         // scan would. shortcut: assumes the SD files no longer change after the first Resolve (true: mods build a new
         // GameDefinitions from their own tables), upgrade (reset _byIndex) if anything ever edits SdFiles in place.

@@ -202,7 +202,7 @@ public static class ModValidator
                     $"({s.X}, {s.Y}) must lie in its sector's box: x {sector.X}–{sector.X + 78}, y {sector.Y}–{sector.Y + 102}.");
             }
 
-            if (s.Unk1C is < 1 or > 200)
+            if (s.Picture is < 1 or > 200)
             {
                 err(r, "systemPicture", "1–200 (one of the install's system pictures).");
             }
@@ -228,9 +228,9 @@ public static class ModValidator
         // Timer bases and divisors: a base below 1 puts a timer back in the queue already due (the day never ends) and
         // a zero divisor throws on the first use; a negative variance is nonsense. The limits are this project's
         // checks, not the game's.
-        foreach ((uint id, int min) in GeneralMinimums)
+        foreach ((GeneralParam id, int min) in GeneralMinimums)
         {
-            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == id))
+            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == (uint)id))
             {
                 // Column 0 is not a settings column.
                 for (int col = 1; col < g.Values.Length; col++)
@@ -238,29 +238,29 @@ public static class ModValidator
                     if (g.Values[col] < min)
                     {
                         errors.Add(
-                        $"general parameter {ParamIds.Name<GeneralParam>(id)}, column {col}: {g.Values[col]} must be at least {min}.");
+                        $"general parameter {ParamIds.Name<GeneralParam>((uint)id)}, column {col}: {g.Values[col]} must be at least {min}.");
                     }
                 }
             }
         }
 
-        foreach ((uint id, int max) in GeneralMaximums)
+        foreach ((GeneralParam id, int max) in GeneralMaximums)
         {
-            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == id))
+            foreach (ParamTableEntry g in d.GeneralParams.Where(g => g.ParamId == (uint)id))
             {
                 for (int col = 1; col < g.Values.Length; col++)
                 {
                     if (g.Values[col] > max)
                     {
                         errors.Add(
-                        $"general parameter {ParamIds.Name<GeneralParam>(id)}, column {col}: {g.Values[col]} must be at most {max}.");
+                        $"general parameter {ParamIds.Name<GeneralParam>((uint)id)}, column {col}: {g.Values[col]} must be at most {max}.");
                     }
                 }
             }
         }
         // Setup steps 11 and 21 per galaxy size and settings column (columns 1-7 = side x difficulty, head to head).
         var side = d.SideParams.GroupBy(p => p.ParamId).ToDictionary(g => g.Key, g => g.First().Values);
-        int S(uint id, int column, int s) => side.TryGetValue(id, out int[]? v) ? v[2 * column + s - 1] : 0;
+        int S(SideParam id, int column, int s) => side.TryGetValue((uint)id, out int[]? v) ? v[2 * column + s - 1] : 0;
         var minors = d.MinorCharacters.Where(c => c.Common.Family == Families.MinorCharacter).ToList();
         for (int size = 1; size <= 3; size++)
         {
@@ -281,9 +281,12 @@ public static class ModValidator
 
             for (int column = 1; column <= 7; column++)
             {
-                // Step 11 quotas: a, b (Alliance), c, d (Empire) = pct(N, S 7680 / 7681); the capital takes one of c.
-                int a = n * S(7680, column, 1) / 100, b = n * S(7681, column, 1) / 100,
-                    c = n * S(7680, column, 2) / 100, e = n * S(7681, column, 2) / 100;
+                // Step 11 quotas: a, b (Alliance), c, d (Empire) = pct(N, loyal / disloyal share); the capital takes
+                // one of c.
+                int a = n * S(SideParam.SetupLoyalShare, column, 1) / 100;
+                int b = n * S(SideParam.SetupDisloyalShare, column, 1) / 100;
+                int c = n * S(SideParam.SetupLoyalShare, column, 2) / 100;
+                int e = n * S(SideParam.SetupDisloyalShare, column, 2) / 100;
                 if (c < 1)
                 {
                     errors.Add(
@@ -299,7 +302,7 @@ public static class ModValidator
 
                 foreach (int s in new[] { 1, 2 })
                 {
-                    int want = S(5120u + (uint)size - 1, column, s);
+                    int want = S(SideParam.MinorCharactersSmall + (uint)size - 1, column, s);
                     int free = minors.Count(m => (s == 1 ? m.Alliance != 0 && m.Empire == 0
                         : m.Empire != 0 && m.Alliance == 0) && !FixedCharacters.Any(f => f.Ref == m.Common.Ref));
                     if (free < want)
@@ -331,29 +334,30 @@ public static class ModValidator
                         $"{file} records are built by family {FamilyNames.Name(pair.Item1)} (\"{(pair.Item1 == Families.Shipyard ? "shipyard" : pair.Item1 == Families.TrainingFacility ? "training" : "construction")}\") or none.");
                 }
 
-                if (r.U32At(24) == 0 && r.U32At(28) == 0)
+                if (r.Get(SdField.Alliance) == 0 && r.Get(SdField.Empire) == 0)
                 {
                     err(p, "alliance / empire",
                     "at least one side must have the unit.");
                 }
 
-                if (r.U32At(44) > 100)
+                if (r.Get(SdField.ResearchDifficulty) > 100)
                 {
                     err(p, "researchDifficulty", "0–100.");
                 }
             }
         }
         // Per side and producer family, each research order >= 1 is used at most once among buildable records.
-        var buildable = d.SdFiles.SelectMany(f => f.Records).Where(r => r.Body.Length >= 6 && r.U32At(32) != 0)
+        var buildable = d.SdFiles.SelectMany(f => f.Records)
+            .Where(r => r.Has(SdField.ResearchDifficulty) && r.Get(SdField.RefinedMaterialCost) != 0)
             .ToList();
         foreach (int side in new[] { 1, 2 })
         {
             foreach (uint f in new uint[] { Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard })
             {
-                foreach (IGrouping<uint, SdRecord> g
+                foreach (IGrouping<int, SdRecord> g
                     in buildable.Where(r => r.Common.ProducerFamilyMin <= f && f < r.Common.ProducerFamilyMax
-                    && r.U32At(side == 1 ? 24 : 28) != 0 && r.U32At(40) >= 1)
-                             .GroupBy(r => r.U32At(40)).Where(g => g.Count() > 1))
+                    && r.Get(side == 1 ? SdField.Alliance : SdField.Empire) != 0 && r.Get(SdField.ResearchOrder) >= 1)
+                             .GroupBy(r => r.Get(SdField.ResearchOrder)).Where(g => g.Count() > 1))
                 {
                     err(g.Last().Common.Ref, "researchOrder",
                         $"order {g.Key} is used by {string.Join(", ", g.Select(r => FamilyNames.BaseId(r.Common.Ref)))} for the {(side == 1 ? "Alliance" : "Empire")} at producer {FamilyNames.Name(f)}; one record per order.");
@@ -366,7 +370,7 @@ public static class ModValidator
             err(s.Common.Ref, "hull", "must be > 0.");
         }
 
-        foreach (FighterRecord s in d.Fighters.Where(s => s.UnkA0 == 0))
+        foreach (FighterRecord s in d.Fighters.Where(s => s.SquadronSize == 0))
         {
             err(s.Common.Ref, "squadronSize", "must be > 0.");
         }
@@ -409,17 +413,48 @@ public static class ModValidator
     }
 
     // Timer base (first Start argument) >= 1, variance >= 0, divisors >= 1.
-    static readonly (uint Id, int Min)[] GeneralMinimums =
+    static readonly (GeneralParam Id, int Min)[] GeneralMinimums =
     [
-        (6146, 1), (6147, 0), (6148, 1), (6149, 0), (7168, 1), (7169, 1), (7170, 0), (7692, 1), (7694, 1), (7698, 1),
-        (7699, 1), (7700, 0), (7701, 1), (7702, 0), (7703, 1), (7704, 0), (7717, 1), (7718, 0), (7719, 1), (7720, 0),
-        (2582, 1), (2583, 0), (2584, 1), (2585, 0),
-        (5120, 1), (5152, 1), (6154, 1), (6155, 1),
-        (512, 1), (513, 1), (1536, 1), (1537, 1), (6144, 1), (6175, 1), (7680, 1), (7681, 1),
+        (GeneralParam.DagobahDays, 1),
+        (GeneralParam.DagobahVariance, 0),
+        (GeneralParam.BountyHuntersDays, 1),
+        (GeneralParam.BountyHuntersVariance, 0),
+        (GeneralParam.MaintenanceEnforcementDays, 1),
+        (GeneralParam.ResearchDays, 1),
+        (GeneralParam.ResearchVariance, 0),
+        (GeneralParam.GarrisonSupportDays, 1),
+        (GeneralParam.BlockadePopularDays, 1),
+        (GeneralParam.UprisingSupportDays, 1),
+        (GeneralParam.SuppressDays, 1),
+        (GeneralParam.SuppressVariance, 0),
+        (GeneralParam.UprisingIncidentDays, 1),
+        (GeneralParam.UprisingIncidentVariance, 0),
+        (GeneralParam.InformantDays, 1),
+        (GeneralParam.InformantVariance, 0),
+        (GeneralParam.DisasterDays, 1),
+        (GeneralParam.DisasterVariance, 0),
+        (GeneralParam.ResourceEventDays, 1),
+        (GeneralParam.ResourceEventVariance, 0),
+        (GeneralParam.ForceDiscoveryDays, 1),
+        (GeneralParam.ForceDiscoveryVariance, 0),
+        (GeneralParam.EscapeDays, 1),
+        (GeneralParam.EscapeVariance, 0),
+        (GeneralParam.TravelDistanceDivisor, 1),
+        (GeneralParam.BattleSupportDivisor, 1),
+        (GeneralParam.PalaceEspionageDivisor, 1),
+        (GeneralParam.PalaceCombatDivisor, 1),
+        (GeneralParam.AssaultFireDivisor, 1),
+        (GeneralParam.DuelLeadershipDivisor, 1),
+        (GeneralParam.DefenseLeadershipDivisor, 1),
+        (GeneralParam.BombardLeadershipDivisor, 1),
+        (GeneralParam.UprisingLeadershipDivisor, 1),
+        (GeneralParam.DagobahDaysPerPercent, 1),
+        (GeneralParam.DeathStarSupportDivisor, 1),
+        (GeneralParam.DeathStarSupportChangeDivisor, 1),
     ];
 
     // Garrison support per troop is negative: the garrison count divides by its negation.
-    static readonly (uint Id, int Max)[] GeneralMaximums = [(7762, -1)];
+    static readonly (GeneralParam Id, int Max)[] GeneralMaximums = [(GeneralParam.GarrisonSupportPerTroop, -1)];
 
     static void Tables(GameDefinitions d, List<string> errors, Func<string, string> at)
     {
@@ -446,7 +481,7 @@ public static class ModValidator
             }
         }
         // The side availability and maintenance cost of every unit type (the first record of a ref, as Resolve); a
-        // character's place for the cost is its Unk24.
+        // character's cost is its maintenance field.
         var units = new Dictionary<uint, (uint Alliance, uint Empire, uint Maintenance)>();
         foreach (CapitalShipRecord u in d.CapitalShips)
         {
@@ -481,7 +516,7 @@ public static class ModValidator
         foreach (CharacterRecord u in d.MajorCharacters.Concat(d.MinorCharacters))
         {
             units.TryAdd(u.Common.Ref,
-            (u.Alliance, u.Empire, u.Unk24));
+            (u.Alliance, u.Empire, u.MaintenanceCost));
         }
 
         foreach ((string name, List<SeedFamilyTableEntry>? entries) in d.SeedFamilies)
@@ -535,7 +570,7 @@ public static class ModValidator
                 }
                 // The starting-unit budget loop subtracts each entry's cost and stops below zero.
                 if (name is "CMUNALTB" or "CMUNEMTB"
-                    && e.Unk0C
+                    && e.Copies
                     * e.Items.Sum(it =>
                     units.TryGetValue(it.Ref.Value, out (uint Alliance, uint Empire, uint Maintenance) unit)
                     ? unit.Maintenance

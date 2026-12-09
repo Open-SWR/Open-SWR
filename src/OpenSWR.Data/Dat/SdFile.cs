@@ -104,7 +104,7 @@ public sealed record CapitalShipRecord(SdCommon Common,
     uint ShieldStrength, uint Unk3C, uint Maneuverability, uint Hyperdrive, uint HyperdriveIfDamaged,
     Weapons Fore, Weapons Aft, Weapons Port, Weapons Starboard, Weapons Range, Weapons AttackStrength,
     uint TotalAttackStrength,
-    uint Hull, uint TractorBeamPower, uint TractorBeamRange, uint GravityWellA4, uint InterdictionStrength,
+    uint Hull, uint TractorBeamPower, uint TractorBeamRange, uint GravityWell, uint InterdictionStrength,
     uint Bombardment, uint DamageControl, uint WeaponRechargeRate, uint ShieldRechargeRate,
     uint FighterCapacity, uint TroopCapacity, uint UnkC4)
 {
@@ -251,6 +251,12 @@ public sealed record CharacterRecord(SdCommon Common, uint Alliance, uint Empire
             SdFile.At(r, 32), SdFile.At(r, 36), SdFile.At(r, 40), SdFile.At(r, 44),
             Skills.At(r), SdFile.At(r, 112), SdFile.At(r, 116), Skill.At(r, 120),
             SdFile.At(r, 128), SdFile.At(r, 132), SdFile.At(r, 136), SdFile.At(r, 140), SdFile.At(r, 144))).Records;
+
+    /// <summary>
+    /// Maintenance cost, named by its place: the field where other units keep their maintenance cost. Meaning in the
+    /// original is unknown.
+    /// </summary>
+    public uint MaintenanceCost => Unk24;
 }
 
 /// <summary>SPECFCSD.DAT record (116 bytes).</summary>
@@ -443,7 +449,6 @@ public sealed record SdRecord(SdCommon Common, uint[] Body)
 {
     /// <summary>u32 at a record offset (>= 24), counted from the start of the record.</summary>
     public uint U32At(int offset) => Body[(offset - SdFile.CommonSize) / 4];
-
     /// <summary>Reads any SD file into generic records, the record size taken from the file.</summary>
     public static (SdHeader Header, List<SdRecord> Records) Read(ReadOnlySpan<byte> file)
     {

@@ -326,7 +326,7 @@ public class TacticalHangarTests
     public void GravityWellBlocksTheOtherSidesRetreat()
     {
         uint interdictor = Definitions.CapitalShips.First(r => r.Empire != 0
-            && Family.Of(r.Common.Ref) < Families.DeathStar && r.GravityWellA4 != 0).Common.Ref;
+            && Family.Of(r.Common.Ref) < Families.DeathStar && r.GravityWell != 0).Common.Ref;
         (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []),
             [SdRef.Make(Families.CapitalShip, 66)], [interdictor]);
         var battle = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
