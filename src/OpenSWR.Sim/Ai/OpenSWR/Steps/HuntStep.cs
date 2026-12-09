@@ -135,7 +135,8 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void HuntFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
-        if (!ai.IsEmpire && !ai.On(V7.AllianceHunt))
+        bool hunts = ai.IsEmpire || ai.On(V7.AllianceHunt);
+        if (!hunts)
         {
             return;
         }

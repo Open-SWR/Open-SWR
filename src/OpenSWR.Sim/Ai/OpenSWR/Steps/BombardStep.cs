@@ -22,8 +22,11 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     public string Part => "attack";
 
     /// <inheritdoc/>
-    public bool ShouldRun(DecisionContext context) =>
-        (ai.IsEmpire && ai.Queries.HqDown(context.Game)) || ai.On(V7.AllianceBombard);
+    public bool ShouldRun(DecisionContext context)
+    {
+        bool empireHqDown = ai.IsEmpire && ai.Queries.HqDown(context.Game);
+        return empireHqDown || ai.On(V7.AllianceBombard);
+    }
 
     /// <inheritdoc/>
     public void Run(DecisionContext context)

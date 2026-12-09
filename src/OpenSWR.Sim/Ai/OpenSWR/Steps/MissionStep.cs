@@ -91,7 +91,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
         foreach (Mission? mission in watched)
         {
             bool early = ai.IsEmpire && game.Day < RaceDays;
-            if ((early || ai.On(V7.NeutralRelease))
+            bool releases = early || ai.On(V7.NeutralRelease);
+            if (releases
                 && mission.Kind == MissionKind.Diplomacy
                 && mission.Objective is StarSystem { } joined
                 && joined.Owner == ai.Side

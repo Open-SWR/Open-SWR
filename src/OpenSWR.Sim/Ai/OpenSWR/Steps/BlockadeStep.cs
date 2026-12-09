@@ -61,9 +61,9 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     internal void BlockadeFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
-        bool allianceBlockade = ai.On(V7.AllianceBlockade);
+        bool blockades = ai.IsEmpire || ai.On(V7.AllianceBlockade);
         // Without the flag the Alliance only counts its free fleets, and only when measured.
-        if (!ai.IsEmpire && !allianceBlockade && ai.Recorder is null)
+        if (!blockades && ai.Recorder is null)
         {
             return;
         }
@@ -125,7 +125,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             ai.Recorder.BlockadeDecisions++;
         }
 
-        if (!ai.IsEmpire && !allianceBlockade)
+        if (!blockades)
         {
             return;
         }

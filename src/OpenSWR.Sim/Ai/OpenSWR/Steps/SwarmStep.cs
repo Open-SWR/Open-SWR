@@ -143,6 +143,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         round.Home = HomeSector(game, ai.Side);
         // The Alliance's last sweep: in the last-systems endgame the Empire's last-systems rules below act for it too.
         round.Sweeping = ai.On(V7.LastSweep) && ai.Queries.LastSystems(game);
+        round.LastSystemsRules = ai.IsEmpire || round.Sweeping;
         UpdateEndgame(round, enemies);
         // The open swarm: the groups beyond the main ones take only targets with no known enemy fleet whose attack
         // troops fit their fleet's troop room, so the main fleets alone meet the enemy's fleets.
@@ -261,7 +262,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 .ThenByDescending(c => ai.SystemValues.Value(game, c, round.Home))
                 .ThenBy(c => c.Key)
                 .FirstOrDefault()
-                ?? (ai.IsEmpire || round.Sweeping ? Shared(round, from, fleet) : null));
+                ?? (round.LastSystemsRules ? Shared(round, from, fleet) : null));
     }
 
     /// <summary>
@@ -306,7 +307,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // Empire side and the last sweep: a group whose fleet's troop room can never carry its target's attack troops,
         // with no own fleet at or bound for it, takes the nearest free target its fleet fits that has no known enemy
         // troops (a landing on no defenders always takes it).
-        if (ai.IsEmpire || round.Sweeping)
+        if (round.LastSystemsRules)
         {
             foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege).ToList())
             {
@@ -437,8 +438,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     void MergeCargo(SwarmRound round)
     {
         (GameState game, Known known, Claims used) = (round.Game, round.Known, round.Used);
-        bool earlyMerge = (ai.IsEmpire || round.Sweeping) && !ai.Queries.LateGame(game) && game.Day >= EarlyMergeDay;
-        if (!(((ai.IsEmpire || round.Sweeping) && ai.Queries.LateGame(game)) || earlyMerge))
+        bool earlyMerge = round.LastSystemsRules && !ai.Queries.LateGame(game) && game.Day >= EarlyMergeDay;
+        if (!((round.LastSystemsRules && ai.Queries.LateGame(game)) || earlyMerge))
         {
             return;
         }
@@ -551,6 +552,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
 
         /// <summary>The Alliance's last sweep acts this decision.</summary>
         public bool Sweeping { get; set; }
+
+        /// <summary>
+        /// The Empire side, or the last sweep: the last-systems rules (shared targets, retargets, merges) act.
+        /// </summary>
+        public bool LastSystemsRules { get; set; }
 
         /// <summary>The open swarm acts this decision.</summary>
         public bool OpenSwarm { get; set; }
