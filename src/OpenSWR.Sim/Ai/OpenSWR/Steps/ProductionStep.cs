@@ -53,69 +53,41 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     {
         SideState state = game.Sides[ai.Side];
         ai.Recorder?.IdleReasons?.Clear();
-        HashSet<uint> reconTypes = ReconTypes(game, ai.Side);
-        int scoutsMissing = ai.CharacterMissions.ScoutUnitsMissing(game, map);
-        // No training facility, neither Usable nor on its way (under construction, or Completed and still travelling
-        // from the yard to its site: Enroute, not yet Usable) (own facilities: real state).
-        bool trainingWanted = !game.Facilities.Any(f =>
-            f.Owner == ai.Side && f.Existing && Family.Of(f.Type) == Families.TrainingFacility);
+        var round = new ProductionRound(game, known, used, map)
+        {
+            Deficit = deficit,
+            ReconTypes = ReconTypes(game, ai.Side),
+            ScoutsMissing = ai.CharacterMissions.ScoutUnitsMissing(game, map),
+            // No training facility, neither Usable nor on its way (under construction, or Completed and still
+            // travelling from the yard to its site: Enroute, not yet Usable) (own facilities: real state).
+            TrainingWanted = !game.Facilities.Any(f =>
+                f.Owner == ai.Side && f.Existing && Family.Of(f.Type) == Families.TrainingFacility),
+            Free = state.MaintenanceCapacity - state.MaintenanceAllocated,
+        };
         // Late economy: below 10 % free maintenance only economy facilities, until back above 25 %.
-        int free = state.MaintenanceCapacity - state.MaintenanceAllocated;
-        if (10 * free < state.MaintenanceCapacity)
+        if (10 * round.Free < state.MaintenanceCapacity)
         {
             EconomyOnly = true;
         }
-        else if (4 * free > state.MaintenanceCapacity)
+        else if (4 * round.Free > state.MaintenanceCapacity)
         {
             EconomyOnly = false;
         }
 
-        StarSystem? homeOrigin = map.Home is { } home
+        round.HomeOrigin = map.Home is { } home
             ? game.Systems.Where(x => x.Sector == home).OrderBy(x => x.Key).First()
             : null;
-        int capacity = state.MaintenanceCapacity;
-        List<StarSystem> own = ai.Queries.Own(game);
-        int troops = ai.Queries.OwnTroops(game);
-        ProductionPlan plan = CurrentPlan = ai.Doctrine.Plan(game, known, map);
-        // The agent types ordered this decision (each facility takes the next short type).
-        var agentsOrdered = new HashSet<uint>();
-        List<(StarSystem? Site, SdRecord? Product)> defenceSites = ai.Doctrine.DoctrineDefenceSites(game, known);
+        round.Capacity = state.MaintenanceCapacity;
+        round.Own = ai.Queries.Own(game);
+        round.Troops = ai.Queries.OwnTroops(game);
+        ProductionPlan plan = round.Plan = CurrentPlan = ai.Doctrine.Plan(game, known, map);
+        round.DefenceSites = ai.Doctrine.DoctrineDefenceSites(game, known);
         // A shield and a gun at the rim drops before facilities.
-        defenceSites.AddRange(ai.Defences.RimDefenceSites(game));
-        // Fighters ordered into each carrier this decision: the orders run only after the decision, so two yards would
-        // otherwise both fill the same free room and the later order is refused at execution (Refusal.NoFighterRoom).
-        var hangarOrdered = new Dictionary<Fleet, int>();
+        round.DefenceSites.AddRange(ai.Defences.RimDefenceSites(game));
         // The usable hangar: room only on the ships the game places fighters on.
-        bool usableHangar = ai.On(V7.UsableHangar);
-        int HangarLeft(Fleet fleet) =>
-            AiQueries.FighterRoom(game, fleet, usableHangar) - hangarOrdered.GetValueOrDefault(fleet);
-        (int Units, string Outcome) BuildFighters(
-            ManufacturingManager manager, SdRecord fighter, Fleet carrier, int count, ref int free)
-        {
-            (int ordered, string outcome) = Build(
-                game,
-                CommandType.ProduceShip,
-                manager,
-                fighter,
-                count - hangarOrdered.GetValueOrDefault(carrier),
-                ref free,
-                used);
-            hangarOrdered[carrier] = hangarOrdered.GetValueOrDefault(carrier) + ordered;
-            return (ordered, outcome);
-        }
-        // Facilities ordered into each system this decision; several yards would otherwise take the same last energy
-        // slot and the later orders are refused at execution (Refusal.NoEnergy).
-        var energyOrdered = new Dictionary<StarSystem, int>();
-        int EnergyLeft(StarSystem system) =>
-            system.Energy - system.UsedEnergy - energyOrdered.GetValueOrDefault(system);
-        Dictionary<ManufacturingManager, (StarSystem System, int Want)> wingYards = WingYards(game, known, used);
-        IReadOnlyList<StarSystem> enemies = ai.Queries.EnemySystems(game);
-        bool Border(StarSystem system) => enemies.Any(e => Orders.TravelDays(game, system, e, ReachSpeed) <= ReachDays);
-        // The facilities do not change during the decision, so the economy family is chosen once.
-        uint? economyFamily = null;
-        int Capacity(uint family) => game.Facilities
-            .Where(f => f.Owner == ai.Side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
-            .Sum(f => f.Capacity);
+        round.UsableHangar = ai.On(V7.UsableHangar);
+        round.WingYards = WingYards(game, known, used);
+        round.Enemies = ai.Queries.EnemySystems(game);
         double Score(ManufacturingKind kind) => kind switch
         {
             ManufacturingKind.Construction => double.MaxValue,
@@ -124,7 +96,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             _ => Math.Max(plan.CapitalShips, plan.Fighters),
         };
         // Stable: else system order.
-        foreach ((StarSystem? system, ManufacturingManager? manager) in own
+        foreach ((StarSystem? system, ManufacturingManager? manager) in round.Own
             .SelectMany(s => ScreenViews.Managers(s, ai.Side).Select(m => (s, m)))
             .OrderByDescending(x => Score(x.m.Kind))
             .ToList())
@@ -133,7 +105,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             {
                 if (ai.Recorder?.IdleReasons is { } reasons)
                 {
-                    foreach ((StarSystem _, ManufacturingManager? rest) in own
+                    foreach ((StarSystem _, ManufacturingManager? rest) in round.Own
                         .SelectMany(x => ScreenViews.Managers(x, ai.Side).Select(y => (x, y)))
                         .Where(x => !reasons.ContainsKey(x.y)))
                     {
@@ -154,332 +126,415 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             switch (manager.Kind)
             {
                 case ManufacturingKind.Construction:
-                    {
-                        SdRecord? facility = null;
-                        StarSystem? site = null;
-                        // Economy only: straight to the economy facilities below.
-                        if (!EconomyOnly && trainingWanted && TrainingFacility(game, free) is { } training)
-                        {
-                            // A training facility goes to the own system nearest the home sector with room; one at a
-                            // time.
-                            facility = training;
-                            site = own.Where(x => EnergyLeft(x) > 0)
-                                .OrderBy(map.RingOf)
-                                .ThenBy(x => homeOrigin is null ? 0 : Orders.Distance(homeOrigin, x))
-                                .ThenBy(x => x.Key)
-                                .FirstOrDefault();
-                            trainingWanted = false;
-                        }
-                        else if (!EconomyOnly
-                            && defenceSites.FirstOrDefault() is var (at, product)
-                            && at is not null
-                            && game.MaintenanceCost(product!.Common.Ref) <= free)
-                        {
-                            // A shield or battery where the priority wants one.
-                            (facility, site) = (product, at);
-                            defenceSites.RemoveAt(0);
-                        }
-                        else if (!EconomyOnly
-                            && 4 * free >= capacity
-                            && ai.Doctrine.ProductionFacility(game, free) is { } productionFacility)
-                        {
-                            // Production facilities first.
-                            facility = productionFacility;
-                            site = own.Where(x => EnergyLeft(x) > 0 && !ai.Queries.AtRisk(x))
-                                .OrderBy(x => Border(x) ? 1 : 0)
-                                .ThenByDescending(x => ai.SystemValues.Value(game, x, map.Home))
-                                .ThenBy(x => x.Key)
-                                .FirstOrDefault();
-                        }
-                        if (ai.Recorder?.IdleReasons is not null
-                            && facility is null
-                            && !EconomyOnly
-                            && 4 * free >= capacity)
-                        {
-                            Why(manager, ai.Doctrine.ProductionFacility(game, int.MaxValue) is null
-                                ? "gated: production facility busy-manager + mine 25 %"
-                                : "gated: production facility maintenance + mine 25 %");
-                        }
-
-                        if (facility is null && (EconomyOnly || 4 * free < capacity))
-                        {
-                            uint family = economyFamily ??= Capacity(Families.Mine) <= Capacity(Families.Refinery)
-                                ? Families.Mine
-                                : Families.Refinery;
-                            facility = Pick(game, Families.ConstructionYard, family);
-                            if (facility is null)
-                            {
-                                Why(manager, "none buildable");
-                            }
-                            // The own system with the most free room for it (a Mine needs a raw-material and an energy
-                            // slot, a Refinery an energy slot); the yard's current site first when it has room (no
-                            // retarget), then nearest the yard.
-                            int RoomFor(StarSystem candidate) => family == Families.Mine
-                                ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, EnergyLeft(candidate))
-                                : EnergyLeft(candidate);
-                            site = own.Where(x => RoomFor(x) > 0)
-                                .OrderBy(x => x == manager.TargetKey ? 0 : 1)
-                                .ThenByDescending(RoomFor)
-                                .ThenBy(x => Orders.Distance(x, system))
-                                .ThenBy(x => x.Key)
-                                .FirstOrDefault();
-                        }
-                        if (facility is not null && site is null)
-                        {
-                            Why(manager, "no site");
-                        }
-
-                        if (facility is null || site is null)
-                        {
-                            break;
-                        }
-
-                        if (manager.TargetKey != site)
-                        {
-                            bool moved = ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side)
-                            {
-                                Targets = [(manager, GroupMode.Object)],
-                                ArgRef = site,
-                            }, used);
-                            if (moved)
-                            {
-                                // The slot this yard will order next.
-                                energyOrdered[site] = energyOrdered.GetValueOrDefault(site) + 1;
-                            }
-
-                            Why(manager, moved ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-                            // The order follows at the next decision, once the TargetKey has moved (validation places
-                            // at the current one).
-                            break;
-                        }
-                        if (EnergyLeft(site) <= 0)
-                        {
-                            Why(manager, "no energy left");
-                            break;
-                        }
-                        (int ordered, string outcome) =
-                            Build(game, CommandType.ProduceFacility, manager, facility, 1, ref free, used);
-                        energyOrdered[site] = energyOrdered.GetValueOrDefault(site) + ordered;
-                        Why(manager, outcome);
-                        break;
-                    }
+                    ConstructionTurn(round, system, manager);
+                    break;
                 case ManufacturingKind.Training:
-                    {
-                        SdRecord? scout = scoutsMissing > 0
-                            ? Research.Buildable(game, ai.Side, Families.TrainingFacility)
-                                .Where(r => reconTypes.Contains(r.Common.Ref))
-                                .OrderBy(r => game.MaintenanceCost(r.Common.Ref))
-                                .ThenBy(r => r.Common.Ref)
-                                .FirstOrDefault()
-                            : null;
-                        // The garrisons at risk first; then scouting units when their shortfall is the larger.
-                        if (deficit == 0 && scout is not null && plan.SpecialForces >= plan.Troops)
-                        {
-                            (int built, string outcome) = Build(
-                                game, CommandType.ProduceTroop, manager, scout, scoutsMissing, ref free, used);
-                            Why(manager, outcome);
-                            scoutsMissing -= built;
-                            if (built > 0)
-                            {
-                                break;
-                            }
-                        }
-                        // Agents: the broad pool, espionage types first, when the special forces' shortfall is the
-                        // larger.
-                        if (deficit == 0
-                            && plan.SpecialForces >= plan.Troops
-                            && TrainAgents(game, manager, ref free, used, agentsOrdered))
-                        {
-                            break;
-                        }
-                        // The best assault troop up to the attack groups' need, also while the total need is met.
-                        if (ai.Doctrine.AssaultShortfall(game, known, deficit) is > 0 and var shortfall
-                            && ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, free) is { } assault)
-                        {
-                            (int built, string outcome) = Build(
-                                game, CommandType.ProduceTroop, manager, assault, shortfall, ref free, used);
-                            Why(manager, outcome);
-                            troops += built;
-                            if (built > 0)
-                            {
-                                break;
-                            }
-                        }
-                        int want = deficit > 0 ? deficit : Math.Max(0, ai.Need.Total - troops);
-                        Why(manager, want > 0 ? "none buildable" : "need met");
-                        if (want > 0
-                            && Pick(game, Families.TrainingFacility, Families.Troop, cheapest: true) is { } troop)
-                        {
-                            if (deficit > 0
-                                && own.FirstOrDefault(x => ai.Queries.AtRisk(x)
-                                    && x.Contents.Count(y => AiQueries.OwnTroop(y, ai.Side)) < ai.Queries.Keep(x))
-                                    is { } risk
-                                && manager.TargetKey != risk)
-                            {
-                                var retarget = new Command(CommandType.SetProductionTarget, ai.Side)
-                                {
-                                    Targets = [(manager, GroupMode.Object)],
-                                    ArgRef = risk,
-                                };
-                                bool retargeted = ai.Desk.Issue(game, retarget, used);
-                                Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-                                // Troops at the next decision, at the at-risk system.
-                                break;
-                            }
-                            (int troopsOrdered, string outcome) = Build(
-                                game, CommandType.ProduceTroop, manager, troop, want, ref free, used);
-                            Why(manager, outcome);
-                            if (deficit > 0)
-                            {
-                                deficit -= troopsOrdered;
-                            }
-
-                            troops += troopsOrdered;
-                            if (troopsOrdered > 0)
-                            {
-                                break;
-                            }
-                        }
-                        if (deficit == 0 && scout is not null)
-                        {
-                            int built = Build(
-                                game, CommandType.ProduceTroop, manager, scout, scoutsMissing, ref free, used).Units;
-                            if (built > 0)
-                            {
-                                Why(manager, "ordered");
-                            }
-
-                            scoutsMissing -= built;
-                        }
-                        if (deficit == 0 && manager.Orders.Count == 0 && !used.Contains(manager))
-                        {
-                            TrainAgents(game, manager, ref free, used, agentsOrdered);
-                        }
-
-                        break;
-                    }
+                    TrainingTurn(round, manager);
+                    break;
                 case ManufacturingKind.Ship:
-                    {
-                        // The free room net of the fighters ordered this decision (queued fighters already sit in the
-                        // carrier's ships, so the room counts them).
-                        Fleet? carrier = system.Contents.OfType<Fleet>()
-                            .Where(f => f.Owner == ai.Side
-                                && f.Existing
-                                && f.Completed
-                                && !f.Enroute
-                                && HangarLeft(f) > 0)
-                            .OrderBy(f => f.Key)
-                            .FirstOrDefault();
-                        SdRecord? fighter = ai.Doctrine.DoctrineFighter(game, known, free)
-                            ?? Pick(game, Families.Shipyard, Families.Fighter, cheapest: true);
-                        // A carrier with room at this yard gets its fighters first, until all its hangar room is
-                        // filled.
-                        bool fightersFirst = carrier is not null && fighter is not null;
-                        // No carrier here: fighters that can jump for the nearest own carrier with room elsewhere (the
-                        // yard's current target first), when the fighter shortfall is not the smaller one.
-                        if (carrier is null
-                            && plan.Fighters > 0
-                            && plan.Fighters >= plan.CapitalShips
-                            && ai.Doctrine.DoctrineFighter(game, known, free, jumping: true) is { } jumper
-                            && ai.Doctrine.RemoteCarrier(game, manager, system, HangarLeft) is { } remote)
-                        {
-                            if (manager.TargetKey != remote)
-                            {
-                                bool retargeted = ai.Desk.Issue(
-                                    game,
-                                    new Command(CommandType.SetProductionTarget, ai.Side)
-                                    {
-                                        Targets = [(manager, GroupMode.Object)],
-                                        ArgRef = remote,
-                                    },
-                                    used);
-                                Why(manager, "remote carrier: "
-                                    + (retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget"));
-                            }
-                            else
-                            {
-                                int room = AiQueries.FighterRoom(game, remote, usableHangar);
-                                Why(manager, "remote carrier: "
-                                    + BuildFighters(manager, jumper, remote, room, ref free).Outcome);
-                            }
-
-                            break;
-                        }
-                        // The role with the largest shortfall.
-                        List<SdRecord> ships = ai.Doctrine.DoctrineShip(game, known, free) is { } role ? [role] : [];
-                        // The threatened system's fighters at its wing yard, after the carriers' room.
-                        if (!fightersFirst
-                            && wingYards.TryGetValue(manager, out (StarSystem System, int Want) wing)
-                            && WingOrder(game, known, manager, system, wing, ships.FirstOrDefault(), ref free, used))
-                        {
-                            break;
-                        }
-
-                        // Measurement only, so the buildable ships are looked up only for a recorder.
-                        if (ai.Recorder?.IdleReasons is not null)
-                        {
-                            Why(manager, ships.Count > 0 ? "refused"
-                                : Research.Buildable(game, ai.Side, Families.Shipyard)
-                                    .Any(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
-                                    ? "gated: maintenance"
-                                    : "none buildable");
-                        }
-                        if (!fightersFirst && ships.Count > 0)
-                        {
-                            // A target left on a fleet that travels, is gone or is elsewhere goes back to the
-                            // yard's own system first; the capital ship follows at the next decision.
-                            if (StaleTarget(manager, system))
-                            {
-                                var retarget = new Command(CommandType.SetProductionTarget, ai.Side)
-                                {
-                                    Targets = [(manager, GroupMode.Object)],
-                                    ArgRef = system,
-                                };
-                                bool retargeted = ai.Desk.Issue(game, retarget, used);
-                                Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-                                break;
-                            }
-                            (int built, string outcome) =
-                                Build(game, CommandType.ProduceShip, manager, ships[0], 1, ref free, used);
-                            Why(manager, outcome);
-                            if (built > 0)
-                            {
-                                break;
-                            }
-                        }
-                        if (fighter is null || carrier is null)
-                        {
-                            // No fighter order here: a target still on a fleet goes back to the yard's own system.
-                            if (StaleTarget(manager, system))
-                            {
-                                var retarget = new Command(CommandType.SetProductionTarget, ai.Side)
-                                {
-                                    Targets = [(manager, GroupMode.Object)],
-                                    ArgRef = system,
-                                };
-                                bool retargeted = ai.Desk.Issue(game, retarget, used);
-                                Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-                            }
-
-                            break;
-                        }
-                        if (manager.TargetKey != carrier)
-                        {
-                            bool retargeted = ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side)
-                            {
-                                Targets = [(manager, GroupMode.Object)],
-                                ArgRef = carrier,
-                            }, used);
-                            Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-                            // Fighters at the next decision, into the carrier.
-                            break;
-                        }
-                        int carrierRoom = AiQueries.FighterRoom(game, carrier, usableHangar);
-                        Why(manager, BuildFighters(manager, fighter, carrier, carrierRoom, ref free).Outcome);
-                        break;
-                    }
+                    ShipyardTurn(round, system, manager);
+                    break;
             }
         }
+    }
+
+    /// <summary>
+    /// A construction yard's turn: a training facility, a wanted gun or shield, a production facility, or an economy
+    /// facility, at its site; a yard whose target is elsewhere is retargeted first (the order follows next decision).
+    /// </summary>
+    void ConstructionTurn(ProductionRound round, StarSystem system, ManufacturingManager manager)
+    {
+        (GameState game, Claims used, SectorMap map) = (round.Game, round.Used, round.Map);
+        List<StarSystem> own = round.Own;
+        SdRecord? facility = null;
+        StarSystem? site = null;
+        // Economy only: straight to the economy facilities below.
+        if (!EconomyOnly && round.TrainingWanted && TrainingFacility(game, round.Free) is { } training)
+        {
+            // A training facility goes to the own system nearest the home sector with room; one at a time.
+            facility = training;
+            site = own.Where(x => round.EnergyLeft(x) > 0)
+                .OrderBy(map.RingOf)
+                .ThenBy(x => round.HomeOrigin is null ? 0 : Orders.Distance(round.HomeOrigin, x))
+                .ThenBy(x => x.Key)
+                .FirstOrDefault();
+            round.TrainingWanted = false;
+        }
+        else if (!EconomyOnly
+            && round.DefenceSites.FirstOrDefault() is var (at, product)
+            && at is not null
+            && game.MaintenanceCost(product!.Common.Ref) <= round.Free)
+        {
+            // A shield or battery where the priority wants one.
+            (facility, site) = (product, at);
+            round.DefenceSites.RemoveAt(0);
+        }
+        else if (!EconomyOnly
+            && 4 * round.Free >= round.Capacity
+            && ai.Doctrine.ProductionFacility(game, round.Free) is { } productionFacility)
+        {
+            // Production facilities first.
+            facility = productionFacility;
+            site = own.Where(x => round.EnergyLeft(x) > 0 && !ai.Queries.AtRisk(x))
+                .OrderBy(x => Border(round, x) ? 1 : 0)
+                .ThenByDescending(x => ai.SystemValues.Value(game, x, map.Home))
+                .ThenBy(x => x.Key)
+                .FirstOrDefault();
+        }
+        if (ai.Recorder?.IdleReasons is not null
+            && facility is null
+            && !EconomyOnly
+            && 4 * round.Free >= round.Capacity)
+        {
+            Why(manager, ai.Doctrine.ProductionFacility(game, int.MaxValue) is null
+                ? "gated: production facility busy-manager + mine 25 %"
+                : "gated: production facility maintenance + mine 25 %");
+        }
+
+        if (facility is null && (EconomyOnly || 4 * round.Free < round.Capacity))
+        {
+            // The facilities do not change during the decision, so the economy family is chosen once.
+            uint family = round.EconomyFamily ??= Capacity(game, Families.Mine) <= Capacity(game, Families.Refinery)
+                ? Families.Mine
+                : Families.Refinery;
+            facility = Pick(game, Families.ConstructionYard, family);
+            if (facility is null)
+            {
+                Why(manager, "none buildable");
+            }
+            // The own system with the most free room for it (a Mine needs a raw-material and an energy slot, a
+            // Refinery an energy slot); the yard's current site first when it has room (no retarget), then nearest
+            // the yard.
+            int RoomFor(StarSystem candidate) => family == Families.Mine
+                ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, round.EnergyLeft(candidate))
+                : round.EnergyLeft(candidate);
+            site = own.Where(x => RoomFor(x) > 0)
+                .OrderBy(x => x == manager.TargetKey ? 0 : 1)
+                .ThenByDescending(RoomFor)
+                .ThenBy(x => Orders.Distance(x, system))
+                .ThenBy(x => x.Key)
+                .FirstOrDefault();
+        }
+        if (facility is not null && site is null)
+        {
+            Why(manager, "no site");
+        }
+
+        if (facility is null || site is null)
+        {
+            return;
+        }
+
+        if (manager.TargetKey != site)
+        {
+            if (Retarget(game, manager, site, used))
+            {
+                // The slot this yard will order next.
+                round.EnergyOrdered[site] = round.EnergyOrdered.GetValueOrDefault(site) + 1;
+            }
+            // The order follows at the next decision, once the TargetKey has moved (validation places at the current
+            // one).
+            return;
+        }
+        if (round.EnergyLeft(site) <= 0)
+        {
+            Why(manager, "no energy left");
+            return;
+        }
+        (int ordered, string outcome) =
+            Build(game, CommandType.ProduceFacility, manager, facility, 1, ref round.Free, used);
+        round.EnergyOrdered[site] = round.EnergyOrdered.GetValueOrDefault(site) + ordered;
+        Why(manager, outcome);
+    }
+
+    /// <summary>
+    /// A training facility's turn: scouting units, special forces, assault troops, garrison troops (retargeted to the
+    /// system at risk first), whichever comes first by the shortfalls.
+    /// </summary>
+    void TrainingTurn(ProductionRound round, ManufacturingManager manager)
+    {
+        (GameState game, Known known, Claims used) = (round.Game, round.Known, round.Used);
+        ProductionPlan plan = round.Plan;
+        SdRecord? scout = round.ScoutsMissing > 0
+            ? Research.Buildable(game, ai.Side, Families.TrainingFacility)
+                .Where(r => round.ReconTypes.Contains(r.Common.Ref))
+                .OrderBy(r => game.MaintenanceCost(r.Common.Ref))
+                .ThenBy(r => r.Common.Ref)
+                .FirstOrDefault()
+            : null;
+        // The garrisons at risk first; then scouting units when their shortfall is the larger.
+        if (round.Deficit == 0 && scout is not null && plan.SpecialForces >= plan.Troops)
+        {
+            (int built, string outcome) = Build(
+                game, CommandType.ProduceTroop, manager, scout, round.ScoutsMissing, ref round.Free, used);
+            Why(manager, outcome);
+            round.ScoutsMissing -= built;
+            if (built > 0)
+            {
+                return;
+            }
+        }
+        // Agents: the broad pool, espionage types first, when the special forces' shortfall is the larger.
+        if (round.Deficit == 0
+            && plan.SpecialForces >= plan.Troops
+            && TrainAgents(game, manager, ref round.Free, used, round.AgentsOrdered))
+        {
+            return;
+        }
+        // The best assault troop up to the attack groups' need, also while the total need is met.
+        if (ai.Doctrine.AssaultShortfall(game, known, round.Deficit) is > 0 and var shortfall
+            && ai.Doctrine.BestFor(game, UnitKind.Troop, UnitRole.Assault, round.Free) is { } assault)
+        {
+            (int built, string outcome) = Build(
+                game, CommandType.ProduceTroop, manager, assault, shortfall, ref round.Free, used);
+            Why(manager, outcome);
+            round.Troops += built;
+            if (built > 0)
+            {
+                return;
+            }
+        }
+        int want = round.Deficit > 0 ? round.Deficit : Math.Max(0, ai.Need.Total - round.Troops);
+        Why(manager, want > 0 ? "none buildable" : "need met");
+        if (want > 0
+            && Pick(game, Families.TrainingFacility, Families.Troop, cheapest: true) is { } troop)
+        {
+            if (round.Deficit > 0
+                && round.Own.FirstOrDefault(x => ai.Queries.AtRisk(x)
+                    && x.Contents.Count(y => AiQueries.OwnTroop(y, ai.Side)) < ai.Queries.Keep(x))
+                    is { } risk
+                && manager.TargetKey != risk)
+            {
+                Retarget(game, manager, risk, used);
+                // Troops at the next decision, at the at-risk system.
+                return;
+            }
+            (int troopsOrdered, string outcome) = Build(
+                game, CommandType.ProduceTroop, manager, troop, want, ref round.Free, used);
+            Why(manager, outcome);
+            if (round.Deficit > 0)
+            {
+                round.Deficit -= troopsOrdered;
+            }
+
+            round.Troops += troopsOrdered;
+            if (troopsOrdered > 0)
+            {
+                return;
+            }
+        }
+        if (round.Deficit == 0 && scout is not null)
+        {
+            int built = Build(
+                game, CommandType.ProduceTroop, manager, scout, round.ScoutsMissing, ref round.Free, used).Units;
+            if (built > 0)
+            {
+                Why(manager, "ordered");
+            }
+
+            round.ScoutsMissing -= built;
+        }
+        if (round.Deficit == 0 && manager.Orders.Count == 0 && !used.Contains(manager))
+        {
+            TrainAgents(game, manager, ref round.Free, used, round.AgentsOrdered);
+        }
+    }
+
+    /// <summary>
+    /// A shipyard's turn: fighters for a carrier with room here or elsewhere, the threatened systems' wings, the
+    /// capital ship with the largest shortfall; a target left elsewhere is retargeted first.
+    /// </summary>
+    void ShipyardTurn(ProductionRound round, StarSystem system, ManufacturingManager manager)
+    {
+        (GameState game, Known known, Claims used) = (round.Game, round.Known, round.Used);
+        ProductionPlan plan = round.Plan;
+        // The free room net of the fighters ordered this decision (queued fighters already sit in the carrier's ships,
+        // so the room counts them).
+        Fleet? carrier = system.Contents.OfType<Fleet>()
+            .Where(f => f.Owner == ai.Side
+                && f.Existing
+                && f.Completed
+                && !f.Enroute
+                && round.HangarLeft(f) > 0)
+            .OrderBy(f => f.Key)
+            .FirstOrDefault();
+        SdRecord? fighter = ai.Doctrine.DoctrineFighter(game, known, round.Free)
+            ?? Pick(game, Families.Shipyard, Families.Fighter, cheapest: true);
+        // A carrier with room at this yard gets its fighters first, until all its hangar room is filled.
+        bool fightersFirst = carrier is not null && fighter is not null;
+        // No carrier here: fighters that can jump for the nearest own carrier with room elsewhere (the yard's current
+        // target first), when the fighter shortfall is not the smaller one.
+        if (carrier is null
+            && plan.Fighters > 0
+            && plan.Fighters >= plan.CapitalShips
+            && ai.Doctrine.DoctrineFighter(game, known, round.Free, jumping: true) is { } jumper
+            && ai.Doctrine.RemoteCarrier(game, manager, system, round.HangarLeft) is { } remote)
+        {
+            if (manager.TargetKey != remote)
+            {
+                Retarget(game, manager, remote, used, "remote carrier: ");
+            }
+            else
+            {
+                int room = AiQueries.FighterRoom(game, remote, round.UsableHangar);
+                Why(manager, "remote carrier: " + BuildFighters(round, manager, jumper, remote, room).Outcome);
+            }
+
+            return;
+        }
+        // The role with the largest shortfall.
+        List<SdRecord> ships = ai.Doctrine.DoctrineShip(game, known, round.Free) is { } role ? [role] : [];
+        // The threatened system's fighters at its wing yard, after the carriers' room.
+        if (!fightersFirst
+            && round.WingYards.TryGetValue(manager, out (StarSystem System, int Want) wing)
+            && WingOrder(game, known, manager, system, wing, ships.FirstOrDefault(), ref round.Free, used))
+        {
+            return;
+        }
+
+        // Measurement only, so the buildable ships are looked up only for a recorder.
+        if (ai.Recorder?.IdleReasons is not null)
+        {
+            Why(manager, ships.Count > 0 ? "refused"
+                : Research.Buildable(game, ai.Side, Families.Shipyard)
+                    .Any(r => Family.IsCapitalShip(r.Common.Ref) && !DeathStar.IsDeathStar(r.Common.Ref))
+                    ? "gated: maintenance"
+                    : "none buildable");
+        }
+        if (!fightersFirst && ships.Count > 0)
+        {
+            // A target left on a fleet that travels, is gone or is elsewhere goes back to the yard's own system first;
+            // the capital ship follows at the next decision.
+            if (StaleTarget(manager, system))
+            {
+                Retarget(game, manager, system, used);
+                return;
+            }
+            (int built, string outcome) =
+                Build(game, CommandType.ProduceShip, manager, ships[0], 1, ref round.Free, used);
+            Why(manager, outcome);
+            if (built > 0)
+            {
+                return;
+            }
+        }
+        if (fighter is null || carrier is null)
+        {
+            // No fighter order here: a target still on a fleet goes back to the yard's own system.
+            if (StaleTarget(manager, system))
+            {
+                Retarget(game, manager, system, used);
+            }
+
+            return;
+        }
+        if (manager.TargetKey != carrier)
+        {
+            Retarget(game, manager, carrier, used);
+            // Fighters at the next decision, into the carrier.
+            return;
+        }
+        int carrierRoom = AiQueries.FighterRoom(game, carrier, round.UsableHangar);
+        Why(manager, BuildFighters(round, manager, fighter, carrier, carrierRoom).Outcome);
+    }
+
+    /// <summary>
+    /// Fighters for a carrier, net of those ordered into it this decision: the orders run only after the decision, so
+    /// two yards would otherwise both fill the same free room and the later order is refused at execution
+    /// (Refusal.NoFighterRoom).
+    /// </summary>
+    (int Units, string Outcome) BuildFighters(
+        ProductionRound round,
+        ManufacturingManager manager,
+        SdRecord fighter,
+        Fleet carrier,
+        int count)
+    {
+        (int ordered, string outcome) = Build(
+            round.Game,
+            CommandType.ProduceShip,
+            manager,
+            fighter,
+            count - round.HangarOrdered.GetValueOrDefault(carrier),
+            ref round.Free,
+            round.Used);
+        round.HangarOrdered[carrier] = round.HangarOrdered.GetValueOrDefault(carrier) + ordered;
+        return (ordered, outcome);
+    }
+
+    /// <summary>
+    /// Moves the manager's production target and records the outcome (with a prefix, measurement only); true when the
+    /// order went out.
+    /// </summary>
+    bool Retarget(GameState game, ManufacturingManager manager, GameObject to, Claims used, string why = "")
+    {
+        bool moved = ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side)
+        {
+            Targets = [(manager, GroupMode.Object)],
+            ArgRef = to,
+        }, used);
+        Why(manager, why + (moved ? "retarget" : ai.Desk.Room ? "refused" : "budget"));
+        return moved;
+    }
+
+    /// <summary>A system within reach of a known enemy system.</summary>
+    static bool Border(ProductionRound round, StarSystem system) =>
+        round.Enemies.Any(e => Orders.TravelDays(round.Game, system, e, ReachSpeed) <= ReachDays);
+
+    /// <summary>The side's usable, working capacity of a facility family.</summary>
+    int Capacity(GameState game, uint family) => game.Facilities
+        .Where(f => f.Owner == ai.Side && Family.Of(f.Type) == family && f.Usable && !f.Suspended)
+        .Sum(f => f.Capacity);
+
+    /// <summary>
+    /// One production decision's inputs and running counts: the free maintenance, the shortfalls left and what the
+    /// managers before ordered (agent types, fighters per carrier, facilities per system).
+    /// </summary>
+    sealed class ProductionRound(GameState game, Known known, Claims used, SectorMap map)
+    {
+        public GameState Game { get; } = game;
+        public Known Known { get; } = known;
+        public Claims Used { get; } = used;
+        public SectorMap Map { get; } = map;
+        public ProductionPlan Plan { get; set; } = null!;
+        public List<StarSystem> Own { get; set; } = [];
+        public HashSet<uint> ReconTypes { get; set; } = [];
+        public StarSystem? HomeOrigin { get; set; }
+        public int Capacity { get; set; }
+        public bool UsableHangar { get; set; }
+        public Dictionary<ManufacturingManager, (StarSystem System, int Want)> WingYards { get; set; } = [];
+        public IReadOnlyList<StarSystem> Enemies { get; set; } = [];
+        public List<(StarSystem? Site, SdRecord? Product)> DefenceSites { get; set; } = [];
+
+        /// <summary>The free maintenance left (a field: the orders take it by reference).</summary>
+        public int Free;
+        public int Deficit { get; set; }
+        public int Troops { get; set; }
+        public int ScoutsMissing { get; set; }
+        public bool TrainingWanted { get; set; }
+
+        /// <summary>The economy family, chosen once per decision.</summary>
+        public uint? EconomyFamily { get; set; }
+
+        /// <summary>The agent types ordered this decision (each facility takes the next short type).</summary>
+        public HashSet<uint> AgentsOrdered { get; } = [];
+
+        /// <summary>Fighters ordered into each carrier this decision.</summary>
+        public Dictionary<Fleet, int> HangarOrdered { get; } = [];
+
+        /// <summary>
+        /// Facilities ordered into each system this decision; several yards would otherwise take the same last energy
+        /// slot and the later orders are refused at execution (Refusal.NoEnergy).
+        /// </summary>
+        public Dictionary<StarSystem, int> EnergyOrdered { get; } = [];
+
+        /// <summary>The usable hangar room of a carrier, net of the fighters ordered into it this decision.</summary>
+        public int HangarLeft(Fleet fleet) =>
+            AiQueries.FighterRoom(Game, fleet, UsableHangar) - HangarOrdered.GetValueOrDefault(fleet);
+
+        /// <summary>The free energy slots of a system, net of the facilities ordered into it this decision.</summary>
+        public int EnergyLeft(StarSystem system) =>
+            system.Energy - system.UsedEnergy - EnergyOrdered.GetValueOrDefault(system);
     }
 
     /// <summary>
@@ -732,13 +787,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         }
         if (manager.TargetKey != wing.System)
         {
-            bool retargeted = ai.Desk.Issue(game, new Command(CommandType.SetProductionTarget, ai.Side)
-            {
-                Targets = [(manager, GroupMode.Object)],
-                ArgRef = wing.System,
-            }, used);
-            Why(manager, retargeted ? "retarget" : ai.Desk.Room ? "refused" : "budget");
-            return retargeted;
+            return Retarget(game, manager, wing.System, used);
         }
         (int built, string outcome) = Build(game, CommandType.ProduceShip, manager, fighter, wing.Want, ref free, used);
         Why(manager, outcome);
