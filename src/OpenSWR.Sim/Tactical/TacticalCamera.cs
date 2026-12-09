@@ -159,7 +159,8 @@ public sealed class TacticalCamera
     /// </summary>
     public void FollowGroup(int index, TacticalUi ui)
     {
-        TacticalGroup? g = index < 8 ? ui.TaskForces[index] : ui.Fighters[index - 8];
+        TacticalGroup? g = index < TacticalUi.TaskForceSlots ? ui.TaskForces[index]
+            : ui.Fighters[index - TacticalUi.TaskForceSlots];
         if (g is null)
         {
             return;
@@ -167,7 +168,7 @@ public sealed class TacticalCamera
 
         // Inferred: "the leader" is the UI leader; the simulation and navigator leaders are separate fields that can
         // differ from it.
-        TacticalUnit? k1 = index < 8 && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index
+        TacticalUnit? k1 = index < TacticalUi.TaskForceSlots && ui.Current is TacticalUi.TaskForceMode m && m.Slot == index
             && ui.Info is { } info ? info : g.UiLeader;
         if (k1 is null)
         {

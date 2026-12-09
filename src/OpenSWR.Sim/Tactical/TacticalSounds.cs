@@ -169,8 +169,8 @@ public interface ITacticalSoundSink
 /// The tactical sound manager. Request(n, q) takes a serial and the request time; n above 316 is dropped. The module is
 /// TACTICAL.DLL for n below BattleStart, else the local side's voice module (VOICEFXA.DLL for side index 0,
 /// VOICEFXE.DLL otherwise).
-/// Classes: effects 0 to 31 (2: at most 5 playing, a pending request dropped after 225 ms), voices BattleStart to
-/// RunInProgress (1: 1 playing, 8000 ms, or 32000 ms while paused), run commentary RunCommentary to 316 (3: 1 playing,
+/// Classes: effects 0 to 31 (at most 5 playing, a pending request dropped after 225 ms), voices BattleStart to
+/// RunInProgress (1 playing, 8000 ms, or 32000 ms while paused), run commentary RunCommentary to 316 (1 playing,
 /// 3000 ms), independent of each other. A request starts when its class has room; otherwise q = 0 drops it and q = 1
 /// queues it. Every frame, and before each request, finished sounds leave the playing list and the pending queue is
 /// walked oldest first: stale requests are dropped, and the others start while their class has room. The variant is
@@ -182,18 +182,35 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     sealed record Request(int Serial, int N, double Time);
 
     readonly List<Request> _pending = [];
-    readonly List<(int Serial, int Class, object Handle)> _playing = [];
+    readonly List<(int Serial, SoundClass Class, object Handle)> _playing = [];
     int _serial;
 
     /// <summary>The world's pause counter is not zero: the voice timeout is 32000 ms.</summary>
     public bool Paused { get; set; }
 
-    /// <summary>Class of request n: effects 2, voices 1, run commentary 3.</summary>
-    public static int Class(int n) => n < 32 ? 2 : n < 286 ? 1 : 3;
+    /// <summary>Sound classes, each with its own playing limit and pending timeout.</summary>
+    public enum SoundClass
+    {
+        /// <summary>Battle effects (requests below the first voice).</summary>
+        Effect,
+        /// <summary>Voices up to the run commentary.</summary>
+        Voice,
+        /// <summary>The Death Star run commentary.</summary>
+        RunCommentary,
+    }
 
-    static int Limit(int c) => c == 2 ? 5 : 1;
+    /// <summary>Class of request n.</summary>
+    public static SoundClass Class(int n) => n < TacticalVoice.BattleStart ? SoundClass.Effect
+        : n < TacticalVoice.RunCommentary ? SoundClass.Voice : SoundClass.RunCommentary;
 
-    double Timeout(int c) => c switch { 2 => 225, 3 => 3000, _ => Paused ? 32000 : 8000 };
+    static int Limit(SoundClass c) => c == SoundClass.Effect ? 5 : 1;
+
+    double Timeout(SoundClass c) => c switch
+    {
+        SoundClass.Effect => 225,
+        SoundClass.RunCommentary => 3000,
+        _ => Paused ? 32000 : 8000,
+    };
 
     /// <summary>Variants of an effect id: 4 for 0-2, 2 for 3-5, 3 for 9-19, 1 for the rest (voices too).</summary>
     public static int Variants(int n) => n switch { <= 2 => 4, <= 5 => 2, >= 9 and <= 19 => 3, _ => 1 };
@@ -205,7 +222,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// </summary>
     public static (string Module, int Wave) Resource(int n, int v, int local)
     {
-        if (n < 32)
+        if (n < TacticalVoice.BattleStart)
         {
             int b = 13000;
             for (int i = 0; i < n; i++)
@@ -252,7 +269,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
         _playing.RemoveAll(p => !sink.Playing(p.Handle));
         foreach (Request r in _pending.OrderBy(r => r.Serial).ToList())
         {
-            int c = Class(r.N);
+            SoundClass c = Class(r.N);
             if (now - r.Time > Timeout(c))
             { _pending.Remove(r); continue; }
             if (TryStart(r) is not false)
@@ -265,7 +282,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>True started, false no room in its class, null no resource (dropped).</summary>
     bool? TryStart(Request r)
     {
-        int c = Class(r.N);
+        SoundClass c = Class(r.N);
         if (_playing.Count(p => p.Class == c) >= Limit(c))
         {
             return false;
@@ -288,7 +305,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Stops a request by its serial, playing or pending.</summary>
     public void Stop(int serial)
     {
-        foreach ((int Serial, int Class, object Handle) p in _playing.Where(p => p.Serial == serial).ToList())
+        foreach ((int Serial, SoundClass Class, object Handle) p in _playing.Where(p => p.Serial == serial).ToList())
         {
             sink.Stop(p.Handle);
             _playing.Remove(p);
@@ -322,7 +339,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     /// <summary>Teardown, and before the outcome movies: everything stops.</summary>
     public void StopAll()
     {
-        foreach ((int Serial, int Class, object Handle) p in _playing)
+        foreach ((int Serial, SoundClass Class, object Handle) p in _playing)
         {
             sink.Stop(p.Handle);
         }

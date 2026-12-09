@@ -9,6 +9,9 @@ namespace OpenSWR.Sim;
 /// </summary>
 public sealed partial class TacticalUi
 {
+    /// <summary>The HUD's task-force slots.</summary>
+    public const int TaskForceSlots = 8;
+
     /// <summary>The task-force buttons by slot (index 0 = task force 1).</summary>
     public static readonly TacticalCommand[] TaskForceCommands =
     [
@@ -40,9 +43,9 @@ public sealed partial class TacticalUi
     /// <summary>Whether nav list k (set k + 1) is visible.</summary>
     public bool[] NavShown { get; } = new bool[4];
     /// <summary>Task-force slots 1-8 (group or none).</summary>
-    public TacticalGroup?[] TaskForces { get; } = new TacticalGroup?[8];
+    public TacticalGroup?[] TaskForces { get; } = new TacticalGroup?[TaskForceSlots];
     /// <summary>Fighter-group slots Red / Blue / Green / Gold (from setup).</summary>
-    public TacticalGroup?[] Fighters { get; } = new TacticalGroup?[4];
+    public TacticalGroup?[] Fighters { get; } = new TacticalGroup?[BattleEngine.FighterSlots];
     /// <summary>The current mode.</summary>
     public Mode Current => _mode;
     Mode _mode;
@@ -73,7 +76,7 @@ public sealed partial class TacticalUi
     /// mode - 9 = fighter slot) is replaced by a new idle mode.</remarks>
     internal void Free(TacticalGroup g)
     {
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < TaskForceSlots; i++)
         {
             if (TaskForces[i] == g)
             {
@@ -85,7 +88,7 @@ public sealed partial class TacticalUi
             }
         }
 
-        for (int c = 0; c < 4; c++)
+        for (int c = 0; c < BattleEngine.FighterSlots; c++)
         {
             if (Fighters[c] == g)
             {

@@ -206,8 +206,6 @@ public static partial class BattleEngine
         public double ArcCapacity(int a) => Math.Truncate(Arcs[a, 0] + Arcs[a, 1] + Arcs[a, 2]);
         /// <summary>Hull as a fraction of the maximum hull, 0 when there is no maximum.</summary>
         public double Hf => HullMax > 0 ? Hull / HullMax : 0;
-        /// <summary>Whether the unit is still in the battle: active or withdrawn.</summary>
-        public bool Live => State is TacticalUnitState.Active or TacticalUnitState.Withdrawn;
     }
 
     /// <summary>

@@ -38,6 +38,8 @@ public sealed partial class TacticalUnit
     /// >= 1000000 belong to side index 1). Orders the spatial trees and the vertical tie-break.
     /// </summary>
     public int Key { get; internal set; }
+    /// <summary>Key offset of side index 1's units (Inferred).</summary>
+    internal const int SideKeyOffset = 1000000;
     /// <summary>Facing (unit vector; a capital ship's has y = 0).</summary>
     public V3 Facing { get; set; }
     /// <summary>
@@ -81,9 +83,9 @@ public sealed partial class TacticalUnit
 internal sealed class Navigator
 {
     /// <summary>Creates a navigator founded by a unit key; the key decides the initial heading.</summary>
-    // Inferred: keys >= 1000000 = side index 1.
+    // Inferred: keys from TacticalUnit.SideKeyOffset on belong to side index 1.
     public Navigator(TacticalFormation kind, int founderKey) =>
-        (Kind, Heading) = (kind, founderKey < 1000000 ? new V3(0, 0, 1) : new V3(0, 0, -1));
+        (Kind, Heading) = (kind, founderKey < TacticalUnit.SideKeyOffset ? new V3(0, 0, 1) : new V3(0, 0, -1));
     /// <summary>The formation kind.</summary>
     public TacticalFormation Kind;
     /// <summary>Heading.</summary>
@@ -171,10 +173,6 @@ public sealed partial class TacticalGroup
     /// <summary>
     /// Remote-group flag (the single-player registration writes 0), and the target-lost notification flag.
     /// </summary>
-    internal bool Hold;
-    /// <summary>
-    /// Remote-group flag (the single-player registration writes 0), and the target-lost notification flag.
-    /// </summary>
     internal bool Notified;
     /// <summary>Fighter group orbit angle.</summary>
     internal double Orbit;
@@ -191,7 +189,7 @@ public sealed partial class TacticalBattle
     {
         BattleEngine.Unit u = t.U;
         // Inferred.
-        t.Key = u.Key + 1000000 * u.Side;
+        t.Key = u.Key + TacticalUnit.SideKeyOffset * u.Side;
         bool ssd = u.Type == TacticalUnitType.CapitalShip && u.TypeIndex == StarDestroyerTypeIndex;
         (t.HalfHeight, t.Size) = u.Type == TacticalUnitType.Fighter ? (0.3, 1.2) : (3.0, ssd ? 19.0 : 3.6);
         t.Box = new V3(t.Size, 2 * t.HalfHeight, t.Size);

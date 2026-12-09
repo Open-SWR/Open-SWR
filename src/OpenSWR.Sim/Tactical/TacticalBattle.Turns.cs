@@ -230,7 +230,7 @@ public sealed partial class TacticalBattle
                 }
 
                 _rebuildDue[i] = false;
-                _targeting[i] = 6.0;
+                _targeting[i] = TargetingPeriod;
                 Targeting(i);
                 double own = Strength(side);
                 double e = Strength(other);
@@ -321,7 +321,7 @@ public sealed partial class TacticalBattle
             {
                 if (side == Local)
                 {
-                    for (int c = 0; c < 4; c++)
+                    for (int c = 0; c < BattleEngine.FighterSlots; c++)
                     {
                         if (Ui.Fighters[c] == g)
                         {
@@ -357,7 +357,7 @@ public sealed partial class TacticalBattle
             {
                 if (Ui.Unassigned(t) is null && g.Side == Local)
                 {
-                    for (int i = 0; i < 8; i++)
+                    for (int i = 0; i < TacticalUi.TaskForceSlots; i++)
                     {
                         if (Ui.TaskForces[i] == g)
                         {
@@ -373,7 +373,7 @@ public sealed partial class TacticalBattle
             // No button.
             SetMission(CreateTaskForce(t), TacticalMissionNumber.Withdraw);
         }
-        _countdown[side] = side == 1 && BattleEngine.Alive(Sides[1].Scene) ? 150000 : 30000;
+        _countdown[side] = side == 1 && BattleEngine.Alive(Sides[1].Scene) ? WithdrawSceneMs : WithdrawMs;
     }
 
     /// <summary>

@@ -113,6 +113,15 @@ public sealed partial class TacticalBattle
 {
     const double TurnMs = 1000;
     const double EndMs = 4000;
+    // Turns between two targeting passes of a side.
+    const double TargetingPeriod = 6.0;
+    // Withdraw countdowns (ms): side index 1 while the Death Star scene lives, else.
+    const double WithdrawSceneMs = 150000;
+    const double WithdrawMs = 30000;
+    // Damage-control repair period (ms).
+    const double RepairPeriodMs = 50000;
+    // Acceleration to the hyperspace jump (ms).
+    const double JumpMs = 4000;
     internal readonly BattleEngine.Side[] Sides;
     readonly List<TacticalUnit> _units = [];
     readonly Dictionary<BattleEngine.Unit, TacticalUnit> _byUnit = [];

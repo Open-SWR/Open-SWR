@@ -29,16 +29,16 @@ public sealed partial class TacticalBattle
     {
         var fighters = side.Battle.Where(u => u.Side == side.Index && u.Type == TacticalUnitType.Fighter)
             .GroupBy(u => u.Object.Type).OrderBy(g => g.First().TypeIndex).ToList();
-        var slots = new TacticalGroup?[4];
+        var slots = new TacticalGroup?[BattleEngine.FighterSlots];
         // openswr deviation: the HUD and the groups have four fighter slots; a fifth and later type of a modded side
         // joins slot i % 4 (left out it would have no group and sit idle, while the automatic battle fights with it).
-        var slotUnits = new List<BattleEngine.Unit>?[4];
+        var slotUnits = new List<BattleEngine.Unit>?[BattleEngine.FighterSlots];
         for (int i = 0; i < fighters.Count; i++)
         {
-            (slotUnits[i % 4] ??= []).AddRange(fighters[i]);
+            (slotUnits[i % BattleEngine.FighterSlots] ??= []).AddRange(fighters[i]);
         }
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < BattleEngine.FighterSlots; i++)
         {
             if (slotUnits[i] is { } units)
             {
@@ -46,7 +46,7 @@ public sealed partial class TacticalBattle
             }
         }
 
-        for (int slot = 0; slot < 4; slot++)
+        for (int slot = 0; slot < BattleEngine.FighterSlots; slot++)
         {
             if (slots[slot] is not null)
             {
@@ -54,7 +54,7 @@ public sealed partial class TacticalBattle
             }
 
             TacticalGroup? big = slots.Where(g => g is not null).MaxBy(g => g!.Members.Count);
-            if (big is null || big.Members.Count <= 7)
+            if (big is null || big.Members.Count <= BattleEngine.SplitAbove)
             {
                 continue;
             }
@@ -68,7 +68,7 @@ public sealed partial class TacticalBattle
         }
         if (side.Index == Local)
         {
-            for (int c = 0; c < 4; c++)
+            for (int c = 0; c < BattleEngine.FighterSlots; c++)
             {
                 Ui.Fighters[c] = slots[c];
             }
@@ -115,7 +115,7 @@ public sealed partial class TacticalBattle
                         new V3(0, k == 0 ? 0 : k >= 7 ? 32 : (k + 1) / 2 * 8 * (k % 2 == 1 ? 1 : -1), t.Position.Z);
                     current = Wrap(BattleEngine.AddGroup(side, false, [list[j]]), side.Index, -1);
                     Found(current);
-                    if (side.Index == Local && k < 8)
+                    if (side.Index == Local && k < TacticalUi.TaskForceSlots)
                     {
                         Ui.TaskForces[k] = current;
                     }

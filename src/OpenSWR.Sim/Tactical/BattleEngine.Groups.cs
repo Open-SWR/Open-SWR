@@ -3,6 +3,15 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: formation of the attacker groups.</summary>
 public static partial class BattleEngine
 {
+    /// <summary>Fighter slots of a side: the fighter formations at deploy and the HUD's fighter-group slots.</summary>
+    internal const int FighterSlots = 4;
+
+    /// <summary>
+    /// Large-group size: a fighter formation is split into an empty slot only above this many units, and a computer
+    /// group standing off above it surrounds instead.
+    /// </summary>
+    internal const int SplitAbove = 7;
+
     /// <summary>
     /// Groups at deploy, in the order of the side's group list. 1. Fighter formations: one per fighter class of
     /// the side's units (docked included, setup order); class order = the engine type index (Alliance X-, Y-, A-,
@@ -18,14 +27,14 @@ public static partial class BattleEngine
         // The used classes take slots 0, 1, ... (Inferred).
         var classes = side.Units.Where(u => u.Type == TacticalUnitType.Fighter).GroupBy(u => u.Object.Type)
             .OrderBy(g => g.First().TypeIndex).ToList();
-        int[] count = new int[Math.Max(4, classes.Count)];
+        int[] count = new int[Math.Max(FighterSlots, classes.Count)];
         var formation = new Group?[count.Length];
         for (int c = 0; c < classes.Count; c++)
         {
             (count[c], formation[c]) = (classes[c].Count(), AddGroup(side, true, classes[c]));
         }
 
-        for (int slot = 0; slot < 4; slot++)
+        for (int slot = 0; slot < FighterSlots; slot++)
         {
             if (count[slot] != 0)
             {
@@ -33,7 +42,7 @@ public static partial class BattleEngine
             }
 
             int b = 0;
-            for (int j = 1; j < 4; j++)
+            for (int j = 1; j < FighterSlots; j++)
             {
                 if (count[j] > count[b])
                 {
@@ -42,7 +51,7 @@ public static partial class BattleEngine
                 }
             }
 
-            if (count[b] <= 7)
+            if (count[b] <= SplitAbove)
             {
                 continue;
             }

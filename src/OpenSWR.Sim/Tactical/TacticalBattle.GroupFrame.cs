@@ -60,7 +60,7 @@ public sealed partial class TacticalBattle
                 { n.Velocity = V3.Zero; return; }
                 v = fwd * (r.Lo * -1.1);
             }
-            if (g.RequestedMode == TacticalTactic.StandOff && !g.Hold && Computer[g.Side] && g.Members.Count > 7)
+            if (g.RequestedMode == TacticalTactic.StandOff && Computer[g.Side] && g.Members.Count > BattleEngine.SplitAbove)
             {
                 RequestMode(g, TacticalTactic.Surround);
             }
@@ -229,8 +229,8 @@ public sealed partial class TacticalBattle
     void Hyperspace(TacticalUnit u, double dt)
     {
         u.Facing = -Forward(u.Side);
-        u.JumpTimer = Math.Min(4000, u.JumpTimer + dt);
-        if (u.JumpTimer < 4000)
+        u.JumpTimer = Math.Min(JumpMs, u.JumpTimer + dt);
+        if (u.JumpTimer < JumpMs)
         {
             return;
         }

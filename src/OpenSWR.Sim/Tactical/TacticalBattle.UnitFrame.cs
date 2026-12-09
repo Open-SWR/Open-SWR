@@ -288,21 +288,6 @@ public sealed partial class TacticalBattle
         return true;
     }
 
-    /// <summary>
-    /// Set-formation message through the queue: the group's formation changes when it runs (a fighter formation with a
-    /// fighter leader, else line).
-    /// </summary>
-    public bool OrderFormation(TacticalGroup g, TacticalFormation kind)
-    {
-        if (Done || !_groups.Contains(g))
-        {
-            return false;
-        }
-
-        Post(Stamp, TacticalMessage.SetFormation, () => ChangeFormation(g, kind));
-        return true;
-    }
-
     /// <summary>Set-mode message (acceleration mode): the request sets the requested mode at once.</summary>
     public bool OrderMode(TacticalGroup g, TacticalTactic mode)
     {

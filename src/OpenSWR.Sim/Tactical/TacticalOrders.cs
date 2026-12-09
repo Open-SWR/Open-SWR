@@ -9,9 +9,11 @@ public sealed class TacticalNavPoint
     internal TacticalNavPoint(int key, int set, V3 position, int layer)
         => (Key, Set, Position, Layer) = (key, set, position, layer);
     /// <summary>
-    /// Own key (Inferred numbering: 2000000 + creation index; the original's key space is shared with the units).
+    /// Own key (Inferred numbering: KeyBase + creation index; the original's key space is shared with the units).
     /// </summary>
     public int Key { get; }
+    /// <summary>First nav-point key, above every unit key (Inferred).</summary>
+    internal const int KeyBase = 2000000;
     /// <summary>The nav-point set, 1 to 4.</summary>
     public int Set { get; }
     /// <summary>The position of the nav point.</summary>
@@ -51,7 +53,7 @@ public sealed partial class TacticalBattle
                             continue;
                         }
 
-                        _navPoints.Add(new TacticalNavPoint(2000000 + _navPoints.Count, s, new V3(i * d, j * d, k * d),
+                        _navPoints.Add(new TacticalNavPoint(TacticalNavPoint.KeyBase + _navPoints.Count, s, new V3(i * d, j * d, k * d),
                             j % 3 + 1));
                     }
                 }

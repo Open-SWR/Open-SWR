@@ -82,8 +82,12 @@ public sealed class TacticalRun : TacticalMission
     public double Timer { get; internal set; }
     /// <summary>Request pending.</summary>
     public bool Pending { get; internal set; }
-    internal readonly double[] Times = new double[9];
-    internal readonly int[] Ids = new int[9];
+    /// <summary>Voice slots of a run.</summary>
+    internal const int VoiceSlots = 9;
+    /// <summary>Time between two scheduled run voices (ms).</summary>
+    internal const double VoiceStepMs = 12000;
+    internal readonly double[] Times = new double[VoiceSlots];
+    internal readonly int[] Ids = new int[VoiceSlots];
     internal int VoiceIndex;
 }
 
@@ -427,7 +431,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        if (r.VoiceIndex < 9 && r.Timer <= r.Times[r.VoiceIndex])
+        if (r.VoiceIndex < TacticalRun.VoiceSlots && r.Timer <= r.Times[r.VoiceIndex])
         {
             if (r.Ids[r.VoiceIndex] != RunVoice.NoLine)
             {
@@ -486,9 +490,9 @@ public sealed partial class TacticalBattle
         if (Local == 0)
         {
             r.VoiceIndex = 0;
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < TacticalRun.VoiceSlots; i++)
             {
-                r.Times[i] = RunTimerMs - 12000 * i;
+                r.Times[i] = RunTimerMs - TacticalRun.VoiceStepMs * i;
             }
 
             Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.RunOffset);
@@ -513,6 +517,8 @@ public sealed partial class TacticalBattle
     {
         RunVoice.Scheduled.CopyTo(r.Ids, 0);
         bool hit = false;
+        // Visit cap of the member walk.
+        const int MaxVisits = 1000;
         int visits = 0;
         var q = g.Members.OrderBy(m => m.Key).ToList();
         while (q.Count > 0)
@@ -559,7 +565,7 @@ public sealed partial class TacticalBattle
                     return;
                 }
             }
-            if (++visits > 1000)
+            if (++visits > MaxVisits)
             {
                 break;
             }

@@ -588,7 +588,7 @@ public sealed partial class TacticalBattle
                 if (BattleEngine.GroupStart(j, stride, made, count))
                 {
                     current = CreateTaskForce(t);
-                    if (i == Local && lo + made < 8)
+                    if (i == Local && lo + made < TacticalUi.TaskForceSlots)
                     {
                         Ui.TaskForces[lo + made] = current;
                     }

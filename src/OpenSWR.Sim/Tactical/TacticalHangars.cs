@@ -554,7 +554,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        t.RepairTimer = 50000;
+        t.RepairTimer = RepairPeriodMs;
         Repair(t);
     }
 
