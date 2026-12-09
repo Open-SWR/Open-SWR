@@ -41,14 +41,9 @@ public class OpenSWRAiLineFleetTests(ITestOutputHelper output)
         Assert.False(Interdictor(picks[2]));
 
         uint ship = game.Created.First(o => o.Owner == Owner.Alliance && Family.IsCapitalShip(o.Type)).Type;
-        Fleet NewFleet(StarSystem at)
-        {
-            var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, at, completed: true);
-            Objects.Create(game, ship, Owner.Alliance, fleet, completed: true);
-            return fleet;
-        }
-
-        Fleet host = NewFleet(stagings[0]), other = NewFleet(stagings[1]), idle = NewFleet(stagings[0]);
+        Fleet host = OpenSWRAiFixture.NewFleet(game, ship, stagings[0]);
+        Fleet other = OpenSWRAiFixture.NewFleet(game, ship, stagings[1]);
+        Fleet idle = OpenSWRAiFixture.NewFleet(game, ship, stagings[0]);
         game.Clock.Flush(game);
         var gather = new OpenSWRController(Owner.Alliance)
         {

@@ -1,11 +1,12 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.OpenSWRAiFixture;
 
 namespace OpenSWR.Tests;
 
 /// <summary>Watching the enemy: espionage, battle prediction, uprisings, foil marks and captives.</summary>
-public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(output)
+public class OpenSWRAiWatchTests(ITestOutputHelper output)
 {
     /// <summary>
     /// Hold: the own fleets already at the held system count once (the known strength there holds them). With the
@@ -109,18 +110,55 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     }
 
     /// <summary>
-    /// Version 7 watch missions: over a game the side watches its own high-value border systems (at most 2 running,
-    /// each system not again within 15 days); an enemy fleet sent towards a watched own system shows after the watch
-    /// (mode 10, as the espionage's success post does); a holdable high-value system is reinforced, a weak one
-    /// evacuated before the arrival.
+    /// Watch missions: over a game the side watches its own high-value border systems (at most 2 running, each system
+    /// not again within 15 days); an enemy fleet sent towards a watched own system shows after the watch (mode 10, as
+    /// the espionage's success post does); a holdable high-value system is reinforced, a weak one evacuated before the
+    /// arrival.
     /// </summary>
     [GameFact]
     public void WatchHoldOrEvacuate()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
+        int watchesStarted = PlayWatches(game, ai, 200);
+        output.WriteLine($"watches started {watchesStarted}");
+        Assert.True(watchesStarted > 0);
+        (StarSystem held, StarSystem weak) = SendIncoming(game, ai);
+        // The decision's watch part.
+        ai.DayDue();
+        int start = ai.Recorded().IssueTrace!.Count;
+        var k = new OpenSWRController.Known(game, Owner.Empire);
+        ai.SystemValues.RefreshValues(game);
+        ai.Defences.RefreshIncoming(game, k);
+        ai.Defences.HoldOrEvacuate(game, k, new Claims());
+        (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.GarrisonTargets(game, k);
+        DefenceStep.Incoming x1 = ai.Defences.Incomings[held];
+        DefenceStep.Incoming x2 = ai.Defences.Incomings[weak];
+        output.WriteLine($"held {Family.Of(held.Ref)}:{SdRef.IndexOf(held.Ref)}: force {x1.Force} hold {x1.Hold}; weak {Family.Of(weak.Ref)}:{SdRef.IndexOf(weak.Ref)}: force {x2.Force} hold {x2.Hold}");
+        var issued = ai.Recorded().IssueTrace!.Skip(start).Where(t => t.Result.Success).Select(t => t.Command).ToList();
+        foreach (Command c in issued.Where(c => c.Type == CommandType.Move))
+        {
+            output.WriteLine($"  move {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)} from {Missions.Location(c.Targets[0].Target)?.Ref} to {c.ArgRef?.Ref}");
+        }
+
+        Assert.False(x2.Hold);
+        Assert.Contains(issued, c => c.Type == CommandType.Move
+            && c.Targets.Any(t => t.Target.Container == weak || t.Target.Container?.Container == weak)
+            && c.ArgRef != weak);
+        Assert.True(x1.Hold);
+        Assert.True(targets.TryGetValue(held, out int target) && target >= x1.Troops + 1
+            && targets.Keys.First() == held);
+        Assert.DoesNotContain(weak, targets.Keys);
+    }
+
+    /// <summary>
+    /// Plays the game to the day and returns the watches the Empire started; checks that no own system is watched again
+    /// within the watch days and that at most the maximum of watches run at once.
+    /// </summary>
+    static int PlayWatches(GameState game, OpenSWRController ai, int days)
+    {
         int watchesStarted = 0;
         var started = new Dictionary<uint, int>();
-        while (game.Day < 200 && !game.GameOver)
+        while (game.Day < days && !game.GameOver)
         {
             int from = ai.Recorded().IssueTrace!.Count;
             game.Clock.Step(game);
@@ -143,10 +181,17 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 && m.TargetLocation is StarSystem { Owner: Owner.Empire } watched
                 && started.ContainsKey(watched.Ref)) <= MissionStep.MaxWatches);
         }
-        output.WriteLine($"watches started {watchesStarted}");
-        Assert.True(watchesStarted > 0);
-        // Incoming forces: the weakest Alliance fleet at a high-value own system with own strength, the strongest at a
-        // weak one.
+
+        return watchesStarted;
+    }
+
+    /// <summary>
+    /// Incoming forces: the weakest Alliance fleet sent to the strongest high-value own system, every other Alliance
+    /// fleet to the own system with the most ready troops; both shown in the Empire's view as a watch would. Returns
+    /// the two own systems.
+    /// </summary>
+    static (StarSystem Held, StarSystem Weak) SendIncoming(GameState game, OpenSWRController ai)
+    {
         game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         var alliance = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>())
@@ -179,35 +224,11 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
         Knowledge.Update(game, held, 10, Owner.Empire);
         Knowledge.Update(game, weak, 10, Owner.Empire);
         Assert.True(Shown(weakest, held) && Shown(strongest, weak));
-        // The decision's watch part.
-        ai.DayDue();
-        int start = ai.Recorded().IssueTrace!.Count;
-        k = new OpenSWRController.Known(game, Owner.Empire);
-        ai.SystemValues.RefreshValues(game);
-        ai.Defences.RefreshIncoming(game, k);
-        ai.Defences.HoldOrEvacuate(game, k, new Claims());
-        (Dictionary<StarSystem, int> targets, Dictionary<StarSystem, int> _) = ai.Defences.GarrisonTargets(game, k);
-        DefenceStep.Incoming x1 = ai.Defences.Incomings[held];
-        DefenceStep.Incoming x2 = ai.Defences.Incomings[weak];
-        output.WriteLine($"held {Family.Of(held.Ref)}:{SdRef.IndexOf(held.Ref)}: force {x1.Force} hold {x1.Hold}; weak {Family.Of(weak.Ref)}:{SdRef.IndexOf(weak.Ref)}: force {x2.Force} hold {x2.Hold}");
-        var issued = ai.Recorded().IssueTrace!.Skip(start).Where(t => t.Result.Success).Select(t => t.Command).ToList();
-        foreach (Command c in issued.Where(c => c.Type == CommandType.Move))
-        {
-            output.WriteLine($"  move {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)} from {Missions.Location(c.Targets[0].Target)?.Ref} to {c.ArgRef?.Ref}");
-        }
-
-        Assert.False(x2.Hold);
-        Assert.Contains(issued, c => c.Type == CommandType.Move
-            && c.Targets.Any(t => t.Target.Container == weak || t.Target.Container?.Container == weak)
-            && c.ArgRef != weak);
-        Assert.True(x1.Hold);
-        Assert.True(targets.TryGetValue(held, out int target) && target >= x1.Troops + 1
-            && targets.Keys.First() == held);
-        Assert.DoesNotContain(weak, targets.Keys);
+        return (held, weak);
     }
 
     /// <summary>
-    /// Version 7 battle prediction: the predictor changes neither the game state nor the game generator (save and
+    /// Battle prediction: the predictor changes neither the game state nor the game generator (save and
     /// generator state equal before and after); it is deterministic (a fresh controller gives the same numbers); own
     /// fighters against a fleet without lasers predict better than the plain value sum (which says they lose);
     /// BattleFloat withdraws from a known superior force.
@@ -285,8 +306,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
     }
 
     /// <summary>
-    /// Version 6 uprising diplomacy: every own populated system below the safe share may get diplomacy, highest value
-    /// first; a diplomacy at a high-value own system below the safe share is not recalled.
+    /// Uprising diplomacy: every own populated system below the safe share may get diplomacy (also outside the home
+    /// sector), highest value first; a diplomacy at a high-value own system below the safe share is not recalled.
     /// </summary>
     [GameFact]
     public void UprisingDiplomacyByValue()
@@ -305,14 +326,25 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
             }
 
             Sector? home = OpenSWRController.HomeSector(game, Owner.Empire);
+            int lastValue = int.MaxValue;
             foreach (Command c in ai.Recorded().IssueTrace!.Skip(from)
                 .Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission
-                && t.Command.Fields[2] == 81).Select(t => t.Command))
+                && Kind(t.Command) == MissionKind.Diplomacy).Select(t => t.Command))
             {
-                if (c.ArgRef is StarSystem { Owner: Owner.Empire } s && s.Sector != home)
+                if (c.ArgRef is not StarSystem { Owner: Owner.Empire } s)
+                {
+                    continue;
+                }
+
+                if (s.Sector != home)
                 {
                     outsideHome++;
                 }
+
+                // Highest value first within the decision.
+                int value = ai.SystemValues.Values.GetValueOrDefault(s.Ref);
+                Assert.True(value <= lastValue, $"day {game.Day}: diplomacy out of value order");
+                lastValue = value;
             }
 
             highKept += game.Missions.Count(m => m.Owner == Owner.Empire && m.Kind == MissionKind.Diplomacy
@@ -331,7 +363,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output) : OpenSWRAiTests(outp
                 }
             }
         }
-        output.WriteLine($"diplomacy at own systems outside the home sector {outsideHome}, high-value low-share diplomacy-days {highKept}");
+        Assert.True(outsideHome > 0);
+        Assert.True(highKept > 0);
     }
 
     /// <summary>

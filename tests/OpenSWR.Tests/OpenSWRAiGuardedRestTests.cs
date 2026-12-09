@@ -15,7 +15,7 @@ public class OpenSWRAiGuardedRestTests
     /// </summary>
     static (GameState Game, OpenSWRController Ai) Play(Owner side, int days)
     {
-        (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side, seed: 401859171);
+        (GameState game, OpenSWRController ai) = OpenSWRAiFixture.AllianceGame(side, seed: 401859171);
         while (game.Day < days && ai.Recorded().GuardedRestMoves == 0)
         {
             game.Clock.Step(game);

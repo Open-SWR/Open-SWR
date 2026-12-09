@@ -1,19 +1,15 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
-using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
 /// <summary>The computer opponent's bombard admirals (Alliance only).</summary>
-public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
+public partial class OpenSWRAiBombardTests
 {
-    static GameDefinitions? _definitions;
-    static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-
     /// <summary>
     /// A dominant Alliance whose view shows Coruscant, its controller, and the best free admiral candidate.
     /// </summary>
-    static (GameState Game, OpenSWRController Ai, Character Pick) Setup()
+    static (GameState Game, OpenSWRController Ai, Character Pick) AdmiralSetup()
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
@@ -63,7 +59,7 @@ public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
     [GameFact]
     public void GroupFleetAtAShieldedTargetTakesAnAdmiral()
     {
-        (GameState game, OpenSWRController ai, Character pick) = Setup();
+        (GameState game, OpenSWRController ai, Character pick) = AdmiralSetup();
         var at = (StarSystem)Missions.Location(pick)!;
         Fleet fleet = GroupFleet(game, ai, at);
         var known = new OpenSWRController.Known(game, Owner.Alliance);
@@ -94,7 +90,7 @@ public class OpenSWRAiBombardAdmiralsTests(ITestOutputHelper output)
     [GameFact]
     public void AdmiralTravelsToAGroupFleetElsewhere()
     {
-        (GameState game, OpenSWRController ai, Character pick) = Setup();
+        (GameState game, OpenSWRController ai, Character pick) = AdmiralSetup();
         var from = (StarSystem)Missions.Location(pick)!;
         StarSystem at = game.Systems.Where(s => s.Owner == Owner.Alliance && s != from)
             .OrderBy(s => Orders.Distance(from, s)).ThenBy(s => s.Key).First();

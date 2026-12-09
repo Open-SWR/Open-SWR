@@ -3,7 +3,7 @@ using OpenSWR.Sim;
 namespace OpenSWR.Tests;
 
 /// <summary>Assault resolver (duels, collateral, landing) and the bombardment shot and hit formulas.</summary>
-public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
+public class CombatTests
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
@@ -325,7 +325,6 @@ public class CombatTests(Xunit.Abstractions.ITestOutputHelper output)
         CapitalShipRecord record = Ship(r => Field(r.Common.Ref, SdField.ShieldStrength) > 0
             && Field(r.Common.Ref, SdField.Hull) > 10);
         int shield = Field(record.Common.Ref, SdField.ShieldStrength);
-        int hull = Field(record.Common.Ref, SdField.Hull);
         var ship = new GameObject(record.Common.Ref, Owner.Empire, game.NextId())
         {
             IonAccumulator = shield + 3,

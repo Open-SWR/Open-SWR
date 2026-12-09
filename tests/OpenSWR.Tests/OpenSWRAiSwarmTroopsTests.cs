@@ -4,8 +4,8 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>Computer opponent troop fit to targets and the reload base of a group short of troops.</summary>
-public class OpenSWRAiTroopFitTests(ITestOutputHelper output)
+/// <summary>Swarm step troops: troop fit to targets and the reload base of a group short of troops.</summary>
+public class OpenSWRAiSwarmTroopsTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);

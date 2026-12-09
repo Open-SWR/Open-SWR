@@ -4,8 +4,11 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>Computer opponent Bombard rule: own fleets with bombardment bombard enemy garrisons.</summary>
-public class OpenSWRAiBombardTests(ITestOutputHelper output)
+/// <summary>
+/// Computer opponent Bombard step: own fleets with bombardment bombard enemy garrisons; when the step runs for each side;
+/// the bombard admirals.
+/// </summary>
+public partial class OpenSWRAiBombardTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);

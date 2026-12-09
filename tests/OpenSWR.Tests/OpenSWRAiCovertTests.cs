@@ -27,7 +27,6 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         return (game, ai);
     }
 
-    static uint Kind(Command c) => Family.Of(c.Fields[2]);
 
     static byte[] Save(GameState game)
     {
@@ -59,13 +58,13 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         foreach (Command c in missions)
         {
             output.WriteLine(
-                $"{(int)Kind(c)} by {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}");
+                $"{OpenSWRAiFixture.Kind(c)} by {Family.Of(c.Targets[0].Target.Ref)}:{SdRef.IndexOf(c.Targets[0].Target.Ref)}");
         }
 
-        int recruit = missions.FindIndex(c => Kind(c) == 85);
+        int recruit = missions.FindIndex(c => OpenSWRAiFixture.Kind(c) == MissionKind.Recruitment);
         Assert.True(recruit >= 0, "no recruitment");
         // Only "hold home" (subdue) comes before.
-        Assert.All(missions.Take(recruit), c => Assert.Equal(87u, Kind(c)));
+        Assert.All(missions.Take(recruit), c => Assert.Equal(MissionKind.SubdueUprising, OpenSWRAiFixture.Kind(c)));
     }
 
     /// <summary>
@@ -117,7 +116,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         }
 
         Assert.DoesNotContain(ai2.Recorded().IssueTrace!.Skip(from), t => t.Result.Success
-            && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 85);
+            && t.Command.Type == CommandType.CreateMission && OpenSWRAiFixture.Kind(t.Command) == MissionKind.Recruitment);
     }
 
     /// <summary>
@@ -146,7 +145,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         }
 
         Assert.DoesNotContain(ai.Recorded().IssueTrace!, t => t.Result.Success
-            && t.Command.Type == CommandType.CreateMission && Kind(t.Command) == 98);
+            && t.Command.Type == CommandType.CreateMission && OpenSWRAiFixture.Kind(t.Command) == MissionKind.Abduction);
         // The counts in the save.
         byte[] save = Save(game);
         Assert.Contains("\"covertSeen\":", System.Text.Encoding.UTF8.GetString(save));
@@ -183,36 +182,60 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Teams (greedy, mixed, cost per member, caps): with one detecting unit and two eligible special forces the team
-    /// grows only while worth rises (each step by at least MinJoinGain of the target's value); a character with two
-    /// special forces against two detecting units is the sole agent, every special force a decoy; no decoy without a
-    /// known detector; a sabotage team never exceeds MaxTeamSmall; a major character's abduction may take more when
-    /// worth rises.
+    /// Teams (greedy, mixed, cost per member, caps): an Empire game one step in, two Empire special forces of the best
+    /// espionage at an own system, the free Empire characters, an Alliance target system and one known detector.
+    /// </summary>
+    sealed class TeamScene
+    {
+        public GameState Game { get; }
+        public OpenSWRController Ai { get; }
+        public OpenSWRController.Known Known { get; }
+        public StarSystem At { get; }
+        public uint Forces { get; }
+        public List<Agent> SpecialForces { get; }
+        public List<Character> Characters { get; }
+        public StarSystem Target { get; }
+        public OpenSWRController.CovertKnown Detector { get; } =
+            new([new OpenSWRController.Detector(30, 50)], []);
+
+        public TeamScene()
+        {
+            (Game, Ai) = OpenSWRAiCovertTests.Game(Owner.Empire);
+            Game.Clock.Step(Game);
+            Known = new OpenSWRController.Known(Game, Owner.Empire);
+            At = Game.Systems.First(s => s.Owner == Owner.Empire);
+            Forces = Definitions.SpecialForces.Where(f => f.Empire != 0)
+                .OrderByDescending(f => f.Skills.Espionage.Base)
+                .First().Common.Ref;
+            SpecialForces = NewForces(2);
+            Characters = Game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured)
+                .OrderBy(c => c.Key).ToList();
+            Target = Game.Systems.First(s => s.Owner == Owner.Alliance);
+        }
+
+        /// <summary>New special forces of the scene's type at its system.</summary>
+        public List<Agent> NewForces(int n) => Enumerable.Range(0, n)
+            .Select(_ => (Agent)Objects.Create(Game, Forces, Owner.Empire, At, completed: true)).ToList();
+
+        /// <summary>Every team is allowed.</summary>
+        public static bool Any(List<Agent> t, List<Agent> d) => true;
+    }
+
+    /// <summary>
+    /// With one detecting unit and two eligible special forces the team grows only while worth rises (each step by at
+    /// least MinJoinGain of the target's value).
     /// </summary>
     [GameFact]
-    public void GreedyTeams()
+    public void GreedyTeamGrowsOnlyWhileWorthRises()
     {
-        (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
-        game.Clock.Step(game);
-        var k = new OpenSWRController.Known(game, Owner.Empire);
-        StarSystem at = game.Systems.First(s => s.Owner == Owner.Empire);
-        uint forces = Definitions.SpecialForces.Where(f => f.Empire != 0)
-            .OrderByDescending(f => f.Skills.Espionage.Base)
-            .First().Common.Ref;
-        var sf = Enumerable.Range(0, 2)
-            .Select(_ => (Agent)Objects.Create(game, forces, Owner.Empire, at, completed: true)).ToList();
-        var chars = game.Characters.Where(c => c.Owner == Owner.Empire && c.Existing && !c.Captured).OrderBy(c => c.Key)
-            .ToList();
-        StarSystem target = game.Systems.First(s => s.Owner == Owner.Alliance);
-        var detector = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50)], []);
-        bool Any(List<Agent> t, List<Agent> d) => true;
-
-        // A special-force agent and the other special force: grows only while worth rises.
+        var s = new TeamScene();
+        (GameState game, OpenSWRController ai, OpenSWRController.Known k) = (s.Game, s.Ai, s.Known);
+        List<Agent> sf = s.SpecialForces;
         (List<Agent> team, List<Agent> decoys, double worth) = ai.CharacterMissions.GrowTeam(game, k,
-            MissionKind.Sabotage, target, 400, detector, null, sf[0], [sf[1]], Any);
+            MissionKind.Sabotage, s.Target, 400, s.Detector, null, sf[0], [sf[1]], TeamScene.Any);
         double single = OpenSWRController.TeamWorth(game, [sf[0]],
-            [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector, []);
-        output.WriteLine($"special forces: team {team.Count}, decoys {decoys.Count}, worth {single:F1} → {worth:F1}");
+            [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], s.Target)], 400, s.Detector, []);
+        output.WriteLine($"special forces: team {team.Count}, decoys {decoys.Count}, worth {single:F1} -> {worth:F1}");
         Assert.True(worth >= single);
         // The join rule.
         double minGain = MissionStep.MinJoinGain * 400;
@@ -223,42 +246,58 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         else
         {
             Assert.True(OpenSWRController.TeamWorth(game, [sf[0]],
-                [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], target)], 400, detector,
+                [ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, sf[0], s.Target)], 400, s.Detector,
                 [sf[1]]) - single < minGain
             && OpenSWRController.TeamWorth(game, sf,
-                [.. sf.Select(a => ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, target))], 400,
-                detector, []) - single < minGain);
+                [.. sf.Select(a => ai.CharacterMissions.Attempt(game, k, MissionKind.Sabotage, a, s.Target))], 400,
+                s.Detector, []) - single < minGain);
         }
+    }
 
-        // A character with two special forces: the character is the only agent, the special forces decoys.
-        // A decoy for each.
+    /// <summary>
+    /// A character with two special forces against two detecting units is the sole agent, every special force a
+    /// decoy (one for each detector); with no known detector there is no decoy.
+    /// </summary>
+    [GameFact]
+    public void GreedyTeamMixesCharacterAndDecoys()
+    {
+        var s = new TeamScene();
         var two = new OpenSWRController.CovertKnown([new OpenSWRController.Detector(30, 50),
             new OpenSWRController.Detector(30, 50)], []);
-        (team, decoys, worth) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000, two, null,
-            chars[0], sf, Any);
+        (List<Agent> team, List<Agent> decoys, double _) = s.Ai.CharacterMissions.GrowTeam(s.Game, s.Known,
+            MissionKind.Sabotage, s.Target, 5000, two, null, s.Characters[0], s.SpecialForces, TeamScene.Any);
         output.WriteLine(
             $"mixed: agents {string.Join(",", team.Select(a => a.Ref.ToString()))}, decoys {decoys.Count}");
         Assert.All(team, a => Assert.IsAssignableFrom<Character>(a));
         Assert.Equal(2, decoys.Count);
         Assert.All(decoys, a => Assert.True(Family.IsSpecialForce(a.Type)));
 
-        // No decoy without a known detector.
-        (_, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 5000,
-            OpenSWRController.CovertKnown.None, null, chars[0], sf, Any);
+        (_, decoys, _) = s.Ai.CharacterMissions.GrowTeam(s.Game, s.Known, MissionKind.Sabotage, s.Target, 5000,
+            OpenSWRController.CovertKnown.None, null, s.Characters[0], s.SpecialForces, TeamScene.Any);
         Assert.Empty(decoys);
+    }
 
-        // The small cap: espionage and sabotage teams never exceed MaxTeamSmall.
-        Assert.Equal(OpenSWRController.MaxTeamSmall, OpenSWRController.TeamCap(MissionKind.Espionage, target));
-        (team, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Sabotage, target, 100000, detector, null,
-            chars[0], [.. chars.Skip(1), .. sf], Any);
+    /// <summary>The small cap: espionage and sabotage teams never exceed MaxTeamSmall.</summary>
+    [GameFact]
+    public void GreedyTeamKeepsTheSmallCap()
+    {
+        var s = new TeamScene();
+        Assert.Equal(OpenSWRController.MaxTeamSmall, OpenSWRController.TeamCap(MissionKind.Espionage, s.Target));
+        (List<Agent> team, List<Agent> decoys, double _) = s.Ai.CharacterMissions.GrowTeam(s.Game, s.Known,
+            MissionKind.Sabotage, s.Target, 100000, s.Detector, null, s.Characters[0],
+            [.. s.Characters.Skip(1), .. s.SpecialForces], TeamScene.Any);
         Assert.InRange(team.Count + decoys.Count, 1, OpenSWRController.MaxTeamSmall);
+    }
 
-        // A major character's abduction: no cap beyond worth.
-        Character major = game.Characters.First(c => c.Owner == Owner.Alliance
+    /// <summary>A major character's abduction has no cap beyond worth: some value and detector count takes more.</summary>
+    [GameFact]
+    public void GreedyTeamForAMajorAbductionMayExceedTheSmallCap()
+    {
+        var s = new TeamScene();
+        Character major = s.Game.Characters.First(c => c.Owner == Owner.Alliance
             && Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter);
         Assert.Equal(int.MaxValue, OpenSWRController.TeamCap(MissionKind.Abduction, major));
-        var more = Enumerable.Range(0, 3)
-            .Select(_ => (Agent)Objects.Create(game, forces, Owner.Empire, at, completed: true)).ToList();
+        List<Agent> more = s.NewForces(3);
         // (a member joins at a gain of MinJoinGain of the value; some value and detector count takes more than the
         // small cap).
         int largest = 0;
@@ -268,8 +307,9 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
             {
                 var known = new OpenSWRController.CovertKnown([.. Enumerable.Repeat(new OpenSWRController.Detector(30,
                     50), n)], []);
-                (team, decoys, _) = ai.CharacterMissions.GrowTeam(game, k, MissionKind.Abduction, major, value, known,
-                    null, chars[0], [.. chars.Skip(1), .. sf, .. more], Any);
+                (List<Agent> team, List<Agent> decoys, double _) = s.Ai.CharacterMissions.GrowTeam(s.Game, s.Known,
+                    MissionKind.Abduction, major, value, known, null, s.Characters[0],
+                    [.. s.Characters.Skip(1), .. s.SpecialForces, .. more], TeamScene.Any);
                 output.WriteLine(
                     $"major abduction, {n} detectors, value {value}: agents {team.Count}, decoys {decoys.Count}");
                 largest = Math.Max(largest, team.Count + decoys.Count);

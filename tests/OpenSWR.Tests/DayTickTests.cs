@@ -103,7 +103,6 @@ public class DayTickTests
     public void TimerFiresWhileSerialMatchesAndStaleEventsDrop()
     {
         GameState game = Bare();
-        var units = game.Systems.SelectMany(Descendants).ToList();
         List<TimerRecord> timers = game.Clock.TimerTrace = [];
         TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Research, Refs.AllianceSide, game.Sides[Owner.Alliance]);
         // Fires day 4, 7, ...
@@ -204,7 +203,6 @@ public class DayTickTests
     public void OneShotTimerDrawsItsRescheduleThenDiesStale()
     {
         GameState game = Bare();
-        var units = game.Systems.SelectMany(Descendants).ToList();
         List<TimerRecord> timers = game.Clock.TimerTrace = [];
         List<(string Site, int N, int Result)> trace = game.Random.Trace = [];
         TimerCatalogue.Start(game, TimerType.Dagobah, Refs.MissionManager, null, 1, 100);
@@ -224,7 +222,6 @@ public class DayTickTests
     public void TimerOutsideItsFamilyRangeIsDropped()
     {
         GameState game = Bare();
-        var units = game.Systems.SelectMany(Descendants).ToList();
         List<TimerRecord> timers = game.Clock.TimerTrace = [];
         // The FacilityCycle timer targets families 40-47.
         TimerCatalogue.Start(game, TimerType.FacilityCycle, SdRef.Make(Families.CoreSystem, 1), null, 1, 0);

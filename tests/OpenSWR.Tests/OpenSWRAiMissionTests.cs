@@ -1,11 +1,12 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.OpenSWRAiFixture;
 
 namespace OpenSWR.Tests;
 
 /// <summary>Mission choice: groups, fleets, scouting, diplomacy, covert operations and troops.</summary>
-public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(output)
+public class OpenSWRAiMissionTests(ITestOutputHelper output)
 {
     /// <summary>
     /// Group launch with one fleet that cannot move (Enroute): the group order is refused under its own key, the lead
@@ -549,8 +550,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
         }
         output.WriteLine($"training facility ordered on day {ordered} (one taken with a system on day {taken}), scouting units ordered on day {scouts}");
         // Ordered after the Refinery when manufacturing waits for refined material and once its maintenance fits; or a
-        // training facility came with a captured system first (version 5 takes systems early in this seed), and then
-        // none is ordered.
+        // training facility came with a captured system first, and then none is ordered.
         if (taken < 0)
         {
             Assert.InRange(ordered, 1, 60);
@@ -646,18 +646,9 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output) : OpenSWRAiTests(ou
                     continue;
                 }
 
-                StarSystem at = x.Target as StarSystem
-                    ?? (StarSystem)Knowledge.Location(game, x.Target, Owner.Alliance)!;
-                OpenSWRController.CovertKnown known = ai.CharacterMissions.KnownAt(game, k, at, x.Target is StarSystem
-                    || Knowledge.ViewParent(game, x.Target, Owner.Alliance) is StarSystem,
-                    ai.CharacterMissions.MedianSystem(game, k));
-                double success = OpenSWRController.Success(game, x.Team,
-                    ai.CharacterMissions.Attempt(game, k, x.Kind, x.Team[0], x.Target), known);
-                // The candidate's own success (the gated figure; a larger team is scored on the team, which the
-                // single-agent recomputation here does not model) passes the gate; the recomputation is printed for
-                // reference.
+                // The candidate's own success (the gated figure, scored on the whole team) passes the gate.
                 Assert.True(x.Success >= OpenSWRController.MinSuccess(x.Kind, x.Target),
-                    $"day {game.Day}: {(uint)x.Kind} at {Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} p_success {x.Success:F2} (single agent {success:F2}, team {x.Team.Count})");
+                    $"day {game.Day}: {x.Kind} at {Family.Of(x.Target.Ref)}:{SdRef.IndexOf(x.Target.Ref)} p_success {x.Success:F2} (team {x.Team.Count})");
                 checkedCandidates++;
             }
         }

@@ -59,12 +59,13 @@ public class SoakTests(ITestOutputHelper output)
         Refusal.NoResearchFacility];
 
     /// <summary>
-    /// The OpenSWR AI's covert or diplomacy mission command at execution, keyed "exec openswr 240 &lt;kind&gt;": (64,
-    /// 32) = the target character or unit moved between the decision and the execution tick, (64, 33) = it was
-    /// destroyed in between.
+    /// The OpenSWR AI's covert or diplomacy mission kinds whose create-mission command may be refused at execution
+    /// with (64, 32) = the target character or unit moved between the decision and the execution tick, or (64, 33) =
+    /// it was destroyed in between.
     /// </summary>
-    static readonly HashSet<string> OpenSWRCovertMoved = [.. new[] { 81, 86, 88, 97, 98, 99, 105 }.Select(k =>
-        $"exec openswr 240 {k}")];
+    static readonly HashSet<MissionKind> OpenSWRCovertMoved = [MissionKind.Diplomacy, MissionKind.InciteUprising,
+        MissionKind.JediTraining, MissionKind.Rescue, MissionKind.Abduction, MissionKind.Assassination,
+        MissionKind.Sabotage];
 
     /// <summary>Covers computer against computer.</summary>
     [GameTheory(Soak)]
@@ -99,11 +100,6 @@ public class SoakTests(ITestOutputHelper output)
         int difficulty, int days, Owner? openswr = null)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, galaxy, difficulty, 0, seed), definitions);
-        var issued = new Dictionary<Owner, int> { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
-        var refused = new Dictionary<(string, OrderResult), int>();
-        var examples = new Dictionary<(string, OrderResult), string>();
-        // Executed fleet-op commands: bombard (four orders), assault, split.
-        var strikes = new SortedDictionary<CommandType, int>();
         var ui = new Dictionary<Owner, UiRandom>();
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
@@ -113,54 +109,144 @@ public class SoakTests(ITestOutputHelper output)
                 : new ComputerController(side) { Rand = n => ui[side].Rand(n) };
             game.Sides[side].Speed = TicksPerDay;
         }
-        int battles = 0;
-        int deathStarBattles = 0;
-        int loads = 0;
-        // (NotPlaceable) outside the first-order-after-load case.
-        var productRefusals = new List<string>();
-        void Validated()
-        {
-            foreach ((Owner side, Controller? c) in game.Controllers.Where(e => e.Value is ComputerController))
-            {
-                // Planners with a production order since the last load.
-                var ordered = new HashSet<PlannerType>();
-                foreach ((PlannerType p, Command? cmd, OrderResult r) in ((ComputerController)c).IssueTrace!)
-                {
-                    bool production = cmd.Type is >= CommandType.ProduceFacility and <= CommandType.ProduceTroop;
-                    if (r == Refusal.NotPlaceable
-                        && !(loads > 0 && production && p is PlannerType.Defence or PlannerType.Troop
-                        or PlannerType.SystemFighter or PlannerType.FleetFighter
-                        or PlannerType.CapitalShip && cmd.Fields[0] == 0 && !ordered.Contains(p)))
-                    {
-                        productRefusals.Add(
-                            $"{side} p{p} {(int)cmd.Type} day {game.Day} fields [{string.Join(", ", cmd.Fields.Select(f => f.ToString()))}]");
-                    }
 
-                    if (production)
-                    {
-                        ordered.Add(p);
-                    }
-                }
-            }
-            // The OpenSWR AI's validation refusals (logged only: it remembers them).
-            IEnumerable<(Owner Key,
-                List<(PlannerType Planner, Command Command, OrderResult Result)>)> traces = game.Controllers.Select(e =>
-                (e.Key, e.Value is ComputerController cc ? cc.IssueTrace!
-                : [.. ((OpenSWRController)e.Value).Recorded().IssueTrace!.Select(t =>
-                (PlannerType.None, t.Command, t.Result))]));
-            foreach ((Owner side, List<(PlannerType Planner, Command Command, OrderResult Result)>? trace) in traces)
+        var recorder = new SoakRecorder();
+        recorder.Attach(game);
+        var invariants = new ViewInvariants(game);
+        // Invariant breaks, checked between ticks.
+        var breaks = new List<string>();
+        try
+        {
+            while (game.Day <= days && !game.GameOver)
             {
-                foreach ((PlannerType p, Command? cmd, OrderResult r) in trace.Where(t => !t.Result.Success))
+                int day = game.Day;
+                PlayDay(game, invariants, breaks);
+                if (game.Day % 25 == 0 && game.Day != day && !game.GameOver)
                 {
-                    (string, OrderResult r) key = (p == PlannerType.None && game.Controllers[side] is OpenSWRController
-                        ? $"validate openswr {(int)cmd.Type}" : $"validate p{p} {(int)cmd.Type}", r);
-                    refused[key] = refused.GetValueOrDefault(key) + 1;
-                    examples.TryAdd(key,
-                        $"{side} [{string.Join(", ", cmd.Targets.Select(t => t.Target.Ref.ToString()))}] → {cmd.ArgRef?.Ref} fields [{string.Join(", ", cmd.Fields.Select(f => f.ToString()))}]");
+                    recorder.CollectValidations(game);
+                    game = Checkpoint(output, game, definitions, side => n => ui[side].Rand(n));
+                    recorder.Loads++;
+                    recorder.Attach(game);
+                    invariants = new ViewInvariants(game);
+                }
+                if (game.Day % 25 == 0 && game.Day != day)
+                {
+                    ForceBattle(game, game.Day / 25 % 2 == 0 ? Owner.Alliance : Owner.Empire);
                 }
             }
         }
-        void Attach()
+        finally
+        {
+            recorder.CollectValidations(game);
+            recorder.Report(output, game, $"seed {seed} galaxy {galaxy} difficulty {difficulty}", openswr);
+            foreach (string b in breaks)
+            {
+                output.WriteLine($"  invariant {b}");
+            }
+
+            ReportStaleEntries(output, game);
+        }
+        Assert.Empty(breaks);
+        Assert.DoesNotContain(recorder.Refused.Keys, k => !Allowed(k));
+        Assert.Empty(recorder.ProductRefusals);
+        return game;
+    }
+
+    /// <summary>
+    /// One game day through the clock, with the view invariants checked between ticks. Fails when the day takes more
+    /// than 3 x ticks-per-day ticks or 60 s.
+    /// </summary>
+    static void PlayDay(GameState game, ViewInvariants invariants, List<string> breaks)
+    {
+        int day = game.Day;
+        int start = game.Clock.Tick;
+        var step = Task.Run(() =>
+        {
+            while (game.Day == day && !game.GameOver)
+            {
+                game.Clock.Step(game);
+                if (breaks.Count < 20)
+                {
+                    breaks.AddRange(invariants.Check($"day {game.Day} tick {game.Clock.Tick}"));
+                }
+
+                if (game.Clock.Tick - start > 3 * TicksPerDay)
+                {
+                    throw new InvalidOperationException($"day {day} did not finish in {3 * TicksPerDay} ticks");
+                }
+            }
+        });
+        if (!step.Wait(TimeSpan.FromSeconds(60)))
+        {
+            throw new TimeoutException($"day {day} still running after 60 s (livelock)");
+        }
+
+        step.GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// View entries naming a deleted object: on a live view such an entry is a bug, on a frozen view it is expected
+    /// drift. Reported only.
+    /// </summary>
+    static void ReportStaleEntries(ITestOutputHelper output, GameState game)
+    {
+        foreach (((GameObject? x, Owner side), View? v) in game.Views.Where(e => e.Value.Parent is { Deleted: true }
+            || e.Value.RoleMission is { Deleted: true }))
+        {
+            output.WriteLine(
+                $"  stale entry {side} {Family.Of(x.Ref)}:{SdRef.IndexOf(x.Ref)} ({(Knowledge.IsLive(x, side) ? "live" : "frozen")}): parent {v.Parent?.Ref} role {v.RoleMission?.Ref}");
+        }
+    }
+
+    /// <summary>
+    /// A refusal the soak accepts: any validation refusal (the controllers remember or retry them), and at execution
+    /// the expected codes, a production order out of maintenance, and an OpenSWR covert mission whose target moved or
+    /// was destroyed.
+    /// </summary>
+    static bool Allowed(RefusalKey k) =>
+        !k.Executed
+        || Expected.Contains(k.Result)
+        || k.Result == Refusal.NoMaintenance
+            && k.Command is CommandType.ProduceFacility or CommandType.ProduceShip or CommandType.ProduceTroop
+        || k.OpenSWR && k.Mission is { } kind && OpenSWRCovertMoved.Contains(kind)
+            && (k.Result == Refusal.NoTargetLocation || k.Result == Refusal.TargetLocationDestroyed);
+
+    /// <summary>
+    /// A kind of refused command: at validation or at execution, by the OpenSWR AI or not, the original AI's planner
+    /// (validation only), the command, the mission kind of an OpenSWR create-mission command, and the result.
+    /// </summary>
+    internal readonly record struct RefusalKey(bool Executed, bool OpenSWR, PlannerType Planner, CommandType Command,
+        MissionKind? Mission, OrderResult Result)
+    {
+        /// <summary>The key as the report prints it.</summary>
+        public override string ToString() =>
+            $"{(Executed ? "exec" : "validate")}{(OpenSWR ? " openswr" : "")}{(Planner == PlannerType.None ? "" : $" {Planner}")} {Command}{(Mission is { } m ? $" {m}" : "")} ({Result.Category}, {Result.Code})";
+    }
+
+    /// <summary>
+    /// The soak game's bookkeeping across checkpoints: executed commands per side, refusals with one example each,
+    /// fleet-op strikes, battles, loads and the production refusals outside the first-order-after-load case.
+    /// </summary>
+    sealed class SoakRecorder
+    {
+        readonly Dictionary<Owner, int> _issued = new() { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
+        readonly Dictionary<RefusalKey, string> _examples = [];
+        // Executed fleet-op commands: bombard (four orders), assault, split.
+        readonly SortedDictionary<CommandType, int> _strikes = [];
+        int _battles;
+        int _deathStarBattles;
+
+        /// <summary>Refusals by kind.</summary>
+        public Dictionary<RefusalKey, int> Refused { get; } = [];
+
+        /// <summary>(NotPlaceable) outside the first-order-after-load case.</summary>
+        public List<string> ProductRefusals { get; } = [];
+
+        /// <summary>Loads so far.</summary>
+        public int Loads { get; set; }
+
+        /// <summary>Fresh issue traces on the controllers, and the clock's execution and battle hooks.</summary>
+        public void Attach(GameState game)
         {
             foreach (Controller c in game.Controllers.Values)
             {
@@ -174,134 +260,122 @@ public class SoakTests(ITestOutputHelper output)
                 }
             }
 
-            game.Clock.Executed = (c, r) =>
-            {
-                if (c.Type is CommandType.TickToken or CommandType.GameSpeed || ForcedContains(c))
-                {
-                    return;
-                }
-
-                if (r.Success && c.Type is >= CommandType.Bombard and <= CommandType.BombardDestroy
-                    or CommandType.Assault or CommandType.CreateFleet)
-                {
-                    strikes[c.Type] = strikes.GetValueOrDefault(c.Type) + 1;
-                }
-
-                if (r.Success)
-                {
-                    issued[c.Side]++;
-                }
-                else
-                {
-                    (string, OrderResult r) key = (game.Controllers.GetValueOrDefault(c.Side) is OpenSWRController
-                        ? c.Type == CommandType.CreateMission ? $"exec openswr 240 {Family.Of(c.Fields[2])}"
-                        : $"exec openswr {(int)c.Type}" : $"exec {(int)c.Type}", r);
-                    refused[key] = refused.GetValueOrDefault(key) + 1;
-                    examples.TryAdd(key,
-                        $"{c.Side} [{string.Join(", ", c.Targets.Select(t => t.Target.Ref.ToString()))}] → {c.ArgRef?.Ref} day {game.Day} fields [{string.Join(", ", c.Fields.Select(f => f.ToString()))}]");
-                }
-            };
+            game.Clock.Executed = (c, r) => Executed(game, c, r);
             game.BattleResults = s =>
             {
-                battles++;
+                _battles++;
                 // A Death Star scene: a Usable Death Star in a fleet, or one under construction at the ship manager.
                 if (s.Contents.OfType<Fleet>().Any(f => f.Existing
                     && f.Contents.Any(x => DeathStar.IsDeathStar(x.Type) && x.Usable))
                     || s.Managers[(int)ManufacturingKind.Ship]?.Orders.FirstOrDefault() is { } q
                     && DeathStar.IsDeathStar(q.Type))
                 {
-                    deathStarBattles++;
+                    _deathStarBattles++;
                 }
 
                 return null;
             };
         }
-        Attach();
-        var invariants = new ViewInvariants(game);
-        // Invariant breaks, checked between ticks.
-        var breaks = new List<string>();
-        try
+
+        void Executed(GameState game, Command c, OrderResult r)
         {
-            while (game.Day <= days && !game.GameOver)
+            if (c.Type is CommandType.TickToken or CommandType.GameSpeed || ForcedContains(c))
             {
-                int day = game.Day;
-                int start = game.Clock.Tick;
-                var step = Task.Run(() =>
+                return;
+            }
+
+            if (r.Success && c.Type is CommandType.Bombard or CommandType.BombardVariant1
+                or CommandType.BombardVariant2 or CommandType.BombardDestroy or CommandType.Assault
+                or CommandType.CreateFleet)
+            {
+                _strikes[c.Type] = _strikes.GetValueOrDefault(c.Type) + 1;
+            }
+
+            if (r.Success)
+            {
+                _issued[c.Side]++;
+                return;
+            }
+
+            bool openswr = game.Controllers.GetValueOrDefault(c.Side) is OpenSWRController;
+            MissionKind? kind = openswr && c.Type == CommandType.CreateMission
+                ? (MissionKind)Family.Of(c.Fields[2]) : null;
+            Count(new RefusalKey(true, openswr, PlannerType.None, c.Type, kind, r),
+                $"{c.Side} {Describe(c)} day {game.Day}");
+        }
+
+        /// <summary>
+        /// The validation refusals of the issue traces, and the (NotPlaceable) production orders that are not a
+        /// planner's first production order after a load with product 0.
+        /// </summary>
+        public void CollectValidations(GameState game)
+        {
+            foreach ((Owner side, Controller? c) in game.Controllers.Where(e => e.Value is ComputerController))
+            {
+                // Planners with a production order since the last load.
+                var ordered = new HashSet<PlannerType>();
+                foreach ((PlannerType p, Command? cmd, OrderResult r) in ((ComputerController)c).IssueTrace!)
                 {
-                    while (game.Day == day && !game.GameOver)
+                    bool production = cmd.Type is CommandType.ProduceFacility or CommandType.ProduceShip
+                        or CommandType.ProduceTroop;
+                    if (r == Refusal.NotPlaceable
+                        && !(Loads > 0 && production && p is PlannerType.Defence or PlannerType.Troop
+                        or PlannerType.SystemFighter or PlannerType.FleetFighter
+                        or PlannerType.CapitalShip && cmd.Fields[0] == 0 && !ordered.Contains(p)))
                     {
-                        game.Clock.Step(game);
-                        if (breaks.Count < 20)
-                        {
-                            breaks.AddRange(invariants.Check($"day {game.Day} tick {game.Clock.Tick}"));
-                        }
-
-                        if (game.Clock.Tick - start > 3 * TicksPerDay)
-                        {
-                            throw new InvalidOperationException($"day {day} did not finish in {3 * TicksPerDay} ticks");
-                        }
+                        ProductRefusals.Add(
+                            $"{side} p{p} {cmd.Type} day {game.Day} fields [{string.Join(", ", cmd.Fields.Select(f => f.ToString()))}]");
                     }
-                });
-                if (!step.Wait(TimeSpan.FromSeconds(60)))
-                {
-                    throw new TimeoutException($"day {day} still running after 60 s (livelock)");
-                }
 
-                step.GetAwaiter().GetResult();
-                if (game.Day % 25 == 0 && game.Day != day && !game.GameOver)
-                {
-                    Validated();
-                    game = Checkpoint(output, game, definitions, side => n => ui[side].Rand(n));
-                    loads++;
-                    Attach();
-                    invariants = new ViewInvariants(game);
+                    if (production)
+                    {
+                        ordered.Add(p);
+                    }
                 }
-                if (game.Day % 25 == 0 && game.Day != day)
+            }
+            // The OpenSWR AI's validation refusals (logged only: it remembers them).
+            foreach ((Owner side, Controller c) in game.Controllers)
+            {
+                bool openswr = c is OpenSWRController;
+                IEnumerable<(PlannerType Planner, Command Command, OrderResult Result)> trace = c is ComputerController cc
+                    ? cc.IssueTrace!
+                    : ((OpenSWRController)c).Recorded().IssueTrace!.Select(t => (PlannerType.None, t.Command, t.Result));
+                foreach ((PlannerType p, Command? cmd, OrderResult r) in trace.Where(t => !t.Result.Success))
                 {
-                    ForceBattle(game, game.Day / 25 % 2 == 0 ? Owner.Alliance : Owner.Empire);
+                    Count(new RefusalKey(false, openswr, openswr ? PlannerType.None : p, cmd.Type, null, r),
+                        $"{side} {Describe(cmd)}");
                 }
             }
         }
-        finally
+
+        void Count(RefusalKey key, string example)
         {
-            Validated();
+            Refused[key] = Refused.GetValueOrDefault(key) + 1;
+            _examples.TryAdd(key, example);
+        }
+
+        static string Describe(Command c) =>
+            $"[{string.Join(", ", c.Targets.Select(t => t.Target.Ref.ToString()))}] -> {c.ArgRef?.Ref} fields [{string.Join(", ", c.Fields.Select(f => f.ToString()))}]";
+
+        /// <summary>Per game: days reached, battles, commands per side, strikes, repair and timer slots, refusals.</summary>
+        public void Report(ITestOutputHelper output, GameState game, string title, Owner? openswr)
+        {
             output.WriteLine(
-                $"seed {seed} galaxy {galaxy} difficulty {difficulty}: day {game.Day}{(game.GameOver ? $" (game over, {game.Winner})" : "")}, " +
-                $"battles {battles} (Death Star {deathStarBattles}), commands Alliance {issued[Owner.Alliance]} / Empire {issued[Owner.Empire]}; " +
+                $"{title}: day {game.Day}{(game.GameOver ? $" (game over, {game.Winner})" : "")}, " +
+                $"battles {_battles} (Death Star {_deathStarBattles}), commands Alliance {_issued[Owner.Alliance]} / Empire {_issued[Owner.Empire]}; " +
                 $"fleet-op ships {string.Join(" / ", game.Controllers.Values.OfType<ComputerController>().Select(c => c.Model.FleetOps.Values.Sum(o => o.Ships.Count)))}; " +
-                string.Join(", ", strikes.Select(x => $"{(int)x.Key} × {x.Value}")) +
+                string.Join(", ", _strikes.Select(x => $"{x.Key} x {x.Value}")) +
                 // Strategic repair: units ever damaged (the repair slots), slots active now.
                 $"; repair slots {game.Timers.Values.Count(t => t.Type == TimerType.Repair)}, active {game.Timers.Values.Count(t => t.Type == TimerType.Repair && t.Active)}" +
                 $"; timer slots {game.Timers.Count}, staged objects {game.Staging.Contents.Count}" +
                 $"; systems Alliance {game.Systems.Count(s => s.Owner == Owner.Alliance)} / Empire {game.Systems.Count(s => s.Owner == Owner.Empire)}" +
                 (openswr is { } o
                 ? $" (openswr {o}: refusals remembered {((OpenSWRController)game.Controllers[o]).Refusals})" : ""));
-            foreach (((string? what, OrderResult r), int n) in refused.OrderBy(x => x.Key.Item1))
+            foreach ((RefusalKey key, int n) in Refused.OrderBy(x => x.Key.ToString(), StringComparer.Ordinal))
             {
-                output.WriteLine(
-                    $"  refused {what} ({(int)r.Category}, {(int)r.Code}) × {n}  e.g. {examples.GetValueOrDefault((what, r))}");
-            }
-
-            foreach (string b in breaks)
-            {
-                output.WriteLine($"  invariant {b}");
-            }
-            // Entries naming a deleted object: a live view's entry is not original state a frozen one is drift.
-            foreach (((GameObject? x, Owner side), View? v) in game.Views.Where(e => e.Value.Parent is { Deleted: true }
-                || e.Value.RoleMission is { Deleted: true }))
-            {
-                output.WriteLine(
-                    $"  stale entry {side} {Family.Of(x.Ref)}:{SdRef.IndexOf(x.Ref)} ({(Knowledge.IsLive(x, side) ? "live" : "frozen")}): parent {v.Parent?.Ref} role {v.RoleMission?.Ref}");
+                output.WriteLine($"  refused {key} x {n}  e.g. {_examples.GetValueOrDefault(key)}");
             }
         }
-        Assert.Empty(breaks);
-        Assert.DoesNotContain(refused, x => x.Key.Item1.StartsWith("exec") && !Expected.Contains(x.Key.Item2)
-            && !(x.Key.Item2 == Refusal.NoMaintenance && x.Key.Item1 is "exec 210" or "exec 211" or "exec 212"
-            or "exec openswr 210" or "exec openswr 211" or "exec openswr 212")
-            && !(OpenSWRCovertMoved.Contains(x.Key.Item1)
-            && (x.Key.Item2 == Refusal.NoTargetLocation || x.Key.Item2 == Refusal.TargetLocationDestroyed)));
-        Assert.Empty(productRefusals);
-        return game;
     }
 
     /// <summary>

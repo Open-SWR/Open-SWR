@@ -3,11 +3,12 @@ using System.Text.RegularExpressions;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.OpenSWRAiFixture;
 
 namespace OpenSWR.Tests;
 
 /// <summary>Save and load of the controller, the controller kind switch and the save of marks and choices.</summary>
-public class OpenSWRAiSaveTests(ITestOutputHelper output) : OpenSWRAiTests(output)
+public class OpenSWRAiSaveTests(ITestOutputHelper output)
 {
     /// <summary>A save taken mid-game loads back into the same controller state and saves byte-equal again.</summary>
     [GameFact]

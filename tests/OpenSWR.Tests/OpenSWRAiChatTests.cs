@@ -1,11 +1,12 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.OpenSWRAiFixture;
 
 namespace OpenSWR.Tests;
 
 /// <summary>Chat lines and the taunt file.</summary>
-public class OpenSWRAiChatTests(ITestOutputHelper output) : OpenSWRAiTests(output)
+public class OpenSWRAiChatTests(ITestOutputHelper output)
 {
     /// <summary>
     /// A chat line names a system (and gives a go-to) only when the human side sees it at that moment.

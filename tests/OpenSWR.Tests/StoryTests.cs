@@ -209,105 +209,27 @@ public class StoryTests(ITestOutputHelper output)
     {
         var runs = new (string Name, bool Vader, int Force, int Seeds)[] { ("vader, force 80", true, 80, 40),
             ("no vader, force 80", false, 80, 40), ("vader, force 110", true, 110, 20) };
-        string[] steps = ["autorouting mission", "heritage", "captured", "aboard Vader's ship at a tick",
-            "move with Vader", "final battle", "no escape"];
         var counts = new Dictionary<string, int[]>();
         foreach ((string Name, bool Vader, int Force, int Seeds) run in runs)
         {
-            int[] n = new int[steps.Length];
+            int[] n = new int[LukeChainSteps.Length];
             for (int seed = 1; seed <= run.Seeds; seed++)
             {
-                GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919),
-                    Definitions);
-                (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!,
-                    game.Known.Palpatine!);
-                StarSystem coruscant = game.Known.Coruscant!;
+                LukeScene scene = SetUpLukeScene(seed, run.Vader, run.Force);
                 if (seed == 1 && run.Vader)
                 {
-                    RuleSettings g = game.Rules;
+                    RuleSettings g = scene.Game.Rules;
                     output.WriteLine(
-                        $"rules: ForceEncounterMinForce {g.ForceEncounterMinForce}, ForceDetectionOffset {g.ForceDetectionOffset}, FinalBattleMinForce {g.FinalBattleMinForce}, FinalBattleWinForce {g.FinalBattleWinForce}, HeritageWoundMaxForce {g.HeritageWoundMaxForce}; Vader Force {vader.Force}; Coruscant {coruscant.Ref}");
-                }
-                bool Military(GameObject o) => o is Fleet || Family.IsTroop(o.Type)
-                    || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
-                var alliance = game.Systems.Where(x => x.Owner == Owner.Alliance && x.Populated).ToList();
-                StarSystem s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
-                StarSystem elsewhere = alliance.First(x => x != s);
-                foreach (GameObject o in s.Contents.Where(Military).ToList())
-                {
-                    // The Alliance garrison and fleets leave first.
-                    elsewhere.Add(o);
+                        $"rules: ForceEncounterMinForce {g.ForceEncounterMinForce}, ForceDetectionOffset {g.ForceDetectionOffset}, FinalBattleMinForce {g.FinalBattleMinForce}, FinalBattleWinForce {g.FinalBattleWinForce}, HeritageWoundMaxForce {g.HeritageWoundMaxForce}; Vader Force {scene.Vader.Force}; Coruscant {scene.Game.Known.Coruscant!.Ref}");
                 }
 
-                Fleet fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable
-                    && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
-                GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
-                s.Add(fleet);
-                if (run.Vader)
-                {
-                    ship.Add(vader);
-                }
-                else
-                {
-                    // The control keeps Vader away from the fleet, which may carry him at setup.
-                    coruscant.Add(vader);
-                }
-
-                coruscant.Add(pal);
-                s.Add(luke);
-                Jedi.SetForceRank(game, luke, run.Force - luke.ForceBonus);
-                game.Clock.Flush(game);
-                int before = game.Missions.Count;
-                game.StoryTrace = [];
-                List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
-                Systems.SetSupport(game, s, 0);
-                game.Clock.Flush(game);
-                Assert.Equal(Owner.Empire, s.Owner);
                 if (seed <= 4)
                 {
-                    output.WriteLine(
-                        $"  {run.Name} seed {seed} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
-                    foreach (Mission m in game.Missions.Skip(before))
-                    {
-                        output.WriteLine(
-                            $"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
-                    }
-
-                    foreach (StoryEvent e in game.StoryTrace)
-                    {
-                        output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
-                    }
-
-                    output.WriteLine(
-                        $"  draws: {string.Join(" ", draws.Where(d => d.Site is DrawSite.ForceDetect or DrawSite.EncounterCheck or DrawSite.UnitPick or DrawSite.HeritageWound).Select(d => $"{d.Site}({d.N})={d.Result}"))}");
+                    WriteOwnerChange($"{run.Name} seed {seed}", scene);
                 }
 
-                bool[] seen = new bool[steps.Length];
-                // Created and ended inside the owner-change flush.
-                seen[0] = game.Missions.Skip(before).Any(m => m.Type == Refs.AutoroutingMission && m.Origin == s);
-                var trace = new List<string>();
-                string last = "";
-                int end = game.Day + 60;
-                while (game.Day < end)
-                {
-                    game.Clock.Step(game);
-                    seen[0] |= luke.Mission?.Type == Refs.AutoroutingMission;
-                    seen[1] |= luke.KnowsHeritage;
-                    seen[2] |= luke.Captured;
-                    seen[3] |= luke.Captured && luke.Container == vader.Container && luke.Container is { } c
-                        && Family.IsCapitalShip(c.Type);
-                    seen[4] |= luke.Mission is { } lm && lm.Members.Contains(vader);
-                    seen[5] |= Story.Has(game, StoryFlag.FinalBattle);
-                    seen[6] |= luke.Captured && !luke.CanEscape;
-                    string now = $"at {luke.Container?.Ref} mission {luke.Mission?.Kind} captured {luke.Captured} escape {luke.CanEscape} heritage {luke.KnowsHeritage} force {luke.Force} owner {luke.Owner}; vader at {vader.Container?.Ref} mission {vader.Mission?.Kind}";
-                    if (now != last)
-                    {
-                        trace.Add($"  day {game.Day}: {now}");
-                    }
-
-                    last = now;
-                }
-                for (int i = 0; i < steps.Length; i++)
+                bool[] seen = PlayLukeChain(scene);
+                for (int i = 0; i < seen.Length; i++)
                 {
                     if (seen[i])
                     {
@@ -319,7 +241,7 @@ public class StoryTests(ITestOutputHelper output)
             }
             counts[run.Name] = n;
             output.WriteLine(
-                $"{run.Name} ({run.Seeds} seeds): {string.Join(", ", steps.Select((x, i) => $"{x} {n[i]}"))}");
+                $"{run.Name} ({run.Seeds} seeds): {string.Join(", ", LukeChainSteps.Select((x, i) => $"{x} {n[i]}"))}");
         }
         (int[] with, int[]? without) = (counts["vader, force 80"], counts["no vader, force 80"]);
         int[] strong = counts["vader, force 110"];
@@ -330,5 +252,108 @@ public class StoryTests(ITestOutputHelper output)
         Assert.True(with[5] > 0 && with[6] == with[5]);
         // At or above it Luke wins and is released.
         Assert.True(strong[5] > 0 && strong[6] == 0);
+    }
+
+    /// <summary>The steps of Luke's chain the experiment counts, in the order of the flags.</summary>
+    static readonly string[] LukeChainSteps = ["autorouting mission", "heritage", "captured",
+        "aboard Vader's ship at a tick", "move with Vader", "final battle", "no escape"];
+
+    /// <summary>The scene after the owner change: Luke, Vader, the system, the missions before it, the draws.</summary>
+    sealed record LukeScene(GameState Game, Character Luke, Character Vader, StarSystem System, int MissionsBefore,
+        List<(string Site, int N, int Result)> Draws);
+
+    /// <summary>
+    /// A new game of the seed: the least defended Alliance system loses its garrison and fleets to another, gets an
+    /// Empire fleet from Coruscant (with Vader aboard, or Vader held at Coruscant) and Luke at the Force; then its
+    /// support drops to 0 and it turns Empire-owned.
+    /// </summary>
+    static LukeScene SetUpLukeScene(int seed, bool vaderAboard, int force)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 1000 + seed * 7919), Definitions);
+        (Character luke, Character vader, Character? pal) = (game.Known.Luke!, game.Known.Vader!,
+            game.Known.Palpatine!);
+        StarSystem coruscant = game.Known.Coruscant!;
+        bool Military(GameObject o) => o is Fleet || Family.IsTroop(o.Type)
+            || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
+        var alliance = game.Systems.Where(x => x.Owner == Owner.Alliance && x.Populated).ToList();
+        StarSystem s = alliance.OrderBy(x => x.Contents.Count(Military)).First();
+        StarSystem elsewhere = alliance.First(x => x != s);
+        foreach (GameObject o in s.Contents.Where(Military).ToList())
+        {
+            // The Alliance garrison and fleets leave first.
+            elsewhere.Add(o);
+        }
+
+        Fleet fleet = coruscant.Contents.OfType<Fleet>().First(f => f.Owner == Owner.Empire && f.Usable
+            && f.Contents.Any(x => Family.IsCapitalShip(x.Type)));
+        GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
+        s.Add(fleet);
+        if (vaderAboard)
+        {
+            ship.Add(vader);
+        }
+        else
+        {
+            // The control keeps Vader away from the fleet, which may carry him at setup.
+            coruscant.Add(vader);
+        }
+
+        coruscant.Add(pal);
+        s.Add(luke);
+        Jedi.SetForceRank(game, luke, force - luke.ForceBonus);
+        game.Clock.Flush(game);
+        int before = game.Missions.Count;
+        game.StoryTrace = [];
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
+        Systems.SetSupport(game, s, 0);
+        game.Clock.Flush(game);
+        Assert.Equal(Owner.Empire, s.Owner);
+        return new LukeScene(game, luke, vader, s, before, draws);
+    }
+
+    /// <summary>Luke, the missions, the story events and the encounter draws of the owner change.</summary>
+    void WriteOwnerChange(string title, LukeScene scene)
+    {
+        (GameState game, Character luke, StarSystem s) = (scene.Game, scene.Luke, scene.System);
+        output.WriteLine(
+            $"  {title} after the owner change: luke at {luke.Container?.Ref} captured {luke.Captured} mission {luke.Mission?.Kind}; S {s.Ref}");
+        foreach (Mission m in game.Missions.Skip(scene.MissionsBefore))
+        {
+            output.WriteLine(
+                $"  mission {m.Kind} origin {m.Origin?.Ref} objective {m.Objective?.Ref} phase {m.Phase} completion {m.CompletionStatus} leader {m.Leader?.Ref} team {string.Join(",", m.Team.Select(x => x.Ref))} captured {string.Join(",", m.Captured.Select(x => x.Ref))}");
+        }
+
+        foreach (StoryEvent e in game.StoryTrace!)
+        {
+            output.WriteLine($"  story {e.Kind} key {e.Key?.Ref} other {e.Other?.Ref} {e.Old}->{e.New}");
+        }
+
+        output.WriteLine(
+            $"  draws: {string.Join(" ", scene.Draws.Where(d => d.Site is DrawSite.ForceDetect or DrawSite.EncounterCheck or DrawSite.UnitPick or DrawSite.HeritageWound).Select(d => $"{d.Site}({d.N})={d.Result}"))}");
+    }
+
+    /// <summary>Plays 60 days and returns which steps of <see cref="LukeChainSteps"/> happened.</summary>
+    static bool[] PlayLukeChain(LukeScene scene)
+    {
+        (GameState game, Character luke, Character vader, StarSystem s) = (scene.Game, scene.Luke, scene.Vader,
+            scene.System);
+        bool[] seen = new bool[LukeChainSteps.Length];
+        // Created and ended inside the owner-change flush.
+        seen[0] = game.Missions.Skip(scene.MissionsBefore).Any(m => m.Type == Refs.AutoroutingMission && m.Origin == s);
+        int end = game.Day + 60;
+        while (game.Day < end)
+        {
+            game.Clock.Step(game);
+            seen[0] |= luke.Mission?.Type == Refs.AutoroutingMission;
+            seen[1] |= luke.KnowsHeritage;
+            seen[2] |= luke.Captured;
+            seen[3] |= luke.Captured && luke.Container == vader.Container && luke.Container is { } c
+                && Family.IsCapitalShip(c.Type);
+            seen[4] |= luke.Mission is { } lm && lm.Members.Contains(vader);
+            seen[5] |= Story.Has(game, StoryFlag.FinalBattle);
+            seen[6] |= luke.Captured && !luke.CanEscape;
+        }
+
+        return seen;
     }
 }

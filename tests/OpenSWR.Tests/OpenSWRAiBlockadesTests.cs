@@ -5,10 +5,10 @@ using OpenSWR.Sim.Ai;
 namespace OpenSWR.Tests;
 
 /// <summary>
-/// Computer opponent Blockades step: idle fleets hold the orbit of the enemy's mining systems, for the Empire side
-/// only.
+/// Computer opponent Blockades step: idle fleets hold the orbit of the enemy's mining systems (the step runs for both
+/// sides).
 /// </summary>
-public class OpenSWRAiBlockadesTests
+public partial class OpenSWRAiBlockadesTests
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);

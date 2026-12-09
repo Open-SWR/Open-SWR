@@ -15,7 +15,7 @@ public class OpenSWRAiNeutralReleaseTests(ITestOutputHelper output)
     bool Recalled(bool coreNeutral, bool mothma, bool atHq, out int releases)
     {
         const Owner side = Owner.Alliance;
-        (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side);
+        (GameState game, OpenSWRController ai) = OpenSWRAiFixture.AllianceGame(side);
         game.Clock.Step(game);
         StarSystem own = atHq
             ? game.HeadquartersSystem!
@@ -34,14 +34,14 @@ public class OpenSWRAiNeutralReleaseTests(ITestOutputHelper output)
         mission.Phase = 8;
         foreach (StarSystem s in game.Systems.Where(s => s.Sector.IsCore && s.Owner != side))
         {
-            OpenSWRAiTests.View(game, s, side, Owner.Empire, 0);
+            OpenSWRAiFixture.View(game, s, side, Owner.Empire, 0);
         }
 
         if (coreNeutral)
         {
             StarSystem core = game.Systems.Where(s => s.Sector.IsCore && s.Owner == Owner.Neutral && s.Populated)
                 .OrderBy(s => s.Key).First();
-            OpenSWRAiTests.View(game, core, side, Owner.Neutral, 50);
+            OpenSWRAiFixture.View(game, core, side, Owner.Neutral, 50);
             int chance = ai.CharacterMissions.Chance(
                 game, new OpenSWRController.Known(game, side), MissionKind.Diplomacy, diplomat, core);
             output.WriteLine($"core neutral {core.Ref}, chance {chance}");

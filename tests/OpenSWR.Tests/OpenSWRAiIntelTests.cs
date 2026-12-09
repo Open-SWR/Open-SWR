@@ -27,7 +27,6 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         return (game, ai);
     }
 
-    static uint Kind(Command c) => Family.Of(c.Fields[2]);
 
     static byte[] Save(GameState game)
     {
@@ -103,7 +102,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
 
         var spying = ai.Recorded()
             .IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.CreateMission
-            && Kind(t.Command) == 82).Select(t => t.Command).ToList();
+            && OpenSWRAiFixture.Kind(t.Command) == MissionKind.Espionage).Select(t => t.Command).ToList();
         output.WriteLine($"espionage orders {spying.Count}");
         Assert.NotEmpty(spying);
         Assert.All(spying, c => Assert.InRange(c.Targets.Count + c.Decoys.Count, 1, OpenSWRController.MaxTeamSmall));

@@ -293,7 +293,7 @@ public class ModTests(ITestOutputHelper output)
         GameDefinitions d = WithMod(
             """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.gltf"}""",
             dir => ModLoader.Load(GameDir.Path, dir, ["m"]), ("ship.gltf", gltf));
-        Assert.NotNull(d);
+        Assert.EndsWith("ship.gltf", d.Models[SdRef.Make(Families.Fighter, 3)]);
     }
 
     /// <summary>Checks that a mod model larger than the cap is refused.</summary>

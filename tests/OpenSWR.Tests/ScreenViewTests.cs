@@ -275,96 +275,139 @@ public class ScreenViewTests
 
     /// <summary>
     /// Openswr deviation (product owner): units dropped on an own fleet go where they fit - capital ships into the
-    /// fleet, troops and fighters aboard a ship with room, characters and special forces aboard a ship (Personnel tab);
-    /// a unit without room is refused, the rest still move; from another system they travel.
+    /// fleet, troops and fighters aboard a ship with room, characters and special forces aboard a ship (Personnel tab).
+    /// A new game with an Alliance fleet of one ship that carries fighters and troops at a home system, and another
+    /// system where an own character stands.
     /// </summary>
-    [GameFact]
-    public void DropOntoFleet()
+    sealed class FleetDropScene
     {
-        GameState game = Game();
-        // A fleet of one ship that carries fighters and troops (none at setup holds both).
-        uint carrier = Definitions.CapitalShips.Select(r => Definitions.Resolve(r.Common.Ref)!).First(r =>
-            r.Get(SdField.FighterCapacity) > 0 && r.Get(SdField.TroopCapacity) > 0).Common.Ref;
-        var home = (StarSystem)OwnFleet(game, Owner.Alliance).Container!;
-        var fleet = (Fleet)Objects.Create(game, OwnFleet(game, Owner.Alliance).Type, Owner.Alliance, home,
-            completed: true);
-        Objects.Create(game, carrier, Owner.Alliance, fleet, completed: true);
-        // Another system: one where an own character stands (moving one there would start its travel).
-        Character farCharacter = game.Characters.First(c => c.Owner == Owner.Alliance && c.Existing && c.Completed
-            && !c.Enroute && c.Container is StarSystem s && s != home);
-        var other = (StarSystem)farCharacter.Container!;
-        GameObject ship = fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
-        uint Of(uint lo, uint hi) =>
-            game.Created.First(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi
-            && o.Owner == Owner.Alliance).Type;
-        uint troopType = Of(Families.Troop, Families.CapitalShip),
-            fighterType = Of(Families.Fighter, Families.Headquarters),
-            agentType = Of(Families.SpecialForce, Families.Mission);
+        public GameState Game { get; } = Game();
+        public StarSystem Home { get; }
+        public StarSystem Other { get; }
+        public Fleet Fleet { get; }
+        public GameObject Ship { get; }
+        public Character FarCharacter { get; }
+        public uint TroopType { get; }
+        public uint FighterType { get; }
+        public uint AgentType { get; }
 
-        List<OrderResult> Drop(StarSystem from, params GameObject[] units)
+        public FleetDropScene()
+        {
+            // A fleet of one ship that carries fighters and troops (none at setup holds both).
+            uint carrier = Definitions.CapitalShips.Select(r => Definitions.Resolve(r.Common.Ref)!).First(r =>
+                r.Get(SdField.FighterCapacity) > 0 && r.Get(SdField.TroopCapacity) > 0).Common.Ref;
+            Home = (StarSystem)OwnFleet(Game, Owner.Alliance).Container!;
+            Fleet = (Fleet)Objects.Create(Game, OwnFleet(Game, Owner.Alliance).Type, Owner.Alliance, Home,
+                completed: true);
+            Objects.Create(Game, carrier, Owner.Alliance, Fleet, completed: true);
+            // Another system: one where an own character stands (moving one there would start its travel).
+            FarCharacter = Game.Characters.First(c => c.Owner == Owner.Alliance && c.Existing && c.Completed
+                && !c.Enroute && c.Container is StarSystem s && s != Home);
+            Other = (StarSystem)FarCharacter.Container!;
+            Ship = Fleet.Contents.First(x => Family.IsCapitalShip(x.Type));
+            TroopType = Of(Families.Troop, Families.CapitalShip);
+            FighterType = Of(Families.Fighter, Families.Headquarters);
+            AgentType = Of(Families.SpecialForce, Families.Mission);
+        }
+
+        uint Of(uint lo, uint hi) =>
+            Game.Created.First(o => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi
+            && o.Owner == Owner.Alliance).Type;
+
+        /// <summary>A new completed Alliance unit of the type at the place.</summary>
+        public GameObject New(uint type, GameObject at) =>
+            Objects.Create(Game, type, Owner.Alliance, at, completed: true);
+
+        /// <summary>The units dropped on the fleet from the system; the result of each command.</summary>
+        public List<OrderResult> Drop(StarSystem from, params GameObject[] units)
         {
             var results = new List<OrderResult>();
             foreach ((CommandType id, List<(GameObject Object, GroupMode Mode)> selection,
-                GameObject? target) in ScreenViews.Drop(game, Owner.Alliance, WindowKind.SystemPlanet,
-                [.. units.Select(u => (u, GroupMode.Object))], from, fleet, ctrl: false))
+                GameObject? target) in ScreenViews.Drop(Game, Owner.Alliance, WindowKind.SystemPlanet,
+                [.. units.Select(u => (u, GroupMode.Object))], from, Fleet, ctrl: false))
             {
-                OrderResult? r = Orders.Validate(game, ObjectCommands.Build(id, Owner.Alliance, selection, target));
+                OrderResult? r = Orders.Validate(Game, ObjectCommands.Build(id, Owner.Alliance, selection, target));
                 if (r.Value.Success)
                 {
-                    Orders.Submit(game, ObjectCommands.Build(id, Owner.Alliance, selection, target), x => r = x);
+                    Orders.Submit(Game, ObjectCommands.Build(id, Owner.Alliance, selection, target), x => r = x);
                 }
 
-                while (game.Clock.DispatchOne(game))
+                while (Game.Clock.DispatchOne(Game))
                 { }
                 results.Add(r!.Value);
             }
             return results;
         }
-        bool Aboard(GameObject u) => u.Container is { } c && Family.IsCapitalShip(c.Type) && c.Container == fleet;
 
-        // Same system: one of each kind.
-        GameObject newFleet = Objects.Create(game, fleet.Type, Owner.Alliance, home, completed: true);
-        GameObject capital = Objects.Create(game, ship.Type, Owner.Alliance, newFleet, completed: true);
-        GameObject troop = Objects.Create(game, troopType, Owner.Alliance, home, completed: true);
-        GameObject fighter = Objects.Create(game, fighterType, Owner.Alliance, home, completed: true);
+        /// <summary>Whether the unit is aboard a capital ship of the fleet.</summary>
+        public bool Aboard(GameObject u) => u.Container is { } c && Family.IsCapitalShip(c.Type) && c.Container == Fleet;
+    }
+
+    /// <summary>
+    /// Same system: one unit of each kind dropped on the fleet ends in it or aboard its ship, on the matching tab. The
+    /// sector window's fleet icon is the side's first Usable fleet there.
+    /// </summary>
+    [GameFact]
+    public void DropOntoFleetFromTheSameSystem()
+    {
+        var scene = new FleetDropScene();
+        (GameState game, StarSystem home, Fleet fleet) = (scene.Game, scene.Home, scene.Fleet);
+        GameObject newFleet = scene.New(fleet.Type, home);
+        GameObject capital = scene.New(scene.Ship.Type, newFleet);
+        GameObject troop = scene.New(scene.TroopType, home);
+        GameObject fighter = scene.New(scene.FighterType, home);
         Character character = game.Characters.First(c => c.Owner == Owner.Alliance && c.Existing && c.Completed
-            && c.Container is StarSystem && c != farCharacter);
+            && c.Container is StarSystem && c != scene.FarCharacter);
         Objects.SetParent(game, character, home);
-        GameObject force = Objects.Create(game, agentType, Owner.Alliance, home, completed: true);
-        Assert.All(Drop(home, capital, troop, fighter, character, force), r => Assert.True(r.Success));
+        GameObject force = scene.New(scene.AgentType, home);
+        Assert.All(scene.Drop(home, capital, troop, fighter, character, force), r => Assert.True(r.Success));
         game.Clock.RunUntilDay(game, game.Clock.Day + 3);
         Assert.Same(fleet, capital.Container);
         Assert.All([troop, fighter, character, force], u =>
-            Assert.True(Aboard(u), $"{Family.Of(u.Type)}:{SdRef.IndexOf(u.Type)} in {u.Container?.Type}"));
+            Assert.True(scene.Aboard(u), $"{Family.Of(u.Type)}:{SdRef.IndexOf(u.Type)} in {u.Container?.Type}"));
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 105, Owner.Alliance), v => v.Object == character);
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 105, Owner.Alliance), v => v.Object == force);
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 104, Owner.Alliance), v => v.Object == troop);
         Assert.Contains(ScreenViews.FleetContents(game, [fleet], 103, Owner.Alliance), v => v.Object == fighter);
 
-        // The sector window's fleet icon: the side's first Usable fleet there.
         Assert.Same(home.Contents.OfType<Fleet>().Where(f => f.Owner == Owner.Alliance && f.Existing
             && f.Usable).MinBy(f => f.Ref), ScreenViews.IconFleet(home, Owner.Alliance));
+    }
 
-        // No room: troops beyond the fleet's troop capacity are refused (capital ship family, 2), the others board.
+    /// <summary>
+    /// No room: troops beyond the fleet's troop capacity are refused (capital ship family, 2), the others still board.
+    /// </summary>
+    [GameFact]
+    public void DropOntoFleetRefusesTroopsWithoutRoom()
+    {
+        var scene = new FleetDropScene();
+        Fleet fleet = scene.Fleet;
         int left = fleet.Contents.Sum(x =>
             Definitions.Resolve(x.Type)!.Get(SdField.TroopCapacity)) - fleet.Contents.SelectMany(s =>
             s.Contents).Count(o => Family.IsTroop(o.Type));
-        GameObject[] troops = Enumerable.Range(0, left + 1).Select(_ =>
-            Objects.Create(game, troopType, Owner.Alliance, home, completed: true)).ToArray();
-        List<OrderResult> results = Drop(home, troops);
+        GameObject[] troops = Enumerable.Range(0, left + 1).Select(_ => scene.New(scene.TroopType, scene.Home))
+            .ToArray();
+        List<OrderResult> results = scene.Drop(scene.Home, troops);
         Assert.Equal(Refusal.NoTroopRoom, results[0]);
         Assert.True(results[^1].Success);
-        Assert.Equal(left, troops.Count(Aboard));
+        Assert.Equal(left, troops.Count(scene.Aboard));
+    }
 
-        // Another system: one move; the agent travels by the move mission, the ship and the troop by fleet travel.
-        GameObject farAgent = Objects.Create(game, agentType, Owner.Alliance, other, completed: true);
-        GameObject farFleet = Objects.Create(game, fleet.Type, Owner.Alliance, other, completed: true);
-        GameObject farShip = Objects.Create(game, ship.Type, Owner.Alliance, farFleet, completed: true);
-        GameObject farTroop = Objects.Create(game, troopType, Owner.Alliance, other, completed: true);
-        // Room for one troop.
-        Objects.SetParent(game, troops.First(Aboard), home);
-        GameObject farFighter = Objects.Create(game, fighterType, Owner.Alliance, other, completed: true);
-        List<OrderResult> far = Drop(other, farAgent, farShip, farTroop, farFighter, farCharacter);
+    /// <summary>
+    /// Another system: one move; the agent travels by the move mission, the ship and the troop by fleet travel, and
+    /// all end in the fleet or aboard its ship.
+    /// </summary>
+    [GameFact]
+    public void DropOntoFleetFromAnotherSystem()
+    {
+        var scene = new FleetDropScene();
+        (GameState game, StarSystem home, StarSystem other) = (scene.Game, scene.Home, scene.Other);
+        GameObject farAgent = scene.New(scene.AgentType, other);
+        GameObject farFleet = scene.New(scene.Fleet.Type, other);
+        GameObject farShip = scene.New(scene.Ship.Type, farFleet);
+        GameObject farTroop = scene.New(scene.TroopType, other);
+        GameObject farFighter = scene.New(scene.FighterType, other);
+        List<OrderResult> far = scene.Drop(other, farAgent, farShip, farTroop, farFighter, scene.FarCharacter);
         // The units created above push demand over capacity, and maintenance enforcement would scrap a random unit
         // during the travel: units at third systems make room.
         SideState side = game.Sides[Owner.Alliance];
@@ -383,11 +426,11 @@ public class ScreenViewTests
         Assert.True(side.Demand <= side.MaintenanceCapacity,
             $"demand {side.Demand} capacity {side.MaintenanceCapacity} exceeded {side.Exceeded}");
         game.Clock.RunUntilDay(game, game.Clock.Day + 40);
-        Assert.True(Aboard(farAgent), $"agent in {farAgent.Container?.Type}");
-        Assert.Same(fleet, farShip.Container);
+        Assert.True(scene.Aboard(farAgent), $"agent in {farAgent.Container?.Type}");
+        Assert.Same(scene.Fleet, farShip.Container);
         Assert.True(Assert.Single(far).Success);
-        Assert.True(Aboard(farTroop), $"troop in {farTroop.Container?.Type}");
-        Assert.True(Aboard(farFighter) && Aboard(farCharacter));
+        Assert.True(scene.Aboard(farTroop), $"troop in {farTroop.Container?.Type}");
+        Assert.True(scene.Aboard(farFighter) && scene.Aboard(scene.FarCharacter));
     }
 
     /// <summary>

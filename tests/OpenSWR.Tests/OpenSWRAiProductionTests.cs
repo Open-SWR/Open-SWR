@@ -1,11 +1,12 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.OpenSWRAiFixture;
 
 namespace OpenSWR.Tests;
 
 /// <summary>Production, facilities, economy, garrisons, carriers and the per-day budget.</summary>
-public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests(output)
+public class OpenSWRAiProductionTests(ITestOutputHelper output)
 {
     /// <summary>
     /// A construction yard whose destination system has no energy left moves its destination first (the target command)
@@ -165,11 +166,10 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     }
 
     /// <summary>
-    /// Version 6 defence by value: every defence target is a high-value own system (the top third by value) with
-    /// threat, its target is at least 2 (this Empire keeps dear troops, so LeanCost leaves it no threat targets: see
-    /// LeanCostThreatGarrisons); the covered ones are targets and fit the troops left after the at-risk garrisons; the
-    /// defence sites are at most 3 own systems, each wanting a shield or a battery it lacks; a lost entry keeps its
-    /// value through save gives load gives save byte-equal.
+    /// Defence by value: every defence target is a high-value own system (the top third by value) with threat, its
+    /// target is at least 2 (this Empire keeps dear troops, so LeanCost leaves it no threat targets: see
+    /// LeanCostThreatGarrisons); the covered ones are targets and fit the troops left after the at-risk garrisons; a
+    /// lost entry keeps its value through save gives load gives save byte-equal.
     /// </summary>
     [GameFact]
     public void DefenceByValue()
@@ -255,21 +255,16 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
     }
 
     /// <summary>
-    /// Version 7 late economy: while economy-only (set below 10 % free maintenance, cleared above 25 %) the
-    /// construction yards order only Mines and Refineries; every Mine / Refinery order goes to a site with a free slot
-    /// for it; the flag survives save gives load gives save byte-equal. Logs the destination retargets per construction
-    /// build (the suspected churn).
+    /// Late economy: while economy-only (set below 10 % free maintenance, cleared above 25 %) the construction yards
+    /// order only Mines and Refineries; every Mine / Refinery order goes to a site with a free slot for it; the flag
+    /// survives save gives load gives save byte-equal.
     /// </summary>
     [GameFact]
     public void LateEconomy()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
-        var retargets = new Dictionary<GameObject, List<uint>>();
-        int builds = 0;
         int economy = 0;
         int economyOnlyDays = 0;
-        int yardDays = 0;
-        int idleDays = 0;
         while (game.Day < 800 && !game.GameOver)
         {
             int from = ai.Recorded().IssueTrace!.Count;
@@ -285,34 +280,16 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                 economyOnlyDays++;
             }
 
-            foreach (ManufacturingManager m in game.Systems.Where(x => x.Owner == Owner.Empire)
-                .SelectMany(x => ScreenViews.Managers(x, Owner.Empire))
-                .Where(m => m.Kind == ManufacturingKind.Construction && Economy.Members(m).Any(f => !f.Suspended)))
-            {
-                (yardDays, idleDays) = (yardDays + 1, idleDays + (m.Orders.Count == 0 ? 1 : 0));
-            }
-
-            SideState side = game.Sides[Owner.Empire];
             foreach ((Command Command, OrderResult Result) t in ai.Recorded().IssueTrace!.Skip(from)
                 .Where(t => t.Result.Success
                 && t.Command.Targets[0].Target is ManufacturingManager { Kind: ManufacturingKind.Construction }))
             {
                 var m = (ManufacturingManager)t.Command.Targets[0].Target;
-                if (t.Command.Type == CommandType.SetProductionTarget)
-                {
-                    if (!retargets.TryGetValue(m, out List<uint>? l))
-                    {
-                        retargets[m] = l = [];
-                    }
-
-                    l.Add(t.Command.ArgRef!.Ref);
-                }
                 if (t.Command.Type != CommandType.ProduceFacility)
                 {
                     continue;
                 }
 
-                builds++;
                 uint family = Family.Of(t.Command.Fields[0]);
                 if (ai.Productions.EconomyOnly)
                 {
@@ -332,11 +309,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output) : OpenSWRAiTests
                     $"day {game.Day}: no room at {Family.Of(site.Ref)}:{SdRef.IndexOf(site.Ref)}");
             }
         }
-        int flips = retargets.Values.Sum(l => l.Zip(l.Skip(2)).Count(x => x.First == x.Second));
-        output.WriteLine($"day {game.Day}: construction builds {builds} (mines / refineries {economy}), retargets {retargets.Values.Sum(l => l.Count)}, A-B-A {flips}, economy-only decisions {economyOnlyDays}");
         Assert.True(economyOnlyDays > 0);
         Assert.True(economy > 0);
-        output.WriteLine($"economy-only at the end {ai.Productions.EconomyOnly}; construction managers idle at {idleDays} of {yardDays} manager-decisions");
         byte[] first = Save(game);
         Assert.Equal(ai.Productions.EconomyOnly,
             System.Text.Encoding.UTF8.GetString(first).Contains("\"economyOnly\":true"));

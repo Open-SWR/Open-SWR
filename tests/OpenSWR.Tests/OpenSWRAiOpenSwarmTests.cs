@@ -28,86 +28,92 @@ public class OpenSWRAiOpenSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void ThirdGroupFormsOnlyWhileDominant()
     {
-        bool ThirdGroup(bool dominant, bool fleetAtTarget = false)
-        {
-            GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
-                Opponent: ComputerOpponent.OpenSWR), Definitions);
-            game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
-            game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
-            foreach (SideState side in game.Sides.Values)
-            {
-                side.Speed = 12;
-            }
-
-            game.BattleResults = _ => null;
-            if (dominant)
-            {
-                // Dominant, but short of the own count of the last-systems endgame, whose sweep forms groups of its own.
-                int own = game.Systems.Count(s => s.Owner == Owner.Alliance && !s.Destroyed);
-                foreach (StarSystem system in game.Systems
-                    .Where(s => s.Owner is not (Owner.Empire or Owner.Alliance) && !s.Destroyed)
-                    .Take(AiQueries.LastSystemsOwn - 1 - own))
-                {
-                    Systems.StoreControl(game, system, system.Control with { Owner = Owner.Alliance });
-                }
-            }
-
-            var ai = new OpenSWRController(Owner.Alliance);
-            uint ship = game.Definitions.CapitalShips.Where(r => r.Alliance != 0 && r.TroopCapacity >= 2)
-                .OrderBy(r => r.MaintenanceCost).First().Common.Ref;
-            Fleet NewFleet(StarSystem at)
-            {
-                var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, at, completed: true);
-                Objects.Create(game, ship, Owner.Alliance, fleet, completed: true);
-                return fleet;
-            }
-
-            var stagings = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).Take(4).ToList();
-            List<Fleet> fleets = [.. stagings.Take(3).Select(NewFleet)];
-            game.Clock.Flush(game);
-            var enemies = game.Systems
-                .Where(s => Knowledge.See(game, s, Owner.Alliance) is { Owner: Owner.Empire, Destroyed: false })
-                .OrderBy(s => s.Key)
-                .ToList();
-            // The only free target: an Empire system, or a system where the view shows an Empire fleet.
-            StarSystem free = enemies[2];
-            if (fleetAtTarget)
-            {
-                free = stagings[3];
-                uint enemyShip = game.Definitions.CapitalShips.Where(r => r.Empire != 0)
-                    .OrderBy(r => r.MaintenanceCost).First().Common.Ref;
-                var enemyFleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, free, completed: true);
-                Objects.Create(game, enemyShip, Owner.Empire, enemyFleet, completed: true);
-            }
-
-            game.Clock.Flush(game);
-            // The first decision starts the fleets' idle days.
-            ai.Swarm.SwarmAttack(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), enemies, [],
-                _ => null);
-            int start = game.Day;
-            while (game.Day <= start + SwarmStep.IdleDays)
-            {
-                game.Clock.Step(game);
-            }
-
-            var known = new OpenSWRController.Known(game, Owner.Alliance);
-            ai.Swarm.AddSwarmGroup(enemies[0], stagings[0], fleets[0]);
-            ai.Swarm.AddSwarmGroup(enemies[1], stagings[1], fleets[1]);
-            ai.SystemValues.RefreshValues(game);
-            ai.DayDue();
-            Assert.Equal(fleetAtTarget, known.Fleets(free, Owner.Empire).Count > 0);
-            Assert.Equal(dominant, ai.Queries.Dominant(game));
-            Assert.False(ai.Queries.LastSystems(game));
-            ai.Swarm.SwarmAttack(game, known, new Claims(), enemies, [enemies[0], enemies[1], free], _ => null);
-            List<AttackGroup> extra = [.. ai.Board.Groups.Skip(2)];
-            output.WriteLine(
-                $"dominant {dominant}, own {ai.Queries.Own(game).Count}, Empire seen {enemies.Count}, extra groups {extra.Count}");
-            Assert.All(extra, g => Assert.Same(free, g.Target));
-            return extra.Count > 0;
-        }
-
         Assert.True(ThirdGroup(dominant: true));
         Assert.False(ThirdGroup(dominant: true, fleetAtTarget: true));
         Assert.False(ThirdGroup(dominant: false));
+    }
+
+    /// <summary>
+    /// A new game (both sides human, no battles); when dominant, neutral systems turn Alliance-owned up to one short of
+    /// the own count of the last-systems endgame, whose sweep forms groups of its own.
+    /// </summary>
+    static GameState SwarmGame(bool dominant)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
+            Opponent: ComputerOpponent.OpenSWR), Definitions);
+        game.Controllers[Owner.Empire] = new HumanController(Owner.Empire);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        foreach (SideState side in game.Sides.Values)
+        {
+            side.Speed = 12;
+        }
+
+        game.BattleResults = _ => null;
+        if (dominant)
+        {
+            int own = game.Systems.Count(s => s.Owner == Owner.Alliance && !s.Destroyed);
+            foreach (StarSystem system in game.Systems
+                .Where(s => s.Owner is not (Owner.Empire or Owner.Alliance) && !s.Destroyed)
+                .Take(AiQueries.LastSystemsOwn - 1 - own))
+            {
+                Systems.StoreControl(game, system, system.Control with { Owner = Owner.Alliance });
+            }
+        }
+
+        return game;
+    }
+
+    /// <summary>
+    /// Whether a third group forms: three own fleets idle past the idle days, two of them holding the main groups;
+    /// the only free target is an Empire system, or with <paramref name="fleetAtTarget"/> an own staging system where
+    /// the view shows an Empire fleet.
+    /// </summary>
+    bool ThirdGroup(bool dominant, bool fleetAtTarget = false)
+    {
+        GameState game = SwarmGame(dominant);
+        var ai = new OpenSWRController(Owner.Alliance);
+        uint ship = game.Definitions.CapitalShips.Where(r => r.Alliance != 0 && r.TroopCapacity >= 2)
+            .OrderBy(r => r.MaintenanceCost).First().Common.Ref;
+        var stagings = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).Take(4).ToList();
+        List<Fleet> fleets = [.. stagings.Take(3).Select(s => OpenSWRAiFixture.NewFleet(game, ship, s))];
+        game.Clock.Flush(game);
+        var enemies = game.Systems
+            .Where(s => Knowledge.See(game, s, Owner.Alliance) is { Owner: Owner.Empire, Destroyed: false })
+            .OrderBy(s => s.Key)
+            .ToList();
+        StarSystem free = enemies[2];
+        if (fleetAtTarget)
+        {
+            free = stagings[3];
+            uint enemyShip = game.Definitions.CapitalShips.Where(r => r.Empire != 0)
+                .OrderBy(r => r.MaintenanceCost).First().Common.Ref;
+            var enemyFleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, free, completed: true);
+            Objects.Create(game, enemyShip, Owner.Empire, enemyFleet, completed: true);
+        }
+
+        game.Clock.Flush(game);
+        // The first decision starts the fleets' idle days.
+        ai.Swarm.SwarmAttack(game, new OpenSWRController.Known(game, Owner.Alliance), new Claims(), enemies, [],
+            _ => null);
+        int start = game.Day;
+        while (game.Day <= start + SwarmStep.IdleDays)
+        {
+            game.Clock.Step(game);
+        }
+
+        var known = new OpenSWRController.Known(game, Owner.Alliance);
+        ai.Swarm.AddSwarmGroup(enemies[0], stagings[0], fleets[0]);
+        ai.Swarm.AddSwarmGroup(enemies[1], stagings[1], fleets[1]);
+        ai.SystemValues.RefreshValues(game);
+        ai.DayDue();
+        Assert.Equal(fleetAtTarget, known.Fleets(free, Owner.Empire).Count > 0);
+        Assert.Equal(dominant, ai.Queries.Dominant(game));
+        Assert.False(ai.Queries.LastSystems(game));
+        ai.Swarm.SwarmAttack(game, known, new Claims(), enemies, [enemies[0], enemies[1], free], _ => null);
+        List<AttackGroup> extra = [.. ai.Board.Groups.Skip(2)];
+        output.WriteLine(
+            $"dominant {dominant}, own {ai.Queries.Own(game).Count}, Empire seen {enemies.Count}, extra groups {extra.Count}");
+        Assert.All(extra, g => Assert.Same(free, g.Target));
+        return extra.Count > 0;
     }
 }

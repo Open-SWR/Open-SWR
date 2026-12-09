@@ -4,13 +4,10 @@ using OpenSWR.Sim.Ai;
 namespace OpenSWR.Tests;
 
 /// <summary>The computer opponent's Alliance bombardment: the bombard step runs for the Alliance from the start.</summary>
-public class OpenSWRAiAllianceBombardTests
+public partial class OpenSWRAiBombardTests
 {
-    static GameDefinitions? _definitions;
-    static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-
     /// <summary>Whether the bombard step runs for <paramref name="side"/> in a new game.</summary>
-    static bool Runs(Owner side)
+    static bool StepRuns(Owner side)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
             Opponent: ComputerOpponent.OpenSWR), Definitions);
@@ -24,7 +21,7 @@ public class OpenSWRAiAllianceBombardTests
     [GameFact]
     public void AllianceBombardsFromTheStart()
     {
-        Assert.True(Runs(Owner.Alliance));
-        Assert.False(Runs(Owner.Empire));
+        Assert.True(StepRuns(Owner.Alliance));
+        Assert.False(StepRuns(Owner.Empire));
     }
 }

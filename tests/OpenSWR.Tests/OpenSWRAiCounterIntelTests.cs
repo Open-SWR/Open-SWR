@@ -19,8 +19,8 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     (List<Command> Issued, Character Major, StarSystem System, OpenSWRController Ai, GameState Game) Decide(
         Owner side, bool threat)
     {
-        (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side);
-        Owner enemy = OpenSWRAiTests.Other(side);
+        (GameState game, OpenSWRController ai) = OpenSWRAiFixture.AllianceGame(side);
+        Owner enemy = OpenSWRAiFixture.Other(side);
         Character major = game.Characters
             .Where(c => c.Owner == side && IsMajor(c) && ai.Queries.Free(c, new Claims())
                 && c.Container is StarSystem { } at && at.Owner == side)
@@ -122,7 +122,7 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
     {
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
-            (GameState game, OpenSWRController ai) = OpenSWRAiTests.AllianceGame(side);
+            (GameState game, OpenSWRController ai) = OpenSWRAiFixture.AllianceGame(side);
             uint key = side == Owner.Alliance ? Refs.Mothma : Refs.Palpatine;
             var at = (StarSystem)Sim.Missions.Location(game.Characters.Single(c => c.Ref == key))!;
             var known = new OpenSWRController.Known(game, side);

@@ -229,7 +229,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     [GameFact]
     public void AssaultTroopGarrisonsFromStats()
     {
-        GameState game = OpenSWRAiTests.NewGame(874334749, Owner.Empire);
+        GameState game = OpenSWRAiFixture.NewGame(874334749, Owner.Empire);
         game.Clock.Step(game);
         var empire = new OpenSWRController(Owner.Empire);
         var alliance = new OpenSWRController(Owner.Alliance);

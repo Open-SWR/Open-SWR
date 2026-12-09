@@ -1,12 +1,14 @@
 using System.Text.RegularExpressions;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
-using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>The OpenSWR AI: save / load with its state, the controller kind switch, the per-day budget.</summary>
-public abstract class OpenSWRAiTests(ITestOutputHelper output)
+/// <summary>
+/// Shared helpers of the OpenSWR AI tests: games against the original AI or a human, save / load, side views, mission
+/// kinds and test fleets.
+/// </summary>
+internal static class OpenSWRAiFixture
 {
     internal static GameDefinitions? _definitions;
 
@@ -158,5 +160,13 @@ public abstract class OpenSWRAiTests(ITestOutputHelper output)
 
             throw new FileNotFoundException("OpenSWR.sln not found above the test binaries.");
         }
+    }
+
+    /// <summary>A new completed Alliance fleet at the system holding one ship of the type.</summary>
+    internal static Fleet NewFleet(GameState game, uint ship, StarSystem at)
+    {
+        var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Alliance, at, completed: true);
+        Objects.Create(game, ship, Owner.Alliance, fleet, completed: true);
+        return fleet;
     }
 }
