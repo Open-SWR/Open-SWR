@@ -27,16 +27,16 @@ public class FinderTests
     public void SystemRows()
     {
         GameState game = Game();
-        List<FinderRow> all = Finders.Systems(game, Owner.Alliance, 1, Name);
+        List<FinderRow> all = Finders.Systems(game, Owner.Alliance, Finders.AllFilter, Name);
         Assert.Equal(game.Systems.Count, all.Count);
         Assert.Equal(all.Select(r => r.Text).Order(StringComparer.OrdinalIgnoreCase), all.Select(r => r.Text));
-        List<FinderRow> own = Finders.Systems(game, Owner.Alliance, 2, Name);
+        List<FinderRow> own = Finders.Systems(game, Owner.Alliance, Finders.AllianceFilter, Name);
         Assert.All(own, r => Assert.Equal(Owner.Alliance, Knowledge.See(game, r.Key, Owner.Alliance).Owner));
         Assert.Contains(own, r => r.Key.Owner == Owner.Alliance);
-        List<FinderRow> unexplored = Finders.Systems(game, Owner.Alliance, 5, Name);
+        List<FinderRow> unexplored = Finders.Systems(game, Owner.Alliance, Finders.UnexploredFilter, Name);
         Assert.All(unexplored, r => Assert.False(Knowledge.See(game, r.Key, Owner.Alliance).Explored));
-        Assert.Equal(all.Count, own.Count + Finders.Systems(game, Owner.Alliance, 3, Name).Count
-            + Finders.Systems(game, Owner.Alliance, 4, Name).Count
+        Assert.Equal(all.Count, own.Count + Finders.Systems(game, Owner.Alliance, Finders.EmpireFilter, Name).Count
+            + Finders.Systems(game, Owner.Alliance, Finders.NeutralExploredFilter, Name).Count
             + unexplored.Count(r => Knowledge.See(game, r.Key, Owner.Alliance).Owner is Owner.Neutral or Owner.None));
     }
 
@@ -47,14 +47,14 @@ public class FinderTests
     public void FleetRows()
     {
         GameState game = Game();
-        List<FinderRow> own = Finders.Fleets(game, Owner.Alliance, ships: false, 2, Name);
+        List<FinderRow> own = Finders.Fleets(game, Owner.Alliance, ships: false, Finders.AllianceFilter, Name);
         Assert.Equal(game.Fleets.Where(f => f.Owner == Owner.Alliance && f.Existing).Cast<GameObject>().ToHashSet(),
             own.Select(r => r.Key).ToHashSet());
         IEnumerable<Fleet> unseen = game.Fleets.Where(f => f.Owner == Owner.Empire
             && !Knowledge.IsLive(f, Owner.Alliance) && !game.Views.ContainsKey((f, Owner.Alliance)));
-        var enemy = Finders.Fleets(game, Owner.Alliance, ships: false, 3, Name).Select(r => r.Key).ToHashSet();
+        var enemy = Finders.Fleets(game, Owner.Alliance, ships: false, Finders.EmpireFilter, Name).Select(r => r.Key).ToHashSet();
         Assert.DoesNotContain(unseen, f => enemy.Contains(f));
-        List<FinderRow> ships = Finders.Fleets(game, Owner.Alliance, ships: true, 2, Name);
+        List<FinderRow> ships = Finders.Fleets(game, Owner.Alliance, ships: true, Finders.AllianceFilter, Name);
         Assert.All(ships, r => Assert.True(Family.IsCapitalShip(r.Key.Type)));
         Assert.NotEmpty(ships);
     }

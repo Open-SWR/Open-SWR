@@ -141,22 +141,44 @@ public static partial class Fleets
                     - sandbox.Count(container, Families.Troop, Families.CapitalShip) : int.MaxValue;
     }
 
-    /// <summary>
-    /// Capacity category index: 0 capital ships, 1 Death-Star class, 2 fighters, 3 facilities (4 Mines), 5 characters /
-    /// special forces, 6 troops, 7 fleets, 8 missions; -1 none.
-    /// </summary>
-    internal static int Category(uint type) => Family.Of(type) switch
+    /// <summary>Capacity category of a unit type, in the order the placement groups take them.</summary>
+    internal enum CapacityCategory
     {
-        >= Families.CapitalShip and < Families.DeathStar => 0,
-        >= Families.DeathStar and < Families.Fighter => 1,
-        >= Families.Fighter and < Families.Headquarters => 2,
-        Families.Mine => 4,
-        >= Families.Headquarters and < Families.MajorCharacter => 3,
-        >= Families.MajorCharacter and < Families.Mission => 5,
-        >= Families.Troop and < Families.CapitalShip => 6,
-        >= Families.Fleet and < Families.Troop => 7,
-        >= Families.Mission and < Families.Sector => 8,
-        _ => -1,
+        /// <summary>Not placeable.</summary>
+        None,
+        /// <summary>Capital ships.</summary>
+        CapitalShips,
+        /// <summary>Death-Star class ships.</summary>
+        DeathStars,
+        /// <summary>Fighters.</summary>
+        Fighters,
+        /// <summary>Facilities other than Mines.</summary>
+        Facilities,
+        /// <summary>Mines.</summary>
+        Mines,
+        /// <summary>Characters and special forces.</summary>
+        Agents,
+        /// <summary>Troops.</summary>
+        Troops,
+        /// <summary>Fleets.</summary>
+        Fleets,
+        /// <summary>Missions.</summary>
+        Missions,
+    }
+
+    /// <summary>Capacity category of a unit type.</summary>
+    internal static CapacityCategory Category(uint type) => Family.Of(type) switch
+    {
+        >= Families.CapitalShip and < Families.DeathStar => CapacityCategory.CapitalShips,
+        >= Families.DeathStar and < Families.Fighter => CapacityCategory.DeathStars,
+        >= Families.Fighter and < Families.Headquarters => CapacityCategory.Fighters,
+        Families.Mine => CapacityCategory.Mines,
+        >= Families.Headquarters and < Families.MajorCharacter => CapacityCategory.Facilities,
+        >= Families.MajorCharacter and < Families.Mission => CapacityCategory.Agents,
+        >= Families.Troop and < Families.CapitalShip => CapacityCategory.Troops,
+        >= Families.Fleet and < Families.Troop => CapacityCategory.Fleets,
+        >= Families.Mission and < Families.Sector => CapacityCategory.Missions,
+        _ => CapacityCategory.None,
     };
 
     static bool IsCapacityError(OrderResult e) => e == Refusal.NoEnergy || e == Refusal.NoRawMaterials
@@ -177,8 +199,8 @@ public static partial class Fleets
         error = OrderResult.Ok;
         foreach (GameObject u in units)
         {
-            error = Category(u.Type) < 0 ? Refusal.NotPlaceable : u.Destroyed ? Refusal.Missing : !u.Created
-                ? Refusal.NotCreated : OrderResult.Ok;
+            error = Category(u.Type) == CapacityCategory.None ? Refusal.NotPlaceable
+                : u.Destroyed ? Refusal.Missing : !u.Created ? Refusal.NotCreated : OrderResult.Ok;
             if (!error.Success)
             {
                 return null;
@@ -229,15 +251,14 @@ public static partial class Fleets
     }
 
     /// <summary>
-    /// Capacity model (demand 1 per unit and category). Systems: capital ships not accepted; base acceptance
-    /// (Inferred: owner = the side) forgiven for fleets under MoveObject, characters / special forces under
-    /// CreateMission, troops under MoveObject in an Explored, unpopulated, owner-3 system, never under
-    /// CreateMoveMission; Blockade refuses Refusal.Blockaded except fleets under MoveObject, characters / special
-    /// forces under CreateMission / CreateMoveMission and type 1008; facilities [32, 48) need Energy - Existing
-    /// facilities (any owner) - 1 >= 0, Mines also RawMaterial - Existing Mines - 1 >= 0. Fleets and capital ships
-    /// first need the base acceptance (never forgiven). Fleets: capital ships only. Capital ships: fighters up to
-    /// FighterCapacity, troops up to TroopCapacity, characters and special forces without limit. Nothing else holds
-    /// units.
+    /// Capacity model (demand 1 per unit and category). Systems: capital ships not accepted; base acceptance (Inferred:
+    /// owner = the side) forgiven for fleets under MoveObject, characters / special forces under CreateMission, troops
+    /// under MoveObject in an Explored, unpopulated, owner-3 system, never under CreateMoveMission; Blockade refuses
+    /// Refusal.Blockaded except fleets under MoveObject, characters / special forces under CreateMission /
+    /// CreateMoveMission and DestroyedParentPlacement; facilities [32, 48) need Energy - Existing facilities (any
+    /// owner) - 1 >= 0, Mines also RawMaterial - Existing Mines - 1 >= 0. Fleets and capital ships first need the base
+    /// acceptance (never forgiven). Fleets: capital ships only. Capital ships: fighters up to FighterCapacity, troops
+    /// up to TroopCapacity, characters and special forces without limit. Nothing else holds units.
     /// </summary>
     public static bool CanPlace(GameState game, GameObject container, uint type, Owner side, CommandType commandType,
         Sandbox? sandbox = null, GameObject? unit = null) =>

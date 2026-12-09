@@ -17,7 +17,7 @@ public sealed partial class Messages
             Day = game.Day,
             Type = MessageType.Tip,
             Category = MessageCategory.Advice,
-            Kind = 8,
+            Kind = MessageKinds.NoTarget,
             Title = new(b + 1, []),
             Body = [new(b + 2, [])],
             Picture = one ? 1071 : 1072,
@@ -29,8 +29,6 @@ public sealed partial class Messages
 
     // Advisor codes and voices.
 
-    const uint Mothma = 805306944;
-
     /// <summary>
     /// Character code by major character: Mothma AdvisorCode.MothmaMessage, Leia AdvisorCode.LeiaMessage, Luke
     /// AdvisorCode.LukeMessage, Han AdvisorCode.HanMessage, Palpatine AdvisorCode.PalpatineMessage, Vader
@@ -38,7 +36,7 @@ public sealed partial class Messages
     /// </summary>
     static AdvisorCode Code(GameObject? o) => o?.Type switch
     {
-        Mothma => AdvisorCode.MothmaMessage,
+        Refs.Mothma => AdvisorCode.MothmaMessage,
         Refs.Leia => AdvisorCode.LeiaMessage,
         Refs.Luke => AdvisorCode.LukeMessage,
         Refs.Han => AdvisorCode.HanMessage,
@@ -55,7 +53,7 @@ public sealed partial class Messages
     static AdvisorCode CapturedCode(GameObject c) => c.Type switch
     {
         Refs.Luke => AdvisorCode.LukeCaptured,
-        Mothma => AdvisorCode.MothmaCaptured,
+        Refs.Mothma => AdvisorCode.MothmaCaptured,
         Refs.Leia => AdvisorCode.LeiaCaptured,
         Refs.Han => AdvisorCode.HanCaptured,
         Refs.Palpatine => AdvisorCode.PalpatineCaptured,
@@ -70,7 +68,7 @@ public sealed partial class Messages
     /// </summary>
     static AdvisorCode EscapedCode(GameObject c) => c.Type switch
     {
-        Mothma => AdvisorCode.MothmaEscaped,
+        Refs.Mothma => AdvisorCode.MothmaEscaped,
         Refs.Luke => AdvisorCode.LukeEscaped,
         Refs.Palpatine => AdvisorCode.PalpatineEscaped,
         Refs.Vader => AdvisorCode.VaderEscaped,
@@ -82,7 +80,7 @@ public sealed partial class Messages
     /// <summary>The list column of a major character (Luke split by a story flag), -1 for anyone else.</summary>
     static int Column(GameObject? o) => o switch
     {
-        { Type: Mothma } => 0, { Type: Refs.Leia } => 1,
+        { Type: Refs.Mothma } => 0, { Type: Refs.Leia } => 1,
         Character { Type: Refs.Luke } c => c.DagobahCompleted ? 3 : 2,
         { Type: Refs.Han } => 4, { Type: Refs.Palpatine } => 5, { Type: Refs.Vader } => 6,
         _ => -1,
@@ -118,7 +116,7 @@ public sealed partial class Messages
         {
             return o.Type switch
             {
-                Mothma => 241,
+                Refs.Mothma => 241,
                 Refs.Leia => 221,
                 Refs.Luke => 201,
                 Refs.Han => 231,
@@ -132,7 +130,7 @@ public sealed partial class Messages
         {
             return l.Type switch
             {
-                Mothma => 245,
+                Refs.Mothma => 245,
                 Refs.Leia => 225,
                 Refs.Luke => 205,
                 Refs.Han => 235,

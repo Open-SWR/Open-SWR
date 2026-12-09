@@ -28,12 +28,18 @@ public abstract class DelegatedPlanner(int key)
     /// <summary>Manage Production: an unnamed field; Manage Garrisons: an SdRef, 0 = none.</summary>
     public uint Product { get; set; }
 
-    /// <summary>Command slot: record state != 1 gives machine reset, done, no command.</summary>
+    /// <summary>The machine step a planner starts from and returns to when it is done or fails.</summary>
+    protected const int Idle = 0;
+
+    /// <summary>
+    /// Command slot: a record state other than <see cref="Advisor.RecordHasWork"/> gives machine reset, done, no
+    /// command.
+    /// </summary>
     public Command? Step(GameState game, AdvisorModel model, int state)
     {
-        if (state != 1)
+        if (state != Advisor.RecordHasWork)
         {
-            (Machine, Done) = (0, true);
+            (Machine, Done) = (Idle, true);
             return null;
         }
         return Run(game, model);
@@ -45,12 +51,12 @@ public abstract class DelegatedPlanner(int key)
     /// <summary>"Fail": machine 0, done, no command.</summary>
     protected Command? Fail()
     {
-        (Machine, Done) = (0, true);
+        (Machine, Done) = (Idle, true);
         return null;
     }
 
     /// <summary>Failure slot: a refused command gives done, machine 0, priority 0.</summary>
-    public void Failure() => (Done, Machine, Priority) = (true, 0, 0);
+    public void Failure() => (Done, Machine, Priority) = (true, Idle, 0);
 
     // A loaded game's keys are the systems themselves.
     /// <summary>The system behind a model key (an advisor system, or the system itself in a loaded game).</summary>
@@ -66,13 +72,16 @@ public abstract class DelegatedPlanner(int key)
 /// </summary>
 public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
 {
+    // Machine steps, saved as numbers.
+    const int PickProducer = 1, PickSite = 2, SetTarget = 3, Produce = 4;
+
     /// <summary>Runs one step of the Manage Production planner.</summary>
     protected override Command? Run(GameState game, AdvisorModel m)
     {
         Owner side = m.Side;
         switch (Machine)
         {
-            case 1:
+            case PickProducer:
                 Producer = AdvisorModel.Pick(m.Sectorwise(x => x.IdleConstruction && x.NoReservedConstruction,
                     AdvisorSectorValue.ConstructionYards, RankOrder.Descending));
                 Producer = AdvisorModel.Pick(m.Systemwise(Producer, r => r.IdleConstruction && r.Own
@@ -83,9 +92,9 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
                     return Fail();
                 }
 
-                (Producer, Machine) = (manager, 2);
+                (Producer, Machine) = (manager, PickSite);
                 return null;
-            case 2:
+            case PickSite:
                 {
                     bool mine = m.Mines < m.Refineries;
                     Product = mine ? Refs.Mine : Refs.Refinery;
@@ -102,27 +111,27 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
                         return Fail();
                     }
 
-                    Machine = 3;
+                    Machine = SetTarget;
                     return null;
                 }
-            case 3:
+            case SetTarget:
                 if (System(Target) is not { } site
                     || Producer is not ManufacturingManager { Kind: ManufacturingKind.Construction } yard)
                 {
                     return Fail();
                 }
 
-                (Machine, Done) = (4, true);
+                (Machine, Done) = (Produce, true);
                 Priority++;
                 return new Command(CommandType.SetProductionTarget, side)
                 { Targets = [(yard, GroupMode.Object)], ArgRef = site };
-            case 4:
-                (Machine, Done) = (0, true);
+            case Produce:
+                (Machine, Done) = (Idle, true);
                 return Producer is ManufacturingManager { Kind: ManufacturingKind.Construction } builder
                     ? new Command(CommandType.ProduceFacility, side)
                     { Targets = [(builder, GroupMode.Object)], Fields = [Product, 1] } : null;
             default:
-                Machine = 1;
+                Machine = PickProducer;
                 return null;
         }
     }
@@ -137,13 +146,16 @@ public sealed class ProductionDelegate() : DelegatedPlanner(Advisor.Production)
 /// </summary>
 public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
 {
+    // Machine steps, saved as numbers.
+    const int PickProducer = 1, PickTarget = 2, PickProduct = 3, SetTarget = 4, Produce = 5;
+
     /// <summary>Runs one step of the Manage Garrisons planner.</summary>
     protected override Command? Run(GameState game, AdvisorModel m)
     {
         Owner side = m.Side;
         switch (Machine)
         {
-            case 2:
+            case PickTarget:
                 Target = AdvisorModel.Pick(m.Sectorwise(x => x.Uprising && x.TroopShortfall,
                     AdvisorSectorValue.UprisingShortfall, RankOrder.Ascending));
                 Target = AdvisorModel.Pick(m.Systemwise(Target, r => r.TroopShortfall && r.Own && r.Uprising
@@ -160,9 +172,9 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                     return Fail();
                 }
 
-                Machine = 1;
+                Machine = PickProducer;
                 return null;
-            case 1:
+            case PickProducer:
                 {
                     StarSystem? to = System(Target);
                     Producer = AdvisorModel.Pick(m.SectorsNear(game, to, x => x.IdleTraining && x.NoReservedTraining,
@@ -175,10 +187,10 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                         return Fail();
                     }
 
-                    (Producer, Machine) = (manager, 3);
+                    (Producer, Machine) = (manager, PickProduct);
                     return null;
                 }
-            case 3:
+            case PickProduct:
                 {
                     Count = 0;
                     int b = m.MaintenanceCapacity - m.MaintenanceDemand;
@@ -207,27 +219,27 @@ public sealed class GarrisonDelegate() : DelegatedPlanner(Advisor.Garrisons)
                         return Fail();
                     }
 
-                    Machine = 4;
+                    Machine = SetTarget;
                     return null;
                 }
-            case 4:
+            case SetTarget:
                 if (System(Target) is not { } target
                     || Producer is not ManufacturingManager { Kind: ManufacturingKind.Training } yard)
                 {
                     return Fail();
                 }
 
-                (Machine, Done) = (5, true);
+                (Machine, Done) = (Produce, true);
                 Priority++;
                 return new Command(CommandType.SetProductionTarget, side)
                 { Targets = [(yard, GroupMode.Object)], ArgRef = target };
-            case 5:
-                (Machine, Done) = (0, true);
+            case Produce:
+                (Machine, Done) = (Idle, true);
                 return Producer is ManufacturingManager { Kind: ManufacturingKind.Training } trainer
                     ? new Command(CommandType.ProduceTroop, side)
                     { Targets = [(trainer, GroupMode.Object)], Fields = [Product, (uint)Count] } : null;
             default:
-                Machine = 2;
+                Machine = PickTarget;
                 return null;
         }
     }

@@ -54,12 +54,25 @@ int Duels,
         bool AttackerGeneral);
 
 /// <summary>
-/// The engine's result of one space battle: the automatic flag, the side summary S[0..6] (S[4], S[5]
-/// unread) and the per-unit records keyed by unit; from the automatic engine, the tactical battle or a replay. The loss
-/// records L1 / L2 are derived by the sim (<see cref="Combat.RecordLoss"/>).
+/// The engine's result of one space battle: the automatic flag, the side summary S (seven words, as the game log keeps
+/// them; read through the named properties, two words unread) and the per-unit records keyed by unit; from the
+/// automatic engine, the tactical battle or a replay. The loss records L1 / L2 are derived by the sim
+/// (<see cref="Combat.RecordLoss"/>).
 /// </summary>
 public sealed record BattleResult(bool Auto, int[] S, IReadOnlyDictionary<GameObject, FighterResult> Fighters,
-    IReadOnlyDictionary<GameObject, ShipResult> Ships, IReadOnlyDictionary<GameObject, DeathStarResult> DeathStars);
+    IReadOnlyDictionary<GameObject, ShipResult> Ships, IReadOnlyDictionary<GameObject, DeathStarResult> DeathStars)
+{
+    /// <summary>The Alliance side withdrew.</summary>
+    public bool AllianceWithdrew => S[0] != 0;
+    /// <summary>The Alliance side won.</summary>
+    public bool AllianceWon => S[1] != 0;
+    /// <summary>The Empire side withdrew.</summary>
+    public bool EmpireWithdrew => S[2] != 0;
+    /// <summary>The Empire side won.</summary>
+    public bool EmpireWon => S[3] != 0;
+    /// <summary>The player asked for the immediate result of a commanded battle.</summary>
+    public bool ImmediateResult => S[6] != 0;
+}
 
 /// <summary>
 /// Planetary assault, bombardment, the space battle flow (start, recorded result, end, post-battle wave), the Blockade

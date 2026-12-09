@@ -133,7 +133,8 @@ public sealed partial class Messages
             picture = Pic(reporter);
         }
 
-        GameMessage msg = Tag(Add(day, MessageType.MissionReport, MessageCategory.Mission, asks ? 5 : 3, title, body,
+        GameMessage msg = Tag(Add(day, MessageType.MissionReport, MessageCategory.Mission,
+            asks ? MessageKinds.ContinueQuestion : MessageKinds.Normal, title, body,
             m.TargetLocation as StarSystem ?? m.Objective, picture, sound),
             // Anyone but a major character (or none): AdvisorCode.MinorCharacterMessage.
             Code(reporter), reporter, ok ? SuccessVoices : FailedVoices);
@@ -231,7 +232,7 @@ public sealed partial class Messages
         }
         AdvisorCode code = leader.Type switch
         {
-            Mothma => AdvisorCode.MothmaMessage,
+            Refs.Mothma => AdvisorCode.MothmaMessage,
             Refs.Leia => AdvisorCode.LeiaMessage,
             Refs.Luke => AdvisorCode.LukeMessage,
             Refs.Han => AdvisorCode.HanMessage,
@@ -241,7 +242,8 @@ public sealed partial class Messages
             _ => leader is Character ? major ? AdvisorCode.None : AdvisorCode.MinorCharacterMessage
             : AdvisorCode.Report,
         };
-        GameMessage msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3, title, [body, Where(m)], t,
+        GameMessage msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, MessageKinds.Normal,
+            title, [body, Where(m)], t,
             picture, sound), code, leader, FailedVoices);
         // The leader's portrait.
         if (leader is Character)
@@ -303,7 +305,7 @@ public sealed partial class Messages
 
             bool a = _side == Owner.Alliance;
             GameObject? t = m.TargetLocation;
-            GameMessage msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, 3,
+            GameMessage msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, MessageKinds.Normal,
                 T(TextId.EnemyMissionFoiled, Name(m)),
                 [T(TextId.EnemyMissionFoiledForces, Name(m), t is StarSystem ? Name(t) : "")], null,
                 a ? 1073 : 1074, a ? 1148 : 1149);

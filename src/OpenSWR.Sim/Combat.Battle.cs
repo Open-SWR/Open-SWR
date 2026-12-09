@@ -91,18 +91,17 @@ public static partial class Combat
     }
 
     /// <summary>
-    /// Host stage 13 with BattleRequired set: battle start walk over the systems with
-    /// BattleToHost (registry order), clearing the flag of each one examined; the first that still has BattlePending:
-    /// one command serial (battle header), Battle := 1 (<see cref="SetBattle"/>); the recorded result, else the
-    /// automatic engine's (<see cref="BattleEngine"/>), applied; battle end and the stage-6 controller delivery;
-    /// then the walk from the start. None left, BattleRequired := 0.
-    /// A system still BattlePending afterwards is not hosted again until BattlePending falls and rises.
-    /// Tactical: a controller answered "take command" (answer 2, no recorded result) gives host state 7: the
-    /// <see cref="GameState.Tactical"/> battle is created and the host waits (clock paused,
-    /// <see cref="GameState.HostedBattle"/> kept) until the front end has finished it
-    /// (<see cref="TacticalBattle.Done"/>); state 22: its result applied with the automatic flag 0; a withdraw (S[6],
-    /// Get Immediate Result) gives state 8: the automatic engine on the same system, rebuilt from the game objects as
-    /// they are after the first application, applied; then the battle end.
+    /// Host stage 13 with BattleRequired set: battle start walk over the systems with BattleToHost (registry order),
+    /// clearing the flag of each one examined; the first that still has BattlePending: one command serial (battle
+    /// header), Battle := 1 (<see cref="SetBattle"/>); the recorded result, else the automatic engine's (<see
+    /// cref="BattleEngine"/>), applied; battle end and the stage-6 controller delivery; then the walk from the start.
+    /// None left, BattleRequired := 0. A system still BattlePending afterwards is not hosted again until BattlePending
+    /// falls and rises. Tactical: a controller answered "take command" (answer 2, no recorded result) gives host state
+    /// 7: the <see cref="GameState.Tactical"/> battle is created and the host waits (clock paused, <see
+    /// cref="GameState.HostedBattle"/> kept) until the front end has finished it (<see cref="TacticalBattle.Done"/>);
+    /// state 22: its result applied with the automatic flag 0; a withdraw (ImmediateResult, Get Immediate Result) gives
+    /// state 8: the automatic engine on the same system, rebuilt from the game objects as they are after the first
+    /// application, applied; then the battle end.
     /// </summary>
     internal static void HostBattles(GameState game)
     {
@@ -222,28 +221,29 @@ public static partial class Combat
     }
 
     /// <summary>
-    /// Result application, no draw. 1. BattleWon from S (S[1] / S[3], both gives opp(BattleReady)); undecided, not
-    /// automatic and S[6] != 0 gives withdraw, BattleWon not written (how the host uses withdraw is not verified); else
-    /// undecided gives the same rule on S[0] / S[2], and the BattleWon record := w. 2. Fighter strength, walk A
+    /// Result application, no draw. 1. BattleWon from AllianceWon / EmpireWon (both gives opp(BattleReady)); undecided,
+    /// not automatic and ImmediateResult gives withdraw, BattleWon not written (how the host uses withdraw is not
+    /// verified); else undecided gives the same rule on AllianceWithdrew / EmpireWithdrew, and the BattleWon record :=
+    /// w. 2. Fighter strength, walk A
     /// (Existing fleets gives Usable capital ships gives Usable fighters, then Usable fighters directly in the system):
-    /// squadron damage to SquadSize - F[6] (DestroyedReason Battle). 3. Fighter placement, walk A: the carrier if it
+    /// squadron damage to SquadSize - Left (DestroyedReason Battle). 3. Fighter placement, walk A: the carrier if it
     /// has the fighter's owner, else the system; set parent on a change. 4. Walk B per Existing fleet: capital ships
-    /// [20, 24) (hyperdrive hits split, hull, the six CH counters), Death-Star class ships (hull, D[2] = 0 gives
+    /// [20, 24) (hyperdrive hits split, hull, the six CH counters), Death-Star class ships (hull, not Alive gives
     /// DestroyedReason Battle), then fighters over FighterCapacity aboard to the system. A unit without a record is an
     /// incomplete battle record (exception). Returns the withdraw flag (host state 8 follows).
     /// </summary>
     public static bool ApplyBattle(GameState game, StarSystem s, BattleResult r)
     {
         // 1. BattleWon.
-        Owner Won(int one, int two) => one != 0 && two == 0 ? Owner.Alliance : two != 0 && one == 0 ? Owner.Empire
-            : one != 0 && two != 0 ? Opp(s.BattleReady) : Owner.None;
-        Owner w = Won(r.S[1], r.S[3]);
-        bool withdraw = w == Owner.None && !r.Auto && r.S[6] != 0;
+        Owner Won(bool one, bool two) => one && !two ? Owner.Alliance : two && !one ? Owner.Empire
+            : one && two ? Opp(s.BattleReady) : Owner.None;
+        Owner w = Won(r.AllianceWon, r.EmpireWon);
+        bool withdraw = w == Owner.None && !r.Auto && r.ImmediateResult;
         if (!withdraw)
         {
             if (w == Owner.None)
             {
-                w = Won(r.S[0], r.S[2]);
+                w = Won(r.AllianceWithdrew, r.EmpireWithdrew);
             }
 
             s.BattleWon = w;
@@ -335,9 +335,9 @@ public static partial class Combat
     }
 
     /// <summary>
-    /// Capital ship record: h = C[7] split into primary := min(h, Pmax), backup := min(h - primary, Bmax); h left over
-    /// gives nothing written. Else hull, then the CH counters set in the order Shield C[6], Weapon C[9], Tractor C[8],
-    /// Speed C[5] (range 0...G CriticalDamageLimit), primary, backup (0...1), stopping at the first value out of range.
+    /// Capital ship record: h = Hyperdrive split into primary := min(h, Pmax), backup := min(h - primary, Bmax); h left
+    /// over gives nothing written. Else hull, then the CH counters set in the order Shield, Weapon, Tractor, Speed
+    /// (range 0...G CriticalDamageLimit), primary, backup (0...1), stopping at the first value out of range.
     /// </summary>
     static void ApplyShip(GameState game, GameObject ship, ShipResult c)
     {

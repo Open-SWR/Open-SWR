@@ -79,7 +79,7 @@ public sealed partial class Messages
         || Family.Of(o.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter)
         ? AdvisorCode.MinorCharacterMessage : o.Type switch
         {
-            Mothma => AdvisorCode.MothmaMessage,
+            Refs.Mothma => AdvisorCode.MothmaMessage,
             Refs.Leia => AdvisorCode.LeiaMessage,
             Refs.Luke => AdvisorCode.LukeMessage,
             Refs.Han => AdvisorCode.HanMessage,
@@ -202,7 +202,8 @@ public sealed partial class Messages
         // Emperor-at-Coruscant flag (derived in openswr, compared per update), side 2 only.
         if (_side == Owner.Empire && !_emperor && _game.EmperorAtCoruscant)
         {
-            Say(_game.Day, MessageType.EmperorArrives, 3, MessageCategory.Mission, T(TextId.EmperorArrivesCoruscant),
+            Say(_game.Day, MessageType.EmperorArrives, MessageKinds.Normal,
+                MessageCategory.Mission, T(TextId.EmperorArrivesCoruscant),
                 [T(TextId.ReturnedToSeatOfPower)], _game.Known.Palpatine, 1068, 1147, AdvisorCode.PalpatineMessage,
                 StoryVoice.EmperorArrives);
         }
@@ -220,14 +221,15 @@ public sealed partial class Messages
     {
         if (Captured(han))
         {
-            Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.HanCapturedTitle),
+            Say(day, MessageType.BountyHunters, MessageKinds.Normal,
+                MessageCategory.Mission, T(TextId.HanCapturedTitle),
             [T(TextId.HanCapturedTakenTo)], null, 1053, 1142, AdvisorCode.HanCaptured,
             StoryVoice.HanCaptured);
             return;
         }
         if (_side == Owner.Alliance)
         {
-            Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission,
+            Say(day, MessageType.BountyHunters, MessageKinds.Normal, MessageCategory.Mission,
             T(TextId.HanAttackedTitle), [T(TextId.HanAttackedBody)], han, 1052, 1141, AdvisorCode.HanMessage,
             StoryVoice.HanAttacked);
             return;
@@ -237,7 +239,8 @@ public sealed partial class Messages
         {
             if (p is StarSystem s)
             {
-                Say(day, MessageType.BountyHunters, 3, MessageCategory.Mission, T(TextId.BountyHuntersLocateSolo),
+                Say(day, MessageType.BountyHunters, MessageKinds.Normal,
+                    MessageCategory.Mission, T(TextId.BountyHuntersLocateSolo),
                     [T(TextId.BountyHuntersReportedHan, Name(s))], han, 1054, 1143, AdvisorCode.BountyHuntersFoundHan,
                     0);
                 return;
@@ -265,7 +268,7 @@ public sealed partial class Messages
         (Character dc, Character? xc) = ((Character)d!, (Character)x!);
         if (xc.Type == Refs.Leia)
         {
-            Say(day, MessageType.ForceDiscovered, 3, MessageCategory.Mission, T(TextId.LeiaUsesForce),
+            Say(day, MessageType.ForceDiscovered, MessageKinds.Normal, MessageCategory.Mission, T(TextId.LeiaUsesForce),
                 [T(TextId.MyHeritageAsMember)], xc, SidePicture, SideSound, AdvisorCode.LeiaMessage,
                 StoryVoice.LeiaDiscovery, Pic(xc));
             return;
@@ -278,7 +281,7 @@ public sealed partial class Messages
             Refs.Vader => StoryVoice.VaderDiscovery,
             _ => 0
         };
-        Say(day, MessageType.ForceDiscovered, 3, MessageCategory.Mission,
+        Say(day, MessageType.ForceDiscovered, MessageKinds.Normal, MessageCategory.Mission,
             T(TextId.FutureJediDiscovered, Name(xc), Name(dc)),
             [T(teacher ? TextId.ForceUserDetectedWe : TextId.ForceUserDetectedOnce, Name(xc))], xc,
             SidePicture, SideSound, CharacterCode(dc), voice, Pic(dc));
@@ -306,7 +309,8 @@ public sealed partial class Messages
             ? StoryVoice.TrainedLukeGrowth : StoryVoice.LukeGrowth,
             _ => 0
         };
-        Say(e.Day, MessageType.ForceGrowth, 3, MessageCategory.Mission, T(TextId.ForceGrowth, Name(c)),
+        Say(e.Day, MessageType.ForceGrowth, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.ForceGrowth, Name(c)),
             [T(TextId.MyRecentExperienceGiven, Text(RankTitle(c.Force)))], c, SidePicture, SideSound,
             CharacterCode(c), voice, Pic(c));
     }
@@ -375,7 +379,7 @@ public sealed partial class Messages
             }
 
             bool j = Jedi(luke);
-            Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.FinalBattle),
+            Say(day, MessageType.ForceEncounter, MessageKinds.Normal, MessageCategory.Mission, T(TextId.FinalBattle),
                 [T(Captured(luke) ? TextId.LukeBroughtBeforeEmperorVaderEmperor
                 : TextId.LukeBroughtBeforeEmperorVaderLuke)], luke, j ? 1064 : 1063, j ? 1139 : 1138,
                 CharacterCode(luke), j ? StoryVoice.TrainedLukeFinalBattle : StoryVoice.FinalBattle);
@@ -444,7 +448,8 @@ public sealed partial class Messages
             body.Add(T(TextId.VaderInjuredDuringBattle));
         }
 
-        Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.LukeDiscoversHisHeritage), body,
+        Say(day, MessageType.ForceEncounter, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.LukeDiscoversHisHeritage), body,
             subject, 1058, 1133, CharacterCode(subject), StoryVoice.Heritage);
     }
 
@@ -490,7 +495,8 @@ public sealed partial class Messages
             : (1056, 1131, StoryVoice.LeiaVsPalpatine)
             : !Jedi(a) ? vader ? (1059, 1134, StoryVoice.LukeVsVader) : (1061, 1136, StoryVoice.LukeVsPalpatine)
             : vader ? (1060, 1135, StoryVoice.TrainedLukeVsVader) : (1062, 1137, StoryVoice.TrainedLukeVsPalpatine);
-        Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.Confronts, Name(a), Name(e)), body,
+        Say(day, MessageType.ForceEncounter, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.Confronts, Name(a), Name(e)), body,
             subject, picture, sound, CharacterCode(subject), voice);
     }
 
@@ -514,7 +520,8 @@ public sealed partial class Messages
             Refs.Leia => StoryVoice.LeiaDetected,
             _ => 0
         };
-        Say(day, MessageType.ForceEncounter, 3, MessageCategory.Mission, T(TextId.DetectsEnemy, Name(own), Name(other)),
+        Say(day, MessageType.ForceEncounter, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.DetectsEnemy, Name(own), Name(other)),
             [T(TextId.DetectedBecauseDisturbanceForce, Name(own), Name(other))], subject,
             SidePicture, SideSound, CharacterCode(subject), voice, Pic(own));
     }
@@ -532,7 +539,7 @@ public sealed partial class Messages
             return;
         }
 
-        Say(day, MessageType.Dagobah, 8, MessageCategory.Mission, T(TextId.LukeGoesDagobah),
+        Say(day, MessageType.Dagobah, MessageKinds.NoTarget, MessageCategory.Mission, T(TextId.LukeGoesDagobah),
             [T(TextId.LukeSentDagobahTrained)], null, 1057, 1132, AdvisorCode.LukeMessage, StoryVoice.LukeGoesDagobah);
     }
 
@@ -548,7 +555,7 @@ public sealed partial class Messages
             return;
         }
 
-        Say(day, MessageType.Dagobah, 8, MessageCategory.Mission, T(TextId.LukeLeavesDagobah),
+        Say(day, MessageType.Dagobah, MessageKinds.NoTarget, MessageCategory.Mission, T(TextId.LukeLeavesDagobah),
             [T(TextId.DagobahTrainingFinished)], null, 1042, 1148, AdvisorCode.LukeMessage, 0, Pic(luke));
     }
 
@@ -577,7 +584,8 @@ public sealed partial class Messages
             Refs.Vader => StoryVoice.VaderTraitor,
             _ => 0
         };
-        Say(day, MessageType.Traitor, 3, MessageCategory.Mission, T(TextId.DiscoversTraitor, Name(dc), Name(t)),
+        Say(day, MessageType.Traitor, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.DiscoversTraitor, Name(dc), Name(t)),
             [T(TextId.TraitorThroughForce, Name(dc), Name(t), MessageArg.Of(Enemy))], dc,
             SidePicture, SideSound, CharacterCode(dc), voice, Pic(dc));
     }
@@ -604,8 +612,9 @@ public sealed partial class Messages
             ? StoryVoice.TrainedLukeRescue : StoryVoice.LukeRescue,
             _ => 0
         };
-        Say(day, MessageType.PalaceRescue, 8, 0, T(TextId.RescueAttempt, Name(ch)),
-            [T(TextId.HanTakenToJabbasPalace, Name(ch))], ch, 1042, 1148, CharacterCode(ch), voice, Pic(ch));
+        Say(day, MessageType.PalaceRescue, MessageKinds.NoTarget, MessageCategory.None,
+            T(TextId.RescueAttempt, Name(ch)), [T(TextId.HanTakenToJabbasPalace, Name(ch))], ch, 1042, 1148,
+            CharacterCode(ch), voice, Pic(ch));
     }
 
     /// <summary>
@@ -617,7 +626,8 @@ public sealed partial class Messages
     void Pickup(int day)
     {
         bool j = Jedi(_game.Known.Luke);
-        Say(day, MessageType.JabbaPrisoners, 3, MessageCategory.Mission, T(TextId.JabbaDeliversPrisoners),
+        Say(day, MessageType.JabbaPrisoners, MessageKinds.Normal,
+            MessageCategory.Mission, T(TextId.JabbaDeliversPrisoners),
             [T(TextId.JabbaDeliveredLukeHan)], _game.Known.Vader, j ? 1067 : 1066, j ? 1146 : 1145,
             AdvisorCode.VaderMessage, j ? StoryVoice.TrainedPrisonersDelivered : StoryVoice.PrisonersDelivered);
     }

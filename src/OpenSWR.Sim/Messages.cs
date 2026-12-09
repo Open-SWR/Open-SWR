@@ -30,6 +30,16 @@ public sealed partial class Messages
         [EventScene.HeadquartersDestroyed] = "MDATA.102",
         [EventScene.DeathStarSabotaged] = "MDATA.104",
     };
+
+    /// <summary>End movie of each game end state (from the file table).</summary>
+    public static readonly IReadOnlyDictionary<AdvisorEndState, string> EndMovies =
+        new Dictionary<AdvisorEndState, string>
+        {
+            [AdvisorEndState.AllianceWinsPlayerAlliance] = "MDATA.105",
+            [AdvisorEndState.EmpireWinsPlayerAlliance] = "MDATA.106",
+            [AdvisorEndState.EmpireWinsPlayerEmpire] = "MDATA.107",
+            [AdvisorEndState.AllianceWinsPlayerEmpire] = "MDATA.108",
+        };
     // Research line k: ships, facilities, troops.
     static readonly int[] ExhaustedBody = [TextId.NoFurtherShipAdvances, TextId.NoFurtherFacilityAdvances,
         TextId.NoFurtherTroopAdvances];
@@ -158,18 +168,18 @@ public sealed partial class Messages
             m.Id = next++;
             if (m.Kind == 0)
             {
-                m.Kind = 3;
+                m.Kind = MessageKinds.Normal;
             }
         }
         // Advice saved by earlier versions.
         foreach (GameMessage m in game.Log.Where(m => m.Category == MessageCategory.Advice && m.Type == 0))
         {
-            (m.Type, m.Kind) = (MessageType.Tip, 8);
+            (m.Type, m.Kind) = (MessageType.Tip, MessageKinds.NoTarget);
         }
         // The attacker side is not saved, so a loaded strike evaluates to kind 3.
         foreach (GameMessage m in game.Log.Where(m => m.Type == MessageType.Strike))
         {
-            m.Kind = 3;
+            m.Kind = MessageKinds.Normal;
         }
     }
 

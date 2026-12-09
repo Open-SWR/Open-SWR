@@ -105,18 +105,19 @@ public static partial class Missions
     static List<Agent> ForcesWalk(Mission m) => Of(m.Team, Families.SpecialForce, Families.Mission, true).ToList();
 
     /// <summary>
-    /// Case table: phase check; done if ending, no encounters in the MISSNSD record or encounter code 0. F = opp(owner)
-    /// has a Usable fleet at X; C = the owner has a Usable ion cannon (family 34) at X; O = X is owned by opp(owner); T
-    /// = ObjectiveKey is itself a system or sits directly in one (its real container). A = with F and not C:
-    /// FleetUnits, WalkShips, WalkFighters (the original also sets two pass flags here that nothing reads). Then, also
-    /// when done: every unit of the pool walk gets DetectorIsDecoyed := 0 and the counts are refreshed: units of the
-    /// walk with skip, agents, decoys; every member of the decoy walk gets IsDecoying := 0. Returns done.
+    /// Case table: phase check; done if ending, no encounters in the MISSNSD record or encounter code NoEncounter. F =
+    /// opp(owner) has a Usable fleet at X; C = the owner has a Usable ion cannon (family 34) at X; O = X is owned by
+    /// opp(owner); T = ObjectiveKey is itself a system or sits directly in one (its real container). A = with F and not
+    /// C: FleetUnits, WalkShips, WalkFighters (the original also sets two pass flags here that nothing reads). Then,
+    /// also when done: every unit of the pool walk gets DetectorIsDecoyed := 0 and the counts are refreshed: units of
+    /// the walk with skip, agents, decoys; every member of the decoy walk gets IsDecoying := 0. Returns done.
     /// </summary>
     static bool CaseTable(GameState game, Mission m, Resolver r, bool first)
     {
         PhaseCheck(game, m);
         int code = EncounterCode(m);
-        bool done = m.CompletionStatus != MissionCompletion.None || !m.Record.HasEncounters || code == 0;
+        bool done = m.CompletionStatus != MissionCompletion.None || !m.Record.HasEncounters
+            || code == EncounterCodes.NoEncounter;
         if (!done)
         {
             Owner opp = Systems.Opp(m.Owner);
@@ -142,13 +143,13 @@ public static partial class Missions
             }
             switch (code, first)
             {
-                case (1, true) or (3, true):
+                case (EncounterCodes.Agents, true) or (EncounterCodes.AgentsThenGarrison, true):
                     Agents();
                     break;
-                case (2, true) or (3, false):
+                case (EncounterCodes.Garrison, true) or (EncounterCodes.AgentsThenGarrison, false):
                     Garrison();
                     break;
-                case (4, true):
+                case (EncounterCodes.SystemOrFleet, true):
                     // T chooses the branch, O inside it.
                     if (direct)
                     {

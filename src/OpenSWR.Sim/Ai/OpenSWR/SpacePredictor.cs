@@ -150,7 +150,7 @@ internal sealed class SpacePredictor(OpenSWRController ai)
                 BattleResult result =
                     BattleEngine.Predict(game, sandbox, RunSeed(game, game.Day, system.Ref, forces, run));
                 // S[1]: side 2 (Empire) has no active unit; S[3]: side 1 (Alliance) has none.
-                bool won = ai.Side == Owner.Alliance ? result.S[1] != 0 : result.S[3] != 0;
+                bool won = ai.Side == Owner.Alliance ? result.AllianceWon : result.EmpireWon;
                 if (won)
                 {
                     wins++;

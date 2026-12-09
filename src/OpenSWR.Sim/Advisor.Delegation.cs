@@ -222,13 +222,7 @@ public sealed partial class Advisor
         : word.AllianceWins ? player == Owner.Alliance ? AdvisorEndState.AllianceWinsPlayerAlliance
             : AdvisorEndState.AllianceWinsPlayerEmpire : (AdvisorEndState?)null;
 
-    /// <summary>End movie of each end state (MDATA.105 to .108), then the main menu; null for no state.</summary>
-    public static string? EndMovie(AdvisorEndState? state) => state switch
-    {
-        AdvisorEndState.AllianceWinsPlayerAlliance => "MDATA.105",
-        AdvisorEndState.EmpireWinsPlayerAlliance => "MDATA.106",
-        AdvisorEndState.EmpireWinsPlayerEmpire => "MDATA.107",
-        AdvisorEndState.AllianceWinsPlayerEmpire => "MDATA.108",
-        _ => null,
-    };
+    /// <summary>End movie of each end state, then the main menu; null for no state.</summary>
+    public static string? EndMovie(AdvisorEndState? state) =>
+        state is { } s ? Messages.EndMovies.GetValueOrDefault(s) : null;
 }

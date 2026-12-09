@@ -1,5 +1,7 @@
+namespace OpenSWR.Sim;
+
 /// <summary>
-/// Message kinds (<see cref="OpenSWR.Sim.GameMessage.Kind"/>): how the message window and the main screen treat a
+/// Message kinds (<see cref="GameMessage.Kind"/>), saved as numbers: how the message window and the main screen treat a
 /// message.
 /// </summary>
 public static class MessageKinds

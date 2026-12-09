@@ -14,12 +14,24 @@ public sealed record FinderRow(GameObject Key, string Text, int[]? Counts = null
 /// </summary>
 public static class Finders
 {
+    /// <summary>
+    /// System and fleet finder filters, as the finder window's filter buttons number them: all, the Alliance's, the
+    /// Empire's, neutral and explored, not explored.
+    /// </summary>
+    public const int AllFilter = 1, AllianceFilter = 2, EmpireFilter = 3, NeutralExploredFilter = 4,
+        UnexploredFilter = 5;
+
+    // Character row texts (TEXTSTRA ids).
+    const int Killed = 34712, Retired = 34713, LocationUnknown = 6293, NameSeparator = 6295,
+        CommanderTitle = 34818, AdmiralTitle = 34817, GeneralTitle = 34816;
+
     static List<FinderRow> Sorted(IEnumerable<FinderRow> rows) => [.. rows.OrderBy(r => r.Text,
         StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
-    /// System Finder: every system view of the side (ascending key) with filter 1 all, 2 view owner 1, 3 owner 2, 4
-    /// owner 3 and Explored, 5 not Explored; row text = the name.
+    /// System Finder: every system view of the side (ascending key) with filter AllFilter all, AllianceFilter view
+    /// owner Alliance, EmpireFilter owner Empire, NeutralExploredFilter owner Neutral and Explored, UnexploredFilter
+    /// not Explored; row text = the name.
     /// </summary>
     public static List<FinderRow> Systems(GameState game, Owner side, int filter, Func<GameObject, string> name) =>
         Sorted(game.Systems.OrderBy(s => s.Key).Where(s =>
@@ -27,11 +39,10 @@ public static class Finders
             Seen v = Knowledge.See(game, s, side);
             return filter switch
             {
-                2 => v.Owner == Owner.Alliance,
-                3 => v.Owner == Owner.Empire,
-                4 => v.Owner == Owner.Neutral
-                && v.Explored,
-                5 => !v.Explored,
+                AllianceFilter => v.Owner == Owner.Alliance,
+                EmpireFilter => v.Owner == Owner.Empire,
+                NeutralExploredFilter => v.Owner == Owner.Neutral && v.Explored,
+                UnexploredFilter => !v.Explored,
                 _ => true,
             };
         }).Select(s => new FinderRow(s, name(s))));
@@ -41,8 +52,8 @@ public static class Finders
         ScreenViews.Sees(o, side) ? o.Container : game.Views.TryGetValue((o, side), out View? v) ? v.Parent : null;
 
     /// <summary>
-    /// Fleet Finder: every view of the side in [8, 16) (fleets) or [20, 28) (<paramref name="ships"/>) that is
-    /// Existing with a view parent outside staging; filter 2 / 3 = view owner 1 / 2.
+    /// Fleet Finder: every view of the side in [8, 16) (fleets) or [20, 28) (<paramref name="ships"/>) that is Existing
+    /// with a view parent outside staging; filter AllianceFilter / EmpireFilter = view owner Alliance / Empire.
     /// </summary>
     public static List<FinderRow> Fleets(GameState game, Owner side, bool ships, int filter,
         Func<GameObject, string> name)
@@ -52,7 +63,7 @@ public static class Finders
         return Sorted(candidates.OrderBy(o => o.Key).Select(o => (o, v: ScreenViews.View(game, o, side)))
             .Where(x => x.v.Existing && ViewParent(game, x.o, side) is { } p && p != game.Staging
                 && Family.Of(p.Type) != Families.Staging
-                && (filter == 1 || x.v.Owner == (filter == 2 ? Owner.Alliance : Owner.Empire)))
+                && (filter == AllFilter || x.v.Owner == (filter == AllianceFilter ? Owner.Alliance : Owner.Empire)))
             .Select(x => new FinderRow(x.o, name(x.o))));
     }
 
@@ -118,11 +129,11 @@ public static class Finders
 
     /// <summary>
     /// Personnel Finder characters: every character [48, 60) whose side view is Created and whose definition side is
-    /// the filter. Text = name + 6295 + location (Destroyed: 34712 Killed for DestroyedReason Scrapped,
-    /// MaintenanceScrap and ProductionCancelled, else 34713 Retired (branch Inferred); else the view parent's name when
-    /// a system, capital ship or abode, else 6293), then " ( status ) " (Captured 34630, on a mission [80, 128) 34629,
-    /// Injury 34631, Enroute 34628; at most one), then " ( command ) " (1 gives 34818, 2 gives 34817, 3 gives 34816).
-    /// Injury and command kind are not kept in views: the real values (Inferred).
+    /// the filter. Text = name + NameSeparator + location (Destroyed: Killed for DestroyedReason Scrapped,
+    /// MaintenanceScrap and ProductionCancelled, else Retired (branch Inferred); else the view parent's name when a
+    /// system, capital ship or abode, else LocationUnknown), then " ( status ) " (Captured, on a mission [80, 128)
+    /// OnMission, Injury Injured, Enroute; at most one), then " ( command ) " (the commander, admiral or general
+    /// title). Injury and command kind are not kept in views: the real values (Inferred).
     /// </summary>
     public static List<FinderRow> Characters(GameState game, Owner side, Owner filter, Func<GameObject, string> name,
         Func<int, string> text) =>
@@ -142,28 +153,36 @@ public static class Finders
         if (v.Destroyed)
         {
             location = text(c.DestroyedReason is DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap
-                or DestroyedReason.ProductionCancelled ? 34712 : 34713);
+                or DestroyedReason.ProductionCancelled ? Killed : Retired);
         }
         else
         {
             location = ViewParent(game, c, side) is { } p
             && (p is StarSystem || Family.IsCapitalShip(p.Type)
                 || Family.Of(p.Type) is >= Families.Abode and < Families.ConstructionManager)
-            ? name(p) : text(6293);
+            ? name(p) : text(LocationUnknown);
         }
 
-        string result = name(c) + text(6295) + location;
+        string result = name(c) + text(NameSeparator) + location;
         bool captured = Knowledge.See(game, c, side).Captured;
-        int status = captured ? 34630 : v.Mission is { Kind: >= MissionKind.Diplomacy and <= MissionKind.Pickup }
-            ? 34629 : c.Injury != 0 ? 34631 : v.Enroute ? 34628 : 0;
+        int status = captured ? StatusPage.Text.Captured
+            : v.Mission is { Kind: >= MissionKind.Diplomacy and <= MissionKind.Pickup } ? StatusPage.Text.OnMission
+            : c.Injury != 0 ? StatusPage.Text.Injured : v.Enroute ? StatusPage.Text.Enroute : 0;
         if (status != 0)
         {
             result += " ( " + text(status) + " ) ";
         }
 
-        if (c.CommandKind is >= 1 and <= 3)
+        int? title = c.CommandKind switch
         {
-            result += " ( " + text(34819 - c.CommandKind) + " ) ";
+            CommandKind.Commander => CommanderTitle,
+            CommandKind.Admiral => AdmiralTitle,
+            CommandKind.General => GeneralTitle,
+            _ => null,
+        };
+        if (title is { } t)
+        {
+            result += " ( " + text(t) + " ) ";
         }
 
         return result;

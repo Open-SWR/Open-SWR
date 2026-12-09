@@ -6,10 +6,6 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static partial class Fleets
 {
-    /// <summary>Fleet type SdRef of placeholders.</summary>
-    // Family 8, index 4.
-    const uint FleetType = 134217732;
-
     /// <summary>
     /// A capital ship (20-27) of the fleet's owner that is Existing, Completed and not EnrouteActive.
     /// </summary>
@@ -137,10 +133,10 @@ public static partial class Fleets
     /// EnrouteActive: Inferred "destroyed with the parent", not modelled; else Autorouting; characters by their own
     /// rule); 2. unless Autorouting or Destroyed: the parent's acceptance (same owner; systems also accept troops of
     /// any owner when unpopulated) refused to capture; 3. unless Autorouting or Destroyed: sandbox side = owner, type
-    /// 1008, mode 1 (Usable), the object placed into its current parent (its own demand counts only if it is not
-    /// Usable, Inferred), refused to overflow; 4. unless Autorouting or Destroyed: if (not Completed and located away
-    /// from its BuilderKey's system) or Enroute, in a blockaded system whose blockading side differs from its owner,
-    /// and not a fleet or capital ship to overflow.
+    /// DestroyedParentPlacement, Usable contents only, the object placed into its current parent (its own demand counts
+    /// only if it is not Usable, Inferred), refused to overflow; 4. unless Autorouting or Destroyed: if (not Completed
+    /// and located away from its BuilderKey's system) or Enroute, in a blockaded system whose blockading side differs
+    /// from its owner, and not a fleet or capital ship to overflow.
     /// </summary>
     internal static void DeploymentCheck(GameState game, GameObject o)
     {
@@ -165,7 +161,7 @@ public static partial class Fleets
             return;
         }
 
-        var sandbox = new Sandbox(mode: 1);
+        var sandbox = new Sandbox(usableOnly: true);
         // Already counted in the parent: adds nothing (Inferred).
         if (o.Usable)
         {
@@ -246,9 +242,9 @@ public static partial class Fleets
 
     /// <summary>
     /// The validation's sandbox: unit commits per container (add 1 placed, -1 removed) on top of the real contents, so
-    /// the units of one order compete for the same capacity; contents count by the sandbox mode (1 Usable, 3 Existing).
+    /// the units of one order compete for the same capacity; contents count by the sandbox mode (Usable or Existing).
     /// </summary>
-    public sealed class Sandbox(int mode = 3)
+    public sealed class Sandbox(bool usableOnly = false)
     {
         /// <summary>
         /// Second side: command sandboxes take the targets' common owner (the first side is the side passed to the
@@ -264,7 +260,7 @@ public static partial class Fleets
         internal bool Closed(GameObject container) => _closed.Contains(container);
         internal Sandbox Copy()
         {
-            var copy = new Sandbox(mode) { Second = Second };
+            var copy = new Sandbox(usableOnly) { Second = Second };
             copy._commits.AddRange(_commits);
             copy._closed.UnionWith(_closed);
             return copy;
@@ -274,7 +270,7 @@ public static partial class Fleets
         /// Units of families [lo, hi) in the container: direct contents matching the mode plus the commits.
         /// </summary>
         internal int Count(GameObject container, uint lo, uint hi) =>
-            container.Contents.Count(x => (mode == 1 ? x.Usable : x.Existing) && Family.Of(x.Type) >= lo
+            container.Contents.Count(x => (usableOnly ? x.Usable : x.Existing) && Family.Of(x.Type) >= lo
                 && Family.Of(x.Type) < hi)
             + _commits.Where(c => c.Container == container && Family.Of(c.Type) >= lo && Family.Of(c.Type) < hi)
                 .Sum(c => c.Add);

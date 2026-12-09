@@ -99,7 +99,7 @@ public sealed partial class Messages
             int pic = Pic(first);
             if (list.Count > 1)
             {
-                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, 3,
+                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, MessageKinds.Normal,
                     T(TextId.DeployedTo, Name(first), Name(at)),
                     [T(TextId.FollowingUnitsDeployed, "", Name(at)),
                     .. list.Select(u => T(TextId.FollowingUnitsDeployedLine, Name(u)))], at, pic),
@@ -108,26 +108,26 @@ public sealed partial class Messages
             // Squadron: sound 1111 / 1112 by the message side; other cases none.
             else if (f is >= Families.Fighter and < Families.Headquarters)
             {
-                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, 3,
+                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, MessageKinds.Normal,
                     T(TextId.SquadronDeployed, Name(first), Name(at)),
                     [T(TextId.NewSquadronDeployed, Name(first), Name(at))], first, pic, _side == Owner.Alliance ? 1111
                     : 1112), AdvisorCode.Deployed);
             }
             else if (f is >= Families.DeathStar and < Families.Fighter)
             {
-                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, 3,
+                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, MessageKinds.Normal,
                 T(TextId.NewDeathStarDeployedTitle, Name(first), Name(at)),
                 [T(TextId.NewDeathStarDeployed, Name(first), Name(at))], first, pic), AdvisorCode.Deployed);
             }
             else if (f is >= Families.CapitalShip and < Families.DeathStar)
             {
-                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, 3,
+                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, MessageKinds.Normal,
                 T(TextId.NewNamedUnitDeployedTitle, Name(first), Name(at)),
                 [T(TextId.NewNamedUnitDeployed, Name(first), Name(at))], first, pic), AdvisorCode.Deployed);
             }
             else
             {
-                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, 3,
+                Tag(Add(g.Key.Day, MessageType.Deployed, MessageCategory.Manufacturing, MessageKinds.Normal,
                 T(TextId.NewUnitDeployedTitle, Name(first), Name(at)),
                 [T(TextId.NewUnitDeployed, Name(first), Name(at))], first, pic), AdvisorCode.Deployed);
             }
@@ -162,7 +162,7 @@ public sealed partial class Messages
             int e = _side == Owner.Alliance ? 0 : 1;
             foreach (Fleet fleet in g.Select(u => u.Unit).OfType<Fleet>().Where(_ => valid))
             {
-                Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Fleet, 3,
+                Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Fleet, MessageKinds.Normal,
                     T(TextId.FleetArrives, Name(fleet), Name(at)), [T(TextId.Arrived, Name(fleet), Name(at))], fleet,
                     1018 + e, 1114), AdvisorCode.ShipsArrived);
             }
@@ -171,7 +171,7 @@ public sealed partial class Messages
                 .Where(u => valid && Family.Of(u.Type) is >= Families.CapitalShip and < Families.Fighter).ToList();
             if (ships.Count > 0)
             {
-                Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Fleet, 3,
+                Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Fleet, MessageKinds.Normal,
                     T(TextId.ShipsArrive, Name(ships[0]), Name(at)),
                     [T(TextId.FollowingShipsArrived, Name(ships[0]), Name(at)),
                     .. ships.Select(u => T(TextId.FollowingUnitsArrivedLine, Name(u)))], at, 1018 + e, 1114),
@@ -183,7 +183,7 @@ public sealed partial class Messages
                 foreach (GameObject hq in g.Select(u => u.Unit)
                     .Where(u => Family.Of(u.Type) is >= Families.Headquarters and < Families.IonCannon))
                 {
-                    Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Defense, 3,
+                    Tag(Add(g.Key.Day, MessageType.Arrived, MessageCategory.Defense, MessageKinds.Normal,
                         T(TextId.HeadquartersArrives, Name(hq), Name(at)),
                         [T(TextId.AllianceHeadquartersArrived, Name(hq), Name(at))], hq, 1022, 1117),
                         AdvisorCode.UnitsArrived);
@@ -199,13 +199,13 @@ public sealed partial class Messages
             int overlay = agents.FirstOrDefault() is { } leader ? Pic(leader) : 0;
             if (agents.Count == 1)
             {
-                Over(Tag(Add(g.Key.Day, MessageType.PersonnelArrived, MessageCategory.Mission, 3,
+                Over(Tag(Add(g.Key.Day, MessageType.PersonnelArrived, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.Arrives, Name(agents[0]), Name(at)), [T(TextId.IHaveArrived, Name(agents[0]), Name(at))],
                     agents[0], picture, sound), Code(agents[0]), agents[0], ArriveVoices), overlay);
             }
             else if (agents.Count > 1)
             {
-                Over(Tag(Add(g.Key.Day, MessageType.PersonnelArrived, MessageCategory.Mission, 3,
+                Over(Tag(Add(g.Key.Day, MessageType.PersonnelArrived, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.PersonnelArrive, "", Name(at)),
                     [T(TextId.FollowingPersonnelArrived, "", Name(at)),
                     .. agents.Select(a => T(TextId.FollowingPersonnelArrivedLine, Name(a)))], at, picture, sound),
@@ -218,7 +218,7 @@ public sealed partial class Messages
                 and < Families.IonCannon or >= Families.MajorCharacter and < Families.Mission)).ToList();
             if (units2.Count > 0)
             {
-                Tag(Add(g.Key.Day, MessageType.Arrived, UnitCategory(units2[0]), 3,
+                Tag(Add(g.Key.Day, MessageType.Arrived, UnitCategory(units2[0]), MessageKinds.Normal,
                     T(TextId.UnitsArrive, Name(units2[0]), Name(at)),
                     [T(TextId.FollowingUnitsArrived, Name(units2[0]), Name(at)),
                     .. units2.Select(u => T(TextId.FollowingUnitsArrivedLine, Name(u)))], at,
@@ -268,7 +268,7 @@ public sealed partial class Messages
             switch (g.Key.DestroyedReason)
             {
                 case DestroyedReason.MaintenanceScrap:
-                    Tag(Add(g.Key.Day, MessageType.MaintenanceScrap, MessageCategory.Manufacturing, 3,
+                    Tag(Add(g.Key.Day, MessageType.MaintenanceScrap, MessageCategory.Manufacturing, MessageKinds.Normal,
                         T(TextId.MaintenanceShortfall),
                         [T(TextId.FollowingUnitsDestroyedDue, "", "", Name(at)),
                         .. list.Select(u => T(TextId.FollowingUnitsDestroyedDueLine, Name(u)))], at, 1013, 1110),
@@ -286,7 +286,7 @@ public sealed partial class Messages
 
                     break;
                 case DestroyedReason.Sabotage when list.Any(u => u.Owner == _side):
-                    Add(g.Key.Day, MessageType.Sabotage, MessageCategory.Conflict, 3,
+                    Add(g.Key.Day, MessageType.Sabotage, MessageCategory.Conflict, MessageKinds.Normal,
                         T(TextId.SaboteursStrike, "", "", Name(at)),
                         [T(TextId.FollowingUnitsWereDestroyed, "", "", Name(at)),
                         .. list.Select(u => T(TextId.FollowingUnitsWereDestroyedLine, Name(u)))], at, 1013, 1110);
@@ -294,14 +294,14 @@ public sealed partial class Messages
                 case DestroyedReason.Assassination:
                     foreach (GameObject u in list)
                     {
-                        Add(g.Key.Day, MessageType.Assassination, MessageCategory.Mission, 8,
+                        Add(g.Key.Day, MessageType.Assassination, MessageCategory.Mission, MessageKinds.NoTarget,
                             T(TextId.KilledImperialAssassinsTitle, Name(u)),
                             [T(TextId.KilledImperialAssassins, Name(u), "", Name(at))], at, 1070, 1140);
                     }
 
                     break;
                 case DestroyedReason.RanBlockade:
-                    Tag(Add(g.Key.Day, MessageType.EvacuationLosses, MessageCategory.Conflict, 3,
+                    Tag(Add(g.Key.Day, MessageType.EvacuationLosses, MessageCategory.Conflict, MessageKinds.Normal,
                         T(TextId.EvacuationLosses),
                         [T(TextId.FollowingUnitsWereLost, "", Name(at)),
                         .. list.Select(u => T(TextId.FollowingUnitsWereLostLine, Name(u)))], at,
@@ -311,7 +311,7 @@ public sealed partial class Messages
                 case DestroyedReason.Overflow when list.All(u => Family.IsFacility(u.Type)):
                     foreach (GameObject u in list)
                     {
-                        Tag(Add(g.Key.Day, MessageType.FacilityLost, MessageCategory.Manufacturing, 3,
+                        Tag(Add(g.Key.Day, MessageType.FacilityLost, MessageCategory.Manufacturing, MessageKinds.Normal,
                             T(TextId.FacilityLost), [T(TextId.NewCouldNotDeployed, Name(u), Name(at))], at),
                             AdvisorCode.Deployed);
                     }
@@ -327,7 +327,7 @@ public sealed partial class Messages
     /// </summary>
     void Event(int day, MessageType type, MessageCategory category, uint scene, MessageText title, MessageText body)
     {
-        GameMessage m = Add(day, type, category, 6, title, [body]);
+        GameMessage m = Add(day, type, category, MessageKinds.Event, title, [body]);
         (m.Subject, m.New, m.Read) = (scene, false, false);
     }
 }

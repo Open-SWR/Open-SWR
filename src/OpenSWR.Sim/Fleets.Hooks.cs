@@ -148,7 +148,7 @@ public static partial class Fleets
             {
                 if (!sides.Contains(side))
                 {
-                    Fleet created = Objects.Create(game, new Fleet(FleetType, Owner.Neutral, game.NextId()), side, s,
+                    Fleet created = Objects.Create(game, new Fleet(Refs.Fleet, Owner.Neutral, game.NextId()), side, s,
                         created: false, completed: false);
                     if (reserve)
                     {

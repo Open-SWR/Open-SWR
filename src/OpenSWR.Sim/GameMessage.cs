@@ -14,8 +14,8 @@ public sealed class GameMessage
     public int Day { get; set; }
     /// <summary>Category tab of the message.</summary>
     public MessageCategory Category { get; set; }
-    /// <summary>Message kind: 3 normal, 4 encyclopedia, 5 continue-question, 7 strike, 8 no target.</summary>
-    public int Kind { get; set; } = 3;
+    /// <summary>Message kind, one of <see cref="MessageKinds"/>.</summary>
+    public int Kind { get; set; } = MessageKinds.Normal;
     /// <summary>Message type.</summary>
     public MessageType Type { get; set; }
     /// <summary>Title template.</summary>
@@ -73,6 +73,7 @@ public sealed class GameMessage
     /// Listed in the message window (kinds 3, 4, 5, 7, 8) on the tab of <paramref name="category"/> (None = All:
     /// everything but Advice).
     /// </summary>
-    public bool Listed(MessageCategory category) => Kind is 3 or 4 or 5 or 7 or 8
+    public bool Listed(MessageCategory category) => Kind is MessageKinds.Normal or MessageKinds.Encyclopedia
+        or MessageKinds.ContinueQuestion or MessageKinds.Strike or MessageKinds.NoTarget
         && (category == MessageCategory.None ? Category != MessageCategory.Advice : Category == category);
 }

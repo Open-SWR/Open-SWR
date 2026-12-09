@@ -181,9 +181,12 @@ public static partial class Missions
     /// </summary>
     static void CleanUp(GameState game, Mission m)
     {
+        // The MISSNSD clean-up rules: members return home from a foreign-owned location, or always.
+        const int ReturnFromForeign = 1, ReturnAlways = 2;
         int rule = m.Record.CleanUpRule;
         bool Leaving(Agent a) => (m.CompletionStatus != MissionCompletion.None || a.Removed) && !a.RemoveRequest;
-        bool X(Agent a) => a.HyperdriveActive || rule == 2 || rule == 1 && a.System?.Owner != a.Owner;
+        bool X(Agent a) => a.HyperdriveActive || rule == ReturnAlways
+            || (rule == ReturnFromForeign && a.System?.Owner != a.Owner);
         foreach (Agent a in m.Members.ToList())
         {
             if (a.Mission == m && Leaving(a) && !X(a))
@@ -192,7 +195,8 @@ public static partial class Missions
             }
         }
 
-        while (m.Members.Where(a => Leaving(a) && X(a)).Select(a => (Agent: a, D: Destination(game, m, a, rule != 2)))
+        while (m.Members.Where(a => Leaving(a) && X(a))
+            .Select(a => (Agent: a, D: Destination(game, m, a, rule != ReturnAlways)))
             .ToList() is [var first, ..] pending)
         {
             // The group is a key-ordered set: its members leave in ascending SdRef, Team / Decoy / Captured mixed.
@@ -296,21 +300,22 @@ public static partial class Missions
             return EncounterCodes.None;
         }
 
-        var v = new EncounterCodes(0, 1, 1, 4);
+        var v = new EncounterCodes(EncounterCodes.NoEncounter, EncounterCodes.Agents, EncounterCodes.Agents,
+            EncounterCodes.SystemOrFleet);
         if (m.LastPhase > MissionPhase.Arrived)
         {
             if (m.CompletionStatus == MissionCompletion.TargetDestroyed)
             {
                 v = v with
                 {
-                    Phase2 = 3,
-                    Phase3 = 0
+                    Phase2 = EncounterCodes.AgentsThenGarrison,
+                    Phase3 = EncounterCodes.NoEncounter,
                 };
             }
         }
         else if (m.LastPhase > MissionPhase.Travel)
         {
-            v = v with { Phase2 = 0, Phase3 = 0 };
+            v = v with { Phase2 = EncounterCodes.NoEncounter, Phase3 = EncounterCodes.NoEncounter };
         }
 
         return v;

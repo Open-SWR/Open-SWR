@@ -108,7 +108,7 @@ public static partial class Orders
             for (int i = 0; i < n; i++)
             {
                 // Per-node placement first runs a check: a product in no placement category gives (NotPlaceable).
-                if (Fleets.Category(product) < 0)
+                if (Fleets.Category(product) == Fleets.CapacityCategory.None)
                 {
                     return ([], Refusal.NotPlaceable);
                 }

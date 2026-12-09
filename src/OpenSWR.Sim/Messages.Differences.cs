@@ -34,19 +34,22 @@ public sealed partial class Messages
                 // neutrality none.
                 if (now.Owner == _side)
                 {
-                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, 3, T(TextId.Joins, Name(s)),
+                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                        T(TextId.Joins, Name(s)),
                     [T(TextId.PopularSupportCausedWorld, Name(s), MessageArg.Of(_side))], s, 1005, 1104),
                     AdvisorCode.GoodNews);
                 }
                 else if (now.Owner == Enemy)
                 {
-                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, 3, T(TextId.JoinsEnemy, Name(s)),
+                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                        T(TextId.JoinsEnemy, Name(s)),
                     [T(TextId.PopularDissentCausedWorld, Name(s), MessageArg.Of(Enemy))], s, 1005, 1104),
                     AdvisorCode.BadNews);
                 }
                 else if (was.Owner is Owner.Alliance or Owner.Empire)
                 {
-                    Add(day, MessageType.SystemJoins, MessageCategory.Support, 3, T(TextId.DeclaresNeutrality, Name(s)),
+                    Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                        T(TextId.DeclaresNeutrality, Name(s)),
                     [T(TextId.DividedLoyaltyCausedWorld, Name(s), MessageArg.Of(was.Owner))], s, 1005, 1105);
                 }
             }
@@ -58,12 +61,14 @@ public sealed partial class Messages
                 AdvisorCode code = (now.Owner == _side) != now.Uprising ? AdvisorCode.GoodNews : AdvisorCode.BadNews;
                 if (now.Uprising)
                 {
-                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, 3, T(TextId.UprisingBegins, Name(s)),
+                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
+                        T(TextId.UprisingBegins, Name(s)),
                     [T(TextId.UprisingBegunControlledSystem, MessageArg.Of(now.Owner), Name(s))], s, 1010, 1108), code);
                 }
                 else
                 {
-                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, 3, T(TextId.UprisingEnds, Name(s)),
+                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
+                        T(TextId.UprisingEnds, Name(s)),
                     [T(TextId.UprisingEnded, "", Name(s))], s, now.Owner == Owner.Alliance ? 1011 : 1012, 1109), code);
                 }
             }
@@ -76,13 +81,14 @@ public sealed partial class Messages
             {
                 if (now.Owner == _side)
                 {
-                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, 3, T(TextId.UnderBlockade, Name(s)),
+                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
+                        T(TextId.UnderBlockade, Name(s)),
                     [T(TextId.ShipsDetectedWorldUnder, MessageArg.Of(Enemy), Name(s))], s, 1028, 1118),
                     AdvisorCode.SystemBlockaded);
                 }
                 else if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == _side && f.Existing) is { } fleet)
                 {
-                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, 3,
+                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
                         T(TextId.FleetInitiatesBlockade, Name(s)),
                         [T(TextId.InitiatedBlockade, "", Name(s), Name(fleet))], fleet, 1027, 1118),
                         AdvisorCode.BlockadeStarted);
@@ -124,7 +130,7 @@ public sealed partial class Messages
                     .Where(r => r.Get(SdField.ResearchOrder) > _research[k]
                     && r.Get(SdField.ResearchOrder) <= side.ResearchOrder[k]))
                 {
-                    Tag(Add(day, MessageType.ResearchComplete, MessageCategory.Manufacturing, 4,
+                    Tag(Add(day, MessageType.ResearchComplete, MessageCategory.Manufacturing, MessageKinds.Encyclopedia,
                         T(TextId.ResearchComplete, _name(r.Common)), [T(TextId.RDReportsNow, _name(r.Common))], null,
                         1017, 1113), AdvisorCode.ResearchComplete).Encyclopedia = r.Common.Ref;
                 }
@@ -136,14 +142,16 @@ public sealed partial class Messages
         {
             if (side.ResearchExhausted[k] && !_exhausted[k])
             {
-                Add(day, MessageType.ResearchExhausted, MessageCategory.Manufacturing, 8, T(TextId.ResearchExhausted),
+                Add(day, MessageType.ResearchExhausted, MessageCategory.Manufacturing, MessageKinds.NoTarget,
+                    T(TextId.ResearchExhausted),
                 [T(ExhaustedBody[k])], null, 1017, 1113);
             }
         }
 
         if (side.RecruitmentDone && !_recruitment)
         {
-            Add(day, MessageType.RecruitmentDone, MessageCategory.Mission, 8, T(TextId.RecruitmentDone),
+            Add(day, MessageType.RecruitmentDone, MessageCategory.Mission, MessageKinds.NoTarget,
+                T(TextId.RecruitmentDone),
             [T(TextId.NoMoreRecruitCandidates)]);
         }
         // Characters: type MessageType.CapturedOrEscaped captured / escaped (TextId.WasCapturedByTitle own captured by
@@ -161,7 +169,7 @@ public sealed partial class Messages
             {
                 if (c.DestroyedReason != DestroyedReason.Assassination)
                 {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, 8,
+                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.NoTarget,
                     T(TextId.Killed, Name(c)), [T(TextId.Killed, Name(c))], null, 1050, 1140), Code(c)), Pic(c));
                 }
 
@@ -173,20 +181,21 @@ public sealed partial class Messages
                 int captured = Finders.DefinitionSide(c) == Owner.Alliance ? 1048 : 1049;
                 if (c.Captured && was.Owner == _side)
                 {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, 3,
+                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.WasCapturedByTitle, Name(c)),
                     [T(TextId.WasCapturedBy, Name(c), Name(at), MessageArg.Of(c.Owner))], c, captured, 1100),
                     CapturedCode(c));
                 }
                 else if (c.Captured && c.Owner == _side)
                 {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, 3,
+                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.WasCapturedAtTitle, Name(c)), [T(TextId.WasCapturedAt, Name(c), Name(at))], c, captured,
                     1100), CapturedCode(c));
                 }
                 else if (!c.Captured && c.State == PrisonerState.Escaped && c.Owner == _side)
                 {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, 3, T(TextId.Escaped, Name(c)),
+                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
+                        T(TextId.Escaped, Name(c)),
                         [T(TextId.EscapedImprisonment, Name(c), Name(at))], c, 1029, 1129), EscapedCode(c), c,
                         EscapedVoices);
                 }
@@ -196,12 +205,12 @@ public sealed partial class Messages
                 // Overlay = the character.
                 if (c.Injury > 0 && was.Injury == 0)
                 {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, 3,
+                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.Injured, Name(c)), [T(TextId.HasBeen, Name(c))], c, 1050, 1140), Code(c)), Pic(c));
                 }
                 else if (c.Injury == 0 && was.Injury > 0)
                 {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, 3,
+                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
                     T(TextId.Healed, Name(c)), [T(TextId.HealedAllInjuries, Name(c))], c, 1051, 1140), Code(c), c,
                     HealedVoices), Pic(c));
                 }
@@ -240,7 +249,8 @@ public sealed partial class Messages
                 continue;
             }
 
-            Tag(Add(day, MessageType.QueueEmpty, MessageCategory.Manufacturing, 3, T(title, Name(m.System)),
+            Tag(Add(day, MessageType.QueueEmpty, MessageCategory.Manufacturing, MessageKinds.Normal,
+                T(title, Name(m.System)),
                 [T(body, Name(m.System))], m.System, Pic(yard), 1101), AdvisorCode.Deployed);
         }
     }
@@ -272,7 +282,8 @@ public sealed partial class Messages
         }
 
         bool a = _side == Owner.Alliance;
-        Tag(Add(day, MessageType.NearUprising, MessageCategory.Support, 3, T(TextId.NearUprising, Name(s)),
+        Tag(Add(day, MessageType.NearUprising, MessageCategory.Support, MessageKinds.Normal,
+            T(TextId.NearUprising, Name(s)),
             [T(TextId.UnrestPushedCloseUprising, Name(s))], s, a ? 1008 : 1009, a ? 1106 : 1107), AdvisorCode.BadNews);
     }
 
@@ -304,7 +315,8 @@ public sealed partial class Messages
 
         bool begin = old == 0;
         int title = (now.Owner == _side ? TextId.SmugglingLosses : TextId.SmugglingBenefits) + (begin ? 0 : 1);
-        Add(day, MessageType.Smuggling, MessageCategory.Support, 3, T(title, Name(s)), [T(title + 4, Name(s))], s, 1004,
+        Add(day, MessageType.Smuggling, MessageCategory.Support, MessageKinds.Normal,
+            T(title, Name(s)), [T(title + 4, Name(s))], s, 1004,
             begin ? 1103 : 0);
     }
 
@@ -345,13 +357,15 @@ public sealed partial class Messages
 
         if (squadron)
         {
-            Tag(Add(day, MessageType.Repaired, category, 3, T(TextId.SquadronFullStrength, Name(o), Name(p)),
+            Tag(Add(day, MessageType.Repaired, category, MessageKinds.Normal,
+                T(TextId.SquadronFullStrength, Name(o), Name(p)),
             [T(TextId.SquadronAttachedReplacedAll, Name(o), Name(p))], o, Pic(o), _side == Owner.Alliance ? 1111
             : 1112), AdvisorCode.SquadronFull);
         }
         else
         {
-            Tag(Add(day, MessageType.Repaired, category, 3, T(TextId.CapitalShipRepaired, Name(o), Name(p)),
+            Tag(Add(day, MessageType.Repaired, category, MessageKinds.Normal,
+                T(TextId.CapitalShipRepaired, Name(o), Name(p)),
             [T(TextId.AttachedRepairedAllBattle, Name(o), Name(p))], o, Pic(o), 1118), AdvisorCode.ShipRepaired);
         }
     }

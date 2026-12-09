@@ -83,7 +83,8 @@ public sealed partial class Messages
             }
             bool mine = attacker == _side;
             GameMessage m =
-                Add(r.Day, MessageType.Strike, MessageCategory.Conflict, mine ? 7 : 3, title, [body], s, picture);
+                Add(r.Day, MessageType.Strike, MessageCategory.Conflict,
+                    mine ? MessageKinds.Strike : MessageKinds.Normal, title, [body], s, picture);
             (m.Assault, m.Defender, m.Attacker, m.Strike) = (r.Assault, defender, attacker, l);
             if (!mine)
             {
@@ -111,7 +112,7 @@ public sealed partial class Messages
                 continue;
             }
 
-            Tag(Add(r.Day, MessageType.Informants, MessageCategory.Support, 3,
+            Tag(Add(r.Day, MessageType.Informants, MessageCategory.Support, MessageKinds.Normal,
                 T(TextId.InformantsProvideInformation, Name(r.System)),
                 [T(TextId.InformantsProvidedUsInformation, Name(r.System))], r.System, 1000, 1100),
                 AdvisorCode.ResourceEvent);
@@ -172,7 +173,8 @@ public sealed partial class Messages
                 (title, body, picture, sound) = (T(TextId.NaturalDisaster, sys),
                     [T(text, sys), .. lost.Select(u => T(TextId.NaturalDisasterLine, Name(u)))], 1003, 1102);
             }
-            Tag(Add(r.Day, MessageType.ResourceEvent, MessageCategory.Resource, 3, title, body, r.System, picture,
+            Tag(Add(r.Day, MessageType.ResourceEvent, MessageCategory.Resource, MessageKinds.Normal,
+                title, body, r.System, picture,
                 sound), AdvisorCode.ResourceEvent);
         }
         if (_ownsResources)

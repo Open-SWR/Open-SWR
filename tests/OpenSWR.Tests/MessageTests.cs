@@ -303,7 +303,7 @@ public partial class MessageTests
         var research = added.Where(x => x.Type == MessageType.ResearchComplete).ToList();
         Assert.NotEmpty(research);
         Assert.All(research, x =>
-            Assert.True(x.Kind == 4 && x.Encyclopedia != 0 && x.Title!.Template == TextId.ResearchComplete
+            Assert.True(x.Kind == MessageKinds.Encyclopedia && x.Encyclopedia != 0 && x.Title!.Template == TextId.ResearchComplete
             && x.Category == MessageCategory.Manufacturing));
         Assert.Contains(added, x => x.Type == MessageType.CapturedOrEscaped
             && x.Title!.Template == TextId.WasCapturedByTitle && x.Body![0].Args[2].Side == Owner.Empire
@@ -588,7 +588,7 @@ public partial class MessageTests
         fleet.Bombard = true;
         Combat.Bombard(game, s, CommandType.BombardDestroy);
         game.Clock.Flush(game);
-        GameMessage m = Assert.Single(log.Update(), x => x.Kind == 6);
+        GameMessage m = Assert.Single(log.Update(), x => x.Kind == MessageKinds.Event);
         Assert.Equal((MessageType.PlanetDestroyed, MessageCategory.Event, 111u, TextId.Destroyed,
             TextId.DeathStarDestroyedSystem, Owner.Alliance),
             (m.Type, m.Category, m.Subject, m.Title!.Template, m.Body![0].Template, m.Body[0].Args[0].Side));
@@ -598,7 +598,7 @@ public partial class MessageTests
 
         Objects.Destroy(game, deathStar, DestroyedReason.Sabotage);
         game.Clock.Flush(game);
-        m = Assert.Single(log.Update(), x => x.Kind == 6);
+        m = Assert.Single(log.Update(), x => x.Kind == MessageKinds.Event);
         Assert.Equal((MessageType.DeathStarSabotaged, MessageCategory.Mission, 114u, TextId.DeathStarSabotaged,
             TextId.RebelAllianceSabotagedDeath),
             (m.Type, m.Category, m.Subject, m.Title!.Template, m.Body![0].Template));
@@ -608,13 +608,13 @@ public partial class MessageTests
         cor.Owner = Owner.Alliance;
         Victory.Recompute(game);
         game.VictoryState = game.VictoryState with { HqGone = true };
-        var added = log.Update().Where(x => x.Kind == 6).ToList();
+        var added = log.Update().Where(x => x.Kind == MessageKinds.Event).ToList();
         Assert.Equal([(MessageType.CoruscantCaptured, MessageCategory.Support, 116u, TextId.CoruscantCaptured),
             (MessageType.HeadquartersDestroyed, MessageCategory.Event, 115u, TextId.AllianceHeadquartersDestroyed)],
             added.Select(x => (x.Type, x.Category, x.Subject, x.Title!.Template)));
         // Only on the rise.
-        Assert.DoesNotContain(log.Update(), x => x.Kind == 6);
-        Assert.DoesNotContain(Messages.List(game, MessageCategory.None), x => x.Kind == 6);
+        Assert.DoesNotContain(log.Update(), x => x.Kind == MessageKinds.Event);
+        Assert.DoesNotContain(Messages.List(game, MessageCategory.None), x => x.Kind == MessageKinds.Event);
     }
 
     /// <summary>
