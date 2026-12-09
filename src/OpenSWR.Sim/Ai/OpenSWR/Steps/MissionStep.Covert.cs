@@ -382,8 +382,7 @@ internal sealed partial class MissionStep
                     cap,
                     chosen.Team[0],
                     pool,
-                    (members, withDecoys) => MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, typeRef, members, withDecoys, target) is null);
+                    (members, withDecoys) => ai.Queries.MissionValid(game, typeRef, members, withDecoys, target));
                 // Character agents take special-force decoys against a known detector; a retry needs decoys
                 // (rules 7, 4).
                 IEnumerable<Agent> left = pool.Where(a => !team.Contains(a) && !decoys.Contains(a));
@@ -395,8 +394,7 @@ internal sealed partial class MissionStep
                         team,
                         decoys,
                         left,
-                        (members, withDecoys) => MissionEligibility.Validate(
-                            game, CommandType.CreateMission, ai.Side, typeRef, members, withDecoys, target) is null,
+                        (members, withDecoys) => ai.Queries.MissionValid(game, typeRef, members, withDecoys, target),
                         out int shortBy,
                         known,
                         value,
@@ -481,8 +479,7 @@ internal sealed partial class MissionStep
             bool teams = TeamKinds.Contains(kind);
             List<Agent> forces = teams ? freeForces.Where(a => !reserved.Contains(a)).ToList() : [];
             bool Fits(List<Agent> team) =>
-                MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [], target) is null;
+                ai.Queries.MissionValid(game, type.Common.Ref, team, [], target);
             Covert? best = FirstAgent(game, known, kind, target, value, covertKnown, cap, free, forces, Fits);
             // Then decoys and further agents while they raise the worth.
             if (teams)
@@ -658,8 +655,7 @@ internal sealed partial class MissionStep
                 }
 
                 List<Agent> team = [teacher, student];
-                if (MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [], at) is not null)
+                if (!ai.Queries.MissionValid(game, type.Common.Ref, team, [], at))
                 {
                     continue;
                 }

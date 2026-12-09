@@ -85,9 +85,27 @@ internal sealed class AiQueries(OpenSWRController ai)
         [.. game.Systems.Where(s => Knowledge.See(game, s, ai.Side) is { Owner: var owner, Destroyed: false }
             && owner == ai.Enemy)];
 
+    /// <summary>The side may send the team, with these decoys, on a mission of the type at the target.</summary>
+    internal bool MissionValid(
+        GameState game,
+        uint missionType,
+        IReadOnlyList<GameObject> team,
+        IReadOnlyList<GameObject> decoys,
+        GameObject? target) =>
+        MissionEligibility.Validate(
+            game, CommandType.CreateMission, ai.Side, missionType, team, decoys, target) is null;
+
     /// <summary>Own Existing fleets in systems.</summary>
     internal IEnumerable<Fleet> Fleets(GameState game) =>
         ai.ListsFor(game) is { } lists ? lists.Fleets ??= OwnFleets(game) : OwnFleets(game);
+
+    /// <summary>Own Existing fleets in systems with an Existing capital ship, as a new list.</summary>
+    internal List<Fleet> WarFleets(GameState game) =>
+        [.. Fleets(game).Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))];
+
+    /// <summary>The base nearest to a system (ties: system order), or null when there are none.</summary>
+    internal static StarSystem? NearestBase(IEnumerable<StarSystem> bases, StarSystem from) =>
+        bases.OrderBy(b => Orders.Distance(b, from)).ThenBy(b => b.Key).FirstOrDefault();
 
     List<Fleet> OwnFleets(GameState game) =>
         [.. game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == ai.Side && f.Existing)];

@@ -262,8 +262,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     [agent],
                     [],
                     pool,
-                    (members, withDecoys) => MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, typeRef, members, withDecoys, target) is null,
+                    (members, withDecoys) => ai.Queries.MissionValid(game, typeRef, members, withDecoys, target),
                     out int shortBy) is not { } team)
             {
                 _decoyShort += shortBy;
@@ -319,8 +318,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                                  .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage))
                                  .ThenBy(a => a.Key))
                     {
-                        if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref,
-                                [force], [], target) is not null)
+                        if (!ai.Queries.MissionValid(game, type.Common.Ref, [force], [], target))
                         {
                             continue;
                         }
@@ -330,13 +328,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                             Spy("retry waits");
                             return false;
                         }
-                        var command = new Command(CommandType.CreateMission, ai.Side)
-                        {
-                            Targets = [(force, GroupMode.Object)],
-                            ArgRef = target,
-                            Fields = [0, 0, type.Common.Ref],
-                            Decoys = spyDecoys
-                        };
+                        Command command =
+                            OrderDesk.CreateMission(ai.Side, [force], target, type.Common.Ref, spyDecoys);
                         if (!ai.Desk.Issue(game, command, used))
                         {
                             continue;
@@ -382,8 +375,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
                         break;
                     }
-                    if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, type.Common.Ref,
-                            [character], [], target) is not null)
+                    if (!ai.Queries.MissionValid(game, type.Common.Ref, [character], [], target))
                     {
                         continue;
                     }
@@ -396,14 +388,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         Spy("retry waits");
                         return false;
                     }
-                    var command = new Command(CommandType.CreateMission, ai.Side)
-                    {
-                        Targets = [(character, GroupMode.Object)],
-                        ArgRef = target,
-                        Fields = [0, 0, type.Common.Ref],
-                        Decoys = decoys
-                    };
-                    if (!ai.Desk.Issue(game, command, used))
+                    if (!ai.Desk.Issue(
+                            game, OrderDesk.CreateMission(ai.Side, [character], target, type.Common.Ref, decoys), used))
                     {
                         continue;
                     }
@@ -484,13 +470,9 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     continue;
                 }
 
-                var command = new Command(CommandType.CreateMission, ai.Side)
-                {
-                    Targets = [.. candidate.Team.Select(a => ((GameObject)a, GroupMode.Object))],
-                    ArgRef = candidate.Target,
-                    Fields = [0, 0, TypeOf(game, candidate.Kind)!.Common.Ref],
-                    Decoys = [.. (candidate.Decoys ?? []).Cast<GameObject>()]
-                };
+                uint typeRef = TypeOf(game, candidate.Kind)!.Common.Ref;
+                Command command =
+                    OrderDesk.CreateMission(ai.Side, candidate.Team, candidate.Target, typeRef, candidate.Decoys);
                 if (!ai.Desk.Issue(game, command, used))
                 {
                     continue;
@@ -562,19 +544,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                 }
 
                 if (Missions.Location(character) is not StarSystem at
-                    || MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, recruit.Common.Ref, [character], [], at) is not null)
+                    || !ai.Queries.MissionValid(game, recruit.Common.Ref, [character], [], at))
                 {
                     continue;
                 }
 
-                var command = new Command(CommandType.CreateMission, ai.Side)
-                {
-                    Targets = [(character, GroupMode.Object)],
-                    ArgRef = at,
-                    Fields = [0, 0, recruit.Common.Ref]
-                };
-                if (!ai.Desk.Issue(game, command, used))
+                if (!ai.Desk.Issue(game, OrderDesk.CreateMission(ai.Side, [character], at, recruit.Common.Ref), used))
                 {
                     continue;
                 }
@@ -639,18 +614,10 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     ai.Recorder?.Probe?.Recon.Add((system, "running"));
                     continue;
                 }
-                Agent? unit = scoutUnits.FirstOrDefault(a => MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, recon.Common.Ref, [a], [], system) is null);
+                Agent? unit =
+                    scoutUnits.FirstOrDefault(a => ai.Queries.MissionValid(game, recon.Common.Ref, [a], [], system));
                 if (unit is null
-                    || !ai.Desk.Issue(
-                        game,
-                        new Command(CommandType.CreateMission, ai.Side)
-                        {
-                            Targets = [(unit, GroupMode.Object)],
-                            ArgRef = system,
-                            Fields = [0, 0, recon.Common.Ref]
-                        },
-                        used))
+                    || !ai.Desk.Issue(game, OrderDesk.CreateMission(ai.Side, [unit], system, recon.Common.Ref), used))
                 {
                     ai.Recorder?.Probe?.Recon.Add((system, unit is null ? "no valid unit" : "refused"));
                     continue;
@@ -806,19 +773,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                         .ThenBy(x => x.Key)
                         .First();
                     commandos.Remove(commando);
-                    if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, subdue.Common.Ref,
-                            [commando], [], system) is not null)
+                    if (!ai.Queries.MissionValid(game, subdue.Common.Ref, [commando], [], system))
                     {
                         continue;
                     }
 
-                    var command = new Command(CommandType.CreateMission, ai.Side)
-                    {
-                        Targets = [(commando, GroupMode.Object)],
-                        ArgRef = system,
-                        Fields = [0, 0, subdue.Common.Ref]
-                    };
-                    if (ai.Desk.Issue(game, command, used))
+                    if (ai.Desk.Issue(
+                            game, OrderDesk.CreateMission(ai.Side, [commando], system, subdue.Common.Ref), used))
                     {
                         teams++;
                     }
@@ -851,20 +812,13 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     .Take(MothmaDecoys)
                     .ToList();
                 noghri.Remove(lead);
-                if (MissionEligibility.Validate(game, CommandType.CreateMission, ai.Side, abduction.Common.Ref,
-                        [lead], [.. decoys], mothma) is not null)
+                if (!ai.Queries.MissionValid(game, abduction.Common.Ref, [lead], decoys, mothma))
                 {
                     continue;
                 }
 
-                var command = new Command(CommandType.CreateMission, ai.Side)
-                {
-                    Targets = [(lead, GroupMode.Object)],
-                    ArgRef = mothma,
-                    Fields = [0, 0, abduction.Common.Ref],
-                    Decoys = [.. decoys.Cast<GameObject>()]
-                };
-                if (!ai.Desk.Issue(game, command, used))
+                if (!ai.Desk.Issue(
+                        game, OrderDesk.CreateMission(ai.Side, [lead], mothma, abduction.Common.Ref, decoys), used))
                 {
                     continue;
                 }
@@ -896,19 +850,12 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
                     break;
                 }
 
-                if (MissionEligibility.Validate(
-                        game, CommandType.CreateMission, ai.Side, type.Common.Ref, [character], [], at) is not null)
+                if (!ai.Queries.MissionValid(game, type.Common.Ref, [character], [], at))
                 {
                     continue;
                 }
 
-                var command = new Command(CommandType.CreateMission, ai.Side)
-                {
-                    Targets = [(character, GroupMode.Object)],
-                    ArgRef = at,
-                    Fields = [0, 0, type.Common.Ref]
-                };
-                ai.Desk.Issue(game, command, used);
+                ai.Desk.Issue(game, OrderDesk.CreateMission(ai.Side, [character], at, type.Common.Ref), used);
                 break;
             }
         }

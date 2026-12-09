@@ -29,6 +29,9 @@ internal sealed class AttackBoard
     /// <summary>The attack groups (first = the oldest); the steps add and remove groups.</summary>
     internal List<AttackGroup> Groups => _groups;
 
+    /// <summary>The fleet leaves its attack group.</summary>
+    internal void Release(Fleet fleet) => _groups.RemoveAll(g => g.Fleet == fleet.Ref);
+
     /// <summary>Adds an attack group (tests).</summary>
     internal void AddGroup(StarSystem target, StarSystem? staging) => _groups.Add(new(target) { Staging = staging });
 

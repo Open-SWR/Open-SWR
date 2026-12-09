@@ -108,8 +108,7 @@ internal sealed partial class MissionStep
                 .Where(a => !used.Contains(a) && result.All(x => !x.Team.Contains(a) && !(x.Decoys ?? []).Contains(a)))
                 .ToList();
             bool Valid(List<Agent> team, List<Agent> decoys) =>
-                MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [.. decoys], character) is null;
+                ai.Queries.MissionValid(game, type.Common.Ref, team, decoys, character);
             Agent? agent = pool.Where(a => Valid([a], []))
                 .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Combat))
                 .ThenBy(a => a.Key)
@@ -211,8 +210,7 @@ internal sealed partial class MissionStep
             }
 
             bool Valid(List<Agent> team, List<Agent> decoys) =>
-                MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, team, [.. decoys], character) is null;
+                ai.Queries.MissionValid(game, type.Common.Ref, team, decoys, character);
             if (!Valid([vader], []))
             {
                 continue;

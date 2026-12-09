@@ -109,6 +109,21 @@ internal sealed class OrderDesk(OpenSWRController ai)
     internal static Command Move(Owner side, GameObject unit, GameObject to) =>
         new(CommandType.Move, side) { Targets = [(unit, GroupMode.Object)], ArgRef = to };
 
+    /// <summary>A mission order of a team, with its decoys, at a target.</summary>
+    internal static Command CreateMission(
+        Owner side,
+        IEnumerable<GameObject> team,
+        GameObject target,
+        uint missionType,
+        IEnumerable<GameObject>? decoys = null) =>
+        new(CommandType.CreateMission, side)
+        {
+            Targets = [.. team.Select(a => (a, GroupMode.Object))],
+            ArgRef = target,
+            Fields = [0, 0, missionType],
+            Decoys = [.. decoys ?? []],
+        };
+
     /// <summary>Refusals whose wait is over are dropped at the start of a decision.</summary>
     internal void PruneRefusals(GameState game)
     {

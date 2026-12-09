@@ -68,8 +68,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
             return;
         }
 
-        var all = ai.Queries.Fleets(game)
-            .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
+        List<Fleet> all = ai.Queries.WarFleets(game);
         foreach (uint gone in _blockades.Keys.Where(r => all.All(f => f.Ref != r)).ToList())
         {
             _blockades.Remove(gone);
@@ -98,8 +97,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
                 continue;
             }
             if (ai.Queries.Idle(game, fleet, used)
-                && bases.OrderBy(b => Orders.Distance(b, (StarSystem)fleet.Container!)).ThenBy(b => b.Key)
-                    .FirstOrDefault() is { } back
+                && AiQueries.NearestBase(bases, (StarSystem)fleet.Container!) is { } back
                 && ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, back), used))
             {
                 _blockades.Remove(fleet.Ref);
@@ -150,7 +148,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
 
             _blockades[fleet.Ref] = target;
             // It leaves its swarm group.
-            ai.Board.Groups.RemoveAll(g => g.Fleet == fleet.Ref);
+            ai.Board.Release(fleet);
             used.Claim(fleet);
             if (ai.Recorder is not null)
             {

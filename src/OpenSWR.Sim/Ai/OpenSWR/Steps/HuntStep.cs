@@ -106,8 +106,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             }
 
             Agent? scout = ai.CharacterMissions.FreeSpecialForces(game, used)
-                .Where(a => MissionEligibility.Validate(
-                    game, CommandType.CreateMission, ai.Side, type.Common.Ref, [a], [], system) is null)
+                .Where(a => ai.Queries.MissionValid(game, type.Common.Ref, [a], [], system))
                 .OrderBy(a => game.MaintenanceCost(a.Type))
                 .ThenBy(a => a.Key)
                 .FirstOrDefault();
@@ -116,12 +115,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 break;
             }
 
-            if (!ai.Desk.Issue(game, new Command(CommandType.CreateMission, ai.Side)
-            {
-                Targets = [(scout, GroupMode.Object)],
-                ArgRef = system,
-                Fields = [0, 0, type.Common.Ref],
-            }, used))
+            if (!ai.Desk.Issue(game, OrderDesk.CreateMission(ai.Side, [scout], system, type.Common.Ref), used))
             {
                 continue;
             }
@@ -146,9 +140,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             return;
         }
 
-        var all = ai.Queries.Fleets(game)
-            .Where(f => f.Contents.Any(x => Family.IsCapitalShip(x.Type) && x.Existing))
-            .ToList();
+        List<Fleet> all = ai.Queries.WarFleets(game);
         foreach (uint fleetRef in _hunters.Where(r => all.All(f => f.Ref != r)).ToList())
         {
             _hunters.Remove(fleetRef);
@@ -180,10 +172,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             _huntArrived.TryAdd(fleet.Ref, game.Day);
             if (game.Day - _huntArrived[fleet.Ref] >= HuntStayDays
                 && ai.Queries.Idle(game, fleet, used)
-                && bases
-                    .OrderBy(b => Orders.Distance(b, (StarSystem)fleet.Container!))
-                    .ThenBy(b => b.Key)
-                    .FirstOrDefault() is { } back)
+                && AiQueries.NearestBase(bases, (StarSystem)fleet.Container!) is { } back)
             {
                 ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, back), used);
             }
@@ -292,7 +281,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             {
                 _hunters.Add(fleet.Ref);
                 // It leaves its swarm group.
-                ai.Board.Groups.RemoveAll(g => g.Fleet == fleet.Ref);
+                ai.Board.Release(fleet);
                 used.Claim(fleet);
             }
             _huntBusy[target.Ref] = game.Day + wave.Days + HuntSeenDays;
@@ -364,7 +353,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 
                     _rallied[fleet.Ref] = game.Day + days + HuntRallyDays;
                     // It leaves its swarm group.
-                    ai.Board.Groups.RemoveAll(g => g.Fleet == fleet.Ref);
+                    ai.Board.Release(fleet);
                     there.Add(fleet);
                 }
             }

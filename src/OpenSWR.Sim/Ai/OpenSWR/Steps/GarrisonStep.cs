@@ -33,52 +33,53 @@ internal sealed class GarrisonStep(OpenSWRController ai) : IAiStep
         int missing = 0;
         foreach (StarSystem? system in own.Where(ai.Queries.AtRisk))
         {
-            int have = system.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
             int need = ai.Queries.Keep(system);
-            foreach (StarSystem? from in own.Where(x => x != system && !ai.Queries.AtRisk(x))
-                .OrderBy(x => Orders.Distance(x, system)).ThenBy(x => x.Key))
-            {
-                foreach (GameObject troop in ai.Queries.Spare(from, used))
-                {
-                    if (have >= need || !ai.Desk.Room)
-                    {
-                        break;
-                    }
-
-                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, system), used))
-                    {
-                        have++;
-                    }
-                }
-            }
-
+            // Each source's spare troops are looked up only when its turn comes, after the moves before it.
+            int have = Reinforce(game, system, need, Sources(own, system).Select(x => ai.Queries.Spare(x, used)), used);
             missing += Math.Max(0, need - have);
         }
         var owned = own.ToHashSet();
         foreach (StarSystem? system in ai.Need.Defend.Keys.Where(x => !ai.Queries.AtRisk(x) && owned.Contains(x)))
         {
-            int have = system.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
-            // The spare troops of the other own systems not at risk, nearest first.
-            var sources = own
-                .Where(x => x != system && !ai.Queries.AtRisk(x))
-                .OrderBy(x => Orders.Distance(x, system)).ThenBy(x => x.Key)
-                .Select(x => (At: x, Troops: ai.Queries.Spare(x, used))).ToList();
-            foreach ((StarSystem _, List<GameObject>? troops) in sources)
-            {
-                foreach (GameObject? troop in troops)
-                {
-                    if (have >= ai.Queries.Keep(system) || !ai.Desk.Room)
-                    {
-                        break;
-                    }
+            // The spare troops of the other own systems not at risk, all looked up before the first move.
+            Reinforce(
+                game,
+                system,
+                ai.Queries.Keep(system),
+                Sources(own, system).Select(x => ai.Queries.Spare(x, used)).ToList(),
+                used);
+        }
+        return missing;
+    }
 
-                    if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, system), used))
-                    {
-                        have++;
-                    }
+    /// <summary>The other own systems not at risk, nearest to the system first.</summary>
+    IEnumerable<StarSystem> Sources(List<StarSystem> own, StarSystem system) => own
+        .Where(x => x != system && !ai.Queries.AtRisk(x))
+        .OrderBy(x => Orders.Distance(x, system)).ThenBy(x => x.Key);
+
+    /// <summary>
+    /// Moves the sources' spare troops, in order, to the system until it holds the troops it needs or the day's budget
+    /// is spent; returns the own troops there then.
+    /// </summary>
+    int Reinforce(GameState game, StarSystem system, int need, IEnumerable<List<GameObject>> sources, Claims used)
+    {
+        int have = system.Contents.Count(x => AiQueries.OwnTroop(x, ai.Side));
+        foreach (List<GameObject> troops in sources)
+        {
+            foreach (GameObject troop in troops)
+            {
+                if (have >= need || !ai.Desk.Room)
+                {
+                    break;
+                }
+
+                if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, system), used))
+                {
+                    have++;
                 }
             }
         }
-        return missing;
+
+        return have;
     }
 }

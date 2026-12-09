@@ -62,8 +62,7 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
 
         bool Valid(MissionKind kind, GameObject target, List<Agent> team, List<Agent> decoys) =>
             TypeOf(game, kind) is { } missionType
-            && MissionEligibility.Validate(
-                game, CommandType.CreateMission, ai.Side, missionType.Common.Ref, team, decoys, target) is null;
+            && ai.Queries.MissionValid(game, missionType.Common.Ref, team, decoys, target);
 
         // Espionage (enemy systems: the scouting step), then reconnaissance (unexplored systems).
         foreach ((MissionKind kind, List<(StarSystem Target, string Outcome)>? list) in new[]
