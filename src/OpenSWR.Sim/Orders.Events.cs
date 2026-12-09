@@ -430,10 +430,10 @@ public static partial class Orders
         }
         // Callback 0: the TargetKey (its own errors refuse); movement types with a foreign TargetKey
         // (DestinationRefused); then Team and Decoys placed together into one container at the TargetKey (side = the
-        // first member's owner, mode 3), giving the kept error, a TargetKey that is no container gives (WrongClass). Event
-        // fields (step 9): Header.ArgRef := the ArgRef if the chosen container is the TargetKey, else the container;
-        // the event's container field is set to the container; the mission takes ObjectiveKey := Header.ArgRef,
-        // TargetKey := that field.
+        // first member's owner, mode 3), giving the kept error, a TargetKey that is no container gives (WrongClass).
+        // Event fields (step 9): Header.ArgRef := the ArgRef if the chosen container is the TargetKey, else the
+        // container; the event's container field is set to the container; the mission takes ObjectiveKey :=
+        // Header.ArgRef, TargetKey := that field.
         (GameObject? key, OrderResult? keyError) = MissionEligibility.TargetKey(game, type, side, c.ArgRef);
         if (keyError is { } ke)
         {

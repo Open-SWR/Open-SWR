@@ -34,7 +34,7 @@ public class StoryTests(ITestOutputHelper output)
         StarSystem? home = luke.System;
         Story.DagobahTimer(game);
         Mission m = game.Missions[^1];
-        Assert.Equal((Story.DagobahType, luke, game.Abode(Story.Dagobah)), (m.Type, m.Team[0], m.Objective));
+        Assert.Equal((Refs.DagobahMission, luke, game.Abode(Refs.DagobahAbode)), (m.Type, m.Team[0], m.Objective));
         Assert.False(game.Timers[(TimerType.Dagobah, Refs.MissionManager)].Active);
         Assert.True(Story.Has(game, StoryFlag.LukeDagobahRequired));
 
@@ -60,12 +60,12 @@ public class StoryTests(ITestOutputHelper output)
     public void BountyHuntersTakeHanToThePalace()
     {
         GameState game = Game();
-        GameObject palace = game.Abode(Story.JabbasPalace);
+        GameObject palace = game.Abode(Refs.JabbasPalace);
         Character han = game.Known.Han!;
         Story.BountyTimer(game);
-        Agent hunter = palace.Contents.OfType<Agent>().Single(a => a.Type == Story.BountyHunter);
+        Agent hunter = palace.Contents.OfType<Agent>().Single(a => a.Type == Refs.BountyHunter);
         Mission m = game.Missions[^1];
-        Assert.Equal((Story.BountyType, (GameObject)han, han.System, Owner.Empire),
+        Assert.Equal((Refs.BountyMission, (GameObject)han, han.System, Owner.Empire),
             (m.Type, m.Objective, (StarSystem?)m.TargetKey, hunter.Owner));
         Assert.Equal(100, Missions.Probability(game, m, hunter));
 
@@ -99,7 +99,7 @@ public class StoryTests(ITestOutputHelper output)
         Missions.Leave(game, m, hunter);
         game.Clock.Flush(game);
         Assert.Equal((true, DestroyedReason.Scrapped), (hunter.Destroyed, hunter.DestroyedReason));
-        var palaceMissions = game.Missions.Skip(missions).Where(p => p.Type == Story.PalaceType).ToList();
+        var palaceMissions = game.Missions.Skip(missions).Where(p => p.Type == Refs.PalaceMission).ToList();
         // The HanCapturedAtPalace hook refreshes the Alliance view of Han first. So the Palace missions
         // target the palace, not Han's capture location, and the flush ends.
         Assert.Same(palace, Knowledge.Location(game, han, Owner.Alliance));
@@ -116,7 +116,7 @@ public class StoryTests(ITestOutputHelper output)
     {
         GameState game = Game();
         Character leia = game.Known.Leia!;
-        Mission m = Missions.Create(game, Story.PalaceType, Owner.Alliance, game.Known.Han!, [leia], [], 0,
+        Mission m = Missions.Create(game, Refs.PalaceMission, Owner.Alliance, game.Known.Han!, [leia], [], 0,
             mandatory: true);
         Story.PalaceFailed(game, m);
         Assert.Equal((MissionTaskStatus.Failed, true, false), (m.TaskStatus, leia.Captured, leia.CanEscape));
@@ -172,8 +172,8 @@ public class StoryTests(ITestOutputHelper output)
     public void DeploymentCheckInAbodes()
     {
         GameState game = Game();
-        GameObject palace = game.Abode(Story.JabbasPalace);
-        GameObject dagobah = game.Abode(Story.Dagobah);
+        GameObject palace = game.Abode(Refs.JabbasPalace);
+        GameObject dagobah = game.Abode(Refs.DagobahAbode);
         (Character han, Character? luke) = (game.Known.Han!, game.Known.Luke!);
         dagobah.Add(luke);
         // Before Han is held (that sends Luke to the palace).
@@ -183,7 +183,7 @@ public class StoryTests(ITestOutputHelper output)
         Prisoners.Capture(game, han, null);
         game.Clock.Flush(game);
         Assert.True(han.Captured);
-        var hunter = (Agent)Objects.Create(game, Story.BountyHunter, Owner.Empire, palace, completed: true);
+        var hunter = (Agent)Objects.Create(game, Refs.BountyHunter, Owner.Empire, palace, completed: true);
         foreach (GameObject o in new GameObject[] { han, hunter })
         {
             Fleets.DeploymentCheck(game, o);

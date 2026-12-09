@@ -201,9 +201,9 @@ public class ProductionTargetTests
         Assert.Empty(ScreenViews.Managers(home, Owner.Alliance));
         Assert.Equal(0, Knowledge.QueueCount(game, m, Owner.Alliance));
         // No manager range: nothing.
-        Knowledge.Update(game, home, 3, Owner.Alliance);
+        Knowledge.Update(game, home, KnowledgeMode.Ground, Owner.Alliance);
         Assert.Equal(0, Knowledge.QueueCount(game, m, Owner.Alliance));
-        Knowledge.Update(game, home, 10, Owner.Alliance);
+        Knowledge.Update(game, home, KnowledgeMode.Everything, Owner.Alliance);
         Assert.Equal((1, other),
             (Knowledge.QueueCount(game, m, Owner.Alliance), Knowledge.TargetKey(m, Owner.Alliance)));
         // The frozen manager view survives save gives load gives save.

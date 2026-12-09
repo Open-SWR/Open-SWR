@@ -125,7 +125,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         int before = Knowledge.UpdatedDay(game, s, Owner.Alliance);
         Assert.True(before < game.Day);
         // A full knowledge update (espionage's mode 10) writes the frozen view.
-        Knowledge.Update(game, s, 10, Owner.Alliance);
+        Knowledge.Update(game, s, KnowledgeMode.Everything, Owner.Alliance);
         Assert.Equal(game.Day, game.Views[(s, Owner.Alliance)].Updated);
         Assert.Equal(game.Day, Knowledge.UpdatedDay(game, s, Owner.Alliance));
         StarSystem own = game.Systems.First(x => x.Owner == Owner.Alliance);

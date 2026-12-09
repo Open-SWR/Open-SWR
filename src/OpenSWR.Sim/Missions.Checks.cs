@@ -17,7 +17,7 @@ public static partial class Missions
         MissionCompletion code = !m.ImpliedTeam && m.Team.All(a => a.Removed)
             ? MissionCompletion.NoTeam
             : ClassCheck(game, m);
-        if (code == 0 && m.Phase == 11)
+        if (code == 0 && m.Phase == MissionPhase.Ended)
         {
             code = MissionCompletion.Done;
         }
@@ -52,7 +52,7 @@ public static partial class Missions
         GameObject? t = m.TargetKey;
         MissionRecord r = m.Record;
         // While LastPhase < 5 and the target differs from the origin the owner's views are read.
-        Owner side = m.LastPhase < 5 && m.TargetLocation != m.Origin ? m.Owner : Owner.None;
+        Owner side = m.LastPhase < MissionPhase.Arrival && m.TargetLocation != m.Origin ? m.Owner : Owner.None;
         Seen so = Knowledge.See(game, o, side);
         Seen st = t is null ? default : Knowledge.See(game, t, side);
         MissionCompletion code = r.RefusesDestroyedTarget && st.Destroyed ? MissionCompletion.TargetDestroyed
@@ -209,7 +209,7 @@ public static partial class Missions
     /// </summary>
     internal static void ArrivalCheck(GameState game, Mission m)
     {
-        if (m.Phase != 4 || m.Members.Any(a => a.HyperdriveActive))
+        if (m.Phase != MissionPhase.Travel || m.Members.Any(a => a.HyperdriveActive))
         {
             return;
         }
@@ -230,7 +230,7 @@ public static partial class Missions
     /// <summary>Timer MissionPhase action: in phase 8, ReadyForNextPhase := 1.</summary>
     internal static void PhaseTimer(GameState game, Mission m)
     {
-        if (m.Phase == 8)
+        if (m.Phase == MissionPhase.Waiting)
         {
             SetReady(game, m, true);
         }
@@ -241,7 +241,7 @@ public static partial class Missions
     /// </summary>
     internal static void CompletionTimer(GameState game, Mission m)
     {
-        if (m.Phase == 11)
+        if (m.Phase == MissionPhase.Ended)
         {
             Objects.Destroy(game, m, DestroyedReason.Scrapped);
         }

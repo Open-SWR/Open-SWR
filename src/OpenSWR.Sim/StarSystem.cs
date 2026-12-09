@@ -24,7 +24,9 @@ public sealed class Facility(uint type, Owner owner, uint id, int processingRate
     public int ProcessingRate { get; } = processingRate;
     /// <summary>True for a mine or a refinery.</summary>
     public bool IsMineOrRefinery => Family.Of(Type) is Families.Mine or Families.Refinery;
-    /// <summary>Allocation pair: capacity 50 once active, allocated maintenance points (Mine/Refinery).</summary>
+    /// <summary>The capacity a Mine or Refinery gets once active (and back on an owner change).</summary>
+    public const int MineCapacity = 50;
+    /// <summary>Capacity of the allocation pair: MineCapacity once active (Mine/Refinery).</summary>
     public int Capacity { get; set; }
     /// <summary>Maintenance points allocated to the facility.</summary>
     public int Allocated { get; set; }
@@ -34,7 +36,7 @@ public sealed class Facility(uint type, Owner owner, uint id, int processingRate
     public int CycleLength { get; set; }
     /// <summary>Production state of the facility.</summary>
     public FacilityState State { get; set; } = FacilityState.Idle;
-    /// <summary>Facility flags, changed through the <see cref="Economy"/> setters.</summary>
+    /// <summary>The facility is suspended (changed through the <see cref="Economy"/> setters).</summary>
     public bool Suspended { get; set; }
     /// <summary>The facility has a production point waiting.</summary>
     public bool PointPresent { get; set; }
@@ -67,11 +69,11 @@ public sealed class SideState(uint sdRef)
     public bool Exceeded { get; set; }
     /// <summary>Ticks per day chosen by this side, default 1.</summary>
     public int Speed { get; set; } = 1;
-    /// <summary>Raw and refined material stock.</summary>
+    /// <summary>Raw material stock.</summary>
     public int RawStock { get; set; }
     /// <summary>Refined material stock.</summary>
     public int RefinedStock { get; set; }
-    /// <summary>Refineries waiting for raw, manufacturing facilities waiting for refined, FIFO.</summary>
+    /// <summary>Refineries waiting for raw material, FIFO.</summary>
     public List<WaitEntry> RefineryWaitList { get; } = [];
     /// <summary>Manufacturing facilities waiting for refined material.</summary>
     public List<WaitEntry> ManufacturingWaitList { get; } = [];
@@ -122,11 +124,11 @@ public sealed class ManufacturingManager(StarSystem system, ManufacturingKind ki
     public override StarSystem System { get; } = system;
     /// <summary>Kind of production the manager runs.</summary>
     public ManufacturingKind Kind { get; } = kind;
-    /// <summary>The system's owner; 3 once destroyed.</summary>
+    /// <summary>The system's owner; Neutral once destroyed.</summary>
     public override Owner Owner { get => Destroyed ? Owner.Neutral : System.Owner; set { } }
     /// <summary>Queue: queued units in key order; the head's type is ProductKey.</summary>
     public List<GameObject> Orders { get; } = [];
-    /// <summary>CompletedPointCount, OverflowPointCount.</summary>
+    /// <summary>CompletedPointCount: points completed on the current order.</summary>
     public int CompletedPoints { get; set; }
     /// <summary>Points carried over to the next order.</summary>
     public int Overflow { get; set; }
@@ -179,9 +181,9 @@ public sealed class StarSystem(SystemRecord definition, Sector sector) : GameObj
     public int Energy { get; set; }
     /// <summary>Raw materials of the system.</summary>
     public int RawMaterials { get; set; }
-    /// <summary>System used energy / raw material, recomputed only by the facilities / Mines checks.</summary>
+    /// <summary>Energy in use, recomputed only by the facilities check.</summary>
     public int UsedEnergy { get; set; }
-    /// <summary>Raw material in use.</summary>
+    /// <summary>Raw material in use, recomputed only by the Mines check.</summary>
     public int UsedRaw { get; set; }
     /// <summary>Production modifier percent, initial 100.</summary>
     public int ProductionModifier { get; set; } = 100;
@@ -196,7 +198,7 @@ public sealed class StarSystem(SystemRecord definition, Sector sector) : GameObj
     public SystemControl Control { get; set; }
     /// <summary>System flag NeverBeenControlled: set by the base init, cleared by the core class init.</summary>
     public bool NeverBeenControlled { get; set; }
-    /// <summary>System flags Uprising and Suppressing (set through <see cref="Systems"/>).</summary>
+    /// <summary>The system is in uprising (set through <see cref="Systems"/>).</summary>
     public bool Uprising { get; set; }
     /// <summary>An uprising is being suppressed.</summary>
     public bool Suppressing { get; set; }
@@ -210,17 +212,17 @@ public sealed class StarSystem(SystemRecord definition, Sector sector) : GameObj
     /// (<see cref="Repair.SetCombatUnitFastRepair"/>).
     /// </summary>
     public bool CombatUnitFastRepair { get; set; }
-    /// <summary>Uprising totals (incite, subdue, incident support delta), 0 initially (Inferred).</summary>
+    /// <summary>Total incite points of the uprising, 0 initially (Inferred).</summary>
     public int InciteTotal { get; set; }
     /// <summary>Total subdue points of the uprising.</summary>
     public int SubdueTotal { get; set; }
     /// <summary>Support change caused by incidents.</summary>
     public int IncidentSupportDelta { get; set; }
-    /// <summary>Garrison requirement and surplus. Inferred: computed by the setup's final init (step 23).</summary>
+    /// <summary>Garrison requirement. Inferred: computed by the setup's final init (step 23).</summary>
     public int GarrisonRequirement { get; set; }
     /// <summary>Troops above the garrison requirement.</summary>
     public int GarrisonSurplus { get; set; }
-    /// <summary>System flags BattlePending, Blockade, Battle.</summary>
+    /// <summary>A battle is pending in the system.</summary>
     public bool BattlePending { get; set; }
     /// <summary>
     /// BattleToHost: set when BattlePending turns on, cleared when the battle start walk examines the system.

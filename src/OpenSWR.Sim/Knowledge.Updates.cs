@@ -8,19 +8,20 @@ public static partial class Knowledge
     static bool In(GameObject o, uint lo, uint hi) => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi;
 
     /// <summary>
-    /// System knowledge update (mode, side), side 1 / 2 only, frozen views written. System parts per mode (base:
-    /// owner, Populated; A: support; B: Uprising; full: everything kept) and contents (system ranges L1, fleets'
-    /// contents L2, their ships' contents L3; full refreshes); mode 6 also the commanders (characters with CommandKind
-    /// != 0) directly in the system and aboard every capital ship of its fleets.
+    /// System knowledge update (mode, side), side 1 / 2 only, frozen views written. System parts per mode (base: owner,
+    /// Populated; A: support; B: Uprising; full: everything kept) and contents (system ranges L1, fleets' contents L2,
+    /// their ships' contents L3; full refreshes); mode Commanders also the commanders (characters with CommandKind !=
+    /// 0) directly in the system and aboard every capital ship of its fleets.
     /// </summary>
-    public static void Update(GameState game, StarSystem s, int mode, Owner side)
+    public static void Update(GameState game, StarSystem s, KnowledgeMode mode, Owner side)
     {
-        if (side is not (Owner.Alliance or Owner.Empire) || mode is < 1 or > 12)
+        if (side is not (Owner.Alliance or Owner.Empire)
+            || mode is < KnowledgeMode.Support or > KnowledgeMode.Facilities)
         {
             return;
         }
 
-        bool full = mode is 8 or 10 or 11;
+        bool full = mode is KnowledgeMode.Military or KnowledgeMode.Everything or KnowledgeMode.Units;
         if (full)
         {
             Refresh(game, s, side);
@@ -39,15 +40,15 @@ public static partial class Knowledge
             (v.Owner, v.Populated, v.Explored) = (s.Owner, s.Populated, s.Explored);
             v.Updated = game.Day;
             // Part A: support, control word.
-            if (mode is 1 or 6)
+            if (mode is KnowledgeMode.Support or KnowledgeMode.Commanders)
             {
                 Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support);
                 (v.Support, v.Control) = (s.Support, s.Control);
             }
-            if (mode == 6)
+            if (mode == KnowledgeMode.Commanders)
             { Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising); v.Uprising = s.Uprising; }
         }
-        if (mode == 6)
+        if (mode == KnowledgeMode.Commanders)
         {
             foreach (GameObject container in new GameObject[]
             { s }.Concat(s.Contents.OfType<Fleet>()
@@ -56,7 +57,8 @@ public static partial class Knowledge
                 // Refresh the Existing commanders directly in it; drop view commanders no longer there (real
                 // CommandKind, Inferred).
                 foreach (Character c in container.Contents.OfType<Character>()
-                    .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing && c.CommandKind != CommandKind.None).ToList())
+                    .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing
+                        && c.CommandKind != CommandKind.None).ToList())
                 {
                     Refresh(game, c, side);
                 }
@@ -71,28 +73,35 @@ public static partial class Knowledge
 
         Func<GameObject, bool> l1 = mode switch
         {
-            3 => o => In(o, Families.Troop, Families.Headquarters) || In(o, Families.IonCannon, Families.Shipyard),
-            4 => o => In(o, Families.ConstructionManager, Families.ManagerEnd)
+            KnowledgeMode.Ground => o => In(o, Families.Troop, Families.Headquarters)
+                || In(o, Families.IonCannon, Families.Shipyard),
+            KnowledgeMode.Production => o => In(o, Families.ConstructionManager, Families.ManagerEnd)
             || In(o, Families.Shipyard, Families.MajorCharacter),
-            5 or 6 or 7 => o => o is Fleet,
-            8 => o => In(o, Families.Headquarters, Families.MajorCharacter)
+            KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth => o => o is Fleet,
+            KnowledgeMode.Military => o => In(o, Families.Headquarters, Families.MajorCharacter)
             || In(o, Families.Troop, Families.Headquarters) || In(o, Families.ConstructionManager, Families.ManagerEnd)
             || o is Fleet,
-            9 => o => In(o, Families.MajorCharacter, Families.Mission),
-            10 => _ => true,
-            11 => o => In(o, Families.Troop, Families.Mission)
+            KnowledgeMode.Characters => o => In(o, Families.MajorCharacter, Families.Mission),
+            KnowledgeMode.Everything => _ => true,
+            KnowledgeMode.Units => o => In(o, Families.Troop, Families.Mission)
             || In(o, Families.ConstructionManager, Families.ManagerEnd),
-            12 => o => In(o, Families.Headquarters, Families.MajorCharacter),
+            KnowledgeMode.Facilities => o => In(o, Families.Headquarters, Families.MajorCharacter),
             _ => _ => false,
         };
-        bool l2 = mode is >= 5 and <= 8 or 10;
+        bool l2 = mode is KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth
+            or KnowledgeMode.Military or KnowledgeMode.Everything;
         Func<GameObject, bool>? l3 = mode switch
-        { 7 or 10 => _ => true, 8 => o => In(o, Families.Troop, Families.Headquarters), _ => null };
+        {
+            KnowledgeMode.FleetsInDepth or KnowledgeMode.Everything => _ => true,
+            KnowledgeMode.Military => o => In(o, Families.Troop, Families.Headquarters),
+            _ => null,
+        };
         List(s, l1);
         // Managers are not contents here: the ranges holding [160, 176) fully refresh their frozen views (the manager
         // refresh with flag 1:
         // TargetKey and queue count among them).
-        if (mode is 4 or 8 or 10 or 11)
+        if (mode is KnowledgeMode.Production or KnowledgeMode.Military or KnowledgeMode.Everything
+            or KnowledgeMode.Units)
         {
             foreach (ManufacturingManager m in s.Managers.OfType<ManufacturingManager>())
             {
@@ -199,8 +208,10 @@ public static partial class Knowledge
     public static SystemControl Control(GameState game, StarSystem s, Owner side) =>
         IsLive(s, side) ? s.Control : game.Views.TryGetValue((s, side), out View? v) ? v.Control : default;
 
-    /// <summary>Update at an object's location if it is a system (duel pairing / final battle: mode 6).</summary>
-    internal static void UpdateAt(GameState game, GameObject o, int mode, params Owner[] sides)
+    /// <summary>
+    /// Update at an object's location if it is a system (duel pairing / final battle: mode Commanders).
+    /// </summary>
+    internal static void UpdateAt(GameState game, GameObject o, KnowledgeMode mode, params Owner[] sides)
     {
         if (o.System is not { } s)
         {
@@ -214,9 +225,9 @@ public static partial class Knowledge
     }
 
     /// <summary>
-    /// Update for an object (object, side): with a location and a parent: mode 5 on the location only if it is a system
-    /// and the direct parent is not (aboard something); then always a full refresh of the object's own view for the
-    /// side.
+    /// Update for an object (object, side): with a location and a parent: mode Fleets on the location only if it is a
+    /// system and the direct parent is not (aboard something); then always a full refresh of the object's own view for
+    /// the side.
     /// </summary>
     internal static void Reveal(GameState game, GameObject o, Owner side)
     {
@@ -227,17 +238,17 @@ public static partial class Knowledge
 
         if (location is StarSystem s && parent is not StarSystem)
         {
-            Update(game, s, 5, side);
+            Update(game, s, KnowledgeMode.Fleets, side);
         }
 
         Refresh(game, o, side);
     }
 
-    /// <summary>Core-system owner-change hook: modes 12 and 4 for both sides.</summary>
+    /// <summary>Core-system owner-change hook: modes Facilities and Production for both sides.</summary>
     internal static void CoreOwnerFollowUp(GameState game, StarSystem s)
     {
         foreach (Owner side in Sides)
-        { Update(game, s, 12, side); Update(game, s, 4, side); }
+        { Update(game, s, KnowledgeMode.Facilities, side); Update(game, s, KnowledgeMode.Production, side); }
     }
 
     /// <summary>
@@ -256,21 +267,21 @@ public static partial class Knowledge
     }
 
     /// <summary>
-    /// Mission finalize part (classes [81, 116) except 88, at phase 10 and on entering 11), only if LastPhase >= 5
-    /// or TargetLocation = Origin: a system target location to mode 6 for the owner; then the owner's view of a
+    /// Mission finalize part (classes [81, 116) except 88, at phase 10 and on entering 11), only if LastPhase >= 5 or
+    /// TargetLocation = Origin: a system target location to mode Commanders for the owner; then the owner's view of a
     /// non-system, non-abode ObjectiveKey seen at the target location gets a full refresh.
     /// </summary>
     internal static void Finalize(GameState game, Mission m)
     {
         if (m.Kind is < MissionKind.Diplomacy or > MissionKind.Pickup or MissionKind.JediTraining
-            || !(m.LastPhase >= 5 || m.TargetLocation == m.Origin))
+            || !(m.LastPhase >= MissionPhase.Arrival || m.TargetLocation == m.Origin))
         {
             return;
         }
 
         if (m.TargetLocation is StarSystem s)
         {
-            Update(game, s, 6, m.Owner);
+            Update(game, s, KnowledgeMode.Commanders, m.Owner);
         }
 
         if (m.Objective is { } o && o is not StarSystem && !IsAbode(o) && m.TargetLocation is { } t
@@ -283,9 +294,9 @@ public static partial class Knowledge
     /// <summary>
     /// Setup step 24 (sides Inferred both): frozen views only. Every system: the "position" refresh (context A,
     /// systems: parent and Usable / Created / Completed / Existing; owner 3, not Populated stay), so every system view
-    /// is a valid mission target; core systems [144, 146) and their facilities [32, 48): full refresh; Yavin: mode 10
-    /// for side 2. Manager refreshes keep only the TargetKey of every frozen manager view (Inferred: every system's
-    /// managers); sector refreshes are not kept (a sector is not an object here).
+    /// is a valid mission target; core systems [144, 146) and their facilities [32, 48): full refresh; Yavin: mode
+    /// Everything for side 2. Manager refreshes keep only the TargetKey of every frozen manager view (Inferred: every
+    /// system's managers); sector refreshes are not kept (a sector is not an object here).
     /// </summary>
     internal static void Setup(GameState game)
     {
@@ -337,6 +348,6 @@ public static partial class Knowledge
             }
         }
 
-        Update(game, game.Known.Yavin!, 10, Owner.Empire);
+        Update(game, game.Known.Yavin!, KnowledgeMode.Everything, Owner.Empire);
     }
 }

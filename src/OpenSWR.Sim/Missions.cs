@@ -41,7 +41,7 @@ public static partial class Missions
         m.TargetKey = targetKey ?? target;
         // The owner's view; callers refuse an unknown one.
         m.TargetLocation = Knowledge.Location(game, target, side) ?? Location(m.TargetKey);
-        SetPhase(game, m, 1);
+        SetPhase(game, m, MissionPhase.Started);
         // A movement class without a leader reports a failed join but rolls nothing back: every member joins Team.
         Agent? leader = m.Kind is >= MissionKind.Move and <= MissionKind.Adrift ? BestLeader(game, team) : null;
         foreach (Agent a in team.OrderBy(a => a.Ref))

@@ -99,8 +99,8 @@ public sealed partial class ObjectivesRecorder
             }
         }
 
-        string where = abode is null ? "no system, no abode" : abode.Type == Story.Dagobah ? "Dagobah"
-            : abode.Type == Story.JabbasPalace ? "Jabba's Palace" : $"abode {abode.Type}";
+        string where = abode is null ? "no system, no abode" : abode.Type == Refs.DagobahAbode ? "Dagobah"
+            : abode.Type == Refs.JabbasPalace ? "Jabba's Palace" : $"abode {abode.Type}";
         return where + (c.OnMission ? ", mission flag set without a mission" : "");
     }
 

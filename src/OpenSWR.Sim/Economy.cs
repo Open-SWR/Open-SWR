@@ -269,9 +269,9 @@ public static class Economy
             return;
         }
 
-        if ((f.Capacity, f.Allocated) != (50, 0))
+        if ((f.Capacity, f.Allocated) != (Facility.MineCapacity, 0))
         {
-            (f.Capacity, f.Allocated) = (50, 0);
+            (f.Capacity, f.Allocated) = (Facility.MineCapacity, 0);
             RecomputeCycle(game, f);
         }
         ActivityCheck(game, f);

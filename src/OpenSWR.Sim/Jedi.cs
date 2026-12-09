@@ -123,7 +123,7 @@ public static class Jedi
     /// </summary>
     internal static void TrainingPhase(GameState game, Mission m, int phase)
     {
-        if (phase == 2 && FindTeacher(game, m) is { } t)
+        if (phase == MissionPhase.LeaderSelection && FindTeacher(game, m) is { } t)
         {
             m.Teacher = t;
         }
@@ -180,7 +180,7 @@ public static class Jedi
     internal static void Abort(GameState game, StarSystem s, MissionCompletion status)
     {
         foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind == MissionKind.JediTraining
-            && m.TargetLocation == s && m.Phase > 6).OrderBy(m => m.Key).ToList())
+            && m.TargetLocation == s && m.Phase > MissionPhase.Arrived).OrderBy(m => m.Key).ToList())
         {
             if (m.CompletionStatus == MissionCompletion.None)
             {
@@ -193,7 +193,7 @@ public static class Jedi
 
     /// <summary>
     /// Pairing, after a successful Force detection of member b by opponent a: only if both EncounterKeys are none:
-    /// one command serial; knowledge mode 6 of b's location for both sides; the keys point at each other, both
+    /// one command serial; knowledge mode Commanders of b's location for both sides; the keys point at each other, both
     /// encounter serials := it.
     /// </summary>
     internal static void Pair(GameState game, Character b, Character a)
@@ -204,7 +204,7 @@ public static class Jedi
         }
 
         uint serial = game.Clock.NextSerial();
-        Knowledge.UpdateAt(game, b, 6, Owner.Alliance, Owner.Empire);
+        Knowledge.UpdateAt(game, b, KnowledgeMode.Commanders, Owner.Alliance, Owner.Empire);
         (b.EncounterKey, a.EncounterKey, b.EncounterSerial, a.EncounterSerial) = (a, b, serial, serial);
         // UI encounter sets: the pairing starts a new context, so both posts form one group (Inferred).
         game.StoryGroup = game.NextStoryGroup();

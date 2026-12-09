@@ -168,18 +168,20 @@ public static partial class Systems
             facility = Own(Families.Headquarters, Families.MajorCharacter);
         int r = s.RawMaterials;
         int e = s.Energy;
+        // The resource event kinds, the RESRCTB table values.
+        const int RawMaterialLost = 1, EnergyLost = 2, RawMaterialFound = 3, EnergyFound = 4;
         switch (Missions.Table(game, "RESRCTB", game.Random.Percent(DrawSite.Resources)))
         {
-            case 1 when mine && r > g.RawMaterialsMin:
+            case RawMaterialLost when mine && r > g.RawMaterialsMin:
                 r--;
                 break;
-            case 2 when facility && e > g.EnergyMin:
+            case EnergyLost when facility && e > g.EnergyMin:
                 e--;
                 break;
-            case 3 when r < g.RawMaterialsMax && r < e:
+            case RawMaterialFound when r < g.RawMaterialsMax && r < e:
                 r++;
                 break;
-            case 4 when e < g.EnergyMax:
+            case EnergyFound when e < g.EnergyMax:
                 e++;
                 break;
         }
@@ -302,14 +304,6 @@ public static partial class Systems
     }
 
     /// <summary>
-    /// Energy setter, with its hook on change. The same clamp applies: if E is below R, R becomes E. Then the
-    /// facilities check: u is the owner's Existing facilities (families [32, 48)). If E is below u, k = max(0, number
-    /// of those of any owner - E). Candidates are taken in key order, minus the Alliance HQ Refs.Headquarters when the
-    /// system holds a family-32 facility and k is below the candidate count (Inferred: HQ protected). Then k times,
-    /// roll(len - 1) picks one candidate for the overflow request. The system's used facilities count becomes min(u,
-    /// E).
-    /// </summary>
-    /// <summary>
     /// Facilities check's used count: the smaller of the owner's Existing facilities and E, one per facility.
     /// </summary>
     internal static void UpdateUsedEnergy(StarSystem s) =>
@@ -321,6 +315,14 @@ public static partial class Systems
         s.UsedRaw = Math.Min(s.Contents.Count(x => Family.Of(x.Type) == Families.Mine && x.Existing
         && x.Owner == s.Owner), s.RawMaterials);
 
+    /// <summary>
+    /// Energy setter, with its hook on change. The same clamp applies: if E is below R, R becomes E. Then the
+    /// facilities check: u is the owner's Existing facilities (families [32, 48)). If E is below u, k = max(0, number
+    /// of those of any owner - E). Candidates are taken in key order, minus the Alliance HQ Refs.Headquarters when the
+    /// system holds a family-32 facility and k is below the candidate count (Inferred: HQ protected). Then k times,
+    /// roll(len - 1) picks one candidate for the overflow request. The system's used facilities count becomes min(u,
+    /// E).
+    /// </summary>
     internal static void SetEnergy(GameState game, StarSystem s, int value)
     {
         if (value == s.Energy)

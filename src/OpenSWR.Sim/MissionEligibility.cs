@@ -201,7 +201,7 @@ public static class MissionEligibility
                 break;
             // Bounty: bounty hunters only, not Decoy.
             case MissionKind.Bounty:
-                if (all.Any(a => a.Type != Story.BountyHunter))
+                if (all.Any(a => a.Type != Refs.BountyHunter))
                 {
                     return Refusal.BountyHuntersOnly;
                 }
@@ -315,11 +315,11 @@ public static class MissionEligibility
         }
 
         err ??= TeamRules(game, r, team, decoys);
-        Step(kind == MissionKind.Palace && key.Ref != Story.JabbasPalace, Refusal.NotJabbasPalace);
+        Step(kind == MissionKind.Palace && key.Ref != Refs.JabbasPalace, Refusal.NotJabbasPalace);
         Step(kind == MissionKind.Palace && target.Ref != Refs.Han, Refusal.NotHan);
-        Step(kind == MissionKind.Dagobah && target.Ref != Story.Dagobah, Refusal.NotDagobah);
-        Step(kind == MissionKind.Vacation && target.Ref != Story.Hermitage, Refusal.NotHermitage);
-        Step(kind == MissionKind.Pickup && target.Ref != Story.JabbasPalace, Refusal.PickupNotAtPalace);
+        Step(kind == MissionKind.Dagobah && target.Ref != Refs.DagobahAbode, Refusal.NotDagobah);
+        Step(kind == MissionKind.Vacation && target.Ref != Refs.Hermitage, Refusal.NotHermitage);
+        Step(kind == MissionKind.Pickup && target.Ref != Refs.JabbasPalace, Refusal.PickupNotAtPalace);
         Step(kind == MissionKind.Sabotage && DeathStar.IsDeathStar(target.Type), Refusal.SabotageDeathStar);
         Step(kind == MissionKind.Sabotage && target is Character, Refusal.SabotageCharacter);
         Step(kind == MissionKind.DeathStarSabotage && !DeathStar.IsDeathStar(target.Type), Refusal.NotDeathStar);

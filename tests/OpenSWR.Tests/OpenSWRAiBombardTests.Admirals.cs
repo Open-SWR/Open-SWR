@@ -27,7 +27,7 @@ public partial class OpenSWRAiBombardTests
         }
 
         game.Clock.Step(game);
-        Knowledge.Update(game, game.Known.Coruscant!, 10, Owner.Alliance);
+        Knowledge.Update(game, game.Known.Coruscant!, KnowledgeMode.Everything, Owner.Alliance);
         game.Clock.Flush(game);
         var ai = new OpenSWRController(Owner.Alliance)
         {

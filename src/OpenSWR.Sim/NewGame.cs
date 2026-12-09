@@ -427,7 +427,7 @@ public static class NewGame
         // owner 3 stays IDLE. Capacity 50. The IDLE to WAITING call at activation is Inferred.
         if (o is Facility { IsMineOrRefinery: true } f)
         {
-            f.Capacity = 50;
+            f.Capacity = Facility.MineCapacity;
             if (owner is Owner.Alliance or Owner.Empire)
             {
                 Economy.SetState(game, f, FacilityState.Waiting);
@@ -587,9 +587,9 @@ public static class NewGame
 
         Place(game, game.Known.Palpatine!, coruscant);
         Place(game, game.Known.Vader!, RandomLocation(game, Owner.Empire));
-        foreach (uint index in new uint[] { 896, 897, 898, 899, 908 })
+        foreach (uint sdRef in new uint[] { Refs.Jerjerrod, Refs.Ozzel, Refs.Piett, Refs.Veers, Refs.Needa })
         {
-            Place(game, Find(game, SdRef.Make(Families.MinorCharacter, index)), RandomLocation(game, Owner.Empire));
+            Place(game, Find(game, sdRef), RandomLocation(game, Owner.Empire));
         }
 
         for (int i = game.Rules.For(Owner.Empire).MinorCharacters(game.Settings.GalaxySize); i > 0; i--)

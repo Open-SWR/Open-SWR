@@ -47,7 +47,7 @@ public class OpenSWRAiSwarmTroopsTests(ITestOutputHelper output)
         }
 
         game.Clock.Flush(game);
-        Knowledge.Update(game, s, 10, Owner.Empire);
+        Knowledge.Update(game, s, KnowledgeMode.Everything, Owner.Empire);
     }
 
     static Fleet FleetWithRoom(GameState game, StarSystem at, int room)

@@ -135,11 +135,11 @@ public static partial class Orders
                 {
                     return ([], Fail);
                 }
-                else if (rm.Phase == 4)
+                else if (rm.Phase == MissionPhase.Travel)
                 {
                     return ([], Refusal.MissionNotStarted);
                 }
-                else if (rm.Phase != 8)
+                else if (rm.Phase != MissionPhase.Waiting)
                 {
                     return ([], Refusal.MissionNotAtTarget);
                 }
@@ -157,7 +157,6 @@ public static partial class Orders
             GameObject? destination = destinations.Count > 0 ? destinations[i] : null;
             events.Add(c.Type switch
             {
-                // Scrap.
                 CommandType.Scrap => g => Objects.Destroy(g, t, DestroyedReason.Scrapped),
                 CommandType.MoveObject or CommandType.CreateFleet => g => Fleets.Move(g, t, destination!),
                 // The views' Name message.
@@ -180,9 +179,7 @@ public static partial class Orders
                     }
                 }
                 ,
-                // The assault event.
                 CommandType.Assault => g => ((Fleet)t).Assault = true,
-                // Event Bombard.
                 _ when c.Type.IsBombard() => g => ((Fleet)t).Bombard = true,
                 // SetReserved: Reserved := payload; the side-view copy needs nothing here (live views
                 // read the real value, Knowledge.Reserved).
@@ -193,7 +190,7 @@ public static partial class Orders
                 // MissionOrder recall: in phase 8 CompletionStatus := 2, set through a virtual call.
                 CommandType.MissionOrder => g =>
                 {
-                    if (t is Mission { Phase: 8 } rm)
+                    if (t is Mission { Phase: MissionPhase.Waiting } rm)
                     {
                         Missions.SetCompletion(g, rm,
                 MissionCompletion.Aborted);
@@ -297,13 +294,18 @@ public static partial class Orders
         or Families.Headquarters;
 
     /// <summary>
-    /// Move pre-check part: an object that can travel, of families [32, 34) (headquarters), in
-    /// a system with Blockade gives (Blockaded) when withdraw(S, F) is less than 31 (S, F as for WithdrawPercent).
+    /// The withdraw value below which the headquarters cannot leave a blockaded system (the original's move check).
+    /// </summary>
+    const int HeadquartersWithdrawLimit = 31;
+
+    /// <summary>
+    /// Move pre-check part: an object that can travel, of families [32, 34) (headquarters), in a system with Blockade
+    /// gives (Blockaded) when withdraw(S, F) is less than HeadquartersWithdrawLimit (S, F as for WithdrawPercent).
     /// </summary>
     internal static OrderResult HeadquartersBlockade(GameState game, GameObject t) =>
         Family.Of(t.Type) is >= Families.Headquarters
         and < Families.IonCannon && Fleets.CanTravel(t) && t.System is { Blockade: true } s
-        && Combat.Withdraw(game, s) < 31
+        && Combat.Withdraw(game, s) < HeadquartersWithdrawLimit
             ? Refusal.Blockaded : OrderResult.Ok;
 
     /// <summary>

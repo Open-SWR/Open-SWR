@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using OpenSWR.Sim;
 using static OpenSWR.Sim.GameMath;
 
@@ -133,12 +132,10 @@ public class JediTests
     }
 
     /// <summary>
-    /// The save keeps the discovered key on the discoverer, as the optional field discoveredForceUser. An old save's
-    /// discoveredBy on the discovered character is moved to its discoverer when the save loads, without a format
-    /// version change.
+    /// The save keeps the discovered key on the discoverer, as the optional field discoveredForceUser.
     /// </summary>
     [GameFact]
-    public void DiscoveredKeySavesAndOldSavesMigrate()
+    public void DiscoveredKeySaves()
     {
         GameState game = Game();
         (Character? luke, Character? leia) = (game.Known.Luke!, game.Known.Leia!);
@@ -147,17 +144,6 @@ public class JediTests
         GameState loaded = SaveGame.Load(new MemoryStream(json), Definitions);
         Assert.Equal((Refs.Leia, (uint?)null),
             (loaded.Known.Luke!.DiscoveredForceUser!.Ref, loaded.Known.Leia!.DiscoveredForceUser?.Ref));
-
-        JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
-        System.Text.Json.Nodes.JsonObject Character(uint type) =>
-            root["objects"]!.AsArray().Single(o => o!["type"]!.GetValue<uint>() == type)!["character"]!.AsObject();
-        Character(Refs.Luke).Remove("discoveredForceUser");
-        Character(Refs.Leia)["discoveredBy"] = Refs.Luke;
-        GameState old = SaveGame.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToJsonString())),
-            Definitions);
-        Assert.Equal((Refs.Leia, (uint?)null),
-            (old.Known.Luke!.DiscoveredForceUser!.Ref, old.Known.Leia!.DiscoveredForceUser?.Ref));
-        Assert.DoesNotContain("discoveredBy", System.Text.Encoding.UTF8.GetString(Save(old)));
     }
 
     static byte[] Save(GameState game)

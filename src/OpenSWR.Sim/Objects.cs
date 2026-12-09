@@ -1,11 +1,5 @@
 namespace OpenSWR.Sim;
 
-/// <summary>
-/// Object flag setters with their hooks (stored derived flags Existing, Enroute, Usable), parent and owner changes,
-/// object creation, and the generic notification handlers Existing, Usable, owner, Completed and parent. Notifications
-/// without a sim effect (owner follow-up apart from systems and agents, mission membership and knowledge update) are
-/// not posted.
-/// </summary>
 /// <summary>Why an object was destroyed.</summary>
 public enum DestroyedReason
 {
@@ -51,12 +45,23 @@ public enum DestroyedReason
     ProductionCancelled,
 }
 
-/// <summary>Object lifecycle: flag setters and hooks, deletion, container hooks and notification handlers.</summary>
+/// <summary>
+/// Object lifecycle: flag setters with their hooks (stored derived flags Existing, Enroute, Usable), deletion, parent
+/// and owner changes, object creation, container hooks and the generic notification handlers Existing, Usable, owner,
+/// Completed and parent. Notifications without a sim effect (owner follow-up apart from systems and agents, mission
+/// membership and knowledge update) are not posted.
+/// </summary>
 public static class Objects
 {
     /// <summary>Priority keys for the event queue.</summary>
     public const int NotificationPriority = 16, PhasePriority = 342, ReadyPriority = 780, SystemPulsePriority = 1024,
         AdriftPriority = 512, AutoroutingPriority = 768, OwnerFollowUpPriority = 2048, DeletePriority = 2457;
+    /// <summary>Priority of the knowledge update after a system is destroyed.</summary>
+    public const int KnowledgeUpdatePriority = 2049;
+    /// <summary>Priority of the final move into staging.</summary>
+    public const int FinalMovePriority = 2456;
+    /// <summary>Priority of the mission remove request notification.</summary>
+    public const int RemoveRequestPriority = 336;
 
     /// <summary>Posts a notification; none is created before the game-ready flag.</summary>
     internal static void Notify(GameState game, Action<GameState> handler, int priority = NotificationPriority)
@@ -82,7 +87,7 @@ public static class Objects
         game.ViewMessage(ViewMessageType.Created, o);
         if (o is Facility { IsMineOrRefinery: true } f)
         {
-            f.Capacity = 50;
+            f.Capacity = Facility.MineCapacity;
         }
 
         RecomputeExisting(game, o);
@@ -111,16 +116,16 @@ public static class Objects
     /// Existing, runs the parent-destroyed step for each existing direct content (key order), clears EnrouteActive,
     /// clears HyperdriveActive (timer Travel goes inactive; hyperdrive notification is posted but ignored for destroyed
     /// objects), clears Autorouting, then recomputes the travel fields. The class steps follow: fleets lose Battle,
-    /// Bombard and Assault (not Blockade); capital ships with reason 1 to 16 run the ship-loss injury check on the
-    /// characters aboard; missions clear their objective, which releases its lock; agents ask to leave their mission
-    /// and clear Adrift; characters run their Destroyed step; systems destroy their managers, then post knowledge
-    /// update notification (knowledge mode 11 for both sides). The object stays in its container until its final move
-    /// (final move notification, <see cref="FinalMoveTest"/>; systems never move).
+    /// Bombard and Assault (not Blockade); capital ships destroyed for any reason but a scrap or cancel run the
+    /// ship-loss injury check on the characters aboard; missions clear their objective, which releases its lock; agents
+    /// ask to leave their mission and clear Adrift; characters run their Destroyed step; systems destroy their
+    /// managers, then post knowledge update notification (knowledge mode Units for both sides). The object stays in its
+    /// container until its final move (final move notification, <see cref="FinalMoveTest"/>; systems never move).
     /// </summary>
     public static void Destroy(GameState game, GameObject o, DestroyedReason reason)
     {
         o.DestroyedReason = reason;
-        if (reason == 0 || o.Destroyed)
+        if (reason == DestroyedReason.None || o.Destroyed)
         {
             return;
         }
@@ -165,13 +170,13 @@ public static class Objects
                 {
                     foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
                     {
-                        Knowledge.Update(g, s, 11, side);
+                        Knowledge.Update(g, s, KnowledgeMode.Units, side);
                     }
                 },
-                2049);
+                KnowledgeUpdatePriority);
         }
-        // Capital ships with reason 1 to 16: ship-loss injury check of the existing, not EnrouteActive characters
-        // aboard, key order, after the content handling.
+        // Capital ships not scrapped or cancelled: ship-loss injury check of the existing, not EnrouteActive
+        // characters aboard, key order, after the content handling.
         if (Family.IsCapitalShip(o.Type)
             && reason is not (DestroyedReason.None or DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap
             or DestroyedReason.ProductionCancelled))
@@ -345,17 +350,17 @@ public static class Objects
 
     /// <summary>
     /// Final-move test. It passes when the object is Destroyed, not Locked, has no contents at all (Destroyed ones
-    /// included), and its class moves: families below 128 and managers F8 to FA. Sectors, systems, 152, manufacturing
-    /// managers, galaxy, staging and sides never move. A pass posts final move notification (priority 2456). Its
-    /// handler re-parents the object into the staging container unless it is there already (parent-change hook, parent
-    /// notification). No draws.
+    /// included), and its class moves: families below 128 and the mission, game and character managers. Sectors,
+    /// systems, 152, manufacturing managers, galaxy, staging and sides never move. A pass posts final move notification
+    /// (FinalMovePriority). Its handler re-parents the object into the staging container unless it is there already
+    /// (parent-change hook, parent notification). No draws.
     /// </summary>
     static void FinalMoveTest(GameState game, GameObject o)
     {
         if (o.Destroyed && !o.Locked && o.Contents.Count == 0 && Family.Of(o.Type) is < Families.Sector
             or (>= Families.MissionManager and <= Families.CharacterManager))
         {
-            Notify(game, g => { if (o.Container != g.Staging) { SetParent(g, o, g.Staging); } }, 2456);
+            Notify(game, g => { if (o.Container != g.Staging) { SetParent(g, o, g.Staging); } }, FinalMovePriority);
         }
     }
 
@@ -404,8 +409,8 @@ public static class Objects
         }
 
         o.Existing = existing;
-        // Manager Existing hook, when it stops existing: cancel the queue (ProductionCancelled); owner 3 (getter);
-        // clear Reserved.
+        // Manager Existing hook, when it stops existing: cancel the queue (ProductionCancelled); owner Neutral
+        // (getter); clear Reserved.
         if (o is ManufacturingManager mm && !o.Existing)
         {
             foreach (GameObject unit in mm.Orders.ToList())
@@ -568,7 +573,7 @@ public static class Objects
 
     /// <summary>
     /// Autorouting setter. Its hook posts autorouting notification (<see cref="Fleets.OnAutorouting"/>). Fleets also
-    /// destroy (DestroyedReason 5) every Completed, not EnrouteActive capital ship aboard with speed 0.
+    /// destroy (DestroyedReason CannotTravel) every Completed, not EnrouteActive capital ship aboard with speed 0.
     /// </summary>
     public static void SetAutorouting(GameState game, GameObject o)
     {
@@ -578,7 +583,6 @@ public static class Objects
         }
 
         o.Autorouting = true;
-        // Autorouting notification priority AutoroutingPriority.
         Notify(game, g => Fleets.OnAutorouting(g, o), AutoroutingPriority);
         if (o is not Fleet f)
         {
@@ -597,8 +601,9 @@ public static class Objects
     }
 
     /// <summary>
-    /// Clears Autorouting. Its autorouting notification (value 0, priority AutoroutingPriority) only runs the manager
-    /// F8 story check: the grouping and the other parts act only on a set value (Inferred for the non-agent parts).
+    /// Clears Autorouting. Its autorouting notification (value 0, priority AutoroutingPriority) only runs the
+    /// mission manager story check: the grouping and the other parts act only on a set value (Inferred for the
+    /// non-agent parts).
     /// </summary>
     internal static void ClearAutorouting(GameState game, GameObject o)
     {
@@ -704,9 +709,9 @@ public static class Objects
     }
 
     /// <summary>
-    /// Object creation: registered with its id, owner 3 then the real owner (owner notification), put into the parent
-    /// (parent notification from the staging container: no system), then Created and Completed as given (Existing
-    /// notification, Usable notification, Completed notification).
+    /// Object creation: registered with its id, owner Neutral then the real owner (owner notification), put into the
+    /// parent (parent notification from the staging container: no system), then Created and Completed as given
+    /// (Existing notification, Usable notification, Completed notification).
     /// </summary>
     public static T Create<T>(GameState game, T o, Owner owner, GameObject parent, bool created,
         bool completed) where T : GameObject
@@ -805,18 +810,17 @@ public static class Objects
     static bool IsUnitFamily(GameObject o) => Family.Of(o.Type) is >= Families.Troop and < Families.Mission;
 
     /// <summary>
-    /// Existing notification handler, in order: the story hook (F8); the target reset for a Destroyed object; a unit
-    /// not Completed with a manager BuilderKey joins or leaves its queue (with balancing); the parent's Existing hook
-    /// (object, new value); the location system's loss records (as captured at post time). Then, for families 16-63, a
-    /// side recompute and, for a Destroyed object with DestroyedReason Scrapped, MaintenanceScrap or
+    /// Existing notification handler, in order: the story hook (mission manager); the target reset for a Destroyed
+    /// object; a unit not Completed with a manager BuilderKey joins or leaves its queue (with balancing); the parent's
+    /// Existing hook (object, new value); the location system's loss records (as captured at post time). Then, for
+    /// families 16-63, a side recompute and, for a Destroyed object with DestroyedReason Scrapped, MaintenanceScrap or
     /// ProductionCancelled that is Completed, a refund (refined += RefinedMaterialCost div 2); then the Existing-loss
     /// victory check (HQ and system hooks). Last, the final-move test.
     /// </summary>
     static void OnExistingChanged(GameState game, GameObject o, GameObject? parent, StarSystem? location, bool value)
     {
-        // F8 hook.
+        // Mission manager story hook.
         Story.Notified(game, o);
-        // Reset targets.
         if (o.Destroyed)
         {
             Economy.ResetTargets(game, o);
@@ -856,10 +860,9 @@ public static class Objects
     /// </summary>
     static void OnUsableChanged(GameState game, GameObject o, GameObject? parent, StarSystem? location, bool usable)
     {
-        // F8 hook.
+        // Mission manager story hook.
         Story.Notified(game, o);
         ContentUsableChanged(game, parent, o);
-        // Death Star usable hook.
         DeathStar.UsableChanged(game, o);
         SystemReevaluate(game, location, o, usable);
         if (IsUnitFamily(o))
@@ -870,8 +873,8 @@ public static class Objects
 
     /// <summary>
     /// Owner notification handler. Every object resets its economy targets. Systems and families 16-63 run the manager
-    /// F8 hook (phase check of the missions whose ObjectiveKey or TargetKey is the object); families 16-63 recompute
-    /// the old owner's side, then the new owner's side.
+    /// Mission manager story hook (phase check of the missions whose ObjectiveKey or TargetKey is the object); families
+    /// 16-63 recompute the old owner's side, then the new owner's side.
     /// </summary>
     static void OnOwnerChanged(GameState game, GameObject o, Owner old)
     {
@@ -879,7 +882,6 @@ public static class Objects
         {
             Missions.OwnerChanged(game, o);
         }
-        // Reset targets.
         Economy.ResetTargets(game, o);
         if (!IsUnitFamily(o))
         {
@@ -957,19 +959,17 @@ public static class Objects
     }
 
     /// <summary>
-    /// Parent notification handler, in order: the story hook (F8) and the command kinds hook first; then the travel
-    /// (object, from the old parent to the new one); then the parents, grouped by slot, old before new: the Existing
-    /// hook if Existing, then the Usable hook if Usable; if the parents' systems differ, their system Usable hook if
-    /// Usable. Last, the final-move test on the old parent. The DeploymentKey refresh, the Damaged step and the
+    /// Parent notification handler, in order: the story hook (mission manager) and the command kinds hook first; then
+    /// the travel (object, from the old parent to the new one); then the parents, grouped by slot, old before new: the
+    /// Existing hook if Existing, then the Usable hook if Usable; if the parents' systems differ, their system Usable
+    /// hook if Usable. Last, the final-move test on the old parent. The DeploymentKey refresh, the Damaged step and the
     /// remaining hooks have no sim effect.
     /// </summary>
     static void OnParentChanged(GameState game, GameObject o, GameObject? old, GameObject now)
     {
-        // F8 hook; Inferred: before the travel.
+        // Mission manager story hook; Inferred: before the travel.
         Story.Notified(game, o);
-        // Command kinds hook.
         CommandKinds(o, old, now);
-        // Death Star parent hook.
         DeathStar.ParentChanged(game, o, old, now);
         Fleets.Travel(game, o, old, now);
         if (o.Existing)

@@ -75,9 +75,9 @@ public class KnowledgeTests
         Character vader = game.Known.Vader!;
         StarSystem at = vader.System!;
         Assert.Null(Knowledge.Location(game, vader, Owner.Alliance));
-        Knowledge.Update(game, at, 9, Owner.Alliance);
+        Knowledge.Update(game, at, KnowledgeMode.Characters, Owner.Alliance);
         Assert.Equal(vader.Container is StarSystem ? at : null, Knowledge.Location(game, vader, Owner.Alliance));
-        Knowledge.Update(game, at, 10, Owner.Alliance);
+        Knowledge.Update(game, at, KnowledgeMode.Everything, Owner.Alliance);
         Assert.Same(at, Knowledge.Location(game, vader, Owner.Alliance));
     }
 
@@ -122,7 +122,7 @@ public class KnowledgeTests
         StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Control != default
             && !Knowledge.IsLive(s, Owner.Alliance));
         Assert.Equal(default, Knowledge.Control(game, rim, Owner.Alliance));
-        Knowledge.Update(game, rim, 1, Owner.Alliance);
+        Knowledge.Update(game, rim, KnowledgeMode.Support, Owner.Alliance);
         Assert.Equal(rim.Control, Knowledge.Control(game, rim, Owner.Alliance));
     }
 

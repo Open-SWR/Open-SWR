@@ -19,12 +19,12 @@ public static partial class Missions
         }
 
         m.Phase = phase;
-        if (phase != 11)
+        if (phase != MissionPhase.Ended)
         {
             m.LastPhase = phase;
         }
 
-        if (old == 8)
+        if (old == MissionPhase.Waiting)
         {
             // Leaving phase 8, step 1.
             PhaseCheck(game, m);
@@ -66,9 +66,14 @@ public static partial class Missions
     static void Advance(GameState game, Mission m)
     {
         if (m.CompletionStatus != MissionCompletion.None)
-        { SetPhase(game, m, 11); return; }
+        { SetPhase(game, m, MissionPhase.Ended); return; }
         SetReady(game, m, false);
-        SetPhase(game, m, m.Phase switch { 10 when m.Record.Repeats => 8, 11 => 11, var p => p + 1 });
+        SetPhase(game, m, m.Phase switch
+        {
+            MissionPhase.Execution when m.Record.Repeats => MissionPhase.Waiting,
+            MissionPhase.Ended => MissionPhase.Ended,
+            var p => p + 1,
+        });
     }
 
     /// <summary>
@@ -85,7 +90,7 @@ public static partial class Missions
 
         Encounters(game, m);
         CleanUp(game, m);
-        if (m.Phase == 2)
+        if (m.Phase == MissionPhase.LeaderSelection)
         {
             SpeedRule(game, m);
         }
@@ -98,7 +103,7 @@ public static partial class Missions
         }
         // Inferred: after the other steps.
         Story.DagobahPhaseChanged(game, m, now);
-        if (m.Phase is not (4 or 8))
+        if (m.Phase is not (MissionPhase.Travel or MissionPhase.Waiting))
         {
             SetReady(game, m, true);
         }
@@ -118,7 +123,7 @@ public static partial class Missions
         int subdue = 0;
         bool any = false;
         foreach (Mission m in game.Missions.Where(m => m.Usable && m.Kind is MissionKind.InciteUprising
-            or MissionKind.SubdueUprising && m.TargetLocation == s && m.Phase == 8))
+            or MissionKind.SubdueUprising && m.TargetLocation == s && m.Phase == MissionPhase.Waiting))
         {
             var members = m.Members.Where(a => Family.Of(a.Type) is >= Families.MajorCharacter and < Families.Mission)
                 .ToList();
@@ -270,7 +275,7 @@ public static partial class Missions
         // Bounty member gives Jabba's Palace, found.
         if (a.Mission?.Kind == MissionKind.Bounty)
         {
-            return game.Abode(Story.JabbasPalace);
+            return game.Abode(Refs.JabbasPalace);
         }
 
         StarSystem from = a.System ?? a.LocationAtMission
@@ -292,7 +297,7 @@ public static partial class Missions
         }
 
         var v = new EncounterCodes(0, 1, 1, 4);
-        if (m.LastPhase > 6)
+        if (m.LastPhase > MissionPhase.Arrived)
         {
             if (m.CompletionStatus == MissionCompletion.TargetDestroyed)
             {
@@ -303,7 +308,7 @@ public static partial class Missions
                 };
             }
         }
-        else if (m.LastPhase > 4)
+        else if (m.LastPhase > MissionPhase.Travel)
         {
             v = v with { Phase2 = 0, Phase3 = 0 };
         }

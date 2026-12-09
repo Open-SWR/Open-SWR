@@ -2,14 +2,6 @@ using static OpenSWR.Sim.GameMath;
 
 namespace OpenSWR.Sim;
 
-/// <summary>
-/// Story: per-character story flags, manager 248 story flags and their hooks, the story check, the story mission
-/// creators and class slots (Palace 100, Bounty 101, Dagobah 113, Pickup 115, Vacation 114), the bounty hunter timer,
-/// the approach moves and the final battle. No RNG of its own except the final-battle wound; the created missions draw
-/// as standard missions. Knowledge updates: <see cref="Knowledge"/>. UI notifications:
-/// <see cref="GameState.StoryPost"/>. Not modelled: PickupInProgress (no sim reader), the victory recompute and game
-/// end.
-/// </summary>
 /// <summary>One story flag of manager 248 (selects a flag of <see cref="StoryFlags"/>).</summary>
 public enum StoryFlag
 {
@@ -135,19 +127,16 @@ public sealed class StoryFlags
     }
 }
 
-/// <summary>Story rules: flags, the story check, story missions and the final battle.</summary>
+/// <summary>
+/// Story: per-character story flags, manager 248 story flags and their hooks, the story check, the story mission
+/// creators and class slots (Palace 100, Bounty 101, Dagobah 113, Pickup 115, Vacation 114), the bounty hunter timer,
+/// the approach moves and the final battle. No RNG of its own except the final-battle wound; the created missions draw
+/// as standard missions. Knowledge updates: <see cref="Knowledge"/>. UI notifications:
+/// <see cref="GameState.StoryPost"/>. Not modelled: PickupInProgress (no sim reader), the victory recompute and game
+/// end.
+/// </summary>
 public static class Story
 {
-
-    // Family 152, index 1089 / 1090 / 1153.
-    /// <summary>Fixed objects.</summary>
-    public const uint Dagobah = 2550137921, Hermitage = 2550137922, JabbasPalace = 2550137985,
-        BountyHunter = Refs.BountyHunter,
-        // Families 100, 101, 113, 115; index 68 / 131 / 67 / 130.
-        PalaceType = 1677721668, BountyType = 1694498947, DagobahType = 1895825475, PickupType = 1929379970;
-
-    // Family 248, index 6.
-    const uint Manager = 4160749574;
 
     /// <summary>True when the story flag is set.</summary>
     public static bool Has(GameState game, StoryFlag flag) => game.StoryFlags[flag];
@@ -201,7 +190,7 @@ public static class Story
         Objects.Notify(game, Check);
     }
 
-    // Manager 248 flags.
+    // Mission manager flags.
 
     /// <summary>Setter for one manager flag. Hooks run on set; one flag also acts on clear.</summary>
     internal static void Set(GameState game, StoryFlag flag, bool value)
@@ -221,7 +210,7 @@ public static class Story
 
         if (flag == StoryFlag.BountyHuntersActive)
         {
-            TimerCatalogue.Slot(game, TimerType.BountyHunters, Manager, null)
+            TimerCatalogue.Slot(game, TimerType.BountyHunters, Refs.MissionManager, null)
             .SetActive(game, value);
             return;
         }
@@ -234,13 +223,13 @@ public static class Story
         {
             case StoryFlag.LukeDagobahRequired:
                 DagobahCheck(game);
-                TimerCatalogue.Slot(game, TimerType.Dagobah, Manager, null).SetActive(game, false);
+                TimerCatalogue.Slot(game, TimerType.Dagobah, Refs.MissionManager, null).SetActive(game, false);
                 break;
             case StoryFlag.LukeDagobah:
-                Create(game, game.Abode(Dagobah), DagobahType, Get(game, Refs.Luke));
+                Create(game, game.Abode(Refs.DagobahAbode), Refs.DagobahMission, Get(game, Refs.Luke));
                 break;
             case StoryFlag.LukePalace:
-                Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Luke));
+                Create(game, Get(game, Refs.Han), Refs.PalaceMission, Get(game, Refs.Luke));
                 break;
             case StoryFlag.HanCapturedAtPalace:
                 Set(game, StoryFlag.BountyHuntersActive, false);
@@ -252,14 +241,14 @@ public static class Story
 
                 break;
             case StoryFlag.LeiaPalace:
-                Create(game, Get(game, Refs.Han), PalaceType, Get(game, Refs.Leia));
+                Create(game, Get(game, Refs.Han), Refs.PalaceMission, Get(game, Refs.Leia));
                 break;
             case StoryFlag.ChewbaccaPalace:
-                Create(game, Get(game, Refs.Han), PalaceType,
+                Create(game, Get(game, Refs.Han), Refs.PalaceMission,
                 Get(game, Refs.Chewbacca));
                 break;
             case StoryFlag.DarthPickup:
-                Create(game, game.Abode(JabbasPalace), PickupType,
+                Create(game, game.Abode(Refs.JabbasPalace), Refs.PickupMission,
                 Get(game, Refs.Vader));
                 break;
             case StoryFlag.DarthToLukeFinalBattle:
@@ -322,7 +311,7 @@ public static class Story
     /// <summary>Story check: items 1 to 10 in order, each independent; no draws.</summary>
     internal static void Check(GameState game)
     {
-        GameObject palace = game.Abode(JabbasPalace);
+        GameObject palace = game.Abode(Refs.JabbasPalace);
         Character? luke = Get(game, Refs.Luke), leia = Get(game, Refs.Leia), han = Get(game, Refs.Han),
             chewie = Get(game, Refs.Chewbacca), vader = Get(game, Refs.Vader), pal = Get(game, Refs.Palpatine);
         // Item 1.
@@ -339,7 +328,7 @@ public static class Story
                 Pulse(game, StoryFlag.LukePalace);
             }
             // Dagobah mission completion step.
-            else if (luke.Mission is { Kind: MissionKind.Dagobah, Phase: 8 } dagobah)
+            else if (luke.Mission is { Kind: MissionKind.Dagobah, Phase: MissionPhase.Waiting } dagobah)
             {
                 Missions.SetCompletion(game, dagobah, MissionCompletion.Aborted);
             }
@@ -406,7 +395,7 @@ public static class Story
         Character? pal = Get(game, Refs.Palpatine);
         Set(game, StoryFlag.FinalBattleReady, !Has(game, StoryFlag.FinalBattle) && luke is not null && vader is not null
             && pal is not null && Held(luke)
-            && luke.Container != game.Abode(JabbasPalace) && luke.FinalBattleReady && Idle(vader) && Idle(pal));
+            && luke.Container != game.Abode(Refs.JabbasPalace) && luke.FinalBattleReady && Idle(vader) && Idle(pal));
     }
 
     /// <summary>Item 3: LukeDagobahRequired and not HanCapturedAtPalace and Luke idle pulses LukeDagobah.</summary>
@@ -443,11 +432,11 @@ public static class Story
             return;
         }
 
-        GameObject palace = game.Abode(JabbasPalace);
-        var hunter = (Agent)Objects.Create(game, BountyHunter, palace.Owner, palace, completed: true);
+        GameObject palace = game.Abode(Refs.JabbasPalace);
+        var hunter = (Agent)Objects.Create(game, Refs.BountyHunter, palace.Owner, palace, completed: true);
         // Reveal Han to the Empire.
         Knowledge.Reveal(game, han, Owner.Empire);
-        Create(game, han, BountyType, hunter);
+        Create(game, han, Refs.BountyMission, hunter);
     }
 
     /// <summary>
@@ -460,7 +449,7 @@ public static class Story
         if (a.Container is not null && !a.OnMission)
         {
             Fleets.DeploymentCheck(game, a);
-            if (a.Existing && a.Type == BountyHunter)
+            if (a.Existing && a.Type == Refs.BountyHunter)
             {
                 Objects.Destroy(game, a, DestroyedReason.Scrapped);
             }
@@ -627,12 +616,13 @@ public static class Story
     /// </summary>
     internal static void DagobahPhase(GameState game, Mission m, int phase)
     {
-        if (phase == 8)
+        if (phase == MissionPhase.Waiting)
         {
             m.StartDay = game.Day;
         }
 
-        if (phase != 11 || m.LastPhase < 8 || m.StartDay == 0 || Get(game, Refs.Luke) is not { } luke)
+        if (phase != MissionPhase.Ended || m.LastPhase < MissionPhase.Waiting || m.StartDay == 0
+            || Get(game, Refs.Luke) is not { } luke)
         {
             return;
         }
@@ -653,12 +643,12 @@ public static class Story
     }
 
     /// <summary>
-    /// Part of the mission phase handler for type DagobahType (Dagobah): phase 8 runs the story check; phase 11 with
-    /// LastPhase >= 8 sets LukeDagobahRequired to 0.
+    /// Part of the mission phase handler for type Refs.DagobahMission (Dagobah): phase 8 runs the story check; phase 11
+    /// with LastPhase >= 8 sets LukeDagobahRequired to 0.
     /// </summary>
     internal static void DagobahPhaseChanged(GameState game, Mission m, int now)
     {
-        if (m.Type != DagobahType)
+        if (m.Type != Refs.DagobahMission)
         {
             return;
         }
@@ -667,7 +657,7 @@ public static class Story
         {
             Check(game);
         }
-        else if (now == 11 && m.LastPhase >= 8)
+        else if (now == MissionPhase.Ended && m.LastPhase >= MissionPhase.Waiting)
         {
             Set(game, StoryFlag.LukeDagobahRequired, false);
         }
@@ -734,7 +724,7 @@ public static class Story
 
         RuleSettings g = game.Rules;
         // Step 1.
-        Knowledge.UpdateAt(game, luke, 6, Owner.Alliance, Owner.Empire);
+        Knowledge.UpdateAt(game, luke, KnowledgeMode.Commanders, Owner.Alliance, Owner.Empire);
         bool won = luke.Force >= g.FinalBattleWinForce;
         if (won)
         {

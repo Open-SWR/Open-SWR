@@ -40,7 +40,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         StarSystem hq = HqSystem(game);
-        Knowledge.Update(game, hq, 10, Owner.Empire);
+        Knowledge.Update(game, hq, KnowledgeMode.Everything, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Character mothma = game.Known.Mothma!;
@@ -68,7 +68,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         StarSystem hq = HqSystem(game);
-        Knowledge.Update(game, hq, 10, Owner.Empire);
+        Knowledge.Update(game, hq, KnowledgeMode.Everything, Owner.Empire);
         StarSystem from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key)
             .First();
         var f1 = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, from, completed: true);
@@ -90,7 +90,7 @@ public class OpenSWRAiObjectivesTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         StarSystem hq = HqSystem(game);
-        Knowledge.Update(game, hq, 10, Owner.Empire);
+        Knowledge.Update(game, hq, KnowledgeMode.Everything, Owner.Empire);
         StarSystem from = game.Systems.Where(s => s != hq).OrderBy(s => Orders.Distance(s, hq)).ThenBy(s => s.Key)
             .First();
         game.Clock.Flush(game);

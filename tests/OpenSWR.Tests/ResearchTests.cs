@@ -145,7 +145,7 @@ public class ResearchTests
         Research.SetPoints(game, side, 2, 46);
         Assert.Contains(Refs.WarDroidRegiment, Troops());
         Assert.DoesNotContain(Refs.DarkTrooperRegiment, Troops());
-        Assert.DoesNotContain(Story.BountyHunter,
+        Assert.DoesNotContain(Refs.BountyHunter,
             Research.Buildable(game, Owner.Empire,
             Families.TrainingFacility).Concat(Research.Buildable(game, Owner.Alliance,
             Families.TrainingFacility)).Select(r => r.Common.Ref));

@@ -221,8 +221,8 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
         bool Shown(Fleet f, StarSystem at) => new OpenSWRController.Known(game, Owner.Empire).Fleets(at, Owner.Alliance)
             .Contains(f);
         // The watch's effect (WatchEspionageShowsIncomingFleets runs the real mission).
-        Knowledge.Update(game, held, 10, Owner.Empire);
-        Knowledge.Update(game, weak, 10, Owner.Empire);
+        Knowledge.Update(game, held, KnowledgeMode.Everything, Owner.Empire);
+        Knowledge.Update(game, weak, KnowledgeMode.Everything, Owner.Empire);
         Assert.True(Shown(weakest, held) && Shown(strongest, weak));
         return (held, weak);
     }

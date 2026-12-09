@@ -38,7 +38,7 @@ public static partial class Missions
     internal static void Encounters(GameState game, Mission m)
     {
         if (m.CompletionStatus != MissionCompletion.None
-            || (m.LastPhase > 4 ? m.TargetLocation : m.Origin) is not StarSystem x
+            || (m.LastPhase > MissionPhase.Travel ? m.TargetLocation : m.Origin) is not StarSystem x
             || m.Owner is not (Owner.Alliance or Owner.Empire))
         {
             return;
@@ -73,7 +73,14 @@ public static partial class Missions
         }
 
         EncounterCodes e = m.Encounters;
-        return m.Phase switch { 2 => e.Phase2, 3 => e.Phase3, 7 => e.Phase7, 9 => e.Phase9, _ => 0 };
+        return m.Phase switch
+        {
+            MissionPhase.LeaderSelection => e.Phase2,
+            MissionPhase.DepartureEncounter => e.Phase3,
+            MissionPhase.ArrivalEncounter => e.Phase7,
+            MissionPhase.TargetEncounter => e.Phase9,
+            _ => 0,
+        };
     }
 
     /// <summary>Member filter: no remove / resign request, a parent; with skip also IsDecoying clear.</summary>
@@ -100,8 +107,8 @@ public static partial class Missions
     /// <summary>
     /// Case table: phase check; done if ending, no encounters in the MISSNSD record or encounter code 0. F = opp(owner)
     /// has a Usable fleet at X; C = the owner has a Usable ion cannon (family 34) at X; O = X is owned by opp(owner); T
-    /// = ObjectiveKey is itself a system or sits directly in one (its real container). A = with F and not C: FleetUnits,
-    /// WalkShips, WalkFighters (the original also sets two pass flags here that nothing reads). Then, also
+    /// = ObjectiveKey is itself a system or sits directly in one (its real container). A = with F and not C:
+    /// FleetUnits, WalkShips, WalkFighters (the original also sets two pass flags here that nothing reads). Then, also
     /// when done: every unit of the pool walk gets DetectorIsDecoyed := 0 and the counts are refreshed: units of the
     /// walk with skip, agents, decoys; every member of the decoy walk gets IsDecoying := 0. Returns done.
     /// </summary>
@@ -280,7 +287,8 @@ public static partial class Missions
     static void Stages(GameState game, Mission m, Resolver r)
     {
         ForceDetection(game, m, r);
-        if (m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift) && m.Phase == 9 && !r.Foiled
+        if (m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift) && m.Phase == MissionPhase.TargetEncounter
+            && !r.Foiled
             && Betrayal(game, m) is not null)
         {
             r.Foiled = true;
@@ -352,7 +360,8 @@ public static partial class Missions
 
         if (m.Record.ResignOnInjury)
         {
-            SetCompletion(game, m, m.Phase > 4 ? MissionCompletion.Foiled : MissionCompletion.FoiledEnRoute);
+            SetCompletion(game, m,
+                m.Phase > MissionPhase.Travel ? MissionCompletion.Foiled : MissionCompletion.FoiledEnRoute);
         }
 
         foreach (Agent a in FoiledWalk(m))

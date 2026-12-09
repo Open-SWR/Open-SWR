@@ -110,6 +110,22 @@ public static class Refs
     public const uint DeathStarType = 402653320;
     /// <summary>Family 28, index 3.</summary>
     public const uint XWingSquadron = 469762051;
+    // The story abodes.
+    /// <summary>Family 152, index 1089.</summary>
+    public const uint DagobahAbode = 2550137921;
+    /// <summary>Family 152, index 1090.</summary>
+    public const uint Hermitage = 2550137922;
+    /// <summary>Family 152, index 1153.</summary>
+    public const uint JabbasPalace = 2550137985;
+    // The story mission types.
+    /// <summary>Family 100, index 68.</summary>
+    public const uint PalaceMission = 1677721668;
+    /// <summary>Family 101, index 131.</summary>
+    public const uint BountyMission = 1694498947;
+    /// <summary>Family 113, index 67.</summary>
+    public const uint DagobahMission = 1895825475;
+    /// <summary>Family 115, index 130.</summary>
+    public const uint PickupMission = 1929379970;
     /// <summary>Family 65, index 1.</summary>
     public const uint MoveMission = 1090519041;
     /// <summary>Family 66, index 2.</summary>

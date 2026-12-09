@@ -41,7 +41,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
         Character vader = game.Known.Vader!;
         // Where Vader sits (his home system).
         var coruscant = (StarSystem)Missions.Location(vader)!;
-        Knowledge.Update(game, coruscant, 10, Owner.Alliance);
+        Knowledge.Update(game, coruscant, KnowledgeMode.Everything, Owner.Alliance);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Alliance);
         Character agent = game.Characters.Where(c => c.Owner == Owner.Alliance && c.Existing && !c.OnMission)
@@ -76,7 +76,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
             && (x is Fleet { Contents.Count: > 0 } || Family.Of(x.Type) is >= Families.Troop
             and < Families.MajorCharacter))).OrderBy(s => s.Key).First();
         Objects.SetParent(game, mothma, empty);
-        Knowledge.Update(game, empty, 10, Owner.Empire);
+        Knowledge.Update(game, empty, KnowledgeMode.Everything, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         Assert.Same(empty, Knowledge.Location(game, mothma, Owner.Empire));
@@ -98,7 +98,7 @@ public class OpenSWRAiHuntGateTests(ITestOutputHelper output)
     {
         (GameState game, OpenSWRController? ai) = Game(Owner.Empire);
         StarSystem hq = HqSystem(game);
-        Knowledge.Update(game, hq, 10, Owner.Empire);
+        Knowledge.Update(game, hq, KnowledgeMode.Everything, Owner.Empire);
         game.Clock.Flush(game);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         int attack = ai.Queries.AttackTroopsFor(k, hq),

@@ -50,7 +50,7 @@ public class OpenSWRAiCounterIntelTests(ITestOutputHelper output)
                 .First();
             Objects.SetParent(game, spy, system);
             Sim.Missions.Create(game, Refs.AbductionMission, enemy, major, [spy], [], 0, mandatory: false);
-            Knowledge.Update(game, system, 10, side);
+            Knowledge.Update(game, system, KnowledgeMode.Everything, side);
         }
 
         int from = ai.Recorded().IssueTrace!.Count;

@@ -230,7 +230,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
 
         switch (f)
         {
-            // Fleet, title 34616.
+            // Fleet page.
             case >= Families.Fleet and < Families.Troop:
                 {
                     int status = v.Enroute ? Text.Enroute : !v.Completed ? Text.UnderConstruction : o.EnrouteActive
@@ -259,7 +259,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     YesNo(Text.Hyperdrive, live ? Orders.Speed(game, o) != 0 : caps.Any(r => r!.Hyperdrive != 0));
                     return new(Titles.Fleet, rows, []);
                 }
-            // Title 34562.
+            // Capital ship page.
             case >= Families.CapitalShip
                 and < Families.Fighter
                 when game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == o.Type) is { } ship:
@@ -306,7 +306,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     }
                     return new(Titles.CapitalShip, rows, []);
                 }
-            // Title 34595.
+            // Character page.
             case >= Families.MajorCharacter and < Families.SpecialForce when o is Character c:
                 {
                     GameObject? commanding = live && c.CommandKind != 0 ? c.Container is Fleet
@@ -345,7 +345,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     YesNo(Text.Commander, c.Definition.CanBeCommander != 0);
                     return new(Titles.Character, rows, []);
                 }
-            // Defence facility / HQ, title 34403.
+            // Defence facility and headquarters page.
             case >= Families.Headquarters and < Families.Shipyard:
                 {
                     EtaRow(o, v);
@@ -361,7 +361,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     }
                     return new(Titles.DefenceFacility, rows, []);
                 }
-            // Title 34384.
+            // Fighter page.
             case >= Families.Fighter
                 and < Families.Headquarters
                 when game.Definitions.Fighters.FirstOrDefault(r => r.Common.Ref == o.Type) is { } fighter:
@@ -384,7 +384,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Torpedoes, Pair(fighter.Torpedoes, fighter.Torpedoes));
                     return new(Titles.Fighter, rows, []);
                 }
-            // Title 34405.
+            // Troop page.
             case >= Families.Troop
                 and < Families.CapitalShip
                 when game.Definitions.Troops.FirstOrDefault(r => r.Common.Ref == o.Type) is { } troop:
@@ -399,7 +399,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.TroopDetection, Num(troop.Detection));
                     return new(Titles.Troop, rows, []);
                 }
-            // Manufacturing facility, Mine, Refinery, title 34560.
+            // Manufacturing facility, Mine and Refinery page.
             case >= Families.Shipyard and < Families.MajorCharacter:
                 {
                     FacilityRecord? fac = game.Definitions.Facilities.FirstOrDefault(r => r.Common.Ref == o.Type);
@@ -411,7 +411,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.BombardmentDefense, Num(fac?.BombardmentDefense ?? 0));
                     return new(Titles.ManufacturingFacility, rows, []);
                 }
-            // Title 34432.
+            // Star system page.
             case >= Families.CoreSystem and < Families.Abode when o is StarSystem s:
                 {
                     Seen see = Knowledge.See(game, s, side);
@@ -444,7 +444,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Fighters, Num(Count(Families.Fighter, Families.Headquarters)));
                     return new(Titles.StarSystem, rows, []);
                 }
-            // Title 34422.
+            // Mission page.
             case >= Families.AgentMission and < Families.Sector when o is Mission m:
                 {
                     if (m.Record.Unlisted)
@@ -480,7 +480,7 @@ public sealed record StatusPage(int Title, List<StatusRow> Rows, List<StatusItem
                     Row(Text.Decoys, Num(members.Count(x => m.Decoys.Contains(x.Object))));
                     return new(Titles.Mission, rows, []);
                 }
-            // Title 34416.
+            // Special force page.
             case >= Families.SpecialForce
                 and < Families.Mission
                 when game.Definitions.SpecialForces.FirstOrDefault(r => r.Common.Ref == o.Type) is { } force:

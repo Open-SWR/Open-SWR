@@ -24,7 +24,7 @@ public class ObjectMenuTests
     }
 
     static List<(int Label, bool Enabled, List<int> Children)> Menu(IEnumerable<CommandRow> rows) =>
-        [.. UiRcData.BuildMenu(rows.Select(r => ((int)r.Id, r.Enabled, r.Checked)), Entries())
+        [.. UiRcData.BuildMenu(rows.Select(r => (CommandIds.Of(r.Id), r.Enabled, r.Checked)), Entries())
             .Select(r => ((int)r.Item.Label, r.Enabled, r.Children.Select(c => (int)c.Item.Label).ToList()))];
 
     /// <summary>

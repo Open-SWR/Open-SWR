@@ -166,7 +166,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             {
                 if (c.Side == Owner.Empire && c.Type is not (CommandType.TickToken or CommandType.GameSpeed))
                 {
-                    orders.Add($"{(int)c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
+                    orders.Add($"{c.Type} {string.Join(",", c.Targets.Select(x => x.Target.Ref))} {c.ArgRef?.Ref} {string.Join(",", c.Fields)} {r.Success}");
                 }
             };
             while (game.Day < 120 && !game.GameOver)

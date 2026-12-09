@@ -84,7 +84,7 @@ public static class TimerCatalogue
             TimerType.Research or TimerType.Maintenance => f == Families.Side,
             TimerType.Suppress or TimerType.UprisingSupport or TimerType.GarrisonSupport or TimerType.BlockadeSupport
             or TimerType.UprisingIncident or TimerType.Informant => f is >= Families.CoreSystem and < Families.Abode,
-            TimerType.Travel => f is >= 1 and < 256,
+            TimerType.Travel => f is >= Families.First and < Families.End,
             TimerType.Heal or TimerType.ForceDiscovery or TimerType.Escape => f is >= Families.MajorCharacter
             and < Families.SpecialForce,
             TimerType.MissionPhase or TimerType.MissionCompletion => f is >= Families.Mission and < Families.Sector,
@@ -142,7 +142,6 @@ public static class TimerCatalogue
             case TimerType.UprisingSupport:
                 Systems.UprisingSupport(game, (StarSystem)slot.Subject!);
                 break;
-            // UprisingIncident pulse leads to an incident.
             case TimerType.UprisingIncident:
                 Systems.Incident(game, (StarSystem)slot.Subject!);
                 break;
@@ -165,15 +164,12 @@ public static class TimerCatalogue
             case TimerType.Escape:
                 Prisoners.EscapeTimer(game, (Character)slot.Subject!);
                 break;
-            // Force user discovery.
             case TimerType.ForceDiscovery:
                 Jedi.Discover(game, (Character)slot.Subject!);
                 break;
-            // Mission phase timer.
             case TimerType.MissionPhase:
                 Missions.PhaseTimer(game, (Mission)slot.Subject!);
                 break;
-            // Mission completion timer.
             case TimerType.MissionCompletion:
                 Missions.CompletionTimer(game, (Mission)slot.Subject!);
                 break;

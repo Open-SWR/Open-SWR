@@ -3,6 +3,10 @@ namespace OpenSWR.Data.Dat;
 /// <summary>SdRef families (the family part of an SdRef) and the bounds of family ranges, half-open.</summary>
 public static class Families
 {
+    /// <summary>The lowest family of a real object (family 0 is no family).</summary>
+    public const uint First = 1;
+    /// <summary>One past the highest family (a family is one byte).</summary>
+    public const uint End = 256;
     /// <summary>Fleets.</summary>
     public const uint Fleet = 8;
     /// <summary>Troop regiments [Troop, CapitalShip).</summary>

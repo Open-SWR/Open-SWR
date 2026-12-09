@@ -16,7 +16,7 @@ public static partial class Systems
             RuleSettings g = game.Rules;
             int v = Missions.Table(game, "INFORMTB", game.Random.Roll(g.InformantRoll, DrawSite.Informant)
                 + g.InformantAdd) ?? 0;
-            Knowledge.Update(game, s, v, Opp(s.Owner));
+            Knowledge.Update(game, s, (KnowledgeMode)v, Opp(s.Owner));
         }
         // The informant view posts reach both side views (frozen ones too: the view owners after the knowledge update.
         game.InformantTrace?.Add(new(game.Day, s, ViewOwner(game, s, Owner.Alliance),
@@ -84,20 +84,23 @@ public static partial class Systems
     /// facility [32, 48). Case 2: a random troop, roll(c - 1), destroyed with DestroyedReason Incident. Case 3: a
     /// non-captured character [48, 60). c is the non-captured count and k = roll(c - 1); the cursor passes k
     /// non-captured ones and picks the character under it, captured or not (quirk), then the injury check. Case 4: the
-    /// same over the captured count, setting State to 1 (the hook runs only on change). Case 5: the same State write on
-    /// every captured character. Characters come from the owner-filtered direct-contents iterator (mode 1), so
+    /// same over the captured count, setting State to Escaped (the hook runs only on change). Case 5: the same State
+    /// write on every captured character. Characters come from the owner-filtered direct-contents iterator (mode 1), so
     /// prisoners held by o here are included.
     /// </summary>
     static void IncidentEffect(GameState game, StarSystem s, int value, Owner o)
     {
+        // The incident kinds, the UPRIS1TB / UPRIS2TB table values.
+        const int FacilityLost = 1, TroopLost = 2, CharacterInjured = 3, PrisonerEscapes = 4, AllPrisonersEscape = 5;
         bool Own(GameObject x, uint lo, uint hi) => x.Usable && x.Owner == o && Family.Of(x.Type) >= lo
             && Family.Of(x.Type) < hi;
         var characters = s.Contents.OfType<Character>()
             .Where(c => Own(c, Families.MajorCharacter, Families.SpecialForce)).ToList();
         switch (value)
         {
-            case 1 or 2:
-                var units = s.Contents.Where(x => value == 1 ? Own(x, Families.Headquarters, Families.MajorCharacter)
+            case FacilityLost or TroopLost:
+                var units = s.Contents.Where(x => value == FacilityLost
+                    ? Own(x, Families.Headquarters, Families.MajorCharacter)
                     : Own(x, Families.Troop, Families.CapitalShip)).ToList();
                 if (units.Count > 0)
                 {
@@ -106,8 +109,8 @@ public static partial class Systems
                 }
 
                 break;
-            case 3 or 4:
-                bool Counted(Character c) => c.Captured == (value == 4);
+            case CharacterInjured or PrisonerEscapes:
+                bool Counted(Character c) => c.Captured == (value == PrisonerEscapes);
                 int count = characters.Count(Counted);
                 if (count == 0)
                 {
@@ -124,7 +127,7 @@ public static partial class Systems
                     }
                 }
 
-                if (value == 3)
+                if (value == CharacterInjured)
                 {
                     Missions.InjuryCheck(game, characters[i]);
                 }
@@ -134,7 +137,7 @@ public static partial class Systems
                 }
 
                 break;
-            case 5:
+            case AllPrisonersEscape:
                 foreach (Character? c in characters.Where(c => c.Captured))
                 {
                     Prisoners.Escape(game, c);

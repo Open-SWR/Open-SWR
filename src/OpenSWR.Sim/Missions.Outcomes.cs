@@ -268,7 +268,7 @@ public static partial class Missions
         else if (m.Kind == MissionKind.Reconnaissance && m.TaskStatus == MissionTaskStatus.Succeeded
             && m.TargetLocation is StarSystem seen)
         {
-            Knowledge.Update(game, seen, 8, m.Owner);
+            Knowledge.Update(game, seen, KnowledgeMode.Military, m.Owner);
         }
         // Bounty: no post.
         else if (m.Kind == MissionKind.Bounty)
@@ -582,7 +582,7 @@ public static partial class Missions
         }
         else if (m.Kind == MissionKind.Espionage && m.TargetLocation is StarSystem target)
         {
-            Knowledge.Update(game, target, 10, m.Owner);
+            Knowledge.Update(game, target, KnowledgeMode.Everything, m.Owner);
             Reveal(game, m, target);
         }
         else if (m.Kind is MissionKind.Sabotage or MissionKind.DeathStarSabotage && m.Objective is { } objective)
@@ -623,7 +623,7 @@ public static partial class Missions
             // key not stored (no sim reader).
             game.ViewMessage(ViewMessageType.EspionageExtraSystem, m, candidates[i]);
             // Class hook.
-            Knowledge.Update(game, candidates[i], 10, m.Owner);
+            Knowledge.Update(game, candidates[i], KnowledgeMode.Everything, m.Owner);
             candidates.RemoveAt(i);
         }
     }

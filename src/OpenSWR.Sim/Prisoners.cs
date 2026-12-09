@@ -32,7 +32,9 @@ public static class Prisoners
     /// <summary>Jail abode of the Empire (string id 11616).</summary>
     public const uint EmpireJail = 2550137984;
 
-    /// <summary>Natural side: 1 if the SD record allows only side 1, 2 if only side 2, else 0.</summary>
+    /// <summary>
+    /// Natural side: Alliance if the SD record allows only the Alliance, Empire if only the Empire, else None.
+    /// </summary>
     public static Owner NaturalSide(GameState game, Character c)
     {
         bool a = Systems.Allowed(game, c, Owner.Alliance);
@@ -265,7 +267,7 @@ public static class Prisoners
 
             Missions.Leave(g, m, a);
             Missions.PhaseCheck(g, m);
-        }, 336);
+        }, Objects.RemoveRequestPriority);
     }
 
     /// <summary>
@@ -305,7 +307,8 @@ public static class Prisoners
 
     /// <summary>
     /// Capture by captor K. The injury check runs first (with the minors' death test) unless Destroyed. If still alive,
-    /// State is set to 0 and Captor is set to K. Special forces are destroyed with DestroyedReason 9.
+    /// State is set to Captured and Captor is set to K. Special forces are destroyed with DestroyedReason
+    /// SpecialForceCaptured.
     /// </summary>
     public static void Capture(GameState game, Agent a, GameObject? captor)
     {
@@ -568,7 +571,6 @@ public static class Prisoners
         {
             Missions.PhaseCheck(game, m);
         }
-        // Majors.
         if (Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter)
         {
             Victory.Recompute(game);

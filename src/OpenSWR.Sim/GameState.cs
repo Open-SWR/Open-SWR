@@ -457,7 +457,7 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
             Abodes[sdRef] = abode = new GameObject(sdRef, sdRef switch
             {
                 Prisoners.AllianceJail => Owner.Alliance,
-                Story.Dagobah or Story.Hermitage => Owner.Neutral,
+                Refs.DagobahAbode or Refs.Hermitage => Owner.Neutral,
                 _ => Owner.Empire
             }, SdRef.IndexOf(sdRef));
         }

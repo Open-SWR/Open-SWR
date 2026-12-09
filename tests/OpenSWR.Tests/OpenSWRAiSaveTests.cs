@@ -202,8 +202,8 @@ public class OpenSWRAiSaveTests(ITestOutputHelper output)
         GameState game = NewGame(532947196, Owner.Alliance);
         game.Clock.Step(game);
         string text = System.Text.Encoding.UTF8.GetString(Save(game));
-        Assert.Contains("\"kind\":4", text);
-        byte[] bad = System.Text.Encoding.UTF8.GetBytes(text.Replace("\"kind\":4", "\"kind\":9"));
+        Assert.Contains("\"kind\":\"OpenSWR\"", text);
+        byte[] bad = System.Text.Encoding.UTF8.GetBytes(text.Replace("\"kind\":\"OpenSWR\"", "\"kind\":\"Unknown\""));
         Assert.Throws<InvalidDataException>(() => Load(bad));
     }
 }

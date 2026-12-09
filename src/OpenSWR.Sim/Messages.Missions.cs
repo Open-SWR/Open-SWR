@@ -105,7 +105,8 @@ public sealed partial class Messages
                 return;
         }
         bool asks = m.Kind is MissionKind.Diplomacy or MissionKind.Research or MissionKind.InciteUprising
-            or MissionKind.SubdueUprising && m.Phase != 11 && m.CompletionStatus == MissionCompletion.None;
+            or MissionKind.SubdueUprising && m.Phase != MissionPhase.Ended
+            && m.CompletionStatus == MissionCompletion.None;
         if (asks)
         {
             body.Add(T(TextId.DoYouWishMission));
