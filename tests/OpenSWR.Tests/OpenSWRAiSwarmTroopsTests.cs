@@ -78,6 +78,41 @@ public class OpenSWRAiSwarmTroopsTests(ITestOutputHelper output)
         Assert.True(ai.Swarm.FitsRoom(game, k, fleet, targets[1]));
     }
 
+    /// <summary>
+    /// A swarm group loads its target's landing need, and at least the swarm troops (4) within the fleet's troop room;
+    /// late in the game the Empire loads only the landing need.
+    /// </summary>
+    [GameFact]
+    public void SwarmTroopsForTarget()
+    {
+        (GameState game, OpenSWRController? ai) = Game();
+        var targets = game.Systems.Where(s => s.Owner == Owner.Alliance).OrderBy(s => s.Key).Take(2).ToList();
+        EnemyTroops(game, targets[0], 3);
+        // A bare view: no troops, shields or yards.
+        foreach (GameObject x in targets[1].Contents.Where(x => Family.Of(x.Type) is Families.PlanetaryShield
+            or (>= Families.Shipyard and < Families.Mine)).ToList())
+        {
+            Objects.Destroy(game, x, DestroyedReason.Scrapped);
+        }
+
+        EnemyTroops(game, targets[1], 0);
+        StarSystem home = game.Systems.First(s => s.Owner == Owner.Empire);
+        Fleet small = FleetWithRoom(game, home, 2);
+        Fleet big = FleetWithRoom(game, home, game.Definitions.CapitalShips
+            .Where(r => r.Empire != 0 && r.TroopCapacity > SwarmStep.SwarmTroops).Min(r => (int)r.TroopCapacity));
+        var k = new OpenSWRController.Known(game, Owner.Empire);
+        int bare = ai.Attacks.LandingNeed(k, targets[1]);
+        Assert.Equal((6, 1), (ai.Attacks.LandingNeed(k, targets[0]), bare));
+        Assert.Equal(2, ai.Swarm.SwarmTroopsFor(game, k, small, targets[1]));
+        Assert.Equal(SwarmStep.SwarmTroops, ai.Swarm.SwarmTroopsFor(game, k, big, targets[1]));
+        Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, small, targets[0]));
+        Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, big, targets[0]));
+        Clock clock = game.Clock;
+        clock.Restore(clock.Tick, AiQueries.LaterLateDay, clock.TicksPerDay, clock.SubTick, clock.DayDue, clock.Serial);
+        Assert.Equal(1, ai.Swarm.SwarmTroopsFor(game, k, big, targets[1]));
+        Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, small, targets[0]));
+    }
+
     /// <summary>A short group at a base without spare troops moves its base to a system with spare troops.</summary>
     [GameFact]
     public void ShortGroupReloadsWhereTroopsAre()
