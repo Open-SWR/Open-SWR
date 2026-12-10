@@ -57,6 +57,22 @@ public class ScreenViewTests
     }
 
     /// <summary>
+    /// Picture position of every system in its sector window: (trunc((sx - x0) * 13 * 235 / 1024), trunc((sy - y0) * 10
+    /// * 360 / 1024)), sx, sy the system's SD X / Y and x0, y0 the sector's.
+    /// </summary>
+    [GameFact]
+    public void PicturePositionScalesTheSystemOffsetToTheWindow()
+    {
+        GameState game = Game();
+        foreach (StarSystem s in game.Systems)
+        {
+            int dx = (int)s.Definition.X - (int)s.Sector.Definition.X;
+            int dy = (int)s.Definition.Y - (int)s.Sector.Definition.Y;
+            Assert.Equal((dx * 13 * 235 / 1024, dy * 10 * 360 / 1024), ScreenViews.PicturePosition(s));
+        }
+    }
+
+    /// <summary>
     /// Slot rule: none open gives right when SD X &gt;= 511. One open gives the other slot. Both gives the sector's
     /// half.
     /// </summary>

@@ -138,4 +138,124 @@ public class SectorWaveTests
         Assert.NotEqual(50, refProbe.Support);
         Assert.Equal(refProbe.Support, probe.Support);
     }
+
+    /// <summary>
+    /// A system that changes owner and a probe in its sector. The changer holds no troops and has Alliance share 80;
+    /// every other Populated system of the sector has Alliance share 20 (Empire owned), so waves of up to 20 flip no
+    /// owner there.
+    /// </summary>
+    static (StarSystem Changer, StarSystem Probe) OwnerChangeScene(GameState game, Func<StarSystem, bool> pick)
+    {
+        StarSystem changer = game.Systems.First(s => s.Usable && s.Populated && pick(s)
+            && game.Systems.Any(x => x.Sector == s.Sector && x != s && x.Usable && x.Populated
+            && !x.DeathStarNearby));
+        foreach (GameObject t in changer.Contents.Where(x => Family.IsTroop(x.Type)).ToList())
+        {
+            Objects.Destroy(game, t, DestroyedReason.Scrapped);
+        }
+
+        game.Clock.Flush(game);
+        foreach (StarSystem s in game.Systems.Where(s => s.Sector == changer.Sector && s.Populated && s != changer))
+        {
+            s.Support = 20;
+            s.NeverBeenControlled = false;
+            s.Control = Systems.Control(game, s);
+            s.Owner = s.Control.Owner;
+        }
+
+        (changer.Support, changer.NeverBeenControlled) = (80, false);
+        StarSystem probe = game.Systems.First(s => s.Sector == changer.Sector && s != changer && s.Usable
+            && s.Populated && !s.DeathStarNearby);
+        return (changer, probe);
+    }
+
+    /// <summary>
+    /// Stores the changer's control from its support (Alliance, no military) after the given old control, in a new
+    /// tick for the wave gate, and runs the notifications.
+    /// </summary>
+    static void ChangeControl(GameState game, StarSystem changer, SystemControl old)
+    {
+        (changer.Control, changer.Owner) = (old, old.Owner);
+        Systems.StoreControl(game, changer, Systems.Control(game, changer));
+        game.Clock.Flush(game);
+    }
+
+    static GameState OwnerChangeGame()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
+        game.WaveCounts.Clear();
+        return game;
+    }
+
+    /// <summary>
+    /// Owner-change wave, no military before or after: L = S OwnerChangeLimit of the new side, D = S OwnerChangeDelta
+    /// of side 1 when the old or new owner is 1 plus side 2 when the old or new owner is 2. Empire to Alliance gives
+    /// both deltas, neutral to Alliance only the Alliance delta; each pushes toward the new owner.
+    /// </summary>
+    [GameFact]
+    public void OwnerChangeWaveSumsTheDeltasOfTheSidesInvolved()
+    {
+        GameState game = OwnerChangeGame();
+        SideSettings alliance = game.Rules.For(Owner.Alliance);
+        SideSettings empire = game.Rules.For(Owner.Empire);
+        Assert.True(80 < alliance.OwnerChangeLimit);
+        (StarSystem changer, StarSystem probe) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant);
+        ChangeControl(game, changer, new(Owner.Empire, Owner.Empire, Owner.None));
+        Assert.Equal(20 + alliance.OwnerChangeDelta + empire.OwnerChangeDelta, probe.Support);
+
+        game = OwnerChangeGame();
+        (changer, probe) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant);
+        ChangeControl(game, changer, new(Owner.Neutral, Owner.Neutral, Owner.None));
+        Assert.Equal(20 + alliance.OwnerChangeDelta, probe.Support);
+    }
+
+    /// <summary>
+    /// Wave gate: in one tick only the first row-0/0 wave from an old owner 1 or 2 moves support; a second owner change
+    /// from the same old owner posts nothing. An old neutral owner is never gated, and the military rows are not gated
+    /// (military lost: L = S MilitaryLostLimit, D = S MilitaryLostDelta of the new side).
+    /// </summary>
+    [GameFact]
+    public void OwnerChangeWaveGateStopsTheSecondWaveFromTheSameOldOwner()
+    {
+        GameState game = OwnerChangeGame();
+        SideSettings alliance = game.Rules.For(Owner.Alliance);
+        (StarSystem first, StarSystem _) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant);
+        (StarSystem second, StarSystem probe) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant
+            && s.Sector != first.Sector);
+        (StarSystem third, StarSystem thirdProbe) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant
+            && s.Sector != first.Sector && s.Sector != second.Sector);
+        (StarSystem fourth, StarSystem fourthProbe) = OwnerChangeScene(game, s => s.Type != Refs.Coruscant
+            && s.Sector != first.Sector && s.Sector != second.Sector && s.Sector != third.Sector);
+        game.WaveCounts.Clear();
+
+        ChangeControl(game, first, new(Owner.Empire, Owner.Empire, Owner.None));
+        ChangeControl(game, second, new(Owner.Empire, Owner.Empire, Owner.None));
+        Assert.Equal(20, probe.Support);
+
+        ChangeControl(game, third, new(Owner.Neutral, Owner.Neutral, Owner.None));
+        Assert.Equal(20 + alliance.OwnerChangeDelta, thirdProbe.Support);
+
+        Assert.True(80 < alliance.MilitaryLostLimit);
+        ChangeControl(game, fourth, new(Owner.Empire, Owner.Empire, Owner.Empire));
+        Assert.Equal(20 + alliance.MilitaryLostDelta, fourthProbe.Support);
+    }
+
+    /// <summary>
+    /// Coruscant changing owner runs a second wave after the first: L = S CoruscantOwnerChangeLimit of the new side,
+    /// D = S CoruscantOwnerChangeDelta of each side involved, not gated.
+    /// </summary>
+    [GameFact]
+    public void CoruscantOwnerChangeRunsASecondWave()
+    {
+        GameState game = OwnerChangeGame();
+        SideSettings alliance = game.Rules.For(Owner.Alliance);
+        SideSettings empire = game.Rules.For(Owner.Empire);
+        Assert.True(80 < alliance.CoruscantOwnerChangeLimit);
+        (StarSystem coruscant, StarSystem probe) = OwnerChangeScene(game, s => s.Type == Refs.Coruscant);
+        ChangeControl(game, coruscant, new(Owner.Empire, Owner.Empire, Owner.None));
+        int first = alliance.OwnerChangeDelta + empire.OwnerChangeDelta;
+        int second = alliance.CoruscantOwnerChangeDelta + empire.CoruscantOwnerChangeDelta;
+        Assert.NotEqual(0, second);
+        Assert.Equal(20 + first + second, probe.Support);
+    }
 }

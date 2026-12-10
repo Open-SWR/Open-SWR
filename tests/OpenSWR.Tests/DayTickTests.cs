@@ -539,4 +539,119 @@ public class DayTickTests
         Assert.False(second.Completed);
         Assert.False(second.Constructed);
     }
+
+    /// <summary>
+    /// ProductionModifier = trunc(100 * G ProductionModifierBase / s), s = the owner's support share (0 counts as 1),
+    /// for an Alliance or Empire owner; 100 for a neutral owner. A change reaches only the Usable Mines and Refineries.
+    /// </summary>
+    [GameFact]
+    public void ProductionModifierFromOwnerShare()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        int b = game.Rules.ProductionModifierBase;
+        StarSystem s = game.Systems.First(x => x.Populated && x.Owner == Owner.Empire);
+        uint mine = Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == Families.Mine).Common.Ref;
+        Facility usable = s.Add(new Facility(mine, Owner.Empire, game.NextId(), 5));
+        Facility building = s.Add(new Facility(mine, Owner.Empire, game.NextId(), 5) { Usable = false });
+
+        s.Support = 60;
+        Systems.UpdateProductionModifier(game, s);
+        Assert.Equal(100 * b / 40, s.ProductionModifier);
+        Assert.Equal((100 * b / 40, 100), (usable.Modifier, building.Modifier));
+
+        s.Support = 100;
+        Systems.UpdateProductionModifier(game, s);
+        Assert.Equal(100 * b, s.ProductionModifier);
+
+        s.Support = 33;
+        Systems.UpdateProductionModifier(game, s);
+        Assert.Equal(100 * b / 67, s.ProductionModifier);
+
+        s.Owner = Owner.Neutral;
+        Systems.UpdateProductionModifier(game, s);
+        Assert.Equal(100, s.ProductionModifier);
+    }
+
+    /// <summary>
+    /// An Empire system without Existing contents and Mines or Refineries of the given owners added to it.
+    /// </summary>
+    static (GameState Game, StarSystem System, List<GameObject> Facilities) Facilities(uint family,
+        params Owner[] owners)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        StarSystem s = game.Systems.First(x => !x.Contents.Any(o => o.Existing));
+        s.Owner = Owner.Empire;
+        uint type = Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == family).Common.Ref;
+        List<GameObject> added = [.. owners.Select(o => (GameObject)s.Add(new Facility(type, o, game.NextId(), 5)))];
+        return (game, s, added);
+    }
+
+    /// <summary>
+    /// Mines check: u = the owner's Existing Mines. When R &lt; u, the first max(0, Mines of any owner - R) Mines in
+    /// key order overflow (a Mine is destroyed); the used count is min(u, R). No draw.
+    /// </summary>
+    [GameFact]
+    public void MinesCheckOverflowsTheFirstMinesInKeyOrder()
+    {
+        (GameState game, StarSystem s, List<GameObject> mines) = Facilities(Families.Mine, Owner.Alliance,
+            Owner.Empire, Owner.Empire, Owner.Empire);
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
+        (s.Energy, s.RawMaterials) = (10, 3);
+        Systems.MinesCheck(game, s);
+        Assert.All(mines, m => Assert.False(m.Destroyed));
+        Assert.Equal(3, s.UsedRaw);
+
+        s.RawMaterials = 2;
+        Systems.MinesCheck(game, s);
+        Assert.Equal([true, true, false, false], mines.Select(m => m.Destroyed));
+        Assert.Equal(DestroyedReason.Overflow, mines[0].DestroyedReason);
+        Assert.Equal(2, s.UsedRaw);
+        Assert.Empty(draws);
+    }
+
+    /// <summary>
+    /// Facilities check: u = the owner's Existing facilities. When E &lt; u, k = max(0, facilities of any owner - E)
+    /// picks, each i = roll(len - 1) over the shrinking candidate list in key order; the used count is min(u, E).
+    /// </summary>
+    [GameFact]
+    public void FacilitiesCheckPicksOverflowsByRoll()
+    {
+        (GameState game, StarSystem s, List<GameObject> refineries) = Facilities(Families.Refinery, Owner.Empire,
+            Owner.Empire, Owner.Empire, Owner.Empire);
+        (s.Energy, s.RawMaterials) = (2, 0);
+        int state = Enumerable.Range(1, 1000000).First(x =>
+        {
+            var r = new GameRandom(x);
+            return r.Roll(3) == 3 && r.Roll(2) == 0;
+        });
+        game.Random.Restore(state, game.Random.Draws);
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
+        Systems.FacilitiesCheck(game, s);
+        Assert.Equal([(DrawSite.EnergyOverflow, 4), (DrawSite.EnergyOverflow, 3)],
+            draws.Select(d => (d.Site, d.N)));
+        Assert.Equal([true, false, false, true], refineries.Select(f => f.Destroyed));
+        Assert.Equal(2, s.UsedEnergy);
+    }
+
+    /// <summary>
+    /// Facilities check: the Alliance headquarters is left out of the candidates when the system holds a headquarters
+    /// facility and k is below the candidate count.
+    /// </summary>
+    [GameFact]
+    public void FacilitiesCheckSparesTheHeadquarters()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 12345), Definitions);
+        GameObject hq = game.Created.First(o => o.Ref == Refs.Headquarters);
+        StarSystem s = hq.System!;
+        List<GameObject> facilities = [.. s.Contents.Where(x => Family.IsFacility(x.Type) && x.Existing)];
+        int u = facilities.Count(x => x.Owner == s.Owner);
+        Assert.True(u >= 2);
+        (s.Energy, s.RawMaterials) = (u - 1, 0);
+        List<(string Site, int N, int Result)> draws = game.Random.Trace = [];
+        Systems.FacilitiesCheck(game, s);
+        int k = facilities.Count - (u - 1);
+        Assert.Equal(Enumerable.Range(0, k).Select(i => facilities.Count - 1 - i),
+            draws.Where(d => d.Site == DrawSite.EnergyOverflow).Select(d => d.N));
+        Assert.False(hq.Destroyed);
+    }
 }

@@ -109,6 +109,36 @@ public class StoryTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Palace probability: EnhEsp div G PalaceEspionageDivisor + EnhCombat div G PalaceCombatDivisor. A successful
+    /// attempt (chance(p)) sets TaskStatus Succeeded, raises the member's base Combat by G HanRescueCombatGain and base
+    /// Espionage by G HanRescueEspionageGain, and rescues Han.
+    /// </summary>
+    [GameFact]
+    public void PalaceRescueProbabilityAndGains()
+    {
+        GameState game = Game();
+        Character leia = game.Known.Leia!;
+        Character han = game.Known.Han!;
+        game.Abode(Refs.JabbasPalace).Add(han);
+        Prisoners.Capture(game, han, null);
+        game.Clock.Flush(game);
+        Assert.True(han.Captured);
+        (leia.Skills[SkillIndex.Espionage], leia.Skills[SkillIndex.Combat]) = (50, 70);
+        Mission m = Missions.Create(game, Refs.PalaceMission, Owner.Alliance, han, [leia], [], 0, mandatory: true);
+        int p = (Missions.Enhanced(game, leia, SkillIndex.Espionage) / game.Rules.PalaceEspionageDivisor)
+            + (Missions.Enhanced(game, leia, SkillIndex.Combat) / game.Rules.PalaceCombatDivisor);
+        Assert.Equal(p, Missions.Probability(game, m, leia));
+
+        int state = Enumerable.Range(1, 1000000).First(x => new GameRandom(x).Percent() < p);
+        game.Random.Restore(state, game.Random.Draws);
+        Assert.True(Story.Attempt(game, m, leia, p));
+        Assert.Equal(MissionTaskStatus.Succeeded, m.TaskStatus);
+        Assert.Equal(50 + game.Rules.HanRescueEspionageGain, leia.Skills[SkillIndex.Espionage]);
+        Assert.Equal(70 + game.Rules.HanRescueCombatGain, leia.Skills[SkillIndex.Combat]);
+        Assert.False(han.Captured);
+    }
+
+    /// <summary>
     /// A Palace mission without success captures every character member and blocks escape.
     /// </summary>
     [GameFact]
