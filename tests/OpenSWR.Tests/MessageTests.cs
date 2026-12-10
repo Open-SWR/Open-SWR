@@ -777,4 +777,57 @@ public partial class MessageTests
         GameMessage m = Assert.Single(log.Update(), x => x.Type == MessageType.InjuredOrHealed);
         Assert.Equal((1050, Messages.Picture(game, luke)), (m.Picture, m.Overlay));
     }
+
+    /// <summary>
+    /// Order acknowledgement list: a move or mission creation with exactly one major character selected gives that
+    /// character's list (Mothma 241, Leia 221, Luke 201, Han 231, Palpatine 261, Vader 251); a mission order of a
+    /// mission led by one gives the abort list (245, 225, 205, 235, 265, 255). Anything else gives 0.
+    /// </summary>
+    [GameFact]
+    public void AcknowledgementListPerMajorCharacter()
+    {
+        (GameState game, Messages _) = New();
+        StarSystem target = game.Known.Yavin!;
+        MissionRecord move = game.Definitions.Missions.First(r => r.Common.Ref == Refs.MoveMission);
+        (uint Type, int Order, int Abort)[] lists =
+        [
+            (Refs.Mothma, 241, 245), (Refs.Leia, 221, 225), (Refs.Luke, 201, 205), (Refs.Han, 231, 235),
+            (Refs.Palpatine, 261, 265), (Refs.Vader, 251, 255),
+        ];
+        foreach ((uint type, int order, int abort) in lists)
+        {
+            Character c = game.Characters.First(x => x.Type == type);
+            Assert.Equal(order, Messages.Acknowledgement(new Command(CommandType.Move, c.Owner)
+            {
+                Targets = [(c, GroupMode.Object)],
+                ArgRef = target
+            }));
+            Assert.Equal(order, Messages.Acknowledgement(new Command(CommandType.CreateMission, c.Owner)
+            {
+                Targets = [(c, GroupMode.Object)],
+                ArgRef = target
+            }));
+            var mission = new Mission(move, game.NextId()) { Leader = c };
+            Assert.Equal(abort, Messages.Acknowledgement(new Command(CommandType.MissionOrder, c.Owner)
+            {
+                Targets = [(mission, GroupMode.Object)]
+            }));
+        }
+
+        Character luke = game.Known.Luke!;
+        Character leia = game.Known.Leia!;
+        Character minor = game.Characters.First(x => Family.Of(x.Type) >= Families.MinorCharacter);
+        Assert.Equal(0, Messages.Acknowledgement(new Command(CommandType.Move, Owner.Alliance)
+        {
+            Targets = [(luke, GroupMode.Object), (leia, GroupMode.Object)]
+        }));
+        Assert.Equal(0, Messages.Acknowledgement(new Command(CommandType.Move, Owner.Alliance)
+        {
+            Targets = [(minor, GroupMode.Object)]
+        }));
+        Assert.Equal(0, Messages.Acknowledgement(new Command(CommandType.MissionOrder, Owner.Alliance)
+        {
+            Targets = [(luke, GroupMode.Object)]
+        }));
+    }
 }

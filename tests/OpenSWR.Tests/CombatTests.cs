@@ -3,7 +3,7 @@ using OpenSWR.Sim;
 namespace OpenSWR.Tests;
 
 /// <summary>Assault resolver (duels, collateral, landing) and the bombardment shot and hit formulas.</summary>
-public class CombatTests
+public partial class CombatTests
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
