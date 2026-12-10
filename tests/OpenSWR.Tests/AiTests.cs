@@ -317,6 +317,97 @@ public class AiTests
         Assert.Null(c[Refs.Mine]);
     }
 
+    /// <summary>
+    /// Capital-ship scores (not for the Death Star class). Per arc (fore, aft, port, starboard at file offsets 76, 88,
+    /// 100, 112) turbolaser T, ion I and laser L. Versus ships: v = 100 T + 100 I + 100 L div 6, the first arc with the
+    /// largest v, score = WeaponRechargeRate (file 180) x v div (T + I + L), 0 when every v is 0. Versus fighters: w =
+    /// 10 L + 10 T div 2 on the first arc with the largest w, score = Maneuverability (file 64) x WeaponRechargeRate x w
+    /// div (T + L). Fighters, with squadron size n (file 160), fore ion i and laser l (file 80, 84): versus ships (100 i
+    /// + 100 l div 6) x n div (l + i) when positive; versus fighters t + Shield (file 56) x t div 8 with t = l x
+    /// Maneuverability x n x 10 div l, when l is above 0.
+    /// </summary>
+    [GameFact]
+    public void ShipAndFighterScores()
+    {
+        var c = new Catalogue(Definitions);
+        int ships = 0, fighters = 0;
+        foreach (SdRecord r in Definitions.SdFiles.SelectMany(f => f.Records))
+        {
+            if (c[r.Common.Ref] is not { } p)
+            {
+                continue;
+            }
+
+            int U(int offset) => (int)r.U32At(offset);
+            uint family = Family.Of(r.Common.Ref);
+            if (family is >= Families.CapitalShip and < Families.DeathStar)
+            {
+                var arcs = new[] { 76, 88, 100, 112 }.Select(o => (T: U(o), I: U(o + 4), L: U(o + 8))).ToList();
+                int V((int T, int I, int L) a) => 100 * a.T + 100 * a.I + 100 * a.L / 6;
+                int W((int T, int I, int L) a) => 10 * a.L + 10 * a.T / 2;
+                (int T, int I, int L) mv = arcs.First(a => V(a) == arcs.Max(V));
+                (int T, int I, int L) mw = arcs.First(a => W(a) == arcs.Max(W));
+                Assert.Equal(V(mv) > 0 ? U(180) * V(mv) / (mv.T + mv.I + mv.L) : 0, p.Firepower);
+                Assert.Equal(W(mw) > 0 ? U(64) * U(180) * W(mw) / (mw.T + mw.L) : 0, p.AntiFighterFirepower);
+                ships += p.Firepower > 0 && p.AntiFighterFirepower > 0 ? 1 : 0;
+            }
+            else if (family is >= Families.Fighter and < Families.Headquarters)
+            {
+                (int n, int i, int l, int man) = (U(160), U(80), U(84), U(64));
+                int fire = l + i == 0 ? 0 : (100 * i + 100 * l / 6) * n / (l + i);
+                int t = l > 0 ? l * man * n * 10 / l : 0;
+                Assert.Equal(Math.Max(fire, 0), p.Firepower);
+                Assert.Equal(l > 0 ? t + U(56) * t / 8 : 0, p.AntiFighterFirepower);
+                fighters += p.Firepower > 0 && p.AntiFighterFirepower > 0 ? 1 : 0;
+            }
+        }
+
+        Assert.True(ships > 0 && fighters > 0);
+    }
+
+    /// <summary>
+    /// Facility budget pct(cap, p) x g div 100 less the planner's systems' field; unit budget (p x cap div 100) x f div
+    /// 100 less the units' figure; either is 0 when capacity less demand is below it.
+    /// </summary>
+    [GameFact]
+    public void PlannerBudgets()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        var m = new WorldModel(Owner.Empire) { MaintenanceCapacity = 1010, MaintenanceDemand = 0 };
+        StarSystem[] list = [game.Systems[0], game.Systems[1]];
+        m.Systems[list[0]] = new AiSystem(list[0], m) { ConstructionMaintenance = 5 };
+        m.Systems[list[1]] = new AiSystem(list[1], m) { ConstructionMaintenance = 7 };
+        int Facility(int p, int g) => m.FacilityBudget(p, g, r => r.ConstructionMaintenance, list);
+        // 1010 x 4 div 100 = 40; 40 - 12.
+        Assert.Equal(28, Facility(4, 100));
+        // 1010 x 22 div 100 = 222; 222 x 30 div 100 = 66; 66 - 12.
+        Assert.Equal(54, Facility(22, 30));
+        // 22 x 1010 div 100 = 222; 222 x 80 div 100 = 177; 177 - 50.
+        Assert.Equal(127, m.UnitBudget(22, 80, 50));
+        // A negative budget passes the capacity test.
+        Assert.Equal(-23, m.UnitBudget(3, 90, 50));
+        m.MaintenanceDemand = 1010 - 27;
+        Assert.Equal((0, 0), (Facility(4, 100), m.UnitBudget(22, 80, 50)));
+        m.MaintenanceDemand = 1010 - 28;
+        Assert.Equal(28, Facility(4, 100));
+    }
+
+    /// <summary>
+    /// The model's diplomacy targets are the sectors' sum div 5 + 1, its enemy supported systems the sectors' sum div 6
+    /// + 1, each only when the sum is positive.
+    /// </summary>
+    [GameFact]
+    public void DiplomacyTargetsAreScaled()
+    {
+        (GameState game, ComputerController ai, List<Command> _) = Game(_ => null);
+        game.Clock.Step(game);
+        WorldModel m = ai.Model;
+        int targets = m.Sectors.Sum(x => x.DiplomacyTargets), supported = m.Sectors.Sum(x => x.EnemySupported);
+        Assert.True(targets > 0);
+        Assert.Equal(targets / 5 + 1, m.DiplomacyTargets);
+        Assert.Equal(supported > 0 ? supported / 6 + 1 : 0, m.EnemySupported);
+    }
+
     // Planner 8 binds a fleet op to a theater (sector key) with the task of its kind; a task
     // base is an own system claimed with C 262144 (types 1-3 drop 196608).
     /// <summary>
@@ -396,6 +487,53 @@ public class AiTests
 
         Assert.True(capSeen);
         Assert.True(keySeen);
+    }
+
+    /// <summary>
+    /// The battle value at an own, non-key system with usable fighters: own / enemy fleet strength of the fleets there,
+    /// capped at 0.9; with no enemy strength the own strength (so 0 without own strength, the cap with any). A system
+    /// that is not own or has no usable fighters gives 0.9, an own key system 0.
+    /// </summary>
+    [GameFact]
+    public void BattleFloatCases()
+    {
+        (GameState game, ComputerController ai, List<Command> _) = Game(_ => null);
+        game.Clock.Step(game);
+        WorldModel m = ai.Model;
+        StarSystem s = game.Systems[0];
+        var r = new AiSystem(s, m) { Own = true, UsableFighters = 1 };
+        m.Systems[s] = r;
+        var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>()).Take(4).ToList();
+        double At(params (bool Own, int Firepower)[] here)
+        {
+            m.FleetsById.Clear();
+            for (int i = 0; i < here.Length; i++)
+            {
+                m.FleetsById[fleets[i].Ref] = new AiFleet(fleets[i])
+                {
+                    Location = s,
+                    Own = here[i].Own,
+                    Firepower = here[i].Firepower
+                };
+            }
+
+            // A strong enemy fleet elsewhere is not counted.
+            m.FleetsById[fleets[3].Ref] = new AiFleet(fleets[3]) { Location = game.Systems[1], Firepower = 10000 };
+            return ai.BattleFloat(game, s);
+        }
+
+        Assert.Equal(0.25, At((true, 100), (false, 400)));
+        Assert.Equal(0.5, At((true, 100), (true, 100), (false, 400)));
+        Assert.Equal(0.9, At((true, 500), (false, 400)));
+        Assert.Equal(0.0, At());
+        Assert.Equal(0.0, At((true, 0)));
+        Assert.Equal(0.9, At((true, 1)));
+        r.KeySystem = true;
+        Assert.Equal(0.0, At((true, 100), (false, 400)));
+        r.UsableFighters = 0;
+        Assert.Equal(0.9, At((true, 100), (false, 400)));
+        (r.UsableFighters, r.KeySystem, r.Own) = (1, false, false);
+        Assert.Equal(0.9, At((true, 100), (false, 400)));
     }
 
     /// <summary>Checks that fleet operation binds theater and base.</summary>
