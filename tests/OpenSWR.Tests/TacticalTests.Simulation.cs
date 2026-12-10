@@ -515,4 +515,21 @@ public partial class TacticalTests
         Assert.All(p, x => Assert.True(x.Hidden));
         Assert.Equal(105, p.Select(x => x.Key).Distinct().Count());
     }
+
+    /// <summary>
+    /// Group count of a list of n units in slots lo to hi: 1 for n &lt; 2, else the largest i &lt;= hi with
+    /// i * i &lt;= n; the slot count hi - lo + 1 when that is not above it.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 0, 3, 1)]
+    [InlineData(3, 0, 3, 1)]
+    [InlineData(4, 0, 3, 2)]
+    [InlineData(8, 0, 3, 2)]
+    [InlineData(9, 0, 3, 3)]
+    [InlineData(100, 0, 3, 3)]
+    [InlineData(16, 5, 7, 3)]
+    [InlineData(4, 3, 3, 1)]
+    [InlineData(25, 2, 7, 5)]
+    public void GroupCountIsTheSquareRootCappedBySlots(int n, int lo, int hi, int expected) =>
+        Assert.Equal(expected, BattleEngine.GroupCount(n, lo, hi));
 }

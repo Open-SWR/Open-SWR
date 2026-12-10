@@ -170,4 +170,166 @@ public class MapFilterTests
         Assert.All(loaded.Systems.Where(s => Knowledge.See(loaded, s, Owner.Alliance).Explored), s =>
             Assert.True(cells[s].Hidden));
     }
+
+    static GameState Game() => NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+
+    /// <summary>
+    /// An Alliance system (explored, not destroyed) with its contents taken out, so the test fills it; no frozen view
+    /// is parented to it.
+    /// </summary>
+    static StarSystem EmptyExplored(GameState game, Func<StarSystem, bool>? pick = null)
+    {
+        StarSystem s = game.Systems.First(s => s.Owner == Owner.Alliance
+            && Knowledge.See(game, s, Owner.Alliance) is { Explored: true, Destroyed: false, Owner: Owner.Alliance }
+            && !game.Views.Any(kv => kv.Key.Item2 == Owner.Alliance && kv.Value.Parent == s && kv.Key.Item1.Owner
+            != Owner.Alliance) && (pick is null || pick(s)));
+        foreach (GameObject o in s.Contents.ToList())
+        {
+            o.Remove();
+        }
+
+        return s;
+    }
+
+    /// <summary>Adds an object that both sides see live.</summary>
+    static T Seen<T>(GameState game, GameObject container, T o) where T : GameObject
+    {
+        o.LiveSides = SideSet.Both;
+        return container.Add(o);
+    }
+
+    static FilterCell Cell(GameState game, int mode, StarSystem s) => MapFilter.Cells(game, Owner.Alliance, mode)[s];
+
+    /// <summary>
+    /// Fleet modes: p = the player side's Usable fleets, q = the enemy's. Both gives the Conflict glyph; only q the
+    /// enemy colour with c = q; only p the player colour with c = p; neither the owner with the owner's count.
+    /// Thresholds (3, 2, 2, 1). FleetsEnroute counts fleets en route instead, and shows nothing at an unexplored
+    /// system without any.
+    /// </summary>
+    [GameFact]
+    public void FleetModesCountEachSideAndFlagConflict()
+    {
+        GameState game = Game();
+        StarSystem s = EmptyExplored(game);
+        Owner owner = Knowledge.See(game, s, Owner.Alliance).Owner;
+        Fleet Add(Owner side) => Seen(game, s, new Fleet(Refs.Fleet, side, game.NextId()));
+        Assert.Equal(new FilterCell(MapFilter.Glyph(0, owner, 3, 2, 2, 1), false),
+            Cell(game, FilterModes.IdleFleets, s));
+
+        Fleet own = Add(Owner.Alliance);
+        Assert.Equal(MapFilter.Glyph(1, Owner.Alliance, 3, 2, 2, 1), Cell(game, FilterModes.IdleFleets, s).Glyph);
+        Add(Owner.Alliance);
+        Add(Owner.Alliance);
+        Assert.Equal(MapFilter.Glyph(3, Owner.Alliance, 3, 2, 2, 1),
+            Cell(game, FilterModes.IdleFleetsVariant, s).Glyph);
+        Add(Owner.Empire);
+        Assert.Equal(MapFilter.Conflict, Cell(game, FilterModes.IdleFleets, s).Glyph);
+
+        StarSystem t = EmptyExplored(game, x => x != s);
+        Seen(game, t, new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
+        Seen(game, t, new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
+        Assert.Equal(MapFilter.Glyph(2, Owner.Empire, 3, 2, 2, 1), Cell(game, FilterModes.IdleFleets, t).Glyph);
+
+        // En route: only the fleet heading in counts.
+        Assert.Equal(MapFilter.Glyph(0, owner, 3, 2, 2, 1), Cell(game, FilterModes.FleetsEnroute, t).Glyph);
+        (own.Enroute, own.Usable) = (true, false);
+        Seen(game, t, own);
+        Assert.Equal(MapFilter.Glyph(1, Owner.Alliance, 3, 2, 2, 1), Cell(game, FilterModes.FleetsEnroute, t).Glyph);
+        StarSystem unexplored = game.Systems.First(x => !Knowledge.See(game, x, Owner.Alliance).Explored
+            && !x.Contents.Any(o => o is Fleet && o.Enroute));
+        Assert.Equal(new FilterCell(0, false), Cell(game, FilterModes.FleetsEnroute, unexplored));
+    }
+
+    /// <summary>
+    /// Manufacturing modes count the owner's Usable facilities: Manufacturing 1 if any of [40, 44); Shipyards [40, 41),
+    /// Training Facilities [41, 42), Construction Yards [42, 43), thresholds (5, 4, 2, 1).
+    /// </summary>
+    [GameFact]
+    public void ManufacturingModesCountTheOwnersFacilities()
+    {
+        GameState game = Game();
+        StarSystem s = EmptyExplored(game);
+        Owner owner = Knowledge.See(game, s, Owner.Alliance).Owner;
+        uint Type(uint family) => Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == family).Common.Ref;
+        Assert.Equal(MapFilter.Glyph(0, owner, 1, 1, 1, 1), Cell(game, FilterModes.Manufacturing, s).Glyph);
+        Seen(game, s, new Facility(Type(Families.Shipyard), owner, game.NextId(), 1));
+        Seen(game, s, new Facility(Type(Families.Shipyard), owner, game.NextId(), 1));
+        Seen(game, s, new Facility(Type(Families.Shipyard), owner, game.NextId(), 1) { Usable = false });
+        Seen(game, s, new Facility(Type(Families.TrainingFacility), owner, game.NextId(), 1));
+        Assert.Equal(MapFilter.Glyph(1, owner, 1, 1, 1, 1), Cell(game, FilterModes.Manufacturing, s).Glyph);
+        Assert.Equal(MapFilter.Glyph(2, owner, 5, 4, 2, 1), Cell(game, FilterModes.Shipyards, s).Glyph);
+        Assert.Equal(MapFilter.Glyph(1, owner, 5, 4, 2, 1), Cell(game, FilterModes.TrainingFacilities, s).Glyph);
+        Assert.Equal(MapFilter.Glyph(0, owner, 5, 4, 2, 1), Cell(game, FilterModes.ConstructionYards, s).Glyph);
+    }
+
+    /// <summary>
+    /// Idle manager modes: c = 15 when the system is the player's and its manager of the kind has producing members and
+    /// no queued order, else 0; shipyards and training facilities use (5, 4, 2, 1), construction yards (5, 4, 3, 1).
+    /// </summary>
+    [GameFact]
+    public void IdleManagerModesShowOwnManagersWithoutOrders()
+    {
+        GameState game = Game();
+        (int Mode, ManufacturingKind Kind, int D)[] modes =
+        [
+            (FilterModes.IdleShipyards, ManufacturingKind.Ship, 2),
+            (FilterModes.IdleTrainingFacilities, ManufacturingKind.Training, 2),
+            (FilterModes.IdleConstructionYards, ManufacturingKind.Construction, 3),
+        ];
+        foreach ((int mode, ManufacturingKind kind, int d) in modes)
+        {
+            Dictionary<StarSystem, FilterCell> cells = MapFilter.Cells(game, Owner.Alliance, mode);
+            foreach (StarSystem s in game.Systems.Where(x => !cells[x].Hidden))
+            {
+                Owner owner = Knowledge.See(game, s, Owner.Alliance).Owner;
+                bool idle = owner == Owner.Alliance && s.Managers[(int)kind] is { } m && Economy.Members(m).Count > 0
+                    && m.Orders.Count == 0;
+                Assert.Equal(MapFilter.Glyph(idle ? 15 : 0, owner, 5, 4, d, 1), cells[s].Glyph);
+            }
+        }
+
+        // A player system whose ship manager has a shipyard and no order, then one order.
+        StarSystem yard = game.Systems.First(x => x.Owner == Owner.Alliance && !Cell(game, FilterModes.IdleShipyards,
+            x).Hidden && x.Managers[(int)ManufacturingKind.Ship] is { Owner: Owner.Alliance });
+        ManufacturingManager manager = yard.Managers[(int)ManufacturingKind.Ship]!;
+        manager.Orders.Clear();
+        uint shipyard = Definitions.Facilities.First(r => Family.Of(r.Common.Ref) == Families.Shipyard).Common.Ref;
+        yard.Add(new Facility(shipyard, Owner.Alliance, game.NextId(), 1));
+        Assert.Equal(MapFilter.Glyph(15, Owner.Alliance, 5, 4, 2, 1),
+            Cell(game, FilterModes.IdleShipyards, yard).Glyph);
+        manager.Orders.Add(new GameObject(Definitions.Fighters.First(r => r.Alliance != 0).Common.Ref, Owner.Alliance,
+            game.NextId()));
+        Assert.Equal(MapFilter.Glyph(0, Owner.Alliance, 5, 4, 2, 1), Cell(game, FilterModes.IdleShipyards, yard).Glyph);
+    }
+
+    /// <summary>
+    /// Defence modes count the owner's Usable units directly in the system, default thresholds unless noted: Troopers
+    /// [16, 20), Fighter Squadrons [28, 32), Death Star Shields [37, 38) with (1, 1, 1, 1), Planetary Shields [36, 37),
+    /// Defense Batteries [34, 35) plus [35, 36), and the advisor defences mode troops plus [34, 40) plus fighters.
+    /// </summary>
+    [GameFact]
+    public void DefenceModesCountTheOwnersUnits()
+    {
+        GameState game = Game();
+        StarSystem s = EmptyExplored(game);
+        Owner owner = Knowledge.See(game, s, Owner.Alliance).Owner;
+        uint Defence(uint family) => Definitions.DefenseFacilities.First(r => Family.Of(r.Common.Ref) == family)
+            .Common.Ref;
+        Seen(game, s, new GameObject(Refs.AllianceArmy, owner, game.NextId()));
+        Seen(game, s, new GameObject(Refs.AllianceArmy, owner, game.NextId()));
+        Seen(game, s, new GameObject(Refs.AllianceArmy, owner, game.NextId()) { Usable = false });
+        Seen(game, s, new GameObject(Definitions.Fighters.First(r => r.Alliance != 0).Common.Ref, owner,
+            game.NextId()));
+        Seen(game, s, new GameObject(Defence(Families.IonCannon), owner, game.NextId()));
+        Seen(game, s, new GameObject(Defence(Families.Gun), owner, game.NextId()));
+        Seen(game, s, new GameObject(Defence(Families.PlanetaryShield), owner, game.NextId()));
+        int Default(int c) => MapFilter.Glyph(c, owner, 6, 5, 3, 2);
+
+        Assert.Equal(Default(2), Cell(game, FilterModes.Troopers, s).Glyph);
+        Assert.Equal(Default(1), Cell(game, FilterModes.FighterSquadrons, s).Glyph);
+        Assert.Equal(MapFilter.Glyph(0, owner, 1, 1, 1, 1), Cell(game, FilterModes.DeathStarShields, s).Glyph);
+        Assert.Equal(Default(1), Cell(game, FilterModes.PlanetaryShields, s).Glyph);
+        Assert.Equal(Default(2), Cell(game, FilterModes.DefenseBatteries, s).Glyph);
+        Assert.Equal(Default(2 + 3 + 1), Cell(game, FilterModes.AdvisorDefenses, s).Glyph);
+    }
 }
