@@ -359,146 +359,12 @@ public sealed class Catalogue
                 break;
             // Fighters.
             case >= Families.Fighter and < Families.Headquarters:
-                {
-                    int squad = I(SdField.SquadronSize);
-                    (p.SquadronSize, p.Shields, p.Maneuverability, p.Bombardment, p.Detection) = (squad,
-                        25 * squad / 10, I(SdField.Maneuverability), I(SdField.FighterBombardment),
-                        I(SdField.Detection));
-                    p.Torpedoes = I(SdField.Torpedoes) * squad;
-                    int ion = I(SdField.ForeIonCannon);
-                    int laser = I(SdField.ForeLaserCannon);
-                    if (laser + ion != 0 && (100 * ion + 100 * laser / 6) * squad / (laser + ion) is > 0 and var fire)
-                    {
-                        p.Firepower = fire;
-                    }
-
-                    if (laser > 0)
-                    {
-                        int t = laser * p.Maneuverability * squad * 10 / laser;
-                        p.AntiFighterFirepower = t + I(SdField.ShieldStrength) * t / 8;
-                    }
-                    p.Fighter = true;
-                    p.Criteria = [(Criterion.Firepower, x => x.Firepower),
-                        (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
-                        (Criterion.Bombardment, x => x.Bombardment),
-                    (Criterion.MaintenanceCost, Maintenance), (Criterion.Detection, x => x.Detection),
-                        (Criterion.RefinedMaterialCost, Refined),
-                    (Criterion.Shields, x => x.Shields), (Criterion.Torpedoes, x => x.Torpedoes),
-                        (Criterion.Maneuverability, x => x.Maneuverability)];
-                    break;
-                }
+                SetFighter(p, r);
+                break;
             // Capital ships.
             case >= Families.CapitalShip and < Families.Fighter:
-                {
-                    (p.Hull, p.FighterCapacity, p.TroopCapacity, p.WeaponRechargeRate,
-                        p.ShieldRechargeRate) = (I(SdField.Hull), I(SdField.FighterCapacity),
-                        I(SdField.TroopCapacity), I(SdField.WeaponRechargeRate), I(SdField.ShieldRechargeRate));
-                    p.Bombardment = I(SdField.Bombardment) != 0 ? 1 : 0;
-                    p.Shields = 100 * I(SdField.ShieldRechargeRate);
-                    bool interdictor = I(SdField.GravityWell) > 0;
-                    // Weapon scores, not for the Death Star class; arcs fore, aft, port, starboard.
-                    if (family < Families.DeathStar)
-                    {
-                        (int Turbolaser, int Ion, int Laser)[] arcs =
-                        [
-                            (I(SdField.ForeTurbolaser), I(SdField.ForeIonCannon), I(SdField.ForeLaserCannon)),
-                        (I(SdField.AftTurbolaser), I(SdField.AftIonCannon), I(SdField.AftLaserCannon)),
-                        (I(SdField.PortTurbolaser), I(SdField.PortIonCannon), I(SdField.PortLaserCannon)),
-                        (I(SdField.StarboardTurbolaser), I(SdField.StarboardIonCannon),
-                            I(SdField.StarboardLaserCannon)),
-                    ];
-                        (int Turbolaser, int Ion, int Laser) Best(Func<(int, int, int), int> score)
-                        {
-                            int m = 0;
-                            for (int k = 1; k < 4; k++)
-                            {
-                                if (score(arcs[k]) > score(arcs[m]))
-                                {
-                                    m = k;
-                                }
-                            }
-
-                            return arcs[m];
-                        }
-                        static int V((int Turbolaser, int Ion, int Laser) a) => 100 * a.Turbolaser + 100 * a.Ion
-                            + 100 * a.Laser / 6;
-                        static int W((int Turbolaser, int Ion, int Laser) a) => 10 * a.Laser + 10 * a.Turbolaser / 2;
-                        ((int Turbolaser, int Ion, int Laser) mv, (int Turbolaser, int Ion, int Laser) mw) = (Best(V),
-                            Best(W));
-                        if (V(mv) > 0)
-                        {
-                            p.Firepower = I(SdField.WeaponRechargeRate) * V(mv) / (mv.Turbolaser + mv.Ion + mv.Laser);
-                        }
-
-                        if (W(mw) > 0)
-                        {
-                            p.AntiFighterFirepower = I(SdField.Maneuverability) * I(SdField.WeaponRechargeRate) * W(mw)
-                                / (mw.Turbolaser + mw.Laser);
-                        }
-
-                        if (!interdictor && arcs.Any(a => 100 * a.Turbolaser + 100 * a.Ion > 0))
-                        {
-                            p.Armed = true;
-                        }
-
-                        if (!interdictor && p.TroopCapacity == 0 && arcs.Any(a => a.Laser > 0))
-                        {
-                            p.AntiFighter = true;
-                        }
-                    }
-                    if (p.MaintenanceCost != 0)
-                    {
-                        p.StrengthPerMaintenance = 10 * p.Firepower / p.MaintenanceCost;
-                    }
-
-                    if (family >= Families.DeathStar)
-                    {
-                        p.DeathStar = true;
-                    }
-                    else
-                    {
-                        p.CapitalShip = true;
-                        if (interdictor)
-                        {
-                            p.Interdictor = true;
-                        }
-
-                        (p.SmallHull, p.MediumHull, p.LargeHull) = (p.Hull < 1100, p.Hull is >= 1100 and < 2000,
-                            p.Hull >= 2000);
-                    }
-                    if (p.TroopCapacity != 0)
-                    {
-                        p.HasTroopCapacity = true;
-                        if (p.CapitalShip && !p.Armed && !p.AntiFighter && !p.Interdictor)
-                        {
-                            p.TroopCarrier = true;
-                        }
-
-                        if (p.Armed)
-                        {
-                            p.ArmedTroopCarrier = true;
-                        }
-                    }
-                    if (p.FighterCapacity != 0)
-                    {
-                        p.HasFighterCapacity = true;
-                    }
-
-                    if (p.Bombardment != 0)
-                    {
-                        p.Bombarder = true;
-                    }
-
-                    p.Criteria = [(Criterion.Firepower, x => x.Firepower),
-                        (Criterion.StrengthPerMaintenance, x => x.StrengthPerMaintenance),
-                    (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
-                        (Criterion.Bombardment, x => x.Bombardment),
-                        (Criterion.FighterCapacity, x => x.FighterCapacity),
-                    (Criterion.TroopCapacity, x => x.TroopCapacity), (Criterion.MaintenanceCost, Maintenance),
-                        (Criterion.Detection, x => x.SquadronSize),
-                    (Criterion.RefinedMaterialCost, Refined), (Criterion.Shields, x => x.Shields)];
-                    break;
-                }
+                SetCapitalShip(p, r, family);
+                break;
             // Special forces.
             default:
                 Skills skills = forces.FirstOrDefault(x => x.Common.Ref == r.Common.Ref)?.Skills ?? default;
@@ -512,5 +378,151 @@ public sealed class Catalogue
                 break;
         }
         return p;
+    }
+
+    /// <summary>Fighter scores: squadron, shields, firepower and anti-fighter firepower.</summary>
+    static void SetFighter(Product p, SdRecord r)
+    {
+        int I(SdField field) => r.GetOrZero(field);
+        int squad = I(SdField.SquadronSize);
+        (p.SquadronSize, p.Shields, p.Maneuverability, p.Bombardment, p.Detection) = (squad,
+            25 * squad / 10, I(SdField.Maneuverability), I(SdField.FighterBombardment),
+            I(SdField.Detection));
+        p.Torpedoes = I(SdField.Torpedoes) * squad;
+        int ion = I(SdField.ForeIonCannon);
+        int laser = I(SdField.ForeLaserCannon);
+        if (laser + ion != 0 && (100 * ion + 100 * laser / 6) * squad / (laser + ion) is > 0 and var fire)
+        {
+            p.Firepower = fire;
+        }
+
+        if (laser > 0)
+        {
+            int t = laser * p.Maneuverability * squad * 10 / laser;
+            p.AntiFighterFirepower = t + I(SdField.ShieldStrength) * t / 8;
+        }
+        p.Fighter = true;
+        p.Criteria = [(Criterion.Firepower, x => x.Firepower),
+            (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
+            (Criterion.Bombardment, x => x.Bombardment),
+        (Criterion.MaintenanceCost, Maintenance), (Criterion.Detection, x => x.Detection),
+            (Criterion.RefinedMaterialCost, Refined),
+        (Criterion.Shields, x => x.Shields), (Criterion.Torpedoes, x => x.Torpedoes),
+            (Criterion.Maneuverability, x => x.Maneuverability)];
+    }
+
+    /// <summary>
+    /// Capital-ship and Death Star scores: weapon arcs, strength per maintenance, hull class and carrier marks.
+    /// </summary>
+    static void SetCapitalShip(Product p, SdRecord r, uint family)
+    {
+        int I(SdField field) => r.GetOrZero(field);
+        (p.Hull, p.FighterCapacity, p.TroopCapacity, p.WeaponRechargeRate,
+            p.ShieldRechargeRate) = (I(SdField.Hull), I(SdField.FighterCapacity),
+            I(SdField.TroopCapacity), I(SdField.WeaponRechargeRate), I(SdField.ShieldRechargeRate));
+        p.Bombardment = I(SdField.Bombardment) != 0 ? 1 : 0;
+        p.Shields = 100 * I(SdField.ShieldRechargeRate);
+        bool interdictor = I(SdField.GravityWell) > 0;
+        // Weapon scores, not for the Death Star class; arcs fore, aft, port, starboard.
+        if (family < Families.DeathStar)
+        {
+            (int Turbolaser, int Ion, int Laser)[] arcs =
+            [
+                (I(SdField.ForeTurbolaser), I(SdField.ForeIonCannon), I(SdField.ForeLaserCannon)),
+            (I(SdField.AftTurbolaser), I(SdField.AftIonCannon), I(SdField.AftLaserCannon)),
+            (I(SdField.PortTurbolaser), I(SdField.PortIonCannon), I(SdField.PortLaserCannon)),
+            (I(SdField.StarboardTurbolaser), I(SdField.StarboardIonCannon),
+                I(SdField.StarboardLaserCannon)),
+        ];
+            (int Turbolaser, int Ion, int Laser) Best(Func<(int, int, int), int> score)
+            {
+                int m = 0;
+                for (int k = 1; k < 4; k++)
+                {
+                    if (score(arcs[k]) > score(arcs[m]))
+                    {
+                        m = k;
+                    }
+                }
+
+                return arcs[m];
+            }
+            static int V((int Turbolaser, int Ion, int Laser) a) => 100 * a.Turbolaser + 100 * a.Ion
+                + 100 * a.Laser / 6;
+            static int W((int Turbolaser, int Ion, int Laser) a) => 10 * a.Laser + 10 * a.Turbolaser / 2;
+            ((int Turbolaser, int Ion, int Laser) mv, (int Turbolaser, int Ion, int Laser) mw) = (Best(V),
+                Best(W));
+            if (V(mv) > 0)
+            {
+                p.Firepower = I(SdField.WeaponRechargeRate) * V(mv) / (mv.Turbolaser + mv.Ion + mv.Laser);
+            }
+
+            if (W(mw) > 0)
+            {
+                p.AntiFighterFirepower = I(SdField.Maneuverability) * I(SdField.WeaponRechargeRate) * W(mw)
+                    / (mw.Turbolaser + mw.Laser);
+            }
+
+            if (!interdictor && arcs.Any(a => 100 * a.Turbolaser + 100 * a.Ion > 0))
+            {
+                p.Armed = true;
+            }
+
+            if (!interdictor && p.TroopCapacity == 0 && arcs.Any(a => a.Laser > 0))
+            {
+                p.AntiFighter = true;
+            }
+        }
+        if (p.MaintenanceCost != 0)
+        {
+            p.StrengthPerMaintenance = 10 * p.Firepower / p.MaintenanceCost;
+        }
+
+        if (family >= Families.DeathStar)
+        {
+            p.DeathStar = true;
+        }
+        else
+        {
+            p.CapitalShip = true;
+            if (interdictor)
+            {
+                p.Interdictor = true;
+            }
+
+            (p.SmallHull, p.MediumHull, p.LargeHull) = (p.Hull < 1100, p.Hull is >= 1100 and < 2000,
+                p.Hull >= 2000);
+        }
+        if (p.TroopCapacity != 0)
+        {
+            p.HasTroopCapacity = true;
+            if (p.CapitalShip && !p.Armed && !p.AntiFighter && !p.Interdictor)
+            {
+                p.TroopCarrier = true;
+            }
+
+            if (p.Armed)
+            {
+                p.ArmedTroopCarrier = true;
+            }
+        }
+        if (p.FighterCapacity != 0)
+        {
+            p.HasFighterCapacity = true;
+        }
+
+        if (p.Bombardment != 0)
+        {
+            p.Bombarder = true;
+        }
+
+        p.Criteria = [(Criterion.Firepower, x => x.Firepower),
+            (Criterion.StrengthPerMaintenance, x => x.StrengthPerMaintenance),
+        (Criterion.AntiFighterFirepower, x => x.AntiFighterFirepower),
+            (Criterion.Bombardment, x => x.Bombardment),
+            (Criterion.FighterCapacity, x => x.FighterCapacity),
+        (Criterion.TroopCapacity, x => x.TroopCapacity), (Criterion.MaintenanceCost, Maintenance),
+            (Criterion.Detection, x => x.SquadronSize),
+        (Criterion.RefinedMaterialCost, Refined), (Criterion.Shields, x => x.Shields)];
     }
 }

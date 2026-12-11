@@ -344,97 +344,38 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             bool distance = true) =>
             Stage(kind, TheaterArgument.None, true, pass, () => m.SectorList(pass, value, dir), distance);
 
-        static bool held(AiSector x) => x.AllHeld;
-        static bool enemy(AiSector x) => x.Enemy && x.EnemyFewGenCores;
-        static bool enemyFleet(AiSector x) => x.EnemyFleet;
+        static bool AllHeld(AiSector x) => x.AllHeld;
+        static bool WeakEnemy(AiSector x) => x.Enemy && x.EnemyFewGenCores;
+        static bool HasEnemyFleet(AiSector x) => x.EnemyFleet;
         switch ((StrategyMode)Mode)
         {
             case StrategyMode.ShortEconomy:
-                Head(FleetTaskType.Defence, x => !held(x), x => x.EnemySystems, RankOrder.Descending);
+                Head(FleetTaskType.Defence, x => !AllHeld(x), x => x.EnemySystems, RankOrder.Descending);
                 break;
             case StrategyMode.ShortEconomyTroops:
-                Head(FleetTaskType.Defence, x => !held(x), x => x.EnemySystems, RankOrder.Descending);
-                if (!Head(FleetTaskType.Assault, x => enemy(x) && !enemyFleet(x), x => x.EnemyTroopsToTake,
+                Head(FleetTaskType.Defence, x => !AllHeld(x), x => x.EnemySystems, RankOrder.Descending);
+                if (!Head(FleetTaskType.Assault, x => WeakEnemy(x) && !HasEnemyFleet(x), x => x.EnemyTroopsToTake,
                     RankOrder.Descending, false))
                 {
-                    Head(FleetTaskType.Assault, x => enemy(x), x => x.EnemyFirepower, RankOrder.Descending, false);
+                    Head(FleetTaskType.Assault, x => WeakEnemy(x), x => x.EnemyFirepower, RankOrder.Descending, false);
                 }
 
                 break;
             case StrategyMode.OutgunnedTroops:
-                if (!Head(FleetTaskType.Assault, x => enemy(x) && !enemyFleet(x), x => x.EnemyTroopsToTake,
+                if (!Head(FleetTaskType.Assault, x => WeakEnemy(x) && !HasEnemyFleet(x), x => x.EnemyTroopsToTake,
                     RankOrder.Descending)
-                    && !Head(FleetTaskType.Assault, x => enemy(x), x => x.EnemyFirepower, RankOrder.Descending))
+                    && !Head(FleetTaskType.Assault, x => WeakEnemy(x), x => x.EnemyFirepower, RankOrder.Descending))
                 {
-                    Head(FleetTaskType.Defence, x => !held(x), x => x.OwnSystems, RankOrder.Ascending);
+                    Head(FleetTaskType.Defence, x => !AllHeld(x), x => x.OwnSystems, RankOrder.Ascending);
                 }
 
                 break;
             // Site loop.
             case StrategyMode.Requests:
-                for (int slot = 0; slot < WorldModel.TurnSlots; slot++)
-                {
-                    if (!m.TurnRequests[slot])
-                    {
-                        continue;
-                    }
-                    // The construction planners 1, 2 and 3, the ship planners 10, 7 and 11, the training planners 6 and
-                    // 5.
-                    (TheaterArgument kind, Func<AiSector, int> sectorField,
-                        Func<AiSystem, int>? systemField) = slot is (int)TurnSlot.Construction or (int)TurnSlot.Mine
-                        or (int)TurnSlot.Defence
-                        ? (TheaterArgument.Construction, (Func<AiSector, int>)(x => x.OtherConstructionYards),
-                            (Func<AiSystem, int>)(r => r.ConstructionYards))
-                        : slot is (int)TurnSlot.FleetFighter or (int)TurnSlot.Fighter or (int)TurnSlot.CapitalShip
-                        ? (TheaterArgument.Shipyards, x => x.OtherShipyards, r => r.Shipyards)
-                            : (TheaterArgument.Training, x => x.OtherTrainingFacilities, r => r.TrainingFacilities);
-                    var stack = new ListStack();
-                    stack.Push(m.SectorList(x => x.AllHeld, x => x.EnemyTroopsToTake, RankOrder.Descending));
-                    if (anchor is not null)
-                    {
-                        stack.Push(m.SectorDistanceFrom(anchor, x => x.AllHeld, RankOrder.Descending));
-                    }
-
-                    if (n != 0)
-                    {
-                        stack.Push(m.SectorDefaultList(x => x.AllHeld, RankOrder.Descending));
-                        stack.Push(m.SectorDefaultList(x => x.AllHeld, RankOrder.Descending));
-                    }
-                    bool found = false;
-                    while (!found && stack.Pick() is AiSector sector)
-                    {
-                        if (sectorField(sector) <= 0)
-                        {
-                            continue;
-                        }
-
-                        var systems = new ListStack();
-                        systems.Push(m.SystemList(sector, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores,
-                            systemField, RankOrder.Descending));
-                        systems.Push(m.SystemList(sector, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores,
-                            r => r.UnrestTroops, RankOrder.Descending));
-                        while (systems.Pick() is AiSystem site)
-                        {
-                            if (systemField(site) >= 1)
-                            {
-                                found = true;
-                                break;
-                            }
-                        }
-
-                        if (found)
-                        {
-                            list.Add((sector, FleetTaskType.Site, kind, list.Count + 1));
-                        }
-                    }
-                    if (found)
-                    {
-                        break;
-                    }
-                }
+                RequestTheaters(m, list, anchor, n);
                 break;
             case StrategyMode.Dominant:
-                if (!Head(FleetTaskType.Scout, x => enemyFleet(x), x => x.EnemyFirepower, RankOrder.Ascending))
+                if (!Head(FleetTaskType.Scout, x => HasEnemyFleet(x), x => x.EnemyFirepower, RankOrder.Ascending))
                 {
                     Stage(FleetTaskType.Scout, TheaterArgument.None, true, x => x.Enemy && !x.NoUnvisited,
                         () => m.SectorStalenessList(x => x.Enemy && !x.NoUnvisited, RankOrder.Ascending), true);
@@ -446,13 +387,13 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                     && Stage(FleetTaskType.Assault, TheaterArgument.None, true, x => x.Enemy && x.EnemyFewGenCores
                     && x.Headquarters, () => m.SectorList(x => x.Enemy && x.EnemyFewGenCores && x.Headquarters,
                     x => x.VictoryCharacters, RankOrder.Ascending), false)
-                    || Head(FleetTaskType.Assault, x => enemy(x), x => x.VictoryCharacters, RankOrder.Ascending)
-                    || Stage(FleetTaskType.Assault, TheaterArgument.None, true, x => enemy(x),
+                    || Head(FleetTaskType.Assault, x => WeakEnemy(x), x => x.VictoryCharacters, RankOrder.Ascending)
+                    || Stage(FleetTaskType.Assault, TheaterArgument.None, true, x => WeakEnemy(x),
                         () => m.SectorList(x => x.Enemy && x.EnemyFewGenCores, x => x.EnemyProducerMaintenance,
                         RankOrder.Ascending), true)
                     || Head(FleetTaskType.Strike, x => x.EnemyAssets && x.EnemyNoBatteries, x => x.EnemySystems,
                         RankOrder.Ascending)
-                    || Head(FleetTaskType.Defence, x => !held(x), x => x.OwnSystems, RankOrder.Ascending);
+                    || Head(FleetTaskType.Defence, x => !AllHeld(x), x => x.OwnSystems, RankOrder.Ascending);
                 break;
         }
         // Standard tail T1-T4.
@@ -463,10 +404,11 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             RankOrder.Ascending), false);
         Stage(FleetTaskType.Reserve, TheaterArgument.None, false, x => x.AllHeld && x.Own,
             () => m.SectorList(x => x.AllHeld && x.Own, x => x.ProducerMaintenance, RankOrder.Ascending), false);
-        bool t4(AiSector x) => Mode is (int)StrategyMode.Defensive or (int)StrategyMode.ShortEconomy
+        bool OwnInDefensiveMode(AiSector x) => Mode is (int)StrategyMode.Defensive or (int)StrategyMode.ShortEconomy
             or (int)StrategyMode.ShortEconomyTroops && x.Own;
-        Stage(FleetTaskType.Strike, TheaterArgument.None, false, x => x.EnemyAssets && !t4(x),
-            () => m.SectorList(x => x.EnemyAssets && !t4(x), x => x.EnemySystems, RankOrder.Ascending), false);
+        Stage(FleetTaskType.Strike, TheaterArgument.None, false, x => x.EnemyAssets && !OwnInDefensiveMode(x),
+            () => m.SectorList(x => x.EnemyAssets && !OwnInDefensiveMode(x), x => x.EnemySystems, RankOrder.Ascending),
+            false);
         if (list.Count < target)
         {
             _theatersShort = true;
@@ -477,6 +419,12 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             return;
         }
 
+        CommitTheaters(m, list);
+    }
+
+    /// <summary>The old theaters are cleared, the new ones marked; each dirties its sector.</summary>
+    void CommitTheaters(WorldModel m, List<(AiSector Sector, FleetTaskType Kind, TheaterArgument Arg, int Key)> list)
+    {
         foreach ((AiSector s, FleetTaskType _, TheaterArgument _, int _) in _theaters)
         {
             s.TheaterMark = s.NoUnvisited = false;
@@ -491,6 +439,76 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             (t.Sector.TheaterKind, t.Sector.TheaterArgument, t.Sector.Entry) = (t.Kind, t.Arg, t.Key);
             m.DirtySector(t.Sector);
             _theaters.Add(t);
+        }
+    }
+
+    /// <summary>
+    /// Requests mode: per requested producer-facility turn slot, the first all-held sector with an other-side
+    /// producer of the slot's kind and a site system becomes a site theater; the first slot that finds one ends the
+    /// loop.
+    /// </summary>
+    static void RequestTheaters(WorldModel m,
+        List<(AiSector Sector, FleetTaskType Kind, TheaterArgument Arg, int Key)> list, AiSector? anchor, int n)
+    {
+        for (int slot = 0; slot < WorldModel.TurnSlots; slot++)
+        {
+            if (!m.TurnRequests[slot])
+            {
+                continue;
+            }
+            // The construction planners 1, 2 and 3, the ship planners 10, 7 and 11, the training planners 6 and
+            // 5.
+            (TheaterArgument kind, Func<AiSector, int> sectorField,
+                Func<AiSystem, int>? systemField) = slot is (int)TurnSlot.Construction or (int)TurnSlot.Mine
+                or (int)TurnSlot.Defence
+                ? (TheaterArgument.Construction, (Func<AiSector, int>)(x => x.OtherConstructionYards),
+                    (Func<AiSystem, int>)(r => r.ConstructionYards))
+                : slot is (int)TurnSlot.FleetFighter or (int)TurnSlot.Fighter or (int)TurnSlot.CapitalShip
+                ? (TheaterArgument.Shipyards, x => x.OtherShipyards, r => r.Shipyards)
+                    : (TheaterArgument.Training, x => x.OtherTrainingFacilities, r => r.TrainingFacilities);
+            var stack = new ListStack();
+            stack.Push(m.SectorList(x => x.AllHeld, x => x.EnemyTroopsToTake, RankOrder.Descending));
+            if (anchor is not null)
+            {
+                stack.Push(m.SectorDistanceFrom(anchor, x => x.AllHeld, RankOrder.Descending));
+            }
+
+            if (n != 0)
+            {
+                stack.Push(m.SectorDefaultList(x => x.AllHeld, RankOrder.Descending));
+                stack.Push(m.SectorDefaultList(x => x.AllHeld, RankOrder.Descending));
+            }
+            bool found = false;
+            while (!found && stack.Pick() is AiSector sector)
+            {
+                if (sectorField(sector) <= 0)
+                {
+                    continue;
+                }
+
+                var systems = new ListStack();
+                systems.Push(m.SystemList(sector, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores,
+                    systemField, RankOrder.Descending));
+                systems.Push(m.SystemList(sector, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores,
+                    r => r.UnrestTroops, RankOrder.Descending));
+                while (systems.Pick() is AiSystem site)
+                {
+                    if (systemField(site) >= 1)
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (found)
+                {
+                    list.Add((sector, FleetTaskType.Site, kind, list.Count + 1));
+                }
+            }
+            if (found)
+            {
+                return;
+            }
         }
     }
 

@@ -169,155 +169,22 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 return null;
             // (E).
             case ConstructionState.ChooseSystem:
-                {
-                    AiSystem? best = null;
-                    foreach (StarSystem s in List)
-                    {
-                        if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0
-                            && (best is null || r.ConstructionYards < best.ConstructionYards))
-                        {
-                            best = r;
-                        }
-                    }
-
-                    if (best is null)
-                    {
-                        best = SectorThenSystem(
-                            () => [m.SectorList(x => x.ConstructionSlot, x => x.EnemySystems, RankOrder.Descending),
-                                m.SectorList(x => x.ConstructionSlot, x => x.ConstructionYards, RankOrder.Ascending),
-                                m.SectorList(x => x.ConstructionSlot, x => x.Energy, RankOrder.Ascending)],
-                            x => [m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
-                                r => r.ConstructionYards, RankOrder.Ascending),
-                                m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
-                                r => r.Support, RankOrder.Ascending),
-                            m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
-                                r => r.FreeSlots, RankOrder.Ascending)]);
-                        if (best is null)
-                        {
-                            Finish();
-                            return null;
-                        }
-
-                        TakeRole(best);
-                        List.Add(best.System);
-                    }
-                    (Chosen, _free) = (best.System, best.FreeSlots);
-                    State = (int)ConstructionState.ScrapOthers;
-                    return null;
-                }
+                return ChooseSystem(m);
             // (F).
             case ConstructionState.ScrapOthers:
-                {
-                    AiSystem r = m.Systems[Chosen!];
-                    var take = new List<GameObject>();
-                    if (!r.ShipyardRole)
-                    {
-                        take.AddRange(Usable(m, Chosen!, Families.Shipyard));
-                    }
-
-                    if (!r.TrainingRole)
-                    {
-                        take.AddRange(Usable(m, Chosen!, Families.TrainingFacility));
-                    }
-
-                    take.AddRange(Usable(m, Chosen!, Families.DeathStarShield));
-                    if (take.Count == 0 && r.FreeEnergy == 0)
-                    {
-                        if (m.Mines < m.Refineries || r.Mines == 0)
-                        {
-                            take.AddRange(Usable(m, Chosen!, Families.Refinery).Take(1));
-                        }
-                        else
-                        {
-                            take.AddRange(Usable(m, Chosen!, Families.Mine).Take(1));
-                        }
-                    }
-                    State = (int)ConstructionState.Count;
-                    if (take.Count == 0)
-                    {
-                        return null;
-                    }
-
-                    Priority++;
-                    Done = true;
-                    return Scrap(side, take);
-                }
+                return ScrapOthersAtChosen(m, side);
             // (G).
             case ConstructionState.Count:
-                {
-                    if (m.Record(Chosen) is not { } r)
-                    {
-                        Finish();
-                        return null;
-                    }
-
-                    int b = m.FacilityBudget(Percent, 100, r => r.ConstructionMaintenance, List);
-                    if (b < 0)
-                    {
-                        State = (int)ConstructionState.ScrapOne;
-                        return null;
-                    }
-
-                    int count = 0;
-                    if (b > 0 && m.PickProduct(Families.ConstructionYard, ProductFilter.ConstructionYard,
-                        Criterion.ProcessingRate, RankOrder.Descending) is ({ } product, > 0 and var cost))
-                    {
-                        count = Math.Min(Math.Min(b / cost, Math.Min(_free, r.FreeEnergy)), _yards);
-                        Product = product.Type;
-                    }
-                    if (count > 0)
-                    {
-                        Count = count;
-                        State = (int)ConstructionState.SetTarget;
-                    }
-                    else
-                    {
-                        State = (int)ConstructionState.Site;
-                    }
-
-                    return null;
-                }
+                return CountYards(m);
             // (H).
             case ConstructionState.ScrapOne:
-                foreach (StarSystem? s in List.ToList())
-                {
-                    AiSystem r = m.Systems[s];
-                    if (r.ConstructionYards == 0)
-                    {
-                        r.SetRole(SystemRole.Construction, false);
-                        List.Remove(s);
-                        continue;
-                    }
-
-                    if (!r.UsableProducer)
-                    {
-                        continue;
-                    }
-
-                    if (r.ConstructionYards == 1)
-                    {
-                        if (List.Count <= 1)
-                        {
-                            break;
-                        }
-
-                        r.SetRole(SystemRole.Construction, false);
-                        List.Remove(s);
-                    }
-                    if (Usable(m, s, Families.ConstructionYard).FirstOrDefault() is { } yard)
-                    {
-                        Finish();
-                        return Scrap(side, [yard]);
-                    }
-                }
-                Finish();
-                return null;
+                return ScrapOneYard(m, side);
             case ConstructionState.Site:
                 {
                     bool refinery = m.Refineries < m.Mines;
                     Product = refinery ? Refs.Refinery : Refs.Mine;
                     AiSystem? site = MineOrRefinerySite(m, Manager, refinery);
-                    // No site: phase 0 / state 0, then falls through into K on the previous system.
+                    // No site: phase 0 / state 0, then on into K on the previous system.
                     if (site is null)
                     {
                         (Phase, State) = ((int)PlannerPhase.Start, (int)ConstructionState.Start);
@@ -327,28 +194,11 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                         (Chosen, Count, State) = (site.System, 1, (int)ConstructionState.SiteScrap);
                     }
 
-                    goto case ConstructionState.SiteScrap;
+                    return ScrapAtSite(m, side);
                 }
             // (K).
             case ConstructionState.SiteScrap:
-                {
-                    State = (int)ConstructionState.SetTarget;
-                    if (Chosen is null || m.Systems[Chosen].HasRole)
-                    {
-                        return null;
-                    }
-
-                    List<GameObject> take = Usable(m, Chosen, Families.Shipyard, Families.TrainingFacility,
-                        Families.ConstructionYard);
-                    if (take.Count == 0)
-                    {
-                        return null;
-                    }
-
-                    Priority++;
-                    Done = true;
-                    return Scrap(side, take);
-                }
+                return ScrapAtSite(m, side);
             case ConstructionState.SetTarget:
                 if (Manager is null || Chosen is null)
                 {
@@ -384,5 +234,175 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
         }
     }
 
+    /// <summary>Facility-phase step E: the role system with the fewest yards, else a new construction site.</summary>
+    Command? ChooseSystem(WorldModel m)
+    {
+        AiSystem? best = null;
+        foreach (StarSystem s in List)
+        {
+            if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0
+                && (best is null || r.ConstructionYards < best.ConstructionYards))
+            {
+                best = r;
+            }
+        }
 
+        if (best is null)
+        {
+            best = SectorThenSystem(
+                () => [m.SectorList(x => x.ConstructionSlot, x => x.EnemySystems, RankOrder.Descending),
+                    m.SectorList(x => x.ConstructionSlot, x => x.ConstructionYards, RankOrder.Ascending),
+                    m.SectorList(x => x.ConstructionSlot, x => x.Energy, RankOrder.Ascending)],
+                x => [m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                    r => r.ConstructionYards, RankOrder.Ascending),
+                    m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                    r => r.Support, RankOrder.Ascending),
+                m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
+                    r => r.FreeSlots, RankOrder.Ascending)]);
+            if (best is null)
+            {
+                Finish();
+                return null;
+            }
+
+            TakeRole(best);
+            List.Add(best.System);
+        }
+        (Chosen, _free) = (best.System, best.FreeSlots);
+        State = (int)ConstructionState.ScrapOthers;
+        return null;
+    }
+
+    /// <summary>Facility-phase step F: scrap the chosen system's producers outside its roles.</summary>
+    Command? ScrapOthersAtChosen(WorldModel m, Owner side)
+    {
+        AiSystem r = m.Systems[Chosen!];
+        var take = new List<GameObject>();
+        if (!r.ShipyardRole)
+        {
+            take.AddRange(Usable(m, Chosen!, Families.Shipyard));
+        }
+
+        if (!r.TrainingRole)
+        {
+            take.AddRange(Usable(m, Chosen!, Families.TrainingFacility));
+        }
+
+        take.AddRange(Usable(m, Chosen!, Families.DeathStarShield));
+        if (take.Count == 0 && r.FreeEnergy == 0)
+        {
+            if (m.Mines < m.Refineries || r.Mines == 0)
+            {
+                take.AddRange(Usable(m, Chosen!, Families.Refinery).Take(1));
+            }
+            else
+            {
+                take.AddRange(Usable(m, Chosen!, Families.Mine).Take(1));
+            }
+        }
+        State = (int)ConstructionState.Count;
+        if (take.Count == 0)
+        {
+            return null;
+        }
+
+        Priority++;
+        Done = true;
+        return Scrap(side, take);
+    }
+
+    /// <summary>Facility-phase step G: the construction-yard order count.</summary>
+    Command? CountYards(WorldModel m)
+    {
+        if (m.Record(Chosen) is not { } r)
+        {
+            Finish();
+            return null;
+        }
+
+        int b = m.FacilityBudget(Percent, 100, r => r.ConstructionMaintenance, List);
+        if (b < 0)
+        {
+            State = (int)ConstructionState.ScrapOne;
+            return null;
+        }
+
+        int count = 0;
+        if (b > 0 && m.PickProduct(Families.ConstructionYard, ProductFilter.ConstructionYard,
+            Criterion.ProcessingRate, RankOrder.Descending) is ({ } product, > 0 and var cost))
+        {
+            count = Math.Min(Math.Min(b / cost, Math.Min(_free, r.FreeEnergy)), _yards);
+            Product = product.Type;
+        }
+        if (count > 0)
+        {
+            Count = count;
+            State = (int)ConstructionState.SetTarget;
+        }
+        else
+        {
+            State = (int)ConstructionState.Site;
+        }
+
+        return null;
+    }
+
+    /// <summary>Facility-phase step H: over budget, drop a role or scrap one construction yard.</summary>
+    Command? ScrapOneYard(WorldModel m, Owner side)
+    {
+        foreach (StarSystem? s in List.ToList())
+        {
+            AiSystem r = m.Systems[s];
+            if (r.ConstructionYards == 0)
+            {
+                r.SetRole(SystemRole.Construction, false);
+                List.Remove(s);
+                continue;
+            }
+
+            if (!r.UsableProducer)
+            {
+                continue;
+            }
+
+            if (r.ConstructionYards == 1)
+            {
+                if (List.Count <= 1)
+                {
+                    break;
+                }
+
+                r.SetRole(SystemRole.Construction, false);
+                List.Remove(s);
+            }
+            if (Usable(m, s, Families.ConstructionYard).FirstOrDefault() is { } yard)
+            {
+                Finish();
+                return Scrap(side, [yard]);
+            }
+        }
+        Finish();
+        return null;
+    }
+
+    /// <summary>Facility-phase step K: scrap the producers at a mine or refinery site without a role.</summary>
+    Command? ScrapAtSite(WorldModel m, Owner side)
+    {
+        State = (int)ConstructionState.SetTarget;
+        if (Chosen is null || m.Systems[Chosen].HasRole)
+        {
+            return null;
+        }
+
+        List<GameObject> take = Usable(m, Chosen, Families.Shipyard, Families.TrainingFacility,
+            Families.ConstructionYard);
+        if (take.Count == 0)
+        {
+            return null;
+        }
+
+        Priority++;
+        Done = true;
+        return Scrap(side, take);
+    }
 }

@@ -141,7 +141,7 @@ public sealed class AiShip(GameObject ship)
             CommandKind3) = (false, false, false, false, false, false, false, false);
     }
 
-    /// <summary>Zeroes the update's counters (the trailing ones have no writer).</summary>
+    /// <summary>Zeroes the update's counters.</summary>
     internal void ClearCounters()
     {
         (Hull, Bombardment, TroopAttack, ShieldRecharge, Fighters, UsableFighters, FighterCapacity, Troops,
