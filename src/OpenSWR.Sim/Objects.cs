@@ -360,7 +360,13 @@ public static class Objects
         if (o.Destroyed && !o.Locked && o.Contents.Count == 0 && Family.Of(o.Type) is < Families.Sector
             or (>= Families.MissionManager and <= Families.CharacterManager))
         {
-            Notify(game, g => { if (o.Container != g.Staging) { SetParent(g, o, g.Staging); } }, FinalMovePriority);
+            Notify(game, g =>
+            {
+                if (o.Container != g.Staging)
+                {
+                    SetParent(g, o, g.Staging);
+                }
+            }, FinalMovePriority);
         }
     }
 
@@ -763,7 +769,10 @@ public static class Objects
             }
         }
         if (container is StarSystem s && o is Fleet)
-        { Fleets.Upkeep(game, s); Combat.SetFleetBlockade(s, s.Blockade); }
+        {
+            Fleets.Upkeep(game, s);
+            Combat.SetFleetBlockade(s, s.Blockade);
+        }
         else if (container is Fleet f && Family.IsCapitalShip(o.Type))
         {
             Fleets.ShipsChanged(game, f);
@@ -841,7 +850,8 @@ public static class Objects
             Economy.RecomputeSide(game, o.Owner);
             if (o.Destroyed && game.Sides.TryGetValue(o.Owner, out SideState? side)
                 && o.DestroyedReason is DestroyedReason.Scrapped or DestroyedReason.MaintenanceScrap
-                or DestroyedReason.ProductionCancelled && o.Completed)
+                    or DestroyedReason.ProductionCancelled
+                && o.Completed)
             {
                 Economy.SetRefined(game, side, side.RefinedStock + game.RefinedMaterialCost(o.Type) / 2);
             }
@@ -937,21 +947,20 @@ public static class Objects
     /// </summary>
     static void CommandKinds(GameObject o, GameObject? old, GameObject now)
     {
-        static bool Capital(GameObject? x) => x is not null && Family.Of(x.Type) is >= Families.CapitalShip
-            and < Families.Fighter;
+        static bool Capital(GameObject? x) => x is not null && Family.IsCapitalShip(x.Type);
+        static bool InCharacterFamilies(Character c) =>
+            Family.Of(c.Type) is >= Families.MajorCharacter and < Families.SpecialForce;
         if (Capital(o))
         {
             foreach (Character c in o.Contents.OfType<Character>())
             {
-                if (Family.Of(c.Type) is >= Families.MajorCharacter
-                    and < Families.SpecialForce && c.Existing && c.CommandKind != CommandKind.None)
+                if (InCharacterFamilies(c) && c.Existing && c.CommandKind != CommandKind.None)
                 {
                     c.CommandKind = CommandKind.None;
                 }
             }
         }
-        else if (o is Character ch && Family.Of(ch.Type) is >= Families.MajorCharacter
-            and < Families.SpecialForce && ch.CommandKind != CommandKind.None
+        else if (o is Character ch && InCharacterFamilies(ch) && ch.CommandKind != CommandKind.None
             && !(Capital(old) && Capital(now) && old!.Container == now.Container))
         {
             ch.CommandKind = CommandKind.None;
@@ -973,9 +982,17 @@ public static class Objects
         DeathStar.ParentChanged(game, o, old, now);
         Fleets.Travel(game, o, old, now);
         if (o.Existing)
-        { ContentExistingChanged(game, old, o, false); ContentExistingChanged(game, now, o, true); }
+        {
+            ContentExistingChanged(game, old, o, false);
+            ContentExistingChanged(game, now, o, true);
+        }
+
         if (o.Usable)
-        { ContentUsableChanged(game, old, o); ContentUsableChanged(game, now, o); }
+        {
+            ContentUsableChanged(game, old, o);
+            ContentUsableChanged(game, now, o);
+        }
+
         StarSystem? a = old?.System;
         StarSystem? b = now.System;
         if (a != b && o.Usable)

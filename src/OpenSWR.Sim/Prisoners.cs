@@ -165,13 +165,16 @@ public static class Prisoners
         TimerSlot slot = TimerCatalogue.Slot(game, TimerType.Heal, c.Ref, c);
         if (healing)
         {
-            slot.Start(game, (c.FastHeal ? game.Rules.FastHealDays : game.Rules.HealDays), 0);
+            slot.Start(game, HealPeriod(game, c.FastHeal), 0);
         }
         else
         {
             slot.SetActive(game, false);
         }
     }
+
+    /// <summary>Heal timer period: FastHealDays for a fast healer, else HealDays.</summary>
+    static int HealPeriod(GameState game, bool fast) => fast ? game.Rules.FastHealDays : game.Rules.HealDays;
 
     /// <summary>
     /// Heal timer action: lowers Injury by FastHealAmount (fast heal) or HealAmount, not below 0, when Injury is not 0.
@@ -185,6 +188,9 @@ public static class Prisoners
         }
     }
 
+    /// <summary>The largest Injury value.</summary>
+    const int MaxInjury = 32767;
+
     /// <summary>
     /// Injury setter, clamped to 0 to 32767. Its hook runs on change: Healing, then the CommandKind check, then, for a
     /// new Injury that is not 0, a character with the resign-on-injury flag set and on a mission gets
@@ -192,7 +198,7 @@ public static class Prisoners
     /// </summary>
     public static void SetInjury(GameState game, Character c, int value)
     {
-        value = Math.Clamp(value, 0, 32767);
+        value = Math.Clamp(value, 0, MaxInjury);
         if (value == c.Injury)
         {
             return;
@@ -227,7 +233,7 @@ public static class Prisoners
         c.FastHeal = fast;
         if (game.Timers.TryGetValue((TimerType.Heal, c.Ref), out TimerSlot? slot))
         {
-            slot.SetBase(game, (fast ? game.Rules.FastHealDays : game.Rules.HealDays));
+            slot.SetBase(game, HealPeriod(game, fast));
         }
     }
 
@@ -313,7 +319,10 @@ public static class Prisoners
     public static void Capture(GameState game, Agent a, GameObject? captor)
     {
         if (a is not Character c)
-        { Objects.Destroy(game, a, DestroyedReason.SpecialForceCaptured); return; }
+        {
+            Objects.Destroy(game, a, DestroyedReason.SpecialForceCaptured);
+            return;
+        }
         if (!c.Destroyed)
         {
             Missions.InjuryCheck(game, c);
@@ -436,17 +445,28 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Regroups system X (also run when BattlePending clears). The existing Adrift agents directly in X, and aboard
-    /// every capital ship (Destroyed ones included) of every fleet in X, are re-parented into X in ascending SdRef (a
-    /// plain set-parent: same system, no travel). Then, unless X has BattlePending, groups are formed until none is.
+    /// The containers a regroup scans, in order: the system, then every capital ship (Destroyed ones included) of every
+    /// fleet in it, key order.
     /// </summary>
-    internal static void Regroup(GameState game, StarSystem x)
+    static List<GameObject> HoldingContainers(StarSystem x)
     {
         var containers = new List<GameObject> { x };
         foreach (Fleet f in x.Contents.OfType<Fleet>())
         {
             containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
         }
+
+        return containers;
+    }
+
+    /// <summary>
+    /// Regroups system X (also run when BattlePending clears). The existing Adrift agents directly in X, and aboard
+    /// every capital ship (Destroyed ones included) of every fleet in X, are re-parented into X in ascending SdRef (a
+    /// plain set-parent: same system, no travel). Then, unless X has BattlePending, groups are formed until none is.
+    /// </summary>
+    internal static void Regroup(GameState game, StarSystem x)
+    {
+        List<GameObject> containers = HoldingContainers(x);
 
         foreach (Agent a in containers.SelectMany(c => c.Contents.OfType<Agent>())
             .Where(a => Family.Of(a.Type) is >= Families.MajorCharacter
@@ -477,11 +497,7 @@ public static class Prisoners
     {
         var group = new List<Agent>();
         (Owner Owner, bool Adrift, GameObject? D) key = default;
-        var containers = new List<GameObject> { x };
-        foreach (Fleet f in x.Contents.OfType<Fleet>())
-        {
-            containers.AddRange(f.Contents.Where(s => Family.IsCapitalShip(s.Type)));
-        }
+        List<GameObject> containers = HoldingContainers(x);
 
         foreach (GameObject container in containers)
         {
@@ -588,19 +604,20 @@ public static class Prisoners
     /// </summary>
     static void Hold(GameState game, Character c)
     {
-        GameObject? k = c.Captor;
+        GameObject? oldCaptor = c.Captor;
         Objects.ClearAutorouting(game, c);
         c.Captor = null;
         Mission? m = c.Mission;
-        if (m is not null && (c.Captured ? m.Captured.Contains(c) : m.Team.Contains(c) || m.Decoys.Contains(c)))
+        if (m is not null && (c.Captured ? m.Captured.Contains(c) : (m.Team.Contains(c) || m.Decoys.Contains(c))))
         {
             return;
         }
 
-        GameObject? captor = k is { Destroyed: false, System: not null } ? k : null;
-        Mission? cm = captor is Agent { Mission: { } x } && Family.Of(captor.Type) is >= Families.MajorCharacter
-            and < Families.Mission && captor is not Character { Captured: true } ? x : null;
-        GameObject? d = captor is null ? null : Family.Of(captor.Type) switch
+        GameObject? captor = oldCaptor is { Destroyed: false, System: not null } ? oldCaptor : null;
+        Mission? captorMission = captor is Agent { Mission: { } x }
+            && Family.Of(captor.Type) is >= Families.MajorCharacter and < Families.Mission
+            && captor is not Character { Captured: true } ? x : null;
+        GameObject? destination = captor is null ? null : Family.Of(captor.Type) switch
         {
             >= Families.MajorCharacter and < Families.Mission or >= Families.Fighter and < Families.Headquarters
                 or >= Families.Troop and < Families.CapitalShip => captor.Container,
@@ -609,34 +626,34 @@ public static class Prisoners
         };
         // Step 3.
         GameObject? copy = (captor as Agent)?.ParentAtMission;
-        bool move = d is not null && d != c.Container;
-        if (move && cm is null)
+        bool move = destination is not null && destination != c.Container;
+        if (move && captorMission is null)
         {
-            Fleets.Move(game, c, d!);
+            Fleets.Move(game, c, destination!);
         }
 
         if (m is not null)
         {
-            Missions.Leave(game, m, c, moving: cm is not null);
+            Missions.Leave(game, m, c, moving: captorMission is not null);
         }
 
-        if (cm is null)
+        if (captorMission is null)
         {
             return;
         }
 
-        Missions.Join(game, cm, c, decoy: false);
+        Missions.Join(game, captorMission, c, decoy: false);
         // Step 6.
         (c.ParentAtMission, c.LocationAtMission) = (copy, copy?.System);
         if (move)
         {
-            Fleets.Move(game, c, d!);
+            Fleets.Move(game, c, destination!);
         }
 
-        if (k is not null && c.Captured && c.Container?.Owner == c.Owner
-            && !(cm.Kind == MissionKind.Abduction && cm.Objective == c))
+        if (oldCaptor is not null && c.Captured && c.Container?.Owner == c.Owner
+            && !(captorMission.Kind == MissionKind.Abduction && captorMission.Objective == c))
         {
-            Missions.Leave(game, cm, c);
+            Missions.Leave(game, captorMission, c);
         }
     }
 
@@ -655,25 +672,26 @@ public static class Prisoners
     }
 
     /// <summary>
-    /// Escape key: EnhancedCombat + EnhancedEspionage - a4 - a5. With CanEscape and a location system L, a4 is the
-    /// average EnhancedCombat (signed division, 0 if none) of the Usable, non-Captured characters [48, 60) of the
-    /// character's owner (the captor side) directly in L, and a5 is the count of Usable troops of that side directly in
-    /// L. Otherwise both are 0.
+    /// Escape key: EnhancedCombat + EnhancedEspionage - guard combat - troops. With CanEscape and a location system L,
+    /// the guard combat is the average EnhancedCombat (signed division, 0 if none) of the Usable, non-Captured
+    /// characters [48, 60) of the character's owner (the captor side) directly in L, and troops is the count of Usable
+    /// troops of that side directly in L. Otherwise both are 0.
     /// </summary>
     public static int EscapeKey(GameState game, Character c)
     {
-        int a4 = 0;
-        int a5 = 0;
+        int guardCombat = 0;
+        int troops = 0;
         if (c.CanEscape && c.System is { } l)
         {
             var guards = l.Contents.OfType<Character>()
                 .Where(g => g.Usable && g.Owner == c.Owner && Family.Of(g.Type) < Families.SpecialForce && !g.Captured)
                 .ToList();
-            a4 = guards.Count == 0 ? 0 : guards.Sum(g => Missions.Enhanced(game, g, SkillIndex.Combat)) / guards.Count;
-            a5 = l.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == c.Owner);
+            guardCombat = guards.Count == 0 ? 0
+                : guards.Sum(g => Missions.Enhanced(game, g, SkillIndex.Combat)) / guards.Count;
+            troops = l.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == c.Owner);
         }
         return Missions.Enhanced(game, c, SkillIndex.Combat)
-            + Missions.Enhanced(game, c, SkillIndex.Espionage) - a4 - a5;
+            + Missions.Enhanced(game, c, SkillIndex.Espionage) - guardCombat - troops;
     }
 
     /// <summary>Escape chance: the ESCAPETB table value at the key (table 44); 0 without the table.</summary>

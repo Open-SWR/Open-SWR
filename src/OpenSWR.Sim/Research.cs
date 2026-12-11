@@ -7,13 +7,18 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static class Research
 {
-    /// <summary>Facility family of line k.</summary>
-    public static uint FacilityFamily(int k) => k switch
-    {
-        0 => Families.Shipyard,
-        1 => Families.ConstructionYard,
-        _ => Families.TrainingFacility
-    };
+    /// <summary>Research line of ships (shipyards).</summary>
+    public const int ShipLine = (int)ManufacturingKind.Ship;
+    /// <summary>Research line of facilities (construction yards).</summary>
+    public const int FacilityLine = (int)ManufacturingKind.Construction;
+    /// <summary>Research line of troops (training facilities).</summary>
+    public const int TroopLine = (int)ManufacturingKind.Training;
+
+    /// <summary>Facility family of each line, indexed by line.</summary>
+    static readonly uint[] LineFacilities = [Families.Shipyard, Families.ConstructionYard, Families.TrainingFacility];
+
+    /// <summary>Facility family of line k; any line other than ship and facility gives the troop line's.</summary>
+    public static uint FacilityFamily(int k) => LineFacilities[k is ShipLine or FacilityLine ? k : TroopLine];
 
     /// <summary>
     /// Line k of a manufacturing kind (0 ship, 1 construction, 2 training; the same numbering as the kind).
@@ -48,13 +53,11 @@ public static class Research
         return Candidates(game, side, f).Where(r => r.Get(SdField.ResearchOrder) <= order).ToList();
     }
 
-    static int LineOf(uint f) => f switch
+    static int LineOf(uint f)
     {
-        Families.Shipyard => 0,
-        Families.ConstructionYard => 1,
-        Families.TrainingFacility => 2,
-        _ => throw new ArgumentOutOfRangeException(nameof(f))
-    };
+        int line = Array.IndexOf(LineFacilities, f);
+        return line >= 0 ? line : throw new ArgumentOutOfRangeException(nameof(f));
+    }
 
     /// <summary>
     /// Research timer action: over the systems owned by the side in registry order, sum the non-suspended member
@@ -67,8 +70,9 @@ public static class Research
         {
             return;
         }
-        // The setters never fail for the real sides (the side test is the only check), so all three lines are updated.
-        foreach (int k in new[] { 0, 2, 1 })
+        // The setters never fail for the real sides (the side test is the only check), so all three lines are updated,
+        // in the timer's order: ship, troop, facility.
+        foreach (int k in new[] { ShipLine, TroopLine, FacilityLine })
         {
             SetPoints(game, side, k, side.ResearchPoints[k] + sums[k]);
         }
@@ -146,7 +150,11 @@ public static class Research
         }
 
         if (next is null)
-        { side.ResearchExhausted[k] = true; return; }
+        {
+            side.ResearchExhausted[k] = true;
+            return;
+        }
+
         int cost = Cost(side, next);
         if (side.ResearchPoints[k] < cost)
         {

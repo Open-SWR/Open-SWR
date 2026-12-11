@@ -725,13 +725,8 @@ public sealed class SideSettings
     /// <summary>Minor characters placed in a large galaxy.</summary>
     public int MinorCharactersLarge { get; }
     /// <summary>Minor characters placed for galaxy size 1 (small), 2 (medium) or 3 (large).</summary>
-    public int MinorCharacters(int galaxySize) => galaxySize switch
-    {
-        1 => MinorCharactersSmall,
-        2 => MinorCharactersMedium,
-        3 => MinorCharactersLarge,
-        _ => 0
-    };
+    public int MinorCharacters(int galaxySize) =>
+        BySize(galaxySize, MinorCharactersSmall, MinorCharactersMedium, MinorCharactersLarge);
     /// <summary>Per-step amount of rim bombard.</summary>
     public int RimBombardDelta { get; }
     /// <summary>Limit that rim bombard stops at.</summary>
@@ -767,13 +762,18 @@ public sealed class SideSettings
     /// <summary>Starting unit budget (percent of free maintenance) in a large galaxy.</summary>
     public int StartingUnitBudgetLarge { get; }
     /// <summary>Starting unit budget for galaxy size 1 (small), 2 (medium) or 3 (large).</summary>
-    public int StartingUnitBudget(int galaxySize) => galaxySize switch
+    public int StartingUnitBudget(int galaxySize) =>
+        BySize(galaxySize, StartingUnitBudgetSmall, StartingUnitBudgetMedium, StartingUnitBudgetLarge);
+
+    /// <summary>The value for galaxy size 1 (small), 2 (medium) or 3 (large); 0 for any other size.</summary>
+    static int BySize(int galaxySize, int small, int medium, int large) => galaxySize switch
     {
-        1 => StartingUnitBudgetSmall,
-        2 => StartingUnitBudgetMedium,
-        3 => StartingUnitBudgetLarge,
+        1 => small,
+        2 => medium,
+        3 => large,
         _ => 0
     };
+
     /// <summary>Per-step amount of military gained.</summary>
     public int MilitaryGainedDelta { get; }
     /// <summary>Limit that military gained stops at.</summary>
@@ -810,38 +810,33 @@ public static class TableLookup
     /// </summary>
     public static T? Threshold<T>(IReadOnlyList<T> entries, Func<T, int> key, int x) where T : class
     {
+        int i = ThresholdIndex(entries, key, x);
+        return i < 0 ? null : entries[i];
+    }
+
+    /// <summary>Threshold lookup over plain table entries.</summary>
+    public static TableEntry? Threshold(IReadOnlyList<TableEntry> entries, int x)
+    {
+        int i = ThresholdIndex(entries, e => e.Key, x);
+        return i < 0 ? null : entries[i];
+    }
+
+    /// <summary>Index of the threshold entry; -1 for an empty table.</summary>
+    static int ThresholdIndex<T>(IReadOnlyList<T> entries, Func<T, int> key, int x)
+    {
         if (entries.Count == 0)
         {
-            return null;
+            return -1;
         }
 
         for (int i = 0; i < entries.Count; i++)
         {
             if (key(entries[i]) > x)
             {
-                return entries[Math.Max(0, i - 1)];
+                return Math.Max(0, i - 1);
             }
         }
 
-        return entries[^1];
-    }
-
-    /// <summary>Threshold lookup over plain table entries.</summary>
-    public static TableEntry? Threshold(IReadOnlyList<TableEntry> entries, int x)
-    {
-        if (entries.Count == 0)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < entries.Count; i++)
-        {
-            if (entries[i].Key > x)
-            {
-                return entries[Math.Max(0, i - 1)];
-            }
-        }
-
-        return entries[^1];
+        return entries.Count - 1;
     }
 }

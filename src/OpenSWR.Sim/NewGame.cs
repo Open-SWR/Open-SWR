@@ -135,11 +135,12 @@ public static class NewGame
         }
     }
 
-    sealed record Lists(List<SystemRecord> A, List<SystemRecord> B, List<SystemRecord> C, List<SystemRecord> D,
-        List<SystemRecord> E, List<SystemRecord> Rim, SystemRecord Hq);
+    sealed record Lists(List<SystemRecord> AllianceLoyal, List<SystemRecord> AllianceDisloyal,
+        List<SystemRecord> EmpireLoyal, List<SystemRecord> EmpireDisloyal, List<SystemRecord> Neutral,
+        List<SystemRecord> Rim, SystemRecord Hq);
 
-    // Core systems go into control buckets A to E by share. Rim systems stay in a list, and one rim system becomes the
-    // Alliance HQ.
+    // Core systems go into control buckets (Alliance loyal, Alliance disloyal, Empire loyal, Empire disloyal, neutral)
+    // by share. Rim systems stay in a list, and one rim system becomes the Alliance HQ.
     static Lists AllocateControl(GameState game)
     {
         var sectors = game.Sectors.ToDictionary(s => s.Definition.Common.Index);
@@ -154,30 +155,34 @@ public static class NewGame
         }
 
         RuleSettings p = game.Rules;
-        int n = core.Count;
-        int r = rim.Count;
+        int coreCount = core.Count;
+        int rimCount = rim.Count;
         // Sets both sides' cost scale to the number of systems placed (only if > 0).
-        if (n + r > 0)
+        if (coreCount + rimCount > 0)
         {
             foreach (SideState side in game.Sides.Values)
             {
-                side.CostScale = n + r;
+                side.CostScale = coreCount + rimCount;
             }
         }
 
-        int a = Pct(n, p.For(Owner.Alliance).SetupLoyalShare);
-        int b = Pct(n, p.For(Owner.Alliance).SetupDisloyalShare);
-        int c = Pct(n, p.For(Owner.Empire).SetupLoyalShare);
-        int d = Pct(n, p.For(Owner.Empire).SetupDisloyalShare);
-        int e = n - a - b - c - d;
+        int allianceLoyal = Pct(coreCount, p.For(Owner.Alliance).SetupLoyalShare);
+        int allianceDisloyal = Pct(coreCount, p.For(Owner.Alliance).SetupDisloyalShare);
+        int empireLoyal = Pct(coreCount, p.For(Owner.Empire).SetupLoyalShare);
+        int empireDisloyal = Pct(coreCount, p.For(Owner.Empire).SetupDisloyalShare);
+        int neutral = coreCount - allianceLoyal - allianceDisloyal - empireLoyal - empireDisloyal;
 
         core.RemoveAll(s => s.Common.Ref == Refs.Coruscant);
         rim.RemoveAll(s => s.Common.Ref == Refs.Yavin);
-        SystemRecord hq = rim[game.Random.Roll(r - 2, DrawSite.Allocation)];
+        SystemRecord hq = rim[game.Random.Roll(rimCount - 2, DrawSite.Allocation)];
         rim.Remove(hq);
 
-        var buckets = new (List<SystemRecord> List, int Room)[] { ([], a), ([], b), ([], c - 1), ([], d), ([], e) };
-        for (int k = n - 2; k >= 0; k--)
+        // Coruscant, set aside above, takes one place of the Empire loyal bucket.
+        var buckets = new (List<SystemRecord> List, int Room)[]
+        {
+            ([], allianceLoyal), ([], allianceDisloyal), ([], empireLoyal - 1), ([], empireDisloyal), ([], neutral)
+        };
+        for (int k = coreCount - 2; k >= 0; k--)
         {
             SystemRecord system = core[game.Random.Roll(k, DrawSite.Allocation)];
             core.Remove(system);
@@ -242,27 +247,27 @@ public static class NewGame
             created.Add(system);
         }
 
-        foreach (SystemRecord s in lists.A)
+        foreach (SystemRecord s in lists.AllianceLoyal)
         {
             Init(s, Owner.Alliance, false);
         }
 
-        foreach (SystemRecord s in lists.B)
+        foreach (SystemRecord s in lists.AllianceDisloyal)
         {
             Init(s, Owner.Alliance, true);
         }
 
-        foreach (SystemRecord s in lists.C)
+        foreach (SystemRecord s in lists.EmpireLoyal)
         {
             Init(s, Owner.Empire, false);
         }
 
-        foreach (SystemRecord s in lists.D)
+        foreach (SystemRecord s in lists.EmpireDisloyal)
         {
             Init(s, Owner.Empire, true);
         }
 
-        foreach (SystemRecord s in lists.E)
+        foreach (SystemRecord s in lists.Neutral)
         {
             Init(s, Owner.Neutral, false);
         }

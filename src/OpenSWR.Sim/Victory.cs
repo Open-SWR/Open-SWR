@@ -69,7 +69,7 @@ public static class Victory
         // Both: the previous winner stays when it was the Empire alone, else the Alliance.
         bool empireWins = empire && alliance ? old.EmpireWins && !old.AllianceWins : empire;
         bool allianceWins = empire && alliance ? !empireWins : alliance;
-        var word = new VictoryStatus
+        var status = new VictoryStatus
         {
             HqGone = hqGone,
             LukeCaptured = luke.Captured,
@@ -82,13 +82,13 @@ public static class Victory
             AllianceWins = allianceWins,
             GameOver = empireWins || allianceWins,
         };
-        game.VictoryState = word;
+        game.VictoryState = status;
         // The human side's view copy feeds the advisor's status check (copy path Inferred).
-        if (word != old)
+        if (status != old)
         {
             foreach (HumanController h in game.Controllers.Values.OfType<Ai.HumanController>())
             {
-                h.Advisor?.StatusMask(word);
+                h.Advisor?.StatusMask(status);
             }
         }
     }

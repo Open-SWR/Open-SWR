@@ -22,7 +22,10 @@ public static partial class SaveGame
             // the save.
             var named = table.Where(omit.Contains).ToList();
             if (named.Count == 0)
-            { JsonSerializer.Serialize(stream, d, Options); return; }
+            {
+                JsonSerializer.Serialize(stream, d, Options);
+                return;
+            }
             omit.ExceptWith(named);
         }
     }
@@ -44,13 +47,13 @@ public static partial class SaveGame
         bool Seen(GameObject x, Owner side)
         {
             GameObject? parent = Knowledge.ViewParent(game, x, side);
-            if (parent is not null && parent != game.Staging || Knowledge.HasContentViews(game, x, side))
+            if ((parent is not null && parent != game.Staging) || Knowledge.HasContentViews(game, x, side))
             {
                 return false;
             }
 
-            return !Knowledge.ViewCreated(game, x, side) || Knowledge.ViewDestroyed(game, x, side) == true
-                && x.AckedViews[side];
+            return !Knowledge.ViewCreated(game, x, side)
+                || (Knowledge.ViewDestroyed(game, x, side) == true && x.AckedViews[side]);
         }
         return [.. game.Staging.Contents.Where(x => x.Destroyed && Objects.Deletable(x) && x.Contents.Count == 0
             && !x.Locked
@@ -72,10 +75,13 @@ public static partial class SaveGame
 
         var table = new List<GameObject>();
         var index = new Dictionary<uint, GameObject>();
-        uint R(GameObject o)
+        uint RefOf(GameObject o)
         {
             if (!index.TryGetValue(o.Ref, out GameObject? known))
-            { index[o.Ref] = o; table.Add(o); }
+            {
+                index[o.Ref] = o;
+                table.Add(o);
+            }
             else if (known != o)
             {
                 throw new InvalidOperationException(
@@ -84,8 +90,8 @@ public static partial class SaveGame
 
             return o.Ref;
         }
-        uint? N(GameObject? o) => o is null ? null : R(o);
-        List<uint> L(IEnumerable<GameObject> list) => [.. list.Select(R)];
+        uint? RefOrNull(GameObject? o) => o is null ? null : RefOf(o);
+        List<uint> RefList(IEnumerable<GameObject> list) => [.. list.Select(RefOf)];
 
         Clock c = game.Clock;
         var d = new SaveDto
@@ -119,17 +125,17 @@ public static partial class SaveGame
             WaveCounts = [.. game.WaveCounts.Select(e => new[] { (int)e.Key, e.Value })],
             Sectors = [.. game.Sectors.Select(s => s.Definition.Common.Index)],
         };
-        R(game.Staging);
-        R(game.MissionManager);
-        d.Headquarters = N(game.HeadquartersSystem);
-        d.Systems = L(game.Systems);
-        d.Characters = L(game.Characters);
+        RefOf(game.Staging);
+        RefOf(game.MissionManager);
+        d.Headquarters = RefOrNull(game.HeadquartersSystem);
+        d.Systems = RefList(game.Systems);
+        d.Characters = RefList(game.Characters);
         IEnumerable<GameObject> Kept(IEnumerable<GameObject> list) => list.Where(o => !omit.Contains(o));
-        d.Created = L(Kept(game.Created));
-        d.Fleets = L(Kept(game.Fleets));
-        d.Facilities = L(Kept(game.Facilities));
-        d.Missions = L(Kept(game.Missions));
-        d.Abodes = L(game.Abodes.Values);
+        d.Created = RefList(Kept(game.Created));
+        d.Fleets = RefList(Kept(game.Fleets));
+        d.Facilities = RefList(Kept(game.Facilities));
+        d.Missions = RefList(Kept(game.Missions));
+        d.Abodes = RefList(game.Abodes.Values);
         foreach ((Owner owner, SideState? s) in game.Sides)
         {
             d.Sides.Add(new()
@@ -142,8 +148,8 @@ public static partial class SaveGame
                 Speed = s.Speed,
                 RawStock = s.RawStock,
                 RefinedStock = s.RefinedStock,
-                RefineryWaitList = [.. s.RefineryWaitList.Select(w => new long[] { R(w.Facility), w.Counter })],
-                ManufacturingWaitList = [.. s.ManufacturingWaitList.Select(w => new long[] { R(w.Facility),
+                RefineryWaitList = [.. s.RefineryWaitList.Select(w => new long[] { RefOf(w.Facility), w.Counter })],
+                ManufacturingWaitList = [.. s.ManufacturingWaitList.Select(w => new long[] { RefOf(w.Facility),
                 w.Counter })],
                 ResearchPoints = [.. s.ResearchPoints],
                 ResearchOrder = [.. s.ResearchOrder],
@@ -157,10 +163,10 @@ public static partial class SaveGame
         {
             d.Views.Add(new()
             {
-                Object = R(o),
+                Object = RefOf(o),
                 Side = side,
                 Owner = v.Owner,
-                Parent = N(v.Parent),
+                Parent = RefOrNull(v.Parent),
                 Destroyed = v.Destroyed,
                 Enroute = v.Enroute,
                 Uprising = v.Uprising,
@@ -171,9 +177,9 @@ public static partial class SaveGame
                 Completed = v.Completed,
                 Created = v.Created,
                 Usable = v.Usable,
-                BuilderKey = N(v.BuilderKey),
+                BuilderKey = RefOrNull(v.BuilderKey),
                 EnrouteActive = v.EnrouteActive,
-                RoleMission = N(v.RoleMission),
+                RoleMission = RefOrNull(v.RoleMission),
                 Blockade = v.Blockade,
                 Battle = v.Battle,
                 Damaged = v.Damaged,
@@ -194,8 +200,8 @@ public static partial class SaveGame
         var omitted = omit.Select(o => o.Ref).ToHashSet();
         // A slot whose subject is a deleted object, or whose target is an omitted object, is dead the same way.
         foreach (TimerSlot? slot in game.Timers.Values
-            .Where(t => (t.Active || named.Contains(t) || !staged.Contains(t.Target)
-            && t.Subject is not GameObject { Deleted: true })
+            .Where(t => (t.Active || named.Contains(t)
+                || (!staged.Contains(t.Target) && t.Subject is not GameObject { Deleted: true }))
             && !omitted.Contains(t.Target)))
         {
             d.Timers.Add(new()
@@ -209,7 +215,7 @@ public static partial class SaveGame
                 Subject = slot.Subject switch
                 {
                     null or SideState => null,
-                    GameObject o => R(o),
+                    GameObject o => RefOf(o),
                     var x => throw new InvalidOperationException($"Timer {slot.Type} subject {x} cannot be saved."),
                 },
                 SubjectSide = slot.Subject is SideState side ? side.Owner : Owner.None,
@@ -234,42 +240,45 @@ public static partial class SaveGame
                 Variance = variance
             });
         }
-        CommandDto C(Command x) => new()
+        CommandDto ToCommandDto(Command x) => new()
         {
             Type = x.Type,
             Side = x.Side,
-            Targets = [.. x.Targets.Select(t => R(t.Target))],
+            Targets = [.. x.Targets.Select(t => RefOf(t.Target))],
             Modes = [.. x.Targets.Select(t => t.Mode)],
-            ArgRef = N(x.ArgRef),
+            ArgRef = RefOrNull(x.ArgRef),
             ArgInt = x.ArgInt,
             Fields = [.. x.Fields],
-            Decoys = L(x.Decoys),
+            Decoys = RefList(x.Decoys),
             Serial = x.Serial,
             Sequence = x.Sequence,
             Text = x.Text,
         };
         foreach (Command x in c.PendingCommands)
         {
-            d.Commands.Add(C(x));
+            d.Commands.Add(ToCommandDto(x));
         }
         // Controllers: counters and outbox; the computer's whole AI.
         if (game.Controllers.Count > 0)
         {
             d.Controllers = [.. game.Controllers.Values.Select(k => new ControllerDto
             {
-                Side = k.Side, Kind = k.Kind, NextSequence = k.NextSequence, Outbox = [.. k.Outbox.Select(C)],
+                Side = k.Side,
+                Kind = k.Kind,
+                NextSequence = k.NextSequence,
+                Outbox = [.. k.Outbox.Select(ToCommandDto)],
                 Issued = k switch { Ai.ComputerController x => x.Issued, Ai.OpenSWRController x => x.Issued, _ => 0 },
                 DaysSinceReset = (k as Ai.ComputerController)?.DaysSinceReset ?? 0,
                 Advisor = (k as Ai.HumanController)?.Advisor?.Save(),
                 // Before game start: nothing to keep.
-                Computer = k is Ai.ComputerController { Started: true } computer ? computer.Save(R) : null,
+                Computer = k is Ai.ComputerController { Started: true } computer ? computer.Save(RefOf) : null,
                 OpenSWR = (k as Ai.OpenSWRController)?.Save(),
             })];
         }
         // The table grows with the references met.
         for (int i = 0; i < table.Count; i++)
         {
-            d.Objects.Add(ToDto(game, table[i], R, N, L, omit));
+            d.Objects.Add(ToDto(game, table[i], RefOf, RefOrNull, RefList, omit));
         }
 
         d.Log = game.Log.Count == 0 ? null : [.. game.Log];
@@ -280,9 +289,8 @@ public static partial class SaveGame
         return (d, table);
     }
 
-    static ObjectDto ToDto(GameState game, GameObject o, Func<GameObject, uint> R, Func<GameObject?, uint?> N,
-        Func<IEnumerable<GameObject>, List<uint>> L,
-        HashSet<GameObject> omit)
+    static ObjectDto ToDto(GameState game, GameObject o, Func<GameObject, uint> refOf,
+        Func<GameObject?, uint?> refOrNull, Func<IEnumerable<GameObject>, List<uint>> refList, HashSet<GameObject> omit)
     {
         var d = new ObjectDto
         {
@@ -321,8 +329,8 @@ public static partial class SaveGame
             LockCount = o.LockCount,
             AckedReal = o.AckedReal,
             AckedViews = o.AckedViews,
-            BuilderKey = N(o.BuilderKey),
-            Destination = N(o.Destination),
+            BuilderKey = refOrNull(o.BuilderKey),
+            Destination = refOrNull(o.Destination),
             Eta = o.Eta,
             DestroyedRunningBlockade = o.DestroyedRunningBlockade,
             WithdrawPercent = o.WithdrawPercent,
@@ -335,7 +343,7 @@ public static partial class SaveGame
             IonAccumulator = o.IonAccumulator,
             LaserAccumulator = o.LaserAccumulator,
             ShieldsAbsorbed = o.ShieldsAbsorbed,
-            Contents = L(o.Contents.Where(x => !omit.Contains(x))),
+            Contents = refList(o.Contents.Where(x => !omit.Contains(x))),
         };
         if (o is Fleet f)
         {
@@ -356,15 +364,15 @@ public static partial class SaveGame
             d.Agent = new()
             {
                 Skills = [.. a.Skills],
-                Mission = N(a.Mission),
+                Mission = refOrNull(a.Mission),
                 OnMission = a.OnMission,
                 ResignRequest = a.ResignRequest,
                 ResignOnInjury = a.ResignOnInjury,
                 RemoveRequest = a.RemoveRequest,
                 Adrift = a.Adrift,
                 IsDecoying = a.IsDecoying,
-                ParentAtMission = N(a.ParentAtMission),
-                LocationAtMission = N(a.LocationAtMission),
+                ParentAtMission = refOrNull(a.ParentAtMission),
+                LocationAtMission = refOrNull(a.LocationAtMission),
             };
         }
 
@@ -380,7 +388,7 @@ public static partial class SaveGame
                 CanHeal = c.CanHeal,
                 Healing = c.Healing,
                 FastHeal = c.FastHeal,
-                Captor = N(c.Captor),
+                Captor = refOrNull(c.Captor),
                 Injury = c.Injury,
                 KnownJedi = c.KnownJedi,
                 JediPotential = c.JediPotential,
@@ -388,9 +396,9 @@ public static partial class SaveGame
                 KnowsHeritage = c.KnowsHeritage,
                 FinalBattleReady = c.FinalBattleReady,
                 DagobahCompleted = c.DagobahCompleted,
-                EncounterKey = N(c.EncounterKey),
+                EncounterKey = refOrNull(c.EncounterKey),
                 EncounterSerial = c.EncounterSerial,
-                DiscoveredForceUser = N(c.DiscoveredForceUser),
+                DiscoveredForceUser = refOrNull(c.DiscoveredForceUser),
                 ForceActive = c.ForceActive,
                 MissionHyperdriveModifier = c.MissionHyperdriveModifier,
                 CommandKind = c.CommandKind,
@@ -421,13 +429,13 @@ public static partial class SaveGame
         {
             d.Manager = new()
             {
-                System = R(m.System),
+                System = refOf(m.System),
                 Kind = m.Kind,
-                Orders = L(m.Orders),
+                Orders = refList(m.Orders),
                 CompletedPoints = m.CompletedPoints,
                 Overflow = m.Overflow,
-                TargetKey = R(m.TargetKey),
-                ViewTargetKey = m.ViewTargetKey.Any(x => x is not null) ? [.. m.ViewTargetKey.Select(N)] : null,
+                TargetKey = refOf(m.TargetKey),
+                ViewTargetKey = m.ViewTargetKey.Any(x => x is not null) ? [.. m.ViewTargetKey.Select(refOrNull)] : null,
                 Reserved = m.Reserved ? true : null,
             };
         }
@@ -471,7 +479,7 @@ public static partial class SaveGame
                 BattleLoss = [.. s.BattleLoss],
                 AssaultLoss = [.. s.AssaultLoss],
                 BombardLoss = [.. s.BombardLoss],
-                Managers = L(s.Managers),
+                Managers = refList(s.Managers),
             };
         }
 
@@ -487,16 +495,16 @@ public static partial class SaveGame
                 Ready = n.Ready,
                 ImpliedTeam = n.ImpliedTeam,
                 Mandatory = n.Mandatory,
-                Origin = N(n.Origin),
-                Objective = N(n.Objective),
-                TargetKey = N(n.TargetKey),
-                TargetLocation = N(n.TargetLocation),
-                Leader = N(n.Leader),
-                Team = L(n.Team),
-                Decoys = L(n.Decoys),
-                Captured = L(n.Captured),
-                Recruited = N(n.Recruited),
-                Teacher = N(n.Teacher),
+                Origin = refOrNull(n.Origin),
+                Objective = refOrNull(n.Objective),
+                TargetKey = refOrNull(n.TargetKey),
+                TargetLocation = refOrNull(n.TargetLocation),
+                Leader = refOrNull(n.Leader),
+                Team = refList(n.Team),
+                Decoys = refList(n.Decoys),
+                Captured = refList(n.Captured),
+                Recruited = refOrNull(n.Recruited),
+                Teacher = refOrNull(n.Teacher),
                 StartDay = n.StartDay,
                 Accumulator = n.Accumulator,
                 LevelsGained = n.LevelsGained,

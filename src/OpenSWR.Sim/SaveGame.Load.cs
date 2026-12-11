@@ -45,7 +45,12 @@ public static partial class SaveGame
     public static GameState Load(Stream stream, GameDefinitions definitions, Func<Owner, Func<int, int>>? rand)
     {
         if (!stream.CanSeek)
-        { var copy = new MemoryStream(); stream.CopyTo(copy); copy.Position = 0; stream = copy; }
+        {
+            var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            copy.Position = 0;
+            stream = copy;
+        }
         long start = stream.Position;
         bool gzip = stream.ReadByte() == 31 && stream.ReadByte() == 139;
         stream.Position = start;
@@ -54,7 +59,9 @@ public static partial class SaveGame
             : null;
         JsonNode? root;
         try
-        { root = JsonNode.Parse(ReadCapped(unzipped ?? stream)); }
+        {
+            root = JsonNode.Parse(ReadCapped(unzipped ?? stream));
+        }
         catch (JsonException e) { throw new InvalidDataException("Not a save game: " + e.Message, e); }
         // A hand-edited or damaged save: every failure is a clean InvalidDataException, never a crash of the load path.
         try
@@ -109,8 +116,8 @@ public static partial class SaveGame
 
         // Pass 1: instances (managers after their systems).
         var map = new Dictionary<uint, GameObject>();
-        GameObject O(uint r) => map[r];
-        T? N<T>(uint? r) where T : GameObject => r is { } x ? (T)map[x] : null;
+        GameObject ObjectOf(uint r) => map[r];
+        T? ObjectOrNull<T>(uint? r) where T : GameObject => r is { } x ? (T)map[x] : null;
         foreach (ObjectDto? o in d.Objects.Where(o => o.Kind != "manager"))
         {
             map[SdRef.Make(Family.Of(o.Type), o.Id)] = o.Kind switch
@@ -138,14 +145,14 @@ public static partial class SaveGame
 
         foreach (ObjectDto? o in d.Objects.Where(o => o.Kind == "manager"))
         {
-            map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager((StarSystem)O(o.Manager!.System),
-                o.Manager.Kind, o.Id), o);
+            var system = (StarSystem)ObjectOf(o.Manager!.System);
+            map[SdRef.Make(Family.Of(o.Type), o.Id)] = Check(new ManufacturingManager(system, o.Manager.Kind, o.Id), o);
         }
 
         // Pass 2: fields and references.
         foreach (ObjectDto o in d.Objects)
         {
-            GameObject x = O(SdRef.Make(Family.Of(o.Type), o.Id));
+            GameObject x = ObjectOf(SdRef.Make(Family.Of(o.Type), o.Id));
             x.Owner = o.Owner;
             (x.Usable, x.Created, x.Completed, x.Destroyed, x.Enroute, x.EnrouteActive, x.Existing, x.Damaged,
                 x.HyperdriveActive, x.Autorouting, x.Locked, x.ReadyForDelete, x.Constructed) =
@@ -158,8 +165,8 @@ public static partial class SaveGame
             x.LockCount = o.LockCount;
             x.AckedReal = o.AckedReal;
             x.AckedViews = o.AckedViews;
-            x.BuilderKey = N<ManufacturingManager>(o.BuilderKey);
-            x.Destination = N<GameObject>(o.Destination);
+            x.BuilderKey = ObjectOrNull<ManufacturingManager>(o.BuilderKey);
+            x.Destination = ObjectOrNull<GameObject>(o.Destination);
             x.Eta = o.Eta;
             x.DestroyedRunningBlockade = o.DestroyedRunningBlockade;
             x.WithdrawPercent = o.WithdrawPercent;
@@ -173,7 +180,7 @@ public static partial class SaveGame
             x.ShieldsAbsorbed = o.ShieldsAbsorbed;
             foreach (uint r in o.Contents)
             {
-                x.Add(O(r));
+                x.Add(ObjectOf(r));
             }
 
             if (x is Fleet f && o.Fleet is { } fl)
@@ -185,15 +192,15 @@ public static partial class SaveGame
             if (x is Agent a && o.Agent is { } ad)
             {
                 ad.Skills.CopyTo(a.Skills, 0);
-                a.Mission = N<Mission>(ad.Mission);
+                a.Mission = ObjectOrNull<Mission>(ad.Mission);
                 a.OnMission = ad.OnMission;
                 a.ResignRequest = ad.ResignRequest;
                 a.ResignOnInjury = ad.ResignOnInjury;
                 a.RemoveRequest = ad.RemoveRequest;
                 a.Adrift = ad.Adrift;
                 a.IsDecoying = ad.IsDecoying;
-                a.ParentAtMission = N<GameObject>(ad.ParentAtMission);
-                a.LocationAtMission = N<StarSystem>(ad.LocationAtMission);
+                a.ParentAtMission = ObjectOrNull<GameObject>(ad.ParentAtMission);
+                a.LocationAtMission = ObjectOrNull<StarSystem>(ad.LocationAtMission);
             }
             if (x is Character c && o.Character is { } cd)
             {
@@ -205,18 +212,18 @@ public static partial class SaveGame
                 c.CanHeal = cd.CanHeal;
                 c.Healing = cd.Healing;
                 c.FastHeal = cd.FastHeal;
-                c.Captor = N<GameObject>(cd.Captor);
+                c.Captor = ObjectOrNull<GameObject>(cd.Captor);
                 c.Injury = cd.Injury;
                 c.KnownJedi = cd.KnownJedi;
                 c.JediPotential = cd.JediPotential;
                 c.ForceRank = cd.ForceRank;
                 (c.KnowsHeritage, c.FinalBattleReady, c.DagobahCompleted) = (cd.KnowsHeritage, cd.FinalBattleReady,
                     cd.DagobahCompleted);
-                c.EncounterKey = N<Character>(cd.EncounterKey);
+                c.EncounterKey = ObjectOrNull<Character>(cd.EncounterKey);
                 c.EncounterSerial = cd.EncounterSerial;
                 if (cd.DiscoveredForceUser is { } dk)
                 {
-                    c.DiscoveredForceUser = N<Character>(dk);
+                    c.DiscoveredForceUser = ObjectOrNull<Character>(dk);
                 }
                 c.ForceActive = cd.ForceActive;
                 c.MissionHyperdriveModifier = cd.MissionHyperdriveModifier;
@@ -236,13 +243,13 @@ public static partial class SaveGame
             }
             if (x is ManufacturingManager m && o.Manager is { } md)
             {
-                m.Orders.AddRange(md.Orders.Select(O));
+                m.Orders.AddRange(md.Orders.Select(ObjectOf));
                 m.CompletedPoints = md.CompletedPoints;
                 m.Overflow = md.Overflow;
-                m.TargetKey = O(md.TargetKey);
+                m.TargetKey = ObjectOf(md.TargetKey);
                 for (int i = 0; i < (md.ViewTargetKey?.Length ?? 0); i++)
                 {
-                    m.ViewTargetKey[i] = md.ViewTargetKey![i] is { } k ? O(k) : null;
+                    m.ViewTargetKey[i] = md.ViewTargetKey![i] is { } k ? ObjectOf(k) : null;
                 }
 
                 m.Reserved = md.Reserved == true;
@@ -284,7 +291,7 @@ public static partial class SaveGame
                 sd.BombardLoss.CopyTo(s.BombardLoss, 0);
                 for (int i = 0; i < sd.Managers.Count; i++)
                 {
-                    s.Managers[i] = (ManufacturingManager)O(sd.Managers[i]);
+                    s.Managers[i] = (ManufacturingManager)ObjectOf(sd.Managers[i]);
                 }
             }
             if (x is Mission n && o.Mission is { } nd)
@@ -294,16 +301,16 @@ public static partial class SaveGame
                 n.Phase = nd.Phase;
                 n.LastPhase = nd.LastPhase;
                 n.Ready = nd.Ready;
-                n.Origin = N<GameObject>(nd.Origin);
-                n.Objective = N<GameObject>(nd.Objective);
-                n.TargetKey = N<GameObject>(nd.TargetKey);
-                n.TargetLocation = N<GameObject>(nd.TargetLocation);
-                n.Leader = N<Agent>(nd.Leader);
-                n.Team.AddRange(nd.Team.Select(r => (Agent)O(r)));
-                n.Decoys.AddRange(nd.Decoys.Select(r => (Agent)O(r)));
-                n.Captured.AddRange(nd.Captured.Select(r => (Agent)O(r)));
-                n.Recruited = N<Character>(nd.Recruited);
-                n.Teacher = N<Character>(nd.Teacher);
+                n.Origin = ObjectOrNull<GameObject>(nd.Origin);
+                n.Objective = ObjectOrNull<GameObject>(nd.Objective);
+                n.TargetKey = ObjectOrNull<GameObject>(nd.TargetKey);
+                n.TargetLocation = ObjectOrNull<GameObject>(nd.TargetLocation);
+                n.Leader = ObjectOrNull<Agent>(nd.Leader);
+                n.Team.AddRange(nd.Team.Select(r => (Agent)ObjectOf(r)));
+                n.Decoys.AddRange(nd.Decoys.Select(r => (Agent)ObjectOf(r)));
+                n.Captured.AddRange(nd.Captured.Select(r => (Agent)ObjectOf(r)));
+                n.Recruited = ObjectOrNull<Character>(nd.Recruited);
+                n.Teacher = ObjectOrNull<Character>(nd.Teacher);
                 n.StartDay = nd.StartDay;
                 n.Accumulator = nd.Accumulator;
                 n.LevelsGained = nd.LevelsGained;
@@ -312,16 +319,16 @@ public static partial class SaveGame
         }
 
         // Game lists and fields.
-        game.HeadquartersSystem = N<StarSystem>(d.Headquarters);
-        game.Systems.AddRange(d.Systems.Select(r => (StarSystem)O(r)));
-        game.Characters.AddRange(d.Characters.Select(r => (Character)O(r)));
-        game.Created.AddRange(d.Created.Select(O));
-        game.Fleets.AddRange(d.Fleets.Select(r => (Fleet)O(r)));
-        game.Facilities.AddRange(d.Facilities.Select(r => (Facility)O(r)));
-        game.Missions.AddRange(d.Missions.Select(r => (Mission)O(r)));
+        game.HeadquartersSystem = ObjectOrNull<StarSystem>(d.Headquarters);
+        game.Systems.AddRange(d.Systems.Select(r => (StarSystem)ObjectOf(r)));
+        game.Characters.AddRange(d.Characters.Select(r => (Character)ObjectOf(r)));
+        game.Created.AddRange(d.Created.Select(ObjectOf));
+        game.Fleets.AddRange(d.Fleets.Select(r => (Fleet)ObjectOf(r)));
+        game.Facilities.AddRange(d.Facilities.Select(r => (Facility)ObjectOf(r)));
+        game.Missions.AddRange(d.Missions.Select(r => (Mission)ObjectOf(r)));
         foreach (uint r in d.Abodes)
         {
-            game.Abodes[O(r).Type] = O(r);
+            game.Abodes[ObjectOf(r).Type] = ObjectOf(r);
         }
         // A save holds ReadyForDelete only on deleted objects (their delete handling ran in the same tick); they are in
         // no container.
@@ -357,10 +364,10 @@ public static partial class SaveGame
             s.Speed = sd.Speed;
             s.RawStock = sd.RawStock;
             s.RefinedStock = sd.RefinedStock;
-            s.RefineryWaitList.AddRange(sd.RefineryWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]),
+            s.RefineryWaitList.AddRange(sd.RefineryWaitList.Select(w => new WaitEntry((Facility)ObjectOf((uint)w[0]),
                 (int)w[1])));
-            s.ManufacturingWaitList.AddRange(sd.ManufacturingWaitList.Select(w => new WaitEntry((Facility)O((uint)w[0]),
-                (int)w[1])));
+            s.ManufacturingWaitList.AddRange(sd.ManufacturingWaitList
+                .Select(w => new WaitEntry((Facility)ObjectOf((uint)w[0]), (int)w[1])));
             sd.ResearchPoints.CopyTo(s.ResearchPoints, 0);
             sd.ResearchOrder.CopyTo(s.ResearchOrder, 0);
             sd.ResearchExhausted.CopyTo(s.ResearchExhausted, 0);
@@ -369,10 +376,10 @@ public static partial class SaveGame
         }
         foreach (ViewDto v in d.Views)
         {
-            game.Views[(O(v.Object), v.Side)] = new View
+            game.Views[(ObjectOf(v.Object), v.Side)] = new View
             {
                 Owner = v.Owner,
-                Parent = N<GameObject>(v.Parent),
+                Parent = ObjectOrNull<GameObject>(v.Parent),
                 Destroyed = v.Destroyed,
                 Enroute = v.Enroute,
                 Uprising = v.Uprising,
@@ -383,9 +390,9 @@ public static partial class SaveGame
                 Completed = v.Completed,
                 Created = v.Created,
                 Usable = v.Usable,
-                BuilderKey = N<ManufacturingManager>(v.BuilderKey),
+                BuilderKey = ObjectOrNull<ManufacturingManager>(v.BuilderKey),
                 EnrouteActive = v.EnrouteActive,
-                RoleMission = N<Mission>(v.RoleMission),
+                RoleMission = ObjectOrNull<Mission>(v.RoleMission),
                 Blockade = v.Blockade,
                 Battle = v.Battle,
                 Damaged = v.Damaged,
@@ -401,7 +408,7 @@ public static partial class SaveGame
 
         foreach (TimerDto t in d.Timers)
         {
-            object? subject = t.Subject is { } r ? O(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide]
+            object? subject = t.Subject is { } r ? ObjectOf(r) : t.SubjectSide != Owner.None ? game.Sides[t.SubjectSide]
                 : null;
             TimerCatalogue.Slot(game, t.Type, t.Target, subject).Restore(t.Serial, t.Base, t.Variance, t.Active);
         }
@@ -412,20 +419,20 @@ public static partial class SaveGame
             { FireDay = e.FireDay });
         }
 
-        Command C(CommandDto c) => new(c.Type, c.Side)
+        Command ToCommand(CommandDto c) => new(c.Type, c.Side)
         {
-            Targets = [.. c.Targets.Select((r, i) => (O(r), c.Modes[i]))],
-            ArgRef = N<GameObject>(c.ArgRef),
+            Targets = [.. c.Targets.Select((r, i) => (ObjectOf(r), c.Modes[i]))],
+            ArgRef = ObjectOrNull<GameObject>(c.ArgRef),
             ArgInt = c.ArgInt,
             Fields = c.Fields,
-            Decoys = [.. c.Decoys.Select(O)],
+            Decoys = [.. c.Decoys.Select(ObjectOf)],
             Serial = c.Serial,
             Sequence = c.Sequence,
             Text = c.Text,
         };
         foreach (CommandDto c in d.Commands)
         {
-            game.Clock.Submit(C(c));
+            game.Clock.Submit(ToCommand(c));
         }
 
         foreach (ControllerDto k in d.Controllers ?? [])
@@ -443,7 +450,7 @@ public static partial class SaveGame
             controller.NextSequence = k.NextSequence;
             foreach (CommandDto c in k.Outbox)
             {
-                controller.Append(C(c));
+                controller.Append(ToCommand(c));
             }
 
             if (controller is Ai.ComputerController computer)
@@ -486,7 +493,7 @@ public static partial class SaveGame
             {
                 if (k.Computer is { } ai && game.Controllers[k.Side] is Ai.ComputerController computer)
                 {
-                    computer.Load(ai, game, O);
+                    computer.Load(ai, game, ObjectOf);
                 }
             }
 
