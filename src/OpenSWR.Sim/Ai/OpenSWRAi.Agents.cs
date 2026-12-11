@@ -20,7 +20,7 @@ public sealed partial class OpenSWRController
     ];
 
     /// <summary>
-    /// Rule 1: the mission kinds whose playable type accepts the special-force type for the side (MissionMask within
+    /// The mission kinds whose playable type accepts the special-force type for the side (MissionMask within
     /// the mission's
     /// SpecialForceMask, the side's flag; as <see cref="MissionEligibility"/>). Never by name.
     /// </summary>
@@ -46,7 +46,7 @@ public sealed partial class OpenSWRController
     }
 
     /// <summary>
-    /// A running pivot (rule 3): kind, target, the target's system at the start, start day, team (with decoys), and the
+    /// A running pivot: kind, target, the target's system at the start, start day, team (with decoys), and the
     /// first object id given out after the start (missions with a lower id are older than the pivot; 0 in older saves:
     /// every mission counts).
     /// </summary>
@@ -102,7 +102,7 @@ public sealed partial class OpenSWRController
     public const int DecoysMajor = 3;
 
     /// <summary>
-    /// Rule 2's decoy target for a character-led team: <see cref="DecoysMajor"/> against a major character's abduction,
+    /// The decoy target for a character-led team: <see cref="DecoysMajor"/> against a major character's abduction,
     /// rescue or assassination, else <see cref="DecoysCharacter"/>.
     /// </summary>
     internal static int CharacterTarget(MissionKind kind, GameObject target) =>

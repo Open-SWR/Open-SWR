@@ -35,7 +35,7 @@ internal sealed class AttackBoard
     /// <summary>Adds an attack group (tests).</summary>
     internal void AddGroup(StarSystem target, StarSystem? staging) => _groups.Add(new(target) { Staging = staging });
 
-    /// <summary>Rule 4: the first group's staging system (null = none).</summary>
+    /// <summary>The first group's staging system (null = none).</summary>
     public StarSystem? Staging => _groups.FirstOrDefault()?.Staging;
 
     /// <summary>The staging systems of the attack groups (for the aimatch measurement).</summary>

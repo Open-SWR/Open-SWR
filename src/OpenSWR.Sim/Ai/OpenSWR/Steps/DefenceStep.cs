@@ -299,7 +299,7 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
     /// <summary>
     /// Defence by value: every high-value own system with threat &gt; 0 gets a target garrison of ceil(threat x <see
     /// cref="ThreatGarrisonFactor"/> + 1), in priority order (value x (1 + threat)); the side's troops cover them in
-    /// that order after the uprising garrisons of rule 1 (a system they cannot cover is skipped, the next one tried).
+    /// that order after the uprising garrisons (a system they cannot cover is skipped, the next one tried).
     /// Returns all targets and the covered ones (both in priority order).
     /// </summary>
     internal (Dictionary<StarSystem, int> Targets, Dictionary<StarSystem, int> Covered) GarrisonTargets(

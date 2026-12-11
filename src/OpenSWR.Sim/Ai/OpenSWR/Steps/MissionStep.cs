@@ -4,7 +4,7 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 5: missions for the free characters and special forces (scouting, diplomacy, subdue, recall, the covert
+/// Missions for the free characters and special forces (scouting, diplomacy, subdue, recall, the covert
 /// missions, the objective abductions, recruitment). Owns the mission-side state: the low-chance days, the race target,
 /// the recruit counts, the agent pool's pivots, decoy shortfall, foiled and planned targets, the pivot reserve and the
 /// hunt waits. Its saved keys sit at several places of the controller's save (lowSince, the agent keys, huntWait, the
@@ -70,8 +70,8 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     }
 
     /// <summary>
-    /// Recall (MissionOrder command, the mission's order: CompletionStatus := Aborted, accepted in phase 8 only) of a running
-    /// diplomacy or subdue whose best member's attempt chance has been below <see cref="RecallChance"/> for
+    /// Recall (MissionOrder command, the mission's order: CompletionStatus becomes Aborted, accepted in phase 8 only)
+    /// of a running diplomacy or subdue whose best member's attempt chance has been below <see cref="RecallChance"/> for
     /// <see cref="RecallDays"/>. The Empire: before <see cref="RaceDays"/> also a diplomacy on an own system whose own
     /// share has reached <see cref="ReleaseShare"/> (a mission there runs on to full support), so the diplomat is free
     /// for the contested neutrals; the Alliance under the neutral release the same while a core neutral is winnable.
@@ -101,11 +101,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
             {
                 if (mission.Phase == WorkPhase && ai.Desk.Room)
                 {
-                    var command = new Command(CommandType.MissionOrder, ai.Side)
-                    {
-                        Targets = [(mission, GroupMode.Object)]
-                    };
-                    if (ai.Desk.Issue(game, command, used) && !early && ai.Recorder is { } recorder)
+                    if (IssueRecall(game, mission, used) && !early && ai.Recorder is { } recorder)
                     {
                         recorder.NeutralReleases++;
                     }
@@ -139,14 +135,15 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
 
             if (game.Day - since >= RecallDays && mission.Phase == WorkPhase && ai.Desk.Room)
             {
-                var command = new Command(CommandType.MissionOrder, ai.Side)
-                {
-                    Targets = [(mission, GroupMode.Object)]
-                };
-                ai.Desk.Issue(game, command, used);
+                IssueRecall(game, mission, used);
             }
         }
     }
+
+    /// <summary>The recall order of a running mission (MissionOrder command); true when issued.</summary>
+    bool IssueRecall(GameState game, Mission mission, Claims used) =>
+        ai.Desk.Issue(
+            game, new Command(CommandType.MissionOrder, ai.Side) { Targets = [(mission, GroupMode.Object)] }, used);
 
     /// <summary>
     /// Records a sent mission's estimate and the enemy units the side's views show at its target (measurement only).

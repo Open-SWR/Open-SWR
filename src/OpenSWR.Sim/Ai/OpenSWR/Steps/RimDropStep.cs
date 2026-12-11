@@ -56,7 +56,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             && Knowledge.See(game, system, ai.Side) is { Owner: var o, Destroyed: false } && o == ai.Enemy
             && !ai.Queries.EnemyGarrisonSeen(known, system)
             && AttackStep.ViewShields(known, system) == 0
-            && enemyFleets.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays);
+            && OutOfFleetReach(game, system, enemyFleets);
         return [.. game.Systems
             .Where(s => (Knowledge.See(game, s, ai.Side)
                     is { Owner: Owner.Neutral, Destroyed: false, Explored: true, Populated: false }
@@ -73,10 +73,14 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     /// out). An unpopulated system has no garrison requirement, so it changes owner only when enemy troops land.
     /// </summary>
     bool DropSafe(GameState game, StarSystem system, List<StarSystem> enemySystems, List<StarSystem> enemyFleets) =>
-        enemyFleets.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays)
+        OutOfFleetReach(game, system, enemyFleets)
         // Late in the game, a quarter of it.
         && enemySystems.All(e => Orders.TravelDays(game, e, system, ReachSpeed)
             > (NearBorder(game) ? ReachDays / 4 : ReachDays / 2));
+
+    /// <summary>More than ReachDays from every system with known enemy fleets.</summary>
+    static bool OutOfFleetReach(GameState game, StarSystem system, List<StarSystem> enemyFleets) =>
+        enemyFleets.All(e => Orders.TravelDays(game, e, system, ReachSpeed) > ReachDays);
 
     /// <summary>Empire side, late in the game: drops nearer the enemy systems, none into the HQ sector.</summary>
     bool NearBorder(GameState game) => ai.IsEmpire && ai.Queries.LateGame(game);
@@ -98,52 +102,10 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
             return;
         }
 
-        bool EnemyAt(StarSystem target) => Knowledge.See(game, target, ai.Side).Owner == ai.Enemy;
-        // Empire side: one troop for a bare enemy system.
-        int Needed(StarSystem target) => EnemyAt(target) ? ai.Attacks.LandingNeed(known, target) : 1;
         var fleets = ai.Queries.Fleets(game).OrderBy(f => f.Key).ToList();
-        foreach (Fleet? fleet in fleets.Where(f => !f.Enroute && f.Usable && !used.Contains(f)
-            && f.Container is StarSystem at && targets.Contains(at)))
-        {
-            var at = (StarSystem)fleet.Container!;
-            List<GameObject> aboard = ai.Queries.FleetTroops(fleet, used);
-            if (aboard.Count < Needed(at))
-            {
-                continue;
-            }
-
-            bool landed = false;
-            // A bare enemy system is taken by an assault of the fleet's troops.
-            if (EnemyAt(at))
-            {
-                landed = ai.Desk.Issue(
-                    game,
-                    new Command(CommandType.Assault, ai.Side) { Targets = [(fleet, GroupMode.Object)], ArgRef = at },
-                    used);
-            }
-            else
-            {
-                foreach (GameObject? troop in aboard.Take(Needed(at)))
-                {
-                    landed |= ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, at), used);
-                }
-            }
-
-            if (landed)
-            {
-                if (EnemyAt(at) && ai.Attacks.BareSingleSend(known, at, aboard.Count) && ai.Recorder is not null)
-                {
-                    // Measurement.
-                    ai.Recorder.BareSingleUses++;
-                }
-
-                ai.Recorder?.RimDropped?.Add(at.Ref);
-                // Stays in orbit this decision.
-                used.Claim(fleet);
-            }
-        }
+        LandAtTargets(game, known, used, targets, fleets);
         // The extra trips in the late game only.
-        bool extraTrips = ai.IsEmpire && ai.Queries.LateGame(game);
+        bool extraTrips = NearBorder(game);
         int Cap(int open) => DropMax
             + (extraTrips && targets.Count > open * DropLoadMax ? LateTripsMostExtra : 0);
         // A fleet at or on the way to a target is an open trip (a moving fleet's container is already its destination).
@@ -171,25 +133,105 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
                 // With the extra trips Coruscant keeps its fleets.
                 && !(extraTrips && at == game.Known.Coruscant))
             .OrderBy(f => known.Strength(f, ai.Side)).ThenBy(f => f.Key).ToList();
-        if (idle.FirstOrDefault(ai.Queries.Carrying) is { } carrier)
+        if (!SendCarrier(game, known, used, targets, idle))
         {
-            var from = (StarSystem)carrier.Container!;
-            int aboard = ai.Queries.FleetTroops(carrier, used).Count;
-            if (targets.Where(t => Needed(t) <= aboard)
-                    .OrderBy(t => Orders.Distance(from, t))
-                    .ThenBy(t => t.Key)
-                    .FirstOrDefault() is { } to)
-            {
-                if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, carrier, to), used) && EnemyAt(to)
-                    && ai.Attacks.BareSingleSend(known, to, aboard) && ai.Recorder is not null)
-                {
-                    // Measurement.
-                    ai.Recorder.BareSingleUses++;
-                }
+            LoadDropFleet(game, used, targets, idle);
+        }
+    }
 
-                return;
+    /// <summary>A system the side's view shows as the enemy's.</summary>
+    bool EnemyAt(GameState game, StarSystem target) => Knowledge.See(game, target, ai.Side).Owner == ai.Enemy;
+
+    /// <summary>The troops a drop needs: the landing need at a bare enemy system (Empire side), else one.</summary>
+    int Needed(GameState game, Known known, StarSystem target) =>
+        EnemyAt(game, target) ? ai.Attacks.LandingNeed(known, target) : 1;
+
+    /// <summary>Measurement: a drop sent with a single troop at a bare enemy system.</summary>
+    void NoteBareSingle(GameState game, Known known, StarSystem target, int aboard)
+    {
+        if (EnemyAt(game, target) && ai.Attacks.BareSingleSend(known, target, aboard) && ai.Recorder is not null)
+        {
+            ai.Recorder.BareSingleUses++;
+        }
+    }
+
+    /// <summary>
+    /// A fleet at a target with the troops it needs lands them (a bare enemy system by assault) and stays in orbit this
+    /// decision.
+    /// </summary>
+    void LandAtTargets(GameState game, Known known, Claims used, List<StarSystem> targets, List<Fleet> fleets)
+    {
+        foreach (Fleet? fleet in fleets.Where(f => !f.Enroute && f.Usable && !used.Contains(f)
+            && f.Container is StarSystem at && targets.Contains(at)))
+        {
+            var at = (StarSystem)fleet.Container!;
+            List<GameObject> aboard = ai.Queries.FleetTroops(fleet, used);
+            if (aboard.Count < Needed(game, known, at))
+            {
+                continue;
+            }
+
+            bool landed = false;
+            // A bare enemy system is taken by an assault of the fleet's troops.
+            if (EnemyAt(game, at))
+            {
+                landed = ai.Desk.Issue(
+                    game,
+                    new Command(CommandType.Assault, ai.Side) { Targets = [(fleet, GroupMode.Object)], ArgRef = at },
+                    used);
+            }
+            else
+            {
+                foreach (GameObject? troop in aboard.Take(Needed(game, known, at)))
+                {
+                    landed |= ai.Desk.Issue(game, OrderDesk.Move(ai.Side, troop, at), used);
+                }
+            }
+
+            if (landed)
+            {
+                NoteBareSingle(game, known, at, aboard.Count);
+                ai.Recorder?.RimDropped?.Add(at.Ref);
+                // Stays in orbit this decision.
+                used.Claim(fleet);
             }
         }
+    }
+
+    /// <summary>
+    /// The weakest idle fleet with troops aboard moves to the nearest target its troops cover; true when it had one.
+    /// </summary>
+    bool SendCarrier(GameState game, Known known, Claims used, List<StarSystem> targets, List<Fleet> idle)
+    {
+        if (idle.FirstOrDefault(ai.Queries.Carrying) is not { } carrier)
+        {
+            return false;
+        }
+
+        var from = (StarSystem)carrier.Container!;
+        int aboard = ai.Queries.FleetTroops(carrier, used).Count;
+        if (targets.Where(t => Needed(game, known, t) <= aboard)
+                .OrderBy(t => Orders.Distance(from, t))
+                .ThenBy(t => t.Key)
+                .FirstOrDefault() is not { } to)
+        {
+            return false;
+        }
+
+        if (ai.Desk.Issue(game, OrderDesk.Move(ai.Side, carrier, to), used))
+        {
+            NoteBareSingle(game, known, to, aboard);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The weakest idle fleet with troop room and a spare troop at its system loads one (Empire side, away from a
+    /// staging system: up to <see cref="DropLoadMax"/>).
+    /// </summary>
+    void LoadDropFleet(GameState game, Claims used, List<StarSystem> targets, List<Fleet> idle)
+    {
         foreach (Fleet? fleet in idle)
         {
             GameObject? ship = fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable).OrderBy(x => x.Key)

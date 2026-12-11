@@ -32,7 +32,7 @@ internal sealed class SetupStep(OpenSWRController ai) : IAiStep
     }
 
     /// <summary>
-    /// The troop need, the sum of: the garrisons (rule 1's need of each own system at risk, 1 in every other populated
+    /// The troop need, the sum of: the garrisons (the need of each own system at risk, 1 in every other populated
     /// own system and in every unpopulated rim one); the defence garrisons beyond those (<see cref="DefenceStep.GarrisonTargets"/>: every
     /// high-value threatened system's target garrison, covered or not); the attack troops of each current target. <see
     /// cref="TroopNeeds.Defend"/> holds the systems the side's troops cover.

@@ -107,7 +107,7 @@ internal sealed partial class DefenceStep
         Claims used)
     {
         var majors = system.Contents.OfType<Character>()
-            .Where(c => Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
+            .Where(c => Major(c)
                 && ai.Queries.Free(c, used))
             .OrderBy(c => c.Key)
             .ToList();
@@ -179,7 +179,7 @@ internal sealed partial class DefenceStep
             || game.Characters.Any(c => c.Owner == ai.Side && c.Existing && !c.Captured
                 && Missions.Location(c) == s
                 && (ai.IsEmpire
-                    ? Family.Of(c.Type) is >= Families.MajorCharacter and < Families.MinorCharacter
+                    ? Major(c)
                     : c.Ref is Refs.Luke or Refs.Mothma)))];
 
     /// <summary>Saves the guarded systems ("guarded": system ref, day); none without any.</summary>

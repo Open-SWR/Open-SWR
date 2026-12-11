@@ -6,7 +6,7 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>The special-force pool: its shortfall, pivots, decoys and the espionage budget.</summary>
 internal sealed partial class MissionStep
 {
-    /// <summary>Rule 1: the buildable own special-force types with their kinds, in ascending ref order.</summary>
+    /// <summary>The buildable own special-force types with their kinds, in ascending ref order.</summary>
     internal List<AgentType> AgentTypes(GameState game)
     {
         var buildable = Research.Buildable(game, ai.Side, Families.TrainingFacility)
@@ -20,7 +20,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rule 2: the per-type shortfall of the pool: target maintenance = <see cref="AgentPool"/> x capacity, shared by
+    /// The per-type shortfall of the pool: target maintenance = <see cref="AgentPool"/> x capacity, shared by
     /// weight; a pivot adds its team to the abduction / assassination types; the decoy shortfall of the last decision
     /// is shared by weight too. Order: espionage types first, then the largest shortfall, then ref. The total stays
     /// within <see cref="AgentShare"/>.
@@ -85,14 +85,14 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rule 6: espionage on enemy systems running at most one per enemy sector in reach, plus one per attack group and
+    /// Espionage on enemy systems running at most one per enemy sector in reach, plus one per attack group and
     /// planned covert target system.
     /// </summary>
     internal int SpyBudget(GameState game, SectorMap map) =>
         IntelReach(game, map).Select(s => s.Sector).Distinct().Count() + ai.Board.Groups.Count + _plannedAt.Count;
 
     /// <summary>
-    /// Rule 6 for one espionage at a system the side does not own: within the budget, and not seen within
+    /// The espionage limit for one espionage at a system the side does not own: within the budget, and not seen within
     /// <see cref="CoverDays"/> unless a target is planned there.
     /// </summary>
     string? EspionageBlock(GameState game, StarSystem target, List<Mission> running, int sent, int budget)
@@ -112,11 +112,11 @@ internal sealed partial class MissionStep
             : "coverdays";
     }
 
-    /// <summary>The decoys missing at the last decision (rule 4); saved.</summary>
+    /// <summary>The decoys missing at the last decision; saved.</summary>
     int _decoyShort;
 
     /// <summary>
-    /// Targets of foiled own missions, each with the day of its last foil (rule 4, from the side's own CompletionStatus
+    /// Targets of foiled own missions, each with the day of its last foil (from the side's own CompletionStatus
     /// messages; saved). An entry lasts <see cref="CovertMemory.FoilMarkDays"/>, like the foil mark of the guards that
     /// foiled it.
     /// </summary>
@@ -139,21 +139,21 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// The systems of the last decision's covert candidates (rule 6: espionage planned there); saved.
+    /// The systems of the last decision's covert candidates (espionage planned there); saved.
     /// </summary>
     readonly SortedSet<uint> _plannedAt = [];
 
     /// <summary>Read-only view of the planned covert target systems.</summary>
     internal IReadOnlyCollection<uint> PlannedAt => _plannedAt;
 
-    /// <summary>The running pivots (rule 3); saved.</summary>
+    /// <summary>The running pivots; saved.</summary>
     readonly List<Pivot> _pivots = [];
 
     /// <summary>Read-only view of the running pivots.</summary>
     internal IReadOnlyList<Pivot> Pivots => _pivots;
 
     /// <summary>
-    /// Rule 3: an abduction or assassination candidate against a major character with success (decoys planned) at least
+    /// An abduction or assassination candidate against a major character with success (decoys planned) at least
     /// the minimum chance and worth in the top band starts a pivot (one per target).
     /// </summary>
     internal void StartPivots(GameState game, IReadOnlyList<Covert> candidates)
@@ -182,7 +182,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rule 3: a pivot ends after <see cref="PivotDays"/>, when its own mission against the target sent since its start
+    /// A pivot ends after <see cref="PivotDays"/>, when its own mission against the target sent since its start
     /// ended, or when the
     /// target left its system (side's view).
     /// </summary>
@@ -190,21 +190,7 @@ internal sealed partial class MissionStep
     {
         foreach (Pivot? pivot in _pivots.ToList())
         {
-            // Pivot targets are characters.
-            Character? target = game.Characters.FirstOrDefault(c => c.Ref == pivot.Target);
-            Seen seen = target is null ? default : Knowledge.See(game, target, ai.Side);
-            string? reason = game.Day - pivot.Start >= PivotDays ? "days"
-                : target is null
-                    || seen.Destroyed
-                    || seen.Captured
-                    || (Knowledge.Location(game, target, ai.Side) as StarSystem)?.Ref != pivot.System ? "target left"
-                : game.Missions.Any(m => m.Owner == ai.Side
-                    && m.Kind == pivot.Kind
-                    && m.Objective == target
-                    && m.Id >= pivot.FirstMission
-                    && m.CompletionStatus != MissionCompletion.None) ? "mission ended"
-                : null;
-            if (reason is null)
+            if (PivotEndReason(game, pivot) is not { } reason)
             {
                 continue;
             }
@@ -212,6 +198,34 @@ internal sealed partial class MissionStep
             _pivots.Remove(pivot);
             ai.Recorder?.PivotEvents?.Add(new(game.Day, pivot.Kind, pivot.Target, false, reason));
         }
+    }
+
+    /// <summary>Why a pivot ends now (days, target left, mission ended), or null while it runs on.</summary>
+    string? PivotEndReason(GameState game, Pivot pivot)
+    {
+        if (game.Day - pivot.Start >= PivotDays)
+        {
+            return "days";
+        }
+
+        // Pivot targets are characters.
+        Character? target = game.Characters.FirstOrDefault(c => c.Ref == pivot.Target);
+        Seen seen = target is null ? default : Knowledge.See(game, target, ai.Side);
+        if (target is null
+            || seen.Destroyed
+            || seen.Captured
+            || (Knowledge.Location(game, target, ai.Side) as StarSystem)?.Ref != pivot.System)
+        {
+            return "target left";
+        }
+
+        return game.Missions.Any(m => m.Owner == ai.Side
+            && m.Kind == pivot.Kind
+            && m.Objective == target
+            && m.Id >= pivot.FirstMission
+            && m.CompletionStatus != MissionCompletion.None)
+            ? "mission ended"
+            : null;
     }
 
     /// <summary>
@@ -325,7 +339,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Pivot reservations of the current decision: keyed by special force, giving the pivot's target ref (rule 4).
+    /// Pivot reservations of the current decision: keyed by special force, giving the pivot's target ref.
     /// </summary>
     readonly Dictionary<Agent, uint> _reserved = [];
 
@@ -333,7 +347,7 @@ internal sealed partial class MissionStep
     internal IReadOnlyDictionary<Agent, uint> Reserved => _reserved;
 
     /// <summary>
-    /// Rule 1 (with the decisions): on an enemy-held system with fewer known detectors than
+    /// On an enemy-held system with fewer known detectors than
     /// <see cref="AssumedDetectors"/>, the median known enemy system's detectors stand in; when it has none, one
     /// detector with the detection value of the cheapest troop type the enemy side can field (definition data), no
     /// commander, on TDECOYTB. Planning only. The foil mark stays.
@@ -362,7 +376,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rule 4 (with the decisions): each running pivot reserves free special forces up to its team size, the types that
+    /// Each running pivot reserves free special forces up to its team size, the types that
     /// can run its kind first, then the lowest worth for it; reserved ones are kept out of every other mission's
     /// decoys.
     /// </summary>
@@ -472,7 +486,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Counts a character-led mission sent with fewer decoys than its target within the cap (rule 7).
+    /// Counts a character-led mission sent with fewer decoys than its target within the cap.
     /// </summary>
     void CountFewer(MissionKind kind, GameObject target, IReadOnlyList<Agent> team, int decoys)
     {
@@ -508,7 +522,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// The top covert band (rules 3 and 6): worth at least the upper quartile of the decision's candidates (the band's
+    /// The top covert band: worth at least the upper quartile of the decision's candidates (the band's
     /// edge is a choice of this AI, not a measured value).
     /// </summary>
     static double TopWorth(IReadOnlyList<Covert> candidates)

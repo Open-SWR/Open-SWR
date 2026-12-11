@@ -70,7 +70,7 @@ internal sealed partial class SwarmStep
     int? _ruinsFellDay;
 
     /// <summary>
-    /// Siege rule 1 (Empire side, the HQ system): the troops a siege group carries at launch: the target's attack
+    /// Siege troops (Empire side, the HQ system): the troops a siege group carries at launch: the target's attack
     /// troops plus the garrison requirement the side would have there (Systems.BaseRequirement at the side's share in
     /// its view of the system).
     /// </summary>
@@ -82,7 +82,7 @@ internal sealed partial class SwarmStep
     }
 
     /// <summary>
-    /// Siege rule 2: when the siege target changes (the HQ moved and the view knows the new system), the groups on the
+    /// Siege retarget: when the siege target changes (the HQ moved and the view knows the new system), the groups on the
     /// old one take the new one; with no new one they choose again.
     /// </summary>
     void FollowSiege(IEnumerable<AttackGroup> groups)

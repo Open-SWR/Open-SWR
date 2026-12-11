@@ -126,7 +126,7 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal int Keep(StarSystem system) => Math.Max(Garrison(system), ai.Need.Defend.GetValueOrDefault(system));
 
     /// <summary>
-    /// Rule 1's garrison of an own system: the garrison requirement when at risk (at least 1), else 1 in a populated
+    /// The garrison of an own system: the garrison requirement when at risk (at least 1), else 1 in a populated
     /// system (rim-first rule: 1 in an unpopulated rim system, the drop's troop).
     /// </summary>
     internal int Garrison(StarSystem system) => !system.Populated

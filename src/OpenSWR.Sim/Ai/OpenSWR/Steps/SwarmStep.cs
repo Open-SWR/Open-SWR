@@ -40,11 +40,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
     List<AttackGroup> _groups => ai.Board.Groups;
 
-    /// <summary>Rule 1: per own fleet ref, the first decision day it was seen idle at an own system (saved).</summary>
+    /// <summary>Per own fleet ref, the first decision day it was seen idle at an own system (saved).</summary>
     readonly SortedDictionary<uint, int> _idleSince = [];
 
     /// <summary>
-    /// Rule 2: the known enemy fleet strengths seen per decision day, kept <see cref="SwarmMemoryDays"/> (saved).
+    /// The known enemy fleet strengths seen per decision day, kept <see cref="SwarmMemoryDays"/> (saved).
     /// </summary>
     readonly SortedDictionary<int, List<int>> _enemyStrengths = [];
 
@@ -65,7 +65,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal bool LastReload { get; private set; }
 
     /// <summary>
-    /// Rule 2: the median known enemy fleet strength of the last <see cref="SwarmMemoryDays"/> (0 when none seen).
+    /// The median known enemy fleet strength of the last <see cref="SwarmMemoryDays"/> (0 when none seen).
     /// </summary>
     internal int MedianEnemyFleet
     {
@@ -80,7 +80,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal void AddSwarmGroup(StarSystem target, StarSystem staging, Fleet fleet) =>
         _groups.Add(new(target) { Staging = staging, Fleet = fleet.Ref });
 
-    /// <summary>Test hook: the troops a swarm base gives (rule 4).</summary>
+    /// <summary>Test hook: the troops a swarm base gives.</summary>
     internal List<GameObject> SwarmSpareForTest(GameState game, StarSystem system) =>
         SwarmSpare(game, system, new Claims());
 
@@ -88,12 +88,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     internal void SawEnemyFleets(int day, params int[] strengths) => _enemyStrengths[day] = [.. strengths];
 
     /// <summary>
-    /// Rule 2: a stale target (view older than <see cref="FreshDays"/>) is accepted at the median enemy fleet strength.
+    /// A stale target (view older than <see cref="FreshDays"/>) is accepted at the median enemy fleet strength.
     /// </summary>
     internal bool SwarmStaleAccept(int strength) => strength >= MedianEnemyFleet;
 
     /// <summary>
-    /// Rule 3: the troops a swarm group loads: its target's landing need (the Empire side: one troop takes a target the
+    /// The troops a swarm group loads: its target's landing need (the Empire side: one troop takes a target the
     /// view shows bare), and at least <see cref="SwarmTroops"/> within its room.
     /// </summary>
     internal int SwarmTroopsFor(GameState game, Known known, Fleet fleet, StarSystem target)
@@ -164,7 +164,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
     }
 
-    /// <summary>Rule 2's memory: the known enemy fleet strengths seen today; older days beyond the memory go.</summary>
+    /// <summary>The memory: the known enemy fleet strengths seen today; older days beyond the memory go.</summary>
     void RememberEnemyFleets(GameState game, Known known)
     {
         _enemyStrengths[game.Day] = [.. game.Systems
@@ -178,7 +178,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
     }
 
-    /// <summary>Rule 1: the idle days of the fleets idle at an own system; the others are forgotten.</summary>
+    /// <summary>The idle days of the fleets idle at an own system; the others are forgotten.</summary>
     void CountIdleDays(SwarmRound round)
     {
         (GameState game, Claims used, List<Fleet> fleets) = (round.Game, round.Used, round.Fleets);
@@ -341,7 +341,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
     }
 
-    /// <summary>Rule 1: new groups for the fleets idle past <see cref="IdleDays"/>.</summary>
+    /// <summary>New groups for the fleets idle past <see cref="IdleDays"/>.</summary>
     void FormGroups(SwarmRound round)
     {
         GameState game = round.Game;
@@ -362,24 +362,39 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
 
             if (Nearest(round, (StarSystem)fleet.Container!, fleet, beyondMain) is not { } target)
             {
-                ai.Attacks.NoLaunchWhy(game, false, round.Candidates.Count == 0 ? "no target in reach"
-                    : beyondMain ? "no open target for an extra group"
-                    : LastReload && round.Candidates.Any(c => _groups.All(g => g.Target != c)) ? "no target fits room"
-                    : "target taken by another group");
+                ai.Attacks.NoLaunchWhy(game, false, NoTargetWhy(round, beyondMain));
                 continue;
             }
             _groups.Add(new(target) { Staging = (StarSystem)fleet.Container!, Fleet = fleet.Ref });
         }
     }
 
+    /// <summary>Why an idle fleet found no target for a new group (measurement).</summary>
+    string NoTargetWhy(SwarmRound round, bool beyondMain)
+    {
+        if (round.Candidates.Count == 0)
+        {
+            return "no target in reach";
+        }
+
+        if (beyondMain)
+        {
+            return "no open target for an extra group";
+        }
+
+        return LastReload && round.Candidates.Any(c => _groups.All(g => g.Target != c))
+            ? "no target fits room"
+            : "target taken by another group";
+    }
+
     /// <summary>
-    /// Rule 4: the groups' staging systems: a reload base or the nearest own base with spare troops for a group without
+    /// The groups' staging systems: a reload base or the nearest own base with spare troops for a group without
     /// troops; the siege groups' common staging system.
     /// </summary>
     void ChooseStaging(SwarmRound round)
     {
         (GameState game, Known known, Claims used) = (round.Game, round.Known, round.Used);
-        // Rule 4: a group without troops aboard and none spare at its base returns to the nearest own base.
+        // A group without troops aboard and none spare at its base returns to the nearest own base.
         foreach (AttackGroup group in _groups)
         {
             Fleet fleet = round.FleetOf(group);
@@ -571,7 +586,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     }
 
     /// <summary>
-    /// Rule 4: the own troops at a swarm base beyond <see cref="SwarmGarrison"/> (and the system's own keep).
+    /// The own troops at a swarm base beyond <see cref="SwarmGarrison"/> (and the system's own keep).
     /// </summary>
     internal List<GameObject> SwarmSpare(GameState game, StarSystem system, Claims used) =>
         ai.Queries.BeyondKeep(
@@ -622,9 +637,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// </summary>
     bool GeneralCandidate(GameState game, Character character, Claims used)
     {
-        if (!ai.Queries.Free(character, used)
-            || character.Definition.CanBeGeneral == 0
-            || Family.Of(character.Type) < Families.MinorCharacter)
+        if (!ai.Queries.Free(character, used) || !CanBeGeneral(character))
         {
             return false;
         }
@@ -646,9 +659,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             game,
             used,
             fleets.Where(f => !f.Enroute && f.Container is StarSystem && !HasGeneral(f)),
-            c => c.Definition.CanBeGeneral != 0
-                && Family.Of(c.Type) >= Families.MinorCharacter
-                && !(admirals && c.CommandKind == CommandKind.Admiral),
+            c => CanBeGeneral(c) && !(admirals && c.CommandKind == CommandKind.Admiral),
             c => GeneralCandidate(game, c, used),
             c => ai.Desk.Issue(
                 game,
@@ -722,8 +733,15 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
 
     /// <summary>A free minor character with no command post that can be an admiral.</summary>
     bool AdmiralCandidate(Character character, Claims used) =>
-        ai.Queries.Free(character, used)
-        && character.CommandKind == CommandKind.None
+        ai.Queries.Free(character, used) && CanBeAdmiral(character);
+
+    /// <summary>A minor character (or special force) that can be a general.</summary>
+    static bool CanBeGeneral(Character character) =>
+        character.Definition.CanBeGeneral != 0 && Family.Of(character.Type) >= Families.MinorCharacter;
+
+    /// <summary>A minor character (or special force) with no command post that can be an admiral.</summary>
+    static bool CanBeAdmiral(Character character) =>
+        character.CommandKind == CommandKind.None
         && character.Definition.CanBeAdmiral != 0
         && Family.Of(character.Type) >= Families.MinorCharacter;
 
@@ -752,9 +770,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     && f.Container is StarSystem
                     && !HasAdmiral(f)
                     && Combat.FleetBombard(game, f) > 0),
-            c => c.CommandKind == CommandKind.None
-                && c.Definition.CanBeAdmiral != 0
-                && Family.Of(c.Type) >= Families.MinorCharacter,
+            CanBeAdmiral,
             c => AdmiralCandidate(c, used),
             c => MakeAdmiral(game, c, used));
     }

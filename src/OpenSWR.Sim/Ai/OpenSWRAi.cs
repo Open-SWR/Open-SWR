@@ -99,7 +99,8 @@ public sealed partial class OpenSWRController : Controller
     internal BlockadeStep Blockades { get; }
 
     /// <summary>
-    /// The attack step: rule 4, its counter-attack and passed-over targets, each group's turn and the launch.
+    /// The attack step: the attack groups, their counter-attack and passed-over targets, each group's turn and the
+    /// launch.
     /// </summary>
     internal AttackStep Attacks { get; }
 
@@ -114,11 +115,14 @@ public sealed partial class OpenSWRController : Controller
     /// <summary>The closing step: the guarded rest and the chat lines.</summary>
     internal AfterStep After { get; }
 
-    /// <summary>The production step: rule 3, the fighter wings, the agent training and the late-economy flag.</summary>
+    /// <summary>
+    /// The production step: the manager orders, the fighter wings, the agent training and the late-economy flag.
+    /// </summary>
     internal ProductionStep Productions { get; }
 
     /// <summary>
-    /// The mission step: rule 5, the covert missions, the agent pool and the objective abductions, with their state.
+    /// The mission step: the free characters' missions, the covert missions, the agent pool and the objective
+    /// abductions, with their state.
     /// </summary>
     internal MissionStep CharacterMissions { get; }
 
@@ -384,7 +388,7 @@ public sealed partial class OpenSWRController : Controller
                             Objective: { } objective
                         })
                     {
-                        // Rule 4: every foiled own mission (espionage too) marks its objective.
+                        // Every foiled own mission (espionage too) marks its objective.
                         CharacterMissions.MarkFoiledTarget(objective, game.Day);
                         // A covert mission foiled: its kind and objective wait CovertRetryDays.
                         if (CovertKinds.Contains(mission.Kind))

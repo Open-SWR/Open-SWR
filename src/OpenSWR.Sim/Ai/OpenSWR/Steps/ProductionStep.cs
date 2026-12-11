@@ -4,7 +4,7 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 3: production; computes the sector map the later steps use. Also the fighter wings for the threatened systems
+/// Production; computes the sector map the later steps use. Also the fighter wings for the threatened systems
 /// and the training of the special-force pool. Owns the late-economy flag (saved as "economyOnly").
 /// </summary>
 internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersisted
@@ -695,8 +695,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     }
 
     /// <summary>
-    /// Rule 2 at one training facility: the first short type not yet ordered this decision (so the facilities share the
-    /// types, espionage first); true when an order was placed.
+    /// The agent pool's training at one training facility: the first short type not yet ordered this decision (so the
+    /// facilities share the types, espionage first); true when an order was placed.
     /// </summary>
     bool TrainAgents(GameState game, ManufacturingManager manager, ref int free, Claims used, HashSet<uint> ordered)
     {

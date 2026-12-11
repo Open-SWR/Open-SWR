@@ -331,7 +331,7 @@ internal sealed partial class MissionStep
 
     /// <summary>A rescue of a major character (the rescue-only pass runs these first).</summary>
     static bool MajorRescue(Covert candidate) => candidate.Kind == MissionKind.Rescue
-        && Family.Of(candidate.Target.Type) is >= Families.MajorCharacter and < Families.MinorCharacter;
+        && Major(candidate.Target);
 
     /// <summary>
     /// The covert candidates with worth above 0, highest first. Per target
@@ -383,8 +383,7 @@ internal sealed partial class MissionStep
                     chosen.Team[0],
                     pool,
                     (members, withDecoys) => ai.Queries.MissionValid(game, typeRef, members, withDecoys, target));
-                // Character agents take special-force decoys against a known detector; a retry needs decoys
-                // (rules 7, 4).
+                // Character agents take special-force decoys against a known detector; a retry needs decoys.
                 IEnumerable<Agent> left = pool.Where(a => !team.Contains(a) && !decoys.Contains(a));
                 if (AgentDecoys(
                         game,
@@ -510,7 +509,7 @@ internal sealed partial class MissionStep
             if (Knowledge.See(game, character, ai.Side)
                     is { Captured: true, Destroyed: false, Enroute: false, Location: StarSystem at }
                 && (!rescueOnly
-                    || Family.Of(character.Type) is >= Families.MajorCharacter and < Families.MinorCharacter))
+                    || Major(character)))
             {
                 Consider(MissionKind.Rescue, character, at, CharacterValue(character, live: true));
             }
@@ -578,8 +577,9 @@ internal sealed partial class MissionStep
         }
 
         GrowPending();
-        // Pivots (rule 3); abduction / assassination only for pivot targets or the top band (rule 6); rank (rule 5).
-        if (ai.Recorder?.Probe is { } probe)
+        // Pivots; abduction / assassination only for pivot targets or the top worth; then the ranking.
+        IdleProbe? probe = ai.Recorder?.Probe;
+        if (probe is not null)
         {
             foreach (Covert candidate in result)
             {
@@ -595,27 +595,26 @@ internal sealed partial class MissionStep
         result.RemoveAll(x => double.IsNegativeInfinity(x.Worth));
         StartPivots(game, result);
         double top = TopWorth(result);
-        if (ai.Recorder?.Probe is { } probe2)
+        bool BelowBand(Covert x) => x.Kind is MissionKind.Abduction or MissionKind.Assassination
+            && x.Worth < top
+            && _pivots.All(p => p.Target != x.Target.Ref);
+        if (probe is not null)
         {
-            foreach (Covert candidate in result.Where(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination
-                         && x.Worth < top
-                         && _pivots.All(p => p.Target != x.Target.Ref)))
+            foreach (Covert candidate in result.Where(BelowBand))
             {
-                probe2.Dropped.TryAdd((candidate.Kind, candidate.Target.Ref), "abduction / assassination band rule");
+                probe.Dropped.TryAdd((candidate.Kind, candidate.Target.Ref), "abduction / assassination band rule");
             }
         }
 
-        result.RemoveAll(x => x.Kind is MissionKind.Abduction or MissionKind.Assassination
-            && x.Worth < top
-            && _pivots.All(p => p.Target != x.Target.Ref));
-        if (ai.Recorder?.Probe is { } probe3)
+        result.RemoveAll(BelowBand);
+        if (probe is not null)
         {
             foreach (Covert candidate in result)
             {
-                probe3.CandidatesAfter[candidate.Kind] = probe3.CandidatesAfter.GetValueOrDefault(candidate.Kind) + 1;
+                probe.CandidatesAfter[candidate.Kind] = probe.CandidatesAfter.GetValueOrDefault(candidate.Kind) + 1;
             }
 
-            probe3.Final.AddRange(result);
+            probe.Final.AddRange(result);
         }
         _plannedAt.Clear();
         foreach (Covert candidate in result)

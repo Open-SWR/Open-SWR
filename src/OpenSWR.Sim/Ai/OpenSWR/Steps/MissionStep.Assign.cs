@@ -3,12 +3,12 @@ using static OpenSWR.Sim.Ai.OpenSWRController;
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>
-/// Rule 5's decision: the phases that send the free characters and special forces on missions, in priority order.
+/// The mission decision: the phases that send the free characters and special forces on missions, in priority order.
 /// </summary>
 internal sealed partial class MissionStep
 {
     /// <summary>
-    /// Rule 5: the free characters go on missions in this priority order: hold home (subdue), scout (espionage, or
+    /// The free characters go on missions in this priority order: hold home (subdue), scout (espionage, or
     /// reconnaissance where espionage is not offered; at most <see cref="MaxScouts"/>), strengthen the home sector
     /// (diplomacy), expand (diplomacy in the power base, then the frontier), covert missions worth running (highest
     /// worth first; a major character's rescue right after "hold home"; at most <see cref="MaxCovert"/> running),
@@ -35,14 +35,10 @@ internal sealed partial class MissionStep
         }
 
         var plan = new MissionPlan(game, known, map, used, free, scoutUnits, running, ai.Side);
-        // The Empire: Mon Mothma's abduction comes before every other mission.
+        // The Empire: Mon Mothma's abduction comes before every other mission, then Vader's abductions.
         if (ai.IsEmpire)
         {
             HuntMothma(game, known, free, running, plan.Targeted, used, candidates => SendCovert(plan, candidates));
-        }
-
-        if (ai.IsEmpire)
-        {
             VaderAbduct(game, known, free, plan.Targeted, used, candidates => SendCovert(plan, candidates));
         }
 
@@ -140,7 +136,7 @@ internal sealed partial class MissionStep
             {
                 continue;
             }
-            // Rule 6: the espionage budget and no repeat on a system seen within CoverDays unless a target is
+            // The espionage budget and no repeat on a system seen within CoverDays unless a target is
             // planned there.
             if (kind == MissionKind.Espionage
                 && views[target].Owner != ai.Side
@@ -162,7 +158,7 @@ internal sealed partial class MissionStep
                     {
                         continue;
                     }
-                    // Rule 4: a retry at a foiled target goes only with decoys (else it waits).
+                    // A retry at a foiled target goes only with decoys (else it waits).
                     if (SpyDecoys(plan, force, type.Common.Ref, target) is not { } spyDecoys)
                     {
                         Spy("retry waits");
@@ -297,7 +293,7 @@ internal sealed partial class MissionStep
 
                 return;
             }
-            // Rule 6: sabotage and incite running at most MaxSabotage / MaxIncite.
+            // Sabotage and incite running at most MaxSabotage / MaxIncite.
             if ((candidate.Kind == MissionKind.Sabotage
                     && running.Count(m => m.Kind == MissionKind.Sabotage)
                         + sentKinds.Count(sent => sent == MissionKind.Sabotage) >= MaxSabotage)
@@ -385,10 +381,7 @@ internal sealed partial class MissionStep
         int waiting = recruit is null ? 0 : RecruitLeft(game) - running.Count(m => m.Kind == MissionKind.Recruitment);
         if (recruit is not null)
         {
-            var recruiters = free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
-                .ThenBy(c => c.Key)
-                .ToList();
-            foreach (Character? character in recruiters)
+            foreach (Character? character in ByLeadership(free))
             {
                 if (waiting <= 0 || !ai.Desk.Room)
                 {
@@ -744,6 +737,10 @@ internal sealed partial class MissionStep
         }
     }
 
+    /// <summary>Recruiters in the order they go: the most leadership first, then key order.</summary>
+    static List<Character> ByLeadership(List<Character> free) =>
+        [.. free.OrderByDescending(c => c.Skills[SkillIndex.Leadership]).ThenBy(c => c.Key)];
+
     /// <summary>5. Recruit: the free character with the most leadership, when few are left.</summary>
     void Recruit(MissionPlan plan)
     {
@@ -760,9 +757,7 @@ internal sealed partial class MissionStep
             && !sentNow.Any(s => s.Kind == MissionKind.Recruitment)
             && RecruitLeft(game) > 0)
         {
-            foreach (Character? character in free.OrderByDescending(c => c.Skills[SkillIndex.Leadership])
-                         .ThenBy(c => c.Key)
-                         .ToList())
+            foreach (Character? character in ByLeadership(free))
             {
                 if (TypeOf(game, MissionKind.Recruitment) is not { } type
                     || Missions.Location(character) is not StarSystem at)

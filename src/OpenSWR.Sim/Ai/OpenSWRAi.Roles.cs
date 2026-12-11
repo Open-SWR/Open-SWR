@@ -189,7 +189,7 @@ public static class Roles
     /// <summary>Battle steps whose shield recharge counts in the durability score.</summary>
     const double ShieldRechargeSteps = 20.0;
 
-    /// <summary>The best arc's weighted share against ships: lasers weakened, ion cannons and turbolasers full.</summary>
+    /// <summary>The best arc's weighted share against ships: lasers weakened, ion and turbolasers full.</summary>
     static double AntiShipShare(SdRecord definition) => BestShare(definition, LaserVsShipWeight, 1, 1);
 
     /// <summary>The best arc's weighted share against fighters: lasers full, turbolasers half, no ion cannons.</summary>
@@ -315,7 +315,7 @@ public static class Roles
         return result;
     }
 
-    /// <summary>A type's kind, maintenance, scores per maintenance point and flags, before the roles are compared.</summary>
+    /// <summary>A type's kind, maintenance, scores per maintenance point and flags, before roles are compared.</summary>
     sealed record RawUnit(
         UnitKind Kind,
         int Maintenance,
