@@ -608,14 +608,27 @@ public static partial class Orders
     /// Rename, MoveObject, SetProductName or CreateMoveMission (NotCompleted); Destroyed (Missing); Enroute (Enroute).
     /// The class-accepts-the-type test (WrongClass) is not modelled.
     /// </summary>
-    static OrderResult Check(Command c, GameObject o) =>
-        o.Owner is not (Owner.Alliance or Owner.Empire) || o.Owner != c.Side ? Refusal.NotOwner
-        : !o.Completed
-        && c.Type is not (CommandType.Rename or CommandType.MoveObject or CommandType.SetProductName
-        or CommandType.CreateMoveMission) ? Refusal.NotCompleted
-        : o.Destroyed ? Refusal.Missing
-        : o.Enroute ? Refusal.Enroute
-        : OrderResult.Ok;
+    static OrderResult Check(Command c, GameObject o)
+    {
+        if (o.Owner is not (Owner.Alliance or Owner.Empire) || o.Owner != c.Side)
+        {
+            return Refusal.NotOwner;
+        }
+
+        bool allowsUncompleted = c.Type is CommandType.Rename or CommandType.MoveObject or CommandType.SetProductName
+            or CommandType.CreateMoveMission;
+        if (!o.Completed && !allowsUncompleted)
+        {
+            return Refusal.NotCompleted;
+        }
+
+        if (o.Destroyed)
+        {
+            return Refusal.Missing;
+        }
+
+        return o.Enroute ? Refusal.Enroute : OrderResult.Ok;
+    }
 
     static readonly OrderResult Fail = Refusal.WrongClass;
 }

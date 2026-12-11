@@ -163,8 +163,7 @@ public static partial class Orders
                 CommandType.Rename => g => g.ViewMessage(ViewMessageType.Name, t),
                 CommandType.CancelProduction => g =>
                 {
-                    foreach (GameObject u in ((ManufacturingManager)t)
-                .Orders.ToList())
+                    foreach (GameObject u in ((ManufacturingManager)t).Orders.ToList())
                     {
                         Objects.Destroy(g, u, DestroyedReason.ProductionCancelled);
                     }
@@ -192,8 +191,7 @@ public static partial class Orders
                 {
                     if (t is Mission { Phase: MissionPhase.Waiting } rm)
                     {
-                        Missions.SetCompletion(g, rm,
-                MissionCompletion.Aborted);
+                        Missions.SetCompletion(g, rm, MissionCompletion.Aborted);
                     }
                 }
                 ,
@@ -249,8 +247,9 @@ public static partial class Orders
         {
             // Fleets / capital ships the generic check, characters / special forces pass, others (CannotRename).
             case CommandType.Rename:
-                return t is Fleet || Family.IsCapitalShip(t.Type) ? Check(c, t) : f is >= Families.MajorCharacter
-                    and < Families.Mission ? OrderResult.Ok : Refusal.CannotRename;
+                return t is Fleet || Family.IsCapitalShip(t.Type) ? Check(c, t)
+                    : f is >= Families.MajorCharacter and < Families.Mission ? OrderResult.Ok
+                    : Refusal.CannotRename;
             case CommandType.MoveObject or CommandType.CreateFleet:
                 if (MovedByGenericCheck(f) && Check(c, t) is { Success: false } fail)
                 {
@@ -303,8 +302,8 @@ public static partial class Orders
     /// gives (Blockaded) when withdraw(S, F) is less than HeadquartersWithdrawLimit (S, F as for WithdrawPercent).
     /// </summary>
     internal static OrderResult HeadquartersBlockade(GameState game, GameObject t) =>
-        Family.Of(t.Type) is >= Families.Headquarters
-        and < Families.IonCannon && Fleets.CanTravel(t) && t.System is { Blockade: true } s
+        Family.Of(t.Type) is >= Families.Headquarters and < Families.IonCannon
+        && Fleets.CanTravel(t) && t.System is { Blockade: true } s
         && Combat.Withdraw(game, s) < HeadquartersWithdrawLimit
             ? Refusal.Blockaded : OrderResult.Ok;
 
@@ -327,8 +326,8 @@ public static partial class Orders
             return OrderResult.Ok;
         }
 
-        bool ships = targets.All(t => Family.Of(t.Type) is >= Families.Fleet
-            and < Families.Troop || Family.IsCapitalShip(t.Type));
+        bool ships = targets.All(t => Family.Of(t.Type) is >= Families.Fleet and < Families.Troop
+            || Family.IsCapitalShip(t.Type));
         bool troops = targets.All(t => Family.IsTroop(t.Type)) && d is StarSystem { Existing: true, Populated: false };
         return ships || troops ? OrderResult.Ok : Refusal.DestinationRefused;
     }

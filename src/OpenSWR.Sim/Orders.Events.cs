@@ -82,8 +82,7 @@ public static partial class Orders
         if (game.Sides.TryGetValue(managers[0].Owner, out SideState? owner)
             && game.MaintenanceCost(product) * count > owner.MaintenanceCapacity - owner.MaintenanceAllocated)
         {
-            return (
-            [], Refusal.NoMaintenance);
+            return ([], Refusal.NoMaintenance);
         }
 
         List<int> shares = Shares(managers, count);
@@ -172,17 +171,7 @@ public static partial class Orders
             var nodes = new List<(GameObject Unit, GameObject Container)>();
             if (m.Orders.Count == 0)
             {
-                bool system = d is StarSystem;
-                OrderResult refused = d.Destroyed ? Refusal.NoDestination
-                    : m.Kind == ManufacturingKind.Construction
-                    ? d.Owner != c.Side ? Refusal.DestinationOtherOwner
-                    : d.Owner != side ? Refusal.DestinationRefused
-                    : !d.Completed ? Refusal.DestinationNotCompleted
-                    : d.Enroute ? Refusal.DestinationEnroute
-                    : !system ? Refusal.NotInSystem : OrderResult.Ok
-                    : !d.Completed ? Refusal.DestinationNotCompleted
-                    : d.Enroute ? Refusal.DestinationEnroute
-                    : !(system || d is Fleet || Family.IsCapitalShip(d.Type)) ? Refusal.NotInSystem : OrderResult.Ok;
+                OrderResult refused = EmptyQueueTarget(d, m.Kind, c.Side, side);
                 if (!refused.Success)
                 {
                     return ([], refused);
@@ -212,6 +201,45 @@ public static partial class Orders
             events.Add(g => Target(g, m, d, nodes));
         }
         return (events, OrderResult.Ok);
+    }
+
+    /// <summary>
+    /// Destination check of a manager with an empty queue: Destroyed (NoDestination); construction: owner != command
+    /// side (DestinationOtherOwner), != the managers' owner (DestinationRefused); then not Completed
+    /// (DestinationNotCompleted), Enroute (DestinationEnroute); not a system (construction) or not a system / fleet /
+    /// capital ship (shipyard / training) (NotInSystem).
+    /// </summary>
+    static OrderResult EmptyQueueTarget(GameObject d, ManufacturingKind kind, Owner commandSide, Owner side)
+    {
+        if (d.Destroyed)
+        {
+            return Refusal.NoDestination;
+        }
+
+        bool construction = kind == ManufacturingKind.Construction;
+        if (construction && d.Owner != commandSide)
+        {
+            return Refusal.DestinationOtherOwner;
+        }
+
+        if (construction && d.Owner != side)
+        {
+            return Refusal.DestinationRefused;
+        }
+
+        if (!d.Completed)
+        {
+            return Refusal.DestinationNotCompleted;
+        }
+
+        if (d.Enroute)
+        {
+            return Refusal.DestinationEnroute;
+        }
+
+        bool system = d is StarSystem;
+        bool placeable = construction ? system : system || d is Fleet || Family.IsCapitalShip(d.Type);
+        return placeable ? OrderResult.Ok : Refusal.NotInSystem;
     }
 
     /// <summary>
