@@ -2,6 +2,10 @@
 
 All changes between release tags. Newest first.
 
+## v0.2.1 (2026-12-11)
+
+- Fixes the Windows release build, which could not unpack Godot, so v0.2.0 has no downloads. Same game as v0.2.0.
+
 ## v0.2.0 (2026-12-11)
 
 ### Game
