@@ -60,7 +60,7 @@ public static class ShipTypes
                     continue;
                 }
 
-                Owner side = openswr ? played : played == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                Owner side = openswr ? played : Match.Other(played);
                 var rows = games.SelectMany(r => r.ShipTypes!).Where(x => x.Side == side).GroupBy(x => x.Type)
                     .Select(g => (Type: g.Key, Built: g.Sum(x => x.Built) / (double)games.Count,
                     Alive: g.Sum(x => x.Alive) / (double)games.Count, g.First().Maintenance, g.First().Role,

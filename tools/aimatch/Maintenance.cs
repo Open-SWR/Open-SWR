@@ -108,7 +108,7 @@ public sealed class MaintenanceProbe
         foreach (bool openswr in new[] { true, false })
         {
             var probes = results.Where(r => r.Maintenance is not null)
-                .Select(r => (Side: openswr ? r.OpenSWR : Other(r.OpenSWR), Probe: r.Maintenance!)).ToList();
+                .Select(r => (Side: openswr ? r.OpenSWR : Match.Other(r.OpenSWR), Probe: r.Maintenance!)).ToList();
             if (probes.Count == 0)
             {
                 continue;
@@ -131,6 +131,4 @@ public sealed class MaintenanceProbe
         }
         return text.ToString();
     }
-
-    static Owner Other(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 }

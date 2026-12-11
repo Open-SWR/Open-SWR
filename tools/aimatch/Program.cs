@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using OpenSWR.AiMatch;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -36,8 +38,8 @@ string? slicesCsv = null;
 string? replayFile = null;
 bool liveAi = false;
 bool daysGiven = false;
-ImmutableHashSet<OpenSWRController.V7> features = OpenSWR.Sim.Ai.OpenSWRController.DefaultFeatures;
-double huntGate = OpenSWR.Sim.Ai.OpenSWRController.MinHuntSuccess;
+ImmutableHashSet<OpenSWRController.V7> features = OpenSWRController.DefaultFeatures;
+double huntGate = OpenSWRController.MinHuntSuccess;
 try
 {
     for (int i = 0; i < args.Length; i++)
@@ -84,11 +86,11 @@ try
                 break;
             case "--hunt-gate":
                 huntGate = double.Parse(args[++i],
-                System.Globalization.CultureInfo.InvariantCulture);
+                CultureInfo.InvariantCulture);
                 break;
             case "--features":
                 string list = args[++i];
-                features = OpenSWR.Sim.Ai.OpenSWRController.ParseFeatures(list)
+                features = OpenSWRController.ParseFeatures(list)
                     ?? throw new FormatException($"unknown features '{list}'");
                 break;
             default:
@@ -122,9 +124,9 @@ using StreamWriter? slicesOutput = slicesCsv is null ? null : new StreamWriter(s
 slicesOutput?.WriteLine(SliceRecorder.CsvHeader);
 
 Console.WriteLine(
-    $"OpenSWR AI version 7 features: {string.Join(",", features.OrderBy(f => f))}; hunt gate {huntGate.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    $"OpenSWR AI version 7 features: {string.Join(",", features.OrderBy(f => f))}; hunt gate {huntGate.ToString(CultureInfo.InvariantCulture)}");
 var results = new List<GameResult>();
-var recorders = new List<(GameResult, SliceRecorder)>();
+var recorders = new List<(GameResult Result, SliceRecorder Recorder)>();
 var total = Stopwatch.StartNew();
 // Each game owns its state: its GameState and its two controllers' generators (the openswr controller draws nothing,
 // the original AI gets its own UiRandom), so games are independent and may run at once. Process-wide UiRandom.Shared is
@@ -156,7 +158,7 @@ var jobs = new List<(int Game, int Seed, Owner Side)>();
 if (replay is not null)
 {
     jobs.Add((1, replay.Header.Seed,
-    replay.Header.PlayerSide == Owner.Alliance ? Owner.Empire : Owner.Alliance));
+    Match.Other(replay.Header.PlayerSide)));
 }
 
 for (int g = 0; g < games && replay is null; g++)
@@ -173,7 +175,7 @@ for (int g = 0; g < games && replay is null; g++)
 // One game: its text and CSV lines are buffered, then written in game order.
 (GameResult Result, SliceRecorder? Recorder, string Text, List<string> Csv) Run((int Game, int Seed, Owner Side) job)
 {
-    var text = new System.Text.StringBuilder();
+    var text = new StringBuilder();
     var lines = new List<string>();
     text.AppendLine(
         $"game {job.Game}: seed {job.Seed}, galaxy {galaxy}, difficulty {difficulty}, openswr plays {job.Side}, player settings column: {replay?.Header.PlayerSide ?? Match.PlayerSide}");
@@ -291,28 +293,28 @@ if (slicesCsv is not null)
     Console.WriteLine();
     Console.Write(SliceRecorder.UprisingAgeTable(results));
     Console.WriteLine();
-    Console.Write(UprisingRecorder.Table([.. recorders.Select(x => (x.Item1, x.Item2.Uprisings))]));
+    Console.Write(UprisingRecorder.Table([.. recorders.Select(x => (x.Result, x.Recorder.Uprisings))]));
     Console.WriteLine();
-    Console.Write(BombardRecorder.Table([.. recorders.Select(x => (x.Item1, x.Item2.Bombard))]));
-    Console.Write(BombardRecorder.AssaultTable([.. recorders.Select(x => (x.Item1, x.Item2.Bombard))]));
-    Console.Write(BombardRecorder.DetailTable([.. recorders.Select(x => (x.Item1, x.Item2.Bombard))]));
+    Console.Write(BombardRecorder.Table([.. recorders.Select(x => (x.Result, x.Recorder.Bombard))]));
+    Console.Write(BombardRecorder.AssaultTable([.. recorders.Select(x => (x.Result, x.Recorder.Bombard))]));
+    Console.Write(BombardRecorder.DetailTable([.. recorders.Select(x => (x.Result, x.Recorder.Bombard))]));
     Console.WriteLine();
-    Console.Write(ObjectivesRecorder.Table([.. recorders.Select(x => (x.Item1, x.Item2.Objectives))]));
+    Console.Write(ObjectivesRecorder.Table([.. recorders.Select(x => (x.Result, x.Recorder.Objectives))]));
     Console.WriteLine();
-    Console.Write(FleetShapeRecorder.Table([.. recorders.Select(x => (x.Item1, x.Item2.FleetShape))]));
+    Console.Write(FleetShapeRecorder.Table([.. recorders.Select(x => (x.Result, x.Recorder.FleetShape))]));
     Console.WriteLine();
-    Console.Write(IdleProbeRecorder.Table([.. recorders.Select(x => (x.Item1, x.Item2.IdleProbes))], definitions));
+    Console.Write(IdleProbeRecorder.Table([.. recorders.Select(x => (x.Result, x.Recorder.IdleProbes))], definitions));
     Console.WriteLine();
-    Console.Write(AgentRecorder.Tables([.. recorders.Select(x => (x.Item1, x.Item2.Agents))],
+    Console.Write(AgentRecorder.Tables([.. recorders.Select(x => (x.Result, x.Recorder.Agents))],
         type => TypeName(definitions, type)));
     Console.WriteLine();
-    Console.Write(CharacterRecorder.Tables([.. recorders.Select(x => (x.Item1, x.Item2.Characters))]));
+    Console.Write(CharacterRecorder.Tables([.. recorders.Select(x => (x.Result, x.Recorder.Characters))]));
 }
 Console.WriteLine($"total wall time {total.Elapsed.TotalSeconds:F1} s");
 return 0;
 
 // Special-force type by its ref, the mission kinds that accept it (from the masks), skills and maintenance.
-static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
+static string TypeName(GameDefinitions d, uint type)
 {
     SpecialForceRecord? f = d.SpecialForces.FirstOrDefault(x => x.Common.Ref == type);
     if (f is null)
@@ -322,7 +324,7 @@ static string TypeName(OpenSWR.Data.Dat.GameDefinitions d, uint type)
 
     IEnumerable<string> kinds = d.Missions
         .Where(r => !r.Unlisted && f.MissionMask != 0 && r.AllowsSpecialForce(f.MissionMask))
-        .Select(r => OpenSWR.Sim.Family.Of(r.Common.Ref)).Distinct().Order()
+        .Select(r => Family.Of(r.Common.Ref)).Distinct().Order()
         .Select(k => Match.MissionName((MissionKind)k)[..3]);
     return $"{Family.Of(type)}:{SdRef.IndexOf(type)} {string.Join("+", kinds)} e{f.Skills.Espionage.Base}c{f.Skills.Combat.Base}m{f.MaintenanceCost}";
 }

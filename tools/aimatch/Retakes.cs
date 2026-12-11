@@ -27,7 +27,7 @@ public static class Retakes
             int never = 0;
             foreach (GameResult r in results)
             {
-                Owner side = openswr ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+                Owner side = openswr ? r.OpenSWR : Match.Other(r.OpenSWR);
                 foreach (OwnerChange loss in r.Changes.Where(c => c.From == side && c.Cause == ChangeCause.Troops))
                 {
                     lost++;

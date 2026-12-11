@@ -46,7 +46,7 @@ public static partial class Match
             return "";
         }
 
-        var text = new System.Text.StringBuilder();
+        var text = new StringBuilder();
         void Line(string name, IEnumerable<double> times)
         {
             var sorted = times.Order().ToList();
@@ -96,13 +96,13 @@ public static partial class Match
         static string Band(int v) => v < 20 ? "<20" : v <= 60 ? "20-60" : ">60";
         var rows = results.SelectMany(r => r.AssaultLosses.Select(a => (Who: a.Loser == r.OpenSWR ? "openswr"
             : "original", a))).ToList();
-        foreach (IGrouping<(string Who, string, bool Border, bool Orbit), (string Who, AssaultLoss a)> g
-            in rows.GroupBy(x => (x.Who, Band(x.a.Value), x.a.Border, x.a.Orbit))
-                     .OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Item2).ThenBy(g => g.Key.Border)
+        foreach (IGrouping<(string Who, string Band, bool Border, bool Orbit), (string Who, AssaultLoss a)> g
+            in rows.GroupBy(x => (x.Who, Band: Band(x.a.Value), x.a.Border, x.a.Orbit))
+                     .OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Band).ThenBy(g => g.Key.Border)
                      .ThenBy(g => g.Key.Orbit))
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"  {g.Key.Who,-8} {g.Key.Item2,-7} {(g.Key.Border ? "border" : "interior"),-9} {(g.Key.Orbit ? "yes" : "no"),-6} {g.Count(),6} {g.Average(x => x.a.TroopsBefore),14:F1} {g.Average(x => x.a.Landed),7:F1}"));
+                $"  {g.Key.Who,-8} {g.Key.Band,-7} {(g.Key.Border ? "border" : "interior"),-9} {(g.Key.Orbit ? "yes" : "no"),-6} {g.Count(),6} {g.Average(x => x.a.TroopsBefore),14:F1} {g.Average(x => x.a.Landed),7:F1}"));
         }
 
         foreach (string who in new[] { "openswr", "original" })
@@ -143,21 +143,12 @@ public static partial class Match
         text.AppendLine("facilities and unused maintenance (averages per game)");
         text.AppendLine(
             $"  {"day",5} {"openswr yards",14} {"prod fac",9} {"unused",7}   {"original yards",15} {"prod fac",9} {"unused",7}");
-        IOrderedEnumerable<int> days = results.SelectMany(r => r.Checkpoints.Select(c => c.Day))
-            .Where(d => d % 100 == 0).Distinct()
-            .Order();
-        foreach (int day in days)
+        static double Unused(SideStats s) => s.Capacity <= 0 ? 0 : 1 - (double)s.Allocated / s.Capacity;
+        foreach ((int day, List<SideStats> mine, List<SideStats> theirs) in Hundreds(results))
         {
-            var at = results.Select(r => (r, c: r.Checkpoints.FirstOrDefault(c => c.Day == day)))
-                .Where(x => x.c is not null).ToList();
-            SideStats Mine((GameResult r, Checkpoint? c) x) => x.r.OpenSWR == Owner.Alliance ? x.c!.Alliance
-                : x.c!.Empire;
-            SideStats Theirs((GameResult r, Checkpoint? c) x) => x.r.OpenSWR == Owner.Alliance ? x.c!.Empire
-                : x.c!.Alliance;
-            static double Unused(SideStats s) => s.Capacity <= 0 ? 0 : 1 - (double)s.Allocated / s.Capacity;
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"  {day,5} {at.Average(x => Mine(x).Shipyards),14:F1} {at.Average(x => Mine(x).ProductionFacilities),9:F1} {at.Average(x => Unused(Mine(x))),7:P0}   "
-                + $"{at.Average(x => Theirs(x).Shipyards),15:F1} {at.Average(x => Theirs(x).ProductionFacilities),9:F1} {at.Average(x => Unused(Theirs(x))),7:P0}"));
+                $"  {day,5} {mine.Average(x => x.Shipyards),14:F1} {mine.Average(x => x.ProductionFacilities),9:F1} {mine.Average(Unused),7:P0}   "
+                + $"{theirs.Average(x => x.Shipyards),15:F1} {theirs.Average(x => x.ProductionFacilities),9:F1} {theirs.Average(Unused),7:P0}"));
         }
         return text.ToString();
     }
@@ -312,8 +303,7 @@ public static partial class Match
                     double n = 0;
                     foreach (GameResult r in results)
                     {
-                        Owner side = who == "openswr" ? r.OpenSWR : r.OpenSWR == Owner.Alliance ? Owner.Empire
-                            : Owner.Alliance;
+                        Owner side = who == "openswr" ? r.OpenSWR : Other(r.OpenSWR);
                         (int units, int maint) = r.Production.GetValueOrDefault((side, p, c));
                         (m, n) = (m + maint, n + units);
                     }
@@ -326,7 +316,8 @@ public static partial class Match
         return text.ToString();
     }
 
-    static (Owner Owner, bool Uprising, int OwnerTroops) Snapshot(StarSystem s) =>
+    /// <summary>A system's owner, Uprising and the owner's Usable troops there.</summary>
+    internal static (Owner Owner, bool Uprising, int OwnerTroops) Snapshot(StarSystem s) =>
         (s.Owner, s.Uprising, s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == s.Owner));
 
     /// <summary>
@@ -387,7 +378,6 @@ public static partial class Match
             foreach (ChangeCause cause in Enum.GetValues<ChangeCause>())
             {
                 var c = list.Where(x => x.Change.Cause == cause).ToList();
-                Owner Other(Owner o) => o == Owner.Alliance ? Owner.Empire : Owner.Alliance;
                 text.AppendLine(
                     $"  {cause,-12} {c.Count(x => x.Change.To == x.OpenSWR),9} {c.Count(x => x.Change.From == x.OpenSWR),9} "
                     + $"{c.Count(x => x.Change.To == Other(x.OpenSWR)),10} {c.Count(x => x.Change.From == Other(x.OpenSWR)),10}");

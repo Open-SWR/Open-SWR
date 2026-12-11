@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
@@ -158,38 +159,14 @@ public static partial class Match
     public static GameResult Play(GameDefinitions definitions, int game, int seed, Owner openswr, int galaxy,
         int difficulty, int days, int every = 50,
         Action<Checkpoint>? row = null,
-        System.Collections.Immutable.ImmutableHashSet<OpenSWRController.V7>? features = null,
+        ImmutableHashSet<OpenSWRController.V7>? features = null,
         SliceRecorder? slices = null,
         double huntGate = OpenSWRController.MinHuntSuccess, int salt = 0, GameReplay? replay = null,
         bool liveAi = false)
     {
         var watch = Stopwatch.StartNew();
-        // The OpenSWR AI's measurement lists.
-        OpenSWRController Probed(OpenSWRController c)
-        {
-            c.Recorder = new MatchRecorder(slices is not null);
-            return c;
-        }
-        // A replay: the logged game's settings and commands; with liveAi its computer side decides again.
-        GameState state = replay?.Create(definitions,
-            c => !liveAi ? null
-            : replay.LiveController(c) switch { OpenSWRController ai => Probed(ai), var other => other })
-            ?? NewGame.Create(new GameSettings(PlayerSide, galaxy, difficulty, 0, seed,
-            Opponent: ComputerOpponent.OpenSWR), definitions);
-        foreach (Owner side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
-        {
-            // Only the original AI reads it.
-            int ui = SideSeed(seed, side) + salt;
-            var rand = new UiRandom(() => ui);
-            state.Controllers[side] = side == openswr
-                ? Probed(new OpenSWRController(side)
-                {
-                    Features = features ?? OpenSWRController.DefaultFeatures,
-                    HuntGate = huntGate
-                })
-                : new ComputerController(side) { Rand = n => rand.Rand(n) };
-            state.Sides[side].Speed = TicksPerDay;
-        }
+        GameState state = Setup(definitions, seed, openswr, galaxy, difficulty, features, slices is not null, huntGate,
+            salt, replay, liveAi);
         var commands = new Dictionary<Owner, int> { [Owner.Alliance] = 0, [Owner.Empire] = 0 };
         state.Clock.Executed += (c, r) =>
         {
@@ -218,138 +195,10 @@ public static partial class Match
         }
         // Mission TaskStatus changes; read and cleared every tick.
         state.FactTrace = [];
-        var owners = new Dictionary<uint, (Owner Owner, MissionKind Kind)>();
-        var missions = new SortedDictionary<MissionKind, MissionCount>();
-        void Count(MissionKind kind, MissionCount add) =>
-            missions[kind] = missions.GetValueOrDefault(kind, new(0, 0, 0)) + add;
-        var ended = new HashSet<uint>();
-        void Missions()
-        {
-            foreach (Mission m in state.Missions.Where(m => !owners.ContainsKey(m.Ref)))
-            {
-                owners[m.Ref] = (m.Owner, m.Kind);
-                if (m.Owner == openswr)
-                {
-                    Count(m.Kind, new(1, 0, 0));
-                }
-            }
-            // Foiled (FoiledEnRoute / Foiled), or ended early without a success (a rescue that succeeded ends with
-            // ObjectiveInvalid after its task Succeeded: not counted).
-            foreach (Mission m in state.Missions.Where(m => m.Owner == openswr
-                && (m.CompletionStatus is MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled
-                || m.CompletionStatus is not (MissionCompletion.None or MissionCompletion.Done)
-                && m.TaskStatus != MissionTaskStatus.Succeeded)
-                         && ended.Add(m.Ref)))
-            {
-                Count(m.Kind, new(0, 0, 0, 1));
-            }
-
-            foreach (Fact f in state.FactTrace!.Where(f => f.Kind == FactKind.TaskStatus
-                && (MissionTaskStatus)f.New is MissionTaskStatus.Failed or MissionTaskStatus.Succeeded))
-            {
-                if (owners.TryGetValue(f.Object, out (Owner Owner, MissionKind Kind) o) && o.Owner == openswr)
-                {
-                    Count(o.Kind,
-                    (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded ? new(0, 1, 0) : new(0, 0, 1));
-                }
-            }
-
-            state.FactTrace!.Clear();
-        }
-        // Owner changes: each tick compared with the state before it (owner, Uprising, the owner's Usable troops
-        // there).
-        var changes = new List<OwnerChange>();
-        var before = state.Systems.ToDictionary(s => s, Snapshot);
-        // Version 6: assault losses and the production mix.
-        var assaults = new List<AssaultLoss>();
-        // The owner's troops and the system's value for its owner at the start of the previous day (facilities change
-        // owner with the system, so the value is taken before the loss).
-        var yesterday = state.Systems.ToDictionary(s => s, s => (Troops: 0, Value: 0, Fighters: 0, Guns: 0));
-        Dictionary<StarSystem, (int Troops, int Value, int Fighters, int Guns)> today = yesterday;
-        // Version 7: the openswr side's covered defence targets at the start of the previous day.
-        HashSet<StarSystem> defendedYesterday = [];
-        HashSet<StarSystem> defendedToday = [];
-        int troopDay = state.Day;
-        // First day of a continuous foreign fleet presence.
-        var orbitSince = new Dictionary<StarSystem, int>();
-        int OwnTroops(StarSystem s,
-            Owner o) => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == o);
-        var production = new Dictionary<(Owner, int, ProductCategory), (int, int)>();
-        int created = state.Created.Count;
-        int startObjects = created;
-        void Owners()
-        {
-            if (state.Day != troopDay)
-            {
-                (yesterday, troopDay) = (today, state.Day);
-                (defendedYesterday, defendedToday) = (defendedToday,
-                    (state.Controllers[openswr] as OpenSWRController)?.DefendedSystems.ToHashSet() ?? []);
-                Dictionary<Owner, Sector?> homes = new[] { Owner.Alliance, Owner.Empire }.ToDictionary(o => o,
-                    o => OpenSWRController.HomeSector(state, o));
-                today = state.Systems.ToDictionary(s => s, s => (OwnTroops(s, s.Owner),
-                    s.Owner is Owner.Alliance or Owner.Empire
-                    ? OpenSWRController.SystemValue(state, s.Owner, s, homes[s.Owner], x => (x.Owner, x.Populated)) : 0,
-                    s.Contents.Count(x => x.Owner == s.Owner && x.Usable
-                    && Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters),
-                    s.Contents.Count(x => x.Owner == s.Owner && x.Usable
-                    && Family.Of(x.Type) is >= Families.IonCannon and < Families.PlanetaryShield)));
-            }
-            foreach (StarSystem s in state.Systems)
-            {
-                bool foreign = false;
-                foreach (GameObject x in s.Contents)
-                {
-                    if (x is Fleet f && f.Usable && f.Existing && f.Owner is Owner.Alliance or Owner.Empire
-                        && f.Owner != s.Owner)
-                    {
-                        foreign = true;
-                        break;
-                    }
-                }
-                if (!foreign)
-                {
-                    orbitSince.Remove(s);
-                }
-                else
-                {
-                    orbitSince.TryAdd(s, state.Day);
-                }
-            }
-            foreach (StarSystem s in state.Systems)
-            {
-                (Owner Owner, bool Uprising, int OwnerTroops) was = before[s];
-                if (s.Owner != was.Owner)
-                {
-                    ChangeCause cause = Cause(s, was.Uprising, was.OwnerTroops);
-                    changes.Add(new(state.Day, s.Ref, was.Owner, s.Owner, cause));
-                    if (cause == ChangeCause.Troops && was.Owner is Owner.Alliance or Owner.Empire)
-                    {
-                        Owner loser = was.Owner;
-                        bool border = state.Systems.Any(x => x.Owner == s.Owner && x != s
-                            && Orders.TravelDays(state, x, s, 100) <= OpenSWRController.ReachDays);
-                        bool orbit = orbitSince.TryGetValue(s, out int since) && state.Day - since >= 1;
-                        (int troopsBefore, int value, int fighters, int guns) = yesterday.GetValueOrDefault(s);
-                        bool battle = (state.BattleTrace ?? []).Any(b => b.System == s && state.Day - b.Day <= 3);
-                        assaults.Add(new(state.Day, loser, value, troopsBefore, OwnTroops(s, s.Owner), orbit, border,
-                            loser == openswr && defendedYesterday.Contains(s),
-                            fighters, guns, battle));
-                    }
-                }
-                before[s] = Snapshot(s);
-            }
-            for (; created < state.Created.Count; created++)
-            {
-                GameObject o = state.Created[created];
-                if (o.Owner is not (Owner.Alliance or Owner.Empire) || Category(o.Type) is not { } category)
-                {
-                    continue;
-                }
-
-                (Owner Owner, int, ProductCategory category) key = (o.Owner, (state.Day - 1) / 100, category);
-                (int n, int m) = production.GetValueOrDefault(key);
-                production[key] = (n + 1, m + state.MaintenanceCost(o.Type));
-            }
-        }
+        var missions = new MissionCounter(state, openswr);
+        // Version 6: owner changes, assault losses and the production mix.
+        var owners = new OwnerTracker(state, openswr);
+        int startObjects = state.Created.Count;
         // Wall time of each clock step (sim and both controllers; probes excluded): the Godot screen runs the step on
         // its main thread.
         var ticks = new List<(int Day, double Ms)>();
@@ -375,39 +224,33 @@ public static partial class Match
                 long stepStart = Stopwatch.GetTimestamp();
                 state.Clock.Step(state);
                 ticks.Add((day, Stopwatch.GetElapsedTime(stepStart).TotalMilliseconds));
-                Missions();
-                Owners();
+                missions.Tick();
+                owners.Tick();
                 // An observer: no draw, no write.
                 slices?.Objectives.Tick(state);
                 // A logged game runs at the player's speed.
                 int limit = 3 * Math.Max(TicksPerDay, state.Clock.TicksPerDay);
-                if (state.Clock.Tick
-                    - start > limit)
+                if (state.Clock.Tick - start > limit)
                 {
-                    throw new InvalidOperationException(
-                    $"seed {seed}: day {day} did not finish in {limit} ticks");
+                    throw new InvalidOperationException($"seed {seed}: day {day} did not finish in {limit} ticks");
                 }
             }
-            // Version 9: time slices (an observer: no draw, no write).
-            if (state.Day != day)
-            {
-                slices?.Day(state, changes);
-            }
 
             if (state.Day != day)
             {
-                maintenance.Day(state, changes);
-            }
-
-            if (state.Day % every == 0 && state.Day != day)
-            {
-                Check();
+                // Version 9: time slices (an observer: no draw, no write).
+                slices?.Day(state, owners.Changes);
+                maintenance.Day(state, owners.Changes);
+                if (state.Day % every == 0)
+                {
+                    Check();
+                }
             }
         }
         // A victory ends the game inside a day, after that day's slices: score the final state.
         if (state.GameOver)
         {
-            slices?.Objectives.Score(state, changes);
+            slices?.Objectives.Score(state, owners.Changes);
         }
 
         if (checkpoints.Count == 0 || checkpoints[^1].Day != state.Day)
@@ -416,7 +259,7 @@ public static partial class Match
         }
 
         Checkpoint last = checkpoints[^1];
-        Owner other = openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+        Owner other = Other(openswr);
         int Systems(Owner side) => (side == Owner.Alliance ? last.Alliance : last.Empire).Systems;
         int mine = Systems(openswr);
         int theirs = Systems(other);
@@ -424,139 +267,107 @@ public static partial class Match
             : state.GameOver && state.Winner == other ? ("original victory", -1)
             : mine > theirs ? ("openswr ahead", 1) : mine < theirs ? ("original ahead", -1) : ("draw", 0);
         var measured = (state.Controllers[openswr] as OpenSWRController)?.Recorder as MatchRecorder;
-        if (slices is not null
-            && measured is { RefusedEstimates: { } refused })
+        if (slices is not null && measured is not null)
         {
-            slices.RefusedAttempts.AddRange(refused);
-        }
-
-        if (slices is not null && measured is { IntelAges: { } ages })
-        {
-            slices.IntelAges.AddRange(ages);
-        }
-
-        if (slices is not null && measured is { TroopRoomLog: { } room } roomer)
-        {
-            slices.TroopRoom.Add([.. room]);
-            slices.OwnLandings.AddRange(roomer.OwnLandings);
-        }
-        if (slices is not null && measured is { NoLaunchLog: { } why } launcher)
-        {
-            slices.NoLaunch.AddRange(why);
-            slices.AttackLaunches += launcher.AttackLaunches;
-        }
-        if (slices is not null && measured is { AssaultLossesSeen: { } seen })
-        {
-            slices.AssaultLossesSeen.AddRange(seen);
-        }
-        // Hunt measurement.
-        if (slices is not null && measured is { } hunter)
-        {
-            slices.Objectives.Hunted(hunter);
-        }
-
-        if (slices is not null && measured is { PivotEvents: { } pivots, RetryRecords: { } retries })
-        {
-            slices.PivotEvents.AddRange(pivots);
-            slices.RetryRecords.AddRange(retries);
-            slices.FewerDecoys += measured.FewerDecoys;
+            Collect(slices, measured);
         }
         // RimFirst measurement.
         if (measured is { RimDropped.Count: > 0 } rim)
         {
             var dropped = rim.RimDropped.Distinct().Select(r => state.Systems.First(s => s.Ref == r)).ToList();
             Console.WriteLine(
-                $"  game {game}: rim drops {rim.RimDropped.Count} at {dropped.Count} systems, held at end {dropped.Count(s => s.Owner == openswr)}, enemy-held at end {dropped.Count(s => s.Owner == (openswr == Owner.Alliance ? Owner.Empire : Owner.Alliance))}, rim systems owned {state.Systems.Count(s => s.Owner == openswr && !s.Sector.IsCore)}");
+                $"  game {game}: rim drops {rim.RimDropped.Count} at {dropped.Count} systems, held at end {dropped.Count(s => s.Owner == openswr)}, enemy-held at end {dropped.Count(s => s.Owner == other)}, rim systems owned {state.Systems.Count(s => s.Owner == openswr && !s.Sector.IsCore)}");
         }
         return new(game, seed, openswr, state.Day, result, score,
             mine + theirs == 0 ? 0 : (double)mine / (mine + theirs), watch.Elapsed, checkpoints,
-            state.Settings.PlayerSide, missions, changes, assaults, production, slices?.Slices, ticks, maintenance,
+            state.Settings.PlayerSide, missions.Missions, owners.Changes, owners.Assaults, owners.Production,
+            slices?.Slices, ticks, maintenance,
             ShipTypes.Count(state, startObjects),
             measured?.PartMs);
     }
 
-    static SideStats Stats(GameState game, Owner side, Dictionary<Owner, int> commands)
+    /// <summary>
+    /// The game of one match: a new game with the OpenSWR AI on <paramref name="openswr"/>'s side and the original AI
+    /// on the other (its own UI generator, seeded from the seed and side as in the soak test, shifted by
+    /// <paramref name="salt"/>), or the logged game of a replay.
+    /// </summary>
+    static GameState Setup(GameDefinitions definitions, int seed, Owner openswr, int galaxy, int difficulty,
+        ImmutableHashSet<OpenSWRController.V7>? features, bool slices, double huntGate, int salt,
+        GameReplay? replay, bool liveAi)
     {
-        var ai = game.Controllers.GetValueOrDefault(side) as OpenSWRController;
-        Dictionary<uint, UnitRoles> roles = Roles.Compute(game, Roles.SideTypes(game, side));
-        UnitRoles? R(GameObject o) => roles.GetValueOrDefault(o.Type);
-        var fleetShips = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>())
-            .Where(f => f.Owner == side && f.Existing)
-            .SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
-        int Ships(Func<UnitRoles, bool> p) => fleetShips.Where(x => R(x) is { } r && p(r))
-            .Sum(x => game.MaintenanceCost(x.Type));
-        var units = game.Created.Where(o => o.Owner == side && o.Existing).ToList();
-        int Count(UnitKind kind, UnitRole role) => units.Count(o => R(o) is { } r && r.Kind == kind && r.Main == role);
-        var enemySystems = game.Systems.Where(s => s.Owner is Owner.Alliance or Owner.Empire && s.Owner != side)
-            .ToList();
-        Sector? home = OpenSWRController.HomeSector(game, side);
-        var highBorder = game.Systems.Where(s => s.Owner == side && !s.Destroyed
-            && OpenSWRController.SystemValue(game, side, s, home, x => (x.Owner, x.Populated)) > 60
-            && enemySystems.Any(e => Orders.TravelDays(game, s, e, 100) <= OpenSWRController.ReachDays)).ToList();
-        bool Gun(GameObject o) => o.Owner == side && o.Usable && R(o) is { Kind: UnitKind.Defence } r
-            && r[UnitRole.Gun] > 0;
-        var mix = new RoleMix(
-            Ships(r => !r.Interdictor && r.Main == UnitRole.Line),
-            Ships(r => !r.Interdictor && r.Main == UnitRole.Screen),
-            Ships(r => !r.Interdictor && r.Main == UnitRole.Carrier),
-            Ships(r => !r.Interdictor && r.Main == UnitRole.Transport),
-            Ships(r => r.Interdictor), Ships(r => r[UnitRole.Bombard] > 0),
-            Count(UnitKind.Fighter, UnitRole.Interceptor), Count(UnitKind.Fighter, UnitRole.Bomber),
-            Count(UnitKind.Fighter, UnitRole.Superiority),
-            Count(UnitKind.Troop, UnitRole.Garrison), Count(UnitKind.Troop, UnitRole.Assault),
-            game.Systems.Sum(s => s.Contents.Count(Gun)),
-            game.Systems.Sum(s => s.Contents.Count(f => f.Owner == side && f.Usable
-            && R(f) is { Kind: UnitKind.Defence, Main: UnitRole.Shield })),
-            highBorder.Count, highBorder.Count(s => s.Contents.Any(Gun)));
-        HashSet<StarSystem> defended = ai?.DefendedSystems.ToHashSet() ?? [];
-        HashSet<StarSystem> staging = ai?.StagingSystems.ToHashSet() ?? [];
-        int d = 0;
-        int st = 0;
-        int g = 0;
-        int fl = 0;
-        int en = 0;
-        foreach (GameObject t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
+        // The OpenSWR AI's measurement lists.
+        OpenSWRController Probed(OpenSWRController c)
         {
-            if (t.Enroute)
-            {
-                en++;
-            }
-            else if (t.Container is StarSystem s)
-            {
-                if (staging.Contains(s))
+            c.Recorder = new MatchRecorder(slices);
+            return c;
+        }
+        // A replay: the logged game's settings and commands; with liveAi its computer side decides again.
+        GameState state = replay?.Create(definitions,
+            c => !liveAi ? null
+            : replay.LiveController(c) switch { OpenSWRController ai => Probed(ai), var other => other })
+            ?? NewGame.Create(new GameSettings(PlayerSide, galaxy, difficulty, 0, seed,
+            Opponent: ComputerOpponent.OpenSWR), definitions);
+        foreach (Owner side in replay is null ? new[] { Owner.Alliance, Owner.Empire } : [])
+        {
+            // Only the original AI reads it.
+            int ui = SideSeed(seed, side) + salt;
+            var rand = new UiRandom(() => ui);
+            state.Controllers[side] = side == openswr
+                ? Probed(new OpenSWRController(side)
                 {
-                    st++;
-                }
-                else if (defended.Contains(s))
-                {
-                    d++;
-                }
-                else
-                {
-                    g++;
-                }
-            }
-            else
-            {
-                fl++;
-            }
+                    Features = features ?? OpenSWRController.DefaultFeatures,
+                    HuntGate = huntGate
+                })
+                : new ComputerController(side) { Rand = n => rand.Rand(n) };
+            state.Sides[side].Speed = TicksPerDay;
+        }
+        return state;
+    }
+
+    /// <summary>Copies the OpenSWR AI's measurement lists of one game into the slice recorder.</summary>
+    static void Collect(SliceRecorder slices, MatchRecorder measured)
+    {
+        if (measured is { RefusedEstimates: { } refused })
+        {
+            slices.RefusedAttempts.AddRange(refused);
         }
 
-        var own = game.Systems.Where(s => s.Owner == side && !s.Destroyed).ToList();
-        var eco = game.Facilities.Where(f => f.Owner == side && f.Usable && f.IsMineOrRefinery).ToList();
-        var mines = eco.Where(f => Family.Of(f.Type) == Families.Mine).ToList();
-        var refineries = eco.Where(f => Family.Of(f.Type) == Families.Refinery).ToList();
-        var economy = new EconomyStats(mines.Count, refineries.Count, mines.Sum(f => f.Capacity),
-            mines.Sum(f => f.Allocated),
-            refineries.Sum(f => f.Capacity), refineries.Sum(f => f.Allocated),
-            own.Sum(s => Math.Max(0, s.RawMaterials - s.UsedRaw)), own.Sum(s => Math.Max(0, s.Energy - s.UsedEnergy)));
+        if (measured is { IntelAges: { } ages })
+        {
+            slices.IntelAges.AddRange(ages);
+        }
+
+        if (measured is { TroopRoomLog: { } room })
+        {
+            slices.TroopRoom.Add([.. room]);
+            slices.OwnLandings.AddRange(measured.OwnLandings);
+        }
+        if (measured is { NoLaunchLog: { } why })
+        {
+            slices.NoLaunch.AddRange(why);
+            slices.AttackLaunches += measured.AttackLaunches;
+        }
+        if (measured is { AssaultLossesSeen: { } seen })
+        {
+            slices.AssaultLossesSeen.AddRange(seen);
+        }
+        // Hunt measurement.
+        slices.Objectives.Hunted(measured);
+        if (measured is { PivotEvents: { } pivots, RetryRecords: { } retries })
+        {
+            slices.PivotEvents.AddRange(pivots);
+            slices.RetryRecords.AddRange(retries);
+            slices.FewerDecoys += measured.FewerDecoys;
+        }
+    }
+
+    static SideStats Stats(GameState game, Owner side, Dictionary<Owner, int> commands)
+    {
         var ships = game.Created.Where(o => Family.IsCapitalShip(o.Type) && o.Owner == side && o.Existing).ToList();
         int fighterCapacity = ships.Sum(x
             => (int)(game.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == x.Type)?.FighterCapacity ?? 0));
-        int aboard = ships.Sum(x => x.Contents.Count(y => Family.Of(y.Type) is >= Families.Fighter
-            and < Families.Headquarters && y.Existing));
-        int fighters = game.Created.Count(o => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters
-            && o.Owner == side && o.Existing);
+        int aboard = ships.Sum(x => x.Contents.Count(y => Family.IsFighter(y.Type) && y.Existing));
+        int fighters = game.Created.Count(o => Family.IsFighter(o.Type) && o.Owner == side && o.Existing);
         var fleets = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>()).Where(f => f.Owner == side && f.Existing)
             .ToList();
         List<BattleReport> battles = game.BattleTrace ?? [];
@@ -572,9 +383,108 @@ public static partial class Match
             game.Facilities.Count(f => f.Owner == side && f.Usable
             && Family.Of(f.Type) is >= Families.Shipyard and < Families.ManufacturingEnd),
             game.Sides[side].MaintenanceCapacity, game.Sides[side].MaintenanceAllocated,
-            new TroopSplit(d, st, g, fl, en), economy, fighters, Math.Max(0, fighterCapacity - aboard), fighterCapacity,
-            mix);
+            Troops(game, side), Economy(game, side), fighters, Math.Max(0, fighterCapacity - aboard), fighterCapacity,
+            Mix(game, side));
     }
+
+    /// <summary>The side's role mix (see <see cref="RoleMix"/>).</summary>
+    static RoleMix Mix(GameState game, Owner side)
+    {
+        Dictionary<uint, UnitRoles> roles = Roles.Compute(game, Roles.SideTypes(game, side));
+        UnitRoles? R(GameObject o) => roles.GetValueOrDefault(o.Type);
+        var fleetShips = game.Systems.SelectMany(s => s.Contents.OfType<Fleet>())
+            .Where(f => f.Owner == side && f.Existing)
+            .SelectMany(f => f.Contents).Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList();
+        int Ships(Func<UnitRoles, bool> p) => fleetShips.Where(x => R(x) is { } r && p(r))
+            .Sum(x => game.MaintenanceCost(x.Type));
+        var units = game.Created.Where(o => o.Owner == side && o.Existing).ToList();
+        int Count(UnitKind kind, UnitRole role) => units.Count(o => R(o) is { } r && r.Kind == kind && r.Main == role);
+        var enemySystems = game.Systems.Where(s => s.Owner is Owner.Alliance or Owner.Empire && s.Owner != side)
+            .ToList();
+        Sector? home = OpenSWRController.HomeSector(game, side);
+        var highBorder = game.Systems.Where(s => s.Owner == side && !s.Destroyed
+            && OpenSWRController.SystemValue(game, side, s, home, x => (x.Owner, x.Populated)) > HighValue
+            && enemySystems.Any(e => Orders.TravelDays(game, s, e, BorderSpeed) <= OpenSWRController.ReachDays))
+            .ToList();
+        bool Gun(GameObject o) => o.Owner == side && o.Usable && R(o) is { Kind: UnitKind.Defence } r
+            && r[UnitRole.Gun] > 0;
+        return new RoleMix(
+            Ships(r => !r.Interdictor && r.Main == UnitRole.Line),
+            Ships(r => !r.Interdictor && r.Main == UnitRole.Screen),
+            Ships(r => !r.Interdictor && r.Main == UnitRole.Carrier),
+            Ships(r => !r.Interdictor && r.Main == UnitRole.Transport),
+            Ships(r => r.Interdictor), Ships(r => r[UnitRole.Bombard] > 0),
+            Count(UnitKind.Fighter, UnitRole.Interceptor), Count(UnitKind.Fighter, UnitRole.Bomber),
+            Count(UnitKind.Fighter, UnitRole.Superiority),
+            Count(UnitKind.Troop, UnitRole.Garrison), Count(UnitKind.Troop, UnitRole.Assault),
+            game.Systems.Sum(s => s.Contents.Count(Gun)),
+            game.Systems.Sum(s => s.Contents.Count(f => f.Owner == side && f.Usable
+            && R(f) is { Kind: UnitKind.Defence, Main: UnitRole.Shield })),
+            highBorder.Count, highBorder.Count(s => s.Contents.Any(Gun)));
+    }
+
+    /// <summary>Where the side's existing troops are (see <see cref="TroopSplit"/>).</summary>
+    static TroopSplit Troops(GameState game, Owner side)
+    {
+        var ai = game.Controllers.GetValueOrDefault(side) as OpenSWRController;
+        HashSet<StarSystem> defendedSystems = ai?.DefendedSystems.ToHashSet() ?? [];
+        HashSet<StarSystem> stagingSystems = ai?.StagingSystems.ToHashSet() ?? [];
+        int defended = 0;
+        int staging = 0;
+        int garrisons = 0;
+        int aboardFleets = 0;
+        int enroute = 0;
+        foreach (GameObject t in game.Created.Where(o => Family.IsTroop(o.Type) && o.Owner == side && o.Existing))
+        {
+            if (t.Enroute)
+            {
+                enroute++;
+            }
+            else if (t.Container is StarSystem s)
+            {
+                if (stagingSystems.Contains(s))
+                {
+                    staging++;
+                }
+                else if (defendedSystems.Contains(s))
+                {
+                    defended++;
+                }
+                else
+                {
+                    garrisons++;
+                }
+            }
+            else
+            {
+                aboardFleets++;
+            }
+        }
+        return new TroopSplit(defended, staging, garrisons, aboardFleets, enroute);
+    }
+
+    /// <summary>The side's mines, refineries and free resource slots (see <see cref="EconomyStats"/>).</summary>
+    static EconomyStats Economy(GameState game, Owner side)
+    {
+        var own = game.Systems.Where(s => s.Owner == side && !s.Destroyed).ToList();
+        var eco = game.Facilities.Where(f => f.Owner == side && f.Usable && f.IsMineOrRefinery).ToList();
+        var mines = eco.Where(f => Family.Of(f.Type) == Families.Mine).ToList();
+        var refineries = eco.Where(f => Family.Of(f.Type) == Families.Refinery).ToList();
+        return new EconomyStats(mines.Count, refineries.Count, mines.Sum(f => f.Capacity),
+            mines.Sum(f => f.Allocated),
+            refineries.Sum(f => f.Capacity), refineries.Sum(f => f.Allocated),
+            own.Sum(s => Math.Max(0, s.RawMaterials - s.UsedRaw)), own.Sum(s => Math.Max(0, s.Energy - s.UsedEnergy)));
+    }
+
+    /// <summary>The other playing side.</summary>
+    public static Owner Other(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
+
+    /// <summary>Fleet speed of the border reach test: a system is on the border when an enemy system is within
+    /// ReachDays at this speed.</summary>
+    public const int BorderSpeed = 100;
+
+    /// <summary>System value above which an own border system counts as high value.</summary>
+    public const int HighValue = 60;
 
     /// <summary>
     /// The original AI's UI generator seed for one side: the game seed with the side's place value (1 or 2) flipped,

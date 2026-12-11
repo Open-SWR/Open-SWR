@@ -51,11 +51,11 @@ public sealed class FleetShapeRecorder
             {
                 var at = f.Container as StarSystem;
                 string d = at is not null && targets.Contains(at) ? "attack"
-                    : f.Enroute ? "moving"
-                    : at is null ? "moving"
+                    : f.Enroute || at is null ? "moving"
                     : at.Owner == side
                     && at.Contents.OfType<Fleet>()
-                    .Any(e => e.Owner != side && e.Owner is Owner.Alliance or Owner.Empire && e.Existing) ? "defence"
+                    .Any(e => (e.Owner != side) && (e.Owner is Owner.Alliance or Owner.Empire) && e.Existing)
+                    ? "defence"
                     : staging.Contains(at) ? "staging"
                     : at.Owner != side ? "attack"
                     : "idle at base";
