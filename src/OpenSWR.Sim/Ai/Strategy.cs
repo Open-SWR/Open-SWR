@@ -69,7 +69,7 @@ public enum StrategyMode
 {
     /// <summary>No mode chosen.</summary>
     None,
-    /// <summary>Outgunned, not short for a quarter, and the troops are at most the enemy's to take.</summary>
+    /// <summary>Outgunned, not short (or no sector to take), and the troops are at most the enemy's to take.</summary>
     Defensive,
     /// <summary>Economy short with unheld sectors to take.</summary>
     ShortEconomy,
@@ -170,16 +170,18 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         int notHeld = m.SectorsNotHeld;
         int requests = m.TurnRequests.Count(x => x);
         bool outgunned = ratio < OutgunnedRatio;
-        bool shortHalf = m.FreeEnergy < m.OwnSystems + 1 || m.FreeRawMaterial < m.OwnSystems / 2 + 1;
-        bool notShort = m.FreeEnergy >= m.OwnSystems / 2 + 1 && m.FreeRawMaterial >= m.OwnSystems / 4 + 1;
+        // Two forms of economy short, a hysteresis: a new mode 2 or 7 needs the narrow form, keeping it only the wide
+        // one; modes 3 and 5 are kept only while the narrow form is false.
+        bool shortWide = m.FreeEnergy < m.OwnSystems + 1 || m.FreeRawMaterial < m.OwnSystems / 2 + 1;
+        bool shortNarrow = m.FreeEnergy < m.OwnSystems / 2 + 1 || m.FreeRawMaterial < m.OwnSystems / 4 + 1;
         bool keep = (StrategyMode)Mode switch
         {
-            StrategyMode.ShortEconomy => shortHalf && (outgunned || troops <= toTake) && requests == 0 && notHeld > 0,
-            StrategyMode.OutgunnedTroops => outgunned && requests == 0 && troops > 0 && notShort,
+            StrategyMode.ShortEconomy => shortWide && (outgunned || troops <= toTake) && requests == 0 && notHeld > 0,
+            StrategyMode.OutgunnedTroops => outgunned && requests == 0 && troops > 0 && !shortNarrow,
             StrategyMode.Requests => requests != 0,
-            StrategyMode.Dominant => !outgunned && requests == 0 && troops <= toTake && notShort,
+            StrategyMode.Dominant => !outgunned && requests == 0 && troops <= toTake && !shortNarrow,
             StrategyMode.Troops => !outgunned && requests == 0 && troops > 0,
-            StrategyMode.ShortEconomyTroops => shortHalf && (outgunned || troops <= toTake) && requests == 0
+            StrategyMode.ShortEconomyTroops => shortWide && (outgunned || troops <= toTake) && requests == 0
                 && notHeld > 0 && troops > 0,
             _ => false,
         };
@@ -190,11 +192,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
 
         m.Dominant = m.Outgunned = false;
         StrategyMode mode;
-        bool shortQuarter = !notShort;
         if (outgunned || requests != 0)
         {
             m.Outgunned = true;
-            mode = requests != 0 ? StrategyMode.Requests : shortQuarter && notHeld > 0
+            mode = requests != 0 ? StrategyMode.Requests : shortNarrow && notHeld > 0
                 ? (troops <= toTake ? StrategyMode.ShortEconomy : StrategyMode.ShortEconomyTroops) : troops <= toTake
                 ? StrategyMode.Defensive : StrategyMode.OutgunnedTroops;
         }
@@ -202,7 +203,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         {
             mode = StrategyMode.Troops;
         }
-        else if (shortHalf && notHeld > 0)
+        else if (shortNarrow && notHeld > 0)
         {
             mode = StrategyMode.ShortEconomy;
         }

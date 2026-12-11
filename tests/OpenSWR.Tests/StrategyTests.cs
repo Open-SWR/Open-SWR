@@ -6,8 +6,9 @@ namespace OpenSWR.Tests;
 /// <summary>
 /// Planner 13's mode choice. r = own / enemy fleet strength (the own strength when the enemy has none), threshold 1.5;
 /// t = troops aboard fleets - garrison targets + garrisons; T = the smallest enemy troops to take; U = sectors not fully
-/// held; R = producer-facility requests. With 10 own systems the economy is short when free energy is below 11 or free
-/// raw material below 6, and not short when free energy is at least 6 and free raw material at least 3.
+/// held; R = producer-facility requests. With 10 own systems the economy is short in the narrow form when free energy
+/// is below 6 or free raw material below 3 (a new mode, and the keep tests of modes 3 and 5), and short in the wide form
+/// when free energy is below 11 or free raw material below 6 (the keep tests of modes 2 and 7).
 /// </summary>
 public class StrategyTests
 {
@@ -72,7 +73,7 @@ public class StrategyTests
     }
 
     /// <summary>
-    /// Outgunned (r below 1.5): short in the half / quarter form with a sector to take gives 2 (t at most T) or 7;
+    /// Outgunned (r below 1.5): short in the narrow form with a sector to take gives 2 (t at most T) or 7;
     /// otherwise 1 (t at most T) or 3.
     /// </summary>
     [Fact]
@@ -129,12 +130,17 @@ public class StrategyTests
     }
 
     /// <summary>
-    /// With r at least 1.5, t at most T and a sector to take, the economy is short only in the half / quarter form:
-    /// energy 8 of 10 systems is not short there, so the side is dominant.
+    /// With r at least 1.5, t at most T and a sector to take, the economy is short only in the narrow form: energy 8 or
+    /// 6 and raw 3 of 10 systems are not short there, so the side is dominant; energy 5 or raw 2 gives mode 2.
     /// </summary>
-    [Fact(Skip = "Spec conflict: the mode table reads short as energy below systems + 1; the later run analysis reads the half form")]
-    public void StrongShortUsesTheHalfForm() =>
+    [Fact]
+    public void StrongShortUsesTheHalfForm()
+    {
         Assert.Equal(StrategyMode.Dominant, Fresh(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 8)).Mode);
+        Assert.Equal(StrategyMode.Dominant, Fresh(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 6, raw: 3)).Mode);
+        Assert.Equal(StrategyMode.ShortEconomy, Fresh(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 5)).Mode);
+        Assert.Equal(StrategyMode.ShortEconomy, Fresh(m => Inputs(m, 150, 100, 0, 0, U: 1, raw: 2)).Mode);
+    }
 
     /// <summary>
     /// Runs a choice, changes the inputs and runs the next one; the outgunned flag and the theaters-due flag are
@@ -155,8 +161,9 @@ public class StrategyTests
     }
 
     /// <summary>
-    /// Mode 2 is kept while short in the systems + 1 form, (r below 1.5 or t at most T), no request and a sector to
-    /// take; with every sector held it is dropped.
+    /// Mode 2 is kept while short in the wide form (energy 10 or raw 5 of 10 systems, not short in the narrow form),
+    /// (r below 1.5 or t at most T), no request and a sector to take; with every sector held, or energy 11 and raw 6,
+    /// it is dropped.
     /// </summary>
     [Fact]
     public void ShortEconomyKeep()
@@ -167,15 +174,28 @@ public class StrategyTests
         (_, b, _) = Twice(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 5),
             m => Inputs(m, 100, 100, 1, 0, U: 0, energy: 10));
         Assert.Equal(StrategyMode.OutgunnedTroops, b);
+        (_, b, _) = Twice(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 5),
+            m => Inputs(m, 150, 100, 0, 0, U: 1, raw: 5));
+        Assert.Equal(StrategyMode.ShortEconomy, b);
+        (_, b, _) = Twice(m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 5),
+            m => Inputs(m, 150, 100, 0, 0, U: 1, energy: 11, raw: 6));
+        Assert.Equal(StrategyMode.Dominant, b);
     }
 
-    /// <summary>Mode 3 is kept while r is below 1.5, no request, t above 0 and not short; t = 0 drops it.</summary>
+    /// <summary>
+    /// Mode 3 is kept while r is below 1.5, no request, t above 0 and not short in the narrow form (energy 6 and raw 3
+    /// of 10 systems); energy 5 or raw 2 drops it.
+    /// </summary>
     [Fact]
     public void OutgunnedTroopsKeep()
     {
         (StrategyMode a, StrategyMode b, _) = Twice(m => Inputs(m, 100, 100, 1, 0), m => Inputs(m, 100, 100, 1, 5));
         Assert.Equal((StrategyMode.OutgunnedTroops, StrategyMode.OutgunnedTroops), (a, b));
+        (_, b, _) = Twice(m => Inputs(m, 100, 100, 1, 0), m => Inputs(m, 100, 100, 1, 5, energy: 6, raw: 3));
+        Assert.Equal(StrategyMode.OutgunnedTroops, b);
         (_, b, _) = Twice(m => Inputs(m, 100, 100, 1, 0), m => Inputs(m, 100, 100, 1, 5, energy: 5));
+        Assert.Equal(StrategyMode.Defensive, b);
+        (_, b, _) = Twice(m => Inputs(m, 100, 100, 1, 0), m => Inputs(m, 100, 100, 1, 5, raw: 2));
         Assert.Equal(StrategyMode.Defensive, b);
     }
 
@@ -191,8 +211,8 @@ public class StrategyTests
     }
 
     /// <summary>
-    /// Mode 5 is kept while r is at least 1.5, no request, t at most T and not short in the half / quarter form; t above
-    /// T drops it.
+    /// Mode 5 is kept while r is at least 1.5, no request, t at most T and not short in the narrow form; t above T, or
+    /// energy 5 of 10 systems with a sector to take, drops it.
     /// </summary>
     [Fact]
     public void DominantKeep()
@@ -202,6 +222,8 @@ public class StrategyTests
         Assert.Equal((StrategyMode.Dominant, StrategyMode.Dominant), (a, b));
         (_, b, _) = Twice(m => Inputs(m, 200, 100, 0, 0), m => Inputs(m, 200, 100, 1, 0));
         Assert.Equal(StrategyMode.Troops, b);
+        (_, b, _) = Twice(m => Inputs(m, 200, 100, 0, 0), m => Inputs(m, 200, 100, 0, 0, U: 1, energy: 5));
+        Assert.Equal(StrategyMode.ShortEconomy, b);
     }
 
     /// <summary>Mode 6 is kept while r is at least 1.5, no request and t above 0; t = 0 drops it.</summary>
@@ -214,13 +236,18 @@ public class StrategyTests
         Assert.Equal(StrategyMode.Dominant, b);
     }
 
-    /// <summary>Mode 7 is kept as mode 2 with t above 0; t = 0 drops it.</summary>
+    /// <summary>
+    /// Mode 7 is kept as mode 2 with t above 0, so also in the wide form only (energy 10 of 10 systems); t = 0 drops it.
+    /// </summary>
     [Fact]
     public void ShortEconomyTroopsKeep()
     {
         (StrategyMode a, StrategyMode b, _) = Twice(m => Inputs(m, 100, 100, 1, 0, U: 1, energy: 5),
             m => Inputs(m, 200, 100, 1, 5, U: 1, energy: 5));
         Assert.Equal((StrategyMode.ShortEconomyTroops, StrategyMode.ShortEconomyTroops), (a, b));
+        (_, b, _) = Twice(m => Inputs(m, 100, 100, 1, 0, U: 1, energy: 5),
+            m => Inputs(m, 200, 100, 1, 5, U: 1, energy: 10));
+        Assert.Equal(StrategyMode.ShortEconomyTroops, b);
         (_, b, _) = Twice(m => Inputs(m, 100, 100, 1, 0, U: 1, energy: 5),
             m => Inputs(m, 200, 100, 0, 5, U: 1, energy: 5));
         Assert.Equal(StrategyMode.ShortEconomy, b);
