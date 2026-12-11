@@ -8,7 +8,7 @@ public class AdvisorTests
 {
     static readonly ushort[] Registered = [4, 5, 17, 18, 19, 20, 21];
 
-    /// <summary>Checks that every script step resolves.</summary>
+    /// <summary>Every advisor script step names a sprite command entry that exists in its sprite DLL.</summary>
     [GameTheory]
     [InlineData("C3POACT.SPT", "ALSPRITE.DLL")]
     [InlineData("IMP22ACT.SPT", "EMSPRITE.DLL")]
@@ -58,7 +58,7 @@ public class AdvisorTests
         Assert.True(silent < clips / 2, $"{silent} of {clips} clips have no voice WAVE");
     }
 
-    /// <summary>Checks that clip frames add deltas onto base.</summary>
+    /// <summary>A clip's frames are its base bitmap with each delta added on top of the frame before.</summary>
     [GameFact]
     public void ClipFramesAddDeltasOntoBase()
     {

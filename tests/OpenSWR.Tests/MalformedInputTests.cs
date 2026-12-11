@@ -20,21 +20,21 @@ public class MalformedInputTests
         return b;
     }
 
-    /// <summary>Checks that a facility file with no records is empty.</summary>
+    /// <summary>A facility file with no records reads as empty.</summary>
     [Fact]
     public void AFacilityFileWithNoRecordsIsEmpty() => Assert.Empty(FacilityRecord.Read(Bytes(1, 0, 0, 0)));
 
-    /// <summary>Checks that a RLE header claiming a huge image is refused.</summary>
+    /// <summary>An RLE header claiming a huge image is refused.</summary>
     [Fact]
     public void ARleHeaderClaimingAHugeImageIsRefused() =>
         Assert.Throws<InvalidDataException>(() => RleImage.Decode(Bytes(30000, 30000)));
 
-    /// <summary>Checks that a SPT step count beyond the file is refused.</summary>
+    /// <summary>An SPT step count beyond the end of the file is refused.</summary>
     [Fact]
     public void ASptStepCountBeyondTheFileIsRefused() =>
         Assert.Throws<InvalidDataException>(() => SptFile.Read(Bytes(1, 7, 0, 4294967280u, 0)));
 
-    /// <summary>Checks that a Smacker header with too many frames is refused.</summary>
+    /// <summary>A Smacker header with too many frames is refused.</summary>
     [Fact]
     public void ASmackerHeaderWithTooManyFramesIsRefused()
     {
@@ -46,7 +46,7 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => new SmackerVideo(file));
     }
 
-    /// <summary>Checks that a Smacker header with a huge frame size is refused before allocating.</summary>
+    /// <summary>A Smacker header with a huge frame size is refused before allocating.</summary>
     [Fact]
     public void ASmackerHeaderWithAHugeFrameSizeIsRefusedBeforeAllocating()
     {
@@ -58,7 +58,7 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => new SmackerVideo(file));
     }
 
-    /// <summary>Checks that a resource directory pointing back at itself is refused.</summary>
+    /// <summary>A resource directory pointing back at itself is refused.</summary>
     [Fact]
     public void AResourceDirectoryPointingBackAtItselfIsRefused()
     {
@@ -88,7 +88,7 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => new PeResources(file));
     }
 
-    /// <summary>Checks that .x objects nested too deep are refused instead of overflowing the stack.</summary>
+    /// <summary>.x objects nested too deep are refused instead of overflowing the stack.</summary>
     [Fact]
     public void XObjectsNestedTooDeepAreRefused()
     {
@@ -102,12 +102,12 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => OpenSWR.Data.Tactical.XFile.Parse(file.ToArray()));
     }
 
-    /// <summary>Checks that an SD file claiming a huge count of empty records is refused before allocating.</summary>
+    /// <summary>An SD file claiming a huge count of empty records is refused before allocating.</summary>
     [Fact]
     public void AnSdFileWithAHugeCountOfEmptyRecordsIsRefused() =>
         Assert.Throws<InvalidDataException>(() => SdRecord.Read(Bytes(1, 2147483647, 0, 0)));
 
-    /// <summary>Checks that a DIB with a zero, negative or huge side is refused.</summary>
+    /// <summary>A DIB with a zero, negative or huge side is refused.</summary>
     [Theory]
     [InlineData(0u, 10u)]
     [InlineData(10u, 0u)]
@@ -121,7 +121,7 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => IndexedBitmap.FromDib(dib));
     }
 
-    /// <summary>Checks that a Smacker tree of only one bits fails instead of overflowing the stack.</summary>
+    /// <summary>A Smacker tree of only one bits fails instead of overflowing the stack.</summary>
     [Fact]
     public void ASmackerTreeOfOnlyOneBitsFailsInsteadOfOverflowingTheStack()
     {

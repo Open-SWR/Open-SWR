@@ -69,7 +69,7 @@ public class SaveGameTests
         Assert.Equal(Text(first), Text(Save(loaded)));
     }
 
-    /// <summary>Checks that load refuses another version.</summary>
+    /// <summary>Load refuses a save of another format version with a clear message.</summary>
     [GameFact]
     public void LoadRefusesAnotherVersion()
     {

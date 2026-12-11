@@ -78,7 +78,10 @@ public class AiSaveTests(ITestOutputHelper output)
         return SaveGame.Load(stream, Definitions, rand);
     }
 
-    /// <summary>Checks that save load save is byte equal with computer controllers.</summary>
+    /// <summary>
+    /// With computer controllers on both sides, save gives load gives save the same text at days 100 and 250, and the
+    /// AI state survives the load.
+    /// </summary>
     [GameFact]
     public void SaveLoadSaveIsByteEqualWithComputerControllers()
     {
@@ -108,7 +111,7 @@ public class AiSaveTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Checks that load continues like the game with the load effects.</summary>
+    /// <summary>A loaded game plays on like the game it was saved from, apart from the known load effects.</summary>
     [GameTheory]
     [InlineData(100)]
     [InlineData(600)]

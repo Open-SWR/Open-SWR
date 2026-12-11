@@ -5,7 +5,7 @@ namespace OpenSWR.Tests;
 /// <summary>Tests for the SPT file code.</summary>
 public class SptFileTests
 {
-    /// <summary>Checks that it actions parse and reference sprite data.</summary>
+    /// <summary>Advisor action scripts parse, and every step names sprite data that exists.</summary>
     [GameTheory]
     [InlineData("C3POACT.SPT", "ALSPRITE.DLL", 87)]
     [InlineData("IMP22ACT.SPT", "EMSPRITE.DLL", 85)]

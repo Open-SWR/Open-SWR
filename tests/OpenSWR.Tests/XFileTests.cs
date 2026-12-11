@@ -8,7 +8,7 @@ public class XFileTests
 {
     static IEnumerable<PeResource> Models() => PeResources.Load(GameDir.File("TACTICAL.DLL")).OfType(new ResId(301));
 
-    /// <summary>Checks that decompress matches dump.</summary>
+    /// <summary>Every model decompresses to the dumped .x file.</summary>
     [GameFact("OPENSWR_DUMP_DIR")]
     public void DecompressMatchesDump()
     {
@@ -22,7 +22,7 @@ public class XFileTests
         }
     }
 
-    /// <summary>Checks that every model is one consistent mesh.</summary>
+    /// <summary>Every model is one mesh whose faces index its own vertices.</summary>
     [GameFact]
     public void EveryModelIsOneConsistentMesh()
     {

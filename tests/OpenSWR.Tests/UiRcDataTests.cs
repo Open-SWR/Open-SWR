@@ -50,7 +50,7 @@ public class UiRcDataTests
         }
     }
 
-    /// <summary>Checks that strategy menus decode: ids, sizes, modules, labels and images.</summary>
+    /// <summary>Strategy menus decode with their ids, sizes, modules, labels and images.</summary>
     [GameFact]
     public void StrategyMenusDecode()
     {
@@ -81,7 +81,7 @@ public class UiRcDataTests
         }
     }
 
-    /// <summary>Checks that strategy legend panels decode: layout, items, and the 10183 / 10184 pair.</summary>
+    /// <summary>Strategy legend panels decode with their layout and items, including the 10183 / 10184 pair.</summary>
     [GameFact]
     public void StrategyLegendsDecode()
     {
@@ -114,7 +114,7 @@ public class UiRcDataTests
         Assert.Equal((1, 5717), (title.Y, title.String));
     }
 
-    /// <summary>Checks that strategy scroll skins decode to existing bitmaps.</summary>
+    /// <summary>Strategy scroll skins decode to existing bitmaps.</summary>
     [GameFact]
     public void StrategySkinsDecode()
     {
@@ -130,7 +130,7 @@ public class UiRcDataTests
             ((ScrollSkin)t.Decoded[10653].Value).Bitmaps.Select(b => (int)b).Order());
     }
 
-    /// <summary>Checks that other skins decode.</summary>
+    /// <summary>The COMMON and TACTICAL scroll skins decode and write back to the same bytes.</summary>
     [GameTheory]
     [InlineData("COMMON.DLL", 10149)]
     [InlineData("TACTICAL.DLL", 1350)]

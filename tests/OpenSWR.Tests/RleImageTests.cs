@@ -5,7 +5,7 @@ namespace OpenSWR.Tests;
 /// <summary>Tests for the RLE image code.</summary>
 public class RleImageTests
 {
-    /// <summary>Checks that tactical images decode.</summary>
+    /// <summary>TACTICAL.DLL 303 entries are palettes or RLE images that decode, apart from five 2x2 entries.</summary>
     [GameFact]
     public void TacticalImagesDecode()
     {
@@ -24,7 +24,7 @@ public class RleImageTests
         Assert.Equal([4200, 4201, 4202, 4203, 4204], failed.Select(n => (int)n.Id).Order());
     }
 
-    /// <summary>Checks that sprite deltas decode.</summary>
+    /// <summary>Every sprite DLL 302 delta frame decodes.</summary>
     [GameTheory]
     [InlineData("ALSPRITE.DLL", 1640)]
     [InlineData("EMSPRITE.DLL", 2348)]
@@ -35,7 +35,7 @@ public class RleImageTests
         Assert.All(sprites, s => DeltaSprite.Decode(s.Data.Span));
     }
 
-    /// <summary>Checks that delta chain matches reference.</summary>
+    /// <summary>A base bitmap with its delta chain gives the reference frame.</summary>
     [GameFact]
     public void DeltaChainMatchesReference()
     {

@@ -9,7 +9,7 @@ public class ViewTableTests
 {
     static GameObject Object(uint id) => new(Refs.Staging, Owner.Neutral, id) { LiveSides = SideSet.None };
 
-    /// <summary>Checks that index follows every change.</summary>
+    /// <summary>The view table's parent index follows every change.</summary>
     [Fact]
     public void IndexFollowsEveryChange()
     {
@@ -42,7 +42,7 @@ public class ViewTableTests
         Assert.Empty(table.CheckIndex());
     }
 
-    /// <summary>Checks that view belongs to one entry.</summary>
+    /// <summary>A view object belongs to one table entry only.</summary>
     [Fact]
     public void ViewBelongsToOneEntry()
     {

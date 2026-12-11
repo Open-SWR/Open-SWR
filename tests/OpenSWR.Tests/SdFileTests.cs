@@ -8,7 +8,7 @@ public class SdFileTests
 {
     static byte[] Dat(string name) => File.ReadAllBytes(GameDir.File(Path.Combine("GData", name)));
 
-    /// <summary>Checks that all SD files have fixed size records.</summary>
+    /// <summary>Every SD file has its header and fixed-size records.</summary>
     [GameFact]
     public void AllSdFilesHaveFixedSizeRecords()
     {
@@ -24,7 +24,7 @@ public class SdFileTests
         }
     }
 
-    /// <summary>Checks that generic records match game.</summary>
+    /// <summary>Generic SD records match the game in count and record size.</summary>
     [GameFact]
     public void GenericRecordsMatchGame()
     {
@@ -40,7 +40,9 @@ public class SdFileTests
         Assert.All(chars, c => Assert.Equal(2, c.Common.StringModule));
     }
 
-    /// <summary>Checks that it sectors and systems match game.</summary>
+    /// <summary>
+    /// Sector and system records match the game: counts, names, ten systems per sector, core by sector group.
+    /// </summary>
     [GameFact]
     public void SectorsAndSystemsMatchGame()
     {
@@ -64,7 +66,7 @@ public class SdFileTests
         Assert.Equal((423, 392), ((int)coruscant.X, (int)coruscant.Y));
     }
 
-    /// <summary>Checks that capital ships match encyclopedia.</summary>
+    /// <summary>Capital ship records match their encyclopedia stats.</summary>
     [GameFact]
     public void CapitalShipsMatchEncyclopedia()
     {
@@ -96,7 +98,7 @@ public class SdFileTests
         Assert.Equal((50u, 18u, 100u), (mc80.DamageControl, mc80.WeaponRechargeRate, mc80.HyperdriveIfDamaged));
     }
 
-    /// <summary>Checks that it fighters match encyclopedia.</summary>
+    /// <summary>Fighter records match their encyclopedia stats.</summary>
     [GameFact]
     public void FightersMatchEncyclopedia()
     {
@@ -116,7 +118,7 @@ public class SdFileTests
         }
     }
 
-    /// <summary>Checks that it troops match encyclopedia.</summary>
+    /// <summary>Troop records match their encyclopedia stats.</summary>
     [GameFact]
     public void TroopsMatchEncyclopedia()
     {
@@ -133,7 +135,7 @@ public class SdFileTests
         }
     }
 
-    /// <summary>Checks that it facilities match encyclopedia.</summary>
+    /// <summary>Facility and defence facility records match their encyclopedia stats.</summary>
     [GameFact]
     public void FacilitiesMatchEncyclopedia()
     {
@@ -166,7 +168,7 @@ public class SdFileTests
         }
     }
 
-    /// <summary>Checks that special forces and missions match game.</summary>
+    /// <summary>Special force and mission records match the game.</summary>
     [GameFact]
     public void SpecialForcesAndMissionsMatchGame()
     {
@@ -193,7 +195,7 @@ public class SdFileTests
         Assert.Equal(Mask(3, 5), missions.Single(m => m.Common.Index == 21).SpecialForceMask);
     }
 
-    /// <summary>Checks that it characters match game.</summary>
+    /// <summary>Major and minor character records match the game: one side each, base loyalty 100.</summary>
     [GameFact]
     public void CharactersMatchGame()
     {

@@ -25,7 +25,7 @@ public class ModTests(ITestOutputHelper output)
         d.GeneralParams, d.SideParams, d.Mods.Select(m => m.Id + " " + m.Version), d.Names, d.Pictures, d.Descriptions,
         d.Models, d.GalaxyPicture ?? "" }, new JsonSerializerOptions { IncludeFields = true });
 
-    /// <summary>Checks that install definitions pass the validator.</summary>
+    /// <summary>The install's own definitions pass the mod validator.</summary>
     [GameFact]
     public void InstallDefinitionsPassTheValidator()
     {
@@ -38,12 +38,12 @@ public class ModTests(ITestOutputHelper output)
         Assert.Empty(errors);
     }
 
-    /// <summary>Checks that no mods is the install.</summary>
+    /// <summary>Loading with no mods gives the install's definitions.</summary>
     [GameFact]
     public void NoModsIsTheInstall() =>
         Assert.Equal(Dump(Definitions), Dump(ModLoader.Load(GameDir.Path, ModsDir, [])));
 
-    /// <summary>Checks that an empty mod keeps every record.</summary>
+    /// <summary>An empty mod keeps every record of the install; only the mod list differs.</summary>
     [GameFact]
     public void AnEmptyModKeepsEveryRecord()
     {
@@ -96,7 +96,7 @@ public class ModTests(ITestOutputHelper output)
         return [.. bytes];
     }
 
-    /// <summary>Checks that test mod adds records.</summary>
+    /// <summary>The test mod adds, overrides and removes records as it says.</summary>
     [GameFact]
     public void TestModAddsRecords()
     {
@@ -173,7 +173,7 @@ public class ModTests(ITestOutputHelper output)
 
     static IEnumerable<GameObject> All(GameObject o) => o.Contents.SelectMany(c => All(c).Prepend(c));
 
-    /// <summary>Checks that it saves record the mods.</summary>
+    /// <summary>A save records the mods it was played with and does not load under another mod list.</summary>
     [GameFact]
     public void SavesRecordTheMods()
     {
@@ -224,7 +224,7 @@ public class ModTests(ITestOutputHelper output)
         finally { Directory.Delete(dir, true); }
     }
 
-    /// <summary>Checks that a new record never reuses the index of a removed one.</summary>
+    /// <summary>A new record never reuses the index of a removed one.</summary>
     [GameFact]
     public void ANewRecordNeverReusesTheIndexOfARemovedOne()
     {
@@ -247,7 +247,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.DoesNotContain(d.Fighters, f => f.Common.Index == gone.Common.Index);
     }
 
-    /// <summary>Checks that a mod picture larger than the cap is refused.</summary>
+    /// <summary>A mod picture larger than the cap is refused.</summary>
     [GameFact]
     public void AModPictureLargerThanTheCapIsRefused()
     {
@@ -261,7 +261,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("larger than 4096 pixels", e.Message);
     }
 
-    /// <summary>Checks that a .gltf model naming a file outside the mod folder is refused.</summary>
+    /// <summary>A .gltf model naming a file outside the mod folder is refused.</summary>
     [GameTheory]
     [InlineData("../outside.bin")]
     [InlineData("sub/../../outside.bin")]
@@ -278,7 +278,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("only data: URIs and files inside the mod folder", e.Message);
     }
 
-    /// <summary>Checks that fields load under their names and the old offset names are refused.</summary>
+    /// <summary>Fields load under their names; the old offset names are refused.</summary>
     [GameFact]
     public void FieldsLoadUnderTheirNames()
     {
@@ -294,7 +294,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("unk98: unknown field for FIGHTSD records", e.Message);
     }
 
-    /// <summary>Checks that a .gltf model naming data: URIs and files inside the mod folder loads.</summary>
+    /// <summary>A .gltf model naming data: URIs and files inside the mod folder loads.</summary>
     [GameFact]
     public void AGltfModelNamingFilesInsideTheModFolderLoads()
     {
@@ -306,7 +306,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.EndsWith("ship.gltf", d.Models[SdRef.Make(Families.Fighter, 3)]);
     }
 
-    /// <summary>Checks that a mod model larger than the cap is refused.</summary>
+    /// <summary>A mod model larger than the cap is refused.</summary>
     [GameFact]
     public void AModModelLargerThanTheCapIsRefused()
     {
@@ -492,7 +492,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains(e.Errors, x => x.Contains(expected));
     }
 
-    /// <summary>Checks that it reports a bad base id once.</summary>
+    /// <summary>A bad base id is reported once, not again as a missing record.</summary>
     [GameFact]
     public void ReportsABadBaseIdOnce()
     {
@@ -507,7 +507,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.DoesNotContain(e.Errors, x => x.Contains("no record 'base:14000041'"));
     }
 
-    /// <summary>Checks that it refuses manifest errors.</summary>
+    /// <summary>Manifest errors are refused.</summary>
     [GameFact]
     public void RefusesManifestErrors()
     {
@@ -524,7 +524,7 @@ public class ModTests(ITestOutputHelper output)
             Refused("", "{\"id\": \"bad\", \"version\": \"1\", \"galaxyPicture\": \"g\\u0000.png\"}").Message);
     }
 
-    /// <summary>Checks that it refuses bad picture files.</summary>
+    /// <summary>Bad picture files are refused.</summary>
     [GameFact]
     public void RefusesBadPictureFiles()
     {
@@ -548,7 +548,7 @@ public class ModTests(ITestOutputHelper output)
         finally { Directory.Delete(dir, true); }
     }
 
-    /// <summary>Checks that it finds the available mods.</summary>
+    /// <summary>The loader finds the available mods.</summary>
     [Fact]
     public void FindsTheAvailableMods()
     {
@@ -558,7 +558,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Empty(ModLoader.Available(Path.Combine(ModsDir, "missing")));
     }
 
-    /// <summary>Checks that it lists the base ids.</summary>
+    /// <summary>The base id list has one line per install record.</summary>
     [GameFact]
     public void ListsTheBaseIds()
     {
@@ -574,7 +574,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.All(lines, l => Assert.Matches("^base:[a-zA-Z]+:[0-9]+\t[a-zA-Z]+\t", l));
     }
 
-    /// <summary>Checks that base ids round trip.</summary>
+    /// <summary>Base ids print as family name and decimal index and parse back to the same SdRef.</summary>
     [Fact]
     public void BaseIdsRoundTrip()
     {
@@ -615,7 +615,7 @@ public class ModTests(ITestOutputHelper output)
         Assert.Equal(Row(byName), Row(byNumber));
     }
 
-    /// <summary>Checks that later mods build on earlier ones.</summary>
+    /// <summary>Later mods build on the records of earlier ones.</summary>
     [GameFact]
     public void LaterModsBuildOnEarlierOnes()
     {

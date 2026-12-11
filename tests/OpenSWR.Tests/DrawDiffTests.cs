@@ -32,7 +32,7 @@ public class DrawDiffTests
         {"ev":"drawtext","dc":"dc5","s":"Hello","r":[10,20,10,20],"fmt":"0x424","t":2}
         """;
 
-    /// <summary>Checks that chain composes canvas backbuffer screen.</summary>
+    /// <summary>A canvas drawn to the backbuffer and then to the screen reads as draws at screen positions.</summary>
     [Fact]
     public void ChainComposesCanvasBackbufferScreen()
     {
@@ -49,7 +49,9 @@ public class DrawDiffTests
             (text.Font, text.Colour, text.Fmt!.Value, text.TextHash));
     }
 
-    /// <summary>Checks that it canvas taking its background from the backbuffer is placed there.</summary>
+    /// <summary>
+    /// A canvas that takes its background from the backbuffer is placed where that background came from.
+    /// </summary>
     [Fact]
     public void CanvasTakingItsBackgroundFromTheBackbufferIsPlacedThere()
     {
@@ -76,7 +78,7 @@ public class DrawDiffTests
 
     const string Text = """{"ev":"drawtext","s":"Hello","r":[10,20,110,36],"fmt":36,"font":10,"c":"0,255,0"}""";
 
-    /// <summary>Checks that same draws match.</summary>
+    /// <summary>The same draws in both traces all match.</summary>
     [Fact]
     public void SameDrawsMatch()
     {
@@ -85,7 +87,7 @@ public class DrawDiffTests
         Assert.Equal("matched 2, missing 0, extra 0, moved 0, different 0", r.Summary);
     }
 
-    /// <summary>Checks that report classes.</summary>
+    /// <summary>The diff report sorts findings into matched, missing, extra, moved and different.</summary>
     [Fact]
     public void ReportClasses()
     {
@@ -110,7 +112,9 @@ public class DrawDiffTests
             r.Findings.Single(f => f.Original!.Kind == "text").Detail);
     }
 
-    /// <summary>Checks that vector keeps no strings.</summary>
+    /// <summary>
+    /// A draw vector keeps text hashes only, no strings or palettes, and reads back as the same draws.
+    /// </summary>
     [Fact]
     public void VectorKeepsNoStrings()
     {
@@ -147,7 +151,7 @@ public class DrawDiffTests
         {"ev":"drawtext","dc":"dc5","s":"Hello","r":[10,20,110,36],"fmt":"0x24","t":10}
         """;
 
-    /// <summary>Checks that windowed vector keeps the state before it.</summary>
+    /// <summary>A windowed draw vector keeps the state from before the window and nothing drawn outside it.</summary>
     [Fact]
     public void WindowedVectorKeepsTheStateBeforeIt()
     {
@@ -214,7 +218,9 @@ public class DrawDiffTests
         Assert.Equal(("(?)", "i5"), (items[1].Position, items[1].Colour));
     }
 
-    /// <summary>Checks that it open SWR log extras.</summary>
+    /// <summary>
+    /// The OpenSWR draw log reader handles its own extras: Godot fonts, composed and non-install bitmaps, ellipses.
+    /// </summary>
     [Fact]
     public void OpenSWRLogExtras()
     {

@@ -13,7 +13,7 @@ public class NewGameTests
     static GameState New(int galaxySize = 1, Owner side = Owner.Alliance, int difficulty = 1, int seed = 12345) =>
         NewGame.Create(new GameSettings(side, galaxySize, difficulty, 0, seed), Definitions);
 
-    /// <summary>Checks that galaxy size selects sectors.</summary>
+    /// <summary>Galaxy size 1, 2 or 3 gives 10, 15 or 20 sectors.</summary>
     [GameTheory]
     [InlineData(1, 10, 100)]
     [InlineData(2, 15, 150)]
@@ -29,7 +29,10 @@ public class NewGameTests
             s.Definition.Common.Index)), game.Systems);
     }
 
-    /// <summary>Checks that special systems and quotas.</summary>
+    /// <summary>
+    /// Coruscant, Yavin and the headquarters get their fixed owners and support; each side gets its core system quota;
+    /// other rim systems are neutral.
+    /// </summary>
     [GameFact]
     public void SpecialSystemsAndQuotas()
     {
@@ -58,7 +61,7 @@ public class NewGameTests
             Assert.Equal(Owner.Neutral, s.Owner));
     }
 
-    /// <summary>Checks that system values within spec ranges.</summary>
+    /// <summary>System energy, raw materials, support and starting garrisons stay within the setup ranges.</summary>
     [GameFact]
     public void SystemValuesWithinSpecRanges()
     {
@@ -101,7 +104,9 @@ public class NewGameTests
         }
     }
 
-    /// <summary>Checks that it characters placed and rolled.</summary>
+    /// <summary>
+    /// Characters start at their fixed places with rolled Force ranks and skills; each side gets its random minors.
+    /// </summary>
     [GameFact]
     public void CharactersPlacedAndRolled()
     {
@@ -134,7 +139,9 @@ public class NewGameTests
         }
     }
 
-    /// <summary>Checks that budget buys starting units.</summary>
+    /// <summary>
+    /// The starting budget buys fleets with capital ships for both sides; each system gets four placeholder fleets.
+    /// </summary>
     [GameFact]
     public void BudgetBuysStartingUnits()
     {
@@ -146,7 +153,7 @@ public class NewGameTests
         Assert.Equal(4 * game.Systems.Count, game.Fleets.Count(f => !f.Real));
     }
 
-    /// <summary>Checks that same seed same game.</summary>
+    /// <summary>The same seed gives the same galaxy; another seed gives another.</summary>
     [GameFact]
     public void SameSeedSameGame()
     {

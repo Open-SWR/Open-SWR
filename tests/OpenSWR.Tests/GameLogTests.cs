@@ -61,7 +61,7 @@ public class GameLogTests
         return replay;
     }
 
-    /// <summary>Checks that logged game replays to the same game.</summary>
+    /// <summary>A logged game plays again from its seed to the same days and battles.</summary>
     [GameFact]
     public void LoggedGameReplaysToTheSameGame()
     {
@@ -80,7 +80,7 @@ public class GameLogTests
         Assert.True(live.DifferenceCount == 0, live.Report());
     }
 
-    /// <summary>Checks that replay reports a changed command.</summary>
+    /// <summary>A replay reports a command that differs from the log.</summary>
     [GameFact]
     public void ReplayReportsAChangedCommand()
     {
@@ -93,7 +93,7 @@ public class GameLogTests
         Assert.True(replay.DifferenceCount > 0);
     }
 
-    /// <summary>Checks that loaded log is refused.</summary>
+    /// <summary>A log of a loaded game is refused for replay.</summary>
     [Fact]
     public void LoadedLogIsRefused()
     {

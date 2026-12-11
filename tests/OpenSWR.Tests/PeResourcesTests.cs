@@ -24,7 +24,7 @@ public class PeResourcesTests
         }
     }
 
-    /// <summary>Checks that it reads common dll.</summary>
+    /// <summary>COMMON.DLL's resources read: bitmaps, waves and a DIB converted to BMP.</summary>
     [GameFact]
     public void ReadsCommonDll()
     {

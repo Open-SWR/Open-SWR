@@ -7,7 +7,7 @@ namespace OpenSWR.Tests;
 /// </summary>
 public class GameRandomTests
 {
-    /// <summary>Checks that state follows Lehmer sequence from seed.</summary>
+    /// <summary>The generator state follows the Lehmer sequence from the seed.</summary>
     [Fact]
     public void StateFollowsLehmerSequenceFromSeed()
     {
@@ -20,7 +20,7 @@ public class GameRandomTests
         Assert.Equal(3, rng.Draws);
     }
 
-    /// <summary>Checks that it rolls match reference.</summary>
+    /// <summary>Percent and roll draws match the reference values.</summary>
     [Fact]
     public void RollsMatchReference()
     {
@@ -29,7 +29,7 @@ public class GameRandomTests
         Assert.Equal([-5, -5, -1], Enumerable.Range(0, 3).Select(_ => rng.Roll(-5)));
     }
 
-    /// <summary>Checks that zero range draws nothing.</summary>
+    /// <summary>A draw over an empty range returns 0 and leaves the generator state alone.</summary>
     [Fact]
     public void ZeroRangeDrawsNothing()
     {
@@ -40,7 +40,7 @@ public class GameRandomTests
         Assert.Equal(7, rng.State);
     }
 
-    /// <summary>Checks that rand can return n.</summary>
+    /// <summary>rand(n) can return n itself.</summary>
     [Fact]
     public void RandCanReturnN()
     {
@@ -53,7 +53,7 @@ public class GameRandomTests
 
     static long BigIntegerModInverse(long a, long m) => (long)System.Numerics.BigInteger.ModPow(a, m - 2, m);
 
-    /// <summary>Checks that seed outside range throws.</summary>
+    /// <summary>A seed outside the generator's range throws.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(int.MaxValue)]

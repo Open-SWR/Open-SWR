@@ -32,7 +32,7 @@ public class DayTickTests
 
     static ActionEvent Log(List<string> log, string name, int priority = 0) => new(priority, _ => log.Add(name));
 
-    /// <summary>Checks that dispatch order priority then due timed then fifo.</summary>
+    /// <summary>The scheduler dispatches priority events first, then due timed events, then the FIFO queue.</summary>
     [Fact]
     public void DispatchOrderPriorityThenDueTimedThenFifo()
     {
@@ -52,7 +52,7 @@ public class DayTickTests
         Assert.Equal(["prio2", "prio16-a", "prio16-b", "timed0-a", "timed0-b", "fifo"], log);
     }
 
-    /// <summary>Checks that it notifications run before the next timed event.</summary>
+    /// <summary>Notifications posted by a timed event run before the next timed event.</summary>
     [Fact]
     public void NotificationsRunBeforeTheNextTimedEvent()
     {
@@ -66,7 +66,7 @@ public class DayTickTests
         Assert.Equal(["A", "A-note", "B"], log);
     }
 
-    /// <summary>Checks that day advances every t plus one ticks.</summary>
+    /// <summary>The day advances every ticks-per-day plus one ticks, at the faster side's speed.</summary>
     [Theory]
     [InlineData(4)]
     [InlineData(12)]
@@ -89,7 +89,7 @@ public class DayTickTests
         Assert.Equal(3 + ticksPerDay + 1, game.Clock.Tick);
     }
 
-    /// <summary>Checks that UI speed ticks.</summary>
+    /// <summary>Each UI speed setting gives its ticks per day.</summary>
     [Theory]
     [InlineData(1, 600)]
     [InlineData(2, 60)]
@@ -98,7 +98,9 @@ public class DayTickTests
     [InlineData(0, 60)]
     public void UiSpeedTicks(int speed, int ticks) => Assert.Equal(ticks, Clock.TicksForSpeed(speed));
 
-    /// <summary>Checks that timer fires while serial matches and stale events drop.</summary>
+    /// <summary>
+    /// A timer event fires while its slot serial matches; a restart makes the old event stale and it drops.
+    /// </summary>
     [Fact]
     public void TimerFiresWhileSerialMatchesAndStaleEventsDrop()
     {
@@ -120,7 +122,7 @@ public class DayTickTests
         Assert.Equal((11, false), timers.Where(t => t.Fire).Select(t => (t.Day, t.Reinserted)).Last());
     }
 
-    /// <summary>Checks that slot serial counts only changes.</summary>
+    /// <summary>A timer slot's serial counts only real changes of its state.</summary>
     [Fact]
     public void SlotSerialCountsOnlyChanges()
     {
@@ -166,7 +168,7 @@ public class DayTickTests
         Assert.Equal(0, game.Random.Draws);
     }
 
-    /// <summary>Checks that startup cycle rolls once.</summary>
+    /// <summary>A facility going from idle to waiting rolls its startup cycle once.</summary>
     [Fact]
     public void StartupCycleRollsOnce()
     {
@@ -180,7 +182,7 @@ public class DayTickTests
         Assert.Equal(trace[0].Result + 3, f.CycleLength);
     }
 
-    /// <summary>Checks that it commands run only when all queues are empty.</summary>
+    /// <summary>Commands run only when every event queue is empty.</summary>
     [Fact]
     public void CommandsRunOnlyWhenAllQueuesAreEmpty()
     {
@@ -198,7 +200,7 @@ public class DayTickTests
         Assert.Equal(["timed", "fifo", "cmd1", "cmd1-note", "cmd1-msg", "cmd2"], log);
     }
 
-    /// <summary>Checks that one shot timer draws its reschedule then dies stale.</summary>
+    /// <summary>A one-shot timer draws its reschedule when it fires, and the stale event then draws nothing.</summary>
     [Fact]
     public void OneShotTimerDrawsItsRescheduleThenDiesStale()
     {
@@ -217,7 +219,7 @@ public class DayTickTests
         Assert.False(timers.Last(t => t.Fire).Reinserted);
     }
 
-    /// <summary>Checks that timer outside its family range is dropped.</summary>
+    /// <summary>A timer whose target is outside its family range is not reinserted.</summary>
     [Fact]
     public void TimerOutsideItsFamilyRangeIsDropped()
     {
@@ -232,7 +234,7 @@ public class DayTickTests
     static Facility Refinery(GameState game, Owner side) =>
         new(SdRef.Make(Families.Refinery, 1), side, game.NextId(), 5) { Capacity = 50 };
 
-    /// <summary>Checks that it refills serve waiters in order and skip stale entries.</summary>
+    /// <summary>Material refills serve the waiting facilities in order and skip stale entries.</summary>
     [Fact]
     public void RefillsServeWaitersInOrderAndSkipStaleEntries()
     {
@@ -275,7 +277,7 @@ public class DayTickTests
         Assert.Equal([b, c, b], side.RefineryWaitList.Select(e => e.Facility));
     }
 
-    /// <summary>Checks that idled facility keeps its point and restarts a full cycle.</summary>
+    /// <summary>An idled facility keeps its progress point and restarts with a full cycle.</summary>
     [Fact]
     public void IdledFacilityKeepsItsPointAndRestartsAFullCycle()
     {
@@ -347,7 +349,7 @@ public class DayTickTests
 
     static IEnumerable<GameObject> Descendants(GameObject o) => o.Contents.SelectMany(c => Descendants(c).Prepend(c));
 
-    /// <summary>Checks that construction yards build an order.</summary>
+    /// <summary>The construction yards build an order.</summary>
     [GameFact]
     public void ConstructionYardsBuildAnOrder()
     {

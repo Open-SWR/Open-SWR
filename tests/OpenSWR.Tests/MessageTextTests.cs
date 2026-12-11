@@ -5,7 +5,7 @@ namespace OpenSWR.Tests;
 /// <summary>Tests for the message text code.</summary>
 public class MessageTextTests
 {
-    /// <summary>Checks that all messages decode.</summary>
+    /// <summary>Every TEXTSTRA message template decodes, with placeholders in slots 1 to 4.</summary>
     [GameFact]
     public void AllMessagesDecode()
     {
@@ -38,7 +38,7 @@ public class MessageTextTests
         }
     }
 
-    /// <summary>Checks that it accelerators decode.</summary>
+    /// <summary>The accelerator table decodes; its first entry is Alt+W.</summary>
     [GameFact]
     public void AcceleratorsDecode()
     {

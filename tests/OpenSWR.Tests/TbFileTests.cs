@@ -5,7 +5,7 @@ public class TbFileTests
 {
     static byte[] Dat(string name) => File.ReadAllBytes(GameDir.File(Path.Combine("GData", name)));
 
-    /// <summary>Checks that all TB files parse to end.</summary>
+    /// <summary>Every TB file parses to its end.</summary>
     [GameFact]
     public void AllTbFilesParseToEnd()
     {
@@ -25,7 +25,7 @@ public class TbFileTests
         }
     }
 
-    /// <summary>Checks that seed references resolve to SD records.</summary>
+    /// <summary>Every SdRef in a TB file resolves to an SD record.</summary>
     [GameFact]
     public void SeedReferencesResolveToSdRecords()
     {
@@ -55,7 +55,7 @@ public class TbFileTests
         Assert.Equal((Families.CapitalShip, 69u), (corvette.Family, corvette.Index));
     }
 
-    /// <summary>Checks that probability tables are sorted by key.</summary>
+    /// <summary>Probability tables are sorted by key.</summary>
     [GameFact]
     public void ProbabilityTablesAreSortedByKey()
     {

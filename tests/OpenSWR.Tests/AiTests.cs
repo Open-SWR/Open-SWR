@@ -536,7 +536,7 @@ public class AiTests
         Assert.Equal(0.9, At((true, 100), (false, 400)));
     }
 
-    /// <summary>Checks that fleet operation binds theater and base.</summary>
+    /// <summary>A fleet operation is bound to a theater and a base.</summary>
     [GameFact]
     public void FleetOperationBindsTheaterAndBase()
     {

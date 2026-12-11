@@ -18,7 +18,7 @@ public class DarkeningTests
         Assert.Equal(92, Darkening.Channel(255));
     }
 
-    /// <summary>Checks that table snaps to nearest entry.</summary>
+    /// <summary>The darkening table maps each colour to the nearest palette entry, the first one on a tie.</summary>
     [Fact]
     public void TableSnapsToNearestEntry()
     {
@@ -40,7 +40,7 @@ public class DarkeningTests
         Assert.Equal(3, Darkening.Nearest(palette, 5, 60, 60, 60));
     }
 
-    /// <summary>Checks that key blue maps near dark blue.</summary>
+    /// <summary>The colour key blue darkens to the nearest dark blue entry.</summary>
     [Fact]
     public void KeyBlueMapsNearDarkBlue()
     {
@@ -48,7 +48,9 @@ public class DarkeningTests
         Assert.Equal(1, Darkening.Table(palette, 3)[0]);
     }
 
-    /// <summary>Checks that lut matches table.</summary>
+    /// <summary>
+    /// The darkening lookup table gives the same entry as the darkening table for every palette colour.
+    /// </summary>
     [Fact]
     public void LutMatchesTable()
     {
