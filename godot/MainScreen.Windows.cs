@@ -120,6 +120,15 @@ public partial class MainScreen
         }, StrategySounds.SubWindowOpen);
     }
 
+    // Quadrant group mode of a system sub-window kind.
+    static GroupMode ModeOf(WindowKind kind) => kind switch
+    {
+        WindowKind.SystemManufacturing => GroupMode.Facilities,
+        WindowKind.SystemPlanet => GroupMode.Ground,
+        WindowKind.SystemFleet => GroupMode.Fleets,
+        _ => GroupMode.Missions
+    };
+
     /// <summary>
     /// The load's window factory by window kind: sector windows and system sub-windows of a
     /// system still in the game, the message window (tab "all"), the finders and the encyclopedia (index page).
@@ -140,14 +149,7 @@ public partial class MainScreen
             case WindowKind.SystemFleet or WindowKind.SystemManufacturing or WindowKind.SystemPlanet
                 or WindowKind.SystemMissions:
                 return game.Systems.FirstOrDefault(s => new OpenSWR.Data.Dat.SdRef(s.Ref).Index == index) is { } system
-                    ? OpenSystemWindow(system,
-                        kind switch
-                        {
-                            WindowKind.SystemManufacturing => GroupMode.Facilities,
-                            WindowKind.SystemPlanet => GroupMode.Ground,
-                            WindowKind.SystemFleet => GroupMode.Fleets,
-                            _ => GroupMode.Missions
-                        }, new Vector2(saved.X, saved.Y)) : null;
+                    ? OpenSystemWindow(system, ModeOf(kind), new Vector2(saved.X, saved.Y)) : null;
             case WindowKind.Messages when index == 0:
                 OpenMessages(MessageTab.All);
                 break;
@@ -318,16 +320,9 @@ public partial class MainScreen
             sector.SelectObject(system);
             return;
         }
-        GroupMode mode = kind switch
-        {
-            WindowKind.SystemManufacturing => GroupMode.Facilities,
-            WindowKind.SystemPlanet => GroupMode.Ground,
-            WindowKind.SystemFleet => GroupMode.Fleets,
-            _ => GroupMode.Missions
-        };
         Vector2 at = sector.GetGlobalRect().Position
             + new Vector2(ScreenViews.PicturePosition(system).X + 37, ScreenViews.PicturePosition(system).Y);
-        OpenSystemWindow(system, mode, at)?.SelectObject(o);
+        OpenSystemWindow(system, ModeOf(kind), at)?.SelectObject(o);
     }
 
     /// <summary>

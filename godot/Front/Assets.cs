@@ -238,14 +238,25 @@ public static class Assets
         }
 
         Players.RemoveAll(p => !GodotObject.IsInstanceValid(p));
-        AudioStreamPlayer? player = Players.Find(p => !p.Playing);
-        if (player is null)
-        {
-            SoundRoot.AddChild(player = new AudioStreamPlayer { Bus = "Sound" });
-            Players.Add(player);
-        }
+        AudioStreamPlayer player = FreePlayer(Players, SoundRoot);
         player.Stream = sound;
         player.Play();
+    }
+
+    /// <summary>
+    /// A player of the pool that is not playing; when all are busy, a new one on the Sound bus, added to the owner
+    /// and the pool.
+    /// </summary>
+    public static AudioStreamPlayer FreePlayer(List<AudioStreamPlayer> pool, Node owner)
+    {
+        AudioStreamPlayer? player = pool.Find(p => !p.Playing);
+        if (player is null)
+        {
+            owner.AddChild(player = new AudioStreamPlayer { Bus = "Sound" });
+            pool.Add(player);
+        }
+
+        return player;
     }
 
     /// <summary>

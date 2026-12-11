@@ -281,14 +281,14 @@ public partial class SectorWindow : GameWindow
             {
                 if (s.Explored)
                 {
-                    Blocks(new Rect2(s.X, s.Y + 39, 3 * s.Energy, 3), s.UsedEnergy, s.Energy, Colors.White,
+                    Blocks(EnergyBar(s), s.UsedEnergy, s.Energy, Colors.White,
                         new Color(0, 0, 1));
-                    Blocks(new Rect2(s.X, s.Y + 43, 3 * s.Raw, 3), s.UsedRaw, s.Raw, new Color(1, 1, 0),
+                    Blocks(RawBar(s), s.UsedRaw, s.Raw, new Color(1, 1, 0),
                         Color.Color8(249, 92, 15));
                 }
                 if (s.Owner != SimOwner.None && s.Populated)
                 {
-                    Bar(new Rect2(s.X, s.Y + 47, 37, 3), s.Support, 100, UiFrame.SideColour(A), UiFrame.SideColour(!A));
+                    Bar(SupportBar(s), s.Support, 100, UiFrame.SideColour(A), UiFrame.SideColour(!A));
                 }
             }
             foreach (SectorIcon icon in s.Icons.Where(i => i.Shown))
@@ -351,6 +351,13 @@ public partial class SectorWindow : GameWindow
         }
     }
 
+    // Bars under a system picture: energy and raw material slots (3 pixels per slot), popular support.
+    static Rect2 EnergyBar(SectorSystem s) => new(s.X, s.Y + 39, 3 * s.Energy, 3);
+
+    static Rect2 RawBar(SectorSystem s) => new(s.X, s.Y + 43, 3 * s.Raw, 3);
+
+    static Rect2 SupportBar(SectorSystem s) => new(s.X, s.Y + 47, 37, 3);
+
     /// <summary>
     /// Bar tooltips: 6178 "Energy Consumption" / 6179 "Raw Materials" + " " + used + "/" + total; 6177 "Popular
     /// Support" (order Inferred).
@@ -359,17 +366,17 @@ public partial class SectorWindow : GameWindow
     {
         foreach (SectorSystem s in _systems.Where(s => !s.Destroyed))
         {
-            if (s.Explored && new Rect2(s.X, s.Y + 39, 3 * s.Energy, 3).Grow(1).HasPoint(at))
+            if (s.Explored && EnergyBar(s).Grow(1).HasPoint(at))
             {
                 return $"{StrategyText.EnergyBar}{StrategyText.BarSeparator}{s.UsedEnergy}{StrategyText.BarSlash}{s.Energy}";
             }
 
-            if (s.Explored && new Rect2(s.X, s.Y + 43, 3 * s.Raw, 3).Grow(1).HasPoint(at))
+            if (s.Explored && RawBar(s).Grow(1).HasPoint(at))
             {
                 return $"{StrategyText.RawMaterialsBar}{StrategyText.BarSeparator}{s.UsedRaw}{StrategyText.BarSlash}{s.Raw}";
             }
 
-            if (s.Owner != SimOwner.None && s.Populated && new Rect2(s.X, s.Y + 47, 37, 3).Grow(1).HasPoint(at))
+            if (s.Owner != SimOwner.None && s.Populated && SupportBar(s).Grow(1).HasPoint(at))
             {
                 return $"{StrategyText.PopularSupportBar}{StrategyText.BarSeparator}{s.Support}";
             }

@@ -17,19 +17,22 @@ using SimOwner = OpenSWR.Sim.Owner;
 /// </summary>
 public partial class ManufacturingWindow : SystemWindow
 {
-    static readonly (int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down)[] Tabs =
+    // A facility tab: control id, x, tooltip, facility family range [Lo, Hi), images with facilities, without, down.
+    readonly record struct FacilityTab(int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down);
+
+    static readonly FacilityTab[] Tabs =
     [
-        (ControlIds.ShipyardsTab, 39, StrategyTexts.ShipyardsTab, Families.Shipyard, Families.TrainingFacility,
+        new(ControlIds.ShipyardsTab, 39, StrategyTexts.ShipyardsTab, Families.Shipyard, Families.TrainingFacility,
             StrategyBitmaps.ShipyardsTabUp, StrategyBitmaps.ShipyardsTabNone, StrategyBitmaps.ShipyardsTabDown),
-        (ControlIds.TrainingFacilitiesTab, 77, StrategyTexts.TrainingFacilitiesTab, Families.TrainingFacility,
+        new(ControlIds.TrainingFacilitiesTab, 77, StrategyTexts.TrainingFacilitiesTab, Families.TrainingFacility,
             Families.ConstructionYard, StrategyBitmaps.TrainingFacilitiesTabUp,
             StrategyBitmaps.TrainingFacilitiesTabNone, StrategyBitmaps.TrainingFacilitiesTabDown),
-        (ControlIds.ConstructionYardsTab, 115, StrategyTexts.ConstructionYardsTab, Families.ConstructionYard,
+        new(ControlIds.ConstructionYardsTab, 115, StrategyTexts.ConstructionYardsTab, Families.ConstructionYard,
             Families.ManufacturingEnd, StrategyBitmaps.ConstructionYardsTabUp,
             StrategyBitmaps.ConstructionYardsTabNone, StrategyBitmaps.ConstructionYardsTabDown),
-        (ControlIds.RefineriesTab, 152, StrategyTexts.RefineriesTab, Families.Refinery, Families.RefineryEnd,
+        new(ControlIds.RefineriesTab, 152, StrategyTexts.RefineriesTab, Families.Refinery, Families.RefineryEnd,
             StrategyBitmaps.RefineriesTabUp, StrategyBitmaps.RefineriesTabNone, StrategyBitmaps.RefineriesTabDown),
-        (ControlIds.MinesTab, 190, StrategyTexts.MinesTab, Families.Mine, Families.Refinery,
+        new(ControlIds.MinesTab, 190, StrategyTexts.MinesTab, Families.Mine, Families.Refinery,
             StrategyBitmaps.MinesTabUp, StrategyBitmaps.MinesTabNone, StrategyBitmaps.MinesTabDown),
     ];
     int _tab = ControlIds.ManufacturingTab;
@@ -79,7 +82,7 @@ public partial class ManufacturingWindow : SystemWindow
         });
         _manufacturing = Tab(0, 20, 36, 33, 0, 0, StrategyTexts.Manufacturing,
             () => SelectTab(ControlIds.ManufacturingTab));
-        foreach ((int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t in Tabs)
+        foreach (FacilityTab t in Tabs)
         {
             int id = t.Id;
             _tabs.Add(Tab(t.X, 20, 36, 33, t.Has, t.Down, t.Tip, () => SelectTab(id)));
@@ -122,14 +125,14 @@ public partial class ManufacturingWindow : SystemWindow
         _manufacturing.Checked = _tab == ControlIds.ManufacturingTab;
         for (int i = 0; i < Tabs.Length; i++)
         {
-            (int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t = Tabs[i];
+            FacilityTab t = Tabs[i];
             bool has = ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side).Count > 0;
             _tabs[i].Up = Bitmap(has ? t.Has : t.None);
             _tabs[i].Checked = t.Id == _tab;
         }
         if (_tab != ControlIds.ManufacturingTab)
         {
-            (int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t = Tabs.First(x => x.Id == _tab);
+            FacilityTab t = Tabs.First(x => x.Id == _tab);
             _items = ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side);
             // Raw material: the real value (views keep none, Inferred).
             int deposits = _tab == ControlIds.MinesTab ? Math.Max(0, Sys.RawMaterials - _items.Count) : 0;
@@ -165,7 +168,7 @@ public partial class ManufacturingWindow : SystemWindow
             QueueRedraw();
             return;
         }
-        foreach ((int Id, int X, int Tip, uint Lo, uint Hi, int Has, int None, int Down) t in Tabs)
+        foreach (FacilityTab t in Tabs)
         {
             if (ScreenViews.Facilities(Game, Sys, t.Lo, t.Hi, Side).FindIndex(v => v.Object == o) is var i && i >= 0)
             {

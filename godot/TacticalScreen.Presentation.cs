@@ -95,12 +95,7 @@ public partial class TacticalScreen
                 return null;
             }
 
-            AudioStreamPlayer? p = _players.Find(x => !x.Playing);
-            if (p is null)
-            {
-                owner.AddChild(p = new AudioStreamPlayer { Bus = "Sound" });
-                _players.Add(p);
-            }
+            AudioStreamPlayer p = Assets.FreePlayer(_players, owner);
             p.Stream = s;
             p.Play();
             return p;

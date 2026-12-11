@@ -124,6 +124,10 @@ public partial class GalaxyMap : Node2D
         set { _showSectors = value; QueueRedraw(); }
     }
 
+    /// <summary>
+    /// Loads the galaxy and filter background pictures (or a mod's galaxy picture), the sector and system records and
+    /// the TEXTSTRA names.
+    /// </summary>
     /// <param name="gameDir">The game install folder.</param>
     /// <param name="definitions">
     /// The game's definitions (mods included); null = the install's SECTORSD / SYSTEMSD.
