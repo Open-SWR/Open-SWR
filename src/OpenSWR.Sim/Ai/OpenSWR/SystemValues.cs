@@ -9,6 +9,21 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class SystemValues(OpenSWRController ai)
 {
+    /// <summary>Value of the side's HQ system (Coruscant for the Empire).</summary>
+    public const int HqValue = 100;
+    /// <summary>Value of each own shipyard, training facility or construction yard.</summary>
+    public const int ManufacturingValue = 20;
+    /// <summary>Value of each own Mine or Refinery.</summary>
+    public const int EconomyValue = 5;
+    /// <summary>Value of each own defence facility.</summary>
+    public const int DefenceValue = 5;
+    /// <summary>The most value the free energy and raw-material slots add (1 each).</summary>
+    public const int MaxFreeSlotValue = 10;
+    /// <summary>Value of a system in the home sector.</summary>
+    public const int HomeSectorValue = 10;
+    /// <summary>Value of a system whose loss costs the side its majority of the populated systems in its sector.</summary>
+    public const int MajorityValue = 10;
+
     /// <summary>
     /// Own system values of the current decision, by system ref, and the high-value systems (the top third by value).
     /// </summary>
@@ -85,32 +100,32 @@ internal sealed class SystemValues(OpenSWRController ai)
             : mine.Any(x => Family.Of(x.Type) is Families.Headquarters or Families.SecondHeadquarters);
         if (hq)
         {
-            value += 100;
+            value += HqValue;
         }
 
         foreach (GameObject? unit in mine)
         {
             value += Family.Of(unit.Type) switch
             {
-                Families.Shipyard or Families.TrainingFacility or Families.ConstructionYard => 20,
-                Families.Mine or Families.Refinery => 5,
-                >= Families.IonCannon and < Families.Shipyard => 5,
+                Families.Shipyard or Families.TrainingFacility or Families.ConstructionYard => ManufacturingValue,
+                Families.Mine or Families.Refinery => EconomyValue,
+                >= Families.IonCannon and < Families.Shipyard => DefenceValue,
                 _ => 0,
             };
         }
 
-        // Free slots: 1 each, at most 10.
+        // Free slots: 1 each, at most MaxFreeSlotValue.
         value += Math.Min(
-            10,
+            MaxFreeSlotValue,
             Math.Max(0, system.Energy - system.UsedEnergy) + Math.Max(0, system.RawMaterials - system.UsedRaw));
         if (system.Sector == home)
         {
-            value += 10;
+            value += HomeSectorValue;
         }
 
         if (system.Populated && 2 * owned > populated && 2 * (owned - 1) <= populated)
         {
-            value += 10;
+            value += MajorityValue;
         }
 
         return value;

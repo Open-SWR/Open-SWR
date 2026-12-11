@@ -86,7 +86,7 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
             if (open.Count == 0)
             {
                 return kind == MissionKind.Espionage && ai.CharacterMissions.IdleShare(game) <= MissionStep.IdleReserve
-                    ? ("g", "espionage: every target covered; decoy gate (idle <= 25 %)")
+                    ? ("g", $"espionage: every target covered; decoy gate (idle <= {MissionStep.IdleReserve * 100} %)")
                     : ("e", $"{Name(kind)}: every target covered; decoy target met");
             }
 
@@ -95,9 +95,10 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
             {
                 "budget" => ("d", "espionage budget"),
                 "coverdays" => ("d", "CoverDays repeat"),
-                "maxscouts" => ("i", "scouting loop gate: MaxScouts (2) new or running scouts per decision"),
+                "maxscouts" => ("i",
+                    $"scouting loop gate: MaxScouts ({MissionStep.MaxScouts}) new or running scouts per decision"),
                 "no free character" => ("i", "scouting loop gate: stops when no character is free"),
-                "room" => ("i", "command budget (10 per decision)"),
+                "room" => ("i", $"command budget ({OrderDesk.Budget} per decision)"),
                 "retry waits" => ("i", "retry waits for decoys"),
                 _ => ("i", $"{Name(kind)}: {outcome}"),
             };
@@ -159,7 +160,7 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
 
             if (room > 0 && target == 0)
             {
-                return ("f", "not added: MinJoinGain (worth gain below 1 % of the value)");
+                return ("f", $"not added: MinJoinGain (worth gain below {MissionStep.MinJoinGain * 100} % of the value)");
             }
         }
         return ("e", "team cap or decoy target met on every candidate");

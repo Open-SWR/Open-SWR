@@ -29,6 +29,12 @@ internal sealed class CovertMemory(OpenSWRController ai)
 
     /// <summary>Days a foil mark lasts after the system's last foil.</summary>
     public const int FoilMarkDays = 60;
+    /// <summary>A foil mark's chance after its first foil.</summary>
+    public const double FoilMarkFirst = 0.5;
+    /// <summary>A foil mark's chance added by each further foil while marked.</summary>
+    public const double FoilMarkStep = 0.15;
+    /// <summary>A foil mark's highest chance.</summary>
+    public const double FoilMarkMax = 0.9;
 
     /// <summary>
     /// The last decision day each system's view was live for the side. Missing = never seen
@@ -254,13 +260,13 @@ internal sealed class CovertMemory(OpenSWRController ai)
             : (day, 1);
 
     /// <summary>
-    /// The mark's foil chance on a day: 0.5, + 0.15 per further foil while marked, at most 0.9; 0 without a running
-    /// mark.
+    /// The mark's foil chance on a day: <see cref="FoilMarkFirst"/>, + <see cref="FoilMarkStep"/> per further foil
+    /// while marked, at most <see cref="FoilMarkMax"/>; 0 without a running mark.
     /// </summary>
     internal double FoilMark(StarSystem system, int day) =>
         _foilMarks.TryGetValue(system.Ref, out (int Day, int Count) mark)
         && day - mark.Day < FoilMarkDays
-            ? Math.Min(0.9, 0.5 + 0.15 * (mark.Count - 1))
+            ? Math.Min(FoilMarkMax, FoilMarkFirst + FoilMarkStep * (mark.Count - 1))
             : 0;
 
     /// <summary>

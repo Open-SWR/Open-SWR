@@ -138,9 +138,17 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal int EnemyTroops(Known known, StarSystem system) =>
         known.Contents(system).Count(v => v.Owner == ai.Enemy && v.In(Families.Troop, Families.CapitalShip));
 
-    /// <summary>Attack troops for a target: 1.5 x the known enemy troops there + 1, at least 2.</summary>
+    /// <summary>Attack troops per known enemy troop at the target.</summary>
+    public const double AttackTroopFactor = 1.5;
+    /// <summary>The fewest attack troops sent at a target.</summary>
+    public const int MinAttackTroops = 2;
+
+    /// <summary>
+    /// Attack troops for a target: <see cref="AttackTroopFactor"/> x the known enemy troops there + 1, at least <see
+    /// cref="MinAttackTroops"/>.
+    /// </summary>
     internal int AttackTroopsFor(Known known, StarSystem target) =>
-        Math.Max(2, (int)Math.Ceiling(1.5 * EnemyTroops(known, target)) + 1);
+        Math.Max(MinAttackTroops, (int)Math.Ceiling(AttackTroopFactor * EnemyTroops(known, target)) + 1);
 
     /// <summary>Own troops: Existing, anywhere (in systems, aboard ships, under construction).</summary>
     internal int OwnTroops(GameState game) => game.Created.Count(o => OwnTroop(o, ai.Side));

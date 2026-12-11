@@ -9,14 +9,26 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersisted
 {
+    /// <summary>The most units one production order of this AI asks for (this AI's own cap).</summary>
+    public const int MaxUnitsPerOrder = 255;
+
     /// <summary>The least fighter squadrons a system's fighter garrison target asks for.</summary>
     public const int WingsMin = 2;
     /// <summary>The most fighter squadrons a system's fighter garrison target asks for.</summary>
     public const int WingsMax = 8;
 
+    /// <summary>Late economy starts below this percent of free maintenance.</summary>
+    public const int EconomyOnlyStartPercent = 10;
+    /// <summary>Late economy ends above this percent of free maintenance.</summary>
+    public const int EconomyOnlyEndPercent = 25;
     /// <summary>
-    /// Late economy: construction yards order only Mines and Refineries (set below 10 % free maintenance, cleared above
-    /// 25 %; saved).
+    /// Construction yards order a production facility from this percent of free maintenance, else an economy facility.
+    /// </summary>
+    public const int ProductionFacilityPercent = 25;
+
+    /// <summary>
+    /// Late economy: construction yards order only Mines and Refineries (set below <see cref="EconomyOnlyStartPercent"/>
+    /// free maintenance, cleared above <see cref="EconomyOnlyEndPercent"/>; saved).
     /// </summary>
     internal bool EconomyOnly { get; private set; }
 
@@ -38,13 +50,13 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     }
 
     /// <summary>
-    /// Rule 3. Construction yards first, then the other managers by their category's weighted shortfall (training:
-    /// troops or special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training
-    /// facility when the side has none; else a gun or shield for a system that wants one (<see
-    /// cref="DoctrineService.DoctrineDefenceSites"/>, then <see cref="DefenceStep.RimDefenceSites"/>); else, with the free maintenance at 25 % of the capacity or more, a
-    /// production facility (<see cref="DoctrineService.ProductionFacility"/>) at the safe own system with room,
-    /// interior before border, highest value first; else, below 25 %, whichever of Mine / Refinery has the lower total
-    /// capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk,
+    /// Construction yards first, then the other managers by their category's weighted shortfall (training: troops or
+    /// special forces; shipyards: capital ships or fighters), highest first. Construction yards: a training facility
+    /// when the side has none; else a gun or shield for a system that wants one (<see
+    /// cref="DoctrineService.DoctrineDefenceSites"/>, then <see cref="DefenceStep.RimDefenceSites"/>); else, with the
+    /// free maintenance at <see cref="ProductionFacilityPercent"/> of the capacity or more, a production facility (<see
+    /// cref="DoctrineService.ProductionFacility"/>) at the safe own system with room, interior before border, highest
+    /// value first; else whichever of Mine / Refinery has the lower total capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk,
     /// then the higher shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the
     /// strongest that fits) and fighters (for an own carrier in its system with room). Every order fits the free
     /// maintenance (the production window's estimate).
@@ -64,12 +76,13 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
                 f.Owner == ai.Side && f.Existing && Family.Of(f.Type) == Families.TrainingFacility),
             Free = state.MaintenanceCapacity - state.MaintenanceAllocated,
         };
-        // Late economy: below 10 % free maintenance only economy facilities, until back above 25 %.
-        if (10 * round.Free < state.MaintenanceCapacity)
+        // Late economy: below the start percent of free maintenance only economy facilities, until back above the end
+        // percent.
+        if (FreeBelow(round.Free, state.MaintenanceCapacity, EconomyOnlyStartPercent))
         {
             EconomyOnly = true;
         }
-        else if (4 * round.Free > state.MaintenanceCapacity)
+        else if (100 * round.Free > EconomyOnlyEndPercent * state.MaintenanceCapacity)
         {
             EconomyOnly = false;
         }
@@ -95,19 +108,19 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
             ManufacturingKind.Training => Math.Max(plan.Troops, plan.SpecialForces),
             _ => Math.Max(plan.CapitalShips, plan.Fighters),
         };
+        List<(StarSystem System, ManufacturingManager Manager)> managers =
+            [.. round.Own.SelectMany(s => ScreenViews.Managers(s, ai.Side).Select(m => (s, m)))];
         // Stable: else system order.
-        foreach ((StarSystem? system, ManufacturingManager? manager) in round.Own
-            .SelectMany(s => ScreenViews.Managers(s, ai.Side).Select(m => (s, m)))
-            .OrderByDescending(x => Score(x.m.Kind))
+        foreach ((StarSystem? system, ManufacturingManager? manager) in managers
+            .OrderByDescending(x => Score(x.Manager.Kind))
             .ToList())
         {
             if (!ai.Desk.Room)
             {
                 if (ai.Recorder?.IdleReasons is { } reasons)
                 {
-                    foreach ((StarSystem _, ManufacturingManager? rest) in round.Own
-                        .SelectMany(x => ScreenViews.Managers(x, ai.Side).Select(y => (x, y)))
-                        .Where(x => !reasons.ContainsKey(x.y)))
+                    foreach ((StarSystem _, ManufacturingManager? rest) in managers
+                        .Where(x => !reasons.ContainsKey(x.Manager)))
                     {
                         Why(rest, rest.Orders.Count > 0 ? "busy" : "budget");
                     }
@@ -138,82 +151,30 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         }
     }
 
+    /// <summary>The free maintenance is below this percent of the capacity.</summary>
+    static bool FreeBelow(int free, int capacity, int percent) => 100 * free < percent * capacity;
+
     /// <summary>
     /// A construction yard's turn: a training facility, a wanted gun or shield, a production facility, or an economy
     /// facility, at its site; a yard whose target is elsewhere is retargeted first (the order follows next decision).
     /// </summary>
     void ConstructionTurn(ProductionRound round, StarSystem system, ManufacturingManager manager)
     {
-        (GameState game, Claims used, SectorMap map) = (round.Game, round.Used, round.Map);
-        List<StarSystem> own = round.Own;
-        SdRecord? facility = null;
-        StarSystem? site = null;
-        // Economy only: straight to the economy facilities below.
-        if (!EconomyOnly && round.TrainingWanted && TrainingFacility(game, round.Free) is { } training)
-        {
-            // A training facility goes to the own system nearest the home sector with room; one at a time.
-            facility = training;
-            site = own.Where(x => round.EnergyLeft(x) > 0)
-                .OrderBy(map.RingOf)
-                .ThenBy(x => round.HomeOrigin is null ? 0 : Orders.Distance(round.HomeOrigin, x))
-                .ThenBy(x => x.Key)
-                .FirstOrDefault();
-            round.TrainingWanted = false;
-        }
-        else if (!EconomyOnly
-            && round.DefenceSites.FirstOrDefault() is var (at, product)
-            && at is not null
-            && game.MaintenanceCost(product!.Common.Ref) <= round.Free)
-        {
-            // A shield or battery where the priority wants one.
-            (facility, site) = (product, at);
-            round.DefenceSites.RemoveAt(0);
-        }
-        else if (!EconomyOnly
-            && 4 * round.Free >= round.Capacity
-            && ai.Doctrine.ProductionFacility(game, round.Free) is { } productionFacility)
-        {
-            // Production facilities first.
-            facility = productionFacility;
-            site = own.Where(x => round.EnergyLeft(x) > 0 && !ai.Queries.AtRisk(x))
-                .OrderBy(x => Border(round, x) ? 1 : 0)
-                .ThenByDescending(x => ai.SystemValues.Value(game, x, map.Home))
-                .ThenBy(x => x.Key)
-                .FirstOrDefault();
-        }
+        (GameState game, Claims used) = (round.Game, round.Used);
+        (SdRecord? facility, StarSystem? site) = ChooseConstruction(round);
         if (ai.Recorder?.IdleReasons is not null
             && facility is null
             && !EconomyOnly
-            && 4 * round.Free >= round.Capacity)
+            && !FreeBelow(round.Free, round.Capacity, ProductionFacilityPercent))
         {
             Why(manager, ai.Doctrine.ProductionFacility(game, int.MaxValue) is null
                 ? "gated: production facility busy-manager + mine 25 %"
                 : "gated: production facility maintenance + mine 25 %");
         }
 
-        if (facility is null && (EconomyOnly || 4 * round.Free < round.Capacity))
+        if (facility is null && (EconomyOnly || FreeBelow(round.Free, round.Capacity, ProductionFacilityPercent)))
         {
-            // The facilities do not change during the decision, so the economy family is chosen once.
-            uint family = round.EconomyFamily ??= Capacity(game, Families.Mine) <= Capacity(game, Families.Refinery)
-                ? Families.Mine
-                : Families.Refinery;
-            facility = Pick(game, Families.ConstructionYard, family);
-            if (facility is null)
-            {
-                Why(manager, "none buildable");
-            }
-            // The own system with the most free room for it (a Mine needs a raw-material and an energy slot, a
-            // Refinery an energy slot); the yard's current site first when it has room (no retarget), then nearest
-            // the yard.
-            int RoomFor(StarSystem candidate) => family == Families.Mine
-                ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, round.EnergyLeft(candidate))
-                : round.EnergyLeft(candidate);
-            site = own.Where(x => RoomFor(x) > 0)
-                .OrderBy(x => x == manager.TargetKey ? 0 : 1)
-                .ThenByDescending(RoomFor)
-                .ThenBy(x => Orders.Distance(x, system))
-                .ThenBy(x => x.Key)
-                .FirstOrDefault();
+            (facility, site) = EconomyConstruction(round, system, manager);
         }
         if (facility is not null && site is null)
         {
@@ -248,6 +209,83 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     }
 
     /// <summary>
+    /// A construction yard's first choices: a training facility, a wanted gun or shield, or a production facility,
+    /// with its site; none in the late economy.
+    /// </summary>
+    (SdRecord? Facility, StarSystem? Site) ChooseConstruction(ProductionRound round)
+    {
+        (GameState game, SectorMap map) = (round.Game, round.Map);
+        List<StarSystem> own = round.Own;
+        SdRecord? facility = null;
+        StarSystem? site = null;
+        // Economy only: straight to the economy facilities.
+        if (!EconomyOnly && round.TrainingWanted && TrainingFacility(game, round.Free) is { } training)
+        {
+            // A training facility goes to the own system nearest the home sector with room; one at a time.
+            facility = training;
+            site = own.Where(x => round.EnergyLeft(x) > 0)
+                .OrderBy(map.RingOf)
+                .ThenBy(x => round.HomeOrigin is null ? 0 : Orders.Distance(round.HomeOrigin, x))
+                .ThenBy(x => x.Key)
+                .FirstOrDefault();
+            round.TrainingWanted = false;
+        }
+        else if (!EconomyOnly
+            && round.DefenceSites.FirstOrDefault() is var (at, product)
+            && at is not null
+            && game.MaintenanceCost(product!.Common.Ref) <= round.Free)
+        {
+            // A shield or battery where the priority wants one.
+            (facility, site) = (product, at);
+            round.DefenceSites.RemoveAt(0);
+        }
+        else if (!EconomyOnly
+            && !FreeBelow(round.Free, round.Capacity, ProductionFacilityPercent)
+            && ai.Doctrine.ProductionFacility(game, round.Free) is { } productionFacility)
+        {
+            // Production facilities first.
+            facility = productionFacility;
+            site = own.Where(x => round.EnergyLeft(x) > 0 && !ai.Queries.AtRisk(x))
+                .OrderBy(x => Border(round, x) ? 1 : 0)
+                .ThenByDescending(x => ai.SystemValues.Value(game, x, map.Home))
+                .ThenBy(x => x.Key)
+                .FirstOrDefault();
+        }
+        return (facility, site);
+    }
+
+    /// <summary>
+    /// A construction yard's economy facility: whichever of Mine / Refinery has the lower total capacity, at the own
+    /// system with the most free room for it.
+    /// </summary>
+    (SdRecord? Facility, StarSystem? Site) EconomyConstruction(
+        ProductionRound round, StarSystem system, ManufacturingManager manager)
+    {
+        GameState game = round.Game;
+        // The facilities do not change during the decision, so the economy family is chosen once.
+        uint family = round.EconomyFamily ??= Capacity(game, Families.Mine) <= Capacity(game, Families.Refinery)
+            ? Families.Mine
+            : Families.Refinery;
+        SdRecord? facility = Pick(game, Families.ConstructionYard, family);
+        if (facility is null)
+        {
+            Why(manager, "none buildable");
+        }
+        // The own system with the most free room for it (a Mine needs a raw-material and an energy slot, a Refinery an
+        // energy slot); the yard's current site first when it has room (no retarget), then nearest the yard.
+        int RoomFor(StarSystem candidate) => family == Families.Mine
+            ? Math.Min(candidate.RawMaterials - candidate.UsedRaw, round.EnergyLeft(candidate))
+            : round.EnergyLeft(candidate);
+        StarSystem? site = round.Own.Where(x => RoomFor(x) > 0)
+            .OrderBy(x => x == manager.TargetKey ? 0 : 1)
+            .ThenByDescending(RoomFor)
+            .ThenBy(x => Orders.Distance(x, system))
+            .ThenBy(x => x.Key)
+            .FirstOrDefault();
+        return (facility, site);
+    }
+
+    /// <summary>
     /// A training facility's turn: scouting units, special forces, assault troops, garrison troops (retargeted to the
     /// system at risk first), whichever comes first by the shortfalls.
     /// </summary>
@@ -265,10 +303,8 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         // The garrisons at risk first; then scouting units when their shortfall is the larger.
         if (round.Deficit == 0 && scout is not null && plan.SpecialForces >= plan.Troops)
         {
-            (int built, string outcome) = Build(
-                game, CommandType.ProduceTroop, manager, scout, round.ScoutsMissing, ref round.Free, used);
+            (int built, string outcome) = BuildScouts(round, manager, scout);
             Why(manager, outcome);
-            round.ScoutsMissing -= built;
             if (built > 0)
             {
                 return;
@@ -325,19 +361,24 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         }
         if (round.Deficit == 0 && scout is not null)
         {
-            int built = Build(
-                game, CommandType.ProduceTroop, manager, scout, round.ScoutsMissing, ref round.Free, used).Units;
-            if (built > 0)
+            if (BuildScouts(round, manager, scout).Units > 0)
             {
                 Why(manager, "ordered");
             }
-
-            round.ScoutsMissing -= built;
         }
         if (round.Deficit == 0 && manager.Orders.Count == 0 && !used.Contains(manager))
         {
             TrainAgents(game, manager, ref round.Free, used, round.AgentsOrdered);
         }
+    }
+
+    /// <summary>The missing scouting units of this type, as far as the free maintenance allows.</summary>
+    (int Units, string Outcome) BuildScouts(ProductionRound round, ManufacturingManager manager, SdRecord scout)
+    {
+        (int built, string outcome) = Build(
+            round.Game, CommandType.ProduceTroop, manager, scout, round.ScoutsMissing, ref round.Free, round.Used);
+        round.ScoutsMissing -= built;
+        return (built, outcome);
     }
 
     /// <summary>
@@ -403,11 +444,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         }
         if (!fightersFirst && ships.Count > 0)
         {
-            // A target left on a fleet that travels, is gone or is elsewhere goes back to the yard's own system first;
-            // the capital ship follows at the next decision.
-            if (StaleTarget(manager, system))
+            // A stale target goes back to the yard's own system first; the capital ship follows at the next decision.
+            if (ResetStaleTarget(game, manager, system, used))
             {
-                Retarget(game, manager, system, used);
                 return;
             }
             (int built, string outcome) =
@@ -421,11 +460,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         if (fighter is null || carrier is null)
         {
             // No fighter order here: a target still on a fleet goes back to the yard's own system.
-            if (StaleTarget(manager, system))
-            {
-                Retarget(game, manager, system, used);
-            }
-
+            ResetStaleTarget(game, manager, system, used);
             return;
         }
         if (manager.TargetKey != carrier)
@@ -583,7 +618,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         Claims used)
     {
         int cost = game.MaintenanceCost(product.Common.Ref);
-        int units = Math.Min(Math.Min(count, 255), cost == 0 ? count : free / cost);
+        int units = Math.Min(Math.Min(count, MaxUnitsPerOrder), cost == 0 ? count : free / cost);
         if (units <= 0)
         {
             return (0, "gated: maintenance");
@@ -635,6 +670,20 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
         manager.TargetKey is { } target
         && target != system
         && (target.Enroute || target.Destroyed || (target as StarSystem ?? target.System) != system);
+
+    /// <summary>
+    /// A stale target (<see cref="StaleTarget"/>) goes back to the yard's own system; true when the target was stale.
+    /// </summary>
+    bool ResetStaleTarget(GameState game, ManufacturingManager manager, StarSystem system, Claims used)
+    {
+        if (!StaleTarget(manager, system))
+        {
+            return false;
+        }
+
+        Retarget(game, manager, system, used);
+        return true;
+    }
 
     /// <summary>Records why a manager placed no order this decision (measurement only).</summary>
     void Why(ManufacturingManager manager, string reason)

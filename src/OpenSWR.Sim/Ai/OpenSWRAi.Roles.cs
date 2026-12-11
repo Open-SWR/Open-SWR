@@ -180,6 +180,21 @@ public static class Roles
         (SdField.PortTurbolaser, SdField.PortIonCannon, SdField.PortLaserCannon),
     ];
 
+    /// <summary>Laser weight against a ship (the engine's laser-versus-ship factor, rounded).</summary>
+    const double LaserVsShipWeight = 0.167;
+    /// <summary>Weapon rate per fighter of a squadron (the engine's fighter weapon rate, rounded).</summary>
+    const double FighterWeaponRate = 3.751;
+    /// <summary>Weight of a fighter's torpedo (the engine's torpedo factor, rounded).</summary>
+    const double TorpedoWeight = 0.5333;
+    /// <summary>Battle steps whose shield recharge counts in the durability score.</summary>
+    const double ShieldRechargeSteps = 20.0;
+
+    /// <summary>The best arc's weighted share against ships: lasers weakened, ion cannons and turbolasers full.</summary>
+    static double AntiShipShare(SdRecord definition) => BestShare(definition, LaserVsShipWeight, 1, 1);
+
+    /// <summary>The best arc's weighted share against fighters: lasers full, turbolasers half, no ion cannons.</summary>
+    static double AntiFighterShare(SdRecord definition) => BestShare(definition, 1, 0, 0.5);
+
     /// <summary>
     /// The weighted share of the best arc against a target kind (the arc the engine picks: largest weighted sum).
     /// </summary>
@@ -214,10 +229,10 @@ public static class Roles
         {
             case UnitKind.CapitalShip:
                 double wrr = Sd(SdField.WeaponRechargeRate);
-                scores[UnitRole.Line] = wrr * BestShare(definition, 0.167, 1, 1);
-                scores[UnitRole.Screen] = wrr * BestShare(definition, 1, 0, 0.5);
-                scores[UnitRole.Durability] =
-                    Sd(SdField.Hull) + Sd(SdField.ShieldStrength) + 20.0 * Sd(SdField.ShieldRechargeRate);
+                scores[UnitRole.Line] = wrr * AntiShipShare(definition);
+                scores[UnitRole.Screen] = wrr * AntiFighterShare(definition);
+                scores[UnitRole.Durability] = Sd(SdField.Hull) + Sd(SdField.ShieldStrength)
+                    + ShieldRechargeSteps * Sd(SdField.ShieldRechargeRate);
                 scores[UnitRole.Carrier] = Sd(SdField.FighterCapacity);
                 scores[UnitRole.Transport] = Sd(SdField.TroopCapacity);
                 scores[UnitRole.Bombard] = Sd(SdField.Bombardment);
@@ -229,11 +244,11 @@ public static class Roles
                 break;
             case UnitKind.Fighter:
                 double squad = Math.Max(1, Sd(SdField.SquadronSize));
-                double rate = 3.751 * squad;
+                double rate = FighterWeaponRate * squad;
                 scores[UnitRole.Interceptor] =
-                    rate * BestShare(definition, 1, 0, 0.5) * Math.Max(1, Sd(SdField.Maneuverability));
-                scores[UnitRole.Bomber] = rate * BestShare(definition, 0.167, 1, 1)
-                    + Sd(SdField.Torpedoes) * squad * 0.5333
+                    rate * AntiFighterShare(definition) * Math.Max(1, Sd(SdField.Maneuverability));
+                scores[UnitRole.Bomber] = rate * AntiShipShare(definition)
+                    + Sd(SdField.Torpedoes) * squad * TorpedoWeight
                     + Sd(SdField.FighterBombardment);
                 scores[UnitRole.Superiority] =
                     (int)(game.Definitions.Fighter(type)?.TotalAttackStrength ?? 0)
@@ -264,13 +279,7 @@ public static class Roles
     /// </summary>
     public static Dictionary<uint, UnitRoles> Compute(GameState game, IEnumerable<uint> types)
     {
-        var raw = new Dictionary<
-            uint,
-            (UnitKind Kind,
-                int Maintenance,
-                Dictionary<UnitRole, double> Scores,
-                bool Interdictor,
-                bool NeedsCarrier)>();
+        var raw = new Dictionary<uint, RawUnit>();
         foreach (uint type in types.Distinct().Order())
         {
             if (RawScores(game, type) is not { } scores || game.Definitions.Resolve(type) is not { } definition)
@@ -292,63 +301,84 @@ public static class Roles
             bool needsCarrier = kind == UnitKind.Fighter
                 && definition.Get(SdField.Hyperdrive) == 0
                 && definition.Get(SdField.HyperdriveIfDamaged) == 0;
-            raw[type] = (kind, maintenance, scores, interdictor, needsCarrier);
+            raw[type] = new(kind, maintenance, scores, interdictor, needsCarrier);
         }
         var result = new Dictionary<uint, UnitRoles>();
-        foreach ((uint type,
-            (UnitKind Kind,
-                int Maintenance,
-                Dictionary<UnitRole, double> Scores,
-                bool Interdictor,
-                bool NeedsCarrier) unit) in raw)
+        foreach ((uint type, RawUnit unit) in raw)
         {
             var mates = raw.Where(e => e.Value.Kind == unit.Kind).ToList();
-            // Relative to the best of the other units of the kind (a unit that leads two roles is placed by its larger
-            // lead).
-            double Rel(UnitRole role)
-            {
-                double own = unit.Scores[role],
-                    best = mates.Where(e => e.Key != type).Select(e => e.Value.Scores[role]).DefaultIfEmpty(0).Max();
-                return own <= 0 ? 0 : best <= 0 ? double.MaxValue : own / best;
-            }
-            // The median of the kind's units of similar maintenance ( x 0.5 to x 2, this unit included).
-            double Median(UnitRole role)
-            {
-                var band = mates
-                    .Where(e => e.Value.Maintenance * 2 >= unit.Maintenance
-                        && e.Value.Maintenance <= 2 * unit.Maintenance)
-                    .Select(e => e.Value.Scores[role])
-                    .Order()
-                    .ToList();
-                return band.Count == 0
-                    ? 0
-                    : band.Count % 2 == 1
-                        ? band[band.Count / 2]
-                        : (band[band.Count / 2 - 1] + band[band.Count / 2]) / 2;
-            }
-            IReadOnlyList<UnitRole> candidates = MainRoles(unit.Kind);
-            if (unit.Kind == UnitKind.CapitalShip)
-            {
-                candidates = unit.Scores[UnitRole.Line] < CapacityRoleBelow * Median(UnitRole.Line)
-                    && unit.Scores[UnitRole.Screen] < CapacityRoleBelow * Median(UnitRole.Screen)
-                    && (unit.Scores[UnitRole.Carrier] > 0 || unit.Scores[UnitRole.Transport] > 0)
-                    ? [UnitRole.Carrier, UnitRole.Transport] : [UnitRole.Line, UnitRole.Screen];
-            }
-
-            UnitRole main = candidates.OrderByDescending(Rel).First();
-            IReadOnlyList<UnitRole> compared = unit.Kind == UnitKind.CapitalShip ? ShipDominance : Of(unit.Kind);
-            // Never by a dearer unit (it may not fit).
-            bool dominated = mates.Any(e => e.Key != type && e.Value.Maintenance <= unit.Maintenance
-                && compared.All(role => e.Value.Scores[role] >= unit.Scores[role])
-                && compared.Any(role => e.Value.Scores[role] > unit.Scores[role])
-                && (!unit.Interdictor || e.Value.Interdictor)
-                && (unit.Kind != UnitKind.CapitalShip
-                    || unit.Scores[UnitRole.Bombard] <= 0
-                    || e.Value.Scores[UnitRole.Bombard] > 0));
+            UnitRole main = MainRole(type, unit, mates);
+            bool dominated = IsDominated(type, unit, mates);
             result[type] = new(
                 type, unit.Kind, unit.Maintenance, unit.Scores, main, unit.Interdictor, unit.NeedsCarrier, dominated);
         }
         return result;
+    }
+
+    /// <summary>A type's kind, maintenance, scores per maintenance point and flags, before the roles are compared.</summary>
+    sealed record RawUnit(
+        UnitKind Kind,
+        int Maintenance,
+        Dictionary<UnitRole, double> Scores,
+        bool Interdictor,
+        bool NeedsCarrier);
+
+    /// <summary>
+    /// A type's main role: its highest score relative to the best other type of its kind (<paramref name="mates"/>,
+    /// the type included); a capital ship weak in both line and screen with capacity is placed as carrier or transport.
+    /// </summary>
+    static UnitRole MainRole(uint type, RawUnit unit, List<KeyValuePair<uint, RawUnit>> mates)
+    {
+        // Relative to the best of the other units of the kind (a unit that leads two roles is placed by its larger
+        // lead).
+        double Rel(UnitRole role)
+        {
+            double own = unit.Scores[role];
+            double best = mates.Where(e => e.Key != type).Select(e => e.Value.Scores[role]).DefaultIfEmpty(0).Max();
+            return own <= 0 ? 0 : best <= 0 ? double.MaxValue : own / best;
+        }
+        // The median of the kind's units of similar maintenance ( x 0.5 to x 2, this unit included).
+        double Median(UnitRole role)
+        {
+            var band = mates
+                .Where(e => e.Value.Maintenance * 2 >= unit.Maintenance
+                    && e.Value.Maintenance <= 2 * unit.Maintenance)
+                .Select(e => e.Value.Scores[role])
+                .Order()
+                .ToList();
+            return band.Count == 0
+                ? 0
+                : band.Count % 2 == 1
+                    ? band[band.Count / 2]
+                    : (band[band.Count / 2 - 1] + band[band.Count / 2]) / 2;
+        }
+        IReadOnlyList<UnitRole> candidates = MainRoles(unit.Kind);
+        if (unit.Kind == UnitKind.CapitalShip)
+        {
+            candidates = unit.Scores[UnitRole.Line] < CapacityRoleBelow * Median(UnitRole.Line)
+                && unit.Scores[UnitRole.Screen] < CapacityRoleBelow * Median(UnitRole.Screen)
+                && (unit.Scores[UnitRole.Carrier] > 0 || unit.Scores[UnitRole.Transport] > 0)
+                ? [UnitRole.Carrier, UnitRole.Transport] : [UnitRole.Line, UnitRole.Screen];
+        }
+
+        return candidates.OrderByDescending(Rel).First();
+    }
+
+    /// <summary>
+    /// Dominated: another type of the kind, of no more maintenance, at least as good in every compared role and better
+    /// in one (an interdictor or a bombarding ship only by one with the same ability).
+    /// </summary>
+    static bool IsDominated(uint type, RawUnit unit, List<KeyValuePair<uint, RawUnit>> mates)
+    {
+        IReadOnlyList<UnitRole> compared = unit.Kind == UnitKind.CapitalShip ? ShipDominance : Of(unit.Kind);
+        // Never by a dearer unit (it may not fit).
+        return mates.Any(e => e.Key != type && e.Value.Maintenance <= unit.Maintenance
+            && compared.All(role => e.Value.Scores[role] >= unit.Scores[role])
+            && compared.Any(role => e.Value.Scores[role] > unit.Scores[role])
+            && (!unit.Interdictor || e.Value.Interdictor)
+            && (unit.Kind != UnitKind.CapitalShip
+                || unit.Scores[UnitRole.Bombard] <= 0
+                || e.Value.Scores[UnitRole.Bombard] > 0));
     }
 
     /// <summary>Every type of the side's definitions (Alliance / Empire field set) of the kinds with roles.</summary>

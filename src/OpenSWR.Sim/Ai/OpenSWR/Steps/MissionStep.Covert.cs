@@ -145,7 +145,7 @@ internal sealed partial class MissionStep
         {
             foreach (Agent? candidate in agents.OrderByDescending(a => CovertSkill(game, kind, a))
                          .ThenBy(a => a.Key)
-                         .Take(3))
+                         .Take(FirstMemberTries))
             {
                 if (Try(candidate) is { } covert)
                 {
@@ -530,7 +530,7 @@ internal sealed partial class MissionStep
                 && owner == ai.Enemy)
             {
                 int value = CharacterValue(character, ScreenViews.Sees(character, ai.Side));
-                Consider(MissionKind.Abduction, character, at, value + 10);
+                Consider(MissionKind.Abduction, character, at, value + AbductionBonus);
                 Consider(MissionKind.Assassination, character, at, value);
             }
         }
@@ -540,9 +540,9 @@ internal sealed partial class MissionStep
         {
             int Score(GameObject unit) =>
                 (Family.Of(unit.Type) is >= Families.Headquarters and < Families.MajorCharacter
-                    ? game.MaintenanceCost(unit.Type) * 5
+                    ? game.MaintenanceCost(unit.Type) * SabotageMaintenanceWorth
                     : known.Value(unit.Type))
-                * (Important(system) ? 2 : 1);
+                * (Important(system) ? SabotageImportantFactor : 1);
             IEnumerable<GameObject> units = known.Contents(system)
                 .Where(v => v.Owner == ai.Enemy
                     && v.Completed
@@ -561,17 +561,19 @@ internal sealed partial class MissionStep
                 Consider(MissionKind.Sabotage, best, system, Score(best));
             }
         }
-        // Incite: enemy systems where the views show the enemy's support share below 50.
+        // Incite: enemy systems where the views show the enemy's support share below InciteSupportBelow.
         foreach (StarSystem? system in enemySystems.OrderBy(s => s.Key))
         {
             if (Knowledge.See(game, system, ai.Side) is { Populated: true } view
-                && (ai.Side == Owner.Alliance ? 100 - view.Support : view.Support) < 50)
+                && (ai.Side == Owner.Alliance ? 100 - view.Support : view.Support) < InciteSupportBelow)
             {
                 Consider(
                     MissionKind.InciteUprising,
                     system,
                     system,
-                    map.PowerBase.Contains(system.Sector) || map.Frontier.Contains(system.Sector) ? 30 : 10);
+                    map.PowerBase.Contains(system.Sector) || map.Frontier.Contains(system.Sector)
+                        ? InciteNearWorth
+                        : InciteFarWorth);
             }
         }
 
@@ -629,7 +631,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Jedi training (worth 40, no loss): a free teacher and a free student at the same system, when the list offers it
+    /// Jedi training (worth <see cref="JediTrainingWorth"/>, no loss): a free teacher and a free student at the same system, when the list offers it
     /// there.
     /// </summary>
     internal Covert? JediTraining(GameState game, List<Character> free)
@@ -661,7 +663,8 @@ internal sealed partial class MissionStep
                 }
 
                 double worth = Worth(
-                    game, MissionKind.JediTraining, team, teacher.Force - student.Force, 40, CovertKnown.None);
+                    game, MissionKind.JediTraining, team, teacher.Force - student.Force, JediTrainingWorth,
+                    CovertKnown.None);
                 if (worth > 0)
                 {
                     return new(MissionKind.JediTraining, at, team, worth);

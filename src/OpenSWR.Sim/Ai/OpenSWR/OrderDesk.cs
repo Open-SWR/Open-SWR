@@ -33,6 +33,9 @@ internal sealed class OrderDesk(OpenSWRController ai)
     /// <summary>Remembered refusals.</summary>
     public int Refusals => _refused.Count;
 
+    /// <summary>The field of a CreateMission command that holds the mission type.</summary>
+    const int MissionTypeField = 2;
+
     /// <summary>
     /// Refusal key: type, first target, argument, and in the last slot the product (production) or the mission type
     /// (CreateMission command); a command with several targets keeps its own key (<see cref="SeveralTargetsKey"/> plus the target
@@ -43,7 +46,7 @@ internal sealed class OrderDesk(OpenSWRController ai)
         command.Targets.Count > 0 ? command.Targets[0].Target.Ref : 0,
         command.ArgRef?.Ref ?? 0,
         command.Targets.Count > 1 ? SeveralTargetsKey + (uint)command.Targets.Count
-            : command.Type == CommandType.CreateMission ? command.Fields[2]
+            : command.Type == CommandType.CreateMission ? command.Fields[MissionTypeField]
             : command.Fields.FirstOrDefault());
 
     /// <summary>Remembered as refused (tests).</summary>

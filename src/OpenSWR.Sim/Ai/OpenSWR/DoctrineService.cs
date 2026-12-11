@@ -27,6 +27,29 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// </summary>
     public const int MainFleets = 2;
 
+    /// <summary>An attack group needs this many times its target's known strength.</summary>
+    public const double AttackNeedFactor = 1.5;
+
+    /// <summary>Screens answer this many times the known enemy squadrons at a group's target.</summary>
+    public const double ScreenSquadronFactor = 1.2;
+
+    /// <summary>A target with more known enemy troops than this is fortified (wants bombardment).</summary>
+    public const int FortifiedTroops = 4;
+
+    /// <summary>The fleet need: this many times the known enemy fleet strength within reach of the power base.</summary>
+    public const double EnemyFleetFactor = 1.2;
+
+    /// <summary>The plan's expansion phase lasts at least until this day.</summary>
+    public const int ExpansionDays = 150;
+
+    /// <summary>
+    /// The plan's expansion phase also lasts while the side owns less than this share of the known populated systems.
+    /// </summary>
+    public const double ExpansionShare = 0.3;
+
+    /// <summary>The weight of the plan's favoured category in its phase.</summary>
+    public const double PhaseWeight = 1.5;
+
     Dictionary<uint, UnitRoles>? _roles;
     string _rolesKey = "";
     // The roles of unbuildable types among the side's types, for the definitions they came from.
@@ -46,10 +69,10 @@ internal sealed class DoctrineService(OpenSWRController ai)
     int _interdictorRoom;
 
     /// <summary>The attack groups (the attack board's list).</summary>
-    List<AttackGroup> _groups => ai.Board.Groups;
+    List<AttackGroup> Groups => ai.Board.Groups;
 
     /// <summary>Own system values of the current decision (the values service's map).</summary>
-    Dictionary<uint, int> _values => ai.SystemValues.Values;
+    Dictionary<uint, int> Values => ai.SystemValues.Values;
 
     /// <summary>Starts or ends a decision: the per-decision results are dropped either way.</summary>
     internal void Deciding(bool on) => (_deciding, _decisionRoles, _decisionShortfall) = (on, null, null);
@@ -163,14 +186,14 @@ internal sealed class DoctrineService(OpenSWRController ai)
             .Sum(x => game.MaintenanceCost(x.Type));
         bool screensFull = screenMaintenance > 0
             && screenMaintenance >= MaxScreenShare * fleetMaintenance;
-        foreach (AttackGroup group in _groups)
+        foreach (AttackGroup group in Groups)
         {
             List<Fleet> fleets = GroupFleets(game, group);
             var ships = fleets
                 .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
             var roles = ships.Select(x => RolesOf(game, x.Type)).OfType<UnitRoles>().ToList();
-            double need = 1.5 * known.Strength(group.Target, ai.Enemy),
-                have = fleets.Sum(f => known.Strength(f, ai.Side));
+            double need = AttackNeedFactor * known.Strength(group.Target, ai.Enemy);
+            double have = fleets.Sum(f => known.Strength(f, ai.Side));
             Max(UnitRole.Line, need <= 0 ? 0 : (need - have) / need);
             if (main is not null && !main.Contains(group))
             {
@@ -182,16 +205,15 @@ internal sealed class DoctrineService(OpenSWRController ai)
                     ? known.Contents(f).SelectMany(c => known.Contents(c.Object).Prepend(c))
                     : [v]);
             int squadrons = seen.Count(v => Family.IsFighter(v.Object.Type));
-            int screens = Math.Max(1, (int)Math.Ceiling(1.2 * squadrons / SquadronsPerScreen));
+            int screens = Math.Max(1, (int)Math.Ceiling(ScreenSquadronFactor * squadrons / SquadronsPerScreen));
             if (!screensFull)
             {
                 Max(UnitRole.Screen, (double)(screens - roles.Count(r => r.Main == UnitRole.Screen) - screensBuilding)
                     / screens);
             }
 
-            int troops = ai.Queries.AttackTroopsFor(known, group.Target),
-                places = ships.Sum(x => AiQueries.TroopRoom(game, x)
-                    + x.Contents.Count(y => Family.IsTroop(y.Type)));
+            int troops = ai.Queries.AttackTroopsFor(known, group.Target);
+            int places = ships.Sum(x => AiQueries.TroopRoom(game, x) + x.Contents.Count(y => Family.IsTroop(y.Type)));
             Max(UnitRole.Transport, (double)(troops - places) / troops);
             if (interdictorBuildable && !roles.Any(r => r.Interdictor))
             {
@@ -205,11 +227,11 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
             bool fortified = known.Contents(group.Target)
                     .Any(v => v.Owner == ai.Enemy && v.In(Families.IonCannon, Families.Shipyard))
-                || ai.Queries.EnemyTroops(known, group.Target) > 4;
+                || ai.Queries.EnemyTroops(known, group.Target) > FortifiedTroops;
             if (fortified)
             {
-                double bombardNeed = BombardNeed(game, known, group.Target),
-                    bombard = ships.Sum(x => Bombardment(game, x.Type));
+                double bombardNeed = BombardNeed(game, known, group.Target);
+                double bombard = ships.Sum(x => Bombardment(game, x.Type));
                 Max(UnitRole.Bombard, (bombardNeed - bombard) / bombardNeed);
                 bombardGap = Math.Max(bombardGap, bombardNeed - bombard);
             }
@@ -318,7 +340,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
 
     /// <summary>The <see cref="MainFleets"/> strongest attack groups by the known strength of their fleets.</summary>
     internal List<AttackGroup> MainGroups(GameState game, Known known) =>
-        [.. _groups.OrderByDescending(g => GroupFleets(game, g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)];
+        [.. Groups.OrderByDescending(g => GroupFleets(game, g).Sum(f => known.Strength(f, ai.Side))).Take(MainFleets)];
 
     /// <summary>
     /// The best assault troop also garrisons well, its defence per maintenance at least half the best garrison troop's;
@@ -357,7 +379,7 @@ internal sealed class DoctrineService(OpenSWRController ai)
             .Where(x => x.threat > 0
                 || enemies.Any(e =>
                     Orders.TravelDays(game, x.s, e, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
-            .OrderByDescending(x => _values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
+            .OrderByDescending(x => Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat)).ThenBy(x => x.s.Key))
         {
             if (site.Energy <= site.UsedEnergy)
             {
@@ -413,9 +435,9 @@ internal sealed class DoctrineService(OpenSWRController ai)
     /// Needs: troops the troop need (<see cref="SetupStep.TroopNeed"/>); capital ships a fleet value of max(1.2 x the
     /// known enemy fleet value within reach of the power base, 1.5 x each attack group's target defence); fighters the
     /// fighter room of own capital ships; special forces their maintenance against <see cref="MissionStep.AgentPool"/>
-    /// x the maintenance capacity. Phases: expansion (day &lt; 150, or under 30 % of the known populated systems own):
-    /// special forces 1.5; build-up (own fleet value below the known enemy's): capital ships 1.5; else hold: troops
-    /// 1.5.
+    /// x the maintenance capacity. Phases, each weighting one category by <see cref="PhaseWeight"/>: expansion (day
+    /// &lt; <see cref="ExpansionDays"/>, or under <see cref="ExpansionShare"/> of the known populated systems own):
+    /// special forces; build-up (own fleet value below the known enemy's): capital ships; else hold: troops.
     /// </summary>
     internal ProductionPlan Plan(GameState game, Known known, SectorMap map)
     {
@@ -433,7 +455,8 @@ internal sealed class DoctrineService(OpenSWRController ai)
                 Orders.TravelDays(game, b, x.System, OpenSWRController.ReachSpeed) <= OpenSWRController.ReachDays))
             .Sum(x => x.Strength);
         int allEnemy = enemyAt.Sum(x => x.Strength);
-        double fleetNeed = Math.Max(1.2 * enemyFleets, _groups.Sum(g => 1.5 * known.Strength(g.Target, ai.Enemy)));
+        double fleetNeed = Math.Max(
+            EnemyFleetFactor * enemyFleets, Groups.Sum(g => AttackNeedFactor * known.Strength(g.Target, ai.Enemy)));
         var ships = fleets
             .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing)).ToList();
         int fighterRoom = ships.Sum(x =>
@@ -442,20 +465,21 @@ internal sealed class DoctrineService(OpenSWRController ai)
             x.Contents.Count(y => Family.IsFighter(y.Type)));
         var knownSystems = game.Systems.Select(s => Knowledge.See(game, s, ai.Side))
             .Where(v => v.Populated && !v.Destroyed).ToList();
-        bool expansion = game.Day < 150
-            || (knownSystems.Count > 0 && knownSystems.Count(v => v.Owner == ai.Side) < 0.3 * knownSystems.Count);
+        bool expansion = game.Day < ExpansionDays
+            || (knownSystems.Count > 0
+                && knownSystems.Count(v => v.Owner == ai.Side) < ExpansionShare * knownSystems.Count);
         bool buildUp = !expansion && own < allEnemy;
         bool hold = !expansion && !buildUp;
         string phase = expansion ? "expansion" : buildUp ? "build-up" : "hold";
         return new(
             phase,
-            Short(ai.Need.Total, ai.Queries.OwnTroops(game)) * (hold ? 1.5 : 1),
-            Short(fleetNeed, own) * (buildUp ? 1.5 : 1),
+            Short(ai.Need.Total, ai.Queries.OwnTroops(game)) * (hold ? PhaseWeight : 1),
+            Short(fleetNeed, own) * (buildUp ? PhaseWeight : 1),
             Short(fighterRoom, fighters),
             Short(
                 MissionStep.AgentPool * game.Sides[ai.Side].MaintenanceCapacity,
                 ai.CharacterMissions.SpecialForces(game).Sum(a => game.MaintenanceCost(a.Type)))
-                * (expansion ? 1.5 : 1));
+                * (expansion ? PhaseWeight : 1));
     }
 
     /// <summary>

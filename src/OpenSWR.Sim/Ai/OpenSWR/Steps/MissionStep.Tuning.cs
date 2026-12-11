@@ -98,4 +98,21 @@ internal sealed partial class MissionStep
     public const int MothmaTeams = 2;
     /// <summary>The most decoys with a lead.</summary>
     public const int MothmaDecoys = 3;
+
+    /// <summary>The best members by covert skill tried as a covert team's first member.</summary>
+    public const int FirstMemberTries = 3;
+    /// <summary>Worth an abduction adds to the target character's value.</summary>
+    public const int AbductionBonus = 10;
+    /// <summary>Sabotage worth of a facility per point of its maintenance.</summary>
+    public const int SabotageMaintenanceWorth = 5;
+    /// <summary>Sabotage worth factor at an important enemy system.</summary>
+    public const int SabotageImportantFactor = 2;
+    /// <summary>Incite targets: enemy systems whose enemy support share is below this.</summary>
+    public const int InciteSupportBelow = 50;
+    /// <summary>Incite worth in the power base or frontier sectors.</summary>
+    public const int InciteNearWorth = 30;
+    /// <summary>Incite worth elsewhere.</summary>
+    public const int InciteFarWorth = 10;
+    /// <summary>Jedi training worth.</summary>
+    public const int JediTrainingWorth = 40;
 }
