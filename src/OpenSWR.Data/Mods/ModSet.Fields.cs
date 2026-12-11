@@ -17,7 +17,10 @@ sealed partial class ModSet
             {
                 foreach (SdRecord r in records)
                 {
-                    lines.Add($"{FamilyNames.BaseId(r.Common.Ref)}\t{type.Name}\t{(r.Common.StringModule == 2 ? text.GetValueOrDefault(r.Common.StringId, "") : "")}");
+                    string name = r.Common.StringModule == GameDefinitions.TextStraModule
+                        ? text.GetValueOrDefault(r.Common.StringId, "")
+                        : "";
+                    lines.Add($"{FamilyNames.BaseId(r.Common.Ref)}\t{type.Name}\t{name}");
                 }
             }
         }

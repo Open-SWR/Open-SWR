@@ -65,6 +65,9 @@ public sealed class GameDefinitions
     /// </summary>
     public string? GalaxyPicture { get; init; }
 
+    /// <summary>StringModule of records whose name is a TEXTSTRA.DLL string.</summary>
+    public const ushort TextStraModule = 2;
+
     /// <summary>StringModule of records added by mods: no install string and no install picture.</summary>
     public const ushort ModStringModule = 240;
 

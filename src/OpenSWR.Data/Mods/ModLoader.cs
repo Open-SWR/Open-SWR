@@ -73,7 +73,7 @@ public static class ModLoader
         errors.AddRange(ModValidator.Validate(defs, origins));
         // The validator allows pictures 1-200; an unmodded install has fewer.
         var strategy = PeResources.Load(Path.Combine(gameDir, "STRATEGY.DLL"));
-        foreach (SystemRecord s in defs.Systems.Where(s => s.Picture is >= 1 and <= 200
+        foreach (SystemRecord s in defs.Systems.Where(s => s.Picture is >= 1 and <= SystemPictures.MaxPicture
             && SystemPictures.Bitmap(strategy, (int)s.Picture) is null))
         {
             string id = FamilyNames.BaseId(s.Common.Ref);
@@ -134,22 +134,15 @@ public static class ModLoader
         {
             errors.Add($"{where}: {field}: file '{rel}' not found.");
         }
-        else if (full.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
-            && PngSize(full) is null)
+        else if (full.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && PngError(full, rel!) is { } badPng)
         {
-            errors.Add($"{where}: {field}: '{rel}' is not a PNG file.");
-        }
-        else if (full.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
-            && Math.Max(PngSize(full)!.Value.Width, PngSize(full)!.Value.Height) > MaxPictureSide)
-        {
-            errors.Add(
-                $"{where}: {field}: '{rel}' is larger than {MaxPictureSide} pixels on a side (it is decoded to memory).");
+            errors.Add($"{where}: {field}: {badPng}.");
         }
         else if ((full.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
             || full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
             && new FileInfo(full).Length > MaxModelBytes)
         {
-            errors.Add($"{where}: {field}: '{rel}' is larger than {MaxModelBytes / 1048576} MB.");
+            errors.Add($"{where}: {field}: '{rel}' is larger than {MaxModelBytes / BytesPerMegabyte} MB.");
         }
         else if (full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase) && GltfUriError(full, root) is { } bad)
         {
@@ -163,8 +156,28 @@ public static class ModLoader
         return null;
     }
 
+    /// <summary>What is wrong with a mod PNG (read once), or null.</summary>
+    static string? PngError(string full, string rel) => PngSize(full) switch
+    {
+        null => $"'{rel}' is not a PNG file",
+        { } size when Math.Max(size.Width, size.Height) > MaxPictureSide =>
+            $"'{rel}' is larger than {MaxPictureSide} pixels on a side (it is decoded to memory)",
+        _ => null,
+    };
+
+    const long BytesPerMegabyte = 1048576;
+
     /// <summary>Largest mod model file: it is read whole into memory.</summary>
-    const long MaxModelBytes = 64L * 1048576;
+    const long MaxModelBytes = 64L * BytesPerMegabyte;
+
+    /// <summary>Width of the install's galaxy bitmap; a mod's galaxy picture keeps its shape.</summary>
+    const long GalaxyWidth = 607;
+
+    /// <summary>Height of the install's galaxy bitmap.</summary>
+    const long GalaxyHeight = 437;
+
+    /// <summary>The lists of a .gltf file whose items may name a file by uri.</summary>
+    static readonly string[] GltfUriLists = ["buffers", "images"];
 
     /// <summary>Whether the full path <paramref name="full"/> lies inside the folder <paramref name="root"/> (with its
     /// trailing separator).</summary>
@@ -193,7 +206,7 @@ public static class ModLoader
                 return "is not a glTF JSON file";
             }
 
-            foreach (string list in new[] { "buffers", "images" })
+            foreach (string list in GltfUriLists)
             {
                 if (!doc.RootElement.TryGetProperty(list, out JsonElement items) || items.ValueKind != JsonValueKind.Array)
                 {
@@ -246,8 +259,8 @@ public static class ModLoader
             return null;
         }
 
-        int w = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head.AsSpan(16)),
-            h = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head.AsSpan(20));
+        int w = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head.AsSpan(16));
+        int h = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head.AsSpan(20));
         return w > 0 && h > 0 ? (w, h) : null;
     }
 
@@ -266,83 +279,109 @@ public static class ModLoader
         var list = new List<ModManifest>();
         foreach (string id in enabled)
         {
-            if (!IdPattern.IsMatch(id)
-                || id == "base")
+            if (!IdPattern.IsMatch(id) || id == "base")
             {
-                errors.Add(
-                $"{id}: mod id must be lower-case letters, digits, '_' or '-' and not 'base'.");
+                errors.Add($"{id}: mod id must be lower-case letters, digits, '_' or '-' and not 'base'.");
                 continue;
             }
+
             if (list.Any(m => m.Id == id))
-            { errors.Add($"{id}: enabled twice."); continue; }
-            string dir = Path.Combine(modsDir, id);
-            string path = Path.Combine(dir, "mod.json");
-            if (!File.Exists(path))
-            { errors.Add($"{id}: {path} not found."); continue; }
-            try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path),
-                    new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-                JsonElement root = doc.RootElement;
-                string? Str(string key) => root.TryGetProperty(key, out JsonElement v)
-                    && v.ValueKind == JsonValueKind.String
-                    ? v.GetString() : null;
-                string[] Arr(string key) => root.TryGetProperty(key, out JsonElement v)
-                    && v.ValueKind == JsonValueKind.Array
-                    ? v.EnumerateArray().Select(x => x.GetString() ?? "").ToArray() : [];
-                if (Str("id") != id)
-                {
-                    errors.Add($"{id} mod.json: id: must be \"{id}\" (the folder name).");
-                }
-
-                string? version = Str("version");
-                if (string.IsNullOrWhiteSpace(version))
-                {
-                    errors.Add(
-                    $"{id} mod.json: version: required (a string, e.g. \"1.0\").");
-                }
-
-                string? galaxy = root.TryGetProperty("galaxyPicture", out JsonElement g)
-                    ? ModFile(dir, g, [".png"], $"{id} mod.json", "galaxyPicture", errors) : null;
-                if (galaxy is not null && PngSize(galaxy) is var (w, h) && (long)w * 437 != (long)h * 607)
-                {
-                    errors.Add(
-                        $"{id} mod.json: galaxyPicture: {w}×{h} must have the galaxy's shape 607×437 (or a multiple, e.g. 1214×874).");
-                }
-
-                list.Add(new ModManifest(id, Str("name") ?? id, version ?? "", Arr("requires"), Arr("conflicts"), dir,
-                    galaxy));
+                errors.Add($"{id}: enabled twice.");
+                continue;
             }
-            catch (Exception e)
-                when (e is JsonException or InvalidOperationException or ArgumentException or IOException
-                or UnauthorizedAccessException)
-            { errors.Add($"{id} mod.json: {e.Message}"); }
+
+            if (ReadManifest(modsDir, id, errors) is { } manifest)
+            {
+                list.Add(manifest);
+            }
         }
+
+        CheckRequiresConflicts(list, errors);
+        return list;
+    }
+
+    /// <summary>The manifest of one mod, or null when mod.json is missing or cannot be parsed.</summary>
+    static ModManifest? ReadManifest(string modsDir, string id, List<string> errors)
+    {
+        string dir = Path.Combine(modsDir, id);
+        string path = Path.Combine(dir, "mod.json");
+        if (!File.Exists(path))
+        {
+            errors.Add($"{id}: {path} not found.");
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path),
+                new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            JsonElement root = doc.RootElement;
+            string? Str(string key) =>
+                (root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String)
+                    ? v.GetString()
+                    : null;
+            string[] Arr(string key) =>
+                (root.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Array)
+                    ? v.EnumerateArray().Select(x => x.GetString() ?? "").ToArray()
+                    : [];
+            if (Str("id") != id)
+            {
+                errors.Add($"{id} mod.json: id: must be \"{id}\" (the folder name).");
+            }
+
+            string? version = Str("version");
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                errors.Add($"{id} mod.json: version: required (a string, e.g. \"1.0\").");
+            }
+
+            string? galaxy = root.TryGetProperty("galaxyPicture", out JsonElement g)
+                ? ModFile(dir, g, [".png"], $"{id} mod.json", "galaxyPicture", errors) : null;
+            if (galaxy is not null && PngSize(galaxy) is var (w, h) && (w * GalaxyHeight != h * GalaxyWidth))
+            {
+                errors.Add(
+                    $"{id} mod.json: galaxyPicture: {w}×{h} must have the galaxy's shape 607×437 (or a multiple, e.g. 1214×874).");
+            }
+
+            return new ModManifest(id, Str("name") ?? id, version ?? "", Arr("requires"), Arr("conflicts"), dir,
+                galaxy);
+        }
+        catch (Exception e)
+            when (e is JsonException or InvalidOperationException or ArgumentException or IOException
+            or UnauthorizedAccessException)
+        {
+            errors.Add($"{id} mod.json: {e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Every required mod must be enabled earlier; no conflicting mod may be enabled.</summary>
+    static void CheckRequiresConflicts(List<ModManifest> list, List<string> errors)
+    {
         for (int i = 0; i < list.Count; i++)
         {
             foreach (string r in list[i].Requires)
             {
-                if (list.FindIndex(m => m.Id == r) is var at
-                    && at < 0)
+                int at = list.FindIndex(m => m.Id == r);
+                if (at < 0)
                 {
                     errors.Add($"{list[i].Id} mod.json: requires: mod '{r}' is not enabled.");
                 }
                 else if (at > i)
                 {
                     errors.Add(
-                    $"{list[i].Id} mod.json: requires: mod '{r}' must come before '{list[i].Id}' in the load order.");
+                        $"{list[i].Id} mod.json: requires: mod '{r}' must come before '{list[i].Id}' in the load order.");
                 }
             }
 
             foreach (string c in list[i].Conflicts)
             {
-                if (list.Any(m
-                    => m.Id == c))
+                if (list.Any(m => m.Id == c))
                 {
                     errors.Add($"{list[i].Id} mod.json: conflicts: mod '{c}' is enabled too.");
                 }
             }
         }
-        return list;
     }
 }
