@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using TextFormat = OpenSWR.Data.TextFormat;
 using OpenSWR.Sim;
@@ -234,7 +233,7 @@ public partial class MainScreen
             return;
         }
 
-        var hidden = new List<Control>(new Control[] { _research }.Where(p => p.Visible));
+        List<Control> hidden = _research.Visible ? [_research] : [];
         foreach (Control p in hidden)
         {
             p.Visible = false;

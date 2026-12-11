@@ -133,7 +133,7 @@ public partial class MainScreen : Node2D
             catch (OpenSWR.Data.Mods.ModLoadException e)
             {
                 // No game with a refused mod set.
-                _info.Text = "Mods not loaded: " + System.Environment.NewLine + e.Message;
+                _info.Text = $"Mods not loaded: {System.Environment.NewLine}{e.Message}";
                 // _gameDir stays empty: no input reaches a game without definitions.
                 return;
             }

@@ -296,7 +296,7 @@ public partial class GalaxyMap : Node2D
     /// <remarks>One scan of the fleets per call, grouped by system (a redraw reads every system).</remarks>
     Dictionary<StarSystem, List<Fleet>> SeenFleets()
     {
-        var seen = new Dictionary<StarSystem, List<Fleet>>();
+        Dictionary<StarSystem, List<Fleet>> seen = [];
         if (_game is not { } game)
         {
             return seen;

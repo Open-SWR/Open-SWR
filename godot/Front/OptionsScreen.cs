@@ -211,7 +211,7 @@ public partial class OptionsScreen : Control
         // a slot file without its cfg entry (the cfg was lost) always asks: there is no name to compare.
         if (Occupied(slot) && (!_slots.HasSection($"slot{slot}") || _names[slot - 1].Text == SlotName(slot)))
         {
-            Assets.Confirm(this, DialogText.SaveOverwriteWarning + "\n" + DialogText.SaveOverwriteQuestion,
+            Assets.Confirm(this, $"{DialogText.SaveOverwriteWarning}\n{DialogText.SaveOverwriteQuestion}",
                 () => DoSave(slot));
         }
         else
@@ -226,7 +226,7 @@ public partial class OptionsScreen : Control
         {
             if (MainScreen.LastSaveError is { } why)
             {
-                Assets.Confirm(this, "Save failed: " + why, () => { });
+                Assets.Confirm(this, $"Save failed: {why}", () => { });
             }
 
             return;
@@ -249,7 +249,7 @@ public partial class OptionsScreen : Control
     {
         if (InGame && !_savedThisVisit)
         {
-            Assets.Confirm(this, DialogText.LoadWarning + "\n" + DialogText.LoadQuestion,
+            Assets.Confirm(this, $"{DialogText.LoadWarning}\n{DialogText.LoadQuestion}",
             () => Load?.Invoke(SlotFile(slot)));
         }
         else
@@ -264,7 +264,7 @@ public partial class OptionsScreen : Control
         FrontSettings.Save();
         if (InGame && !_savedThisVisit)
         {
-            Assets.Confirm(this, DialogText.RestartWarning + "\n" + DialogText.RestartQuestion,
+            Assets.Confirm(this, $"{DialogText.RestartWarning}\n{DialogText.RestartQuestion}",
             () => Restart?.Invoke());
         }
         else

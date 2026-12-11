@@ -193,10 +193,12 @@ public sealed class WindowManager(MainScreen screen, Control layer)
         GameObject? place = w.System
             ?? (w.Subject is { } o && screen.Game is { } g ? Knowledge.Location(g, o, screen.Side)
             : null);
-        var view = new WindowSlot(this, slot, w.Icon, place is null ? "" : screen.ObjectName(place));
         Rect2 r = SlotRect(slot);
-        view.Position = r.Position;
-        view.Size = r.Size;
+        var view = new WindowSlot(this, slot, w.Icon, place is null ? "" : screen.ObjectName(place))
+        {
+            Position = r.Position,
+            Size = r.Size
+        };
         _slotViews[slot]?.QueueFree();
         _slotViews[slot] = view;
         layer.AddChild(view);

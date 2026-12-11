@@ -86,7 +86,7 @@ public static class TacticalModels
     /// </summary>
     public static Texture2D? Image(int id, int palette = TacticalBitmaps.ScenePalette)
     {
-        string key = "#" + id + "/" + palette;
+        string key = $"#{id}/{palette}";
         if (Textures.TryGetValue(key, out Texture2D? cached))
         {
             return cached;

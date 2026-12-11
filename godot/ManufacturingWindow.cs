@@ -262,6 +262,14 @@ public partial class ManufacturingWindow : SystemWindow
         }
     }
 
+    // Per manager kind (ship, troop, facility): title, empty and building texts.
+    static readonly (int Title, int Empty, int Building)[] ManagerTexts =
+    [
+        (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
+        (StrategyTexts.TroopsInTraining, StrategyTexts.NoTroopsTraining, StrategyTexts.Training),
+        (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building),
+    ];
+
     /// <summary>Draws the manufacturing window.</summary>
     public override void _Draw()
     {
@@ -271,13 +279,19 @@ public partial class ManufacturingWindow : SystemWindow
             return;
         }
 
-        (int, int, int)[] kinds =
-            [ (StrategyTexts.ShipConstruction, StrategyTexts.NoShipsBuilt, StrategyTexts.Building),
-            (StrategyTexts.TroopsInTraining, StrategyTexts.NoTroopsTraining, StrategyTexts.Training),
-            (StrategyTexts.FacilitiesUnderConstruction, StrategyTexts.NoFacilitiesBuilt, StrategyTexts.Building) ];
-        // Left strip 10298 (46 x 226, colour-keyed: per kind facility picture 46 x 46 + count box 46 x 16 at y 48,
-        // kinds at y 0 / 81 / 161) with "active:total" of each facility type; position from a player screenshot,
-        // Inferred.
+        DrawCountStrip();
+        for (int k = 0; k < _managers.Count; k++)
+        {
+            DrawManager(k, _managers[k]);
+        }
+    }
+
+    /// <summary>
+    /// Left strip 10298 (46 x 226, colour-keyed: per kind facility picture 46 x 46 + count box 46 x 16 at y 48, kinds at
+    /// y 0 / 81 / 161) with "active:total" of each facility type; position from a player screenshot, Inferred.
+    /// </summary>
+    void DrawCountStrip()
+    {
         var strip = new Vector2(6, 72);
         if (Bitmap(StrategyBitmaps.FacilityCountStrip) is { } stripImage)
         {
@@ -294,84 +308,85 @@ public partial class ManufacturingWindow : SystemWindow
                 new Rect2(strip + new Vector2(0, new[] { 0, 81, 161 }[kind] + 48), new Vector2(46, 16)),
                 $"{facilities.Count(f => f.Usable)}:{facilities.Count}", 10, Colors.White, TextFormat.CentredRow);
         }
-        for (int k = 0; k < _managers.Count; k++)
-        {
-            ManufacturingManager m = _managers[k];
-            Vector2 p = Panel(k);
-            int kind = m.Kind switch { ManufacturingKind.Ship => 0, ManufacturingKind.Training => 1, _ => 2 };
-            (int title, int empty, int building) = kinds[kind];
-            // openswr (player screenshot): black shadow 3 px right / below, white outline around header and box (cut
-            // top-right corner like the header bitmap), box interior shows the background.
-            DrawRect(new Rect2(p + new Vector2(163, 3), new Vector2(3, 76)), Colors.Black);
-            DrawLog.Fill(this, new Rect2(p + new Vector2(163, 3), new Vector2(3, 76)), Colors.Black);
-            DrawRect(new Rect2(p + new Vector2(3, 76), new Vector2(163, 3)), Colors.Black);
-            DrawLog.Fill(this, new Rect2(p + new Vector2(3, 76), new Vector2(163, 3)), Colors.Black);
-            Vector2[] outline = [p + new Vector2(0.5f, 0.5f), p + new Vector2(156.5f, 0.5f), p
-                + new Vector2(161.5f, 5.5f), p + new Vector2(161.5f, 75.5f), p + new Vector2(0.5f, 75.5f), p
-                + new Vector2(0.5f, 0.5f)];
-            DrawPolyline(outline, Colors.White);
-            DrawLog.Polyline(this, outline, Colors.White);
-            DrawLine(p + new Vector2(0, 13.5f), p + new Vector2(162, 13.5f), Colors.White);
-            DrawLog.Segment(this, p + new Vector2(0, 13.5f), p + new Vector2(162, 13.5f), Colors.White);
-            // Header bar 162 x 13, the first image while the row is selected.
-            int header = SkinOwner switch
-            {
-                SimOwner.Alliance => StrategyBitmaps.ManagerHeaderAlliance,
-                SimOwner.Empire => StrategyBitmaps.ManagerHeaderEmpire,
-                _ => StrategyBitmaps.ManagerHeaderNeutral
-            }
-                + (_selected.Contains(m) ? 0 : 1);
-            if (Bitmap(header) is { } bar0)
-            {
-                DrawTextureRect(bar0, new Rect2(p, new Vector2(162, 13)),
-                false);
-                DrawLog.Bitmap(this, bar0, new Rect2(p, new Vector2(162, 13)));
-            }
-            Assets.DrawText(this, new Rect2(p + new Vector2(5, 1), new Vector2(155, 14)), Assets.Stra(title), 10,
-                Colors.White, TextFormat.Row);
-            // Lines (player screenshot): "No ... being built" or the product name, then "Building: n", then
-            // "Destination: ..." above the bar another side's manager: its frozen view (queue count, TargetKey); the
-            // view keeps no queue contents, so no product name, picture or progress (Inferred).
-            bool live = Knowledge.IsLive(m, Side);
-            int count = Knowledge.QueueCount(Game, m, Side);
-            if (count == 0)
-            {
-                Assets.DrawText(this, new Rect2(p + new Vector2(5, 20), new Vector2(155, 14)), Assets.Stra(empty), 10,
-                    Colors.White, TextFormat.Row);
-            }
-            else if (!live)
-            {
-                Assets.DrawText(this, new Rect2(p + new Vector2(5, 49), new Vector2(90, 14)), Assets.Stra(building)
-                    + count, 10, Colors.White, TextFormat.Row);
-            }
-            else
-            {
-                ViewObject v = ScreenViews.View(Game, m.Orders[0], Side) with { Completed = true };
-                Assets.DrawText(this, new Rect2(p + new Vector2(5, 20), new Vector2(155, 14)),
-                    Screen.ObjectName(m.Orders[0]), 10, Colors.White, TextFormat.Row);
-                Assets.DrawText(this, new Rect2(p + new Vector2(5, 49), new Vector2(90, 14)), Assets.Stra(building)
-                    + m.Orders.Count, 10, Colors.White, TextFormat.Row);
-                // Product picture (large form).
-                DrawPicture(this, v, Product(k), small: false);
-            }
-            Assets.DrawText(this, new Rect2(p + new Vector2(5, 59), new Vector2(155, 14)), StrategyText.Destination
-                + (Knowledge.TargetKey(m, Side) is { } target ? Screen.ObjectName(target) : ""), 10, Colors.White,
-                TextFormat.Row);
-            // Progress bar at (56, 127 / 208 / 289), 160 x 4: black track, fill = points of the current unit / its cost
-            // (fill colour from the player screenshot).
-            var bar = new Rect2(56, 127 + 81 * k, 160, 4);
-            DrawRect(bar, Colors.Black);
-            DrawLog.Fill(this, bar, Colors.Black);
-            int max = !live || m.Orders.Count == 0 ? 0 : Economy.Required(Game, m);
-            if (max <= 0)
-            {
-                continue;
-            }
+    }
 
-            var done = new Rect2(bar.Position,
-                new Vector2(bar.Size.X * Math.Clamp(m.CompletedPoints, 0, max) / max, 4));
-            DrawRect(done, Color.Color8(255, 255, 110));
-            DrawLog.Fill(this, done, Color.Color8(255, 255, 110));
+    /// <summary>Row k: the manager's panel, header, text lines, product picture and progress bar.</summary>
+    void DrawManager(int k, ManufacturingManager m)
+    {
+        Vector2 p = Panel(k);
+        int kind = m.Kind switch { ManufacturingKind.Ship => 0, ManufacturingKind.Training => 1, _ => 2 };
+        (int title, int empty, int building) = ManagerTexts[kind];
+        // openswr (player screenshot): black shadow 3 px right / below, white outline around header and box (cut
+        // top-right corner like the header bitmap), box interior shows the background.
+        DrawRect(new Rect2(p + new Vector2(163, 3), new Vector2(3, 76)), Colors.Black);
+        DrawLog.Fill(this, new Rect2(p + new Vector2(163, 3), new Vector2(3, 76)), Colors.Black);
+        DrawRect(new Rect2(p + new Vector2(3, 76), new Vector2(163, 3)), Colors.Black);
+        DrawLog.Fill(this, new Rect2(p + new Vector2(3, 76), new Vector2(163, 3)), Colors.Black);
+        Vector2[] outline = [p + new Vector2(0.5f, 0.5f), p + new Vector2(156.5f, 0.5f), p
+            + new Vector2(161.5f, 5.5f), p + new Vector2(161.5f, 75.5f), p + new Vector2(0.5f, 75.5f), p
+            + new Vector2(0.5f, 0.5f)];
+        DrawPolyline(outline, Colors.White);
+        DrawLog.Polyline(this, outline, Colors.White);
+        DrawLine(p + new Vector2(0, 13.5f), p + new Vector2(162, 13.5f), Colors.White);
+        DrawLog.Segment(this, p + new Vector2(0, 13.5f), p + new Vector2(162, 13.5f), Colors.White);
+        // Header bar 162 x 13, the first image while the row is selected.
+        int header = SkinOwner switch
+        {
+            SimOwner.Alliance => StrategyBitmaps.ManagerHeaderAlliance,
+            SimOwner.Empire => StrategyBitmaps.ManagerHeaderEmpire,
+            _ => StrategyBitmaps.ManagerHeaderNeutral
         }
+            + (_selected.Contains(m) ? 0 : 1);
+        if (Bitmap(header) is { } bar0)
+        {
+            DrawTextureRect(bar0, new Rect2(p, new Vector2(162, 13)),
+            false);
+            DrawLog.Bitmap(this, bar0, new Rect2(p, new Vector2(162, 13)));
+        }
+        Assets.DrawText(this, new Rect2(p + new Vector2(5, 1), new Vector2(155, 14)), Assets.Stra(title), 10,
+            Colors.White, TextFormat.Row);
+        // Lines (player screenshot): "No ... being built" or the product name, then "Building: n", then
+        // "Destination: ..." above the bar another side's manager: its frozen view (queue count, TargetKey); the
+        // view keeps no queue contents, so no product name, picture or progress (Inferred).
+        bool live = Knowledge.IsLive(m, Side);
+        int count = Knowledge.QueueCount(Game, m, Side);
+        if (count == 0)
+        {
+            Assets.DrawText(this, new Rect2(p + new Vector2(5, 20), new Vector2(155, 14)), Assets.Stra(empty), 10,
+                Colors.White, TextFormat.Row);
+        }
+        else if (!live)
+        {
+            Assets.DrawText(this, new Rect2(p + new Vector2(5, 49), new Vector2(90, 14)), Assets.Stra(building)
+                + count, 10, Colors.White, TextFormat.Row);
+        }
+        else
+        {
+            ViewObject v = ScreenViews.View(Game, m.Orders[0], Side) with { Completed = true };
+            Assets.DrawText(this, new Rect2(p + new Vector2(5, 20), new Vector2(155, 14)),
+                Screen.ObjectName(m.Orders[0]), 10, Colors.White, TextFormat.Row);
+            Assets.DrawText(this, new Rect2(p + new Vector2(5, 49), new Vector2(90, 14)), Assets.Stra(building)
+                + m.Orders.Count, 10, Colors.White, TextFormat.Row);
+            // Product picture (large form).
+            DrawPicture(this, v, Product(k), small: false);
+        }
+        Assets.DrawText(this, new Rect2(p + new Vector2(5, 59), new Vector2(155, 14)), StrategyText.Destination
+            + (Knowledge.TargetKey(m, Side) is { } target ? Screen.ObjectName(target) : ""), 10, Colors.White,
+            TextFormat.Row);
+        // Progress bar at (56, 127 / 208 / 289), 160 x 4: black track, fill = points of the current unit / its cost
+        // (fill colour from the player screenshot).
+        var bar = new Rect2(56, 127 + 81 * k, 160, 4);
+        DrawRect(bar, Colors.Black);
+        DrawLog.Fill(this, bar, Colors.Black);
+        int max = !live || m.Orders.Count == 0 ? 0 : Economy.Required(Game, m);
+        if (max <= 0)
+        {
+            return;
+        }
+
+        var done = new Rect2(bar.Position,
+            new Vector2(bar.Size.X * Math.Clamp(m.CompletedPoints, 0, max) / max, 4));
+        DrawRect(done, Color.Color8(255, 255, 110));
+        DrawLog.Fill(this, done, Color.Color8(255, 255, 110));
     }
 }

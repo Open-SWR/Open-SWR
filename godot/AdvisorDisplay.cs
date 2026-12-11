@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenSWR.Data;
 using OpenSWR.Data.Advisor;
@@ -139,7 +140,7 @@ public sealed class AdvisorSprites(SpriteDll dll)
         if (!_clips.TryGetValue(rcId, out Texture2D[]? frames))
         {
             IndexedFrames indexed = dll.ClipFrames(clip);
-            _clips[rcId] = frames = [.. System.Linq.Enumerable.Select(indexed.Frames,
+            _clips[rcId] = frames = [.. indexed.Frames.Select(
                 f => Texture(indexed.Width, indexed.Height, f, indexed.Palette))];
             // Frame 0 = the base RT_BITMAP, frame i = 302 delta BaseBitmap + i over it.
             if (DrawLog.On)
@@ -160,7 +161,7 @@ public sealed class AdvisorSprites(SpriteDll dll)
 
     static ImageTexture Texture(int w, int h, byte[] pixels, byte[] palette) => ImageTexture.CreateFromImage(
         Image.CreateFromData(w, h, false, Image.Format.Rgba8,
-            OpenSWR.Data.IndexedBitmap.ToRgba(pixels, palette, SpriteDll.TransparentIndex)));
+            IndexedBitmap.ToRgba(pixels, palette, SpriteDll.TransparentIndex)));
 }
 
 /// <summary>Sprite command (types 4/19 clip, 17/21 still, 18 hold, 20 relay).</summary>

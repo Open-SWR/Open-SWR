@@ -91,7 +91,7 @@ public static class GameFiles
         write.Save(SettingsPath);
     }
 
-    static (string Key, OpenSWR.Data.Dat.GameDefinitions Definitions)? _definitions;
+    static (string Key, GameDefinitions Definitions)? _definitions;
 
     static ConfigFile Settings() => LoadSettings() ?? new ConfigFile();
 
@@ -138,14 +138,14 @@ public static class GameFiles
     /// <summary>
     /// Enabled mod ids in load order: env OPENSWR_MODS (comma-separated), else user://settings.cfg [mods] enabled.
     /// </summary>
-    public static System.Collections.Generic.List<string> EnabledMods() => OpenSWR.Data.Mods.ModLoader.ParseList(
+    public static List<string> EnabledMods() => OpenSWR.Data.Mods.ModLoader.ParseList(
         System.Environment.GetEnvironmentVariable("OPENSWR_MODS") ?? (string)Settings().GetValue("mods", "enabled",
             ""));
 
     /// <summary>
     /// Writes user://settings.cfg [mods] enabled (the mods screen); the next <see cref="Definitions"/> call loads them.
     /// </summary>
-    public static void SaveEnabledMods(System.Collections.Generic.IEnumerable<string> ids)
+    public static void SaveEnabledMods(IEnumerable<string> ids)
     {
         if (LoadSettings() is not { } settings)
         {
@@ -167,11 +167,11 @@ public static class GameFiles
     /// Cached until the game folder, the mods folder or the enabled list changes. Throws
     /// <see cref="OpenSWR.Data.Mods.ModLoadException"/> listing every error.
     /// </summary>
-    public static OpenSWR.Data.Dat.GameDefinitions Definitions(string gameDir)
+    public static GameDefinitions Definitions(string gameDir)
     {
         List<string> enabled = EnabledMods();
         string modsDir = ModsDir();
-        string key = gameDir + "|" + modsDir + "|" + string.Join(",", enabled);
+        string key = $"{gameDir}|{modsDir}|{string.Join(",", enabled)}";
         if (_definitions is { } known && known.Key == key)
         {
             return known.Definitions;

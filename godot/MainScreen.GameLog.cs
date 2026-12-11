@@ -32,7 +32,7 @@ public partial class MainScreen
             string folder = ProjectSettings.GlobalizePath(GameLogFolder);
             System.IO.Directory.CreateDirectory(folder);
             string name = $"game-{System.DateTime.Now:yyyyMMdd-HHmmss}-seed{game.Settings.Seed}";
-            string file = System.IO.Path.Combine(folder, name + ".jsonl");
+            string file = System.IO.Path.Combine(folder, $"{name}.jsonl");
             // Two games started in the same second each keep their own log.
             for (int n = 2; System.IO.File.Exists(file); n++)
             {
@@ -41,12 +41,12 @@ public partial class MainScreen
 
             _gameLog = GameLog.Attach(game, new System.IO.StreamWriter(new System.IO.FileStream(file,
                 System.IO.FileMode.CreateNew)), loaded);
-            GD.Print("game log: " + file);
+            GD.Print($"game log: {file}");
             DeleteOldGameLogs(folder, file);
         }
         catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
         {
-            GD.PushWarning("no game log: " + ex.Message);
+            GD.PushWarning($"no game log: {ex.Message}");
         }
     }
 
@@ -62,7 +62,7 @@ public partial class MainScreen
             }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
             {
-                GD.PushWarning("old game log not deleted: " + ex.Message);
+                GD.PushWarning($"old game log not deleted: {ex.Message}");
             }
         }
     }

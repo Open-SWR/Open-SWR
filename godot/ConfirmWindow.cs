@@ -28,9 +28,12 @@ public partial class ConfirmWindow : GameWindow
         (_yes, _picture) = (yes, picture);
         Position = (screen.MapRect.Position + (screen.MapRect.Size - Size) / 2).Floor();
         AddChild(new TextBox(4) { Text = text, Position = new Vector2(24, 242), Size = new Vector2(322, 70) });
-        foreach ((int y, int up, int down, int tip, Action? act) in new (int, int, int, int,
-            Action)[] { (244, StrategyBitmaps.YesUp, StrategyBitmaps.YesDown, StrategyTexts.Yes, Yes),
-            (281, StrategyBitmaps.NoUp, StrategyBitmaps.NoDown, StrategyTexts.No, No) })
+        (int Y, int Up, int Down, int Tip, Action Act)[] buttons =
+        [
+            (244, StrategyBitmaps.YesUp, StrategyBitmaps.YesDown, StrategyTexts.Yes, Yes),
+            (281, StrategyBitmaps.NoUp, StrategyBitmaps.NoDown, StrategyTexts.No, No),
+        ];
+        foreach ((int y, int up, int down, int tip, Action? act) in buttons)
         {
             var b = new FrontButton
             {
