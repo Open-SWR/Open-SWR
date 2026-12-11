@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;
+using static OpenSWR.AiMatch.ReportFormat;
 
 namespace OpenSWR.AiMatch;
 
@@ -131,8 +132,8 @@ public sealed class BombardRecorder
                 TroopsBefore = troopsAfter + troops,
                 Undefended = !r.Contents.Concat(lost)
                     .Any(x => x.Owner == r.Defender
-                    && Family.Of(x.Type) is (>= Families.IonCannon and < Families.Shipyard)
-                    or (>= Families.Fighter and < Families.Headquarters)),
+                    && ((Family.Of(x.Type) is >= Families.IonCannon and < Families.Shipyard)
+                        || Family.IsFighter(x.Type))),
             };
             foreach (GameObject x in lost.Where(x => x.Owner == r.Defender && !Family.IsTroop(x.Type)))
             {
@@ -255,52 +256,68 @@ public sealed class BombardRecorder
     {
         var text = new StringBuilder();
         int games = Math.Max(1, runs.Count);
-        string F(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
-        string P(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("F0", CultureInfo.InvariantCulture) + "%";
         var all = runs.SelectMany(x => x.Recorder.Strikes.Select(s => (x.Result, s))).ToList();
         text.AppendLine(
             $"bombardments (measurement; per game over {runs.Count} games; strikes from the sim's strike records, orders = accepted 544–547)");
         foreach (string who in new[] { "openswr", "original" })
         {
-            bool Mine(GameResult r, Owner o) => who == "openswr" ? o == r.OpenSWR : o != r.OpenSWR;
-            var l = all.Where(x => Mine(x.Result, x.s.Attacker)).Select(x => (x.Result, x.s)).ToList();
-            var orders = runs.SelectMany(x => x.Recorder.Orders.Where(o => Mine(x.Result, o.Key.Side)))
-                .GroupBy(o => o.Key.Type).ToDictionary(g => g.Key, g => g.Sum(o => o.Value));
-            text.AppendLine(
-                $"  {who} bombards: orders {F((double)orders.Values.Sum() / games)} ({(orders.Count == 0 ? "none" : string.Join(", ", orders.OrderBy(o => o.Key).Select(o => $"{Kind(o.Key)} {F((double)o.Value / games)}")))}), executed {F((double)l.Count / games)}");
-            if (l.Count == 0)
-            {
-                continue;
-            }
-
-            var enemy = l.Where(x => x.s.Defender is Owner.Alliance or Owner.Empire).ToList();
-            text.AppendLine(
-                $"    target owner: enemy {F((double)enemy.Count / games)}, neutral {F((double)(l.Count - enemy.Count) / games)}");
-            text.AppendLine("    by target kind: "
-                + string.Join(", ",
-                l.GroupBy(x => x.s.Type).OrderBy(g => g.Key)
-                .Select(g => $"{Kind(g.Key)} {F((double)g.Count() / games)}")));
-            var facilities = l.SelectMany(x => x.s.Facilities).GroupBy(x => x.Key).OrderBy(g => g.Key)
-                .Select(g => $"{FacilityName(g.Key)} {F((double)g.Sum(x => x.Value) / l.Count)}").ToList();
-            text.AppendLine(
-                $"    destroyed per bombardment: troops {F(l.Average(x => x.s.Troops))}, facilities {F(l.Average(x => x.s.Facilities.Values.Sum()))} ({(facilities.Count == 0 ? "none" : string.Join(", ", facilities))}), defence {F(l.Average(x => x.s.Defence))}, other {F(l.Average(x => x.s.Other))}; own units lost {F(l.Average(x => x.s.AttackerLost))}");
-            text.AppendLine(
-                $"    target troops before {F(l.Average(x => x.s.TroopsBefore))}, after {F(l.Average(x => x.s.TroopsAfter))}; bombardments with a troop killed {P(l.Count(x => x.s.Troops > 0), l.Count)}");
-            var parts = new List<string>();
-            foreach ((string label, int lo, int hi) in new[] { ("0-3", 0, 3), ("4-10", 4, 10), ("11-30", 11, 30) })
-            {
-                var w = l.Where(x => x.s.LandingDays is { } d && d >= lo && d <= hi).ToList();
-                parts.Add($"{label} days {P(w.Count, l.Count)} (won {w.Count(x => x.s.LandingWon)} / {w.Count})");
-            }
-            text.AppendLine(
-                $"    own landing there after it: {string.Join(", ", parts)}, none {P(l.Count(x => x.s.LandingDays is null), l.Count)}");
-            // Bombard, per game, troops / facilities killed, assaults within 10 days after a bombardment and their
-            // outcome.
-            var soon = l.Where(x => x.s.LandingDays is <= 10).ToList();
-            text.AppendLine(
-                $"    per game: troops killed {F((double)l.Sum(x => x.s.Troops) / games)}, facilities killed {F((double)l.Sum(x => x.s.Facilities.Values.Sum()) / games)}, defence killed {F((double)l.Sum(x => x.s.Defence) / games)}; "
-                + $"bombardments with an own assault within 10 days {F((double)soon.Count / games)} (won {F((double)soon.Count(x => x.s.LandingWon) / games)})");
+            SideTable(text, runs, all, who, games);
         }
+        GarrisonTable(text, runs, games);
+        return text.ToString();
+    }
+
+    /// <summary>One side's bombardments: orders, targets, destroyed units and the follow-up landings.</summary>
+    static void SideTable(StringBuilder text, IReadOnlyList<(GameResult Result, BombardRecorder Recorder)> runs,
+        List<(GameResult Result, Strike s)> all, string who, int games)
+    {
+        bool Mine(GameResult r, Owner o) => who == "openswr" ? o == r.OpenSWR : o != r.OpenSWR;
+        var l = all.Where(x => Mine(x.Result, x.s.Attacker)).Select(x => (x.Result, x.s)).ToList();
+        var orders = runs.SelectMany(x => x.Recorder.Orders.Where(o => Mine(x.Result, o.Key.Side)))
+            .GroupBy(o => o.Key.Type).ToDictionary(g => g.Key, g => g.Sum(o => o.Value));
+        text.AppendLine(
+            $"  {who} bombards: orders {Fixed2((double)orders.Values.Sum() / games)} ({(orders.Count == 0 ? "none" : string.Join(", ", orders.OrderBy(o => o.Key).Select(o => $"{Kind(o.Key)} {Fixed2((double)o.Value / games)}")))}), executed {Fixed2((double)l.Count / games)}");
+        if (l.Count == 0)
+        {
+            return;
+        }
+
+        var enemy = l.Where(x => x.s.Defender is Owner.Alliance or Owner.Empire).ToList();
+        text.AppendLine(
+            $"    target owner: enemy {Fixed2((double)enemy.Count / games)}, neutral {Fixed2((double)(l.Count - enemy.Count) / games)}");
+        text.AppendLine("    by target kind: "
+            + string.Join(", ",
+            l.GroupBy(x => x.s.Type).OrderBy(g => g.Key)
+            .Select(g => $"{Kind(g.Key)} {Fixed2((double)g.Count() / games)}")));
+        var facilities = l.SelectMany(x => x.s.Facilities).GroupBy(x => x.Key).OrderBy(g => g.Key)
+            .Select(g => $"{FacilityName(g.Key)} {Fixed2((double)g.Sum(x => x.Value) / l.Count)}").ToList();
+        text.AppendLine(
+            $"    destroyed per bombardment: troops {Fixed2(l.Average(x => x.s.Troops))}, facilities {Fixed2(l.Average(x => x.s.Facilities.Values.Sum()))} ({(facilities.Count == 0 ? "none" : string.Join(", ", facilities))}), defence {Fixed2(l.Average(x => x.s.Defence))}, other {Fixed2(l.Average(x => x.s.Other))}; own units lost {Fixed2(l.Average(x => x.s.AttackerLost))}");
+        text.AppendLine(
+            $"    target troops before {Fixed2(l.Average(x => x.s.TroopsBefore))}, after {Fixed2(l.Average(x => x.s.TroopsAfter))}; bombardments with a troop killed {Percent(l.Count(x => x.s.Troops > 0), l.Count)}");
+        var parts = new List<string>();
+        foreach ((string label, int lo, int hi) in new[] { ("0-3", 0, 3), ("4-10", 4, 10), ("11-30", 11, 30) })
+        {
+            var w = l.Where(x => x.s.LandingDays is { } d && d >= lo && d <= hi).ToList();
+            parts.Add($"{label} days {Percent(w.Count, l.Count)} (won {w.Count(x => x.s.LandingWon)} / {w.Count})");
+        }
+        text.AppendLine(
+            $"    own landing there after it: {string.Join(", ", parts)}, none {Percent(l.Count(x => x.s.LandingDays is null), l.Count)}");
+        // Bombard, per game, troops / facilities killed, assaults within 10 days after a bombardment and their
+        // outcome.
+        var soon = l.Where(x => x.s.LandingDays is <= 10).ToList();
+        text.AppendLine(
+            $"    per game: troops killed {Fixed2((double)l.Sum(x => x.s.Troops) / games)}, facilities killed {Fixed2((double)l.Sum(x => x.s.Facilities.Values.Sum()) / games)}, defence killed {Fixed2((double)l.Sum(x => x.s.Defence) / games)}; "
+            + $"bombardments with an own assault within 10 days {Fixed2((double)soon.Count / games)} (won {Fixed2((double)soon.Count(x => x.s.LandingWon) / games)})");
+    }
+
+    /// <summary>
+    /// Garrison troops lost to bombardment and in assaults, the openswr systems lost to troop assault after a
+    /// bombardment, and the openswr garrison size at an enemy bombardment.
+    /// </summary>
+    static void GarrisonTable(StringBuilder text, IReadOnlyList<(GameResult Result, BombardRecorder Recorder)> runs,
+        int games)
+    {
         // The target side's garrison troops: bombardment against assault.
         foreach (string who in new[] { "openswr", "original" })
         {
@@ -309,7 +326,7 @@ public sealed class BombardRecorder
             int bomb = runs.Sum(x => x.Recorder.Strikes.Where(s => Mine(x.Result, s.Defender)).Sum(s => s.Troops));
             int assault = runs.Sum(x => x.Recorder.Assaults.Where(s => Mine(x.Result, s.Defender)).Sum(s => s.Troops));
             text.AppendLine(
-                $"  {who} garrison troops lost per game: to bombardment {F((double)bomb / games)}, in assaults {F((double)assault / games)}");
+                $"  {who} garrison troops lost per game: to bombardment {Fixed2((double)bomb / games)}, in assaults {Fixed2((double)assault / games)}");
         }
         // openswr systems lost to troop assault: bombarded by the original in the window before.
         int losses = 0;
@@ -333,19 +350,18 @@ public sealed class BombardRecorder
         }
 
         text.AppendLine(
-            $"  openswr systems lost to troop assault: {F((double)losses / games)} per game; bombarded by the original in the {Window} days before {P(bombarded, losses)}; troops removed by it {(bombarded == 0 ? "-" : F((double)removed / bombarded))} per bombarded loss");
+            $"  openswr systems lost to troop assault: {Fixed2((double)losses / games)} per game; bombarded by the original in the {Window} days before {Percent(bombarded, losses)}; troops removed by it {(bombarded == 0 ? "-" : Fixed2((double)removed / bombarded))} per bombarded loss");
         // openswr garrison size at an enemy bombardment.
         var against = runs.SelectMany(x => x.Recorder.Strikes.Where(s => s.Defender == x.Result.OpenSWR
             && s.Attacker != x.Result.OpenSWR)).ToList();
         text.AppendLine(
-            $"  openswr garrison at an enemy bombardment ({F((double)against.Count / games)} per game): band, bombardments per game, troops killed per bombardment");
+            $"  openswr garrison at an enemy bombardment ({Fixed2((double)against.Count / games)} per game): band, bombardments per game, troops killed per bombardment");
         foreach ((string label, int lo, int hi) in new[] { ("0", 0, 0), ("1-2", 1, 2), ("3-5", 3, 5), ("6-10", 6, 10),
             (">10", 11, int.MaxValue) })
         {
             var b = against.Where(s => s.TroopsBefore >= lo && s.TroopsBefore <= hi).ToList();
             text.AppendLine(
-                $"    {label,-5} {F((double)b.Count / games),7} {(b.Count == 0 ? "-" : F(b.Average(s => s.Troops))),7}");
+                $"    {label,-5} {Fixed2((double)b.Count / games),7} {(b.Count == 0 ? "-" : Fixed2(b.Average(s => s.Troops))),7}");
         }
-        return text.ToString();
     }
 }

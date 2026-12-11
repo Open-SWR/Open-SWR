@@ -1,6 +1,6 @@
-using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;
+using static OpenSWR.AiMatch.ReportFormat;
 
 namespace OpenSWR.AiMatch;
 
@@ -192,29 +192,28 @@ public sealed partial class ObjectivesRecorder
             return;
         }
 
-        string F(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
         double Mean(Func<ObjectivesRecorder, int> f) => (double)games.Sum(x => f(x.Recorder)) / games.Count;
         string ForceAt(int day) => games.Where(x => x.Recorder.LukeForce.ContainsKey(day)).ToList() is { Count: > 0 } at
-            ? F(at.Average(x => x.Recorder.LukeForce[day]))
+            ? Fixed2(at.Average(x => x.Recorder.LukeForce[day]))
             : "-";
         var heritage = games.Where(x => x.Recorder.HeritageDay is not null).ToList();
         text.AppendLine($"    Jedi path rules: {games[0].Recorder.JediRules}");
         text.AppendLine(
-            $"    Luke Force: day 500 {ForceAt(500)}, day 1000 {ForceAt(1000)}, day 2000 {ForceAt(2000)}, end {F(Mean(x => x.LukeForceEnd))}; "
-            + $"heritage known in {heritage.Count} of {games.Count} games (first day {(heritage.Count == 0 ? "-" : F(heritage.Average(x => x.Recorder.HeritageDay!.Value)))})");
+            $"    Luke Force: day 500 {ForceAt(500)}, day 1000 {ForceAt(1000)}, day 2000 {ForceAt(2000)}, end {Fixed2(Mean(x => x.LukeForceEnd))}; "
+            + $"heritage known in {heritage.Count} of {games.Count} games (first day {(heritage.Count == 0 ? "-" : Fixed2(heritage.Average(x => x.Recorder.HeritageDay!.Value)))})");
         text.AppendLine(
-            $"    Luke duels per game: Vader evaded {F(Mean(x => x.VaderDuels.Evaded))} captured {F(Mean(x => x.VaderDuels.Captured))}, "
-            + $"Palpatine evaded {F(Mean(x => x.PalpatineDuels.Evaded))} captured {F(Mean(x => x.PalpatineDuels.Captured))}; "
-            + $"final battles per game won {F(Mean(x => x.FinalBattles.Won))} lost {F(Mean(x => x.FinalBattles.Lost))}; "
-            + $"days both leaders held {F(Mean(x => x.LeadersHeldDays))} (in {games.Count(x => x.Recorder.LeadersHeldDays > 0)} games)");
+            $"    Luke duels per game: Vader evaded {Fixed2(Mean(x => x.VaderDuels.Evaded))} captured {Fixed2(Mean(x => x.VaderDuels.Captured))}, "
+            + $"Palpatine evaded {Fixed2(Mean(x => x.PalpatineDuels.Evaded))} captured {Fixed2(Mean(x => x.PalpatineDuels.Captured))}; "
+            + $"final battles per game won {Fixed2(Mean(x => x.FinalBattles.Won))} lost {Fixed2(Mean(x => x.FinalBattles.Lost))}; "
+            + $"days both leaders held {Fixed2(Mean(x => x.LeadersHeldDays))} (in {games.Count(x => x.Recorder.LeadersHeldDays > 0)} games)");
         text.AppendLine(
-            $"    Jedi path per game: Luke foil evasions {F(Mean(x => x.LukeFoilEvasions))}, "
-            + $"Luke captures while trialling {F(Mean(x => x.LukeTrialCaptures))}; "
-            + $"days free in an own system: Vader at Coruscant {F(Mean(x => x.VaderHome.Coruscant))} elsewhere {F(Mean(x => x.VaderHome.Elsewhere))}, "
-            + $"Palpatine at Coruscant {F(Mean(x => x.PalpatineHome.Coruscant))} elsewhere {F(Mean(x => x.PalpatineHome.Elsewhere))}");
+            $"    Jedi path per game: Luke foil evasions {Fixed2(Mean(x => x.LukeFoilEvasions))}, "
+            + $"Luke captures while trialling {Fixed2(Mean(x => x.LukeTrialCaptures))}; "
+            + $"days free in an own system: Vader at Coruscant {Fixed2(Mean(x => x.VaderHome.Coruscant))} elsewhere {Fixed2(Mean(x => x.VaderHome.Elsewhere))}, "
+            + $"Palpatine at Coruscant {Fixed2(Mean(x => x.PalpatineHome.Coruscant))} elsewhere {Fixed2(Mean(x => x.PalpatineHome.Elsewhere))}");
         text.AppendLine(
-            $"    Luke Vader duels below win Force per game: on trial {F(Mean(x => x.LowVaderDuels.Trial))}, "
-            + $"returning {F(Mean(x => x.LowVaderDuels.Returning))}, idle {F(Mean(x => x.LowVaderDuels.Idle))}, "
-            + $"other {F(Mean(x => x.LowVaderDuels.Other))}");
+            $"    Luke Vader duels below win Force per game: on trial {Fixed2(Mean(x => x.LowVaderDuels.Trial))}, "
+            + $"returning {Fixed2(Mean(x => x.LowVaderDuels.Returning))}, idle {Fixed2(Mean(x => x.LowVaderDuels.Idle))}, "
+            + $"other {Fixed2(Mean(x => x.LowVaderDuels.Other))}");
     }
 }

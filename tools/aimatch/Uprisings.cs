@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
+using static OpenSWR.AiMatch.ReportFormat;
 
 namespace OpenSWR.AiMatch;
 
@@ -61,6 +62,8 @@ public sealed class UprisingRecorder
     readonly Dictionary<uint, Track> _tracks = [];
     readonly Dictionary<Mission, Seen> _missions = [];
     Owner _side = Owner.None;
+    HashSet<uint> _owned = [];
+    bool _seen;
 
     static int Troops(StarSystem s,
         Owner side) => s.Contents.Count(x => Family.IsTroop(x.Type) && x.Owner == side && x.Existing);
@@ -75,8 +78,21 @@ public sealed class UprisingRecorder
         }
 
         _side = ai.Side;
-        Owner enemy = _side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-        // Missions of either side, first seen and outcome.
+        Owner enemy = Match.Other(_side);
+        SeeMissions(game);
+        var today = changes.Where(c => c.Day == game.Day).ToList();
+        var battles = (game.BattleTrace ?? []).Where(b => b.Day == game.Day).Select(b => b.System).ToHashSet();
+        foreach (StarSystem s in game.Systems)
+        {
+            SystemDay(game, ai, s, enemy, today, battles);
+        }
+        _owned = [.. game.Systems.Where(s => s.Owner == _side).Select(s => s.Ref)];
+        _seen = true;
+    }
+
+    /// <summary>Missions of either side: first seen and outcome.</summary>
+    void SeeMissions(GameState game)
+    {
         foreach (Mission m in game.Missions.Where(m => !_missions.ContainsKey(m)))
         {
             _missions[m] = new(m, game.Day);
@@ -96,73 +112,69 @@ public sealed class UprisingRecorder
                 or MissionCompletion.Foiled ? "foiled" : "failed";
             }
         }
-        var today = changes.Where(c => c.Day == game.Day).ToList();
-        var battles = (game.BattleTrace ?? []).Where(b => b.Day == game.Day).Select(b => b.System).ToHashSet();
-        foreach (StarSystem s in game.Systems)
-        {
-            int share = s.SupportFor(_side);
-            // Taken: own today, not own at the last day (the first day's systems count as held since the start).
-            if (s.Owner == _side && _seen && !_owned.Contains(s.Ref))
-            {
-                _tracks[s.Ref] = new() { Taken = game.Day, ShareAtCapture = share, Lowest = share, LastShare = share };
-            }
-
-            if (s.Owner != _side)
-            {
-                // A loss to uprising today: the record ends.
-                if (today.FirstOrDefault(c => c.System == s.Ref && c.From == _side
-                    && c.Cause == ChangeCause.Uprising) is { } lost && _tracks.Remove(s.Ref, out Track? t))
-                {
-                    Losses.Add(Close(game, ai, s, lost.Day, t, enemy));
-                }
-                else
-                {
-                    _tracks.Remove(s.Ref);
-                }
-
-                continue;
-            }
-            // Held since the start.
-            if (!_tracks.TryGetValue(s.Ref, out Track? tr))
-            {
-                _tracks[s.Ref] = tr = new()
-                {
-                    ShareAtCapture = share,
-                    Lowest = share,
-                    LastShare = share
-                };
-            }
-
-            tr.Lowest = Math.Min(tr.Lowest, share);
-            tr.MaxTroops = Math.Max(tr.MaxTroops, Troops(s, _side));
-            if (share != tr.LastShare)
-            {
-                // An enemy incite there in its success state today (Inferred: the incident's support change comes with
-                // it).
-                bool incite = _missions.Values.Any(x => x.Mission.Owner == enemy
-                    && x.Mission.Kind == MissionKind.InciteUprising && x.Mission.Objective == s
-                    && x.Mission.TaskStatus == MissionTaskStatus.Succeeded);
-                tr.Support.Add((game.Day, share - tr.LastShare,
-                    incite ? "incite" : battles.Contains(s) ? "battle" : "other"));
-                tr.LastShare = share;
-            }
-            if (s.Uprising && tr.ShareAtStart < 0)
-            {
-                (tr.ShareAtStart, tr.TroopsAtStart, tr.Requirement) = (share,
-                Troops(s, _side), s.GarrisonRequirement);
-            }
-
-            if (!s.Uprising)
-            {
-                tr.ShareAtStart = -1;
-            }
-        }
-        _owned = [.. game.Systems.Where(s => s.Owner == _side).Select(s => s.Ref)];
-        _seen = true;
     }
 
-    HashSet<uint> _owned = [];
-    bool _seen;
+    /// <summary>One system's day: capture, loss to uprising, support changes and the uprising's start.</summary>
+    void SystemDay(GameState game, OpenSWRController ai, StarSystem s, Owner enemy, List<OwnerChange> today,
+        HashSet<StarSystem> battles)
+    {
+        int share = s.SupportFor(_side);
+        // Taken: own today, not own at the last day (the first day's systems count as held since the start).
+        if (s.Owner == _side && _seen && !_owned.Contains(s.Ref))
+        {
+            _tracks[s.Ref] = new() { Taken = game.Day, ShareAtCapture = share, Lowest = share, LastShare = share };
+        }
+
+        if (s.Owner != _side)
+        {
+            // A loss to uprising today: the record ends.
+            if (today.FirstOrDefault(c => c.System == s.Ref && c.From == _side
+                && c.Cause == ChangeCause.Uprising) is { } lost && _tracks.Remove(s.Ref, out Track? t))
+            {
+                Losses.Add(Close(game, ai, s, lost.Day, t, enemy));
+            }
+            else
+            {
+                _tracks.Remove(s.Ref);
+            }
+
+            return;
+        }
+        // Held since the start.
+        if (!_tracks.TryGetValue(s.Ref, out Track? tr))
+        {
+            _tracks[s.Ref] = tr = new()
+            {
+                ShareAtCapture = share,
+                Lowest = share,
+                LastShare = share
+            };
+        }
+
+        tr.Lowest = Math.Min(tr.Lowest, share);
+        tr.MaxTroops = Math.Max(tr.MaxTroops, Troops(s, _side));
+        if (share != tr.LastShare)
+        {
+            // An enemy incite there in its success state today (Inferred: the incident's support change comes with
+            // it).
+            bool incite = _missions.Values.Any(x => x.Mission.Owner == enemy
+                && x.Mission.Kind == MissionKind.InciteUprising && x.Mission.Objective == s
+                && x.Mission.TaskStatus == MissionTaskStatus.Succeeded);
+            tr.Support.Add((game.Day, share - tr.LastShare,
+                incite ? "incite" : battles.Contains(s) ? "battle" : "other"));
+            tr.LastShare = share;
+        }
+        if (s.Uprising && tr.ShareAtStart < 0)
+        {
+            (tr.ShareAtStart, tr.TroopsAtStart, tr.Requirement) = (share,
+            Troops(s, _side), s.GarrisonRequirement);
+        }
+
+        if (!s.Uprising)
+        {
+            tr.ShareAtStart = -1;
+        }
+    }
 
     Loss Close(GameState game, OpenSWRController ai, StarSystem s, int day, Track t, Owner enemy)
     {
@@ -193,7 +205,6 @@ public sealed class UprisingRecorder
         var text = new StringBuilder();
         int games = Math.Max(1, runs.Count);
         var l = runs.SelectMany(x => x.Recorder.Losses).ToList();
-        string F(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
         double M(Func<Loss, double> f, IEnumerable<Loss>? set = null)
         {
             var s = (set ?? l).ToList();
@@ -214,25 +225,25 @@ public sealed class UprisingRecorder
         }
         var taken = l.Where(x => x.TakenDay is not null).ToList();
         text.AppendLine(
-            $"openswr own systems lost to uprising (measurement, window {Window} days before the loss): {F((double)l.Count / games)} per game, {F((double)taken.Count / games)} of them taken during the game");
+            $"openswr own systems lost to uprising (measurement, window {Window} days before the loss): {Fixed2((double)l.Count / games)} per game, {Fixed2((double)taken.Count / games)} of them taken during the game");
         text.AppendLine(
-            $"  (1) own share at capture {F(M(x => x.ShareAtCapture, taken))} (taken only), at the uprising start {F(M(x => x.ShareAtStart))}, lowest since capture {F(M(x => x.LowestShare))}");
+            $"  (1) own share at capture {Fixed2(M(x => x.ShareAtCapture, taken))} (taken only), at the uprising start {Fixed2(M(x => x.ShareAtStart))}, lowest since capture {Fixed2(M(x => x.LowestShare))}");
         text.AppendLine($"      share at the start: {Dist(x => x.ShareAtStart, [20, 30, 40, 50, 60])}");
         text.AppendLine(
             $"      share at capture (taken): {Dist(x => x.TakenDay is null ? -1 : x.ShareAtCapture, [0, 20, 30, 40, 50, 60])} (<0 = not taken)");
         text.AppendLine(
-            $"  (2) own troops at the start {F(M(x => x.TroopsAtStart))} against the requirement {F(M(x => x.Requirement))}; troops below it at the start {(l.Count == 0 ? "-" : (100.0 * l.Count(x => x.TroopsAtStart < x.Requirement) / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")}; max troops since capture {F(M(x => x.MaxTroops))}");
+            $"  (2) own troops at the start {Fixed2(M(x => x.TroopsAtStart))} against the requirement {Fixed2(M(x => x.Requirement))}; troops below it at the start {(l.Count == 0 ? "-" : (100.0 * l.Count(x => x.TroopsAtStart < x.Requirement) / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")}; max troops since capture {Fixed2(M(x => x.MaxTroops))}");
         text.AppendLine(
             $"      troops − requirement at the start: {Dist(x => x.TroopsAtStart - x.Requirement, [-3, -1, 0, 1, 3])}");
         var steps = l.SelectMany(x => x.MovesOut.Keys).Distinct().OrderBy(x => x).ToList();
         text.AppendLine(
             $"  (3) losses with own troops moved out in the window: {(l.Count == 0 ? "-" : (100.0 * l.Count(x => x.MovesOut.Count > 0) / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")}; moves per loss by step: "
             + (steps.Count == 0 ? "none"
-            : string.Join(", ", steps.Select(st => $"{st} {F(M(x => x.MovesOut.GetValueOrDefault(st)))}"))));
+            : string.Join(", ", steps.Select(st => $"{st} {Fixed2(M(x => x.MovesOut.GetValueOrDefault(st)))}"))));
         text.AppendLine(
-            $"  (4) enemy missions against it in the window, per loss: incite {F(M(x => x.Incites))} (succeeded {F(M(x => x.IncitesOk))}), espionage {F(M(x => x.Espionage))}, other {F(M(x => x.OtherMissions))}; losses with an incite {(l.Count == 0 ? "-" : (100.0 * l.Count(x => x.Incites > 0) / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")}");
+            $"  (4) enemy missions against it in the window, per loss: incite {Fixed2(M(x => x.Incites))} (succeeded {Fixed2(M(x => x.IncitesOk))}), espionage {Fixed2(M(x => x.Espionage))}, other {Fixed2(M(x => x.OtherMissions))}; losses with an incite {(l.Count == 0 ? "-" : (100.0 * l.Count(x => x.Incites > 0) / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")}");
         text.AppendLine(
-            $"  (5) own support change in the window, per loss: on incite-success days {F(M(x => x.SupportIncite))}, battle days {F(M(x => x.SupportBattle))}, other days (drift and the rest) {F(M(x => x.SupportOther))}");
+            $"  (5) own support change in the window, per loss: on incite-success days {Fixed2(M(x => x.SupportIncite))}, battle days {Fixed2(M(x => x.SupportBattle))}, other days (drift and the rest) {Fixed2(M(x => x.SupportOther))}");
         var sub = l.Where(x => x.SubdueSent).ToList();
         text.AppendLine(
             $"  (6) own subdue sent in the window: {(l.Count == 0 ? "-" : (100.0 * sub.Count / l.Count).ToString("F0", CultureInfo.InvariantCulture) + "%")} of losses; results: "

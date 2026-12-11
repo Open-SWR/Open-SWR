@@ -53,7 +53,7 @@ public sealed class AgentRecorder
     readonly List<Run> _all = [];
     readonly HashSet<(Owner, uint)> _foiled = [];
     readonly HashSet<GameObject> _alive = [];
-    readonly Dictionary<(Owner, uint), int> _lost = [];
+    readonly Dictionary<(Owner Side, uint Type), int> _lost = [];
 
     /// <summary>Reads the state at the end of a game day and updates the counts.</summary>
     public void Day(GameState game, int length)
@@ -114,7 +114,7 @@ public sealed class AgentRecorder
             var mine = game.Created.Where(o => Family.IsSpecialForce(o.Type) && o.Owner == side && o.Existing).ToList();
             Dictionary<uint, (int Count, int OnMission, int Idle, int Lost)> table = Forces[(game.Day, side)] = [];
             foreach (uint type in mine.Select(o => o.Type)
-                .Concat(_lost.Keys.Where(k => k.Item1 == side).Select(k => k.Item2)).Distinct())
+                .Concat(_lost.Keys.Where(k => k.Side == side).Select(k => k.Type)).Distinct())
             {
                 var of = mine.Where(o => o.Type == type).ToList();
                 table[type] = (of.Count, of.Count(onMission.Contains), of.Count(o => !onMission.Contains(o)),
@@ -129,7 +129,7 @@ public sealed class AgentRecorder
                 created[g.Key] = (g.Count(), g.Sum(r => r.Decoys));
             }
         }
-        foreach ((Owner, uint) k in _lost.Keys.ToList())
+        foreach ((Owner Side, uint Type) k in _lost.Keys.ToList())
         {
             _lost[k] = 0;
         }
@@ -144,8 +144,19 @@ public sealed class AgentRecorder
     {
         var text = new StringBuilder();
         int games = Math.Max(1, runs.Count);
-        string Who(GameResult r, Owner side) => side == r.OpenSWR ? "openswr" : "original";
         var days = runs.SelectMany(x => x.Recorder.Forces.Keys.Select(k => k.Day)).Distinct().Order().ToList();
+        ForceTable(text, runs, typeName, days);
+        CreatedTable(text, runs, days, games);
+        RetryTable(text, runs, games);
+        return text.ToString();
+    }
+
+    static string Who(GameResult r, Owner side) => side == r.OpenSWR ? "openswr" : "original";
+
+    /// <summary>Special forces by type per side played and slice: count, on a mission, idle, lost.</summary>
+    static void ForceTable(StringBuilder text, IReadOnlyList<(GameResult Result, AgentRecorder Recorder)> runs,
+        Func<uint, string> typeName, List<int> days)
+    {
         text.AppendLine(
             $"special forces by type (mean per game: count / on a mission / idle / lost in the slice), {runs.Count} games");
         foreach (string who in new[] { "openswr", "original" })
@@ -158,7 +169,7 @@ public sealed class AgentRecorder
                     continue;
                 }
 
-                Owner side = who == "openswr" ? played : Other(played);
+                Owner side = who == "openswr" ? played : Match.Other(played);
                 text.AppendLine($"  {who} as {side} ({mine.Count} games)");
                 var types = mine.SelectMany(x => x.Recorder.Forces.Where(e => e.Key.Side == side)
                     .SelectMany(e => e.Value.Keys)).Distinct().Order().ToList();
@@ -177,6 +188,12 @@ public sealed class AgentRecorder
             }
         }
 
+    }
+
+    /// <summary>Missions created per kind and agent kind, and espionage per slice.</summary>
+    static void CreatedTable(StringBuilder text, IReadOnlyList<(GameResult Result, AgentRecorder Recorder)> runs,
+        List<int> days, int games)
+    {
         text.AppendLine("missions created per kind and agent kind (per game, all slices; decoys per mission)");
         foreach (string who in new[] { "openswr", "original" })
         {
@@ -202,6 +219,12 @@ public sealed class AgentRecorder
             }
             text.AppendLine(line.ToString());
         }
+    }
+
+    /// <summary>First tries against retries after a foiled mission at the same objective.</summary>
+    static void RetryTable(StringBuilder text, IReadOnlyList<(GameResult Result, AgentRecorder Recorder)> runs,
+        int games)
+    {
         text.AppendLine(
             "retries (a mission at an objective where the side had a foiled mission before; ended missions): success / "
             + "any member lost");
@@ -224,8 +247,5 @@ public sealed class AgentRecorder
                 }
             }
         }
-        return text.ToString();
     }
-
-    static Owner Other(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 }

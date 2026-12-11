@@ -189,8 +189,8 @@ public sealed class CharacterRecorder
                 }
                 // Recruited: a character that was never in play comes into play (Existing), or changes from neutral to
                 // a side.
-                if (!p.Existing && c.Existing && !_inPlay.Contains(c) || p.Owner == Owner.Neutral
-                    && c.Owner is Owner.Alliance or Owner.Empire)
+                if ((!p.Existing && c.Existing && !_inPlay.Contains(c))
+                    || ((p.Owner == Owner.Neutral) && (c.Owner is Owner.Alliance or Owner.Empire)))
                 {
                     if (c.Owner is Owner.Alliance
                         or Owner.Empire)
@@ -202,69 +202,8 @@ public sealed class CharacterRecorder
                 if ((captured || death) && p.Owner is Owner.Alliance or Owner.Empire)
                 {
                     StarSystem? at = location ?? p.Location;
-                    string activity;
-                    if (p.Mission is { } pm)
-                    {
-                        activity = pm.Phase <= 4 ? "mission: travel" : pm.Phase <= 8 ? "mission: at the target"
-                            : "mission: execution";
-                    }
-                    else if (at is not null
-                        && changedToday.Any(x => x.System == at.Ref))
-                    {
-                        activity = "system changed owner";
-                    }
-                    else if (p.Container is not StarSystem && at is not null
-                        && battles.Any(b => b.System == at && b.Sides.Contains(p.Owner)
-                        && b.Won != p.Owner))
-                    {
-                        activity = "fleet lost a battle";
-                    }
-                    else if (at is not null && at.Owner == p.Owner)
-                    {
-                        activity = "at home";
-                    }
-                    else
-                    {
-                        activity = "other";
-                    }
-
-                    Owner enemy = p.Owner == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-                    string cause;
-                    if (p.Mission is
-                        {
-                            CompletionStatus: MissionCompletion.FoiledEnRoute
-                        or MissionCompletion.Foiled
-                        })
-                    {
-                        cause = "foiled mission";
-                    }
-                    else if (game.Missions.Any(m => m.Owner == enemy
-                        && m.Kind is MissionKind.Abduction or MissionKind.Assassination
-                        && m.Objective == c))
-                    {
-                        cause = "enemy abduction / assassination";
-                    }
-                    else if (c.DestroyedReason is DestroyedReason.Battle or DestroyedReason.Assault || at is not null
-                        && (battles.Any(b => b.System == at)
-                        || changedToday.Any(x => x.System == at.Ref && x.Cause == ChangeCause.Troops)))
-                    {
-                        cause = "battle or assault";
-                    }
-                    else if (game.Missions.Any(m => m.Kind is MissionKind.Palace or MissionKind.Bounty
-                        or MissionKind.Dagobah or MissionKind.Vacation or MissionKind.Pickup
-                        && (m.Objective == c || m.Team.Contains(c))))
-                    {
-                        cause = "bounty hunter or story";
-                    }
-                    else if (p.Mission is not null)
-                    {
-                        cause = "mission (other end)";
-                    }
-                    else
-                    {
-                        cause = "other";
-                    }
-
+                    string activity = Activity(p.Mission, p.Container, p.Owner, at, changedToday, battles);
+                    string cause = Cause(game, c, p.Mission, p.Owner, at, changedToday, battles);
                     MissionRecord? rec = p.Mission is { } mm && _missions.TryGetValue(mm, out MissionRecord? mr)
                         ? mr
                         : null;
@@ -294,6 +233,72 @@ public sealed class CharacterRecorder
         }
     }
 
+    /// <summary>Mission phases up to this one are the travel to the target.</summary>
+    const int LastTravelPhase = 4;
+
+    /// <summary>Mission phases after the travel up to this one are spent at the target; later ones execute.</summary>
+    const int LastAtTargetPhase = 8;
+
+    /// <summary>What a lost character was doing the day before the loss.</summary>
+    static string Activity(Mission? mission, GameObject? container, Owner owner, StarSystem? at,
+        List<OwnerChange> changedToday, List<BattleReport> battles)
+    {
+        if (mission is { } pm)
+        {
+            return pm.Phase <= LastTravelPhase ? "mission: travel"
+                : pm.Phase <= LastAtTargetPhase ? "mission: at the target"
+                : "mission: execution";
+        }
+
+        if (at is not null && changedToday.Any(x => x.System == at.Ref))
+        {
+            return "system changed owner";
+        }
+
+        if (container is not StarSystem && at is not null
+            && battles.Any(b => b.System == at && b.Sides.Contains(owner) && b.Won != owner))
+        {
+            return "fleet lost a battle";
+        }
+
+        return at is not null && at.Owner == owner ? "at home" : "other";
+    }
+
+    /// <summary>Why a character was lost (Inferred classification from the state around the loss).</summary>
+    static string Cause(GameState game, Character c, Mission? mission, Owner owner, StarSystem? at,
+        List<OwnerChange> changedToday, List<BattleReport> battles)
+    {
+        Owner enemy = Match.Other(owner);
+        if (mission is { CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled })
+        {
+            return "foiled mission";
+        }
+
+        if (game.Missions.Any(m => (m.Owner == enemy)
+            && (m.Kind is MissionKind.Abduction or MissionKind.Assassination)
+            && (m.Objective == c)))
+        {
+            return "enemy abduction / assassination";
+        }
+
+        if ((c.DestroyedReason is DestroyedReason.Battle or DestroyedReason.Assault)
+            || ((at is not null)
+                && (battles.Any(b => b.System == at)
+                    || changedToday.Any(x => x.System == at.Ref && x.Cause == ChangeCause.Troops))))
+        {
+            return "battle or assault";
+        }
+
+        if (game.Missions.Any(m => (m.Kind is MissionKind.Palace or MissionKind.Bounty or MissionKind.Dagobah
+            or MissionKind.Vacation or MissionKind.Pickup)
+            && (m.Objective == c || m.Team.Contains(c))))
+        {
+            return "bounty hunter or story";
+        }
+
+        return mission is not null ? "mission (other end)" : "other";
+    }
+
     static string Name(MissionKind kind) => Match.MissionName(kind);
 
     /// <summary>The character tables over the games of a run.</summary>
@@ -304,6 +309,19 @@ public sealed class CharacterRecorder
         var losses = runs.SelectMany(x => x.Recorder.Losses.Select(l => (Who: Who(x.Result, l.Side), l))).ToList();
         var missions = runs.SelectMany(x => x.Recorder.Missions.Select(m => (Who: Who(x.Result, m.Side), m))).ToList();
         int games = runs.Count;
+        LossTables(text, losses, games);
+        MissionTables(text, missions);
+        EstimateTables(text, runs, losses, missions, games);
+        TeamTable(text, runs, missions, games);
+        CountTable(text, runs, missions, games);
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// Character captures and deaths by cause, activity and mission kind; the victory characters' losses.
+    /// </summary>
+    static void LossTables(StringBuilder text, List<(string Who, CharacterLoss l)> losses, int games)
+    {
         text.AppendLine($"character captures and deaths ({games} games; per game in brackets)");
         foreach (string who in new[] { "openswr", "original" })
         {
@@ -343,6 +361,11 @@ public sealed class CharacterRecorder
                 text.AppendLine($"      {g.Key,-70} {g.Count(),5}");
             }
         }
+    }
+
+    /// <summary>Missions per kind and side, and the openswr estimated chance against the actual success.</summary>
+    static void MissionTables(StringBuilder text, List<(string Who, MissionRecord m)> missions)
+    {
         text.AppendLine("missions per type (created; share succeeded / failed / ended in a capture or death)");
         foreach (string who in new[] { "openswr", "original" })
         {
@@ -372,6 +395,15 @@ public sealed class CharacterRecorder
                     $"      {Name(g.Key),-16} {g.Count(),6}  success {100.0 * g.Count(m => m.Succeeded) / g.Count(),5:F1} %"));
             }
         }
+    }
+
+    /// <summary>
+    /// Openswr diplomacy by objective, its estimates against reality per kind, and the kinds that lost the most
+    /// characters.
+    /// </summary>
+    static void EstimateTables(StringBuilder text, IReadOnlyList<(GameResult Result, CharacterRecorder Recorder)> runs,
+        List<(string Who, CharacterLoss l)> losses, List<(string Who, MissionRecord m)> missions, int games)
+    {
         // Measurement: openswr diplomacy by the objective's owner at the order.
         text.AppendLine("openswr diplomacy missions by objective (per game; ended: succeeded)");
         foreach ((string name, Func<GameResult, MissionRecord, bool>? pick)
@@ -413,13 +445,19 @@ public sealed class CharacterRecorder
                 + string.Join(", ",
                 g.GroupBy(x => x.l.Cause).OrderByDescending(c => c.Count()).Select(c => $"{c.Key} {c.Count()}")));
         }
+    }
+
+    /// <summary>Team sizes per mission kind and side.</summary>
+    static void TeamTable(StringBuilder text, IReadOnlyList<(GameResult Result, CharacterRecorder Recorder)> runs,
+        List<(string Who, MissionRecord m)> missions, int games)
+    {
         text.AppendLine(
             "team sizes per mission type (average agents / decoys; special forces as agents / decoys, share of "
             + "missions); split minor / major character targets");
         foreach (string who in new[] { "openswr", "original" })
         {
             text.AppendLine(
-                $"  {who}: special forces lost {(double)runs.Sum(x => x.Recorder.ForcesLost.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR))) / games:F1} per game");
+                $"  {who}: special forces lost {(double)runs.Sum(x => x.Recorder.ForcesLost.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR : Match.Other(x.Result.OpenSWR))) / games:F1} per game");
             foreach (IGrouping<(MissionKind Kind, bool Major), MissionRecord> g in missions.Where(x => x.Who == who)
                 .Select(x => x.m).GroupBy(m => (m.Kind, m.Major))
                 .OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Major))
@@ -428,6 +466,12 @@ public sealed class CharacterRecorder
                     $"    {Name(g.Key.Kind) + (g.Key.Kind is MissionKind.Rescue or MissionKind.Abduction or MissionKind.Assassination ? g.Key.Major ? " (major)" : " (minor)" : ""),-26} {g.Count(),7}  agents {g.Average(m => m.Agents),4:F2} decoys {g.Average(m => m.Decoys),4:F2}  special-force agents {100.0 * g.Count(m => m.ForceAgents > 0) / g.Count(),5:F1} %, decoys {100.0 * g.Count(m => m.ForceDecoys > 0) / g.Count(),5:F1} %"));
             }
         }
+    }
+
+    /// <summary>Characters per side by state at the checkpoint days, freed and recruited.</summary>
+    static void CountTable(StringBuilder text, IReadOnlyList<(GameResult Result, CharacterRecorder Recorder)> runs,
+        List<(string Who, MissionRecord m)> missions, int games)
+    {
         text.AppendLine(
             "characters per side (alive / captured / dead / not yet in play, average per game), freed later, "
             + "recruited");
@@ -437,27 +481,25 @@ public sealed class CharacterRecorder
             foreach (int day in new[] { 0, 100, 500, 1000 })
             {
                 var v = runs.Select(x => x.Recorder.Counts.TryGetValue((day,
-                    who == "openswr" ? x.Result.OpenSWR : Other(x.Result.OpenSWR)),
-                    out (int Alive, int Captured, int Dead, int NotInPlay) c) ? c : ((int, int, int, int)?)null)
-                    .OfType<(int, int, int, int)>().ToList();
+                    who == "openswr" ? x.Result.OpenSWR : Match.Other(x.Result.OpenSWR)),
+                    out (int Alive, int Captured, int Dead, int NotInPlay) c)
+                    ? c : ((int Alive, int Captured, int Dead, int NotInPlay)?)null)
+                    .OfType<(int Alive, int Captured, int Dead, int NotInPlay)>().ToList();
                 if (v.Count > 0)
                 {
                     line.Append(string.Create(CultureInfo.InvariantCulture,
-                    $"  d{day} {v.Average(x => x.Item1):F1} / {v.Average(x => x.Item2):F1} / {v.Average(x => x.Item3):F1} / {v.Average(x => x.Item4):F1}"));
+                    $"  d{day} {v.Average(x => x.Alive):F1} / {v.Average(x => x.Captured):F1} / {v.Average(x => x.Dead):F1} / {v.Average(x => x.NotInPlay):F1}"));
                 }
             }
             int freed = runs.Sum(x => x.Recorder.Freed.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR
-                : Other(x.Result.OpenSWR)));
+                : Match.Other(x.Result.OpenSWR)));
             int recruited = runs.Sum(x => x.Recorder.Recruited.GetValueOrDefault(who == "openswr" ? x.Result.OpenSWR
-                : Other(x.Result.OpenSWR)));
+                : Match.Other(x.Result.OpenSWR)));
             var rec = missions.Where(x => x.Who == who && x.m.Kind == MissionKind.Recruitment).Select(x => x.m)
                 .ToList();
             line.Append(string.Create(CultureInfo.InvariantCulture,
                 $"; freed {(double)freed / games:F1}; recruitment missions {(double)rec.Count / games:F1} (succeeded {(double)rec.Count(m => m.Succeeded) / games:F1}), characters recruited {(double)recruited / games:F1} per game"));
             text.AppendLine(line.ToString());
         }
-        return text.ToString();
     }
-
-    static Owner Other(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
 }

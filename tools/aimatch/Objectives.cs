@@ -254,8 +254,8 @@ public sealed partial class ObjectivesRecorder
     public int RelocationsFleetInSector;
     /// <summary>HQ relocations with no Empire fleet near the old site in the 10 days before.</summary>
     public int RelocationsNoFleet;
-    int _sinceOrbit = 1000;
-    int _sinceSector = 1000;
+    int _sinceOrbit = LongAgo;
+    int _sinceSector = LongAgo;
     /// <summary>Usable planetary shields on Coruscant while the Empire owns it (sum over the days).</summary>
     public long CoruscantShields;
     /// <summary>Other defence facilities on Coruscant while the Empire owns it (sum over the days).</summary>
@@ -279,6 +279,25 @@ public sealed partial class ObjectivesRecorder
     /// </summary>
     readonly List<(int Day, int UsableShields, int Shields, int Troops, int EnemyShips,
         bool Blockade)> _coruscantStates = [];
+    readonly Dictionary<Mission, Attempt> _missions = [];
+    readonly Dictionary<uint, bool> _captured = [];
+    HashSet<Fleet> _atHq = [];
+    HashSet<Fleet> _atCoruscant = [];
+    StarSystem? _hqAt;
+    StarSystem? _cor;
+    int _battles;
+    int _strikes;
+    int _assaults;
+    int _changes;
+
+    /// <summary>Days since an event that has not happened (yet): far beyond any window.</summary>
+    const int LongAgo = 1000;
+
+    /// <summary>Days before an HQ relocation in which an Empire fleet near the old site counts.</summary>
+    const int RelocationWindow = 10;
+
+    /// <summary>The day the Empire minor characters with Force are counted mid-game.</summary>
+    const int ForceMinorsDay = 600;
 
     /// <summary>Copies the openswr controller's hunt figures at the game end.</summary>
     public void Hunted(MatchRecorder ai)
@@ -342,16 +361,6 @@ public sealed partial class ObjectivesRecorder
         }
     }
 
-    readonly Dictionary<Mission, Attempt> _missions = [];
-    readonly Dictionary<uint, bool> _captured = [];
-    HashSet<Fleet> _atHq = [];
-    HashSet<Fleet> _atCoruscant = [];
-    StarSystem? _hqAt;
-    int _battles;
-    int _strikes;
-    int _assaults;
-    int _changes;
-
     /// <summary>
     /// Called after every clock step: fleets of the wanting side at the HQ system and Coruscant (a fleet that arrives,
     /// fights and leaves or dies within one day still counts).
@@ -369,8 +378,6 @@ public sealed partial class ObjectivesRecorder
             _atCoruscant = Arrivals(Coruscant, _cor, Owner.Alliance, _atCoruscant);
         }
     }
-
-    StarSystem? _cor;
 
     static HashSet<Fleet> Arrivals(Target t, StarSystem s, Owner by, HashSet<Fleet> before)
     {

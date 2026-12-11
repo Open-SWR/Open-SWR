@@ -1,12 +1,33 @@
-using System.Globalization;
 using System.Text;
 using OpenSWR.Sim;
+using static OpenSWR.AiMatch.ReportFormat;
 
 namespace OpenSWR.AiMatch;
 
 /// <summary>Objectives recorder part: score, event helpers and the result table.</summary>
 public sealed partial class ObjectivesRecorder
 {
+    /// <summary>Empire score: Luke held, or per Luke escape.</summary>
+    const int LukeWeight = 25;
+
+    /// <summary>Empire score: Mon Mothma held.</summary>
+    const int MothmaWeight = 10;
+
+    /// <summary>Empire score: Han or Chewbacca held.</summary>
+    const int SmugglerWeight = 5;
+
+    /// <summary>Empire score: the Alliance HQ gone.</summary>
+    const int HqWeight = 10;
+
+    /// <summary>Empire score: Vader or Palpatine held by the Alliance or dead.</summary>
+    const int EmpireLeaderWeight = 10;
+
+    /// <summary>Empire score: per time the Empire lost Coruscant.</summary>
+    const int CoruscantWeight = 20;
+
+    /// <summary>Empire score: per escape of an Alliance major character other than Luke.</summary>
+    const int MajorEscapeWeight = 10;
+
     /// <summary>
     /// The objective counts and the Empire score of the current state; the match calls it again on a game-over day the
     /// day loop never closed.
@@ -14,8 +35,7 @@ public sealed partial class ObjectivesRecorder
     public void Score(GameState game, IReadOnlyList<OwnerChange> changes)
     {
         StarSystem? cor = game.Known.Coruscant;
-        bool hqGone = game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
-            .MinBy(o => o.Key) is not { Destroyed: false };
+        bool hqGone = AllianceHq(game) is not { Destroyed: false };
         bool C(uint r) => game.Characters.FirstOrDefault(c => c.Ref == r)?.Captured ?? false;
         foreach ((uint r, Person? p) in People)
         {
@@ -31,12 +51,15 @@ public sealed partial class ObjectivesRecorder
         };
         int systemsLost = changes.Count(c => c.From == Owner.Empire);
         int coruscantLost = cor is null ? 0 : changes.Count(c => c.From == Owner.Empire && c.System == cor.Ref);
-        int lukeEscapes = People[Refs.Luke].Escaped,
-            otherEscapes = AllianceMajors.Where(r => r != Refs.Luke).Sum(r => People[r].Escaped);
-        EmpireScore = game.SystemsOf(Owner.Empire).Count() + (Held(Refs.Luke) ? 25 : 0) + (Held(Refs.Mothma) ? 10 : 0)
-            + (Held(Refs.Han) ? 5 : 0) + (Held(Refs.Chewbacca) ? 5 : 0) + (hqGone ? 10 : 0)
-            - systemsLost - (Lost(Refs.Vader) ? 10 : 0) - (Lost(Refs.Palpatine) ? 10 : 0) - 20 * coruscantLost - 25
-            * lukeEscapes - 10 * otherEscapes;
+        int lukeEscapes = People[Refs.Luke].Escaped;
+        int otherEscapes = AllianceMajors.Where(r => r != Refs.Luke).Sum(r => People[r].Escaped);
+        EmpireScore = game.SystemsOf(Owner.Empire).Count() + (Held(Refs.Luke) ? LukeWeight : 0)
+            + (Held(Refs.Mothma) ? MothmaWeight : 0)
+            + (Held(Refs.Han) ? SmugglerWeight : 0) + (Held(Refs.Chewbacca) ? SmugglerWeight : 0)
+            + (hqGone ? HqWeight : 0)
+            - systemsLost - (Lost(Refs.Vader) ? EmpireLeaderWeight : 0)
+            - (Lost(Refs.Palpatine) ? EmpireLeaderWeight : 0)
+            - (CoruscantWeight * coruscantLost) - (LukeWeight * lukeEscapes) - (MajorEscapeWeight * otherEscapes);
         EmpireScoreParts =
             $"systems {game.SystemsOf(Owner.Empire).Count()}, held:{(Held(Refs.Luke) ? " Luke" : "")}{(Held(Refs.Mothma) ? " Mothma" : "")}{(Held(Refs.Han) ? " Han" : "")}{(Held(Refs.Chewbacca) ? " Chewbacca" : "")}, HQ {(hqGone ? "gone" : "stands")}, "
             + $"systems lost {systemsLost}, Coruscant lost {coruscantLost}, lost:{(Lost(Refs.Vader) ? " Vader" : "")}{(Lost(Refs.Palpatine) ? " Palpatine" : "")}, escapes Luke {lukeEscapes} other {otherEscapes}";
@@ -64,10 +87,13 @@ public sealed partial class ObjectivesRecorder
     static string Owned(StarSystem? s, Owner side) => s is null ? "no system" : s.Owner == side ? "own"
         : s.Owner is Owner.Alliance or Owner.Empire ? "enemy" : "neutral";
 
-    /// <summary>The system of the Alliance HQ while it stands.</summary>
-    static StarSystem? HqSystem(GameState game) =>
+    /// <summary>The Alliance HQ: the first object of the headquarters families by key, as Victory.Recompute.</summary>
+    static GameObject? AllianceHq(GameState game) =>
         game.Created.Where(o => Family.Of(o.Type) is >= Families.Headquarters and < Families.IonCannon)
-        .MinBy(o => o.Key) is { Destroyed: false } hq ? hq.System : null;
+        .MinBy(o => o.Key);
+
+    /// <summary>The system of the Alliance HQ while it stands.</summary>
+    static StarSystem? HqSystem(GameState game) => AllianceHq(game) is { Destroyed: false } hq ? hq.System : null;
 
     /// <summary>
     /// Where a free character sits: on a mission, in a fleet, or in a system by its owner relative to the character's
@@ -108,9 +134,6 @@ public sealed partial class ObjectivesRecorder
     public static string Table(IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
     {
         var text = new StringBuilder();
-        string F(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
-        string P(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("F0", CultureInfo.InvariantCulture) + "%";
-        string Who(GameResult r, Owner side) => side == r.OpenSWR ? "openswr" : "original";
         IEnumerable<string> modes = runs.GroupBy(x => x.Recorder.Mode).OrderBy(g => g.Key)
             .Select(g =>
             $"{(g.Key == 0 ? "standard (0)" : g.Key == 1 ? "headquarters (1)" : $"{g.Key}")} {g.Count()} games");
@@ -128,7 +151,7 @@ public sealed partial class ObjectivesRecorder
                 var ps = g.Select(x => x.Recorder.People[r]).ToList();
                 var cap = ps.Where(p => p.FirstCaptured is not null).ToList();
                 text.AppendLine(
-                    $"    {Name(r),-10} captured in {P(cap.Count, g.Count)} of games (first day {(cap.Count == 0 ? "-" : F(cap.Average(p => p.FirstCaptured!.Value)))}), captures {F((double)ps.Sum(p => p.Captures) / n)} per game, held at the end {P(ps.Count(p => p.CapturedAtEnd), g.Count)}, rescued {F((double)ps.Sum(p => p.Rescued) / n)}, escaped or freed otherwise {F((double)ps.Sum(p => p.Escaped) / n)}");
+                    $"    {Name(r),-10} captured in {Percent(cap.Count, g.Count)} of games (first day {(cap.Count == 0 ? "-" : Fixed2(cap.Average(p => p.FirstCaptured!.Value)))}), captures {Fixed2((double)ps.Sum(p => p.Captures) / n)} per game, held at the end {Percent(ps.Count(p => p.CapturedAtEnd), g.Count)}, rescued {Fixed2((double)ps.Sum(p => p.Rescued) / n)}, escaped or freed otherwise {Fixed2((double)ps.Sum(p => p.Escaped) / n)}");
             }
             var ts = g.Select(x => wanting == Owner.Empire ? x.Recorder.Hq : x.Recorder.Coruscant).ToList();
             string label = wanting == Owner.Empire ? "Alliance HQ" : "Coruscant";
@@ -136,12 +159,12 @@ public sealed partial class ObjectivesRecorder
             var gone = ts.Where(t => t.DestroyedDay is not null).ToList();
             text.AppendLine($"    {label,-10} "
                 + (wanting == Owner.Empire
-                ? $"system known to the Empire view in {P(known.Count, g.Count)} of games (first day {(known.Count == 0 ? "-" : F(known.Average(t => t.KnownDay!.Value)))}), relocations {F((double)ts.Sum(t => t.Relocations) / n)}; " : $"owner changes {F((double)ts.Sum(t => t.OwnerChanges) / n)}; ")
-                + $"{wanting} fleets arriving {F((double)ts.Sum(t => t.Arrivals) / n)}, battles {F((double)ts.Sum(t => t.Battles) / n)}, bombardments {F((double)ts.Sum(t => t.Bombardments) / n)}, troop landings {F((double)ts.Sum(t => t.Landings) / n)} (won {ts.Sum(t => t.LandingsWon)}), destroyed in {P(gone.Count, g.Count)} of games");
+                ? $"system known to the Empire view in {Percent(known.Count, g.Count)} of games (first day {(known.Count == 0 ? "-" : Fixed2(known.Average(t => t.KnownDay!.Value)))}), relocations {Fixed2((double)ts.Sum(t => t.Relocations) / n)}; " : $"owner changes {Fixed2((double)ts.Sum(t => t.OwnerChanges) / n)}; ")
+                + $"{wanting} fleets arriving {Fixed2((double)ts.Sum(t => t.Arrivals) / n)}, battles {Fixed2((double)ts.Sum(t => t.Battles) / n)}, bombardments {Fixed2((double)ts.Sum(t => t.Bombardments) / n)}, troop landings {Fixed2((double)ts.Sum(t => t.Landings) / n)} (won {ts.Sum(t => t.LandingsWon)}), destroyed in {Percent(gone.Count, g.Count)} of games");
             var met = g.Select(x => wanting == Owner.Empire ? x.Recorder.EmpireMet : x.Recorder.AllianceMet).ToList();
             text.AppendLine($"    conditions met at the last day: "
                 + string.Join(", ",
-                Enumerable.Range(0, 4).Select(k => $"{k} of 3 {P(met.Count(m => m == k), g.Count)}")));
+                Enumerable.Range(0, 4).Select(k => $"{k} of 3 {Percent(met.Count(m => m == k), g.Count)}")));
             var won = g.Where(x => x.Recorder.Winner == wanting).ToList();
             text.AppendLine($"    victories {won.Count}"
                 + (won.Count == 0 ? ""
@@ -165,67 +188,87 @@ public sealed partial class ObjectivesRecorder
                 }
             }
         }
+        FeatureLines(text, runs);
+        SiegeLines(text, runs);
+        CoruscantLines(text, runs);
+        AttemptLines(text, runs);
+        PlaceLines(text, runs);
+        return text.ToString();
+    }
+
+    static string Who(GameResult r, Owner side) => side == r.OpenSWR ? "openswr" : "original";
+
+    /// <summary>
+    /// The openswr side's step figures per game: guarded rest, admirals, counter-intelligence and others.
+    /// </summary>
+    static void FeatureLines(StringBuilder text, IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
+    {
+        double G(Func<ObjectivesRecorder, int> f) => (double)runs.Sum(x => f(x.Recorder)) / Math.Max(1, runs.Count);
         // The openswr side's guarded rest (Alliance).
         text.AppendLine(
-            $"  openswr guarded rest: leader moves {F((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? F(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
+            $"  openswr guarded rest: leader moves {Fixed2((double)runs.Sum(x => x.Recorder.GuardedRestMoves) / Math.Max(1, runs.Count))} per game, in {runs.Count(x => x.Recorder.GuardedRestMoves > 0)} of {runs.Count} games, first move day {(runs.Any(x => x.Recorder.GuardedRestFirstDay is not null) ? Fixed2(runs.Where(x => x.Recorder.GuardedRestFirstDay is not null).Average(x => x.Recorder.GuardedRestFirstDay!.Value)) : "-")}");
         // The openswr side's bombard admirals (Alliance).
-        text.AppendLine($"  bombard admirals per game: posts {F(G(x => x.BombardAdmiralPosts))}");
+        text.AppendLine($"  bombard admirals per game: posts {Fixed2(G(x => x.BombardAdmiralPosts))}");
         // The openswr side's neutral release (Alliance).
-        text.AppendLine($"  openswr neutral release: recalled {F(G(x => x.NeutralReleases))} per game");
+        text.AppendLine($"  openswr neutral release: recalled {Fixed2(G(x => x.NeutralReleases))} per game");
         // The openswr side's counter-intelligence.
         text.AppendLine(
-            $"  openswr counter intel: threats seen {F(G(x => x.CounterIntelThreats))} per game, protect moves {F(G(x => x.CounterIntelProtects))} per game, detectors sent {F(G(x => x.CounterIntelDetectors))} per game");
+            $"  openswr counter intel: threats seen {Fixed2(G(x => x.CounterIntelThreats))} per game, protect moves {Fixed2(G(x => x.CounterIntelProtects))} per game, detectors sent {Fixed2(G(x => x.CounterIntelDetectors))} per game");
         // The openswr side's blockades, and for the Alliance the fleets the blockade step could take per turn.
         int blockadeDecisions = runs.Sum(x => x.Recorder.BlockadeDecisions);
         text.AppendLine(
-            $"  openswr blockades: sent {F(G(x => x.BlockadesSent))} per game, Alliance fleets free for one per turn {(blockadeDecisions == 0 ? "-" : F((double)runs.Sum(x => x.Recorder.BlockadeCandidateSum) / blockadeDecisions))}");
+            $"  openswr blockades: sent {Fixed2(G(x => x.BlockadesSent))} per game, Alliance fleets free for one per turn {(blockadeDecisions == 0 ? "-" : Fixed2((double)runs.Sum(x => x.Recorder.BlockadeCandidateSum) / blockadeDecisions))}");
         // The openswr side's fleet hunt strikes.
-        text.AppendLine($"  openswr fleet hunt: strikes {F(G(x => x.FleetHuntLaunches))} per game");
+        text.AppendLine($"  openswr fleet hunt: strikes {Fixed2(G(x => x.FleetHuntLaunches))} per game");
         // The openswr side's race diplomacy (the Empire early on).
-        text.AppendLine($"  openswr race diplomacy: sent {F(G(x => x.RaceDiplomacySent))} per game");
+        text.AppendLine($"  openswr race diplomacy: sent {Fixed2(G(x => x.RaceDiplomacySent))} per game");
         // The openswr side's last-systems endgame (Alliance).
         text.AppendLine(
-            $"  openswr last systems: sweep decisions {F(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {F(G(x => x.SweepLaunches))}, landings {F(G(x => x.SweepLandings))}; reconnaissance sent {F(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {F(G(x => x.LastScoutHidden))}");
+            $"  openswr last systems: sweep decisions {Fixed2(G(x => x.SweepDecisions))} per game (in {runs.Count(x => x.Recorder.SweepDecisions > 0)} of {runs.Count} games), launches {Fixed2(G(x => x.SweepLaunches))}, landings {Fixed2(G(x => x.SweepLandings))}; reconnaissance sent {Fixed2(G(x => x.LastScoutRecon))} per game, to a hidden Empire system {Fixed2(G(x => x.LastScoutHidden))}");
         // The openswr side's evacuations of large garrisons; lost: of the garrisons seen.
         int seen = runs.Sum(x => x.Recorder.GarrisonsSeen);
         text.AppendLine(
-            $"  openswr garrisons facing a seen assault (6+ troops): {F(G(x => x.GarrisonsSeen))} per game, evacuated {F(G(x => x.GarrisonsEvacuated))}, troops moved {F(G(x => x.GarrisonTroopsMoved))}; lost within 10 days {(seen == 0 ? "-" : F(100.0 * runs.Sum(x => x.Recorder.GarrisonsLost) / seen))} %");
-        double G(Func<ObjectivesRecorder, int> f) => (double)runs.Sum(x => f(x.Recorder)) / Math.Max(1, runs.Count);
+            $"  openswr garrisons facing a seen assault (6+ troops): {Fixed2(G(x => x.GarrisonsSeen))} per game, evacuated {Fixed2(G(x => x.GarrisonsEvacuated))}, troops moved {Fixed2(G(x => x.GarrisonTroopsMoved))}; lost within 10 days {(seen == 0 ? "-" : Fixed2(100.0 * runs.Sum(x => x.Recorder.GarrisonsLost) / seen))} %");
         text.AppendLine(
-            $"  openswr siege: decisions with a siege target {F(G(x => x.SiegeDays))} per game, bombardments tried {F(G(x => x.SiegeTries))}, issued {F(G(x => x.SiegeBombards))}, siege groups formed {F(G(x => x.SiegeGroups))}");
+            $"  openswr siege: decisions with a siege target {Fixed2(G(x => x.SiegeDays))} per game, bombardments tried {Fixed2(G(x => x.SiegeTries))}, issued {Fixed2(G(x => x.SiegeBombards))}, siege groups formed {Fixed2(G(x => x.SiegeGroups))}");
+    }
+
+    /// <summary>The HQ siege of the openswr side as Empire, and Luke and the HQ under Empire pressure.</summary>
+    static void SiegeLines(StringBuilder text, IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
+    {
         // Siege: the HQ siege (openswr as Empire): days known, launches with strength against the known defence.
         var asEmpire = runs.Where(x => x.Result.OpenSWR == Owner.Empire).ToList();
         var launches = asEmpire.SelectMany(x => x.Recorder.SiegeLaunches).ToList();
         int en = Math.Max(1, asEmpire.Count);
         text.AppendLine(
-            $"  openswr HQ siege (as Empire, {asEmpire.Count} games): days the HQ system was known {F((double)asEmpire.Sum(x => x.Recorder.HqKnownDays) / en)} per game, siege groups formed {F((double)asEmpire.Sum(x => x.Recorder.SiegeGroups) / en)}, launches {F((double)launches.Count / en)}"
+            $"  openswr HQ siege (as Empire, {asEmpire.Count} games): days the HQ system was known {Fixed2((double)asEmpire.Sum(x => x.Recorder.HqKnownDays) / en)} per game, siege groups formed {Fixed2((double)asEmpire.Sum(x => x.Recorder.SiegeGroups) / en)}, launches {Fixed2((double)launches.Count / en)}"
             + (launches.Count == 0 ? ""
-            : $" (combined strength {F(launches.Average(l => l.Strength))} against known defence {F(launches.Average(l => l.Defence))})")
-            + $", bombardments {F((double)asEmpire.Sum(x => x.Recorder.Hq.Bombardments) / en)}, landings {F((double)asEmpire.Sum(x => x.Recorder.Hq.Landings) / en)} (won {asEmpire.Sum(x => x.Recorder.Hq.LandingsWon)}), HQ destroyed in {P(asEmpire.Count(x => x.Recorder.Hq.DestroyedDay is not null), asEmpire.Count)} of games"
+            : $" (combined strength {Fixed2(launches.Average(l => l.Strength))} against known defence {Fixed2(launches.Average(l => l.Defence))})")
+            + $", bombardments {Fixed2((double)asEmpire.Sum(x => x.Recorder.Hq.Bombardments) / en)}, landings {Fixed2((double)asEmpire.Sum(x => x.Recorder.Hq.Landings) / en)} (won {asEmpire.Sum(x => x.Recorder.Hq.LandingsWon)}), HQ destroyed in {Percent(asEmpire.Count(x => x.Recorder.Hq.DestroyedDay is not null), asEmpire.Count)} of games"
             + (asEmpire.Any(x => x.Recorder.Hq.DestroyedDay is not null)
             ? $" (days {string.Join(" ", asEmpire.Where(x => x.Recorder.Hq.DestroyedDay is not null).Select(x => x.Recorder.Hq.DestroyedDay).OrderBy(d => d))})" : ""));
         foreach (string why in asEmpire.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
         {
             text.AppendLine(
-                $"    siege decisions with own fleets at or bound for the HQ system: {why,-40} {F((double)asEmpire.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / en)} per game");
+                $"    siege decisions with own fleets at or bound for the HQ system: {why,-40} {Fixed2((double)asEmpire.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / en)} per game");
         }
 
         double E(Func<ObjectivesRecorder, int> f) => (double)asEmpire.Sum(x => f(x.Recorder)) / en;
         int orbit = Math.Max(1, asEmpire.Sum(x => x.Recorder.HqOrbitDays));
         text.AppendLine(
-            $"    Empire fleets in the HQ system's orbit: {F(E(x => x.HqOrbitDays))} days per game; of those days blockaded {P(asEmpire.Sum(x => x.Recorder.HqBlockadedDays), orbit)}, "
-            + $"shields refuse a landing {P(asEmpire.Sum(x => x.Recorder.HqShieldedDays), orbit)}, Mon Mothma there {P(asEmpire.Sum(x => x.Recorder.HqOrbitMothmaDays), orbit)}, Alliance troops there {F((double)asEmpire.Sum(x => x.Recorder.HqOrbitTroops) / orbit)}");
+            $"    Empire fleets in the HQ system's orbit: {Fixed2(E(x => x.HqOrbitDays))} days per game; of those days blockaded {Percent(asEmpire.Sum(x => x.Recorder.HqBlockadedDays), orbit)}, "
+            + $"shields refuse a landing {Percent(asEmpire.Sum(x => x.Recorder.HqShieldedDays), orbit)}, Mon Mothma there {Percent(asEmpire.Sum(x => x.Recorder.HqOrbitMothmaDays), orbit)}, Alliance troops there {Fixed2((double)asEmpire.Sum(x => x.Recorder.HqOrbitTroops) / orbit)}");
         text.AppendLine(
-            $"    Luke's own system taken while he sat in it idle: {F(E(x => x.LukeSystemTaken))} per game, in {asEmpire.Count(x => x.Recorder.LukeSystemTaken > 0)} games, mean Force then {F((double)asEmpire.Sum(x => x.Recorder.LukeSystemTakenForce) / Math.Max(1, asEmpire.Sum(x => x.Recorder.LukeSystemTaken)))}");
+            $"    Luke's own system taken while he sat in it idle: {Fixed2(E(x => x.LukeSystemTaken))} per game, in {asEmpire.Count(x => x.Recorder.LukeSystemTaken > 0)} games, mean Force then {Fixed2((double)asEmpire.Sum(x => x.Recorder.LukeSystemTakenForce) / Math.Max(1, asEmpire.Sum(x => x.Recorder.LukeSystemTaken)))}");
         text.AppendLine(
-            $"    Empire minor characters with Force above 0: day 600 {F(E(x => x.ForceMinors600))}, at the end {F(E(x => x.ForceMinorsEnd))} per game");
-        text.AppendLine($"    BareSingle: one-troop landings {F(E(x => x.BareSingleUses))} per game");
+            $"    Empire minor characters with Force above 0: day 600 {Fixed2(E(x => x.ForceMinors600))}, at the end {Fixed2(E(x => x.ForceMinorsEnd))} per game");
+        text.AppendLine($"    BareSingle: one-troop landings {Fixed2(E(x => x.BareSingleUses))} per game");
         text.AppendLine(
-            $"    TailBombard: bombardments {F(E(x => x.TailBombards))}, followed by an own landing there within 10 days {F(E(x => x.TailBombardLandings))} per game");
+            $"    TailBombard: bombardments {Fixed2(E(x => x.TailBombards))}, followed by an own landing there within 10 days {Fixed2(E(x => x.TailBombardLandings))} per game");
         foreach (string key in asEmpire.SelectMany(x => x.Recorder.LukeTakes.Keys).Distinct().Order())
         {
             text.AppendLine(
-                $"      takes under Luke: {key,-50} {F(E(x => x.LukeTakes.GetValueOrDefault(key)))} per game");
+                $"      takes under Luke: {key,-50} {Fixed2(E(x => x.LukeTakes.GetValueOrDefault(key)))} per game");
         }
 
         foreach (IGrouping<string, (GameResult Result, ObjectivesRecorder Recorder)> key
@@ -239,11 +282,16 @@ public sealed partial class ObjectivesRecorder
         foreach (string key in asEmpire.SelectMany(x => x.Recorder.LukeAutorouting.Keys).Distinct().Order())
         {
             text.AppendLine(
-                $"      Luke autorouting missions ended: {key,-50} {F(E(x => x.LukeAutorouting.GetValueOrDefault(key)))} per game");
+                $"      Luke autorouting missions ended: {key,-50} {Fixed2(E(x => x.LukeAutorouting.GetValueOrDefault(key)))} per game");
         }
 
         text.AppendLine(
-            $"    HQ relocations per game by the Empire fleets near the old site in the 10 days before: in its orbit {F(E(x => x.RelocationsFleetInOrbit))}, elsewhere in its sector {F(E(x => x.RelocationsFleetInSector))}, none {F(E(x => x.RelocationsNoFleet))}");
+            $"    HQ relocations per game by the Empire fleets near the old site in the 10 days before: in its orbit {Fixed2(E(x => x.RelocationsFleetInOrbit))}, elsewhere in its sector {Fixed2(E(x => x.RelocationsFleetInSector))}, none {Fixed2(E(x => x.RelocationsNoFleet))}");
+    }
+
+    /// <summary>Coruscant while Empire-held, the Alliance landings there and its falls.</summary>
+    static void CoruscantLines(StringBuilder text, IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
+    {
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
             var held = runs.Where(x => x.Result.OpenSWR == side && x.Recorder.CoruscantDays > 0).ToList();
@@ -254,8 +302,8 @@ public sealed partial class ObjectivesRecorder
 
             double days = held.Sum(x => x.Recorder.CoruscantDays);
             text.AppendLine(
-                $"    Coruscant while Empire-held (openswr {side}, {held.Count} games, average over the days): usable planetary shields {F(held.Sum(x => x.Recorder.CoruscantShields) / days)}, "
-                + $"other defence facilities {F(held.Sum(x => x.Recorder.CoruscantGuns) / days)}, Empire troops {F(held.Sum(x => x.Recorder.CoruscantTroops) / days)}");
+                $"    Coruscant while Empire-held (openswr {side}, {held.Count} games, average over the days): usable planetary shields {Fixed2(held.Sum(x => x.Recorder.CoruscantShields) / days)}, "
+                + $"other defence facilities {Fixed2(held.Sum(x => x.Recorder.CoruscantGuns) / days)}, Empire troops {Fixed2(held.Sum(x => x.Recorder.CoruscantTroops) / days)}");
         }
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
@@ -281,8 +329,13 @@ public sealed partial class ObjectivesRecorder
         foreach (string why in asAlliance.SelectMany(x => x.Recorder.SiegeAtTarget.Keys).Distinct().Order())
         {
             text.AppendLine(
-                $"    siege decisions with own fleets at or bound for Coruscant: {why,-40} {F((double)asAlliance.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / Math.Max(1, asAlliance.Count))} per game");
+                $"    siege decisions with own fleets at or bound for Coruscant: {why,-40} {Fixed2((double)asAlliance.Sum(x => x.Recorder.SiegeAtTarget.GetValueOrDefault(why)) / Math.Max(1, asAlliance.Count))} per game");
         }
+    }
+
+    /// <summary>Missions against the four characters, and the abductions by ending.</summary>
+    static void AttemptLines(StringBuilder text, IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
+    {
         text.AppendLine("  missions against the four characters (per game; ended: succeeded / foiled / failed)");
         var attempts = runs.SelectMany(x => x.Recorder.Attempts.Select(a => (Who: Who(x.Result, a.Side), a))).ToList();
         foreach (IGrouping<(string Who, uint Target, string Kind), (string Who, Attempt a)> grp
@@ -293,7 +346,7 @@ public sealed partial class ObjectivesRecorder
         {
             var l = grp.Select(x => x.a).ToList();
             text.AppendLine(
-                $"    {grp.Key.Who,-8} {Name(grp.Key.Target),-10} {grp.Key.Kind,-13} {F((double)l.Count / Math.Max(1, runs.Count)),6}  {l.Count(a => a.Result == "succeeded")} / {l.Count(a => a.Result == "foiled")} / {l.Count(a => a.Result == "failed")}");
+                $"    {grp.Key.Who,-8} {Name(grp.Key.Target),-10} {grp.Key.Kind,-13} {Fixed2((double)l.Count / Math.Max(1, runs.Count)),6}  {l.Count(a => a.Result == "succeeded")} / {l.Count(a => a.Result == "foiled")} / {l.Count(a => a.Result == "failed")}");
         }
         if (attempts.Count == 0)
         {
@@ -317,7 +370,7 @@ public sealed partial class ObjectivesRecorder
             int N(string k) => ended.Count(a => End(a) == k);
             IEnumerable<string> other = ended.Where(a => End(a) == "other").GroupBy(a => $"{a.Task}/{a.Completion}")
                 .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} × {g.Count()}");
-            string M(IEnumerable<Attempt> l, Func<Attempt, double> f) => l.Any() ? F(l.Average(f)) : "-";
+            string M(IEnumerable<Attempt> l, Func<Attempt, double> f) => l.Any() ? Fixed2(l.Average(f)) : "-";
             text.AppendLine(
                 $"    {grp.Key.Who,-8} {Name(grp.Key.Target),-10} {(grp.Key.Still ? "in system" : "elsewhere"),-9} {grp.Count(),4} sent, {ended.Count,4} ended: {N("success")} / {N("lost")} / {N("foiled")} / {N("gone")} / {N("other")}"
                 + (N("other") == 0 ? "" : $" ({string.Join(", ", other)})")
@@ -328,6 +381,11 @@ public sealed partial class ObjectivesRecorder
             text.AppendLine("    none");
         }
 
+    }
+
+    /// <summary>Where the four characters sat, by the side that owns them.</summary>
+    static void PlaceLines(StringBuilder text, IReadOnlyList<(GameResult Result, ObjectivesRecorder Recorder)> runs)
+    {
         text.AppendLine("  where the four characters sat (share of days, by the side that owns them)");
         foreach (uint r in Characters)
         {
@@ -341,10 +399,9 @@ public sealed partial class ObjectivesRecorder
                 text.AppendLine($"    {Name(r),-10} ({who}) "
                     + (total == 0 ? "none"
                     : string.Join(", ",
-                    days.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {P(x.Value, total)}"))));
+                    days.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {Percent(x.Value, total)}"))));
             }
         }
 
-        return text.ToString();
     }
 }
