@@ -292,7 +292,8 @@ public partial class TacticalScreen
         }
         DemoRun(10, () => Battle.Superlasers.Count > 0);
         _superSeen = Math.Max(0, Battle.Superlasers.Count - 1);
-        GD.Print($"demo superlaser: turn {Battle.Turn}, beams {Battle.Superlasers.Count}, panel {Ui.DeathStarPanel} {Ui.PanelValue}");
+        GD.Print(
+            $"demo superlaser: turn {Battle.Turn}, beams {Battle.Superlasers.Count}, panel {Ui.DeathStarPanel} {Ui.PanelValue}");
     }
 
     // Demo dsrun: fighter group Red on Attack Death Star until the run starts.
@@ -300,13 +301,15 @@ public partial class TacticalScreen
     {
         int alliance = Battle.Taking.Count(u => u.Fighter && u.Side == AllianceSide);
         int empire = Battle.Taking.Count(u => u.Fighter && u.Side == EmpireSide);
-        GD.Print($"demo dsrun: fighters {alliance} / {empire}, scene alive {Battle.SceneAlive}, attack possible {Battle.AttackPossible}");
+        GD.Print(
+            $"demo dsrun: fighters {alliance} / {empire}, scene alive {Battle.SceneAlive}, attack possible {Battle.AttackPossible}");
         Ui.Command(TacticalCommand.FighterGroup1);
         Ui.Frame();
         Ui.AssignMission(TacticalMissionNumber.AttackDeathStar);
         Ui.Frame();
         DemoRun(120, () => Battle.Units.Any(u => u.Hidden));
-        GD.Print($"demo dsrun: turn {Battle.Turn}, attack possible {Battle.AttackPossible}, run {Battle.DeathStarRun}, hidden {Battle.Units.Count(u => u.Hidden)}");
+        GD.Print(
+            $"demo dsrun: turn {Battle.Turn}, attack possible {Battle.AttackPossible}, run {Battle.DeathStarRun}, hidden {Battle.Units.Count(u => u.Hidden)}");
     }
 
     // Demo spark / hull / explode[N]: an effect on the first enemy ship, viewed from close by (N zoom steps, 14).
