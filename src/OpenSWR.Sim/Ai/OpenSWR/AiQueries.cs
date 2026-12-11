@@ -16,16 +16,16 @@ internal sealed class AiQueries(OpenSWRController ai)
     /// </summary>
     public const int SafeShare = 60;
 
-    /// <summary>The late game starts on this day (the Empire's: <see cref="LaterLateDay"/>).</summary>
+    /// <summary>The late game starts on this day (the Empire's: <see cref="EmpireLateDay"/>).</summary>
     public const int LateDay = 800;
     /// <summary>The day the Empire's late game starts.</summary>
-    public const int LaterLateDay = 1000;
+    public const int EmpireLateDay = 1000;
     /// <summary>
-    /// The late game also starts once the side owns this many systems (the Empire: <see cref="NinetySystems"/>).
+    /// The late game also starts once the side owns this many systems (the Empire: <see cref="EmpireLateSystems"/>).
     /// </summary>
     public const int LateSystems = 80;
     /// <summary>The own systems that start the Empire's late game.</summary>
-    public const int NinetySystems = 90;
+    public const int EmpireLateSystems = 90;
 
     /// <summary>The last-systems endgame: the most enemy systems the view shows.</summary>
     public const int LastSystemsEnemy = 10;
@@ -149,27 +149,36 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool AtRisk(StarSystem system) =>
         system.Populated && (system.SupportFor(ai.Side) < SafeShare || system.Uprising);
 
-    /// <summary>
-    /// The order troops leave in: key order; with an assault's game the highest attack strength first.
-    /// </summary>
-    internal List<GameObject> Leaving(GameState? assault, IEnumerable<GameObject> troops) => assault is not null
-        ? [.. troops.OrderByDescending(x => TroopAttack(assault, x)).ThenBy(x => x.Key)]
-        : [.. troops.OrderBy(x => x.Key)];
+    /// <summary>The order troops leave in: key order.</summary>
+    internal static List<GameObject> Leaving(IEnumerable<GameObject> troops) => [.. troops.OrderBy(x => x.Key)];
+
+    /// <summary>The order troops leave in for an assault: the highest attack strength first, then key order.</summary>
+    internal static List<GameObject> LeavingForAssault(GameState game, IEnumerable<GameObject> troops) =>
+        [.. troops.OrderByDescending(x => TroopAttack(game, x)).ThenBy(x => x.Key)];
 
     /// <summary>A troop's attack strength from its definition (0 when unknown).</summary>
     internal static int TroopAttack(GameState game, GameObject troop) =>
         game.Definitions.Resolve(troop.Type)?.GetOrZero(SdField.TroopAttackStrength) ?? 0;
 
+    /// <summary>Own troops in the system beyond <see cref="Keep"/> that can leave now, in key order.</summary>
+    internal List<GameObject> Spare(StarSystem system, Claims used) =>
+        BeyondKeep(system, used, Keep(system), Leaving(ReadyTroops(system, used)));
+
     /// <summary>
-    /// Own troops in the system beyond <see cref="Keep"/> that can leave now; for an assault's loading
-    /// (<paramref name="assault"/> given) the highest attack strength leaves first.
+    /// Own troops in the system beyond <see cref="Keep"/> that can leave now for an assault's loading: the highest
+    /// attack strength first.
     /// </summary>
-    internal List<GameObject> Spare(StarSystem system, Claims used, GameState? assault = null)
+    internal List<GameObject> AssaultSpare(GameState game, StarSystem system, Claims used) =>
+        BeyondKeep(system, used, Keep(system), LeavingForAssault(game, ReadyTroops(system, used)));
+
+    /// <summary>Own troops in the system that can leave now: usable, not Enroute, not claimed.</summary>
+    internal IEnumerable<GameObject> ReadyTroops(StarSystem system, Claims used) =>
+        system.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x));
+
+    /// <summary>The first troops of <paramref name="ready"/> beyond the system's <paramref name="keep"/>.</summary>
+    internal List<GameObject> BeyondKeep(StarSystem system, Claims used, int keep, List<GameObject> ready)
     {
-        List<GameObject> ready = Leaving(
-            assault,
-            system.Contents.Where(x => OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
-        int extra = Extra(system, used, Keep(system));
+        int extra = Extra(system, used, keep);
         return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
     }
 
@@ -207,12 +216,12 @@ internal sealed class AiQueries(OpenSWRController ai)
         && x.Contents.Any(y => OwnTroop(y, ai.Side) && y.Usable));
 
     /// <summary>
-    /// The late game: from LateDay (the Empire: LaterLateDay), or once the side owns LateSystems systems (the Empire:
-    /// NinetySystems).
+    /// The late game: from LateDay (the Empire: EmpireLateDay), or once the side owns LateSystems systems (the Empire:
+    /// EmpireLateSystems).
     /// </summary>
     internal bool LateGame(GameState game) =>
-        game.Day >= (ai.IsEmpire ? LaterLateDay : LateDay)
-        || OwnCount(game) >= (ai.IsEmpire ? NinetySystems : LateSystems);
+        game.Day >= (ai.IsEmpire ? EmpireLateDay : LateDay)
+        || OwnCount(game) >= (ai.IsEmpire ? EmpireLateSystems : LateSystems);
 
     /// <summary>
     /// Home sector: the Empire's is Coruscant's sector, the Alliance's its HQ system's (else its first own system's).

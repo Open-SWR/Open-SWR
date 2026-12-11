@@ -27,7 +27,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
             GuardedRest(context);
         }
 
-        ai.Chat.OwnerChanges(context.Game, context.K);
+        ai.Chat.OwnerChanges(context.Game, context.Known);
         ai.Chat.Arrivals(context.Game);
     }
 
@@ -52,7 +52,7 @@ internal sealed class AfterStep(OpenSWRController ai) : IAiStep
     void GuardedRest(DecisionContext context)
     {
         GameState game = context.Game;
-        Known known = context.K;
+        Known known = context.Known;
         context.Used.Current = "guardedRest";
         List<StarSystem> guarded = [.. ai.Queries.Own(game)
             .Where(s => !context.Incomings.ContainsKey(s) && !known.HasFleets(s, ai.Enemy))];

@@ -37,11 +37,11 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         }
 
         context.Used.Current = "defence";
-        HoldOrEvacuate(context.Game, context.K, context.Used);
-        context.Threatened = CoverThreatened(context.Game, context.K, context.Used);
-        CounterIntel(context.Game, context.K, context.Used);
+        HoldOrEvacuate(context.Game, context.Known, context.Used);
+        context.Threatened = CoverThreatened(context.Game, context.Known, context.Used);
+        CounterIntel(context.Game, context.Known, context.Used);
         // Measurement (aimatch only; no effect on play).
-        ai.Sightings.WatchThreats(context.Game, context.K);
+        ai.Sightings.WatchThreats(context.Game, context.Known);
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "other";
@@ -317,9 +317,9 @@ internal sealed partial class DefenceStep(OpenSWRController ai) : IAiStep, IAiPe
         }
         // Threat garrisons only while the cheapest buildable troop costs at most LeanTroopMaintenance (dear troops do
         // more as attack troops than as garrisons).
-        bool lean = CheapestTroopMaintenance(game) > LeanTroopMaintenance;
+        bool lean = CheapestTroopMaintenance(game) <= LeanTroopMaintenance;
         foreach ((StarSystem? system, double threat) in ai.Queries.Own(game)
-                     .Where(s => !lean && s.Populated && ai.SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
+                     .Where(s => lean && s.Populated && ai.SystemValues.HighValue(s) && !Incomings.ContainsKey(s))
                      .Select(s => (s, threat: ai.SystemValues.Threat(game, known, s, places)))
                      .Where(x => x.threat > 0)
                      .OrderByDescending(x => ai.SystemValues.Values.GetValueOrDefault(x.s.Ref) * (1 + x.threat))

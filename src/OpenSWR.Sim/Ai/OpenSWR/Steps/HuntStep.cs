@@ -192,15 +192,15 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
         }
 
         // The strikes go first at the known enemy fleets near that system that could land more troops than it holds.
-        bool CapitalThreat(GameState game, Known known, StarSystem system)
+        bool CapitalThreat(StarSystem system)
         {
-            if (capital is not { } cor
-                || Orders.TravelDays(game, system, cor, ReachSpeed) > ReachDays)
+            if (capital is not { } capitalSystem
+                || Orders.TravelDays(game, system, capitalSystem, ReachSpeed) > ReachDays)
             {
                 return false;
             }
 
-            int held = cor.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == ai.Side);
+            int held = capitalSystem.Contents.Count(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == ai.Side);
             return known.Fleets(system, ai.Enemy).Any(f =>
             {
                 var ships = known.Contents(f).Where(v => Family.IsCapitalShip(v.Object.Type)).ToList();
@@ -216,10 +216,10 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 && !ai.Queries.Unscouted(game, s)
                 && ai.Queries.ViewAge(game, s) <= HuntSeenDays
                 && StrongestEnemyFleet(known, s) > 0)
-            .Select(s => (System: s, Threat: CapitalThreat(game, known, s)))
+            .Select(s => (System: s, Threat: CapitalThreat(s)))
             .OrderBy(x => x.Threat ? 0 : 1)
-            .ThenBy(x => x.Threat && capital is { } cor
-                ? Orders.TravelDays(game, x.System, cor, ReachSpeed)
+            .ThenBy(x => x.Threat && capital is { } capitalSystem
+                ? Orders.TravelDays(game, x.System, capitalSystem, ReachSpeed)
                 : 0)
             .ThenByDescending(x => StrongestEnemyFleet(known, x.System))
             .ThenBy(x => x.System.Key)

@@ -25,7 +25,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
     public const double LaunchMargin = 1.5;
 
     /// <summary>The attack groups (the attack board's list; the steps add and remove groups).</summary>
-    List<AttackGroup> _groups => ai.Board.Groups;
+    List<AttackGroup> Groups => ai.Board.Groups;
 
     /// <summary>
     /// Systems lost to the enemy, by system ref: the decision day of the loss (kept <see cref="CounterDays"/>) and its
@@ -51,7 +51,7 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
         }
 
         context.Used.Current = "attack loading";
-        Attack(context.Game, context.K, context.Used, context.Threatened, context.Map);
+        Attack(context.Game, context.Known, context.Used, context.Threatened, context.Map);
         if (ai.Recorder is not null)
         {
             ai.Recorder.Step = "other";

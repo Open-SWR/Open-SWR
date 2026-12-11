@@ -37,6 +37,13 @@ public sealed partial class OpenSWRController
         public int Count => Phase7.Count + Phase9.Count;
     }
 
+    /// <summary>The skills a character's value takes the best of: every skill but loyalty.</summary>
+    static readonly int[] ValueSkills =
+    [
+        SkillIndex.Diplomacy, SkillIndex.Espionage, SkillIndex.ShipDesign, SkillIndex.TroopTraining,
+        SkillIndex.FacilityDesign, SkillIndex.Combat, SkillIndex.Leadership,
+    ];
+
     /// <summary>
     /// Character value: a major character 100; else 10 + best skill / 4, + 15 with a command rank; + 20 for a Jedi. Not
     /// live (an enemy the views do not show): the definition's skills (base + variance / 2), its known-Jedi flag, no
@@ -46,7 +53,7 @@ public sealed partial class OpenSWRController
     {
         bool major = Major(character);
         Skills baseSkills = character.Definition.Skills;
-        int best = live ? character.Skills.Take(SkillIndex.Loyalty).Max()
+        int best = live ? ValueSkills.Max(i => character.Skills[i])
             : (int)new[]
             {
                 baseSkills.Diplomacy, baseSkills.Espionage, baseSkills.ShipDesign, baseSkills.TroopTraining,
@@ -59,8 +66,8 @@ public sealed partial class OpenSWRController
 
     /// <summary>
     /// Chance (0-1) that the mission is foiled: each phase pool is one pass of foil checks, 1 - product (1 - foil p)
-    /// over its units (a1 the team's average EnhancedEspionage, a2 the unit's defender's espionage, a4 its detection
-    /// value, a5 the team's special forces). Inferred (openswr's estimate): the decoy stage, Force detection, betrayal
+    /// over its units (from the team's average EnhancedEspionage, the unit's defender's espionage, its detection value
+    /// and the team's special forces). Inferred (openswr's estimate): the decoy stage, Force detection, betrayal
     /// and the origin phases 2 / 3 are left out; the phase-7 and phase-9 passes count as independent.
     /// </summary>
     public static double FoilChance(
@@ -73,14 +80,18 @@ public sealed partial class OpenSWRController
     /// </summary>
     static double FoilChanceAfterDecoys(GameState game, IReadOnlyList<Agent> team, CovertKnown known, double[] active)
     {
-        int a1 = team.Sum(a => Missions.Enhanced(game, a, SkillIndex.Espionage)) / team.Count,
-            a5 = team.Count(a => Family.IsSpecialForce(a.Type));
+        int teamEspionage = team.Sum(a => Missions.Enhanced(game, a, SkillIndex.Espionage)) / team.Count;
+        int teamSpecialForces = team.Count(a => Family.IsSpecialForce(a.Type));
         double through = 1;
         int i = 0;
         foreach (Detector detector in known.Phase7.Concat(known.Phase9))
         {
             through *= 1 - active[i++]
-                * Math.Clamp(Missions.FoilChance(game, a1, detector.DefenderEspionage, detector.Value, a5), 0, 100)
+                * Math.Clamp(
+                    Missions.FoilChance(
+                        game, teamEspionage, detector.DefenderEspionage, detector.Value, teamSpecialForces),
+                    0,
+                    100)
                 / 100.0;
         }
 

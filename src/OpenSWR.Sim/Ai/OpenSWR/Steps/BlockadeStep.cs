@@ -23,7 +23,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
     public const int EarlyBlockadeShare = 2;
 
     /// <summary>Of the side's fleets at most one in this many is on a blockade.</summary>
-    public const int BlockadeShareWide = 3;
+    public const int BlockadeShare = 3;
 
     /// <summary>The fleets on a blockade, each with its system (saved as "blockades").</summary>
     readonly SortedDictionary<uint, StarSystem> _blockades = [];
@@ -100,7 +100,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
         }
 
         bool early = EarlyBlockading(game);
-        int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShareWide);
+        int limit = all.Count / (early ? EarlyBlockadeShare : BlockadeShare);
         // Early on, not the system the view places the enemy HQ in (fleets in its orbit make it relocate).
         GameObject? hqAt = early && ai.Queries.HqObject(game) is { } hq
             && !Knowledge.See(game, hq, ai.Side).Destroyed

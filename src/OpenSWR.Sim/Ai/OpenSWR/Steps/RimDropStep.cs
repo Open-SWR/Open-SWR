@@ -33,7 +33,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
     {
         // The bombard step sets the same label when it runs; it is set here too for the decisions it does not.
         context.Used.Current = "attack";
-        RimDrops(context.Game, context.K, context.Used);
+        RimDrops(context.Game, context.Known, context.Used);
     }
 
     /// <summary>

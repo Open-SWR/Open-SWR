@@ -108,7 +108,7 @@ public class OpenSWRAiSwarmTroopsTests(ITestOutputHelper output)
         Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, small, targets[0]));
         Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, big, targets[0]));
         Clock clock = game.Clock;
-        clock.Restore(clock.Tick, AiQueries.LaterLateDay, clock.TicksPerDay, clock.SubTick, clock.DayDue, clock.Serial);
+        clock.Restore(clock.Tick, AiQueries.EmpireLateDay, clock.TicksPerDay, clock.SubTick, clock.DayDue, clock.Serial);
         Assert.Equal(1, ai.Swarm.SwarmTroopsFor(game, k, big, targets[1]));
         Assert.Equal(6, ai.Swarm.SwarmTroopsFor(game, k, small, targets[0]));
     }

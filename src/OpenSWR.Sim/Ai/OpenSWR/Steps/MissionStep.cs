@@ -39,7 +39,7 @@ internal sealed partial class MissionStep(OpenSWRController ai) : IAiStep
     public void Run(DecisionContext context)
     {
         context.Used.Current = "missions";
-        Assign(context.Game, context.K, context.Map, context.Used);
+        Assign(context.Game, context.Known, context.Map, context.Used);
     }
 
     /// <summary>

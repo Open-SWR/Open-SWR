@@ -25,9 +25,9 @@ internal sealed class SetupStep(OpenSWRController ai) : IAiStep
         ai.Memory.PruneGate(game.Day);
         ai.SystemValues.RefreshValues(game);
         ai.Defences.PruneWatched(game);
-        ai.Defences.RefreshIncoming(game, context.K);
+        ai.Defences.RefreshIncoming(game, context.Known);
         context.Incomings = ai.Defences.Incomings;
-        ai.Need = TroopNeed(game, context.K);
+        ai.Need = TroopNeed(game, context.Known);
         context.Need = ai.Need;
     }
 

@@ -27,7 +27,7 @@ internal sealed class BombardStep(OpenSWRController ai) : IAiStep, IAiPersisted
     public void Run(DecisionContext context)
     {
         context.Used.Current = "attack";
-        Bombard(context.Game, context.K, context.Used);
+        Bombard(context.Game, context.Known, context.Used);
     }
 
     /// <summary>

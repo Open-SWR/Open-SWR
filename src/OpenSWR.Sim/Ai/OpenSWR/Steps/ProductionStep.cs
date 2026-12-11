@@ -34,7 +34,7 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     {
         context.Used.Current = "production";
         context.Map = ai.Queries.Sectors(context.Game);
-        Production(context.Game, context.K, context.Used, context.Deficit, context.Map);
+        Production(context.Game, context.Known, context.Used, context.Deficit, context.Map);
     }
 
     /// <summary>

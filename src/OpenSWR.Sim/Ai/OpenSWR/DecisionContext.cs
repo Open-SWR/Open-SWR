@@ -16,7 +16,7 @@ internal sealed class DecisionContext(GameState game, Known known, Claims used)
     internal GameState Game { get; } = game;
 
     /// <summary>The side's views of this decision.</summary>
-    internal Known K { get; } = known;
+    internal Known Known { get; } = known;
 
     /// <summary>The units claimed in this decision.</summary>
     internal Claims Used { get; } = used;

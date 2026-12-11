@@ -112,7 +112,7 @@ internal sealed partial class AttackStep
                 .Where(x => x != staging && !ai.Queries.AtRisk(x))
                 .OrderBy(x => Orders.Distance(x, staging))
                 .ThenBy(x => x.Key)
-                .SelectMany(x => ai.Queries.Spare(x, used, game))
+                .SelectMany(x => ai.Queries.AssaultSpare(game, x, used))
                 .ToList();
             // The strongest spare troops of all own systems first, the nearest among equals.
             foreach (GameObject? troop in sources.OrderByDescending(x => AiQueries.TroopAttack(game, x)).ToList())
@@ -220,7 +220,7 @@ internal sealed partial class AttackStep
             && !ai.Swarm.SweepTargets.Contains(target))
         {
             _passed[target.Ref] = game.Day + PassDays;
-            _groups.Remove(attackGroup);
+            Groups.Remove(attackGroup);
         }
     }
 

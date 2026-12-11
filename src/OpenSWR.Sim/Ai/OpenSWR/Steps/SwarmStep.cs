@@ -573,14 +573,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     /// <summary>
     /// Rule 4: the own troops at a swarm base beyond <see cref="SwarmGarrison"/> (and the system's own keep).
     /// </summary>
-    internal List<GameObject> SwarmSpare(GameState game, StarSystem system, Claims used)
-    {
-        List<GameObject> ready = ai.Queries.Leaving(
-            game,
-            system.Contents.Where(x => AiQueries.OwnTroop(x, ai.Side) && x.Usable && !x.Enroute && !used.Contains(x)));
-        int extra = ai.Queries.Extra(system, used, Math.Max(ai.Queries.Keep(system), SwarmGarrison));
-        return [.. ready.Take(Math.Clamp(extra, 0, ready.Count))];
-    }
+    internal List<GameObject> SwarmSpare(GameState game, StarSystem system, Claims used) =>
+        ai.Queries.BeyondKeep(
+            system,
+            used,
+            Math.Max(ai.Queries.Keep(system), SwarmGarrison),
+            AiQueries.LeavingForAssault(game, ai.Queries.ReadyTroops(system, used)));
 
     /// <summary>The target's attack troops fit the fleet's troop room.</summary>
     internal bool FitsRoom(GameState game, Known known, Fleet fleet, StarSystem target) =>
