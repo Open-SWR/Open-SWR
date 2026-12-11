@@ -6,25 +6,15 @@ public static partial class BattleEngine
     // Strength, withdraw, recharge.
 
     /// <summary>
-    /// Strength: no state test; sum of the rate against a ship over the non-fighter list (a unit
-    /// left out while some group of the other side targets it with a rate >= its shield recharge), every unit of the
-    /// fighter list and, for side index 1, every pending unit of the shared pending list; while the scene is alive an
-    /// f32 add of <see cref="DeathStarBonus"/> for side index 1, and for side index 0 under the exposure test (the group fields never equal
-    /// 6, Inferred).
+    /// Strength: no state test; sum of the rate against a ship over the non-fighter list (a unit left out while some
+    /// group of the other side targets it with a rate >= its shield recharge), every unit of the fighter list and, for
+    /// side index 1, every pending unit of the shared pending list; while the scene is alive an f32 add of <see
+    /// cref="DeathStarBonus"/> for side index 1, and for side index 0 under the exposure test (the group fields never
+    /// equal 6, Inferred).
     /// </summary>
     internal static double Strength(Side side, Side[] sides)
     {
-        Side other = sides[1 - side.Index];
-        double sum = 0;
-        foreach (Unit u in side.Ships)
-        {
-            if (other.Groups.Any(g => g.Target == u && GroupRate(g, u, sides) >= ShieldRate(u)))
-            {
-                continue;
-            }
-
-            sum += Rate(u, true, 1, false);
-        }
+        double sum = ShipStrength(side, sides);
         foreach (Unit u in side.Fighters)
         {
             sum += Rate(u, true, 1, false);
@@ -39,6 +29,28 @@ public static partial class BattleEngine
         }
 
         return Alive(sides[1].Scene) && (side.Index == 1 || Exposed(sides)) ? F(sum + DeathStarBonus) : sum;
+    }
+
+    /// <summary>
+    /// The non-fighter part of the strength (both battles): the sum of the rate against a ship over the side's
+    /// non-fighter list, leaving out a unit while some group of the other side targets it with a rate at least its
+    /// shield recharge.
+    /// </summary>
+    internal static double ShipStrength(Side side, Side[] sides)
+    {
+        Side other = sides[1 - side.Index];
+        double sum = 0;
+        foreach (Unit u in side.Ships)
+        {
+            if (other.Groups.Any(g => g.Target == u && GroupRate(g, u, sides) >= ShieldRate(u)))
+            {
+                continue;
+            }
+
+            sum += Rate(u, true, 1, false);
+        }
+
+        return sum;
     }
 
     /// <summary>
@@ -123,9 +135,9 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Cannot jump, Active only: its own carrier (the Death Star scene while alive, else an Active capital ship),
-    /// else the first Active ship of the side's non-fighter list with room, else (side index 1) the live Death Star
-    /// scene. Docked: state Recovered, out of its lists. Inferred: a full or gone own carrier falls through to the list.
+    /// Cannot jump, Active only: its own carrier (the Death Star scene while alive, else an Active capital ship), else
+    /// the first Active ship of the side's non-fighter list with room, else (side index 1) the live Death Star scene.
+    /// Docked: state Recovered, out of its lists. Inferred: a full or gone own carrier falls through to the list.
     /// </summary>
     static bool Land(Unit u, Side side, Side[] sides)
     {
@@ -151,9 +163,9 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Finish: per fighter of the battle list Docked, Active, Recovered or Withdrawn, the first capital ship of the list
-    /// from its start on the fighter's side Active or Withdrawn with room takes it (no old-carrier preference); else, side index
-    /// 1, the Death Star scene while alive or withdrawn; else it keeps its state and carrier.
+    /// Finish: per fighter of the battle list Docked, Active, Recovered or Withdrawn, the first capital ship of the
+    /// list from its start on the fighter's side Active or Withdrawn with room takes it (no old-carrier preference);
+    /// else, side index 1, the Death Star scene while alive or withdrawn; else it keeps its state and carrier.
     /// </summary>
     static void Finish(Side[] sides)
     {

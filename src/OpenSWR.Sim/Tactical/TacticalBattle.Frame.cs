@@ -76,9 +76,9 @@ public sealed partial class TacticalBattle
         .. _groups.Where(g => g.Side == 1 && g.Members.Count > 0)];
 
     /// <summary>
-    /// In a spatial tree: the units of the world unit list (setup: not docked; launch adds; world remove takes out).
+    /// In a spatial tree: the units of the world unit list (setup: not docked; launch adds; world remove takes out). A
+    /// run member (DeathStarRun) stays in the unit list but leaves its tree.
     /// </summary>
-    // A run member (state 10) stays in the unit list but leaves its tree.
     static bool InTree(TacticalUnit t) => t.InWorld && !t.Hidden;
 
     /// <summary>
@@ -123,17 +123,20 @@ public sealed partial class TacticalBattle
         && Math.Sqrt(dx * dx + dz * dz) < (a.Size + b.Size) * 0.5;
     });
 
-    /// <summary>Vertical classification: above A / below B, ceiling / floor, CV / FV.</summary>
+    /// <summary>
+    /// Vertical classification: neighbours above / below, ceiling / floor, whether the unit is above the ceiling or
+    /// below the floor.
+    /// </summary>
     sealed class Vertical
     {
-        /// <summary>Above flag.</summary>
-        public bool A;
-        /// <summary>Below flag.</summary>
-        public bool B;
-        /// <summary>Flag of the ceiling classification.</summary>
-        public bool CV;
-        /// <summary>Flag of the floor classification.</summary>
-        public bool FV;
+        /// <summary>Some neighbour counts as above.</summary>
+        public bool NeighbourAbove;
+        /// <summary>Some neighbour counts as below.</summary>
+        public bool NeighbourBelow;
+        /// <summary>The unit is above the ceiling.</summary>
+        public bool AboveCeiling;
+        /// <summary>The unit is below the floor.</summary>
+        public bool BelowFloor;
         /// <summary>Floor height of the vertical classification.</summary>
         public double Floor = double.MinValue;
         /// <summary>Ceiling height of the vertical classification.</summary>
@@ -141,8 +144,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Neighbours above (A, ceiling, CV), below (B, floor, FV), then the level ones by the key tie-break; with both
-    /// marks set, more room below (y - floor &gt; ceiling - y) makes the neighbour count as above, A and B unchanged.
+    /// Neighbours above (neighbour above, ceiling, above ceiling), below (neighbour below, floor, below floor), then the
+    /// level ones by the key tie-break; with both marks set, more room below (y - floor &gt; ceiling - y) makes the
+    /// neighbour count as above, the marks unchanged.
     /// </summary>
     static Vertical Classify(TacticalUnit t, List<TacticalUnit> near)
     {
@@ -154,7 +158,7 @@ public sealed partial class TacticalBattle
             v.Ceiling = Math.Min(v.Ceiling, n.Position.Y - n.HalfHeight - h);
             if (y > v.Ceiling)
             {
-                v.CV = true;
+                v.AboveCeiling = true;
             }
         }
         void Below(TacticalUnit n)
@@ -162,7 +166,7 @@ public sealed partial class TacticalBattle
             v.Floor = Math.Max(v.Floor, n.Position.Y + n.HalfHeight + h);
             if (y < v.Floor)
             {
-                v.FV = true;
+                v.BelowFloor = true;
             }
         }
         var level = new List<TacticalUnit>();
@@ -170,9 +174,15 @@ public sealed partial class TacticalBattle
         {
             double dy = n.Position.Y - y;
             if (dy > 0)
-            { v.A = true; Above(n); }
+            {
+                v.NeighbourAbove = true;
+                Above(n);
+            }
             else if (dy < 0)
-            { v.B = true; Below(n); }
+            {
+                v.NeighbourBelow = true;
+                Below(n);
+            }
             else if (!level.Contains(n))
             {
                 level.Add(n);
@@ -181,12 +191,18 @@ public sealed partial class TacticalBattle
         foreach (TacticalUnit n in level)
         {
             bool higher = n.Key > t.Key;
-            if (higher ? !v.B : v.A && !v.B)
-            // Higher key: B = 0 gives above; lower: A = 1, B = 0 gives above.
-            { v.A = true; Above(n); }
-            else if (!v.A)
-            // Higher key: B = 1, A = 0 gives below; lower: A = 0 gives below.
-            { v.B = true; Below(n); }
+            if (higher ? !v.NeighbourBelow : (v.NeighbourAbove && !v.NeighbourBelow))
+            {
+                // Higher key: none below gives above; lower: one above and none below gives above.
+                v.NeighbourAbove = true;
+                Above(n);
+            }
+            else if (!v.NeighbourAbove)
+            {
+                // Higher key: one below and none above gives below; lower: none above gives below.
+                v.NeighbourBelow = true;
+                Below(n);
+            }
             else if (y - v.Floor > v.Ceiling - y)
             {
                 // Both set: more room.

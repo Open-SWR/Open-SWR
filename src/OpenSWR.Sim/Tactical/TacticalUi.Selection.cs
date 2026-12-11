@@ -73,13 +73,15 @@ public sealed partial class TacticalUi
     void Voice(int alliance, int empire) => Voices.Add(_b.Local == 0 ? alliance : empire);
 
     /// <summary>
-    /// May be escorted: the unit's simulation group is not on mission 1 and its UI mission is not 1. Inferred: no
+    /// May be escorted: the unit's simulation group is not on Escort and its UI mission is not Escort. Inferred: no
     /// simulation group yet means it may be escorted.
     /// </summary>
     static bool Escortable(TacticalUnit u) => u.Group is not { } g
         || g.Mission != TacticalMissionNumber.Escort && g.UiMission != TacticalMissionNumber.Escort;
 
-    /// <summary>Attackable: active and not in state 6, 7, 8 or 10 (so state 2 or 4).</summary>
+    /// <summary>
+    /// Attackable: active and not JumpOrdered, Accelerating, InHyperspace or DeathStarRun (so Active or Recovering).
+    /// </summary>
     static bool Attackable(TacticalUnit u) => u.State is TacticalUnitState.Active or TacticalUnitState.Recovering;
 
     /// <summary>
@@ -89,7 +91,7 @@ public sealed partial class TacticalUi
 
     /// <summary>
     /// Inferred: a destroyed unit stays in the UI member list of its UI group when that group is not its simulation
-    /// group, until the group is deleted; the readers that pick or aim from the UI member list skip state 11.
+    /// group, until the group is deleted; the readers that pick or aim from the UI member list skip Destroyed units.
     /// </summary>
     static IEnumerable<TacticalUnit> Alive(IEnumerable<TacticalUnit> units)
         => units.Where(u => u.State != TacticalUnitState.Destroyed);
@@ -103,7 +105,7 @@ public sealed partial class TacticalUi
     /// <summary>
     /// Task-force mode created from a selection: create from the selection, bind to the slot, add each pending target
     /// to the group's UI target list and each pending nav point to its UI nav list; the info unit is the first
-    /// selected; the first pending target, if an own ship, gives mission 1 through the task-force mode's mission
+    /// selected; the first pending target, if an own ship, gives mission Escort through the task-force mode's mission
     /// handler (with its voice).
     /// </summary>
     Mode FromSelection(IReadOnlyList<TacticalUnit> selection, IReadOnlyList<TacticalNavPoint> navs,

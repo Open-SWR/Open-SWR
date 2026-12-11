@@ -14,7 +14,7 @@ public sealed partial class TacticalBattle
         var members = g.G.Members.Select(m => _byUnit[m]).Where(g.Members.Contains).ToList();
         g.Nav = new Navigator(g.Fighters ? TacticalFormation.Fighter : TacticalFormation.Line,
             members.FirstOrDefault()?.Key ?? 0);
-        foreach (TacticalUnit? u in members)
+        foreach (TacticalUnit u in members)
         {
             AddToNav(g.Nav, u);
         }

@@ -201,7 +201,8 @@ public static partial class BattleEngine
         // Any owner.
         sc.Shielded = s.Contents.Any(x => Family.Of(x.Type) == Families.DeathStarShield && x.Usable);
         // Capacity = FighterCapacity - fighters aboard (Inferred: Existing) + Usable fighters aboard.
-        sc.Capacity = Sd(game, ds, SdField.FighterCapacity) - ds.Contents.Count(y => Family.IsFighter(y.Type) && y.Existing)
+        sc.Capacity = Sd(game, ds, SdField.FighterCapacity)
+            - ds.Contents.Count(y => Family.IsFighter(y.Type) && y.Existing)
             + ds.Contents.Count(y => Family.IsFighter(y.Type) && y.Usable);
         sides[1].Scene = sc;
         sides[1].DeathStars.Add(ds);

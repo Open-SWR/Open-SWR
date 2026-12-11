@@ -61,9 +61,17 @@ public sealed partial class TacticalBattle
 
             var moved = big.Members.Skip(1).Take(big.Members.Count / 2).ToList();
             foreach (TacticalUnit u in moved)
-            { big.Members.Remove(u); big.G.Members.Remove(u.U); }
+            {
+                big.Members.Remove(u);
+                big.G.Members.Remove(u.U);
+            }
+
             foreach (TacticalUnit u in moved)
-            { big.UiMemberList.Remove(u); u.UiGroup = null; }
+            {
+                big.UiMemberList.Remove(u);
+                u.UiGroup = null;
+            }
+
             slots[slot] = NewGroup(side, true, slot, moved.Select(u => u.U));
         }
         if (side.Index == Local)
@@ -87,55 +95,34 @@ public sealed partial class TacticalBattle
     /// </summary>
     void SetupTaskForces(BattleEngine.Side side)
     {
-        (List<BattleEngine.Unit> heavy, List<BattleEngine.Unit> laser, List<BattleEngine.Unit>? unarmed) =
-            _setupLists[side.Index] = BattleEngine.SortCapital(side);
-        int n1 = Make(heavy, 0, 3);
-        int n2 = Make(laser, n1, n1 + 3);
-        Make(unarmed, n1 + n2, 7);
-
-        int Make(List<BattleEngine.Unit> list, int lo, int hi)
+        _setupLists[side.Index] = BattleEngine.SortCapital(side);
+        TacticalGroup? current = null;
+        foreach ((BattleEngine.Unit u, bool starts, int k) in BattleEngine.CapitalSplit(_setupLists[side.Index]))
         {
-            int n = list.Count;
-            if (n == 0)
+            TacticalUnit t = _byUnit[u];
+            if (starts)
             {
-                return 0;
-            }
-
-            int g = BattleEngine.GroupCount(n, lo, hi);
-            int stride = n / g;
-            int made = 0;
-            int k = lo;
-            TacticalGroup? current = null;
-            for (int j = 0; j < n; j++)
-            {
-                TacticalUnit t = _byUnit[list[j]];
-                if (BattleEngine.GroupStart(j, stride, made, g))
+                t.Position = t.Previous =
+                    new V3(0, k == 0 ? 0 : k >= 7 ? 32 : (k + 1) / 2 * 8 * (k % 2 == 1 ? 1 : -1), t.Position.Z);
+                current = Wrap(BattleEngine.AddGroup(side, false, [u]), side.Index, -1);
+                Found(current);
+                if (side.Index == Local && k < TacticalUi.TaskForceSlots)
                 {
-                    t.Position = t.Previous =
-                        new V3(0, k == 0 ? 0 : k >= 7 ? 32 : (k + 1) / 2 * 8 * (k % 2 == 1 ? 1 : -1), t.Position.Z);
-                    current = Wrap(BattleEngine.AddGroup(side, false, [list[j]]), side.Index, -1);
-                    Found(current);
-                    if (side.Index == Local && k < TacticalUi.TaskForceSlots)
-                    {
-                        Ui.TaskForces[k] = current;
-                    }
-
-                    made++;
-                    k++;
-                }
-                else
-                {
-                    Join(current!, t);
-                    current!.UiMemberList.Add(t);
-                    t.UiGroup = current;
-                }
-                foreach (TacticalUnit m in current!.Members)
-                {
-                    m.Position += DesiredVector(m);
-                    m.Previous = m.Position;
+                    Ui.TaskForces[k] = current;
                 }
             }
-            return made;
+            else
+            {
+                Join(current!, t);
+                current!.UiMemberList.Add(t);
+                t.UiGroup = current;
+            }
+
+            foreach (TacticalUnit m in current!.Members)
+            {
+                m.Position += DesiredVector(m);
+                m.Previous = m.Position;
+            }
         }
     }
 

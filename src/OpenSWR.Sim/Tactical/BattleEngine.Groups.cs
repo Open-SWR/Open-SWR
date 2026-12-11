@@ -135,35 +135,54 @@ public static partial class BattleEngine
     /// </summary>
     internal static void CapitalGroups(Side side)
     {
-        (List<Unit> heavy, List<Unit> laser, List<Unit> unarmed) = SortCapital(side);
-        int n1 = Groups(heavy, 0, 3);
-        int n2 = Groups(laser, n1, n1 + 3);
-        Groups(unarmed, n1 + n2, 7);
-
-        int Groups(List<Unit> list, int lo, int hi)
+        Group? current = null;
+        foreach ((Unit unit, bool starts, int _) in CapitalSplit(SortCapital(side)))
         {
+            if (starts)
+            {
+                current = AddGroup(side, false, []);
+            }
+
+            current!.Members.Add(unit);
+            unit.Group = current;
+        }
+    }
+
+    /// <summary>
+    /// The capital-ship group split shared by the automatic battle, the tactical setup and the tactical rebuild: the
+    /// turbolaser / ion list over slots 0 to 3, the laser list over n1 to n1 + 3 and the unarmed list over n1 + n2 to
+    /// 7 (n1, n2 = the groups made from the lists before), each with <see cref="GroupCount"/> groups of stride n / g.
+    /// Yields every unit in list order, whether it starts a new group, and the slot of the group it starts.
+    /// </summary>
+    internal static IEnumerable<(Unit Unit, bool Starts, int Slot)> CapitalSplit(
+        (List<Unit> Heavy, List<Unit> Laser, List<Unit> Unarmed) lists)
+    {
+        List<Unit>[] order = [lists.Heavy, lists.Laser, lists.Unarmed];
+        int lo = 0;
+        for (int l = 0; l < order.Length; l++)
+        {
+            List<Unit> list = order[l];
             int n = list.Count;
             if (n == 0)
             {
-                return 0;
+                continue;
             }
 
+            int hi = l < order.Length - 1 ? lo + 3 : 7;
             int g = GroupCount(n, lo, hi);
             int stride = n / g;
             int made = 0;
-            Group? current = null;
             for (int j = 0; j < n; j++)
             {
-                if (GroupStart(j, stride, made, g))
+                bool starts = GroupStart(j, stride, made, g);
+                yield return (list[j], starts, lo + made);
+                if (starts)
                 {
-                    current = AddGroup(side, false, []);
                     made++;
                 }
-
-                current!.Members.Add(list[j]);
-                list[j].Group = current;
             }
-            return made;
+
+            lo += made;
         }
     }
 

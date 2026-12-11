@@ -29,21 +29,25 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// The death effect (kind 2), then the explosion sound.
+    /// <summary>The death effect (kind 2), then the explosion sound.</summary>
     void Death(TacticalUnit p, TacticalWeapon w)
     {
         Effect(p, w, TacticalEffectKind.Death);
         Sounds.Add(Explosion(p));
     }
 
+    /// <summary>
     /// Explosion sound: ExplosionSmall (9) a fighter or a capital ship of hull maximum (Inferred) &lt; 1100;
     /// ExplosionMedium (10) up to 2000; ExplosionLarge (11) above.
+    /// </summary>
     internal static int Explosion(TacticalUnit t) => t.Fighter || t.HullMax < 1100 ? TacticalEffectSound.ExplosionSmall
         : t.HullMax <= 2000 ? TacticalEffectSound.ExplosionMedium : TacticalEffectSound.ExplosionLarge;
 
+    /// <summary>
     /// The selection sound of a unit: fighter SelectionFighterAlliance side index 0 / SelectionFighterEmpire side index
     /// 1; capital ship SelectionCapitalLarge hull maximum >= 2000, SelectionCapitalMedium >= 1100, else
     /// SelectionCapitalSmall.
+    /// </summary>
     public static int Selection(TacticalUnit t) => t.Fighter
         ? (t.Side == 0 ? TacticalEffectSound.SelectionFighterAlliance : TacticalEffectSound.SelectionFighterEmpire)
         : t.HullMax >= 2000 ? TacticalEffectSound.SelectionCapitalLarge : t.HullMax >= 1100
@@ -198,7 +202,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// The hint machine, every running frame with the wall-clock frame ms (also while paused, Inferred): Waiting counts
     /// down t, then the monitor (Monitor: "attack possible" falling gives TooFewFighters for an Alliance player when
-    /// both sides have fighters, no run is in progress and no side-index-0 group is on mission 6; rising gives
+    /// both sides have fighters, no run is in progress and no side-index-0 group is on AttackDeathStar; rising gives
     /// DeathStarAttackPossible / DeathStarAttackPossibleEmpire); the opening (the four opening lines, not during the
     /// intro): every 6000 ms the next line of [BattleStart, DeathStarPresent, DeathStarShielded, TooFewFighters]
     /// (Empire: BattleStartEmpire only).
@@ -313,8 +317,10 @@ public sealed partial class TacticalBattle
         Ui.InCommand = !Computer[Local];
     }
 
+    /// <summary>
     /// Intro clock: + min(ms * 0.4, 200) (the cap is on the product); at 1500 world state 4 and the UI in command
     /// (unless the local side is computer-controlled).
+    /// </summary>
     void IntroStep(double ms)
     {
         _intro = Math.Min(IntroLength, _intro + Math.Min(ms * 0.4, 200));
@@ -324,8 +330,7 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// <summary>Lane L = (unit key + type index) modulo 4.</summary>
-    // Keys are positive.
+    /// <summary>Lane L = (unit key + type index) modulo 4 (keys are positive).</summary>
     static int Lane(TacticalUnit u) => (u.Key + u.TypeIndex) % 4;
 
     /// <summary>
@@ -345,8 +350,10 @@ public sealed partial class TacticalBattle
         return t >= T ? V3.Zero : Forward(u.Side) * (d * (t / T) * (t / T) - d);
     }
 
-    /// The drawn jump-out offset (state 7): along -F, k_L * (t / 1000)^2, t = the hyperspace timer ( &lt;= 4000 ms); k
-    /// = 400 / 4.0^2, 575 / 3.75^2, 650 / 3.925^2, 325 / 3.725^2.
+    /// <summary>
+    /// The drawn jump-out offset (Accelerating): along -F, k_L * (t / 1000)^2, t = the hyperspace timer ( &lt;= 4000
+    /// ms); k = 400 / 4.0^2, 575 / 3.75^2, 650 / 3.925^2, 325 / 3.725^2.
+    /// </summary>
     public V3 JumpOffset(TacticalUnit u)
     {
         if (u.State != TacticalUnitState.Accelerating)
@@ -365,6 +372,6 @@ public sealed partial class TacticalBattle
         return Forward(u.Side) * -(k * s * s);
     }
 
-    /// Gravity-well loop: an active (state 2) unit with its blocker flag set (a GravityWell ship).
+    /// <summary>Gravity-well loop: an Active unit with its blocker flag set (a GravityWell ship).</summary>
     public bool GravityLoop(TacticalUnit u) => u.State == TacticalUnitState.Active && u.U.Blocker;
 }

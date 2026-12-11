@@ -1,8 +1,8 @@
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// A mission object of a tactical group: the mission number, a scratch value, a done flag, a started flag and a hook
-/// flag. Status is 1 when started, else 2 when done, else 0. Created by the set-mission message handler for missions
+/// A mission object of a tactical group: the mission number, the recovery's all-full flag, a done flag, a started flag
+/// and a hook flag. Status is 1 when started, else 2 when done, else 0. Created by the set-mission message handler for missions
 /// 1-11, every field 0.
 /// </summary>
 public class TacticalMission
@@ -10,21 +10,22 @@ public class TacticalMission
     internal TacticalMission(TacticalMissionNumber number) => Number = number;
     /// <summary>The mission number.</summary>
     public TacticalMissionNumber Number { get; }
-    internal int Scratch;
     /// <summary>
-    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
-    /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
+    /// Recovery: the case where every hangar is full and empty has been handled once. Named by this use; meaning in the
+    /// original is unknown.
+    /// </summary>
+    internal bool AllFullHandled;
+    /// <summary>
+    /// Done: an attack step has ordered its target (cleared when the replace-targets message runs); the Death Star run
+    /// has arrived. Named by these uses. Meaning in the original is unknown.
     /// </summary>
     internal bool Done;
     /// <summary>
-    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
-    /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
+    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played; a
+    /// hook was ordered. Named by these uses. Meaning in the original is unknown.
     /// </summary>
     internal bool Started;
-    /// <summary>
-    /// Started: the Death Star run's init is done; recovery: its voice ("no carrier" or "group recovered") played.
-    /// Hooked: the hook manoeuvre was ordered. Named by these uses. Meaning in the original is unknown.
-    /// </summary>
+    /// <summary>Hooked: the hook manoeuvre was ordered.</summary>
     internal bool Hooked;
     /// <summary>Status code, see the summary above.</summary>
     public TacticalMissionStatus Status => Started ? TacticalMissionStatus.Started : Done ? TacticalMissionStatus.Done
@@ -41,7 +42,7 @@ public sealed partial class TacticalUnit
 /// <summary>Tactical group part: the mission object and the nearest-enemy list.</summary>
 public sealed partial class TacticalGroup
 {
-    /// <summary>The mission object, none for mission 0 and refused missions.</summary>
+    /// <summary>The mission object, none for mission None and refused missions.</summary>
     public TacticalMission? Object { get; internal set; }
     /// <summary>Nearest-enemy list: at most one unit, rebuilt every turn.</summary>
     internal readonly List<TacticalUnit> NearestList = [];
@@ -102,13 +103,13 @@ public sealed partial class TacticalBattle
     // Set mission.
 
     /// <summary>
-    /// Set-mission message: the old mission object is deleted, and old mission 1 clears the simulation target list. The
-    /// group's mission number becomes m. Then, per m (nav and targets are the group's two lists): 1 clears nav, and a
-    /// task force switches to the sphere formation; 2 applies only to a fighter group (else the old number stays, with
-    /// no object), and the local side's group leaves its fighter button and clears nav and targets; 3, 4 and 5 clear
-    /// nav and targets; 6 applies only to a fighter group of side index 0 (else the old number stays), clears nav and
-    /// targets, and sets side index 0's Death Star flag to false; 7-11 clear nav. Missions 1-11 get their object; other
-    /// numbers get none.
+    /// Set-mission message: the old mission object is deleted, and old mission Escort clears the simulation target
+    /// list. The group's mission number becomes m. Then, per m (nav and targets are the group's two lists): 1 clears
+    /// nav, and a task force switches to the sphere formation; 2 applies only to a fighter group (else the old number
+    /// stays, with no object), and the local side's group leaves its fighter button and clears nav and targets; 3, 4
+    /// and 5 clear nav and targets; 6 applies only to a fighter group of side index 0 (else the old number stays),
+    /// clears nav and targets, and sets side index 0's Death Star flag to false; 7-11 clear nav. Missions 1-11 get
+    /// their object; other numbers get none.
     /// </summary>
     internal void MissionMessage(TacticalGroup g, TacticalMissionNumber m)
     {
@@ -161,7 +162,7 @@ public sealed partial class TacticalBattle
             default:
                 return;
         }
-        // Mission 3's object is initialised at once (scratch value 0).
+        // Every field of a new mission object starts cleared; AttackDeathStar gets the run object.
         g.Object = m == TacticalMissionNumber.AttackDeathStar ? NewRun(g) : new TacticalMission(m);
     }
 
@@ -235,8 +236,8 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Missions 4 / 5 step: nothing when done or when the scorer's skip test holds; else the first wanted unit of the
-    /// side's candidate list of type 1 (mission 4) or 0 (mission 5) becomes the sole UI target, done is set, and the
-    /// replace-targets message is sent (which clears done when it runs).
+    /// side's candidate list of type Fighter (AttackFighters) or CapitalShip (AttackCapitalShips) becomes the sole UI
+    /// target, done is set, and the replace-targets message is sent (which clears done when it runs).
     /// </summary>
     void AttackStep(TacticalGroup g)
     {
@@ -261,7 +262,7 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Side centroids, run every frame from the end test: the last frame's results become the centroids, then each
-    /// side's sum over its state-2 units is divided by the count of its units in states 2, 4, 6, 7, 8, 10 (zero with
+    /// side's sum over its Active units is divided by the count of its units in battle or DeathStarRun (zero with
     /// count 0; as read).
     /// </summary>
     void Centroids()
@@ -287,19 +288,18 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Hook picker: N = nav point, d = C - N; D = Left (-d.z, d.y, d.x), Right (d.z, d.y, -d.x), Hammer (d.x, d.z,
     /// -d.y), Anvil (d.x, d.z, d.y); a zero D becomes the negated forward of the first target's side, normalised. T =
-    /// the simulation target with the largest position * D above 0, else the enemy unit (active, not state 6) with the
-    /// largest position * D, scanning the capital-ship tree then the fighter tree in tree order (Inferred: one running
-    /// maximum, strictly larger wins).
-    /// No T gives mission 0. Q = N + 0.75 * R(T - N), with Left plus pi/8 and Right minus pi/8 about y, and Hammer
-    /// minus pi/8 and Anvil plus pi/8 about x. The nearest of the 105 nav points to Q (strictly smaller wins) becomes
-    /// the sole UI nav list entry, the replace-nav-points message is sent, and both flags are set.
-    /// Called only with LeftHook, RightHook, Hammer or Anvil.
+    /// the simulation target with the largest position * D above 0, else the enemy unit (active, not JumpOrdered) with
+    /// the largest position * D, scanning the capital-ship tree then the fighter tree in tree order (Inferred: one
+    /// running maximum, strictly larger wins). No T gives mission None. Q = N + 0.75 * R(T - N), with Left plus pi/8
+    /// and Right minus pi/8 about y, and Hammer minus pi/8 and Anvil plus pi/8 about x. The nearest of the 105 nav
+    /// points to Q (strictly smaller wins) becomes the sole UI nav list entry, the replace-nav-points message is sent,
+    /// and both flags are set. Called only with LeftHook, RightHook, Hammer or Anvil.
     /// </summary>
     internal void Hook(TacticalGroup g, V3 c)
     {
         TacticalMission o = g.Object!;
         TacticalMissionNumber m = o.Number;
-        o.Scratch = 0;
+        o.AllFullHandled = false;
         V3 n = g.NavPoint;
         V3 d = c - n;
         V3 dir = m switch
@@ -379,29 +379,7 @@ public sealed partial class TacticalBattle
                 continue;
             }
 
-            bool r = f.Recovery != TacticalRecovery.None;
-            bool allFull = true;
-            if (!r && f.U.Carrier is { } c)
-            {
-                r = c.Type == TacticalUnitType.DeathStarScene
-                    ? BattleEngine.Alive(scene) && Reserve(BattleEngine.Resolve(c, Sides)!, f)
-                    : IsActive(c) && Reserve(c, f);
-            }
-
-            if (f.Recovery == TacticalRecovery.None)
-            {
-                foreach (BattleEngine.Unit s in Sides[f.Side].Ships.Where(IsActive).ToList())
-                {
-                    if (Reserve(s, f))
-                    { r = true; break; }
-                    allFull = FullEmpty(s) && allFull;
-                }
-                if (!r && f.Side == 1 && BattleEngine.Alive(scene))
-                {
-                    r = Reserve(scene!, f);
-                    allFull = FullEmpty(scene!) && allFull;
-                }
-            }
+            (bool r, bool allFull) = ReserveCarrier(f, scene);
             if (!r && !o.Started)
             {
                 o.Started = true;
@@ -409,9 +387,9 @@ public sealed partial class TacticalBattle
                 Ui.Voices.Add((g.Side == 0 ? TacticalVoice.FighterGroupNoCarrier
                     : TacticalVoice.FighterGroupNoCarrierEmpire) + g.Colour);
             }
-            if (!r && allFull && o.Scratch == 0)
+            if (!r && allFull && !o.AllFullHandled)
             {
-                o.Scratch = 1;
+                o.AllFullHandled = true;
                 if (_state[g.Side] == TacticalSideState.Fighting)
                 {
                     if (g.Side == Local && g.Colour >= 0)
@@ -435,7 +413,6 @@ public sealed partial class TacticalBattle
             if (BattleEngine.Resolve(f.U.Carrier, Sides) is not { } h
                 || (f.Position - LaunchPoint(HangarOf(h))).Length >= 2.0)
             {
-                // The Death Star scene's point is (-W/2, 0, 0).
                 continue;
             }
 
@@ -451,35 +428,60 @@ public sealed partial class TacticalBattle
         }
     }
 
+    /// <summary>
+    /// The carrier search of the recover step for an active member: without a reservation, its own carrier (the live
+    /// scene, else an active ship); else, still without one, the first active ship of the side's ship list with a free
+    /// place, else (side index 1) a live scene. Returns whether the member holds a reservation and whether every
+    /// hangar tried was full and empty.
+    /// </summary>
+    (bool Reserved, bool AllFull) ReserveCarrier(TacticalUnit f, BattleEngine.Unit? scene)
+    {
+        bool r = f.Recovery != TacticalRecovery.None;
+        bool allFull = true;
+        if (!r && f.U.Carrier is { } c)
+        {
+            r = c.Type == TacticalUnitType.DeathStarScene
+                ? BattleEngine.Alive(scene) && Reserve(BattleEngine.Resolve(c, Sides)!, f)
+                : IsActive(c) && Reserve(c, f);
+        }
+
+        if (f.Recovery != TacticalRecovery.None)
+        {
+            return (r, allFull);
+        }
+
+        foreach (BattleEngine.Unit s in Sides[f.Side].Ships.Where(IsActive).ToList())
+        {
+            if (Reserve(s, f))
+            {
+                r = true;
+                break;
+            }
+
+            allFull = FullEmpty(s) && allFull;
+        }
+
+        if (!r && f.Side == 1 && BattleEngine.Alive(scene))
+        {
+            r = Reserve(scene!, f);
+            allFull = FullEmpty(scene!) && allFull;
+        }
+
+        return (r, allFull);
+    }
+
     // Tactical targeting objects.
 
     /// <summary>
     /// Candidate build: the other side's ship list (a wanted unit goes to C, else an active one to U), its second
-    /// list's units active and not in state 10 (wanted goes to C, else U), and its pending units in state 1 or 3 go to
-    /// C. Each group is sorted by negative threat (tactical) ascending, ties by key; U is appended after C.
+    /// list's units active and not DeathStarRun (wanted goes to C, else U), and its pending units Docked or Launching
+    /// go to C. Each group is sorted by negative threat ascending (the automatic formula with the same passenger
+    /// records; the fire-record term is always 0, as read), ties by key; U is appended after C.
     /// </summary>
     internal void BuildCandidates(int i)
     {
-        BattleEngine.Side other = Sides[1 - i];
-        List<BattleEngine.Unit> Sort(IEnumerable<BattleEngine.Unit> units)
-            => [.. units.OrderBy(u => -Threat(u)).ThenBy(u => u.Key)];
-        var listed = other.Ships.Concat(other.Fighters.Where(u => u.State is TacticalUnitState.Active
-            or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)).ToList();
-        List<BattleEngine.Unit> c =
-            Sort(listed.Where(Wanted)
-            .Concat(Sides[0]
-            .Pending.Where(u => u.Side == other.Index && u.State is TacticalUnitState.Docked
-            or TacticalUnitState.Launching)));
-        c.AddRange(Sort(listed.Where(u => !Wanted(u) && u.State is TacticalUnitState.Active
-            or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered)));
-        _candidates[i] = c;
+        _candidates[i] = BattleEngine.Candidates(Sides[1 - i], Sides[0].Pending, IsActive, Wanted);
     }
-
-    /// <summary>
-    /// Scorer kind 2 threat: the automatic formula with the same passenger records (the setup's records held in the
-    /// world lists, as the battle's own lists hold them); the fire-record term is always 0 (as read).
-    /// </summary>
-    static double Threat(BattleEngine.Unit u) => BattleEngine.Threat(u);
 
     /// <summary>
     /// Wanted test: active and, with the side that targets the unit: not withdrawing means weapon rate != 0;
@@ -498,7 +500,8 @@ public sealed partial class TacticalBattle
             return BattleEngine.WeaponRate(u) != 0;
         }
 
-        return CanJump(_byUnit[u]) || u.Hyperdrives - u.HyperCh != 0 && !(u.SpeedCh >= 4 || u.EngineDown >= 10000.0);
+        return CanJump(_byUnit[u])
+            || (u.Hyperdrives - u.HyperCh != 0 && !(u.SpeedCh >= 4 || u.EngineDown >= 10000.0));
     }
 
     /// <summary>
@@ -508,15 +511,12 @@ public sealed partial class TacticalBattle
     /// </summary>
     internal double TimeToKill(BattleEngine.Unit t, BattleEngine.Group g, ref double acc)
     {
-        acc += BattleEngine.GroupRate(g, t, Sides);
-        double value = Math.Max(1, 0.65 * t.Hull + t.Shield);
-        double net = acc - BattleEngine.ShieldRate(t);
-        if (net <= 0)
+        double ttk = BattleEngine.TimeToKill(t, g, ref acc, Sides);
+        if (ttk < 0)
         {
             return -1;
         }
 
-        double ttk = value / net;
         TacticalGroup tg = _byGroup[g];
         V3 gap = _byUnit[t].Position - tg.NavPoint;
         if (!gap.IsZero)
@@ -527,7 +527,9 @@ public sealed partial class TacticalBattle
         return ttk;
     }
 
-    /// <summary>Skip test: mission 2, 3 or 6; else the automatic rule over the side's group list.</summary>
+    /// <summary>
+    /// Skip test: mission Recover, Withdraw or AttackDeathStar; else the automatic rule over the side's group list.
+    /// </summary>
     bool Skip(TacticalGroup g) => g.Mission is TacticalMissionNumber.Recover or TacticalMissionNumber.Withdraw
         or TacticalMissionNumber.AttackDeathStar
         || BattleEngine.SkipRule(g.G, Sides[g.Side].Groups, Wanted, TimeToKill);
@@ -563,43 +565,22 @@ public sealed partial class TacticalBattle
 
             Post(Stamp, TacticalMessage.GroupDelete, () => DeleteGroup(g));
         }
-        (List<BattleEngine.Unit> heavy, List<BattleEngine.Unit> laser, List<BattleEngine.Unit>? unarmed) =
-            _setupLists[i];
-        int n1 = Build(heavy, 0, 3);
-        int n2 = Build(laser, n1, n1 + 3);
-        Build(unarmed, n1 + n2, 7);
-
-        int Build(List<BattleEngine.Unit> list, int lo, int hi)
+        TacticalGroup? current = null;
+        foreach ((BattleEngine.Unit u, bool starts, int slot) in BattleEngine.CapitalSplit(_setupLists[i]))
         {
-            int n = list.Count;
-            if (n == 0)
+            TacticalUnit t = _byUnit[u];
+            if (starts)
             {
-                return 0;
-            }
-
-            int count = BattleEngine.GroupCount(n, lo, hi);
-            int stride = n / count;
-            int made = 0;
-            TacticalGroup? current = null;
-            for (int j = 0; j < n; j++)
-            {
-                TacticalUnit t = _byUnit[list[j]];
-                if (BattleEngine.GroupStart(j, stride, made, count))
+                current = CreateTaskForce(t);
+                if (i == Local && slot < TacticalUi.TaskForceSlots)
                 {
-                    current = CreateTaskForce(t);
-                    if (i == Local && lo + made < TacticalUi.TaskForceSlots)
-                    {
-                        Ui.TaskForces[lo + made] = current;
-                    }
-
-                    made++;
-                }
-                else
-                {
-                    JoinTaskForce(current!, t);
+                    Ui.TaskForces[slot] = current;
                 }
             }
-            return made;
+            else
+            {
+                JoinTaskForce(current!, t);
+            }
         }
     }
 

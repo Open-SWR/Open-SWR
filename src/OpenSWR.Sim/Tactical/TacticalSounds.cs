@@ -203,6 +203,13 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     public static SoundClass Class(int n) => n < TacticalVoice.BattleStart ? SoundClass.Effect
         : n < TacticalVoice.RunCommentary ? SoundClass.Voice : SoundClass.RunCommentary;
 
+    /// <summary>First TACTICAL WAVE id of the effect table.</summary>
+    const int EffectWaveBase = 13000;
+    /// <summary>WAVE id of the voice <see cref="TacticalVoice.BattleStart"/>.</summary>
+    const int VoiceWaveBase = 14001;
+    /// <summary>WAVE id of the voice <see cref="TacticalVoice.BattleStartEmpire"/>.</summary>
+    const int EmpireVoiceWaveBase = 15001;
+
     static int Limit(SoundClass c) => c == SoundClass.Effect ? 5 : 1;
 
     double Timeout(SoundClass c) => c switch
@@ -224,7 +231,7 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
     {
         if (n < TacticalVoice.BattleStart)
         {
-            int b = 13000;
+            int b = EffectWaveBase;
             for (int i = 0; i < n; i++)
             {
                 b += Variants(i);
@@ -232,7 +239,9 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
 
             return ("TACTICAL.DLL", b + v);
         }
-        return (local == 0 ? "VOICEFXA.DLL" : "VOICEFXE.DLL", n <= 153 ? 14001 + (n - 32) : 15001 + (n - 154));
+        return (local == 0 ? "VOICEFXA.DLL" : "VOICEFXE.DLL", n <= TacticalVoice.BattleEndS3
+            ? VoiceWaveBase + (n - TacticalVoice.BattleStart)
+            : EmpireVoiceWaveBase + (n - TacticalVoice.BattleStartEmpire));
     }
 
     /// <summary>Request(n, q): the serial of the request (started or queued), null when dropped.</summary>
@@ -355,13 +364,9 @@ public sealed class TacticalSounds(int local, ITacticalSoundSink sink, Func<int,
 /// </summary>
 public static class TacticalEffectSound
 {
-    /// <summary>
-    /// Laser shot: a capital ship's sound; a fighter's is LaserFighter + side index (3 Alliance, 4 Empire).
-    /// </summary>
+    /// <summary>Laser shot of a capital ship.</summary>
     public const int LaserCapital = 0;
-    /// <summary>
-    /// Laser shot: a capital ship's sound; a fighter's is LaserFighter + side index (3 Alliance, 4 Empire).
-    /// </summary>
+    /// <summary>Laser shot of a fighter: LaserFighter + side index (3 Alliance, 4 Empire).</summary>
     public const int LaserFighter = 3;
     /// <summary>Turbolaser and torpedo shots.</summary>
     public const int TurbolaserShot = 1;
@@ -397,25 +402,15 @@ public static class TacticalEffectSound
     public const int FighterJumpOut = 29;
     /// <summary>Jump-out (hyperspace) start sound of a capital ship.</summary>
     public const int CapitalJumpOut = 31;
-    /// <summary>
-    /// Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.
-    /// </summary>
+    /// <summary>Explosion of a destroyed fighter or capital ship of hull maximum below 1100.</summary>
     public const int ExplosionSmall = 9;
-    /// <summary>
-    /// Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.
-    /// </summary>
+    /// <summary>Explosion of a destroyed capital ship of hull maximum 1100 to below 2000.</summary>
     public const int ExplosionMedium = 10;
-    /// <summary>
-    /// Explosion of a destroyed unit, by hull maximum: small (fighters and hull below 1100), medium (to 2000), large.
-    /// </summary>
+    /// <summary>Explosion of a destroyed capital ship of hull maximum 2000 and above.</summary>
     public const int ExplosionLarge = 11;
-    /// <summary>
-    /// Selection of a unit: fighters by side, capital ships by hull maximum (2000 and above, 1100 and above, below).
-    /// </summary>
+    /// <summary>Selection sound of an Empire fighter.</summary>
     public const int SelectionFighterEmpire = 21;
-    /// <summary>
-    /// Selection of a unit: fighters by side, capital ships by hull maximum (2000 and above, 1100 and above, below).
-    /// </summary>
+    /// <summary>Selection sound of an Alliance fighter.</summary>
     public const int SelectionFighterAlliance = 22;
     /// <summary>Selection sound of a large capital ship.</summary>
     public const int SelectionCapitalLarge = 23;

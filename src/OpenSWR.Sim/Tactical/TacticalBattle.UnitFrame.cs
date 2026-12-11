@@ -48,7 +48,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Desired facing of a capital ship: mission 3 gives -forward; v != 0 gives v; v = 0 gives the current facing
     /// unless the formation is settled (nav velocity 0, stuck >= 5) on a ship target: then broadside, the target
-    /// direction turned about y by a * pi/2 (a = the arc choice against ships, 4 gives 0); y := 0, zero gives current
+    /// direction turned about y by a * pi/2 (a = the arc choice against ships, no arc gives 0); y := 0, zero gives current
     /// facing, normalised.
     /// </summary>
     V3 ShipFacing(TacticalUnit t, V3 v)
@@ -71,7 +71,7 @@ public sealed partial class TacticalBattle
         else
         {
             int a = BattleEngine.Arc(t.U, true);
-            d = (target.Position - t.Position).RotateY((a == 4 ? 0 : a) * Math.PI / 2);
+            d = (target.Position - t.Position).RotateY((a == BattleEngine.NoArc ? 0 : a) * Math.PI / 2);
         }
         d = d with { Y = 0 };
         return d.IsZero ? t.Facing.Normalised() : d.Normalised();
@@ -96,7 +96,6 @@ public sealed partial class TacticalBattle
         t.Floor = double.MinValue;
         t.Ceiling = double.MaxValue;
         V3 v = t.Desired = DesiredVector(t);
-        bool blocked = false;
         var near = new List<TacticalUnit>();
         var vert = new Vertical();
         if (!v.IsZero)
@@ -106,62 +105,7 @@ public sealed partial class TacticalBattle
             (t.Floor, t.Ceiling) = (vert.Floor, vert.Ceiling);
         }
         // 3. vertical step.
-        double q = 0.4 * e * dt * 0.001;
-        double y0 = t.Position.Y;
-        double y = y0;
-        double h = t.HalfHeight;
-        if (vert.CV && vert.FV)
-        {
-            if (vert.Ceiling - vert.Floor < 2 * h)
-            {
-                blocked = true;
-            }
-            else
-            {
-                // As written: half the gap from 0, not from the floor.
-                double m = (vert.Ceiling - vert.Floor) * 0.5 - y;
-                y += Math.Sign(m) * Math.Min(Math.Abs(m), q);
-            }
-        }
-        else if (vert.CV)
-        {
-            y -= Math.Min(y - vert.Ceiling, q);
-        }
-        else if (vert.FV)
-        {
-            y += Math.Min(vert.Floor - y, q);
-        }
-        else if (v.Y != 0)
-        {
-            double step = Math.Min(Math.Abs(v.Y), q);
-            if (v.Y > 0 && vert.A)
-            {
-                step = Math.Min(step, vert.Ceiling - y);
-            }
-
-            if (v.Y < 0 && vert.B)
-            {
-                step = Math.Min(step, y - vert.Floor);
-            }
-
-            if (step == 0)
-            {
-                blocked = true;
-            }
-            else
-            {
-                y += Math.Sign(v.Y) * step;
-            }
-        }
-        if (y != y0)
-        {
-            t.Position = t.Position with { Y = y };
-            blocked = Overlaps(t, near);
-            if (blocked)
-            {
-                t.Position = t.Position with { Y = y0 };
-            }
-        }
+        bool blocked = ShipVertical(t, v, vert, 0.4 * e * dt * 0.001, near);
         // 4. forward factor from the previous frame's desired facing; the position noted.
         double c = Math.Max(0, t.Facing.X * t.DesiredFacing.X + t.Facing.Z * t.DesiredFacing.Z);
         V3 noted = t.Position;
@@ -195,6 +139,91 @@ public sealed partial class TacticalBattle
         }
 
         t.Blocked = blocked;
+    }
+
+    /// <summary>
+    /// Vertical step shared by capital ships and fighters: with a ceiling and a floor both crossed, toward half the gap
+    /// (as written: from 0, not from the floor) when the gap holds the unit, else nothing and <paramref name="narrow"/>
+    /// set; above the ceiling down, below the floor up, each by at most <paramref name="rate"/>. Null when neither
+    /// bound is crossed.
+    /// </summary>
+    static double? VerticalStep(Vertical vert, double y, double rate, double halfHeight, out bool narrow)
+    {
+        narrow = false;
+        if (vert.AboveCeiling && vert.BelowFloor)
+        {
+            if (vert.Ceiling - vert.Floor < 2 * halfHeight)
+            {
+                narrow = true;
+                return y;
+            }
+
+            double m = (vert.Ceiling - vert.Floor) * 0.5 - y;
+            return y + Math.Sign(m) * Math.Min(Math.Abs(m), rate);
+        }
+
+        if (vert.AboveCeiling)
+        {
+            return y - Math.Min(y - vert.Ceiling, rate);
+        }
+
+        if (vert.BelowFloor)
+        {
+            return y + Math.Min(vert.Floor - y, rate);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Capital-ship vertical step by at most <paramref name="q"/>: the shared bound step, else toward the desired
+    /// vector's y within the neighbours' ceiling / floor; a move that overlaps a neighbour is undone. Returns whether
+    /// the unit is blocked.
+    /// </summary>
+    static bool ShipVertical(TacticalUnit t, V3 v, Vertical vert, double q, List<TacticalUnit> near)
+    {
+        bool blocked = false;
+        double y0 = t.Position.Y;
+        double y = y0;
+        if (VerticalStep(vert, y, q, t.HalfHeight, out bool narrow) is { } stepped)
+        {
+            blocked = narrow;
+            y = stepped;
+        }
+        else if (v.Y != 0)
+        {
+            double step = Math.Min(Math.Abs(v.Y), q);
+            if (v.Y > 0 && vert.NeighbourAbove)
+            {
+                step = Math.Min(step, vert.Ceiling - y);
+            }
+
+            if (v.Y < 0 && vert.NeighbourBelow)
+            {
+                step = Math.Min(step, y - vert.Floor);
+            }
+
+            if (step == 0)
+            {
+                blocked = true;
+            }
+            else
+            {
+                y += Math.Sign(v.Y) * step;
+            }
+        }
+
+        if (y != y0)
+        {
+            t.Position = t.Position with { Y = y };
+            blocked = Overlaps(t, near);
+            if (blocked)
+            {
+                t.Position = t.Position with { Y = y0 };
+            }
+        }
+
+        return blocked;
     }
 
     /// <summary>
@@ -245,23 +274,7 @@ public sealed partial class TacticalBattle
         Vertical vert = Classify(t, Neighbours(t, speed * c * dt * 0.001));
         (t.Floor, t.Ceiling) = (vert.Floor, vert.Ceiling);
         double rate = 0.4 * speed * dt * 0.001;
-        double y = t.Position.Y;
-        if (vert.CV && vert.FV)
-        {
-            if (vert.Ceiling - vert.Floor >= 2 * t.HalfHeight)
-            {
-                double m = (vert.Ceiling - vert.Floor) * 0.5 - y;
-                y += Math.Sign(m) * Math.Min(Math.Abs(m), rate);
-            }
-        }
-        else if (vert.CV)
-        {
-            y -= Math.Min(y - vert.Ceiling, rate);
-        }
-        else if (vert.FV)
-        {
-            y += Math.Min(vert.Floor - y, rate);
-        }
+        double y = VerticalStep(vert, t.Position.Y, rate, t.HalfHeight, out _) ?? t.Position.Y;
 
         t.Velocity = t.Facing * (speed * c);
         t.Position = (t.Position with { Y = y }) + t.Velocity * (dt * 0.001);
@@ -283,8 +296,13 @@ public sealed partial class TacticalBattle
             return false;
         }
 
-        Post(Stamp, TacticalMessage.SetNavPoint,
-            () => { if (_groups.Contains(g) && g.Nav is not null) { g.Nav.Point = p; } });
+        Post(Stamp, TacticalMessage.SetNavPoint, () =>
+        {
+            if (_groups.Contains(g) && g.Nav is not null)
+            {
+                g.Nav.Point = p;
+            }
+        });
         return true;
     }
 

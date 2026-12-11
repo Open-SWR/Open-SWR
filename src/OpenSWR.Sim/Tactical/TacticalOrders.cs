@@ -68,15 +68,15 @@ public sealed partial class TacticalGroup
     internal readonly List<TacticalUnit> UiMemberList = [];
     internal readonly List<TacticalUnit> UiTargetList = [];
     internal readonly List<TacticalNavPoint> UiNavList = [];
-    /// UI members (the orders write them at once).
+    /// <summary>UI members (the orders write them at once).</summary>
     public IReadOnlyList<TacticalUnit> UiMembers => UiMemberList;
-    /// UI target list.
+    /// <summary>UI target list.</summary>
     public IReadOnlyList<TacticalUnit> UiTargets => UiTargetList;
-    /// UI nav-point list.
+    /// <summary>UI nav-point list.</summary>
     public IReadOnlyList<TacticalNavPoint> UiNav => UiNavList;
-    /// UI mission.
+    /// <summary>UI mission.</summary>
     public TacticalMissionNumber UiMission { get; internal set; }
-    /// Tactic (1 Surround, 2 Stand Off) = the requested acceleration mode.
+    /// <summary>Tactic (1 Surround, 2 Stand Off) = the requested acceleration mode.</summary>
     public TacticalTactic Tactic => RequestedMode;
 }
 
@@ -129,8 +129,10 @@ public sealed partial class TacticalBattle
         }
     }
 
+    /// <summary>
     /// Create from a list: the first unit creates, every further unit joins (leaves its old task force, then UI add +
     /// task-force join message).
+    /// </summary>
     public TacticalGroup CreateTaskForce(IReadOnlyList<TacticalUnit> units)
     {
         TacticalGroup g = CreateTaskForce(units[0]);
@@ -142,7 +144,9 @@ public sealed partial class TacticalBattle
         return g;
     }
 
+    /// <summary>
     /// Join: leave the old task force (task-force leave message), UI add, the task-force join message (group, unit).
+    /// </summary>
     public void JoinTaskForce(TacticalGroup g, TacticalUnit u)
     {
         LeaveTaskForce(u);
@@ -258,8 +262,10 @@ public sealed partial class TacticalBattle
     public IReadOnlyList<TacticalUnit> TargetList(TacticalGroup g) => Current(g) is { } c ? [c, .. g.More]
         : [.. g.More];
 
+    /// <summary>
     /// A nav order: the UI list changes at once, the simulation list by the message (add-nav-point appends,
     /// remove-nav-point removes, replace-nav-points replaces).
+    /// </summary>
     public bool OrderNav(TacticalGroup g, TacticalMessage kind, TacticalNavPoint n)
     {
         if (Done || !_groups.Contains(g)
@@ -293,12 +299,12 @@ public sealed partial class TacticalBattle
     // Mission and tactic setters.
 
     /// <summary>
-    /// Mission setter: 1. refused when (the UI or the simulation mission is 2 or 6), the group's side
-    /// is a computer side other than the local side and m is not TacticalMissionNumber.None; 2. old UI mission 1 means
-    /// UI targets cleared and tactic 1; 3. UI mission set to m, with the list clears per m (2 only for a fighter group,
-    /// 6 only for a fighter group of side index 0, else restored and refused; 10 clears the simulation nav list, as
-    /// read); 4. m = 2 or 6 on the local side means the group leaves its HUD slot; 5.
-    /// set-mission message (the handler).
+    /// Mission setter: 1. refused when (the UI or the simulation mission is 2 or 6), the group's side is a computer
+    /// side other than the local side and m is not TacticalMissionNumber.None; 2. old UI mission Escort means UI
+    /// targets cleared and tactic 1; 3. UI mission set to m, with the list clears per m (2 only for a fighter group, 6
+    /// only for a fighter group of side index 0, else restored and refused; 10 clears the simulation nav list, as
+    /// read); 4. m = 2 or 6 on the local side means the group leaves its HUD slot; 5. set-mission message (the
+    /// handler).
     /// </summary>
     public bool SetMission(TacticalGroup g, TacticalMissionNumber m)
     {
@@ -350,11 +356,13 @@ public sealed partial class TacticalBattle
         return true;
     }
 
+    /// <summary>
     /// Tactic: sets the tactic to t, then the set-mode message (a task force's formation follows at the dispatch: 1
     /// Surround gives a sphere, 2 Stand Off gives a line).
+    /// </summary>
     public void SetTactic(TacticalGroup g, TacticalTactic t) => RequestMode(g, t);
 
-    /// The local side's world withdraw when it may retreat; the withdraw command.
+    /// <summary>The local side's world withdraw when it may retreat; the withdraw command.</summary>
     public bool WithdrawLocal()
     {
         if (!RetreatPossible(Local))

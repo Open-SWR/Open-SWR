@@ -183,7 +183,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        foreach (TacticalUnit? u in (g.Fighters ? g.Members : g.Members.Take(1)).ToList())
+        foreach (TacticalUnit u in (g.Fighters ? g.Members : g.Members.Take(1)).ToList())
         {
             if (!u.Active || u.State is TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating
                 or TacticalUnitState.InHyperspace || !CanJump(u) || (u.Position.Z - edge) * fwd.Z > 8.0)

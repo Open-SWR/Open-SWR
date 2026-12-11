@@ -20,8 +20,12 @@ public sealed partial class TacticalBattle
         }
 
         if (InIntro)
-        // World state 2 (the intro): no turns.
-        { IntroStep(ms); return; }
+        {
+            // World state 2 (the intro): no turns.
+            IntroStep(ms);
+            return;
+        }
+
         _clock += ms;
         if (Ending)
         {
@@ -70,7 +74,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void Step()
     {
-        if (Turn >= 3)
+        if (Turn >= Latency)
         {
             int due = Turn - 1;
             // Inferred: one queue for both sides' messages, in post order.
@@ -256,28 +260,17 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Tactical strength: the left-out rule against the other side's groups over the side's first unit list; then both
     /// sides add their second unit list, side index 1 the pending list before it; the Death Star
-    /// bonus (20000000) where it applies.
+    /// bonus where it applies.
     /// </summary>
     double Strength(BattleEngine.Side side)
     {
-        BattleEngine.Side other = Sides[1 - side.Index];
-        double sum = 0;
-        foreach (BattleEngine.Unit u in side.Ships)
-        {
-            if (other.Groups.Any(g => g.Target == u
-                && BattleEngine.GroupRate(g, u, Sides) >= BattleEngine.ShieldRate(u)))
-            {
-                continue;
-            }
-
-            sum += BattleEngine.Rate(u, true, 1, false);
-        }
+        double sum = BattleEngine.ShipStrength(side, Sides);
         foreach (BattleEngine.Unit u in side.Index == 1 ? side.Pending.Concat(side.Fighters) : side.Fighters)
         {
             sum += BattleEngine.Rate(u, true, 1, false);
         }
 
-        return SceneBonus(side.Index) ? sum + 20000000.0 : sum;
+        return SceneBonus(side.Index) ? sum + BattleEngine.DeathStarBonus : sum;
     }
 
     /// <summary>Retreat possible: the automatic battle's rule with the tactical side state 0.</summary>

@@ -50,9 +50,9 @@ public static partial class BattleEngine
     // Candidates and targeting (no draws).
 
     /// <summary>
-    /// Threat: 15 * strength + 1.0 per passenger record aboard - 0.01 * R /
-    /// base SRR - 0.01 * hf - 0.01 when Docked or Launching; the fire-record term is empty here. A fighter's base is rewritten by
-    /// the read itself 1.0 while it has hull, 0 otherwise (Inferred for the 0 / 0 case).
+    /// Threat: 15 * strength + 1.0 per passenger record aboard - 0.01 * R / base SRR - 0.01 * hf - 0.01 when Docked or
+    /// Launching; the fire-record term is empty here. A fighter's base is rewritten by the read itself 1.0 while it has
+    /// hull, 0 otherwise (Inferred for the 0 / 0 case).
     /// </summary>
     internal static double Threat(Unit u)
     {
@@ -66,8 +66,8 @@ public static partial class BattleEngine
     static bool Wanted(Unit u) => u.State == TacticalUnitState.Active && WeaponRate(u) != 0;
 
     /// <summary>
-    /// Group rate: sum over the group's active members (Active, Recovering, JumpOrdered) of the unit rate on <paramref name="t"/>, rounded to
-    /// float per member.
+    /// Group rate: sum over the group's active members (Active, Recovering, JumpOrdered) of the unit rate on <paramref
+    /// name="t"/>, rounded to float per member.
     /// </summary>
     internal static double GroupRate(Group g, Unit t, Side[] sides)
     {
@@ -135,8 +135,8 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Skip rule: a fighter formation with a member Docked or Launching; else the current target wanted and TTK &lt; 300 (
-    /// != -1) alone or cumulative over the side's other groups on it (each adds its rate, the last value counts).
+    /// Skip rule: a fighter formation with a member Docked or Launching; else the current target wanted and TTK &lt;
+    /// 300 ( != -1) alone or cumulative over the side's other groups on it (each adds its rate, the last value counts).
     /// </summary>
     internal static bool SkipRule(Group g, IEnumerable<Group> sideGroups, Func<Unit, bool> wanted, TtkFn ttk)
     {
@@ -166,14 +166,23 @@ public static partial class BattleEngine
     }
 
     /// <summary>Candidate list.</summary>
-    internal static List<Unit> Candidates(Side side, Side enemy)
+    internal static List<Unit> Candidates(Side side, Side enemy) => Candidates(enemy, side.Pending,
+        state => state == TacticalUnitState.Active, Wanted);
+
+    /// <summary>
+    /// Candidate list (both battles): the enemy's ships and its fighters in a <paramref name="live"/> state; wanted
+    /// ones and the enemy's pending units Docked or Launching give C, the other live ones U; each sorted by -threat,
+    /// ties by key; U appended.
+    /// </summary>
+    internal static List<Unit> Candidates(Side enemy, List<Unit> pending, Func<TacticalUnitState, bool> live,
+        Func<Unit, bool> wanted)
     {
         static List<Unit> Sort(IEnumerable<Unit> units) => [.. units.OrderBy(u => -Threat(u)).ThenBy(u => u.Key)];
-        var listed = enemy.Ships.Concat(enemy.Fighters.Where(u => u.State == TacticalUnitState.Active)).ToList();
-        List<Unit> c = Sort(listed.Where(Wanted)
-            .Concat(side.Pending.Where(u => u.Side == enemy.Index && u.State is TacticalUnitState.Docked
+        var listed = enemy.Ships.Concat(enemy.Fighters.Where(u => live(u.State))).ToList();
+        List<Unit> c = Sort(listed.Where(wanted)
+            .Concat(pending.Where(u => u.Side == enemy.Index && u.State is TacticalUnitState.Docked
             or TacticalUnitState.Launching)));
-        c.AddRange(Sort(listed.Where(u => !Wanted(u) && u.State == TacticalUnitState.Active)));
+        c.AddRange(Sort(listed.Where(u => !wanted(u) && live(u.State))));
         return c;
     }
 
@@ -181,7 +190,7 @@ public static partial class BattleEngine
     /// Time to kill: acc += the group's rate on t; max(1, 0.65 * hull + shield) / (acc - R(t)) when positive, else -1
     /// (distance term 0 in automatic battles, Inferred).
     /// </summary>
-    static double TimeToKill(Unit t, Group g, ref double acc, Side[] sides)
+    internal static double TimeToKill(Unit t, Group g, ref double acc, Side[] sides)
     {
         acc += GroupRate(g, t, sides);
         double value = Math.Max(1, 0.65 * t.Hull + t.Shield);

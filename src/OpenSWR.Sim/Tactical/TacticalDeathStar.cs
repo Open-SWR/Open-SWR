@@ -74,9 +74,7 @@ public enum TacticalRunState
 public sealed class TacticalRun : TacticalMission
 {
     internal TacticalRun() : base(TacticalMissionNumber.AttackDeathStar) { }
-    /// <summary>
-    /// Run state: 2 flying, 5 run, 6 success, 7 failure, 8 abort, 9 success pending, 10 failure pending.
-    /// </summary>
+    /// <summary>Run state.</summary>
     public TacticalRunState State { get; internal set; }
     /// <summary>Timer (ms).</summary>
     public double Timer { get; internal set; }
@@ -86,8 +84,11 @@ public sealed class TacticalRun : TacticalMission
     internal const int VoiceSlots = 9;
     /// <summary>Time between two scheduled run voices (ms).</summary>
     internal const double VoiceStepMs = 12000;
+    /// <summary>Run timer value at which each scheduled voice plays.</summary>
     internal readonly double[] Times = new double[VoiceSlots];
+    /// <summary>Voice request number of each slot.</summary>
     internal readonly int[] Ids = new int[VoiceSlots];
+    /// <summary>The next voice slot to play.</summary>
     internal int VoiceIndex;
 }
 
@@ -130,10 +131,10 @@ public sealed partial class TacticalUi
 public readonly record struct TacticalSuperlaser(int Turn, TacticalUnit To);
 
 /// <summary>
-/// The Death Star in tactical battles:
-/// the scene of the shared setup (alive / attackable, point (-W/2, 0, 0)), attack possible, the superlaser charge and
-/// fire (superlaser-fire message, message 3), the Alliance run (mission 6: object, run-state requests, hide, resolver,
-/// outcomes), the computer Alliance rule with side the side flag, the scene withdraw message.
+/// The Death Star in tactical battles: the scene of the shared setup (alive / attackable, point (-W/2, 0, 0)), attack
+/// possible, the superlaser charge and fire (superlaser-fire message, then the superlaser hit), the Alliance run
+/// (AttackDeathStar: object, run-state requests, hide, resolver, outcomes), the computer Alliance rule with side the
+/// side flag, the scene withdraw message.
 /// </summary>
 public sealed partial class TacticalBattle
 {
@@ -143,25 +144,29 @@ public sealed partial class TacticalBattle
     public const int RunSuccessMovie = 201;
     /// <summary>MDATA movie of a failed run (MDATA.202).</summary>
     public const int RunFailureMovie = 202;
+    /// <summary>
     /// The current Death Star scene (the engine's scene): the last registered of the shared setup; none: null.
+    /// </summary>
     internal BattleEngine.Unit? Scene => Sides[1].Scene;
 
     /// <summary>A Death Star scene exists.</summary>
     public bool HasScene => Scene is not null;
 
-    /// Scene alive: finished, remaining hull not 0, not withdrawn.
+    /// <summary>Scene alive: finished, remaining hull not 0, not withdrawn.</summary>
     public bool SceneAlive => BattleEngine.Alive(Scene);
 
-    /// Unfinished (the shipyard's Death Star; the display shows 5020 instead of 5010).
+    /// <summary>Unfinished (the shipyard's Death Star; the display shows 5020 instead of 5010).</summary>
     public bool SceneUnfinished => Scene?.Unfinished == true;
 
+    /// <summary>
     /// Withdrawn (set by the scene-withdraw message): the decal is removed at once, with no jump animation.
+    /// </summary>
     public bool SceneWithdrawn => Scene?.Withdrawn == true;
 
-    /// Remaining hull (0 = destroyed).
+    /// <summary>Remaining hull (0 = destroyed).</summary>
     public double SceneHull => Scene?.Hull ?? 0;
 
-    /// The scene's gameplay position: -0.5*W*(-F1.z, 0, F1.x) = (-W/2, 0, 0).
+    /// <summary>The scene's gameplay position: -0.5*W*(-F1.z, 0, F1.x) = (-W/2, 0, 0).</summary>
     public V3 ScenePoint => new(-Size / 2, 0, 0);
 
     /// <summary>Superlaser beams (superlaser-fire message) as they ran (the front end draws them).</summary>
@@ -176,7 +181,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Attack possible: the scene attackable (alive, no shield facility), no run in progress (the global run flag is
     /// 0), more fighters of side index 0 than of side index 1 in the taking-part list (any state held there), and no
-    /// group of side index 0's group list on UI or simulation mission 6.
+    /// group of side index 0's group list on UI or simulation mission AttackDeathStar.
     /// </summary>
     public bool AttackPossible
     {
@@ -192,15 +197,15 @@ public sealed partial class TacticalBattle
         }
     }
 
-    /// <summary>Some group of side index 0's group list has UI mission or simulation mission 6.</summary>
+    /// <summary>Some group of side index 0's group list has UI mission or simulation mission AttackDeathStar.</summary>
     bool RunGroup()
         => _groups.Any(g => g.Side == 0 && Sides[0].Groups.Contains(g.G)
         && (g.UiMission == TacticalMissionNumber.AttackDeathStar
         || g.Mission == TacticalMissionNumber.AttackDeathStar));
 
     /// <summary>
-    /// The Death Star bonus 20000000.0 of the tactical strength: while the scene is alive, side index 1 always, side
-    /// index 0 when the attack is possible or a group of it is on mission 6.
+    /// The Death Star bonus of the tactical strength: while the scene is alive, side index 1 always, side index 0 when
+    /// the attack is possible or a group of it is on AttackDeathStar.
     /// </summary>
     bool SceneBonus(int side) => SceneAlive && (side == 1 || AttackPossible || RunGroup());
 
@@ -219,15 +224,15 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        float inc = 1000f * 0.33333334f * 0.001f;
+        float inc = 1000f * BattleEngine.ChargeRate * BattleEngine.ChargePerMs;
         float before = sc.Charge;
         sc.Charge += inc;
-        if (sc.Charge >= 100f)
+        if (sc.Charge >= BattleEngine.ChargeFull)
         {
-            sc.Charge = 100f;
+            sc.Charge = BattleEngine.ChargeFull;
         }
 
-        if (before < 100f && sc.Charge >= 100f && Local == 1)
+        if (before < BattleEngine.ChargeFull && sc.Charge >= BattleEngine.ChargeFull && Local == 1)
         {
             Ui.Voices.Add(TacticalVoice.SuperlaserCharged);
         }
@@ -277,7 +282,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     void ComputerSuperlaser()
     {
-        if (!SceneAlive || Scene!.Charge != 100f)
+        if (!SceneAlive || Scene!.Charge != BattleEngine.ChargeFull)
         {
             return;
         }
@@ -291,10 +296,10 @@ public sealed partial class TacticalBattle
     // The computer Alliance.
 
     /// <summary>
-    /// Side index 0's Death Star case: scene alive, side flag 0, no run in progress; attack not possible means
-    /// withdraw when its unit list is empty and it may retreat; attack possible means the first unit of the list whose
-    /// simulation group is not on UI mission 6: side flag set to 1, then mission 6 through the UI setter (a refusal
-    /// leaves the flag at 1, as read).
+    /// Side index 0's Death Star case: scene alive, side flag 0, no run in progress; attack not possible means withdraw
+    /// when its unit list is empty and it may retreat; attack possible means the first unit of the list whose
+    /// simulation group is not on UI mission AttackDeathStar: side flag set to 1, then AttackDeathStar through the UI
+    /// setter (a refusal leaves the flag at 1, as read).
     /// </summary>
     void ComputerRun()
     {
@@ -325,10 +330,10 @@ public sealed partial class TacticalBattle
     // Scene withdraw.
 
     /// <summary>
-    /// Side index 1 reaching state 3 with a live scene: a local Empire's UI queues drained and refreshed once
+    /// Side index 1 reaching Jumping with a live scene: a local Empire's UI queues drained and refreshed once
     /// (superlaser-target mode left) and the Death Star panel removed; post the scene-withdraw message (handler: if the
-    /// scene is alive, withdrawn is set, and the scene hangar's launchable fighters not in state 3 taken along into its
-    /// landed list in state 5; the Death Star decal goes at once, no jump animation).
+    /// scene is alive, withdrawn is set, and the scene hangar's launchable fighters not Launching taken along into its
+    /// landed list as Recovered; the Death Star decal goes at once, no jump animation).
     /// </summary>
     void SceneWithdraw()
     {
@@ -353,9 +358,11 @@ public sealed partial class TacticalBattle
         });
     }
 
-    // The Alliance run, mission 6.
+    // The Alliance run, mission AttackDeathStar.
 
-    /// The set-mission handler's mission-6 object (the global run flag is set while it lives; request state 2).
+    /// <summary>
+    /// The set-mission handler's AttackDeathStar object (the global run flag is set while it lives; request Flying).
+    /// </summary>
     TacticalRun NewRun(TacticalGroup g)
     {
         var r = new TacticalRun();
@@ -363,16 +370,20 @@ public sealed partial class TacticalBattle
         return r;
     }
 
+    /// <summary>
     /// Request run state s: pending set; post the run-state message (group, s), flag 1 (Inferred: no dedupe, a plain
     /// post).
+    /// </summary>
     void Request(TacticalGroup g, TacticalRun r, TacticalRunState s)
     {
         r.Pending = true;
         PostRun(g, s);
     }
 
+    /// <summary>
     /// Post the run-state message (group, s) at the dispatch: if the group exists, has a mission object and simulation
-    /// mission 6, set the state; else dropped.
+    /// mission AttackDeathStar, set the state; else dropped.
+    /// </summary>
     void PostRun(TacticalGroup g, TacticalRunState s) => Post(Stamp, TacticalMessage.RunState, () =>
     {
         if (_groups.Contains(g) && g.Object is TacticalRun r && g.Mission == TacticalMissionNumber.AttackDeathStar)
@@ -381,7 +392,9 @@ public sealed partial class TacticalBattle
         }
     });
 
-    /// Set state s: state becomes s, pending cleared; 5 run, 6 success, 7 failure, 8 abort; others nothing more.
+    /// <summary>
+    /// Set state s: state becomes s, pending cleared; Run, Success, Failure and Abort act; others nothing more.
+    /// </summary>
     void SetRunState(TacticalGroup g, TacticalRun r, TacticalRunState s)
     {
         TacticalRunState old = r.State;
@@ -413,18 +426,18 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Run step (called every turn by the group step, step 1000): first call init (state 2, scratch 0, voice index 0,
-    /// the start voice by colour for an Alliance player, the run-started voice for an Empire player); not pending and
-    /// state 9 / 10: one voice of the schedule when due, timer down by 1000, at 0 or below request 6 (from 9) or 7
-    /// (from 10) and timer set to 120000.
+    /// Run step (called every turn by the group step, step 1000): first call init (Flying, the all-full case not
+    /// handled, voice index 0, the start voice by colour for an Alliance player, the run-started voice for an Empire
+    /// player); not pending and SuccessPending / FailurePending: one voice of the schedule when due, timer down by
+    /// 1000, at 0 or below request Success or Failure and timer set to the run timer.
     /// </summary>
     void RunStep(TacticalGroup g, TacticalRun r)
     {
         if (!r.Started)
         {
             r.Started = true;
-            (r.State, r.Scratch, r.VoiceIndex) = (TacticalRunState.Flying, 0, 0);
-            Ui.Voices.Add(Local == 0 ? RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] : TacticalVoice.RunStarted);
+            (r.State, r.AllFullHandled, r.VoiceIndex) = (TacticalRunState.Flying, false, 0);
+            Ui.Voices.Add(Local == 0 ? StartVoice(g) : TacticalVoice.RunStarted);
         }
         if (r.Pending || r.State is not (TacticalRunState.SuccessPending or TacticalRunState.FailurePending))
         {
@@ -451,8 +464,8 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Mission-6 flight branch of the fighter group per frame: navigator heading set to (-F0.z, 0, F0.x); only in
-    /// run state 2 the fighter mover toward 0.5*W*heading = (-W/2, 0, 0), r = 0.2; arrived and not done: mark done,
+    /// Mission-6 flight branch of the fighter group per frame: navigator heading set to (-F0.z, 0, F0.x); only in run
+    /// state Flying the fighter mover toward 0.5*W*heading = (-W/2, 0, 0), r = 0.2; arrived and not done: mark done,
     /// request 5.
     /// </summary>
     void RunFrame(TacticalGroup g, double dt)
@@ -475,7 +488,7 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// State 5: hide every member (out of its tree, saved hull / shield, state 10, hidden), timer 120000, the nine
+    /// Run: hide every member (out of its tree, saved hull / shield, DeathStarRun, hidden), the run timer, the nine
     /// voice times (Alliance player) and the run voice; then the resolver at once.
     /// </summary>
     void RunStart(TacticalGroup g, TacticalRun r)
@@ -495,7 +508,7 @@ public sealed partial class TacticalBattle
                 r.Times[i] = RunTimerMs - TacticalRun.VoiceStepMs * i;
             }
 
-            Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.RunOffset);
+            Ui.Voices.Add(StartVoice(g) + RunVoice.RunOffset);
         }
         else
         {
@@ -507,9 +520,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Resolver: Q = the members by ascending key; per visit U = Q's first: a = trunc(agility), r1 =
-    /// rand(1, 10) &gt; a means hit (t = trunc(hull / 8): t &lt;= 1 gives 100000.0, else r2 = rand(1, t), r2 * 8.0,
-    /// then 100000.0 when emptied); hull &gt; 0: v = torpedo value + min(commander bonus, 9), r3 = rand(1, 100) &lt;=
+    /// Resolver: Q = the members by ascending key; per visit U = Q's first: a = trunc(agility), r1 = rand(1, 10) &gt; a
+    /// means hit (t = trunc(hull / 8): t &lt;= 1 gives the destroy damage, else r2 = rand(1, t), r2 * 8.0, then the
+    /// destroy damage when emptied); hull &gt; 0: v = torpedo value + min(commander bonus, 9), r3 = rand(1, 100) &lt;=
     /// trunc(v * 0.5) means success; visit 1001 means failure; a surviving U goes back to Q's front (lowest key), so
     /// the same squadron is visited again; Q empty means failure.
     /// </summary>
@@ -530,17 +543,17 @@ public sealed partial class TacticalBattle
             if (_between(1, 10) > a)
             {
                 hit = true;
-                int t = (int)Math.Truncate(u.U.Hull / 8.0);
+                int t = (int)Math.Truncate(u.U.Hull / BattleEngine.HullPerFighter);
                 if (t <= 1)
                 {
-                    Take(u, 100000.0);
+                    Take(u, BattleEngine.Destroy);
                 }
                 else
                 {
-                    Take(u, _between(1, t) * 8.0);
+                    Take(u, _between(1, t) * BattleEngine.HullPerFighter);
                     if (u.U.Hull <= 0)
                     {
-                        Take(u, 100000.0);
+                        Take(u, BattleEngine.Destroy);
                     }
                 }
             }
@@ -579,24 +592,33 @@ public sealed partial class TacticalBattle
         (r.Pending, r.Timer, r.State) = (false, RunTimerMs, TacticalRunState.FailurePending);
     }
 
+    /// <summary>The start voice of a run group by its colour.</summary>
+    static int StartVoice(TacticalGroup g) => RunVoice.StartByColour[Math.Max(0, g.Colour) % 4];
+
     /// <summary>The run-state handler's set state at once (tests: without the turn latency).</summary>
     internal void RunTo(TacticalGroup g, TacticalRunState s) => SetRunState(g, (TacticalRun)g.Object!, s);
 
     /// <summary>Posts the run-state message (group, s) (tests: a request at a chosen turn).</summary>
     internal void RequestRun(TacticalGroup g, TacticalRunState s) => PostRun(g, s);
 
+    /// <summary>
     /// "Takes d": hull &lt;= 0 means hull set to 0; else shield set to 0 and hull set to max(hull - d, 0). No crit, no
     /// destroy, no draw.
+    /// </summary>
     static void Take(TacticalUnit t, double d)
     {
         BattleEngine.Unit u = t.U;
         if (u.Hull <= 0)
-        { u.Hull = 0; return; }
+        {
+            u.Hull = 0;
+            return;
+        }
+
         u.Shield = 0;
         u.Hull = Math.Max(u.Hull - d, 0);
     }
 
-    /// Restore: hull and shield set back to the saved values, state 2, back into its tree, visible.
+    /// <summary>Restore: hull and shield set back to the saved values, Active, back into its tree, visible.</summary>
     static void Restore(TacticalUnit t)
     {
         if (t.State != TacticalUnitState.DeathStarRun)
@@ -609,9 +631,9 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// State 6: the first n div 2 members take 100000.0 and are destroyed, the others restored; a scene gets charge 0,
-    /// remaining hull 0 (destroyed), every fighter of its hangar's launchable and landed lists destroyed, an Empire
-    /// player's Death Star panel removed; world paused with movie MDATA.201; an Alliance player's group gets its
+    /// Success: the first n div 2 members take the destroy damage and are destroyed, the others restored; a scene gets
+    /// charge 0, remaining hull 0 (destroyed), every fighter of its hangar's launchable and landed lists destroyed, an
+    /// Empire player's Death Star panel removed; world paused with movie MDATA.201; an Alliance player's group gets its
     /// fighter button back; mission cleared by a direct handler call (object deleted, global run flag cleared). No
     /// alive test: a withdrawn scene is destroyed too (as read).
     /// </summary>
@@ -623,7 +645,7 @@ public sealed partial class TacticalBattle
         {
             if (i < k)
             {
-                Take(members[i], 100000.0);
+                Take(members[i], BattleEngine.Destroy);
                 Destroy(members[i]);
             }
             else
@@ -658,7 +680,7 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// State 7: an Alliance player's failure voice by colour; world paused with movie MDATA.202; then every member
+    /// Failure: an Alliance player's failure voice by colour; world paused with movie MDATA.202; then every member
     /// destroyed (the current first member, n times); each leaves its group (UI and simulation) and the emptied group
     /// is deleted with its mission object (Inferred: group deletion deletes the object; the global run flag is
     /// cleared).
@@ -667,13 +689,13 @@ public sealed partial class TacticalBattle
     {
         if (Local == 0)
         {
-            Ui.Voices.Add(RunVoice.StartByColour[Math.Max(0, g.Colour) % 4] + RunVoice.FailureOffset);
+            Ui.Voices.Add(StartVoice(g) + RunVoice.FailureOffset);
         }
 
         (Paused, Movie) = (true, RunFailureMovie);
         foreach (TacticalUnit m in g.Members.ToList())
         {
-            Take(m, 100000.0);
+            Take(m, BattleEngine.Destroy);
             // World remove: out of the group.
             Destroy(m);
             g.UiMemberList.Remove(m);

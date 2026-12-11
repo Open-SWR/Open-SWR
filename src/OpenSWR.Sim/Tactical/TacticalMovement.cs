@@ -82,8 +82,10 @@ public sealed partial class TacticalUnit
 /// <summary>Formation navigator of a group: sphere, line or fighter.</summary>
 internal sealed class Navigator
 {
-    /// <summary>Creates a navigator founded by a unit key; the key decides the initial heading.</summary>
-    // Inferred: keys from TacticalUnit.SideKeyOffset on belong to side index 1.
+    /// <summary>
+    /// Creates a navigator founded by a unit key; the key decides the initial heading (Inferred: keys from
+    /// <see cref="TacticalUnit.SideKeyOffset"/> on belong to side index 1).
+    /// </summary>
     public Navigator(TacticalFormation kind, int founderKey) =>
         (Kind, Heading) = (kind, founderKey < TacticalUnit.SideKeyOffset ? new V3(0, 0, 1) : new V3(0, 0, -1));
     /// <summary>The formation kind.</summary>
@@ -125,12 +127,12 @@ internal sealed class Navigator
     /// <summary>Rotation of every slot and override offset about y.</summary>
     public void Rotate(double theta)
     {
-        foreach (TacticalUnit? k in Slots.Keys.ToList())
+        foreach (TacticalUnit k in Slots.Keys.ToList())
         {
             Slots[k] = Slots[k].RotateY(theta);
         }
 
-        foreach (TacticalUnit? k in Overrides.Keys.ToList())
+        foreach (TacticalUnit k in Overrides.Keys.ToList())
         {
             Overrides[k] = Overrides[k].RotateY(theta);
         }
@@ -155,6 +157,7 @@ internal sealed class RangeBand(TacticalTactic mode)
 /// <summary>Tactical group part: navigation, nav points and movement state.</summary>
 public sealed partial class TacticalGroup
 {
+    /// <summary>The group's navigator, none until the group is founded.</summary>
     internal Navigator? Nav;
     /// <summary>Simulation nav-point list (nav objects; their position).</summary>
     internal List<TacticalNavPoint> NavPoints { get; } = [];
@@ -168,11 +171,9 @@ public sealed partial class TacticalGroup
     internal TacticalTactic RequestedMode = TacticalTactic.StandOff;
     /// <summary>Applied acceleration mode (stand off at creation).</summary>
     internal TacticalTactic AppliedMode = TacticalTactic.StandOff;
-    // Inferred: the stand-off object at creation (both modes stand off).
+    /// <summary>The range object of the acceleration mode (Inferred: stand off at creation).</summary>
     internal RangeBand Range = new(TacticalTactic.StandOff);
-    /// <summary>
-    /// Remote-group flag (the single-player registration writes 0), and the target-lost notification flag.
-    /// </summary>
+    /// <summary>The target-lost notification flag.</summary>
     internal bool Notified;
     /// <summary>Fighter group orbit angle.</summary>
     internal double Orbit;
