@@ -89,7 +89,7 @@ public enum SiteSlot
 public sealed record Clone(SystemRole Role, ManufacturingKind Kind, Func<AiSystem, int> Count, ProductFilter Producer,
     TurnSlot TurnSlot, Func<AiSector, bool> SectorBit,
     Func<AiSector, int> SectorValue, Func<AiSystem, bool> SystemExclude, Func<AiSystem, int> SystemValue,
-        Func<AiSystem, int> SecondValue, int Percent, int G,
+        Func<AiSystem, int> SecondValue, int Percent, int SharePercent,
     Func<AiSystem, int> Field, bool TurnByDistance = true, bool BothSectorLists = false);
 
 /// <summary>
@@ -168,8 +168,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
 {
     /// <summary>The planner's own list of role systems (a key tree: key order).</summary>
     public SortedSet<StarSystem> List { get; } = new(Comparer<StarSystem>.Create((a, b) => a.Ref.CompareTo(b.Ref)));
-    /// <summary>Clone parameters.</summary>
-    protected abstract Clone K { get; }
+    /// <summary>The planner's producer-facility template parameters.</summary>
+    protected abstract Clone Template { get; }
 
     /// <summary>
     /// Facility phase: the build system, the borrowed construction manager (T), usable yards, product and count.
@@ -302,7 +302,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     protected Command Urgent(Command c) { Priority++; Done = true; return c; }
 
     /// <summary>Facility budget from the clone parameters and the role list.</summary>
-    protected int FacilityBudget(WorldModel m) => m.FacilityBudget(K.Percent, K.G, K.Field, List);
+    protected int FacilityBudget(WorldModel m) =>
+        m.FacilityBudget(Template.Percent, Template.SharePercent, Template.Field, List);
 
     /// <summary>
     /// R recheck (clones): not own / role lost gives role cleared, dropped; the first role system with producers of the
@@ -326,13 +327,13 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             m.SiteSlots[(int)own] = null;
         }
 
-        bool Fits(AiSystem r) => K.Count(r) > 0 && IsIdle(r, K.Kind) && Calm(r);
+        bool Fits(AiSystem r) => Template.Count(r) > 0 && IsIdle(r, Template.Kind) && Calm(r);
         foreach (StarSystem? s in List.ToList())
         {
             AiSystem r = m.Systems[s];
-            if (!Own(r) || !r.HasRoleOf(K.Role))
+            if (!Own(r) || !r.HasRoleOf(Template.Role))
             {
-                r.SetRole(K.Role, false);
+                r.SetRole(Template.Role, false);
                 List.Remove(s);
                 continue;
             }
@@ -349,7 +350,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         }
         foreach (SiteSlot slot in fallbacks)
         {
-            if (m.Record(m.SiteSlots.GetValueOrDefault((int)slot)) is { } r && Own(r) && r.HasRoleOf(K.Role) && Fits(r))
+            if (m.Record(m.SiteSlots.GetValueOrDefault((int)slot)) is { } r && Own(r) && r.HasRoleOf(Template.Role)
+                && Fits(r))
             {
                 return r;
             }
@@ -371,7 +373,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         foreach (StarSystem s in List)
         {
             if (m.Systems[s] is var r && Own(r) && Calm(r) && r.FreeSlots > 0
-                && (best is null || K.Count(r) < K.Count(best)))
+                && (best is null || Template.Count(r) < Template.Count(best)))
             {
                 best = r;
             }
@@ -380,23 +382,23 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         if (best is null)
         {
             bool second = List.Count > 0;
-            Func<AiSystem, bool> excl = r => K.SystemExclude(r) || r.Coruscant;
-            Func<AiSector, bool> need = K.SectorBit;
+            Func<AiSystem, bool> excl = r => Template.SystemExclude(r) || r.Coruscant;
+            Func<AiSector, bool> need = Template.SectorBit;
             best = SectorThenSystem(
-                () => second || K.BothSectorLists
-                    ? [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending),
+                () => second || Template.BothSectorLists
+                    ? [m.SectorList(x => need(x), Template.SectorValue, RankOrder.Ascending),
                     m.SectorList(x => need(x), x => x.EnemySystems,
-                    RankOrder.Descending)] : [m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)],
-                x => second ? [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue, RankOrder.Ascending),
-                    m.SystemList(x, r => r.Own && !excl(r), K.SecondValue,
-                    RankOrder.Ascending)] : [m.SystemList(x, r => r.Own && !excl(r), K.SystemValue,
+                    RankOrder.Descending)] : [m.SectorList(x => need(x), Template.SectorValue, RankOrder.Ascending)],
+                x => second ? [m.SystemList(x, r => r.Own && !excl(r), Template.SystemValue, RankOrder.Ascending),
+                    m.SystemList(x, r => r.Own && !excl(r), Template.SecondValue,
+                    RankOrder.Ascending)] : [m.SystemList(x, r => r.Own && !excl(r), Template.SystemValue,
                     RankOrder.Ascending)]);
             if (best is null)
             {
                 return false;
             }
 
-            best.SetRole(K.Role, true);
+            best.SetRole(Template.Role, true);
             List.Add(best.System);
         }
         Build = best.System;
@@ -417,7 +419,8 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         }
 
         AiSystem? site = SectorThenSystem(
-            () => [K.TurnByDistance ? m.SectorDistanceList(Build, x => x.IdleConstructionRole, RankOrder.Descending)
+            () => [Template.TurnByDistance
+                ? m.SectorDistanceList(Build, x => x.IdleConstructionRole, RankOrder.Descending)
                 : m.SectorList(x => x.IdleConstructionRole, x => x.RoleConstructionYards, RankOrder.Ascending)],
             x => [m.SystemList(x, r => r.IdleConstruction && r.ConstructionRole && r.Own && !r.Unrest,
                 r => r.ConstructionYards, RankOrder.Ascending)]);
@@ -492,7 +495,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         }
 
         if (b == 0 || m.Record(Build) is not { } r
-            || m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate,
+            || m.PickProduct(Families.ConstructionYard, Template.Producer, Criterion.ProcessingRate,
             RankOrder.Descending) is not ({ } product, > 0 and var cost))
         {
             return OrderCountResult.None;
@@ -513,9 +516,9 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         foreach (StarSystem? s in List.ToList())
         {
             AiSystem r = m.Systems[s];
-            if (K.Count(r) == 0)
+            if (Template.Count(r) == 0)
             {
-                r.SetRole(K.Role, false);
+                r.SetRole(Template.Role, false);
                 List.Remove(s);
                 continue;
             }
@@ -525,17 +528,17 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 continue;
             }
 
-            if (K.Count(r) == 1)
+            if (Template.Count(r) == 1)
             {
                 if (List.Count <= 1)
                 {
                     continue;
                 }
 
-                r.SetRole(K.Role, false);
+                r.SetRole(Template.Role, false);
                 List.Remove(s);
             }
-            if (Usable(m, s, FamilyOf(K.Kind)).FirstOrDefault() is { } x)
+            if (Usable(m, s, FamilyOf(Template.Kind)).FirstOrDefault() is { } x)
             {
                 return Scrap(side, [x]);
             }
@@ -565,23 +568,24 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         AiSystem? found = null;
         // Planner 3's clone pushes the sector list on its local stack but picks from the planner's own stack, which is
         // always empty there: the list is built (its tie draws) and nothing is picked or joined.
-        Func<AiSector, bool> need = K.SectorBit;
+        Func<AiSector, bool> need = Template.SectorBit;
         if (Type == PlannerType.Defence)
         {
             if (b >= 1)
             {
-                m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending);
+                m.SectorList(x => need(x), Template.SectorValue, RankOrder.Ascending);
             }
         }
-        else if (b >= 1 && PickOne(m.SectorList(x => need(x), K.SectorValue, RankOrder.Ascending)) is AiSector sector
-            && K.SectorValue(sector) > 0)
+        else if (b >= 1
+            && PickOne(m.SectorList(x => need(x), Template.SectorValue, RankOrder.Ascending)) is AiSector sector
+            && Template.SectorValue(sector) > 0)
         {
             var systems = new ListStack();
-            systems.Push(m.SystemList(sector, r => r.Own && !K.SystemExclude(r) && !r.Coruscant, K.Count,
+            systems.Push(m.SystemList(sector, r => r.Own && !Template.SystemExclude(r) && !r.Coruscant, Template.Count,
                 RankOrder.Ascending));
             while (systems.Pick() is AiSystem s)
             {
-                if (K.Count(s) > 0 && K.Field(s) <= b)
+                if (Template.Count(s) > 0 && Template.Field(s) <= b)
                 {
                     found = s;
                     break;
@@ -590,15 +594,15 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         }
         if (found is not null)
         {
-            found.SetRole(K.Role, true);
+            found.SetRole(Template.Role, true);
             List.Add(found.System);
             Build = found.System;
         }
-        else if (List.Count <= 1 && (List.Count == 0 || K.Count(m.Systems[List.Min!]) == 0)
-            && m.PickProduct(Families.ConstructionYard, K.Producer, Criterion.ProcessingRate,
+        else if (List.Count <= 1 && (List.Count == 0 || Template.Count(m.Systems[List.Min!]) == 0)
+            && m.PickProduct(Families.ConstructionYard, Template.Producer, Criterion.ProcessingRate,
                 RankOrder.Descending) is ({ }, var cost) && cost <= b)
         {
-            m.TurnRequests[(int)K.TurnSlot] = true;
+            m.TurnRequests[(int)Template.TurnSlot] = true;
         }
     }
 
@@ -702,10 +706,10 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
 
                 return NewSystemFailed(m, side);
             case TemplateStep.Turn:
-                m.TurnRequests[(int)K.TurnSlot] = false;
+                m.TurnRequests[(int)Template.TurnSlot] = false;
                 State = (int)TemplateStep.Request;
                 // Only the turn holder with a site advances the turn; without a site it keeps the turn and requests.
-                if (m.Turn == (int)K.TurnSlot && TurnSite(m))
+                if (m.Turn == (int)Template.TurnSlot && TurnSite(m))
                 {
                     m.AdvanceTurn();
                     State = (int)TemplateStep.ScrapOthers;
@@ -713,7 +717,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 return null;
             case TemplateStep.ScrapOthers:
                 State = (int)TemplateStep.Count;
-                return ScrapOthers(m, Build!, K.Kind) is { Count: > 0 } take ? Urgent(Scrap(side, take)) : null;
+                return ScrapOthers(m, Build!, Template.Kind) is { Count: > 0 } take ? Urgent(Scrap(side, take)) : null;
             case TemplateStep.Count:
                 switch (OrderCount(m))
                 {

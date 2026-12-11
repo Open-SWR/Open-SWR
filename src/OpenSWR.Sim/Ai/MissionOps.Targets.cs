@@ -116,11 +116,11 @@ public static partial class MissionOps
     static AiSystem? Diplomacy(WorldModel m, MissionOp op)
     {
         AiSystem? found = Keep(m, op, r => r.DiplomacyTarget && !r.EnemyFleet);
-        static bool none(AiSystem r) => r.DiplomacyMark;
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Own,
             x => x.Support, RankOrder.Descending)) is { } s1 && s1.Support < 70)
         {
-            found = Pick(m.SystemRandomList(s1, r => r.DiplomacyTarget && r.Own && !none(r), RankOrder.Descending));
+            found = Pick(m.SystemRandomList(s1, r => r.DiplomacyTarget && r.Own && !r.DiplomacyMark,
+                RankOrder.Descending));
         }
 
         if (found is null && op.Staging is { } staging)
@@ -128,13 +128,13 @@ public static partial class MissionOps
             if (PickSector(m.SectorDistanceList(staging, x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget
                 && x.Neutral, RankOrder.Descending)) is { } s2)
             {
-                found = Pick(m.SystemRandomList(s2, r => r.DiplomacyTarget && r.Neutral && !none(r),
+                found = Pick(m.SystemRandomList(s2, r => r.DiplomacyTarget && r.Neutral && !r.DiplomacyMark,
                     RankOrder.Descending));
             }
 
             if (found is null && m.Record(staging)?.Sector is { } own)
             {
-                found = Pick(m.SystemDistanceList(own, staging, r => r.DiplomacyTarget && !none(r),
+                found = Pick(m.SystemDistanceList(own, staging, r => r.DiplomacyTarget && !r.DiplomacyMark,
                     RankOrder.Descending));
             }
         }
@@ -145,14 +145,15 @@ public static partial class MissionOps
                 m.SectorRandomList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget && x.Neutral,
                     RankOrder.Ascending)) is { } s4)
         {
-            found = Pick(m.SystemRandomList(s4, r => r.DiplomacyTarget && r.Neutral && !none(r), RankOrder.Ascending));
+            found = Pick(m.SystemRandomList(s4, r => r.DiplomacyTarget && r.Neutral && !r.DiplomacyMark,
+                RankOrder.Ascending));
         }
 
         if (found is null && PickSector(m.SectorList(x => x.HasDiplomacyTarget && x.OpenDiplomacyTarget,
             x => x.OwnSystems, RankOrder.Ascending),
             m.SectorRandomList(x => x.HasDiplomacyTarget, RankOrder.Ascending)) is { } s5)
         {
-            found = Pick(m.SystemRandomList(s5, r => r.DiplomacyTarget && !none(r), RankOrder.Descending));
+            found = Pick(m.SystemRandomList(s5, r => r.DiplomacyTarget && !r.DiplomacyMark, RankOrder.Descending));
         }
 
         if (found is not null)
@@ -182,11 +183,11 @@ public static partial class MissionOps
         }
 
         bool few = m.SectorsWithoutKey < 1;
-        bool excl(AiSector x) => x.ReconMark || !few && x.AllExplored || x.Theater;
+        bool Excluded(AiSector x) => x.ReconMark || !few && x.AllExplored || x.Theater;
         RankOrder dir = few ? RankOrder.Ascending : RankOrder.Descending;
         AiSector? sector = PickSector(op.Staging is { } st
-            ? m.SectorDistanceList(st, x => x.HasNotOwn && !excl(x), RankOrder.Descending)
-            : m.SectorRandomList(x => x.HasNotOwn && !excl(x), dir));
+            ? m.SectorDistanceList(st, x => x.HasNotOwn && !Excluded(x), RankOrder.Descending)
+            : m.SectorRandomList(x => x.HasNotOwn && !Excluded(x), dir));
         // None included.
         op.Marked = sector;
         if (sector is null)
@@ -223,11 +224,11 @@ public static partial class MissionOps
             old.EspionageMark = false;
         }
 
-        static bool req(AiSector x) => x.HasClaimed && x.Enemy;
-        static bool excl(AiSector x) => x.EspionageMark || x.Theater;
+        static bool Required(AiSector x) => x.HasClaimed && x.Enemy;
+        static bool Excluded(AiSector x) => x.EspionageMark || x.Theater;
         AiSector? sector = PickSector(op.Staging is { } st
-            ? m.SectorDistanceList(st, x => req(x) && !excl(x), RankOrder.Descending)
-            : m.SectorRandomList(x => req(x) && !excl(x), RankOrder.Ascending));
+            ? m.SectorDistanceList(st, x => Required(x) && !Excluded(x), RankOrder.Descending)
+            : m.SectorRandomList(x => Required(x) && !Excluded(x), RankOrder.Ascending));
         // None included.
         op.Marked = sector;
         if (sector is null)
@@ -553,13 +554,13 @@ public static partial class MissionOps
     }
 
     /// <summary>
-    /// Review: only with the mission view at phase 8; review without a valid target turns into recall; recall is
+    /// Review: only while the mission waits at its target; review without a valid target turns into recall; recall is
     /// command MissionOrder for the mission.
     /// </summary>
     static Command? Recall(WorldModel m, MissionOp op)
     {
         Command? c = null;
-        if (op.Mission is { Phase: 8 } mission)
+        if (op.Mission is { Phase: MissionPhase.Waiting } mission)
         {
             if (op.Review && !(m.Record(op.Target) is { } r && Valid(op, r)))
             {

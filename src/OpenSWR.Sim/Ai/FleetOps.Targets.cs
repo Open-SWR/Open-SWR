@@ -146,16 +146,16 @@ public static partial class FleetOps
             return false;
         }
 
-        static bool excl(AiSystem r) => r.AttackMark || r.AssaultMark || r.EnemyFleet;
+        static bool Excluded(AiSystem r) => r.AttackMark || r.AssaultMark || r.EnemyFleet;
         AiSystem? s = task.Type switch
         {
             FleetTaskType.Site => m.Record(task.Site) is { } site && AssaultCheck(m, f, site) ? site : null,
             FleetTaskType.Assault => (t.VictoryCharacters > 0
                 ? FirstPassing(x => AssaultCheck(m, f, x),
-                m.SystemList(t, r => r.Enemy && !excl(r), r => r.VictoryCharacters, RankOrder.Ascending)) : null)
+                m.SystemList(t, r => r.Enemy && !Excluded(r), r => r.VictoryCharacters, RankOrder.Ascending)) : null)
                 ?? FirstPassing(x => AssaultCheck(m, f, x),
-                    m.SystemList(t, r => r.Enemy && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending),
-                    m.SystemList(t, r => r.Enemy && r.OwnedOrPopulated && !excl(r), r => r.UnrestTroops,
+                    m.SystemList(t, r => r.Enemy && !Excluded(r), r => r.ProducerMaintenance, RankOrder.Ascending),
+                    m.SystemList(t, r => r.Enemy && r.OwnedOrPopulated && !Excluded(r), r => r.UnrestTroops,
                     RankOrder.Descending)),
             _ => null,
         };
@@ -182,18 +182,19 @@ public static partial class FleetOps
             return false;
         }
 
-        bool req(AiSystem r) => r.Enemy && (task.Type is not (FleetTaskType.Defence or FleetTaskType.Assault)
+        bool Required(AiSystem r) => r.Enemy && (task.Type is not (FleetTaskType.Defence or FleetTaskType.Assault)
             || r.OwnedOrPopulated);
-        static bool excl(AiSystem r) => r.AttackMark || r.AssaultMark || r.BombardMark || r.EnemyFleet;
+        static bool Excluded(AiSystem r) => r.AttackMark || r.AssaultMark || r.BombardMark || r.EnemyFleet;
+        bool Candidate(AiSystem r) => Required(r) && !Excluded(r);
         RankedList[] lists = task.Type switch
         {
-            FleetTaskType.Strike => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength,
-                RankOrder.Descending), m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance,
-                RankOrder.Ascending), m.SystemList(t, r => req(r) && !excl(r), r => r.Support, RankOrder.Ascending)],
-            FleetTaskType.Reserve => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength,
-                RankOrder.Descending), m.SystemList(t, r => req(r) && !excl(r), r => r.Troops, RankOrder.Ascending)],
-            _ => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending),
-                m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending)],
+            FleetTaskType.Strike => [m.SystemList(t, Candidate, r => r.GenCoreStrength, RankOrder.Descending),
+                m.SystemList(t, Candidate, r => r.ProducerMaintenance, RankOrder.Ascending),
+                m.SystemList(t, Candidate, r => r.Support, RankOrder.Ascending)],
+            FleetTaskType.Reserve => [m.SystemList(t, Candidate, r => r.GenCoreStrength, RankOrder.Descending),
+                m.SystemList(t, Candidate, r => r.Troops, RankOrder.Ascending)],
+            _ => [m.SystemList(t, Candidate, r => r.GenCoreStrength, RankOrder.Descending),
+                m.SystemList(t, Candidate, r => r.ProducerMaintenance, RankOrder.Ascending)],
         };
         AiSystem? s = FirstPassing(x => BombardType(m, f, x) is not null, lists);
         if (s is null)
@@ -328,10 +329,10 @@ public static partial class FleetOps
             s = b;
         }
 
-        bool excl(AiSystem r) => type != FleetTaskType.Site && r.Blockade;
-        s ??= Pick(m.SystemList(t, r => r.KeySystem && r.Own && !excl(r), r => r.GenCores, RankOrder.Descending));
+        bool Excluded(AiSystem r) => type != FleetTaskType.Site && r.Blockade;
+        s ??= Pick(m.SystemList(t, r => r.KeySystem && r.Own && !Excluded(r), r => r.GenCores, RankOrder.Descending));
         s ??= Pick(m.SystemList(t, r => r.ShipyardRole && r.TrainingRole && r.ConstructionRole && r.MineRole
-            && r.DefenceRole && r.Own && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending));
+            && r.DefenceRole && r.Own && !Excluded(r), r => r.ProducerMaintenance, RankOrder.Ascending));
         if (s is null && m.Record(f.Location) is { } at && at.Enemy)
         {
             s = Pick(m.SystemDistanceList(t, f.Fleet, r => !r.Enemy && !r.EnemyFleet, RankOrder.Descending));

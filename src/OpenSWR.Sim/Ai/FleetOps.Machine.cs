@@ -80,7 +80,7 @@ public static partial class FleetOps
                     Command? c = null;
                     if (op.Flagship is { } fs
                         && Family.Of(fs.Ship.Type) is >= Families.CapitalShip and < Families.Fighter
-                        && task.Fleet is { } tf6 && m.ShipsOf(tf6).Contains(fs))
+                        && task.Fleet is { } taskFleet && m.ShipsOf(taskFleet).Contains(fs))
                     {
                         if (op.CharacterAtShip)
                         {
@@ -91,7 +91,7 @@ public static partial class FleetOps
                             (flag, c) = (true,
                                 new Command(CommandType.Move, side)
                                 {
-                                    Targets = [(tf6.Fleet, GroupMode.Object)],
+                                    Targets = [(taskFleet.Fleet, GroupMode.Object)],
                                     ArgRef = g
                                 });
                         }

@@ -27,7 +27,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     }
 
     /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
-    protected override Clone K { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
+    protected override Clone Template { get; } = new(SystemRole.Shipyard, ManufacturingKind.Ship, ShipyardsOf,
         ProductFilter.Shipyard, TurnSlot.FleetFighter,
         x => x.ShipyardSlot, x => x.Shipyards, r => r.ShipyardRole || r.Unrest, ShipyardsOf, r => r.Energy, 8, 20,
         r => r.ShipyardMaintenance);

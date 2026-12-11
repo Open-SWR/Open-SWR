@@ -349,8 +349,8 @@ public static partial class MissionOps
     static Command? ObjectMoves(WorldModel m, MissionOp op)
     {
         op.AtStaging = false;
+        // By key; no record: skipped.
         var members = op.Team.Concat(op.Decoys)
-            // By key; no record: skipped.
             .Select(a => m.Agents.GetValueOrDefault(a.Agent.Ref)).OfType<AiAgent>().ToList();
         var go = members.Where(a => MovableMember(a)
             && a.Location != op.Staging).Select(a => (GameObject)a.Agent).ToList();

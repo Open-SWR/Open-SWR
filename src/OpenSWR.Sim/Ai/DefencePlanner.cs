@@ -1,6 +1,9 @@
 namespace OpenSWR.Sim.Ai;
 
-/// <summary>Planner 3: defences (surplus phase, shortfall phase, facility phase) with the defence role (SystemRole.Defence). p = 9.</summary>
+/// <summary>
+/// Planner 3: defences (surplus phase, shortfall phase, facility phase) with the defence role (SystemRole.Defence).
+/// p = 9.
+/// </summary>
 public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
 {
     /// <summary>Surplus phase states: find the surplus site, then scrap the excess defences.</summary>
@@ -38,7 +41,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     }
 
     /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
-    protected override Clone K { get; } = new(SystemRole.Defence, ManufacturingKind.Construction, YardsOf,
+    protected override Clone Template { get; } = new(SystemRole.Defence, ManufacturingKind.Construction, YardsOf,
         ProductFilter.ConstructionYard, TurnSlot.Defence,
         x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,
             9, 10,
@@ -266,8 +269,8 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     /// Site scrap: producers without their role (the shipyard, training and construction roles); nothing and no free
     /// energy: the first Refinery (own Mines &lt; Refineries or no Mine), else the first Mine (own Refineries &lt;=
     /// Mines or no Refinery), else the first shipyard, training facility or construction yard. Inferred: each "else"
-    /// follows from the previous condition being false. The last arm is never reached (when own Mines &lt; Refineries is
-    /// false, Refineries &lt;= Mines is true); it is kept because the original's code has it.
+    /// follows from the previous condition being false. The last arm is never reached (when own Mines &lt;
+    /// Refineries is false, Refineries &lt;= Mines is true); it is kept because the original's code has it.
     /// </summary>
     static List<GameObject> SiteScrap(WorldModel m, StarSystem s)
     {

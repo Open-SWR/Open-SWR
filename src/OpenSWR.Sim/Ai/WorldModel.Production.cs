@@ -45,9 +45,12 @@ public sealed partial class WorldModel
     /// <summary>cap - dem &lt; budget gives 0 (both budgets).</summary>
     int Clamp(int budget) => MaintenanceCapacity - MaintenanceDemand < budget ? 0 : budget;
 
-    /// <summary>Facility budget: pct(cap, p)*g div 100 - sum the field over the planner's systems.</summary>
-    public int FacilityBudget(int p, int g, Func<AiSystem, int> field, IEnumerable<StarSystem> systems) =>
-        Clamp(GameMath.Pct(MaintenanceCapacity, p) * g / 100 - systems.Sum(s => field(Systems[s])));
+    /// <summary>
+    /// Facility budget: percent p of the maintenance capacity, times sharePercent div 100, less the field summed over
+    /// the planner's systems.
+    /// </summary>
+    public int FacilityBudget(int p, int sharePercent, Func<AiSystem, int> field, IEnumerable<StarSystem> systems) =>
+        Clamp(GameMath.Pct(MaintenanceCapacity, p) * sharePercent / 100 - systems.Sum(s => field(Systems[s])));
 
     /// <summary>Unit budget: (p*cap div 100)*f div 100 - U.</summary>
     public int UnitBudget(int p, int f, int used) => Clamp(p * MaintenanceCapacity / 100 * f / 100 - used);

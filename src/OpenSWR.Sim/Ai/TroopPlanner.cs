@@ -41,7 +41,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
     }
 
     /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
-    protected override Clone K { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
+    protected override Clone Template { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
         ProductFilter.TrainingFacility, TurnSlot.Troop,
         x => x.TrainingSlot, x => x.TrainingFacilities, r => r.TrainingRole || r.Unrest, TrainingOf, FreeSlotsOf, 22,
             20,
@@ -394,7 +394,12 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         };
         if (s is null)
         {
-            if (selector != TroopTarget.Facility) { _failed.Add(selector); } return;
+            if (selector != TroopTarget.Facility)
+            {
+                _failed.Add(selector);
+            }
+
+            return;
         }
 
         _target = s.System;

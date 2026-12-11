@@ -312,10 +312,9 @@ public sealed partial class WorldModel(Owner side)
             (Refs.FacilityResearchMission, c => c.FacilityDesign = true),
     ];
 
-    readonly Dictionary<GameObject, (Owner, int, int, int, bool, bool, bool)> _systemFields = [];
+    readonly Dictionary<GameObject, SystemFields> _systemFields = [];
     readonly Dictionary<GameObject, int> _queues = [];
-    readonly Dictionary<GameObject, (int, int, int, int, (bool, bool, bool), uint, bool, int, bool, bool,
-        CriticalHitCounts)> _unitFields = [];
+    readonly Dictionary<GameObject, UnitFields> _unitFields = [];
 
     /// <summary>Mission operations by key 1, 2, 3 ... in creation order (= the missions' UserID).</summary>
     public SortedDictionary<int, MissionOp> Ops { get; } = [];

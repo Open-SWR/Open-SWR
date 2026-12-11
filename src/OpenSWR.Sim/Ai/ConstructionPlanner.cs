@@ -34,7 +34,7 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
 
     const int Percent = 4;
     /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
-    protected override Clone K { get; } = new(SystemRole.Construction, ManufacturingKind.Construction, YardsOf,
+    protected override Clone Template { get; } = new(SystemRole.Construction, ManufacturingKind.Construction, YardsOf,
         ProductFilter.ConstructionYard, TurnSlot.Construction,
         x => x.ConstructionSlot, x => x.ConstructionYards, r => r.AnyConstructionRole || r.Unrest, YardsOf, FreeSlotsOf,
             4, 100,
@@ -137,7 +137,7 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
             Phase = (int)PlannerPhase.Facility;
             return null;
         }
-        if (!(m.Turn == (int)K.TurnSlot && !m.NoConstructionSite))
+        if (!(m.Turn == (int)Template.TurnSlot && !m.NoConstructionSite))
         {
             Chosen = null;
             Request(m);
@@ -157,8 +157,8 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 State = (int)ConstructionState.Turn;
                 return null;
             case ConstructionState.Turn:
-                m.TurnRequests[(int)K.TurnSlot] = false;
-                if (m.Turn != (int)K.TurnSlot)
+                m.TurnRequests[(int)Template.TurnSlot] = false;
+                if (m.Turn != (int)Template.TurnSlot)
                 {
                     State = (int)ConstructionState.Request;
                     return null;

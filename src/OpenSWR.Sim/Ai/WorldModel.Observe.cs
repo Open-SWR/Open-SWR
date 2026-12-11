@@ -145,10 +145,10 @@ public sealed partial class WorldModel
                 continue;
             }
 
-            if (Diff(_systemFields, s, (s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated, s.Explored, s.Uprising),
-                out (Owner, int, int, int, bool, bool, bool) was))
+            if (Diff(_systemFields, s, new SystemFields(s.Owner, s.Support, s.Energy, s.RawMaterials, s.Populated,
+                s.Explored, s.Uprising), out SystemFields was))
             {
-                if (was.Item1 != s.Owner)
+                if (was.Owner != s.Owner)
                 {
                     TheatersDue = true;
                 }
@@ -191,14 +191,14 @@ public sealed partial class WorldModel
             var agent = o as Agent;
             // Injury / Captured: every change dirties the agent record.
             // Damaged, crit counters (six messages): changed.
-            if (Diff(_unitFields, o, (o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0, bits,
-                agent?.Mission?.Ref ?? 0, agent?.OnMission ?? false,
-                c?.Injury ?? 0, c?.Captured ?? false, o.Damaged, o.CriticalHits),
-                out (int, int, int, int, (bool, bool, bool), uint, bool, int, bool, bool, CriticalHitCounts) was)
-                && (was.Item5 == bits || bits != (false, false, false) || was.Item6 != (agent?.Mission?.Ref ?? 0)
-                || was.Item7 != (agent?.OnMission ?? false)
-                || was.Item8 != (c?.Injury ?? 0) || was.Item9 != (c?.Captured ?? false) || was.Item10 != o.Damaged
-                || was.Item11 != o.CriticalHits))
+            if (Diff(_unitFields, o, new UnitFields(o.HullDamage, o.SquadSizeDamage, c?.Force ?? 0, c?.CommandKind ?? 0,
+                bits, agent?.Mission?.Ref ?? 0, agent?.OnMission ?? false,
+                c?.Injury ?? 0, c?.Captured ?? false, o.Damaged, o.CriticalHits), out UnitFields was)
+                && (was.FleetActions == bits || bits != (false, false, false)
+                || was.Mission != (agent?.Mission?.Ref ?? 0)
+                || was.OnMission != (agent?.OnMission ?? false)
+                || was.Injury != (c?.Injury ?? 0) || was.Captured != (c?.Captured ?? false) || was.Damaged != o.Damaged
+                || was.CriticalHits != o.CriticalHits))
             {
                 Changed(game, o);
             }
@@ -258,4 +258,13 @@ public sealed partial class WorldModel
             Changed(game, old);
         }
     }
+
+    /// <summary>The system fields the per-tick snapshot compares.</summary>
+    readonly record struct SystemFields(Owner Owner, int Support, int Energy, int RawMaterials, bool Populated,
+        bool Explored, bool Uprising);
+
+    /// <summary>The unit and character fields the per-tick snapshot compares.</summary>
+    readonly record struct UnitFields(int HullDamage, int SquadSizeDamage, int Force, int CommandKind,
+        (bool Battle, bool Bombard, bool Assault) FleetActions, uint Mission, bool OnMission, int Injury, bool Captured,
+        bool Damaged, CriticalHitCounts CriticalHits);
 }

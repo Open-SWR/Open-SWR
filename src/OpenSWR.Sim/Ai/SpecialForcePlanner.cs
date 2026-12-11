@@ -31,7 +31,7 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     const int FirstSpecialForceType = 90;
 
     /// <summary>Production template of this planner: role, producer kind, counters and budget numbers.</summary>
-    protected override Clone K { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
+    protected override Clone Template { get; } = new(SystemRole.Training, ManufacturingKind.Training, TrainingOf,
         ProductFilter.TrainingFacility, TurnSlot.SpecialForce,
         x => x.TrainingSlot, x => x.TrainingFacilities, r => r.TrainingRole || r.Unrest, TrainingOf, FreeSlotsOf, 4, 30,
         r => r.TrainingMaintenance, TurnByDistance: false);
