@@ -352,15 +352,16 @@ public static partial class Combat
 
         SetHull(game, ship, c.Hull);
         int max = game.Rules.CriticalDamageLimit;
-        foreach ((CriticalSlot k, int v, int limit) in new[]
-        {
+        (CriticalSlot Slot, int Value, int Limit)[] criticals =
+        [
             (CriticalSlot.ShieldRecharge, c.Shield, max),
             (CriticalSlot.WeaponRecharge, c.Weapon, max),
             (CriticalSlot.TractorBeam, c.Tractor, max),
             (CriticalSlot.Speed, c.Speed, max),
             (CriticalSlot.PrimaryHyperdrive, primary, 1),
-            (CriticalSlot.BackupHyperdrive, backup, 1)
-        })
+            (CriticalSlot.BackupHyperdrive, backup, 1),
+        ];
+        foreach ((CriticalSlot k, int v, int limit) in criticals)
         {
             if (v < 0 || v > limit)
             {

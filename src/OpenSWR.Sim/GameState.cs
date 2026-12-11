@@ -213,13 +213,20 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     public List<GameObject> Created { get; } = [];
     /// <summary>Missions (manager 248's contents) in creation order.</summary>
     public List<Mission> Missions { get; } = [];
+    /// <summary>Fixed object id of the staging container, the original's.</summary>
+    const uint StagingId = 3;
+    /// <summary>Fixed object id of manager 248, the original's.</summary>
+    const uint MissionManagerId = 6;
+    /// <summary>First auto id: the id after the step-9 abodes (Index up to 1153).</summary>
+    const uint FirstAutoId = 1154;
+
     /// <summary>Staging container Refs.Staging: destroyed objects end here by their final move notification.</summary>
-    public GameObject Staging { get; } = new(Refs.Staging, Owner.Neutral, 3);
+    public GameObject Staging { get; } = new(Refs.Staging, Owner.Neutral, StagingId);
     /// <summary>
-    /// Manager 248 (fixed id 6): the container missions are created in; Created, Completed, Existing and Usable from
-    /// setup step 9.
+    /// Manager 248 (fixed id MissionManagerId): the container missions are created in; Created, Completed, Existing
+    /// and Usable from setup step 9.
     /// </summary>
-    public GameObject MissionManager { get; } = new(Refs.MissionManager, Owner.Neutral, 6);
+    public GameObject MissionManager { get; } = new(Refs.MissionManager, Owner.Neutral, MissionManagerId);
     /// <summary>
     /// Manager 250 flag "Emperor at Coruscant": Palpatine Refs.Palpatine is Usable, not Captured, his parent
     /// is Coruscant itself, and Coruscant's owner is 2. Empire characters get LeadershipAdjustment G
@@ -479,10 +486,9 @@ public sealed class GameState(GameSettings settings, GameDefinitions definitions
     /// <summary>Manager 248 story flags (<see cref="Story"/>).</summary>
     public StoryFlags StoryFlags { get; set; } = new();
 
-    uint _nextId = 1154;
+    uint _nextId = FirstAutoId;
     /// <summary>
-    /// Auto id for objects not keyed by SD Index: one global counter in creation order, starting at 1154 after the
-    /// step-9 abodes (Index up to 1153).
+    /// Auto id for objects not keyed by SD Index: one global counter in creation order, starting at FirstAutoId.
     /// </summary>
     public uint NextId() => _nextId++;
     /// <summary>The id counter itself (save games).</summary>

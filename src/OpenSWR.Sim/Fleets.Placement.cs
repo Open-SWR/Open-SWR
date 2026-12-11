@@ -134,7 +134,7 @@ public static partial class Fleets
 
         sandbox ??= new Sandbox();
         SdRecord r = game.Definitions.Resolve(container.Type)!;
-        return Family.Of(type) is >= Families.Fighter and < Families.Headquarters
+        return Family.IsFighter(type)
             ? r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
             : Family.IsTroop(type)
                 ? r.Get(SdField.TroopCapacity)

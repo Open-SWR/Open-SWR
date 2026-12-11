@@ -43,7 +43,7 @@ public static partial class Missions
         m.TargetLocation = Knowledge.Location(game, target, side) ?? Location(m.TargetKey);
         SetPhase(game, m, MissionPhase.Started);
         // A movement class without a leader reports a failed join but rolls nothing back: every member joins Team.
-        Agent? leader = m.Kind is >= MissionKind.Move and <= MissionKind.Adrift ? BestLeader(game, team) : null;
+        Agent? leader = m.IsMovement ? BestLeader(game, team) : null;
         foreach (Agent a in team.OrderBy(a => a.Ref))
         {
             Join(game, m, a, decoy: leader is not null && a != leader);

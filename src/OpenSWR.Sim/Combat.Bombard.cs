@@ -40,6 +40,9 @@ public static partial class Combat
     public static bool Hits(GameState game, int defense) =>
         defense < game.Random.Between(game.Rules.BombardHitMin, game.Rules.BombardHitMax, DrawSite.BombardHit);
 
+    /// <summary>Defence fire order: ion cannons first, then planetary batteries.</summary>
+    static readonly uint[] DefenceFamilies = [Families.IonCannon, Families.Gun];
+
     /// <summary>ab(a, b): a &gt; b gives (a - b, 0), else (0, b - a).</summary>
     static (int, int) Absorb(int a, int b) => a > b ? (a - b, 0) : (0, b - a);
 
@@ -52,10 +55,12 @@ public static partial class Combat
     /// </summary>
     internal static void ApplyAccumulators(GameState game, GameObject ship)
     {
-        int hull = Hull(game, ship), hl = hull - ship.HullDamage, shield = Sd(game, ship, SdField.ShieldStrength),
-            g800 = game.Rules.CriticalDamageLimit;
-        int sh = g800 == 0 || hull == 0 ? shield
-            : shield * (g800 - ship.Critical(CriticalSlot.ShieldRecharge)) / g800 * hl / hull;
+        int hull = Hull(game, ship);
+        int hl = hull - ship.HullDamage;
+        int shield = Sd(game, ship, SdField.ShieldStrength);
+        int criticalLimit = game.Rules.CriticalDamageLimit;
+        int sh = criticalLimit == 0 || hull == 0 ? shield
+            : shield * (criticalLimit - ship.Critical(CriticalSlot.ShieldRecharge)) / criticalLimit * hl / hull;
         int ion = ship.IonAccumulator;
         int tl = ship.LaserAccumulator;
         int sh0 = sh;
@@ -93,8 +98,9 @@ public static partial class Combat
         Func<StrikeReport>? record = StrikeStart(game, s, false, a,
             [.. s.Contents.OfType<Fleet>().Where(f => f.Owner == a && f.Bombard)]);
         RuleSettings g = game.Rules;
-        bool t = type != CommandType.BombardVariant1, p = type != CommandType.Bombard,
-            er = type is CommandType.BombardVariant2 or CommandType.BombardDestroy;
+        bool hitsMilitary = type != CommandType.BombardVariant1;
+        bool hitsProcessing = type != CommandType.Bombard;
+        bool hitsMaterials = type is CommandType.BombardVariant2 or CommandType.BombardDestroy;
         Owner defender = s.Owner;
         IEnumerable<Fleet> Fleets() => s.Contents.OfType<Fleet>().Where(f => f.Usable && f.Owner == a && f.Bombard);
         // Ships walk.
@@ -106,18 +112,18 @@ public static partial class Combat
         List<GameObject?> Targets()
         {
             var list = new List<GameObject?>();
-            if (t)
+            if (hitsMilitary)
             {
                 list.AddRange([.. Own(Families.Troop, Families.CapitalShip),
                     .. Own(Families.IonCannon, Families.Shipyard), .. Own(Families.Headquarters, Families.IonCannon)]);
             }
 
-            if (p)
+            if (hitsProcessing)
             {
                 list.AddRange(Own(Families.Shipyard, Families.MajorCharacter));
             }
 
-            if (er)
+            if (hitsMaterials)
             {
                 if (s.Energy != 0)
                 {
@@ -138,7 +144,7 @@ public static partial class Combat
         // 2. defence fire: ion cannons into the ion accumulator, then planetary batteries into the laser accumulator
         // (any owner); then every ship applies.
         int lead = Lead(game, Commander(null, s, 3)) / g.DefenseLeadershipDivisor + 1;
-        foreach (uint family in new uint[] { Families.IonCannon, Families.Gun })
+        foreach (uint family in DefenceFamilies)
         {
             foreach (GameObject? gun in s.Contents.Where(x => Family.Of(x.Type) == family && x.Usable).ToList())
             {

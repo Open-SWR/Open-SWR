@@ -327,16 +327,16 @@ public static partial class Missions
         bool travels = m.Origin != m.TargetLocation;
         switch (phase)
         {
-            case 2:
+            case MissionPhase.LeaderSelection:
                 SelectLeader(game, m);
                 break;
-            case 4:
+            case MissionPhase.Travel:
                 TravelPhase(game, m);
                 break;
-            case 5 when travels:
+            case MissionPhase.Arrival when travels:
                 PhaseCheck(game, m);
                 break;
-            case 6 when travels:
+            case MissionPhase.Arrived when travels:
                 foreach (Agent a in m.Members.ToList())
                 {
                     Objects.SetEnrouteActive(game, a, false);
@@ -344,16 +344,16 @@ public static partial class Missions
 
                 PhaseCheck(game, m);
                 break;
-            case 8:
+            case MissionPhase.Waiting:
                 m.TaskStatus = MissionTaskStatus.Pending;
                 TimerCatalogue.Start(game, TimerType.MissionPhase, m.Ref, m, m.Record.DurationBase,
                     m.Record.DurationVariance);
                 break;
-            // Movement classes: no phase-10 work.
-            case 10 when m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift):
+            // Movement classes: no execution work.
+            case MissionPhase.Execution when !m.IsMovement:
                 Execute(game, m);
                 break;
-            case 11:
+            case MissionPhase.Ended:
                 PhaseCheck(game, m);
                 Knowledge.Finalize(game, m);
                 break;

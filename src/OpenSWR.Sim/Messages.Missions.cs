@@ -291,8 +291,7 @@ public sealed partial class Messages
     {
         foreach (((GameObject o, Owner side), View? v) in _game.Views)
         {
-            if (side != _side || o is not Mission m || v.Owner != Enemy || m.Kind is >= MissionKind.Move
-                and <= MissionKind.Adrift)
+            if (side != _side || o is not Mission m || v.Owner != Enemy || m.IsMovement)
             {
                 continue;
             }

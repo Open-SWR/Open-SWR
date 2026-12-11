@@ -241,7 +241,7 @@ public static class MissionEligibility
         IReadOnlyList<Agent> team, IReadOnlyList<Agent> decoys)
     {
         var kind = (MissionKind)Family.Of(r.Common.Ref);
-        bool movement = kind is >= MissionKind.Move and <= MissionKind.Adrift;
+        bool movement = Mission.IsMovementKind(kind);
         if (!movement && Knowledge.TargetCheck(game, target, side) is { } location)
         {
             return location;

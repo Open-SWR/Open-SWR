@@ -58,7 +58,7 @@ public static partial class Missions
         MissionCompletion code = r.RefusesDestroyedTarget && st.Destroyed ? MissionCompletion.TargetDestroyed
             : !(so.Owner == m.Owner ? r.AllowsOwnObjective : so.Owner == Systems.Opp(m.Owner) ? r.AllowsEnemyObjective
             : r.AllowsNeutralObjective) ? MissionCompletion.ObjectiveOwnerRefused : 0;
-        if (m.Kind is >= MissionKind.Move and <= MissionKind.Adrift)
+        if (m.IsMovement)
         {
             return code;
         }

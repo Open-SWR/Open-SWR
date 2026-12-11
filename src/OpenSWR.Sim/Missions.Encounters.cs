@@ -288,7 +288,7 @@ public static partial class Missions
     static void Stages(GameState game, Mission m, Resolver r)
     {
         ForceDetection(game, m, r);
-        if (m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift) && m.Phase == MissionPhase.TargetEncounter
+        if (!m.IsMovement && m.Phase == MissionPhase.TargetEncounter
             && !r.Foiled
             && Betrayal(game, m) is not null)
         {

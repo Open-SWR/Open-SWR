@@ -29,7 +29,7 @@ public sealed partial class Messages
                 // member arriving at a mission's target stays silent. A movement mission already ended at the build has
                 // left Mission empty (Inferred: keep those).
                 case FactKind.HyperdriveChanged when f.New == 0 && o.Owner == _side && !o.Destroyed
-                    && o is not Agent { Mission: { Kind: not (>= MissionKind.Move and <= MissionKind.Adrift) } }:
+                    && o is not Agent { Mission.IsMovement: false }:
                     arrived.Add((f.Day, o));
                     break;
                 case FactKind.ExistingChanged when f.New == 0 && o.Destroyed
@@ -38,13 +38,13 @@ public sealed partial class Messages
                     lost.Add((f.Day, o));
                     break;
                 case FactKind.TaskStatus when f.New != 0 && o is Mission m && m.Owner == _side && !m.Destroyed
-                    && m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift)
+                    && !m.IsMovement
                     && !(m.Kind == MissionKind.DeathStarSabotage
                     && (MissionTaskStatus)f.New == MissionTaskStatus.Succeeded):
                     MissionReport(f.Day, m, (MissionTaskStatus)f.New);
                     break;
                 case FactKind.CompletionStatus when f.New != 0 && o is Mission m && m.Owner == _side
-                    && m.Kind is not (>= MissionKind.Move and <= MissionKind.Adrift)
+                    && !m.IsMovement
                     && m.TaskStatus == MissionTaskStatus.Pending:
                     MissionEnded(f.Day, m, (MissionCompletion)f.New);
                     break;

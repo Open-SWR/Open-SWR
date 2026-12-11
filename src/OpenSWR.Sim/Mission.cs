@@ -10,6 +10,10 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
     public MissionRecord Record { get; } = record;
     /// <summary>Family of the type: the MissionKind values from Move to Pickup.</summary>
     public MissionKind Kind => (MissionKind)Family.Of(Type);
+    /// <summary>True for a movement mission (kinds Move to Adrift).</summary>
+    public bool IsMovement => IsMovementKind(Kind);
+    /// <summary>True for the movement kinds, Move to Adrift.</summary>
+    public static bool IsMovementKind(MissionKind kind) => kind is >= MissionKind.Move and <= MissionKind.Adrift;
     /// <summary>UserID: free controller tag, no sim reader.</summary>
     public uint UserId { get; init; }
     /// <summary>TaskStatus: Pending, Failed or Succeeded.</summary>

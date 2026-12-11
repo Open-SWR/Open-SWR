@@ -455,8 +455,9 @@ public static class Economy
 
     /// <summary>
     /// SmugglingPercent. Every count keeps only objects with the Usable flag and the
-    /// system owner's side: a = sum over owner fleets directly in the system of their direct contents in [24, 28),
-    /// d = the same over [20, 28), c = owner fighters directly in the system, b = owner troops directly in the system.
+    /// system owner's side: Death Stars = sum over owner fleets directly in the system of their direct contents in
+    /// [24, 28), ships = the same over [20, 28), fighters = owner fighters directly in the system, troops = owner troops
+    /// directly in the system.
     /// </summary>
     public static int SmugglingPercent(GameState game, StarSystem system)
     {
@@ -467,24 +468,24 @@ public static class Economy
         }
 
         RuleSettings g = game.Rules;
-        int s = system.SupportFor(o);
+        int support = system.SupportFor(o);
         IEnumerable<GameObject> Own(GameObject container) => container.Contents.Where(x => x.Usable && x.Owner == o);
         var inFleets = Own(system).Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop)
             .SelectMany(Own).ToList();
-        int a = inFleets.Count(x => Family.Of(x.Type) is >= Families.DeathStar and < Families.Fighter);
-        int d = inFleets.Count(x => Family.Of(x.Type) is >= Families.CapitalShip and < Families.Fighter);
-        int c = Own(system).Count(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters);
-        int b = Own(system).Count(x => Family.IsTroop(x.Type));
-        int e = system.DeathStarNearby && o == Owner.Empire ? b * g.DeathStarSupportDivisor : b;
-        int v = 0;
-        if (s <= g.SmugglingMaxSupport && a == 0)
+        int deathStars = inFleets.Count(x => DeathStar.IsDeathStar(x.Type));
+        int ships = inFleets.Count(x => Family.IsCapitalShip(x.Type));
+        int fighters = Own(system).Count(x => Family.IsFighter(x.Type));
+        int troops = Own(system).Count(x => Family.IsTroop(x.Type));
+        int troopWeight = system.DeathStarNearby && o == Owner.Empire ? troops * g.DeathStarSupportDivisor : troops;
+        int percent = 0;
+        if (support <= g.SmugglingMaxSupport && deathStars == 0)
         {
-            int @base = s <= g.SmugglingHighSupport ? g.SmugglingHighRate : s <= g.SmugglingMidSupport
-                ? g.SmugglingMidRate : g.SmugglingLowRate;
-            v = Clamp(@base - d * g.SmugglingShipPenalty - c * g.SmugglingFighterPenalty - e * g.SmugglingTroopPenalty,
-                0, 100);
+            int @base = support <= g.SmugglingHighSupport ? g.SmugglingHighRate
+                : support <= g.SmugglingMidSupport ? g.SmugglingMidRate : g.SmugglingLowRate;
+            percent = Clamp(@base - ships * g.SmugglingShipPenalty - fighters * g.SmugglingFighterPenalty
+                - troopWeight * g.SmugglingTroopPenalty, 0, 100);
         }
-        return o == Owner.Empire ? -v : v;
+        return o == Owner.Empire ? -percent : percent;
     }
 
     // Manufacturing managers.
@@ -576,11 +577,12 @@ public static class Economy
     /// = (Accepted)); totals MaintenanceCost * count and RefinedMaterialCost * count; build days = max over the target
     /// managers of E(m, product, n_m, 0) with n_m the manager's share of the order's count split; delivery days = max
     /// over the managers of the travel days from the manager's system to its TargetKey's system with speed = the SD
-    /// speed field for families [20, 32) if nonzero, else 100. A manager without a non-suspended member also makes it
-    /// invalid. UI only.
+    /// speed field for families [20, 32) if nonzero, else EstimateDefaultSpeed. A manager without a non-suspended
+    /// member also makes it invalid. UI only.
     /// </summary>
     public static ProductionEstimate ProductionEstimate(GameState game, Command c)
     {
+        const int EstimateDefaultSpeed = 100;
         uint product = c.Fields.ElementAtOrDefault(0);
         int count = (int)c.Fields.ElementAtOrDefault(1);
         bool valid = Orders.Validate(game, c).Success;
@@ -588,7 +590,7 @@ public static class Economy
         int delivery = 0;
         SdRecord? record = game.Definitions.Resolve(product);
         int speed = record is not null && Family.Of(product) is >= Families.CapitalShip and < Families.Headquarters
-            && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : 100;
+            && record.Get(SdField.Hyperdrive) != 0 ? record.Get(SdField.Hyperdrive) : EstimateDefaultSpeed;
         List<ManufacturingManager> managers = [.. c.Targets.Select(t => t.Target).OfType<ManufacturingManager>()];
         List<int> shares = Orders.Shares(managers, count);
         for (int k = 0; k < managers.Count; k++)
@@ -749,8 +751,9 @@ public static class Economy
         else
         {
             int x = active - need;
-            foreach (FacilityState state
-                in new[] { FacilityState.Waiting, FacilityState.Processing, FacilityState.Done })
+            // Order in which surplus active members go idle.
+            FacilityState[] idleOrder = [FacilityState.Waiting, FacilityState.Processing, FacilityState.Done];
+            foreach (FacilityState state in idleOrder)
             {
                 // First of equal maxima.
                 while (x > 0 && usable.Where(f => f.State == state).MaxBy(f => f.ProcessingRate) is { } pick)

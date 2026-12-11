@@ -18,6 +18,14 @@ public sealed class GameReplay
     /// </summary>
     sealed class ReplayController : Controller
     {
+        /// <summary>
+        /// First tick-token sequence of the Alliance stand-in: above every logged Alliance sequence, below the
+        /// Empire's range.
+        /// </summary>
+        const uint AllianceTokenSequence = 1900000000;
+        /// <summary>First tick-token sequence of the Empire stand-in: above every logged Empire sequence.</summary>
+        const uint EmpireTokenSequence = 4000000000;
+
         readonly ControllerKind _kind;
         /// <summary>Creates a stand-in controller for a logged side.</summary>
         public ReplayController(Owner side, ControllerKind kind) : base(side)
@@ -25,7 +33,7 @@ public sealed class GameReplay
             _kind = kind;
             // The tick token keeps its place after the side's commands: the logged commands carry the sequences of the
             // first game.
-            NextSequence = side == Owner.Alliance ? 1900000000u : 4000000000u;
+            NextSequence = side == Owner.Alliance ? AllianceTokenSequence : EmpireTokenSequence;
         }
         /// <summary>Kind of the logged controller.</summary>
         public override ControllerKind Kind => _kind;

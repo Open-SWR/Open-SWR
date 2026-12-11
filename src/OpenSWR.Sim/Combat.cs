@@ -138,7 +138,7 @@ public static partial class Combat
     }
 
     static bool In(GameObject o, uint lo, uint hi) => Family.Of(o.Type) >= lo && Family.Of(o.Type) < hi;
-    static bool Fighter(GameObject o) => In(o, Families.Fighter, Families.Headquarters);
+    static bool Fighter(GameObject o) => Family.IsFighter(o.Type);
     static int Sd(GameState game, GameObject o, SdField field) => game.Definitions.Resolve(o.Type)!.Get(field);
 
     /// <summary>opp(x): 1 gives 2, 2 gives 1, 3 gives 3, 0 gives 1 (x = 3 ? 3 : 2 - (x != 1)).</summary>

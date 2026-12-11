@@ -148,8 +148,15 @@ public static partial class Fleets
         }
     }
 
+    /// <summary>Distance list size: one entry per possible system id.</summary>
+    const int SystemIdCount = 200;
+    /// <summary>Id of the first system: system ids run from here.</summary>
+    const uint FirstSystemId = 100;
+    /// <summary>Range size at or below which the CRT qsort uses its shortsort.</summary>
+    const int QsortCutoff = 8;
+
     /// <summary>
-    /// Distance list of a system: 200 entries (system, isqrt' distance) by id - 100, null for ids
+    /// Distance list of a system: SystemIdCount entries (system, isqrt' distance) by id - FirstSystemId, null for ids
     /// without a system, sorted by the CRT qsort with comparator (non-null first, ascending distance, ties 0); the
     /// non-null entries in that order.
     /// </summary>
@@ -160,10 +167,10 @@ public static partial class Fleets
             return list;
         }
 
-        var entries = new (StarSystem? S, int D)[200];
+        var entries = new (StarSystem? S, int D)[SystemIdCount];
         foreach (StarSystem b in game.Systems)
         {
-            entries[b.Id - 100] = (b, Orders.Distance(a, b));
+            entries[b.Id - FirstSystemId] =(b, Orders.Distance(a, b));
         }
 
         Qsort(entries, (x, y) => (x.S, y.S) switch
@@ -172,7 +179,7 @@ public static partial class Fleets
     }
 
     /// <summary>
-    /// The MSVC CRT qsort (CUTOFF 8): shortsort (max to the end) for ranges &lt;= 8, else median swap to lo, partition,
+    /// The MSVC CRT qsort: shortsort (max to the end) for ranges &lt;= QsortCutoff, else median swap to lo, partition,
     /// the smaller part pushed, LIFO stack. Not stable; ties keep exactly this order.
     /// </summary>
     public static void Qsort<T>(T[] a, Comparison<T> cmp)
@@ -188,7 +195,7 @@ public static partial class Fleets
         while (true)
         {
             bool more = false;
-            if (hi - lo + 1 <= 8)
+            if (hi - lo + 1 <= QsortCutoff)
             {
                 for (int h = hi; h > lo; h--)
                 {

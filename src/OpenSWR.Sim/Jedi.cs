@@ -11,13 +11,16 @@ public static class Jedi
 {
     // Force fields.
 
+    /// <summary>Highest value of the Force rank and Force training fields: their setters clamp to it.</summary>
+    const int MaxForceField = 32767;
+
     /// <summary>
     /// ForceRank setter (clamped, on change). Its hook recomputes Force (rank + training), then runs the Force hook on
     /// change.
     /// </summary>
     public static void SetForceRank(GameState game, Character c, int value)
     {
-        value = Math.Clamp(value, 0, 32767);
+        value = Math.Clamp(value, 0, MaxForceField);
         if (value == c.ForceRank)
         {
             return;
@@ -36,7 +39,7 @@ public static class Jedi
     /// </summary>
     public static void SetForceTraining(GameState game, Character c, int value)
     {
-        value = Math.Clamp(value, 0, 32767);
+        value = Math.Clamp(value, 0, MaxForceField);
         if (value == c.ForceBonus)
         {
             return;
@@ -148,16 +151,17 @@ public static class Jedi
             return;
         }
 
-        int fs = s.Force;
-        int ft = m.Teacher!.Force;
-        int f = fs >= ft ? fs
-            : fs + game.Random.Roll(Pct(ft - fs, game.Rules.JediTrainingForcePercent), DrawSite.JediGain);
-        if (f == fs)
+        int studentForce = s.Force;
+        int teacherForce = m.Teacher!.Force;
+        int trained = studentForce >= teacherForce ? studentForce
+            : studentForce + game.Random.Roll(Pct(teacherForce - studentForce, game.Rules.JediTrainingForcePercent),
+                DrawSite.JediGain);
+        if (trained == studentForce)
         {
             return;
         }
 
-        SetForceTraining(game, s, s.ForceBonus + f - fs);
+        SetForceTraining(game, s, s.ForceBonus + trained - studentForce);
         m.TaskStatus = MissionTaskStatus.Succeeded;
     }
 
@@ -230,9 +234,9 @@ public static class Jedi
         }
 
         RuleSettings g = game.Rules;
-        int E(Character c) => Missions.Enhanced(game, c, SkillIndex.Combat);
+        int Combat(Character c) => Missions.Enhanced(game, c, SkillIndex.Combat);
         int before = a.Injury;
-        if (game.Random.Chance(Missions.Table(game, "RLEVADTB", E(a) - E(b)) ?? 0, DrawSite.EncounterCheck))
+        if (game.Random.Chance(Missions.Table(game, "RLEVADTB", Combat(a) - Combat(b)) ?? 0, DrawSite.EncounterCheck))
         {
             Missions.Evaded(game, a);
         }
@@ -241,21 +245,21 @@ public static class Jedi
             Prisoners.Capture(game, a, b);
         }
 
-        int dA = a.Injury - before;
-        int eB = E(b);
-        int eA = E(a);
-        if (dA == 0)
+        int woundA = a.Injury - before;
+        int combatB = Combat(b);
+        int combatA = Combat(a);
+        if (woundA == 0)
         {
-            dA = Wound(game, a, eB - eA);
+            woundA = Wound(game, a, combatB - combatA);
         }
 
-        int dB = Wound(game, b, eA - eB);
-        if (dB != 0)
+        int woundB = Wound(game, b, combatA - combatB);
+        if (woundB != 0)
         {
             a.Skills[SkillIndex.Combat] += g.DuelCombatGain;
         }
 
-        if (dA != 0)
+        if (woundA != 0)
         {
             b.Skills[SkillIndex.Combat] += g.DuelCombatGain;
         }
@@ -270,22 +274,22 @@ public static class Jedi
     }
 
     /// <summary>
-    /// Duel wound: q = max(DuelWoundMinChance, d), chance(q); success gives w = roll(q) + roll(DuelWoundRoll) +
-    /// DuelWoundAdd, and the character takes a wound of w.
+    /// Duel wound: chance = max(DuelWoundMinChance, advantage), chance(chance); success gives wound = roll(chance) +
+    /// roll(DuelWoundRoll) + DuelWoundAdd, and the character takes that wound.
     /// </summary>
-    static int Wound(GameState game, Character c, int d)
+    static int Wound(GameState game, Character c, int advantage)
     {
         RuleSettings g = game.Rules;
-        int q = Math.Max(g.DuelWoundMinChance, d);
-        if (!game.Random.Chance(q, DrawSite.DuelWound))
+        int chance = Math.Max(g.DuelWoundMinChance, advantage);
+        if (!game.Random.Chance(chance, DrawSite.DuelWound))
         {
             return 0;
         }
 
-        int w = game.Random.Roll(q, DrawSite.DuelWound) + game.Random.Roll(g.DuelWoundRoll, DrawSite.DuelWound)
-            + g.DuelWoundAdd;
-        Missions.ApplyWound(game, c, w);
-        return w;
+        int wound = game.Random.Roll(chance, DrawSite.DuelWound)
+            + game.Random.Roll(g.DuelWoundRoll, DrawSite.DuelWound) + g.DuelWoundAdd;
+        Missions.ApplyWound(game, c, wound);
+        return wound;
     }
 
     /// <summary>
@@ -304,8 +308,8 @@ public static class Jedi
             (Who(Refs.Luke), Who(Refs.Leia), Who(Refs.Vader), Who(Refs.Palpatine));
         void Gain(Character c, Character other, int min, int pct)
         {
-            int d = other.Force - c.Force;
-            SetForceRank(game, c, c.ForceRank + Math.Max(min, d > 0 ? Pct(d, pct) : 0));
+            int gap = other.Force - c.Force;
+            SetForceRank(game, c, c.ForceRank + Math.Max(min, gap > 0 ? Pct(gap, pct) : 0));
         }
         if (luke is not null && vader is not null)
         {

@@ -57,7 +57,7 @@ public static partial class Fleets
             }
         }
         bool reported = o.Usable && o.Container == s;
-        if (Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters && reported)
+        if (Family.IsFighter(o.Type) && reported)
         {
             s.BattleReady = o.Owner;
         }
@@ -65,14 +65,14 @@ public static partial class Fleets
         // owner != the BattleWon record: the first such owner (side 1 / 2) becomes BattleWithdrew. A departure reaches
         // it through the UsableChanged notification
         // on the parent captured at post time, i.e. the departure system. Its place in the hook order is Inferred.
-        if ((o is Fleet || Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters) && !o.Usable
+        if ((o is Fleet || Family.IsFighter(o.Type)) && !o.Usable
             && s.BattlePending && o.Enroute && o.Existing
             && o.Owner != s.BattleWon && s.BattleWithdrew == Owner.None && o.Owner is Owner.Alliance or Owner.Empire)
         {
             s.BattleWithdrew = o.Owner;
         }
         // Fighter branch [28, 32) (this hook = the direct parent captured at post time): system flag pulse, not gated.
-        if (Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters)
+        if (Family.IsFighter(o.Type))
         {
             PulseBattle(game, s);
         }
@@ -106,13 +106,16 @@ public static partial class Fleets
     static void EvaluateBattle(GameState game, StarSystem s)
     {
         bool Present(Owner side) => s.Contents.Any(x => x.Owner == side && x.Usable
-            && (x is Fleet || Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters));
+            && (x is Fleet || Family.IsFighter(x.Type)));
         Combat.SetBattlePending(game, s, Present(Owner.Alliance) && Present(Owner.Empire));
         Combat.SetBlockade(game, s, !s.BattlePending && (s.Populated || s.Owner != Owner.Neutral)
             && s.Contents.OfType<Fleet>().Any(f => f.Usable && f.Owner != s.Owner));
     }
 
     // Placeholder fleets.
+
+    /// <summary>Sides that keep placeholder fleets, in upkeep order.</summary>
+    static readonly Owner[] PlaceholderSides = [Owner.Alliance, Owner.Empire];
 
     /// <summary>
     /// Placeholder upkeep of a system (reserve, then new-fleet), each for sides 1 then 2, any system owner.
@@ -144,7 +147,7 @@ public static partial class Fleets
                 }
             }
 
-            foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
+            foreach (Owner side in PlaceholderSides)
             {
                 if (!sides.Contains(side))
                 {

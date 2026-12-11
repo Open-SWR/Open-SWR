@@ -8,6 +8,9 @@ namespace OpenSWR.Sim;
 /// </summary>
 public static class DeathStar
 {
+    /// <summary>Death-Star class ships one system may hold in its fleets.</summary>
+    const int MaxPerSystem = 1;
+
     /// <summary>True when the type belongs to the Death Star family range.</summary>
     public static bool IsDeathStar(uint type) => Family.Of(type) is >= Families.DeathStar and < Families.Fighter;
 
@@ -47,20 +50,20 @@ public static class DeathStar
 
     /// <summary>
     /// Capacity check for a unit placed into the system itself. Death-Star class ships in the system's other fleets
-    /// (sandbox mode) count against a limit of 1. Both the unit's own record (a Death-Star class unit) and its contents
-    /// (a fleet with Death Stars) must fit, and every alternative must fit. Refused with error Refusal.DeathStarLimit.
-    /// A Death Star placed into a fleet checks only the fleet (unlimited).
+    /// (sandbox mode) count against a limit of MaxPerSystem. Both the unit's own record (a Death-Star class unit) and
+    /// its contents (a fleet with Death Stars) must fit, and every alternative must fit. Refused with error
+    /// Refusal.DeathStarLimit. A Death Star placed into a fleet checks only the fleet (unlimited).
     /// </summary>
     internal static bool Room(StarSystem s, Fleets.Sandbox sandbox, GameObject? unit, uint type)
     {
-        int self = IsDeathStar(type) ? 1 : 0,
-            contents = unit is Fleet f ? f.Contents.Count(x => IsDeathStar(x.Type) && x.Existing) : 0;
+        int self = IsDeathStar(type) ? 1 : 0;
+        int contents = unit is Fleet f ? f.Contents.Count(x => IsDeathStar(x.Type) && x.Existing) : 0;
         if (self == 0 && contents == 0)
         {
             return true;
         }
 
-        int remaining = 1 - s.Contents.OfType<Fleet>().Where(x => x != unit)
+        int remaining = MaxPerSystem - s.Contents.OfType<Fleet>().Where(x => x != unit)
             .Sum(x => sandbox.Count(x, Families.DeathStar, Families.Fighter));
         return remaining >= self && remaining >= contents;
     }
@@ -111,11 +114,12 @@ public static class DeathStar
     internal static void Waves(GameState game, Owner a)
     {
         RuleSettings g = game.Rules;
-        foreach ((uint lo, uint hi, int limit, int delta) in new[]
-        {
+        (uint Lo, uint Hi, int Limit, int Delta)[] waves =
+        [
             (Families.CoreSystem, Families.RimSystem, g.DestroyedPlanetCoreLimit, g.DestroyedPlanetCoreDelta),
-            (Families.RimSystem, Families.RimSystemEnd, g.DestroyedPlanetRimLimit, g.DestroyedPlanetRimDelta)
-        })
+            (Families.RimSystem, Families.RimSystemEnd, g.DestroyedPlanetRimLimit, g.DestroyedPlanetRimDelta),
+        ];
+        foreach ((uint lo, uint hi, int limit, int delta) in waves)
         {
             foreach (Sector sector in game.Sectors)
             {
