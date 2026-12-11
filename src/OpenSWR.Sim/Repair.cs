@@ -229,7 +229,10 @@ public static class Repair
         {
             int c = unit.Critical(slot);
             if (c != 0 && k < c)
-            { SetCritical(game, unit, slot, c - 1); return; }
+            {
+                SetCritical(game, unit, slot, c - 1);
+                return;
+            }
             k -= c;
         }
     }

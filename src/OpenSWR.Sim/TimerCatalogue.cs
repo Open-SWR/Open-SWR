@@ -153,10 +153,12 @@ public static class TimerCatalogue
                 Combat.BlockadeSupport(game, (StarSystem)slot.Subject!);
                 break;
             case TimerType.Travel:
-                // If HyperdriveActive: HyperdriveActive := 0 (hook: slot inactive), ETA := 0.
-                if (slot.Subject is GameObject o
-                    && o.HyperdriveActive)
-                { Objects.SetHyperdriveActive(game, o, false); o.Eta = 0; }
+                // The jump ends: the HyperdriveActive hook makes the slot inactive.
+                if (slot.Subject is GameObject o && o.HyperdriveActive)
+                {
+                    Objects.SetHyperdriveActive(game, o, false);
+                    o.Eta = 0;
+                }
                 break;
             case TimerType.Heal:
                 Prisoners.Heal(game, (Character)slot.Subject!);

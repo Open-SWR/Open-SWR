@@ -565,7 +565,11 @@ public static class Story
         }
 
         if (!han.Captured)
-        { m.TaskStatus = MissionTaskStatus.Failed; Cleared(game, han); return; }
+        {
+            m.TaskStatus = MissionTaskStatus.Failed;
+            Cleared(game, han);
+            return;
+        }
         m.TaskStatus = MissionTaskStatus.Succeeded;
         Prisoners.SetCanEscape(game, han, false);
         han.CapturedByBountyHunters = true;

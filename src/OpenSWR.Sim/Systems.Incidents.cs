@@ -36,14 +36,19 @@ public static partial class Systems
     static void RecordResources(GameState game, StarSystem s, bool disaster, Action run)
     {
         if (game.ResourceTrace is null)
-        { run(); return; }
+        {
+            run();
+            return;
+        }
         int e = s.Energy;
         int r = s.RawMaterials;
         List<(GameObject Unit, SideSet Live, bool Completed)>? saved = game.StrikeDestroys;
         // The destroy hook's capture (Objects.Destroy).
         List<(GameObject Unit, SideSet Live, bool Completed)> destroyed = game.StrikeDestroys = [];
         try
-        { run(); }
+        {
+            run();
+        }
         finally { game.StrikeDestroys = saved; }
         game.ResourceTrace.Add(new(game.Day, s, disaster, s.Owner, Combat.LiveSides(s), e, s.Energy, r, s.RawMaterials,
             [.. destroyed.Where(d => Family.Of(d.Unit.Type) is >= Families.Headquarters and < Families.MajorCharacter)
@@ -208,7 +213,7 @@ public static partial class Systems
         // unpopulated systems.
         if (!s.Populated && Sided(owner))
         {
-            s.Support = owner == Owner.Alliance ? 100 : 0;
+            s.Support = owner == Owner.Alliance ? StarSystem.FullSupport : 0;
         }
         // The owner setter's copy into the live views posts the Owner view field.
         game.ViewMessage(ViewMessageType.Owner, s);
@@ -276,10 +281,10 @@ public static partial class Systems
 
     /// <summary>
     /// Owner-change request, base part: a Completed object that is not EnrouteActive takes the new owner if the SD
-    /// record allows it, else DestroyedReason 3. Otherwise, unless Destroyed, Autorouting is set. Fleets do nothing.
-    /// Characters run <see cref="Prisoners.OwnerCheck"/> (a prisoner under another side's parent is released). Fighters
-    /// set Autorouting unless Destroyed. Special forces do nothing if OnMission or Destroyed; otherwise the owner
-    /// becomes the parent's owner if the SD allows it, else DestroyedReason 3.
+    /// record allows it, else DestroyedReason CaptureRefused. Otherwise, unless Destroyed, Autorouting is set. Fleets
+    /// do nothing. Characters run <see cref="Prisoners.OwnerCheck"/> (a prisoner under another side's parent is
+    /// released). Fighters set Autorouting unless Destroyed. Special forces do nothing if OnMission or Destroyed;
+    /// otherwise the owner becomes the parent's owner if the SD allows it, else DestroyedReason CaptureRefused.
     /// </summary>
     internal static void Capture(GameState game, GameObject o, Owner owner)
     {
@@ -288,13 +293,23 @@ public static partial class Systems
             return;
         }
 
-        if (Family.Of(o.Type) is >= Families.Fighter
-            and < Families.Headquarters)
-        { if (!o.Destroyed) { Objects.SetAutorouting(game, o); } return; }
+        if (Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters)
+        {
+            if (!o.Destroyed)
+            {
+                Objects.SetAutorouting(game, o);
+            }
+
+            return;
+        }
+
         if (o is Agent a)
         {
             if (a is Character c)
-            { Prisoners.OwnerCheck(game, c); return; }
+            {
+                Prisoners.OwnerCheck(game, c);
+                return;
+            }
             if (a.OnMission || a.Destroyed || a.Container?.Owner is not { } parent)
             {
                 return;
@@ -341,9 +356,9 @@ public static partial class Systems
 
     /// <summary>
     /// Overflow request: characters do nothing. Special forces set Autorouting only if not OnMission and neither
-    /// Completed nor Destroyed. The base case, for Completed and not EnrouteActive, sets DestroyedReason 4; otherwise
-    /// Autorouting is set (also for family 32, headquarters). Facilities of families 34-37, 40-42, 44 and 45 get
-    /// DestroyedReason 4 without any test.
+    /// Completed nor Destroyed. The base case, for Completed and not EnrouteActive, sets DestroyedReason Overflow;
+    /// otherwise Autorouting is set (also for family 32, headquarters). Facilities of families 34-37, 40-42, 44 and 45
+    /// get DestroyedReason Overflow without any test.
     /// </summary>
     internal static void Overflow(GameState game, GameObject o)
     {
@@ -361,11 +376,14 @@ public static partial class Systems
 
             return;
         }
-        // Facility overrides for families 40-42, 44, 45 and 34-37: DestroyedReason 4 unconditionally.
+        // Facility overrides for families 40-42, 44, 45 and 34-37: DestroyedReason Overflow unconditionally.
         if (Family.Of(o.Type) is >= Families.IonCannon and <= Families.DeathStarShield or >= Families.Shipyard
             and <= Families.ConstructionYard or Families.Mine
             or Families.Refinery)
-        { Objects.Destroy(game, o, DestroyedReason.Overflow); return; }
+        {
+            Objects.Destroy(game, o, DestroyedReason.Overflow);
+            return;
+        }
         if (o.Completed && !o.EnrouteActive)
         {
             Objects.Destroy(game, o, DestroyedReason.Overflow);

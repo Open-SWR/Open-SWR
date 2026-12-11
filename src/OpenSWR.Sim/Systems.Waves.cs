@@ -94,7 +94,10 @@ public static partial class Systems
         }
 
         if (game.WaveTick != game.Clock.Tick)
-        { game.WaveTick = game.Clock.Tick; game.WaveCounts.Clear(); }
+        {
+            game.WaveTick = game.Clock.Tick;
+            game.WaveCounts.Clear();
+        }
         if (game.WaveCounts.GetValueOrDefault(old) != 0)
         {
             return true;

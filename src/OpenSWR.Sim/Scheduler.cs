@@ -42,7 +42,10 @@ sealed class EventQueue(Func<GameEvent, int>? key)
     public void Insert(GameEvent e)
     {
         if (key is null)
-        { _events.Add(e); return; }
+        {
+            _events.Add(e);
+            return;
+        }
         int k = key(e);
         int lo = 0;
         int hi = _events.Count;
@@ -141,7 +144,9 @@ public sealed class Clock
     {
         Stepping = true;
         try
-        { StepStages(game); }
+        {
+            StepStages(game);
+        }
         finally { Stepping = false; }
     }
 
@@ -219,7 +224,11 @@ public sealed class Clock
     {
         Tick++;
         if (DayDue)
-        { DayDue = false; SubTick = 0; Day++; }
+        {
+            DayDue = false;
+            SubTick = 0;
+            Day++;
+        }
         else
         {
             SubTick++;
@@ -296,7 +305,10 @@ public sealed class TimerSlot(TimerType type, uint target, object? subject, Acti
     public void Start(GameState game, int @base, int variance)
     {
         if (variance != Variance)
-        { Variance = variance; Serial++; }
+        {
+            Variance = variance;
+            Serial++;
+        }
         SetBase(game, @base);
         SetActive(game, true);
     }

@@ -60,7 +60,10 @@ public sealed class UiRandom(Func<int>? seed = null)
     {
         uint state = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         int Rand()
-        { state = state * 214013 + 2531011; return (int)(state >> 16 & 32767); }
+        {
+            state = state * 214013 + 2531011;
+            return (int)((state >> 16) & 32767);
+        }
         int s;
         do
         {
