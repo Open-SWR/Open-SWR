@@ -9,92 +9,12 @@ public sealed partial class Messages
         EnemyMissions(day);
         foreach (StarSystem s in _game.Systems)
         {
-            if (!_systems.TryGetValue(s, out Seen was))
+            if (_systems.TryGetValue(s, out Seen was))
             {
-                continue;
-            }
-
-            Seen now = Knowledge.See(_game, s, _side);
-            // Type MessageType.PlanetDestroyed: the system view turned Destroyed (Death Star; category Event, kind 6,
-            // scene EventScene.PlanetDestroyed): TextId.DeathStarDestroyedSystem owned,
-            // TextId.DeathStarDestroyedNeutral neutral.
-            if (now.Destroyed && !was.Destroyed)
-            {
-                Event(day, MessageType.PlanetDestroyed, MessageCategory.Event, EventScene.PlanetDestroyed,
-                    T(TextId.Destroyed, "", Name(s)),
-                    was.Owner is Owner.Alliance
-                    or Owner.Empire ? T(TextId.DeathStarDestroyedSystem, MessageArg.Of(was.Owner), "", Name(s))
-                    : T(TextId.DeathStarDestroyedNeutral, "", Name(s)));
-            }
-            // MessageType.SystemJoins: owner change of the system view (category Support; picture 1005; sound 1104
-            // joins either side, 1105 neutral).
-            if (now.Owner != was.Owner && !now.Destroyed)
-            {
-                // Advisor code AdvisorCode.GoodNews joins us / AdvisorCode.BadNews joins the enemy; declaring
-                // neutrality none.
-                if (now.Owner == _side)
-                {
-                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
-                        T(TextId.Joins, Name(s)),
-                    [T(TextId.PopularSupportCausedWorld, Name(s), MessageArg.Of(_side))], s, 1005, 1104),
-                    AdvisorCode.GoodNews);
-                }
-                else if (now.Owner == Enemy)
-                {
-                    Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
-                        T(TextId.JoinsEnemy, Name(s)),
-                    [T(TextId.PopularDissentCausedWorld, Name(s), MessageArg.Of(Enemy))], s, 1005, 1104),
-                    AdvisorCode.BadNews);
-                }
-                else if (was.Owner is Owner.Alliance or Owner.Empire)
-                {
-                    Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
-                        T(TextId.DeclaresNeutrality, Name(s)),
-                    [T(TextId.DividedLoyaltyCausedWorld, Name(s), MessageArg.Of(was.Owner))], s, 1005, 1105);
-                }
-            }
-            // MessageType.Uprising: Uprising of the system view, owner side 1 or 2: picture 1010 begins, ends 1011
-            // Alliance- / 1012 Empire-owned; sound 1108 / 1109; code AdvisorCode.GoodNews (good news) when (view owner
-            // = message side) != the new Uprising value, else AdvisorCode.BadNews.
-            if (now.Uprising != was.Uprising && now.Owner is Owner.Alliance or Owner.Empire && !now.Destroyed)
-            {
-                AdvisorCode code = (now.Owner == _side) != now.Uprising ? AdvisorCode.GoodNews : AdvisorCode.BadNews;
-                if (now.Uprising)
-                {
-                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
-                        T(TextId.UprisingBegins, Name(s)),
-                    [T(TextId.UprisingBegunControlledSystem, MessageArg.Of(now.Owner), Name(s))], s, 1010, 1108), code);
-                }
-                else
-                {
-                    Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
-                        T(TextId.UprisingEnds, Name(s)),
-                    [T(TextId.UprisingEnded, "", Name(s))], s, now.Owner == Owner.Alliance ? 1011 : 1012, 1109), code);
-                }
-            }
-            NearUprising(day, s, now);
-            Smuggling(day, s, now);
-            // MessageType.Blockade: Blockade set in the view: an own fleet blockades (TextId.FleetInitiatesBlockade /
-            // TextId.InitiatedBlockade) or the own system is blockaded (TextId.UnderBlockade /
-            // TextId.ShipsDetectedWorldUnder).
-            if (now.Blockade && !was.Blockade)
-            {
-                if (now.Owner == _side)
-                {
-                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
-                        T(TextId.UnderBlockade, Name(s)),
-                    [T(TextId.ShipsDetectedWorldUnder, MessageArg.Of(Enemy), Name(s))], s, 1028, 1118),
-                    AdvisorCode.SystemBlockaded);
-                }
-                else if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == _side && f.Existing) is { } fleet)
-                {
-                    Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
-                        T(TextId.FleetInitiatesBlockade, Name(s)),
-                        [T(TextId.InitiatedBlockade, "", Name(s), Name(fleet))], fleet, 1027, 1118),
-                        AdvisorCode.BlockadeStarted);
-                }
+                SystemDifferences(day, s, was);
             }
         }
+
         foreach (GameObject o in _game.Created.Where(Repairable))
         {
             if (_damaged.GetValueOrDefault(o) && !ViewDamaged(o))
@@ -102,6 +22,108 @@ public sealed partial class Messages
                 Repaired(day, o);
             }
         }
+
+        VictoryDifferences(day);
+        ResearchDifferences(day);
+        foreach (Character c in _game.Characters.Where(c => c.Placed))
+        {
+            if (_characters.TryGetValue(c, out (Owner Owner, bool Captured, int Injury) was))
+            {
+                CharacterDifferences(day, c, was);
+            }
+        }
+
+        QueueDifferences(day);
+    }
+
+    /// <summary>Messages from one system view: destroyed, owner change, uprising, unrest, smuggling, blockade.</summary>
+    void SystemDifferences(int day, StarSystem s, Seen was)
+    {
+        Seen now = Knowledge.See(_game, s, _side);
+        // Type MessageType.PlanetDestroyed: the system view turned Destroyed (Death Star; category Event, kind 6,
+        // scene EventScene.PlanetDestroyed): TextId.DeathStarDestroyedSystem owned,
+        // TextId.DeathStarDestroyedNeutral neutral.
+        if (now.Destroyed && !was.Destroyed)
+        {
+            Event(day, MessageType.PlanetDestroyed, MessageCategory.Event, EventScene.PlanetDestroyed,
+                T(TextId.Destroyed, "", Name(s)),
+                was.Owner is Owner.Alliance
+                or Owner.Empire ? T(TextId.DeathStarDestroyedSystem, MessageArg.Of(was.Owner), "", Name(s))
+                : T(TextId.DeathStarDestroyedNeutral, "", Name(s)));
+        }
+        // MessageType.SystemJoins: owner change of the system view (category Support; picture 1005; sound 1104
+        // joins either side, 1105 neutral).
+        if (now.Owner != was.Owner && !now.Destroyed)
+        {
+            // Advisor code AdvisorCode.GoodNews joins us / AdvisorCode.BadNews joins the enemy; declaring
+            // neutrality none.
+            if (now.Owner == _side)
+            {
+                Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                    T(TextId.Joins, Name(s)),
+                [T(TextId.PopularSupportCausedWorld, Name(s), MessageArg.Of(_side))], s, 1005, 1104),
+                AdvisorCode.GoodNews);
+            }
+            else if (now.Owner == Enemy)
+            {
+                Tag(Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                    T(TextId.JoinsEnemy, Name(s)),
+                [T(TextId.PopularDissentCausedWorld, Name(s), MessageArg.Of(Enemy))], s, 1005, 1104),
+                AdvisorCode.BadNews);
+            }
+            else if (was.Owner is Owner.Alliance or Owner.Empire)
+            {
+                Add(day, MessageType.SystemJoins, MessageCategory.Support, MessageKinds.Normal,
+                    T(TextId.DeclaresNeutrality, Name(s)),
+                [T(TextId.DividedLoyaltyCausedWorld, Name(s), MessageArg.Of(was.Owner))], s, 1005, 1105);
+            }
+        }
+        // MessageType.Uprising: Uprising of the system view, owner side 1 or 2: picture 1010 begins, ends 1011
+        // Alliance- / 1012 Empire-owned; sound 1108 / 1109; code AdvisorCode.GoodNews (good news) when (view owner
+        // = message side) != the new Uprising value, else AdvisorCode.BadNews.
+        if (now.Uprising != was.Uprising && now.Owner is Owner.Alliance or Owner.Empire && !now.Destroyed)
+        {
+            AdvisorCode code = (now.Owner == _side) != now.Uprising ? AdvisorCode.GoodNews : AdvisorCode.BadNews;
+            if (now.Uprising)
+            {
+                Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
+                    T(TextId.UprisingBegins, Name(s)),
+                [T(TextId.UprisingBegunControlledSystem, MessageArg.Of(now.Owner), Name(s))], s, 1010, 1108), code);
+            }
+            else
+            {
+                Tag(Add(day, MessageType.Uprising, MessageCategory.Support, MessageKinds.Normal,
+                    T(TextId.UprisingEnds, Name(s)),
+                [T(TextId.UprisingEnded, "", Name(s))], s, now.Owner == Owner.Alliance ? 1011 : 1012, 1109), code);
+            }
+        }
+        NearUprising(day, s, now);
+        Smuggling(day, s, now);
+        // MessageType.Blockade: Blockade set in the view: an own fleet blockades (TextId.FleetInitiatesBlockade /
+        // TextId.InitiatedBlockade) or the own system is blockaded (TextId.UnderBlockade /
+        // TextId.ShipsDetectedWorldUnder).
+        if (now.Blockade && !was.Blockade)
+        {
+            if (now.Owner == _side)
+            {
+                Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
+                    T(TextId.UnderBlockade, Name(s)),
+                [T(TextId.ShipsDetectedWorldUnder, MessageArg.Of(Enemy), Name(s))], s, 1028, 1118),
+                AdvisorCode.SystemBlockaded);
+            }
+            else if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == _side && f.Existing) is { } fleet)
+            {
+                Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
+                    T(TextId.FleetInitiatesBlockade, Name(s)),
+                    [T(TextId.InitiatedBlockade, "", Name(s), Name(fleet))], fleet, 1027, 1118),
+                    AdvisorCode.BlockadeStarted);
+            }
+        }
+    }
+
+    /// <summary>Messages from newly set victory facts.</summary>
+    void VictoryDifferences(int day)
+    {
         // Victory facts newly set: Coruscant held by the Alliance gives type MessageType.CoruscantCaptured (Support,
         // scene EventScene.CoruscantCaptured) only when the side's view of Coruscant shows the Alliance; HQ gone gives
         // type MessageType.HeadquartersDestroyed (full-screen event, scene EventScene.HeadquartersDestroyed).
@@ -118,7 +140,11 @@ public sealed partial class Messages
             Event(day, MessageType.HeadquartersDestroyed, MessageCategory.Event, EventScene.HeadquartersDestroyed,
             T(TextId.AllianceHeadquartersDestroyed), T(TextId.EmpireDestroyedAllianceHeadquarters));
         }
+    }
 
+    /// <summary>Messages from the side's research and recruitment progress.</summary>
+    void ResearchDifferences(int day)
+    {
         SideState side = _game.Sides[_side];
         // MessageType.ResearchComplete: research order raised to one message per newly buildable item (kind 4,
         // encyclopedia key = the item).
@@ -154,68 +180,71 @@ public sealed partial class Messages
                 T(TextId.RecruitmentDone),
             [T(TextId.NoMoreRecruitCandidates)]);
         }
-        // Characters: type MessageType.CapturedOrEscaped captured / escaped (TextId.WasCapturedByTitle own captured by
-        // a side, TextId.WasCapturedAtTitle enemy captured by us; TextId.Escaped escaped), MessageType.InjuredOrHealed
-        // injured / healed / killed.
-        foreach (Character c in _game.Characters.Where(c => c.Placed))
+    }
+
+    /// <summary>
+    /// Messages from one character: type MessageType.CapturedOrEscaped captured / escaped (TextId.WasCapturedByTitle
+    /// own captured by a side, TextId.WasCapturedAtTitle enemy captured by us; TextId.Escaped escaped),
+    /// MessageType.InjuredOrHealed injured / healed / killed.
+    /// </summary>
+    void CharacterDifferences(int day, Character c, (Owner Owner, bool Captured, int Injury) was)
+    {
+        GameObject? at = Where(c);
+        if (c.Destroyed && was.Owner == _side)
         {
-            if (!_characters.TryGetValue(c, out (Owner Owner, bool Captured, int Injury) was))
+            if (c.DestroyedReason != DestroyedReason.Assassination)
             {
-                continue;
+                Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.NoTarget,
+                T(TextId.Killed, Name(c)), [T(TextId.Killed, Name(c))], null, 1050, 1140), Code(c)), Pic(c));
             }
 
-            GameObject? at = Where(c);
-            if (c.Destroyed && was.Owner == _side)
+            return;
+        }
+        if (c.Captured != was.Captured)
+        {
+            // Picture captured 1048 for an Alliance character, 1049 otherwise; escaped 1029; no overlay.
+            int captured = Finders.DefinitionSide(c) == Owner.Alliance ? 1048 : 1049;
+            if (c.Captured && was.Owner == _side)
             {
-                if (c.DestroyedReason != DestroyedReason.Assassination)
-                {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.NoTarget,
-                    T(TextId.Killed, Name(c)), [T(TextId.Killed, Name(c))], null, 1050, 1140), Code(c)), Pic(c));
-                }
-
-                continue;
+                Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
+                T(TextId.WasCapturedByTitle, Name(c)),
+                [T(TextId.WasCapturedBy, Name(c), Name(at), MessageArg.Of(c.Owner))], c, captured, 1100),
+                CapturedCode(c));
             }
-            if (c.Captured != was.Captured)
+            else if (c.Captured && c.Owner == _side)
             {
-                // Picture captured 1048 for an Alliance character, 1049 otherwise; escaped 1029; no overlay.
-                int captured = Finders.DefinitionSide(c) == Owner.Alliance ? 1048 : 1049;
-                if (c.Captured && was.Owner == _side)
-                {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
-                    T(TextId.WasCapturedByTitle, Name(c)),
-                    [T(TextId.WasCapturedBy, Name(c), Name(at), MessageArg.Of(c.Owner))], c, captured, 1100),
-                    CapturedCode(c));
-                }
-                else if (c.Captured && c.Owner == _side)
-                {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
-                    T(TextId.WasCapturedAtTitle, Name(c)), [T(TextId.WasCapturedAt, Name(c), Name(at))], c, captured,
-                    1100), CapturedCode(c));
-                }
-                else if (!c.Captured && c.State == PrisonerState.Escaped && c.Owner == _side)
-                {
-                    Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
-                        T(TextId.Escaped, Name(c)),
-                        [T(TextId.EscapedImprisonment, Name(c), Name(at))], c, 1029, 1129), EscapedCode(c), c,
-                        EscapedVoices);
-                }
+                Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
+                T(TextId.WasCapturedAtTitle, Name(c)), [T(TextId.WasCapturedAt, Name(c), Name(at))], c, captured,
+                1100), CapturedCode(c));
             }
-            if (c.Owner == _side && !c.Captured)
+            else if (!c.Captured && c.State == PrisonerState.Escaped && c.Owner == _side)
             {
-                // Overlay = the character.
-                if (c.Injury > 0 && was.Injury == 0)
-                {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
-                    T(TextId.Injured, Name(c)), [T(TextId.HasBeen, Name(c))], c, 1050, 1140), Code(c)), Pic(c));
-                }
-                else if (c.Injury == 0 && was.Injury > 0)
-                {
-                    Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
-                    T(TextId.Healed, Name(c)), [T(TextId.HealedAllInjuries, Name(c))], c, 1051, 1140), Code(c), c,
-                    HealedVoices), Pic(c));
-                }
+                Tag(Add(day, MessageType.CapturedOrEscaped, MessageCategory.Mission, MessageKinds.Normal,
+                    T(TextId.Escaped, Name(c)),
+                    [T(TextId.EscapedImprisonment, Name(c), Name(at))], c, 1029, 1129), EscapedCode(c), c,
+                    EscapedVoices);
             }
         }
+        if (c.Owner == _side && !c.Captured)
+        {
+            // Overlay = the character.
+            if (c.Injury > 0 && was.Injury == 0)
+            {
+                Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
+                T(TextId.Injured, Name(c)), [T(TextId.HasBeen, Name(c))], c, 1050, 1140), Code(c)), Pic(c));
+            }
+            else if (c.Injury == 0 && was.Injury > 0)
+            {
+                Over(Tag(Add(day, MessageType.InjuredOrHealed, MessageCategory.Mission, MessageKinds.Normal,
+                T(TextId.Healed, Name(c)), [T(TextId.HealedAllInjuries, Name(c))], c, 1051, 1140), Code(c), c,
+                HealedVoices), Pic(c));
+            }
+        }
+    }
+
+    /// <summary>Messages from manager queues that went empty.</summary>
+    void QueueDifferences(int day)
+    {
         // Type MessageType.QueueEmpty ("... Idle on {1}"): the side's manager view count goes to 0 with view owner =
         // the side. A view is live when the manager is owned by the side; a live view counts the real queue, a frozen
         // one keeps the count it had. After an owner change the old owner gets none (its view now shows the new owner).
@@ -238,10 +267,11 @@ public sealed partial class Messages
 
             (uint family, int title, int body) = m.Kind switch
             {
-                ManufacturingKind.Construction => (42u, TextId.ConstructionYardIdle,
+                ManufacturingKind.Construction => (Families.ConstructionYard, TextId.ConstructionYardIdle,
                     TextId.ConstructionYardsCompletedAssigned),
-                ManufacturingKind.Training => (41u, TextId.TrainingFacilityIdle, TextId.TrainingFacilitiesNoLonger),
-                _ => (40u, TextId.ShipyardIdle, TextId.ShipyardsAvailableNewConstruction),
+                ManufacturingKind.Training => (Families.TrainingFacility, TextId.TrainingFacilityIdle,
+                    TextId.TrainingFacilitiesNoLonger),
+                _ => (Families.Shipyard, TextId.ShipyardIdle, TextId.ShipyardsAvailableNewConstruction),
             };
             if (m.System.Contents.Where(x => x.Usable && Family.Of(x.Type) == family).OrderBy(x => x.Key)
                 .FirstOrDefault() is not { } yard)
