@@ -1,6 +1,7 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -453,16 +454,5 @@ public class SoakTests(ITestOutputHelper output)
         output.WriteLine(
             $"  day {game.Day}: timer slots {game.Timers.Count}, saved {loaded.Timers.Count}, {first.Length} bytes");
         return loaded;
-    }
-
-    static string Text(byte[] save) =>
-        System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(save),
-        "\"uiRngState\":-?[0-9]+", "");
-
-    static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
     }
 }

@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -43,17 +43,6 @@ public class AiSaveTests(ITestOutputHelper output)
             game.Clock.Step(game);
         }
     }
-
-    internal static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
-    }
-
-    /// <summary>The save text without the UI generator state (the load's catalogue lists draw).</summary>
-    static string Text(byte[] save) =>
-        Regex.Replace(System.Text.Encoding.UTF8.GetString(save), "\"uiRngState\":-?[0-9]+", "");
 
     /// <summary>
     /// <see cref="Text"/> with the timer slots, the views and the objects in key order: those tables' order is not

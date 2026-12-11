@@ -2,6 +2,7 @@ using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
 using static OpenSWR.Tests.OpenSWRAiFixture;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using OpenSWR.Data.Mods;
 using OpenSWR.Sim;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -190,13 +191,6 @@ public class ModTests(ITestOutputHelper output)
         Assert.DoesNotContain("\"mods\"", System.Text.Encoding.UTF8.GetString(plain));
         e = Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(plain), Modded));
         Assert.Contains("played with mods: none; active mods: testmod 1.0", e.Message);
-    }
-
-    static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
     }
 
     /// <summary>

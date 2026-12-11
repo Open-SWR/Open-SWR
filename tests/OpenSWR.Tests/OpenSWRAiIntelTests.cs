@@ -1,6 +1,7 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -26,24 +27,6 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         game.BattleResults = _ => null;
         return (game, ai);
     }
-
-
-    static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
-    }
-
-    static GameState Load(byte[] save)
-    {
-        using var stream = new MemoryStream(save);
-        return SaveGame.Load(stream, Definitions, _ => _ => 0);
-    }
-
-    static string Text(byte[] b)
-        => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-        "\"uiRngState\":-?[0-9]+", "");
 
     /// <summary>
     /// A team with a known detector takes a special-force decoy when the decoy's worth gain is at least MinJoinGain of
@@ -134,7 +117,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
         int day = game.Day;
         byte[] save = Save(game);
         Assert.Contains("\"updated\":", System.Text.Encoding.UTF8.GetString(save));
-        GameState loaded = Load(save);
+        GameState loaded = OpenSWRAiFixture.Load(save);
         Assert.Equal(day, loaded.Views[(loaded.Systems.First(x => x.Ref == s.Ref), Owner.Alliance)].Updated);
         Assert.Equal(Text(save), Text(Save(loaded)));
     }

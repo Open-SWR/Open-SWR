@@ -1,6 +1,7 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -228,20 +229,6 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
                 [new OpenSWRController.Covert(MissionKind.Abduction, major, [agent], 200, 0.5, [])]);
         }
         Assert.NotEmpty(ai.CharacterMissions.Pivots);
-        static byte[] Save(GameState g)
-        {
-            using var stream = new MemoryStream();
-            SaveGame.Save(g, stream);
-            return stream.ToArray();
-        }
-        static GameState Load(byte[] save)
-        {
-            using var stream = new MemoryStream(save);
-            return SaveGame.Load(stream, Definitions, _ => _ => 0);
-        }
-        static string Text(byte[] b)
-            => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
         byte[] save = Save(game);
         string text = System.Text.Encoding.UTF8.GetString(save);
         foreach (string key in new[] { "decoyShort", "foiledTargets", "plannedAt", "pivots" })
@@ -249,7 +236,7 @@ public class OpenSWRAiAgentsTests(ITestOutputHelper output)
             Assert.Contains($"\"{key}\":", text);
         }
 
-        GameState loaded = Load(save);
+        GameState loaded = OpenSWRAiFixture.Load(save);
         Assert.Equal(Text(save), Text(Save(loaded)));
         var back = (OpenSWRController)loaded.Controllers[Owner.Empire];
         Assert.Equal(ai.CharacterMissions.Pivots, back.CharacterMissions.Pivots);

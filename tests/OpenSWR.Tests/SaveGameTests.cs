@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using OpenSWR.Sim;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -8,13 +9,6 @@ public class SaveGameTests
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
-
-    static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
-    }
 
     /// <summary>
     /// Save gives load gives save gives the same bytes (40 days of a fresh game with no orders: pending timers, views).
@@ -72,9 +66,6 @@ public class SaveGameTests
         Assert.Equal(BuildHelperKind.Ships,
             ((OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Alliance]).Advisor!.HelperKind);
         // The process-wide UI generator moves with other tests running in parallel, so its state is left out.
-        static string Text(byte[] b) =>
-            System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(first), Text(Save(loaded)));
     }
 

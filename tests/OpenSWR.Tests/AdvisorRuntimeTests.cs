@@ -1,4 +1,5 @@
 using OpenSWR.Sim;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -533,8 +534,6 @@ public partial class AdvisorRuntimeTests
         var human = new OpenSWR.Sim.Ai.HumanController(Owner.Empire);
         game.Controllers[Owner.Empire] = human;
         game.Controllers[Owner.Alliance] = new OpenSWR.Sim.Ai.ComputerController(Owner.Alliance);
-        static byte[] Save(GameState g)
-        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         GameState plain = SaveGame.Load(new MemoryStream(Save(game)), definitions);
         Assert.Null(((OpenSWR.Sim.Ai.HumanController)plain.Controllers[Owner.Empire]).Advisor);
 
@@ -552,9 +551,6 @@ public partial class AdvisorRuntimeTests
         Advisor a = ((OpenSWR.Sim.Ai.HumanController)loaded.Controllers[Owner.Empire]).Advisor!;
         // The shared UI generator's state is written with controllers and moves under parallel tests: compared without
         // it.
-        static string Text(byte[] b) =>
-            System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
         Assert.Equal(Text(bytes), Text(Save(loaded)));
         // The briefing had not played.
         Assert.Equal(40000, a.Due(74));

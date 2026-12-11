@@ -1,5 +1,6 @@
 using OpenSWR.Sim;
 using static OpenSWR.Sim.GameMath;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -144,12 +145,5 @@ public class JediTests
         GameState loaded = SaveGame.Load(new MemoryStream(json), Definitions);
         Assert.Equal((Refs.Leia, (uint?)null),
             (loaded.Known.Luke!.DiscoveredForceUser!.Ref, loaded.Known.Leia!.DiscoveredForceUser?.Ref));
-    }
-
-    static byte[] Save(GameState game)
-    {
-        var ms = new MemoryStream();
-        SaveGame.Save(game, ms);
-        return ms.ToArray();
     }
 }

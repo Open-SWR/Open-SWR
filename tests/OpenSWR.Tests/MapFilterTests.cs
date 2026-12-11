@@ -1,4 +1,5 @@
 using OpenSWR.Sim;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -103,8 +104,6 @@ public class MapFilterTests
     public void FilterModeSaved()
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        static byte[] Save(GameState g)
-        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         byte[] off = Save(game);
         Assert.DoesNotContain("filterMode", System.Text.Encoding.UTF8.GetString(off));
         Assert.Equal(MapFilter.Off, SaveGame.Load(new MemoryStream(off), Definitions).FilterMode);
@@ -124,8 +123,6 @@ public class MapFilterTests
     public void WindowListSaved()
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
-        static byte[] Save(GameState g)
-        { using var m = new MemoryStream(); SaveGame.Save(g, m); return m.ToArray(); }
         byte[] none = Save(game);
         Assert.DoesNotContain("windows", System.Text.Encoding.UTF8.GetString(none));
         Assert.Empty(SaveGame.Load(new MemoryStream(none), Definitions).Windows);

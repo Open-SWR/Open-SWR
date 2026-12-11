@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 
@@ -34,21 +33,11 @@ internal static class OpenSWRAiFixture
         return game;
     }
 
-    internal static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
-    }
-
     internal static GameState Load(byte[] save)
     {
         using var stream = new MemoryStream(save);
         return SaveGame.Load(stream, Definitions, _ => _ => 0);
     }
-
-    internal static string Text(byte[] save)
-        => Regex.Replace(System.Text.Encoding.UTF8.GetString(save), "\"uiRngState\":-?[0-9]+", "");
 
     /// <summary>The OpenSWR AI with the repo's lines against a human side (no advisor).</summary>
     internal static (GameState Game, OpenSWRController Ai) AgainstHuman(int seed, Owner openswr)

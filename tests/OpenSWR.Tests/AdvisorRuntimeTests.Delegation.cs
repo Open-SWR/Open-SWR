@@ -1,5 +1,6 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -416,11 +417,6 @@ public partial class AdvisorRuntimeTests
         game.Clock.Step(game);
         DelegatedPlanner p = human.Advisor.Planners[Advisor.Garrisons];
         Assert.Equal(5, p.Machine);
-        static byte[] Save(GameState g)
-        { using var s = new MemoryStream(); SaveGame.Save(g, s); return s.ToArray(); }
-        static string Text(byte[] b) =>
-            System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
         byte[] bytes = Save(game);
         GameState loaded = SaveGame.Load(new MemoryStream(bytes), definitions);
         Assert.Equal(Text(bytes), Text(Save(loaded)));

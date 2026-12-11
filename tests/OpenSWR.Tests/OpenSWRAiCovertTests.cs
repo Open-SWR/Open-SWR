@@ -1,6 +1,7 @@
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
+using static OpenSWR.Tests.TestSaves;
 
 namespace OpenSWR.Tests;
 
@@ -25,20 +26,6 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
 
         game.BattleResults = _ => null;
         return (game, ai);
-    }
-
-
-    static byte[] Save(GameState game)
-    {
-        using var stream = new MemoryStream();
-        SaveGame.Save(game, stream);
-        return stream.ToArray();
-    }
-
-    static GameState Load(byte[] save)
-    {
-        using var stream = new MemoryStream(save);
-        return SaveGame.Load(stream, Definitions, _ => _ => 0);
     }
 
     /// <summary>
@@ -97,13 +84,10 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         // The counts in the save.
         byte[] save = Save(game);
         Assert.Contains("\"recruitTotal\":", System.Text.Encoding.UTF8.GetString(save));
-        var loaded = (OpenSWRController)Load(save).Controllers[Owner.Alliance];
+        var loaded = (OpenSWRController)OpenSWRAiFixture.Load(save).Controllers[Owner.Alliance];
         Assert.Equal((ai.CharacterMissions.RecruitTotal, ai.CharacterMissions.Recruited),
             (loaded.CharacterMissions.RecruitTotal, loaded.CharacterMissions.Recruited));
-        static string Text(byte[] b)
-            => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
-        Assert.Equal(Text(save), Text(Save(Load(save))));
+        Assert.Equal(Text(save), Text(Save(OpenSWRAiFixture.Load(save))));
 
         // After RecruitTotal successes: no recruitment mission.
         (GameState fresh, OpenSWRController? ai2) = Game(Owner.Alliance);
@@ -149,10 +133,7 @@ public class OpenSWRAiCovertTests(ITestOutputHelper output)
         // The counts in the save.
         byte[] save = Save(game);
         Assert.Contains("\"covertSeen\":", System.Text.Encoding.UTF8.GetString(save));
-        GameState loaded = Load(save);
-        static string Text(byte[] b)
-            => System.Text.RegularExpressions.Regex.Replace(System.Text.Encoding.UTF8.GetString(b),
-            "\"uiRngState\":-?[0-9]+", "");
+        GameState loaded = OpenSWRAiFixture.Load(save);
         Assert.Equal(Text(save), Text(Save(loaded)));
         Assert.Equal(0,
             ((OpenSWRController)loaded.Controllers[Owner.Empire]).Memory.ObservedRate(MissionKind.Abduction));
