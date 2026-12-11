@@ -479,6 +479,17 @@ public sealed class AdvisorModel(Owner side)
             ManufacturingKind.Training, true);
         Producers(game, r, contents, Families.ConstructionYard, AdvisorValue.ConstructionYards,
             ManufacturingKind.Construction, false);
+        Defences(r, contents);
+        // 6. own: troop need / surplus, total maintenance.
+        if (own)
+        {
+            TroopNeed(r, v, troopUsable);
+        }
+    }
+
+    /// <summary>Shields, batteries and fighters: counts, maintenance and the spare mark.</summary>
+    void Defences(AdvisorSystem r, List<ViewObject> contents)
+    {
         foreach (ViewObject x in contents)
         {
             switch (x.Family)
@@ -517,12 +528,11 @@ public sealed class AdvisorModel(Owner side)
         {
             r.Spare = true;
         }
-        // 6. own: troop need / surplus, total maintenance.
-        if (!own)
-        {
-            return;
-        }
+    }
 
+    /// <summary>Own system: troop need and surplus, the spare and shortfall marks, total maintenance.</summary>
+    static void TroopNeed(AdvisorSystem r, Seen v, bool troopUsable)
+    {
         int support = r[AdvisorValue.Support];
         int need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
         if (v.Uprising)
@@ -602,6 +612,28 @@ public sealed class AdvisorModel(Owner side)
         }
     }
 
+    /// <summary>Own-system values summed into the sector record, as (sector value, system value).</summary>
+    static readonly (AdvisorSectorValue Sum, AdvisorValue Value)[] OwnSums =
+    [
+        (AdvisorSectorValue.Mines, AdvisorValue.Mines),
+        (AdvisorSectorValue.Refineries, AdvisorValue.Refineries),
+        (AdvisorSectorValue.Shipyards, AdvisorValue.Shipyards),
+        (AdvisorSectorValue.TrainingFacilities, AdvisorValue.TrainingFacilities),
+        (AdvisorSectorValue.ConstructionYards, AdvisorValue.ConstructionYards),
+        (AdvisorSectorValue.GenCores, AdvisorValue.GenCores),
+        (AdvisorSectorValue.DeathStarShields, AdvisorValue.DeathStarShields),
+        (AdvisorSectorValue.Batteries, AdvisorValue.Batteries),
+        (AdvisorSectorValue.Fighters, AdvisorValue.Fighters),
+        (AdvisorSectorValue.FreeRaw, AdvisorValue.FreeRaw),
+        (AdvisorSectorValue.FreeEnergy, AdvisorValue.FreeEnergy),
+        (AdvisorSectorValue.TroopMaintenance, AdvisorValue.TroopMaintenance),
+        (AdvisorSectorValue.DefenceMaintenance, AdvisorValue.DefenceMaintenance),
+        (AdvisorSectorValue.ProducerMaintenance, AdvisorValue.ProducerMaintenance),
+        (AdvisorSectorValue.FighterMaintenance, AdvisorValue.FighterMaintenance),
+        (AdvisorSectorValue.TotalMaintenance, AdvisorValue.TotalMaintenance),
+        (AdvisorSectorValue.Support, AdvisorValue.Support),
+    ];
+
     void UpdateSector(GameState game, AdvisorSector r)
     {
         r.Clear();
@@ -642,77 +674,22 @@ public sealed class AdvisorModel(Owner side)
             {
                 r.Own = true;
                 r[AdvisorSectorValue.OwnSystems]++;
-                r[AdvisorSectorValue.Mines] += s[AdvisorValue.Mines];
-                r[AdvisorSectorValue.Refineries] += s[AdvisorValue.Refineries];
-                r[AdvisorSectorValue.Shipyards] += s[AdvisorValue.Shipyards];
-                r[AdvisorSectorValue.TrainingFacilities] += s[AdvisorValue.TrainingFacilities];
-                r[AdvisorSectorValue.ConstructionYards] += s[AdvisorValue.ConstructionYards];
-                r[AdvisorSectorValue.GenCores] += s[AdvisorValue.GenCores];
-                r[AdvisorSectorValue.DeathStarShields] += s[AdvisorValue.DeathStarShields];
-                r[AdvisorSectorValue.Batteries] += s[AdvisorValue.Batteries];
-                r[AdvisorSectorValue.Fighters] += s[AdvisorValue.Fighters];
-                r[AdvisorSectorValue.FreeRaw] += s[AdvisorValue.FreeRaw];
-                r[AdvisorSectorValue.FreeEnergy] += s[AdvisorValue.FreeEnergy];
-                r[AdvisorSectorValue.TroopMaintenance] += s[AdvisorValue.TroopMaintenance];
-                r[AdvisorSectorValue.DefenceMaintenance] += s[AdvisorValue.DefenceMaintenance];
-                r[AdvisorSectorValue.ProducerMaintenance] += s[AdvisorValue.ProducerMaintenance];
-                r[AdvisorSectorValue.FighterMaintenance] += s[AdvisorValue.FighterMaintenance];
-                r[AdvisorSectorValue.TotalMaintenance] += s[AdvisorValue.TotalMaintenance];
-                r[AdvisorSectorValue.Support] += s[AdvisorValue.Support];
-                if (s.FreeEnergy)
+                foreach ((AdvisorSectorValue sum, AdvisorValue value) in OwnSums)
                 {
-                    r.FreeEnergy = true;
+                    r[sum] += s[value];
                 }
 
-                if (s.FreeRaw)
-                {
-                    r.FreeRaw = true;
-                }
-
-                if (s.IdleShipyard)
-                {
-                    r.IdleShipyard = true;
-                }
-
-                if (s.IdleTraining)
-                {
-                    r.IdleTraining = true;
-                }
-
-                if (s.IdleConstruction)
-                {
-                    r.IdleConstruction = true;
-                }
-
-                if (s.Spare)
-                {
-                    r.Spare = true;
-                }
-
-                if (s.TroopShortfall)
-                {
-                    r.TroopShortfall = true;
-                }
-
-                if (s.Blockade)
-                {
-                    r.Blockade = true;
-                }
-
-                if (!s.Spare)
-                {
-                    r.NoSpare = true;
-                }
-
-                if (!s.ReservedTraining)
-                {
-                    r.NoReservedTraining = true;
-                }
-
-                if (!s.ReservedConstruction)
-                {
-                    r.NoReservedConstruction = true;
-                }
+                r.FreeEnergy = r.FreeEnergy || s.FreeEnergy;
+                r.FreeRaw = r.FreeRaw || s.FreeRaw;
+                r.IdleShipyard = r.IdleShipyard || s.IdleShipyard;
+                r.IdleTraining = r.IdleTraining || s.IdleTraining;
+                r.IdleConstruction = r.IdleConstruction || s.IdleConstruction;
+                r.Spare = r.Spare || s.Spare;
+                r.TroopShortfall = r.TroopShortfall || s.TroopShortfall;
+                r.Blockade = r.Blockade || s.Blockade;
+                r.NoSpare = r.NoSpare || !s.Spare;
+                r.NoReservedTraining = r.NoReservedTraining || !s.ReservedTraining;
+                r.NoReservedConstruction = r.NoReservedConstruction || !s.ReservedConstruction;
 
                 if (s.Uprising)
                 {

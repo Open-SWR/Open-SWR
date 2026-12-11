@@ -381,7 +381,7 @@ public static partial class Missions
 
     /// <summary>
     /// Class attempt: true = stop. Standard: chance(p) at the class attempt site (one step, also for p = 0 or >= 100),
-    /// success gives stop, TaskStatus 3 and the per-agent effect; skill growth (base +1, G DiplomacySkillGain ...) only
+    /// success gives stop, TaskStatus Succeeded and the per-agent effect; skill growth (base +1, G DiplomacySkillGain ...) only
     /// for characters. Reconnaissance succeeds without a draw; research draws its own chance and never stops;
     /// assassination wounds the target and succeeds only if it dies; subdue draws only while the system has Uprising
     /// (no draw gives no stop, the loop goes on); abduction captures the target (the member becomes its captor), rescue
@@ -389,14 +389,6 @@ public static partial class Missions
     /// </summary>
     static bool Attempt(GameState game, Mission m, Agent a, int p)
     {
-        RuleSettings g = game.Rules;
-        void Grow(int skill, int param)
-        {
-            if (a is Character)
-            {
-                a.Skills[skill] += (param);
-            }
-        }
         switch (m.Kind)
         {
             // Never stops.
@@ -411,24 +403,7 @@ public static partial class Missions
                 return true;
             // k 0 gives ShipyardRD, 1 gives ConstructionYardRD, 2 gives TrainingFacilRD (enhanced).
             case MissionKind.Research:
-                // Mission system: the ObjectiveKey object if it is a system.
-                if (m.Objective is not StarSystem)
-                {
-                    return false;
-                }
-
-                int skill = ResearchLine(m.Type) switch
-                {
-                    0 => SkillIndex.ShipDesign,
-                    1 => SkillIndex.FacilityDesign,
-                    _ => SkillIndex.TroopTraining
-                };
-                if (game.Random.Chance(Enhanced(game, a, skill), DrawSite.Research))
-                {
-                    m.Accumulator += g.ResearchPointsAdd
-                        + game.Random.Roll(g.ResearchPointsRoll, DrawSite.ResearchPoints);
-                    Grow(skill, g.ResearchSkillGain);
-                }
+                ResearchAttempt(game, m, a);
                 return false;
         }
         string site = m.Kind switch
@@ -455,41 +430,81 @@ public static partial class Missions
             return false;
         }
 
+        Succeed(game, m, a);
+        return true;
+    }
+
+    /// <summary>Skill growth of a mission member: characters only.</summary>
+    static void Grow(Agent a, int skill, int gain)
+    {
+        if (a is Character)
+        {
+            a.Skills[skill] += gain;
+        }
+    }
+
+    /// <summary>
+    /// Research attempt: on the mission system (the ObjectiveKey object if it is a system), the member's enhanced
+    /// design skill of the line gives the chance of research points and skill growth.
+    /// </summary>
+    static void ResearchAttempt(GameState game, Mission m, Agent a)
+    {
+        RuleSettings g = game.Rules;
+        if (m.Objective is not StarSystem)
+        {
+            return;
+        }
+
+        int skill = ResearchLine(m.Type) switch
+        {
+            0 => SkillIndex.ShipDesign,
+            1 => SkillIndex.FacilityDesign,
+            _ => SkillIndex.TroopTraining
+        };
+        if (game.Random.Chance(Enhanced(game, a, skill), DrawSite.Research))
+        {
+            m.Accumulator += g.ResearchPointsAdd
+                + game.Random.Roll(g.ResearchPointsRoll, DrawSite.ResearchPoints);
+            Grow(a, skill, g.ResearchSkillGain);
+        }
+    }
+
+    /// <summary>A successful class draw: the per-kind effect, task status and skill growth.</summary>
+    static void Succeed(GameState game, Mission m, Agent a)
+    {
+        RuleSettings g = game.Rules;
         switch (m.Kind)
         {
             case MissionKind.Recruitment:
                 m.Recruited = RecruitPick(game, (StarSystem)m.Objective!, m.Owner);
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Leadership, g.RecruitmentSkillGain);
+                Grow(a, SkillIndex.Leadership, g.RecruitmentSkillGain);
                 break;
             case MissionKind.Diplomacy:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Diplomacy,
-                g.DiplomacySkillGain);
+                Grow(a, SkillIndex.Diplomacy, g.DiplomacySkillGain);
                 break;
             case MissionKind.Espionage:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
                 if (m.TargetLocation?.Owner != m.Owner)
                 {
-                    Grow(SkillIndex.Espionage, g.EspionageSkillGain);
+                    Grow(a, SkillIndex.Espionage, g.EspionageSkillGain);
                 }
 
                 break;
             case MissionKind.Sabotage:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Espionage,
-                g.SabotageEspionageGain);
-                Grow(SkillIndex.Combat, g.SabotageCombatGain);
+                Grow(a, SkillIndex.Espionage, g.SabotageEspionageGain);
+                Grow(a, SkillIndex.Combat, g.SabotageCombatGain);
                 break;
             case MissionKind.DeathStarSabotage:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Espionage,
-                g.DeathStarSabotageEspionageGain);
-                Grow(SkillIndex.Combat, g.DeathStarSabotageCombatGain);
+                Grow(a, SkillIndex.Espionage, g.DeathStarSabotageEspionageGain);
+                Grow(a, SkillIndex.Combat, g.DeathStarSabotageCombatGain);
                 break;
             case MissionKind.Abduction:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Combat, g.AbductionSkillGain);
+                Grow(a, SkillIndex.Combat, g.AbductionSkillGain);
                 if (m.Objective is Character abducted)
                 {
                     Prisoners.Capture(game, abducted, a);
@@ -498,7 +513,7 @@ public static partial class Missions
                 break;
             case MissionKind.Rescue:
                 m.TaskStatus = MissionTaskStatus.Succeeded;
-                Grow(SkillIndex.Combat, g.RescueSkillGain);
+                Grow(a, SkillIndex.Combat, g.RescueSkillGain);
                 if (m.Objective is Character rescued)
                 {
                     Prisoners.Rescue(game, rescued);
@@ -511,8 +526,7 @@ public static partial class Missions
                 if (target.Destroyed)
                 {
                     m.TaskStatus = MissionTaskStatus.Succeeded;
-                    Grow(SkillIndex.Combat,
-                    g.AssassinationSkillGain);
+                    Grow(a, SkillIndex.Combat, g.AssassinationSkillGain);
                 }
                 break;
             case MissionKind.InciteUprising when m.Objective is StarSystem x:
@@ -522,7 +536,7 @@ public static partial class Missions
                     ? MissionTaskStatus.Failed : MissionTaskStatus.Succeeded;
                 if (m.TaskStatus == MissionTaskStatus.Succeeded)
                 {
-                    Grow(SkillIndex.Leadership, g.InciteSkillGain);
+                    Grow(a, SkillIndex.Leadership, g.InciteSkillGain);
                 }
 
                 break;
@@ -541,12 +555,11 @@ public static partial class Missions
                 m.TaskStatus = x.Uprising ? MissionTaskStatus.Failed : MissionTaskStatus.Succeeded;
                 if (m.TaskStatus == MissionTaskStatus.Succeeded)
                 {
-                    Grow(SkillIndex.Leadership, g.SubdueSkillGain);
+                    Grow(a, SkillIndex.Leadership, g.SubdueSkillGain);
                 }
 
                 break;
         }
-        return true;
     }
 
     /// <summary>

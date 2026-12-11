@@ -170,7 +170,7 @@ public static partial class Fleets
         var entries = new (StarSystem? S, int D)[SystemIdCount];
         foreach (StarSystem b in game.Systems)
         {
-            entries[b.Id - FirstSystemId] =(b, Orders.Distance(a, b));
+            entries[b.Id - FirstSystemId] = (b, Orders.Distance(a, b));
         }
 
         Qsort(entries, (x, y) => (x.S, y.S) switch

@@ -96,6 +96,29 @@ public sealed partial class Advisor
     }
 
     /// <summary>
+    /// Refusals with a fixed advisor line inside their category's family test: system (CoreSystem), manager
+    /// (ConstructionManager) and side refusals; any other refusal of these three categories gives the generic line.
+    /// </summary>
+    static readonly Dictionary<OrderResult, SideSlot> CategorySlots = new()
+    {
+        [Refusal.NoEnergy] = AdvisorSlot.NoEnergy,
+        [Refusal.NoRawMaterials] = AdvisorSlot.NoRawMaterials,
+        [Refusal.Blockaded] = AdvisorSlot.Blockaded,
+        [Refusal.AllSuspended] = AdvisorSlot.AllSuspended,
+        [Refusal.UnknownManager] = AdvisorSlot.UnknownManager,
+        [Refusal.NoMaintenance] = AdvisorSlot.SideNoMaintenance,
+    };
+
+    /// <summary>Refusals outside the family tests with a fixed advisor line.</summary>
+    static readonly Dictionary<OrderResult, SideSlot> FixedSlots = new()
+    {
+        [Refusal.CannotTravel] = AdvisorSlot.CannotTravel,
+        [Refusal.DestinationNotCompleted] = AdvisorSlot.DestinationNotCompleted,
+        [Refusal.Enroute] = AdvisorSlot.EnrouteRefused,
+        [Refusal.DestinationEnroute] = AdvisorSlot.EnrouteRefused,
+    };
+
+    /// <summary>
     /// A refused player order: the same refusal as the previous one requests the repeat slots
     /// (the second repeat forgets it); otherwise the refusal is stored and dispatched by its family with the exact
     /// tests. <paramref name="game"/> gives the advisor side's views (null: every view test fails). Inferred:
@@ -118,44 +141,20 @@ public sealed partial class Advisor
         (_pair, _repeated) = (result, false);
         GameObject? arg = command?.ArgRef;
         uint argFamily = arg is null ? 0 : Family.Of(arg.Type);
-        bool fleet = argFamily is >= Families.Fleet and < Families.Troop,
-            system = argFamily is >= Families.CoreSystem and < Families.Abode;
+        bool fleet = argFamily is >= Families.Fleet and < Families.Troop;
+        bool system = argFamily is >= Families.CoreSystem and < Families.Abode;
         // Refusal families: the first match decides; the family ranges of the refusal categories are the family ranges
         // of their objects.
-        if (result.Category == Families.CoreSystem)
+        if (result.Category == Families.CoreSystem || result.Category == Families.ConstructionManager
+            || result.Category == Families.Side)
         {
-            if (result == Refusal.NoEnergy)
+            if (CategorySlots.TryGetValue(result, out SideSlot slot))
             {
-                Request(AdvisorSlot.NoEnergy, Validity.Normal);
-            }
-            else if (result == Refusal.NoRawMaterials)
-            {
-                Request(AdvisorSlot.NoRawMaterials, Validity.Normal);
-            }
-            else if (result == Refusal.Blockaded)
-            {
-                Request(AdvisorSlot.Blockaded, Validity.Normal);
+                Request(slot, Validity.Normal);
             }
             else if (result == Refusal.DeathStarLimit && Imp)
             {
                 Request(AdvisorSlot.DeathStarLimit.Imp, Validity.Normal);
-            }
-            else
-            {
-                Generic();
-            }
-
-            return;
-        }
-        if (result.Category == Families.ConstructionManager)
-        {
-            if (result == Refusal.AllSuspended)
-            {
-                Request(AdvisorSlot.AllSuspended, Validity.Normal);
-            }
-            else if (result == Refusal.UnknownManager)
-            {
-                Request(AdvisorSlot.UnknownManager, Validity.Normal);
             }
             else
             {
@@ -174,37 +173,12 @@ public sealed partial class Advisor
         }
         if (result.Category == Families.CapitalShip)
         {
-            // V = the advisor side's capital-ship view of the ArgRef (every object has one; only families [20, 28)).
-            bool room = result == Refusal.NoFighterRoom || result == Refusal.NoTroopRoom;
-            if (room && argFamily is >= Families.CapitalShip and < Families.Fighter)
-            {
-                CapitalShipRecord? ship = game?.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == arg!.Type);
-                uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity
-                    : ship.TroopCapacity;
-                Request(capacity != 0 ? AdvisorSlot.ShipHasCapacity : AdvisorSlot.ShipHasNoCapacity, Validity.Brief);
-            }
-            else if (room && fleet)
-            {
-                Request(AdvisorSlot.FleetRoom, Validity.Brief);
-            }
-            else
-            {
-                Generic();
-            }
-
+            ShipRoomRefused(result, arg, argFamily, fleet, game);
             return;
         }
-        if (result.Category == Families.Side)
+        if (FixedSlots.TryGetValue(result, out SideSlot fixedSlot))
         {
-            if (result == Refusal.NoMaintenance)
-            {
-                Request(AdvisorSlot.SideNoMaintenance, Validity.Normal);
-            }
-            else
-            {
-                Generic();
-            }
-
+            Request(fixedSlot, Validity.Normal);
             return;
         }
         if (result == Refusal.NoLocation || result == Refusal.Missing || result == Refusal.RewrittenDestination)
@@ -239,11 +213,6 @@ public sealed partial class Advisor
 
             return;
         }
-        if (result == Refusal.CannotTravel)
-        {
-            Request(AdvisorSlot.CannotTravel, Validity.Normal);
-            return;
-        }
         // A Destroyed system view gives 6; otherwise nothing at all (no generic line, no draw).
         if (result == Refusal.NoDestination)
         {
@@ -259,16 +228,6 @@ public sealed partial class Advisor
             Request(fleet ? AdvisorSlot.FleetNotInSystem : AdvisorSlot.FallbackDestination, Validity.Normal);
             return;
         }
-        if (result == Refusal.DestinationNotCompleted)
-        {
-            Request(AdvisorSlot.DestinationNotCompleted, Validity.Normal);
-            return;
-        }
-        if (result == Refusal.Enroute || result == Refusal.DestinationEnroute)
-        {
-            Request(AdvisorSlot.EnrouteRefused, Validity.Normal);
-            return;
-        }
         if (result == Refusal.DestinationOtherOwner || result == Refusal.DestinationRefused)
         {
             // Side 1's view of a manager first target
@@ -281,6 +240,31 @@ public sealed partial class Advisor
             return;
         }
         Generic();
+    }
+
+    /// <summary>
+    /// Capital-ship refusals: no fighter or troop room aboard a capital ship (by the ship's capacity) or a fleet;
+    /// anything else gives the generic line.
+    /// </summary>
+    void ShipRoomRefused(OrderResult result, GameObject? arg, uint argFamily, bool fleet, GameState? game)
+    {
+        // V = the advisor side's capital-ship view of the ArgRef (every object has one; only families [20, 28)).
+        bool room = result == Refusal.NoFighterRoom || result == Refusal.NoTroopRoom;
+        if (room && argFamily is >= Families.CapitalShip and < Families.Fighter)
+        {
+            CapitalShipRecord? ship = game?.Definitions.CapitalShips.FirstOrDefault(r => r.Common.Ref == arg!.Type);
+            uint capacity = ship is null ? 0 : result == Refusal.NoFighterRoom ? ship.FighterCapacity
+                : ship.TroopCapacity;
+            Request(capacity != 0 ? AdvisorSlot.ShipHasCapacity : AdvisorSlot.ShipHasNoCapacity, Validity.Brief);
+        }
+        else if (room && fleet)
+        {
+            Request(AdvisorSlot.FleetRoom, Validity.Brief);
+        }
+        else
+        {
+            Generic();
+        }
     }
 
     /// <summary>The build helper's prepared Build command, watched while <see cref="Watching"/> is set.</summary>

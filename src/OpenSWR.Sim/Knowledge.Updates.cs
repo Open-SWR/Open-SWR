@@ -28,75 +28,15 @@ public static partial class Knowledge
         }
         else if (!IsLive(s, side))
         {
-            if (!game.Views.TryGetValue((s, side), out View? v))
-            {
-                game.Views[(s, side)] = v = new View();
-            }
-            // Each changed field posts its message.
-            Changed(game, side, ViewMessageType.Owner, s, v.Owner != s.Owner);
-            Changed(game, side, ViewMessageType.Populated, s, v.Populated != s.Populated);
-            Changed(game, side, ViewMessageType.Explored, s, v.Explored != s.Explored);
-            // Base part: Explored, Populated, owner.
-            (v.Owner, v.Populated, v.Explored) = (s.Owner, s.Populated, s.Explored);
-            v.Updated = game.Day;
-            // Part A: support, control word.
-            if (mode is KnowledgeMode.Support or KnowledgeMode.Commanders)
-            {
-                Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support);
-                (v.Support, v.Control) = (s.Support, s.Control);
-            }
-            if (mode == KnowledgeMode.Commanders)
-            { Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising); v.Uprising = s.Uprising; }
+            UpdateSystemParts(game, s, mode, side);
         }
+
         if (mode == KnowledgeMode.Commanders)
         {
-            foreach (GameObject container in new GameObject[]
-            { s }.Concat(s.Contents.OfType<Fleet>()
-                .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type)))).ToList())
-            {
-                // Refresh the Existing commanders directly in it; drop view commanders no longer there (real
-                // CommandKind, Inferred).
-                foreach (Character c in container.Contents.OfType<Character>()
-                    .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing
-                        && c.CommandKind != CommandKind.None).ToList())
-                {
-                    Refresh(game, c, side);
-                }
-
-                foreach ((GameObject x, View? v) in FrozenContentViews(game, container, side))
-                {
-                    if (x is Character { CommandKind: not CommandKind.None } && x.Container != container)
-                    { Drop(game, x, side, v); Pass(game, x, side); }
-                }
-            }
+            UpdateCommanders(game, s, side);
         }
 
-        Func<GameObject, bool> l1 = mode switch
-        {
-            KnowledgeMode.Ground => o => In(o, Families.Troop, Families.Headquarters)
-                || In(o, Families.IonCannon, Families.Shipyard),
-            KnowledgeMode.Production => o => In(o, Families.ConstructionManager, Families.ManagerEnd)
-            || In(o, Families.Shipyard, Families.MajorCharacter),
-            KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth => o => o is Fleet,
-            KnowledgeMode.Military => o => In(o, Families.Headquarters, Families.MajorCharacter)
-            || In(o, Families.Troop, Families.Headquarters) || In(o, Families.ConstructionManager, Families.ManagerEnd)
-            || o is Fleet,
-            KnowledgeMode.Characters => o => In(o, Families.MajorCharacter, Families.Mission),
-            KnowledgeMode.Everything => _ => true,
-            KnowledgeMode.Units => o => In(o, Families.Troop, Families.Mission)
-            || In(o, Families.ConstructionManager, Families.ManagerEnd),
-            KnowledgeMode.Facilities => o => In(o, Families.Headquarters, Families.MajorCharacter),
-            _ => _ => false,
-        };
-        bool l2 = mode is KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth
-            or KnowledgeMode.Military or KnowledgeMode.Everything;
-        Func<GameObject, bool>? l3 = mode switch
-        {
-            KnowledgeMode.FleetsInDepth or KnowledgeMode.Everything => _ => true,
-            KnowledgeMode.Military => o => In(o, Families.Troop, Families.Headquarters),
-            _ => null,
-        };
-        List(s, l1);
+        ListContents(game, s, SystemRange(mode), side);
         // Managers are not contents here: the ranges holding [160, 176) fully refresh their frozen views (the manager
         // refresh with flag 1:
         // TargetKey and queue count among them).
@@ -109,40 +49,130 @@ public static partial class Knowledge
             }
         }
 
-        if (!l2)
+        bool fleetContents = mode is KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth
+            or KnowledgeMode.Military or KnowledgeMode.Everything;
+        if (!fleetContents)
         {
             return;
         }
+
+        Func<GameObject, bool>? shipRange = mode switch
+        {
+            KnowledgeMode.FleetsInDepth or KnowledgeMode.Everything => _ => true,
+            KnowledgeMode.Military => o => In(o, Families.Troop, Families.Headquarters),
+            _ => null,
+        };
         // Inferred: the real fleets (the original walks the view's).
         foreach (Fleet f in s.Contents.OfType<Fleet>().ToList())
         {
-            List(f, _ => true);
-            if (l3 is null)
+            ListContents(game, f, _ => true, side);
+            if (shipRange is null)
             {
                 continue;
             }
 
             foreach (GameObject ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type)).ToList())
             {
-                List(ship, l3);
+                ListContents(game, ship, shipRange, side);
             }
         }
+    }
 
-        // Refresh the real contents in range, then drop (+ staging pass) the side's content views in range whose real
-        // object is no longer in the container, ascending key.
-        void List(GameObject container, Func<GameObject, bool> range)
+    /// <summary>
+    /// System parts of a frozen view: base (Explored, Populated, owner), part A (support, control word) and part B
+    /// (Uprising) by mode; each changed field posts its message.
+    /// </summary>
+    static void UpdateSystemParts(GameState game, StarSystem s, KnowledgeMode mode, Owner side)
+    {
+        if (!game.Views.TryGetValue((s, side), out View? v))
         {
-            foreach (GameObject o in container.Contents.Where(range).ToList())
+            game.Views[(s, side)] = v = new View();
+        }
+        // Each changed field posts its message.
+        Changed(game, side, ViewMessageType.Owner, s, v.Owner != s.Owner);
+        Changed(game, side, ViewMessageType.Populated, s, v.Populated != s.Populated);
+        Changed(game, side, ViewMessageType.Explored, s, v.Explored != s.Explored);
+        // Base part: Explored, Populated, owner.
+        (v.Owner, v.Populated, v.Explored) = (s.Owner, s.Populated, s.Explored);
+        v.Updated = game.Day;
+        // Part A: support, control word.
+        if (mode is KnowledgeMode.Support or KnowledgeMode.Commanders)
+        {
+            Changed(game, side, ViewMessageType.Support, s, v.Support != s.Support);
+            (v.Support, v.Control) = (s.Support, s.Control);
+        }
+
+        if (mode == KnowledgeMode.Commanders)
+        {
+            Changed(game, side, ViewMessageType.Uprising, s, v.Uprising != s.Uprising);
+            v.Uprising = s.Uprising;
+        }
+    }
+
+    /// <summary>
+    /// Commanders (characters with a command kind) directly in the system and aboard every capital ship of its fleets.
+    /// </summary>
+    static void UpdateCommanders(GameState game, StarSystem s, Owner side)
+    {
+        List<GameObject> containers = [s, .. s.Contents.OfType<Fleet>()
+            .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type)))];
+        foreach (GameObject container in containers)
+        {
+            // Refresh the Existing commanders directly in it; drop view commanders no longer there (real
+            // CommandKind, Inferred).
+            foreach (Character c in container.Contents.OfType<Character>()
+                .Where(c => Family.Of(c.Type) < Families.SpecialForce && c.Existing
+                    && c.CommandKind != CommandKind.None).ToList())
             {
-                Refresh(game, o, side);
+                Refresh(game, c, side);
             }
 
-            foreach (GameObject x in ContentViews(game, container, side)
-                .Where(x => range(x) && x.Container != container))
+            foreach ((GameObject x, View? v) in FrozenContentViews(game, container, side))
             {
-                Drop(game, x, side, game.Views[(x, side)]);
-                Pass(game, x, side);
+                if (x is Character { CommandKind: not CommandKind.None } && x.Container != container)
+                {
+                    Drop(game, x, side, v);
+                    Pass(game, x, side);
+                }
             }
+        }
+    }
+
+    /// <summary>The system contents a mode refreshes.</summary>
+    static Func<GameObject, bool> SystemRange(KnowledgeMode mode) => mode switch
+    {
+        KnowledgeMode.Ground => o => In(o, Families.Troop, Families.Headquarters)
+            || In(o, Families.IonCannon, Families.Shipyard),
+        KnowledgeMode.Production => o => In(o, Families.ConstructionManager, Families.ManagerEnd)
+        || In(o, Families.Shipyard, Families.MajorCharacter),
+        KnowledgeMode.Fleets or KnowledgeMode.Commanders or KnowledgeMode.FleetsInDepth => o => o is Fleet,
+        KnowledgeMode.Military => o => In(o, Families.Headquarters, Families.MajorCharacter)
+        || In(o, Families.Troop, Families.Headquarters) || In(o, Families.ConstructionManager, Families.ManagerEnd)
+        || o is Fleet,
+        KnowledgeMode.Characters => o => In(o, Families.MajorCharacter, Families.Mission),
+        KnowledgeMode.Everything => _ => true,
+        KnowledgeMode.Units => o => In(o, Families.Troop, Families.Mission)
+        || In(o, Families.ConstructionManager, Families.ManagerEnd),
+        KnowledgeMode.Facilities => o => In(o, Families.Headquarters, Families.MajorCharacter),
+        _ => _ => false,
+    };
+
+    /// <summary>
+    /// Refresh the real contents in range, then drop (+ staging pass) the side's content views in range whose real
+    /// object is no longer in the container, ascending key.
+    /// </summary>
+    static void ListContents(GameState game, GameObject container, Func<GameObject, bool> range, Owner side)
+    {
+        foreach (GameObject o in container.Contents.Where(range).ToList())
+        {
+            Refresh(game, o, side);
+        }
+
+        foreach (GameObject x in ContentViews(game, container, side)
+            .Where(x => range(x) && x.Container != container))
+        {
+            Drop(game, x, side, game.Views[(x, side)]);
+            Pass(game, x, side);
         }
     }
 

@@ -284,78 +284,89 @@ public static partial class Fleets
         }
 
         uint t = Family.Of(type);
-        bool fleet = t is >= Families.Fleet and < Families.Troop,
-            agent = t is >= Families.MajorCharacter and < Families.Mission, troop = Family.IsTroop(type);
-        OrderResult ok = OrderResult.Ok;
-        OrderResult wrongKind = Refusal.WrongDestinationKind;
+        bool agent = t is >= Families.MajorCharacter and < Families.Mission;
         // Abode: characters / special forces only, unlimited, else Refusal.WrongDestinationKind; base acceptance owner
         // != side
         // Refusal.DestinationOtherOwner, forgiven only for them under CreateMission; no Blockade test.
         if (Family.Of(container.Type) == Families.Abode)
         {
-            return !agent ? wrongKind : container.Owner == side && container.Owner == (sandbox.Second ?? side)
-                || commandType == CommandType.CreateMission ? ok
+            return !agent ? Refusal.WrongDestinationKind
+                : container.Owner == side && container.Owner == (sandbox.Second ?? side)
+                    || commandType == CommandType.CreateMission ? OrderResult.Ok
                 : container.Owner != side ? Refusal.DestinationOtherOwner : Refusal.DestinationRefused;
         }
 
-        if (container is StarSystem s)
+        return container is StarSystem s ? SystemAccept(s, type, side, commandType, sandbox, unit)
+            : UnitAccept(game, container, type, side, sandbox);
+    }
+
+    /// <summary>Acceptance and capacity of a system destination.</summary>
+    static OrderResult SystemAccept(StarSystem s, uint type, Owner side, CommandType commandType, Sandbox sandbox,
+        GameObject? unit)
+    {
+        uint t = Family.Of(type);
+        bool fleet = t is >= Families.Fleet and < Families.Troop;
+        bool agent = t is >= Families.MajorCharacter and < Families.Mission;
+        bool troop = Family.IsTroop(type);
+        bool fleetMove = fleet && commandType == CommandType.MoveObject;
+        bool agentMission = agent && commandType == CommandType.CreateMission;
+        // Error priority: acceptance errors (accept slot), then the capacity slot's "does not take the
+        // category" Refusal.WrongDestinationKind, then first-record capacity errors, then second-record ones.
+        // Accept slot: destroyed system Refusal.NoDestination unless forgiven (fleets under MoveObject, characters
+        // / special forces under CreateMission,
+        // base acceptance owner Refusal.DestinationOtherOwner unless forgiven; Blockade Refusal.Blockaded only
+        // without an
+        // acceptance error and unless exempt.
+        if (s.Destroyed && !(fleetMove || agentMission))
         {
-            // Error priority: acceptance errors (accept slot), then the capacity slot's "does not take the
-            // category" Refusal.WrongDestinationKind, then first-record capacity errors, then second-record ones.
-            // Accept slot: destroyed system Refusal.NoDestination unless forgiven (fleets under MoveObject, characters
-            // / special forces under CreateMission,
-            // base acceptance owner Refusal.DestinationOtherOwner unless forgiven; Blockade Refusal.Blockaded only
-            // without an
-            // acceptance error and unless exempt.
-            if (s.Destroyed
-                && !(fleet && commandType == CommandType.MoveObject || agent
-                    && commandType == CommandType.CreateMission))
-            {
-                return Refusal.NoDestination;
-            }
-            // Base acceptance (owner != first side Refusal.DestinationOtherOwner, != second side
-            // Refusal.DestinationRefused; Completed / Enroute never fire for a
-            // system), cleared by the command-type forgiveness.
-            bool forgiven = fleet && commandType == CommandType.MoveObject || agent
-                && commandType == CommandType.CreateMission
-                || troop && commandType == CommandType.MoveObject && s.Explored && s.Owner == Owner.Neutral
-                    && !s.Populated;
-            if (!forgiven && s.Owner != side)
-            {
-                return Refusal.DestinationOtherOwner;
-            }
-
-            if (!forgiven && s.Owner != (sandbox.Second ?? side))
-            {
-                return Refusal.DestinationRefused;
-            }
-
-            if (s.Blockade
-                && !(fleet && commandType == CommandType.MoveObject || agent
-                    && commandType is CommandType.CreateMission or CommandType.CreateMoveMission
-                        || commandType == CommandType.DestroyedParentPlacement))
-            {
-                return Refusal.Blockaded;
-            }
-
-            if (Family.IsCapitalShip(type))
-            {
-                return wrongKind;
-            }
-
-            if (Family.IsFacility(type)
-                && s.Energy - sandbox.Count(s, Families.Headquarters, Families.MajorCharacter) - 1 < 0)
-            {
-                return Refusal.NoEnergy;
-            }
-
-            if (t == Families.Mine && s.RawMaterials - sandbox.Count(s, Families.Mine, Families.Refinery) - 1 < 0)
-            {
-                return Refusal.NoRawMaterials;
-            }
-            // Second record.
-            return DeathStar.Room(s, sandbox, unit, type) ? ok : Refusal.DeathStarLimit;
+            return Refusal.NoDestination;
         }
+        // Base acceptance (owner != first side Refusal.DestinationOtherOwner, != second side
+        // Refusal.DestinationRefused; Completed / Enroute never fire for a
+        // system), cleared by the command-type forgiveness.
+        bool forgiven = fleetMove || agentMission
+            || troop && commandType == CommandType.MoveObject && s.Explored && s.Owner == Owner.Neutral
+                && !s.Populated;
+        if (!forgiven && s.Owner != side)
+        {
+            return Refusal.DestinationOtherOwner;
+        }
+
+        if (!forgiven && s.Owner != (sandbox.Second ?? side))
+        {
+            return Refusal.DestinationRefused;
+        }
+
+        if (s.Blockade
+            && !(fleetMove || agent && commandType is CommandType.CreateMission or CommandType.CreateMoveMission
+                || commandType == CommandType.DestroyedParentPlacement))
+        {
+            return Refusal.Blockaded;
+        }
+
+        if (Family.IsCapitalShip(type))
+        {
+            return Refusal.WrongDestinationKind;
+        }
+
+        if (Family.IsFacility(type)
+            && s.Energy - sandbox.Count(s, Families.Headquarters, Families.MajorCharacter) - 1 < 0)
+        {
+            return Refusal.NoEnergy;
+        }
+
+        if (t == Families.Mine && s.RawMaterials - sandbox.Count(s, Families.Mine, Families.Refinery) - 1 < 0)
+        {
+            return Refusal.NoRawMaterials;
+        }
+        // Second record.
+        return DeathStar.Room(s, sandbox, unit, type) ? OrderResult.Ok : Refusal.DeathStarLimit;
+    }
+
+    /// <summary>Acceptance and capacity of a fleet or capital ship destination.</summary>
+    static OrderResult UnitAccept(GameState game, GameObject container, uint type, Owner side, Sandbox sandbox)
+    {
+        uint t = Family.Of(type);
         // Base acceptance for fleets and capital ships, every category and command type: owner = side (second side
         // the same), Completed (fleets: only when not a placeholder), not Destroyed, not Enroute.
         bool placeholder = container is Fleet fp && (fp.Reserve || fp.NewFleet);
@@ -389,27 +400,27 @@ public static partial class Fleets
         // A Death Star into a fleet: the fleet's records only (unlimited).
         if (container is Fleet)
         {
-            return Family.IsCapitalShip(type) ? ok : wrongKind;
+            return Family.IsCapitalShip(type) ? OrderResult.Ok : Refusal.WrongDestinationKind;
         }
 
         if (!Family.IsCapitalShip(container.Type))
         {
-            return wrongKind;
+            return Refusal.WrongDestinationKind;
         }
 
         SdRecord r = game.Definitions.Resolve(container.Type)!;
-        if (t is >= Families.Fighter and < Families.Headquarters)
+        if (Family.IsFighter(type))
         {
             return r.Get(SdField.FighterCapacity) - sandbox.Count(container, Families.Fighter, Families.Headquarters)
-                >= 1 ? ok : Refusal.NoFighterRoom;
+                >= 1 ? OrderResult.Ok : Refusal.NoFighterRoom;
         }
 
-        if (troop)
+        if (Family.IsTroop(type))
         {
             return r.Get(SdField.TroopCapacity) - sandbox.Count(container, Families.Troop, Families.CapitalShip) >= 1
-                ? ok : Refusal.NoTroopRoom;
+                ? OrderResult.Ok : Refusal.NoTroopRoom;
         }
 
-        return agent ? ok : wrongKind;
+        return t is >= Families.MajorCharacter and < Families.Mission ? OrderResult.Ok : Refusal.WrongDestinationKind;
     }
 }
