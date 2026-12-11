@@ -4,8 +4,8 @@ using Xunit.Abstractions;
 
 namespace OpenSWR.Tests;
 
-/// <summary>RimFirst: expansion into rim systems out of the enemy's reach.</summary>
-public class OpenSWRAiRimFirstTests(ITestOutputHelper output)
+/// <summary>The RimDrop step: expansion into rim systems out of the enemy's reach.</summary>
+public class OpenSWRAiRimDropTests(ITestOutputHelper output)
 {
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
