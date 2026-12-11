@@ -65,6 +65,10 @@ public static class Assets
 
     static readonly Dictionary<(string, ushort), Texture2D?> Optional = [];
 
+    /// <summary>STRATEGY.DLL bitmap, or null for an id outside the resource id range or missing from the DLL.</summary>
+    public static Texture2D? TryStrategy(int id) =>
+        id is <= 0 or > ushort.MaxValue ? null : TryBitmap((ushort)id, "STRATEGY.DLL");
+
     /// <summary><see cref="Bitmap"/>, or null when the module lacks the bitmap (the miss is cached too).</summary>
     public static Texture2D? TryBitmap(ushort id, string module = "COMMON.DLL")
     {
@@ -117,7 +121,7 @@ public static class Assets
             return t;
         }
 
-        string name = id is > 0 and <= 65535 ? Text("ENCYBMAP.DLL", id) : "";
+        string name = id is > 0 and <= ushort.MaxValue ? Text("ENCYBMAP.DLL", id) : "";
         string path = Path.Combine(GameDir, "EData", name);
         if (name.Length == 0 || !File.Exists(path))
         {
@@ -142,7 +146,7 @@ public static class Assets
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? ObjectPicture(int id)
     {
-        if (id is <= 0 or > 65535)
+        if (id is <= 0 or > ushort.MaxValue)
         {
             return null;
         }
@@ -177,11 +181,12 @@ public static class Assets
 
     /// <summary>RT_RCDATA bytes of a module (e.g. ENCYTEXT.DLL encyclopedia texts); null when missing.</summary>
     public static byte[]? RcData(int id, string module) =>
-        id is > 0 and <= 65535 && Module(module).Find(ResId.RcData, (ushort)id) is { } r ? r.Data.ToArray() : null;
+        id is > 0 and <= ushort.MaxValue && Module(module).Find(ResId.RcData, (ushort)id) is { } r ? r.Data.ToArray() : null;
 
     /// <summary>STRATEGY.DLL popup-menu row entry; null when the id has none.</summary>
     public static MenuItem? Menu(int id) =>
-        id is (>= 32 and <= 41) or (>= 256 and <= 624)
+        id is (>= StrategyRcData.FirstMenuRow and <= StrategyRcData.LastMenuRow)
+            or (>= StrategyRcData.FirstObjectMenuRow and <= StrategyRcData.LastObjectMenuRow)
             && Module("STRATEGY.DLL").Find(ResId.RcData, (ushort)id) is { } r ? MenuItem.Decode(r.Data.Span) : null;
 
     /// <summary>STRATEGY.DLL map legend panel; null when missing.</summary>

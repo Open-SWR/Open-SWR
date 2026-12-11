@@ -647,7 +647,7 @@ public partial class NameField : Control
             return true;
         }
         // WM_CHAR: printable only.
-        if (k.Unicode is > 0 and <= 65535 && StringField.Typed((char)k.Unicode, k.CtrlPressed, k.AltPressed)
+        if (k.Unicode is > 0 and <= ushort.MaxValue && StringField.Typed((char)k.Unicode, k.CtrlPressed, k.AltPressed)
             && Accept?.Invoke((char)k.Unicode) != false)
         {
             if (_field.Type((char)k.Unicode))

@@ -47,7 +47,7 @@ public partial class StatusWindow : GameWindow
 
     static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
     {
-        return id is <= 0 or > 65535 ? null : Assets.TryBitmap((ushort)id, module);
+        return id is <= 0 or > ushort.MaxValue ? null : Assets.TryBitmap((ushort)id, module);
     }
 
     static Vector2 Dim(int id, string module = "STRATEGY.DLL") => Assets.BitmapSize((ushort)id, module);

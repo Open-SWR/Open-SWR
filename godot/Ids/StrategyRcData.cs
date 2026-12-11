@@ -45,4 +45,14 @@ public static class StrategyRcData
     public const int ActivePersonnelLegend = 11604;
     /// <summary>First of three: Idle Shipyards, Idle Training Facilities, Idle Construction Yards.</summary>
     public const int IdleFacilitiesLegendBase = 11605;
+
+    // Popup-menu row entries: two id ranges, both ends included.
+    /// <summary>First id of the low range of popup-menu row entries.</summary>
+    public const int FirstMenuRow = 32;
+    /// <summary>Last id of the low range of popup-menu row entries.</summary>
+    public const int LastMenuRow = 41;
+    /// <summary>First id of the high range of popup-menu row entries.</summary>
+    public const int FirstObjectMenuRow = 256;
+    /// <summary>Last id of the high range of popup-menu row entries.</summary>
+    public const int LastObjectMenuRow = 624;
 }

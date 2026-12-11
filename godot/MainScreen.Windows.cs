@@ -721,7 +721,7 @@ public partial class MainScreen
             Key.KpSubtract => UiIds.VirtualKeySubtract,
             _ => 0,
         };
-        char c = k.Unicode is > 0 and <= 65535 ? (char)k.Unicode : k.Keycode is > Key.None and < (Key)128
+        char c = k.Unicode is > 0 and <= ushort.MaxValue ? (char)k.Unicode : k.Keycode is > Key.None and < (Key)128
             ? (char)k.Keycode : '\0';
         return OpenSWR.Data.Accelerator.Find(_accelerators, vk, c, k.ShiftPressed, k.CtrlPressed, k.AltPressed);
     }

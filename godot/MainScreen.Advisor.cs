@@ -20,6 +20,8 @@ public partial class MainScreen
     // Hotspot rects per side (main and secondary hotspot ids), see AdvisorRect.
     const ushort MainIdle = AdvisorRcData.MainIdle;
     const ushort SecondaryEnd = AdvisorRcData.SecondaryEnd;
+    // Module number of the briefing DLL (ALBRIEF / EMBRIEF) in a clip's voice module.
+    const ushort BriefingModule = 13;
 
     // Sprite DLLs by path, read once: every new game or load reuses their decoded textures.
     static readonly Dictionary<string, AdvisorSprites> SpriteCache = [];
@@ -97,9 +99,9 @@ public partial class MainScreen
         Texture2D main = sprites.Bitmap(sprites.Dll.Words(MainIdle)[1]);
         Texture2D second = sprites.Bitmap(sprites.Dll.Words(_side == 0 ? (ushort)AdvisorRcData.SecondaryIdleAlliance
             : (ushort)AdvisorRcData.SecondaryIdleEmpire)[1]);
-        // Type 18 hold, callback = the gate.
+        // Main hold, callback = the gate.
         _advMain.Idle = () => new StillCommand(main, 15, () => _advisor?.GateOpen());
-        // Type 5 hold.
+        // Secondary hold.
         _advSecondary.Idle = () => new StillCommand(second, 15,
             () => { if (_advisor is not null) { _advisor.SecondaryIdle = 1; } });
         _advMain.Enqueue(new StillCommand(main, 5));
@@ -287,7 +289,7 @@ public partial class MainScreen
         }
         // openswr deviation: the hooks go on with the briefing itself, not at its step 12, so Esc skips the opening
         // clip too.
-        if (id is 41 or 74 && _briefing is not null)
+        if ((id == AdvisorSlot.Briefing.C3po || id == AdvisorSlot.Briefing.Imp) && _briefing is not null)
         {
             _hooks = true;
         }
@@ -330,10 +332,10 @@ public partial class MainScreen
                 }
 
                 AdvisorClip clip = dll.Clip(command.ResId);
-                return sprites.Clip(command.ResId, clip.VoiceModule == 13 ? _briefing : _sprites);
+                return sprites.Clip(command.ResId, clip.VoiceModule == BriefingModule ? _briefing : _sprites);
             case SpriteCommand.Still or SpriteCommand.SecondaryStill:
                 return new StillCommand(sprites.Bitmap(dll.Words(command.ResId)[0]), 2, finished);
-            case SpriteCommand.Hold or 5:
+            case SpriteCommand.Hold or SpriteCommand.SecondaryHold:
                 return new StillCommand(sprites.Bitmap(dll.Words(command.ResId)[1]), command.W2 > 0 ? command.W2 : 15);
             case SpriteCommand.Relay:
                 ushort[] words = dll.Words(command.ResId);
@@ -350,11 +352,11 @@ public partial class MainScreen
     /// <summary>Post-action command: (2, n) guided-UI step, (3, x) the end of the game.</summary>
     void PostCommand(int p1, int p2)
     {
-        if (p1 == 3)
+        if (p1 == PostKind.EndGame)
         {
             EndGame();
         }
-        else if (p1 == 2)
+        else if (p1 == PostKind.GuidedStep)
         {
             Guided(p2);
         }

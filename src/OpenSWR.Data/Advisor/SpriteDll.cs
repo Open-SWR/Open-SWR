@@ -9,6 +9,8 @@ public readonly record struct SpriteCommand(ushort Type, ushort ResId, ushort W2
 {
     /// <summary>Command entry type: clip.</summary>
     public const ushort Clip = 4;
+    /// <summary>Command entry type: hold on the secondary display.</summary>
+    public const ushort SecondaryHold = 5;
     /// <summary>Command entry type: still.</summary>
     public const ushort Still = 17;
     /// <summary>Command entry type: hold.</summary>

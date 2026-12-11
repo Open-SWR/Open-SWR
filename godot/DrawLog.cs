@@ -58,7 +58,8 @@ public static class DrawLog
 
         try
         { return new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true }; }
-        catch (System.Exception e)
+        catch (System.Exception e) when (e is IOException or System.UnauthorizedAccessException
+            or System.ArgumentException or System.NotSupportedException or System.Security.SecurityException)
         {
             GD.PushError($"OPENSWR_DRAWLOG: cannot open {path}: {e.Message}; draw log off");
             return null;

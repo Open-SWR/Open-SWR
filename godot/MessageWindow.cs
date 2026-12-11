@@ -89,14 +89,14 @@ public partial class MessageWindow : GameWindow
     protected override string Title => "";
     MessageCategory TabCategory => MessageTab.CategoryOf(_tab);
 
-    static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
+    static Texture2D? Bmp(int id)
     {
         if (id == 0)
         {
             return null;
         }
 
-        return Assets.TryBitmap((ushort)id, module);
+        return Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
     }
 
     FrontButton Btn(Rect2 r, int up, int down, int disabled, int tip, Action command)

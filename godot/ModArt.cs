@@ -133,7 +133,7 @@ public static class ModArt
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? Install(bool gokres, int id)
     {
-        if (id is <= 0 or > 65535 || Assets.Indexed((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL") is not { } b)
+        if (id is <= 0 or > ushort.MaxValue || Assets.Indexed((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL") is not { } b)
         {
             return null;
         }
@@ -190,7 +190,7 @@ public static class ModArt
             return known;
         }
 
-        var parts = layers.Select(l => (l.Id is > 0 and <= 65535
+        var parts = layers.Select(l => (l.Id is > 0 and <= ushort.MaxValue
             ? Assets.Indexed((ushort)l.Id, l.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL") : null,
             l.Role == ScreenViews.PictureRole.Frame))
             .Where(p => p.Item1 is not null).Select(p => (p.Item1!, p.Item2)).ToList();
