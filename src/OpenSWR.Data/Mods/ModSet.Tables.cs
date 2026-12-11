@@ -184,8 +184,9 @@ sealed partial class ModSet
         {
             if (_sd["SYSTEMSD"].Find(key.Index) is { } words)
             {
-                words.Family = sectors.TryGetValue(words.Get(SdField.SystemSector), out uint group) && group == SectorRecord.CoreGroup
-                    ? Families.CoreSystem : Families.RimSystem;
+                bool core = sectors.TryGetValue(words.Get(SdField.SystemSector), out uint group)
+                    && group == SectorRecord.CoreGroup;
+                words.Family = core ? Families.CoreSystem : Families.RimSystem;
             }
         }
 

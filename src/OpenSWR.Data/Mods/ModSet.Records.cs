@@ -451,7 +451,9 @@ sealed partial class ModSet
         }
     }
 
-    /// <summary>The reserved keys that are not SD fields: name, picture, model, description (others are ignored).</summary>
+    /// <summary>
+    /// The reserved keys that are not SD fields: name, picture, model, description (others are ignored).
+    /// </summary>
     void SetReserved(ModManifest mod, JsonProperty p, (string File, uint Index) key, string where)
     {
         switch (p.Name)

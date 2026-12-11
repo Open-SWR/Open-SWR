@@ -75,7 +75,8 @@ public static class ModValidator
     static readonly uint[] EverySizeSystems = [Refs.Coruscant, Refs.Yavin];
 
     /// <summary>The producer families whose research orders must be unique per side.</summary>
-    static readonly uint[] ResearchProducers = [Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard];
+    static readonly uint[] ResearchProducers =
+        [Families.Shipyard, Families.TrainingFacility, Families.ConstructionYard];
 
     /// <summary>Families with an object class, per moddable SD file.</summary>
     static readonly Dictionary<string, uint[]> Registered = new()
@@ -424,7 +425,9 @@ public static class ModValidator
         }
     }
 
-    /// <summary>Per side and producer family, each research order >= 1 is used at most once among buildable records.</summary>
+    /// <summary>
+    /// Per side and producer family, each research order >= 1 is used at most once among buildable records.
+    /// </summary>
     static void ResearchOrders(GameDefinitions d, Action<uint, string, string> err)
     {
         var buildable = d.SdFiles.SelectMany(f => f.Records)
