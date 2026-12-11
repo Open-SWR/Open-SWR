@@ -103,12 +103,14 @@ public static partial class MissionOps
         int Skill(int k) => op.Team.Sum(a => a.Skill(k));
         return op.Class.Family switch
         {
-            MissionKind.Recruitment or MissionKind.SubdueUprising or MissionKind.InciteUprising => Skill(6),
+            MissionKind.Recruitment or MissionKind.SubdueUprising or MissionKind.InciteUprising
+                => Skill(SkillIndex.Leadership),
             MissionKind.Research => Skill(op.Class.Subtype + 1),
-            MissionKind.Diplomacy => Skill(0),
-            MissionKind.Reconnaissance or MissionKind.Espionage => Skill(1),
-            MissionKind.DeathStarSabotage or MissionKind.Sabotage => (Skill(5) + Skill(1)) / 2,
-            _ => Skill(5),
+            MissionKind.Diplomacy => Skill(SkillIndex.Diplomacy),
+            MissionKind.Reconnaissance or MissionKind.Espionage => Skill(SkillIndex.Espionage),
+            MissionKind.DeathStarSabotage or MissionKind.Sabotage
+                => (Skill(SkillIndex.Combat) + Skill(SkillIndex.Espionage)) / 2,
+            _ => Skill(SkillIndex.Combat),
         };
     }
 
@@ -186,7 +188,11 @@ public static partial class MissionOps
                 }
 
                 if (op.Retired)
-                { CleanUp(m, op); return End(op, null); }
+                {
+                    CleanUp(m, op);
+                    return End(op, null);
+                }
+
                 op.State = (int)MissionOpState.Recheck;
                 return (null, false);
             case MissionOpState.Recheck:
@@ -217,7 +223,11 @@ public static partial class MissionOps
                 {
                     Command? move = Moves(m, op);
                     if (op.AtStaging && op.TargetFound)
-                    { op.State = (int)MissionOpState.Mission; return (move, false); }
+                    {
+                        op.State = (int)MissionOpState.Mission;
+                        return (move, false);
+                    }
+
                     return End(op, move);
                 }
             // Mission.
@@ -300,49 +310,62 @@ public static partial class MissionOps
         OpClass c = op.Class;
         if (c.Object)
         {
-            Func<AiAgent, bool> espionage = a => OwnForce(a) && a.Can.Espionage && !Busy(a), recon = a => OwnAgent(a)
-                && a.Can.Recon && !Busy(a),
-                sabotage = a => OwnAgent(a) && a.Can.Sabotage && !Busy(a) && !a.VictoryCharacter && !a.Specialist,
-                other = a => OwnForce(a) && op.TeamCapability(a) && !Busy(a) && !a.VictoryCharacter;
+            Func<AiAgent, bool> espionage = a => OwnForce(a) && a.Can.Espionage && !Busy(a);
+            Func<AiAgent, bool> recon = a => OwnAgent(a) && a.Can.Recon && !Busy(a);
+            Func<AiAgent, bool> sabotage = a => OwnAgent(a) && a.Can.Sabotage && !Busy(a) && !a.VictoryCharacter
+                && !a.Specialist;
+            Func<AiAgent, bool> other = a => OwnForce(a) && op.TeamCapability(a) && !Busy(a) && !a.VictoryCharacter;
             return c.Family switch
             {
-                MissionKind.Espionage => WithStaging(m, op,
-                    m.AgentList(espionage, Espionage, 51, 10000, RankOrder.Ascending), espionage),
-                MissionKind.Reconnaissance => WithStaging(m, op,
-                    m.AgentList(recon, Espionage, 0, 10000, RankOrder.Ascending), recon),
-                MissionKind.Sabotage => [m.AgentList(sabotage, Combat, 51, 10000, RankOrder.Ascending),
-                    .. WithStaging(m, op, m.AgentList(sabotage, Espionage, 51, 10000, RankOrder.Ascending), sabotage)],
-                _ => WithStaging(m, op, m.AgentList(other, Combat, 51, 10000, RankOrder.Ascending), other),
+                MissionKind.Espionage => WithStaging(m, op, Skilled(m, espionage, Espionage, TeamFloor), espionage),
+                MissionKind.Reconnaissance => WithStaging(m, op, Skilled(m, recon, Espionage, 0), recon),
+                MissionKind.Sabotage => [Skilled(m, sabotage, Combat, TeamFloor),
+                    .. WithStaging(m, op, Skilled(m, sabotage, Espionage, TeamFloor), sabotage)],
+                _ => WithStaging(m, op, Skilled(m, other, Combat, TeamFloor), other),
             };
         }
-        Func<AiAgent, bool> systemRecon = a => OwnAgent(a) && a.Can.Recon && !Busy(a),
-            systemEspionage = a => OwnForce(a) && a.Can.Espionage && !Busy(a);
+        Func<AiAgent, bool> systemRecon = a => OwnAgent(a) && a.Can.Recon && !Busy(a);
+        Func<AiAgent, bool> systemEspionage = a => OwnForce(a) && a.Can.Espionage && !Busy(a);
         return c.Family switch
         {
-            MissionKind.Recruitment => [m.AgentList(a => a.Own && a.Can.Recruitment && !Busy(a), Leadership, 80, 10000,
-                RankOrder.Ascending, minPri: true)],
-            MissionKind.Research => [m.AgentList(a => a.Own && Researcher(a, c.Subtype) && !Busy(a),
-                a => a.Skill(c.Subtype + 1), 10, 10000, RankOrder.Ascending, minPri: true)],
-            MissionKind.Diplomacy => [m.AgentList(a => a.Own && a.Can.Diplomacy && !Busy(a) && !a.MissionSent,
-                Diplomacy, 69, 10000, RankOrder.Ascending, minPri: true)],
-            MissionKind.SubdueUprising => [m.AgentList(a => a.Own && a.Can.Subdue && !Busy(a), Leadership, 49, 10000,
-                RankOrder.Ascending, minPri: true)],
-            MissionKind.InciteUprising => [m.AgentList(a => a.Own && a.Can.Incite && !Busy(a) && !a.VictoryCharacter
-                && !a.Specialist, Leadership, 49, 10000, RankOrder.Ascending, minPri: true)],
-            MissionKind.Reconnaissance => WithStaging(m, op,
-                m.AgentList(systemRecon, Espionage, 0, 10000, RankOrder.Ascending), systemRecon),
-            MissionKind.Espionage => WithStaging(m, op,
-                m.AgentList(systemEspionage, Espionage, 51, 10000, RankOrder.Ascending), systemEspionage),
-            MissionKind.Rescue => [m.AgentList(a => a.Own && a.Can.Rescue && !Busy(a) && !a.VictoryCharacter
-                && !a.Specialist && !a.Can.Commanding, Combat, 51, 10000, RankOrder.Ascending, minPri: true)],
-            MissionKind.Abduction => [m.AgentList(a => a.Own && a.Can.Abduction && !Busy(a) && !a.Specialist
-                && !a.Can.Commanding, Combat, 51, 10000, RankOrder.Ascending, minPri: true)],
-            _ => [m.AgentList(a => a.Own && a.Can.DeathStarSabotage && !Busy(a) && !a.VictoryCharacter, Combat, 51,
-                10000, RankOrder.Ascending, minPri: true),
-                m.AgentList(a => a.Own && a.Can.DeathStarSabotage && !Busy(a) && !a.VictoryCharacter, Espionage, 51,
-                    10000, RankOrder.Ascending, minPri: true)],
+            MissionKind.Recruitment => [Skilled(m, a => a.Own && a.Can.Recruitment && !Busy(a), Leadership,
+                RecruiterFloor, minPri: true)],
+            MissionKind.Research => [Skilled(m, a => a.Own && Researcher(a, c.Subtype) && !Busy(a),
+                a => a.Skill(c.Subtype + 1), ResearcherFloor, minPri: true)],
+            MissionKind.Diplomacy => [Skilled(m, a => a.Own && a.Can.Diplomacy && !Busy(a) && !a.MissionSent,
+                Diplomacy, DiplomatFloor, minPri: true)],
+            MissionKind.SubdueUprising => [Skilled(m, a => a.Own && a.Can.Subdue && !Busy(a), Leadership,
+                UprisingFloor, minPri: true)],
+            MissionKind.InciteUprising => [Skilled(m, a => a.Own && a.Can.Incite && !Busy(a) && !a.VictoryCharacter
+                && !a.Specialist, Leadership, UprisingFloor, minPri: true)],
+            MissionKind.Reconnaissance => WithStaging(m, op, Skilled(m, systemRecon, Espionage, 0), systemRecon),
+            MissionKind.Espionage => WithStaging(m, op, Skilled(m, systemEspionage, Espionage, TeamFloor),
+                systemEspionage),
+            MissionKind.Rescue => [Skilled(m, a => a.Own && a.Can.Rescue && !Busy(a) && !a.VictoryCharacter
+                && !a.Specialist && !a.Can.Commanding, Combat, TeamFloor, minPri: true)],
+            MissionKind.Abduction => [Skilled(m, a => a.Own && a.Can.Abduction && !Busy(a) && !a.Specialist
+                && !a.Can.Commanding, Combat, TeamFloor, minPri: true)],
+            _ => [Skilled(m, a => a.Own && a.Can.DeathStarSabotage && !Busy(a) && !a.VictoryCharacter, Combat,
+                    TeamFloor, minPri: true),
+                Skilled(m, a => a.Own && a.Can.DeathStarSabotage && !Busy(a) && !a.VictoryCharacter, Espionage,
+                    TeamFloor, minPri: true)],
         };
     }
+
+    /// <summary>Agents that pass, ranked by a skill of at least the floor (ascending).</summary>
+    static RankedList Skilled(WorldModel m, Func<AiAgent, bool> pass, Func<AiAgent, int> skill, int floor,
+        bool minPri = false) => m.AgentList(pass, skill, floor, WorldModel.MaxSkill, RankOrder.Ascending, minPri);
+
+    /// <summary>Lowest skill of a team or decoy member on most missions.</summary>
+    const int TeamFloor = 51;
+    /// <summary>Lowest Leadership of a recruiter.</summary>
+    const int RecruiterFloor = 80;
+    /// <summary>Lowest research skill of a researcher.</summary>
+    const int ResearcherFloor = 10;
+    /// <summary>Lowest Diplomacy of a diplomat.</summary>
+    const int DiplomatFloor = 69;
+    /// <summary>Lowest Leadership for subduing or inciting an uprising.</summary>
+    const int UprisingFloor = 49;
 
     /// <summary>The research capability of research subtype 1 (ships), 2 (troops) or 3 (facilities).</summary>
     static bool Researcher(AiAgent a,
@@ -365,7 +388,11 @@ public static partial class MissionOps
     {
         op.TeamComplete = false;
         if (op.Team.Count >= op.Class.TeamSize)
-        { op.TeamComplete = true; return; }
+        {
+            op.TeamComplete = true;
+            return;
+        }
+
         var stack = new ListStack();
         foreach (RankedList l in TeamLists(m, op))
         {
@@ -427,7 +454,11 @@ public static partial class MissionOps
         if (capability is null)
         {
             if (op.Class.Family == MissionKind.Diplomacy && op.Decoys.Count > 0)
-            { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
+            {
+                Release(m, op, op.Decoys[0]);
+                op.Decoys.RemoveAt(0);
+            }
+
             op.DecoysDone = true;
             return;
         }
@@ -438,8 +469,7 @@ public static partial class MissionOps
         {
             var stack = new ListStack();
             Func<AiAgent, bool> decoy = a => OwnForce(a) && capability(a) && !Busy(a);
-            foreach (RankedList l in WithStaging(m, op, m.AgentList(decoy, Espionage, 51, 10000, RankOrder.Ascending),
-                decoy))
+            foreach (RankedList l in WithStaging(m, op, Skilled(m, decoy, Espionage, TeamFloor), decoy))
             {
                 stack.Push(l);
             }
@@ -460,6 +490,9 @@ public static partial class MissionOps
 
         op.DecoysDone = true;
         if (op.Decoys.Count > n)
-        { Release(m, op, op.Decoys[0]); op.Decoys.RemoveAt(0); }
+        {
+            Release(m, op, op.Decoys[0]);
+            op.Decoys.RemoveAt(0);
+        }
     }
 }

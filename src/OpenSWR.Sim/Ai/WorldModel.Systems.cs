@@ -46,7 +46,10 @@ public sealed partial class WorldModel
         }
         // 3.
         if (!v.Explored)
-        { r.NotOwn = true; return; }
+        {
+            r.NotOwn = true;
+            return;
+        }
         // 4. shortcut: views keep no Energy / RawMaterial / used counts; read from the real system. Free energy / raw
         // material use the live counts of the owner's Existing facilities / Mines at update time (Inferred mechanism),
         // not the stored the stored fields of the system, which keep serving the sim's energy rules.
@@ -72,14 +75,22 @@ public sealed partial class WorldModel
         bool hq = contents.Any(x => Family.Of(x.Type) is >= Families.Headquarters and < Families.IonCannon
             && See(x).Owner == v.Owner);
         if (s.Id == Refs.CoruscantIndex)
-        { r.KeySystem = true; r.Coruscant = true; }
+        {
+            r.KeySystem = true;
+            r.Coruscant = true;
+        }
+
         if (s.Id == Refs.YavinIndex)
         {
             r.Yavin = true;
         }
 
         if (hq)
-        { r.KeySystem = true; r.Headquarters = true; r.HeadquartersSeen = true; }
+        {
+            r.KeySystem = true;
+            r.Headquarters = true;
+            r.HeadquartersSeen = true;
+        }
         // 7.
         if (own)
         {
@@ -117,7 +128,10 @@ public sealed partial class WorldModel
                     }
                 }
                 else
-                { r.GarrisonTroops++; r.DefenseGarrison = true; }
+                {
+                    r.GarrisonTroops++;
+                    r.DefenseGarrison = true;
+                }
             }
             else if (P(t.Type).AntiFighterFirepower < BestTroopDefense)
             {
@@ -205,12 +219,20 @@ public sealed partial class WorldModel
             if (!a.Enemy)
             {
                 if (captured)
-                { r.OwnCaptured = true; r.Captured++; }
+                {
+                    r.OwnCaptured = true;
+                    r.Captured++;
+                }
 
                 continue;
             }
             if (captured)
-            { r.EnemyCaptured = true; r.Captured++; continue; }
+            {
+                r.EnemyCaptured = true;
+                r.Captured++;
+                continue;
+            }
+
             if (!a.Enroute)
             {
                 r.EnemyCharacter = true;
@@ -371,6 +393,24 @@ public sealed partial class WorldModel
     static bool IdleManager(StarSystem s, ManufacturingKind kind) => s.Managers[(int)kind] is { } m
         && m.Orders.Count == 0;
 
+    /// <summary>The AI side's support share below which a populated system is low-support.</summary>
+    const int LowSupport = 70;
+    /// <summary>Support share below which a neutral system needs troops against unrest.</summary>
+    const int NeutralCalmSupport = 90;
+    /// <summary>Support share below which an enemy system needs troops against unrest.</summary>
+    const int EnemyCalmSupport = 80;
+    /// <summary>Support share below which an own system needs troops against unrest.</summary>
+    const int OwnCalmSupport = 70;
+    /// <summary>Most troops a system's unrest asks for.</summary>
+    const int MaxUnrestTroops = 6;
+
+    /// <summary>
+    /// Unrest troops plus one per started ten support points below the calm share, at most
+    /// <see cref="MaxUnrestTroops"/>.
+    /// </summary>
+    static int WithUnrest(int unrestTroops, int support, int calmSupport)
+        => Math.Min(MaxUnrestTroops, unrestTroops + (calmSupport + 9 - support) / 10);
+
     /// <summary>System update step 15, populated systems.</summary>
     void Populated(AiSystem r, Seen v, bool own, bool enemy, int e, bool hq, bool role, bool special,
         List<GameObject> contents, bool shieldUsable)
@@ -388,7 +428,7 @@ public sealed partial class WorldModel
         // The AI side's share.
         int support = Side == Owner.Alliance ? v.Support : 100 - v.Support;
         r.Support = support;
-        if (support < 70)
+        if (support < LowSupport)
         {
             r.LowSupport = true;
         }
@@ -441,9 +481,9 @@ public sealed partial class WorldModel
         if (neutral)
         {
             // 15.4.
-            if (support < 90)
+            if (support < NeutralCalmSupport)
             {
-                r.UnrestTroops = Math.Min(6, r.UnrestTroops + (99 - support) / 10);
+                r.UnrestTroops = WithUnrest(r.UnrestTroops, support, NeutralCalmSupport);
             }
 
             r.TroopsToTake = r.Batteries + r.UnrestTroops;
@@ -462,9 +502,9 @@ public sealed partial class WorldModel
         if (enemy)
         {
             // 15.5.
-            if (support < 80)
+            if (support < EnemyCalmSupport)
             {
-                r.UnrestTroops = Math.Min(6, r.UnrestTroops + (89 - support) / 10);
+                r.UnrestTroops = WithUnrest(r.UnrestTroops, support, EnemyCalmSupport);
             }
 
             r.TroopsToTake = r.Troops + r.UnrestTroops + r.Batteries;
@@ -525,9 +565,9 @@ public sealed partial class WorldModel
         }
         // 15.6 own: garrison and defence targets with the model constants.
         int K(ModelConstant k) => Constant(k);
-        if (support < 70)
+        if (support < OwnCalmSupport)
         {
-            r.UnrestTroops = Math.Min(6, r.UnrestTroops + (79 - support) / 10);
+            r.UnrestTroops = WithUnrest(r.UnrestTroops, support, OwnCalmSupport);
         }
 
         int rr = Side == Owner.Empire ? 1 : 0;
@@ -597,13 +637,23 @@ public sealed partial class WorldModel
         if (!(r.Blockade && (r.AssaultBase || r.DefenseBase)))
         {
             if (r.UsableTroops < t)
-            { r.GarrisonShort = true; r.TroopShortfall = t - r.UsableTroops; }
+            {
+                r.GarrisonShort = true;
+                r.TroopShortfall = t - r.UsableTroops;
+            }
             else
             {
                 if (r.UsableTroops > t)
-                { r.GarrisonSurplus = true; r.TroopSurplus = r.UsableTroops - t; }
+                {
+                    r.GarrisonSurplus = true;
+                    r.TroopSurplus = r.UsableTroops - t;
+                }
+
                 if (r.GarrisonTroops < t)
-                { r.GarrisonTroopsShort = true; r.TroopShortfall = t - r.GarrisonTroops; }
+                {
+                    r.GarrisonTroopsShort = true;
+                    r.TroopShortfall = t - r.GarrisonTroops;
+                }
             }
         }
         int fk = key ? K(ModelConstant.KeyFighterMargin) : role ? K(ModelConstant.RoleFighterMargin)

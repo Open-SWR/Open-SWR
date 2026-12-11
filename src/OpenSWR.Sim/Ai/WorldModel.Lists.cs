@@ -108,6 +108,9 @@ public sealed partial class WorldModel
         new(Contents(fleet.Fleet).Where(x => Ships.ContainsKey(x.Ref)).Select(x => Ships[x.Ref])
             .Where(pass).Select(s => ((object)s, value(s))), dir, Rand);
 
+    /// <summary>Upper bound for agent-list values above every skill.</summary>
+    public const int MaxSkill = 10000;
+
     /// <summary>
     /// Agent list: agent records in key order that pass, valued by <paramref name="value"/> within [lo, hi].
     /// </summary>

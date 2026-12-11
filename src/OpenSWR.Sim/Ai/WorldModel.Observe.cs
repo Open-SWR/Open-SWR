@@ -63,9 +63,17 @@ public sealed partial class WorldModel
         _game = game;
         SideState side = game.Sides[Side];
         if (side.MaintenanceCapacity != MaintenanceCapacity)
-        { MaintenanceCapacity = side.MaintenanceCapacity; Dirty = true; }
+        {
+            MaintenanceCapacity = side.MaintenanceCapacity;
+            Dirty = true;
+        }
+
         if (side.Demand != MaintenanceDemand)
-        { MaintenanceDemand = side.Demand; Dirty = true; }
+        {
+            MaintenanceDemand = side.Demand;
+            Dirty = true;
+        }
+
         ResearchLevel(ResearchLine.Ship, ShipLevel);
         ResearchLevel(ResearchLine.Troop, TroopLevel);
         ResearchLevel(ResearchLine.Facility, FacilityLevel);

@@ -115,7 +115,10 @@ public abstract class Controller
         foreach (Controller c in game.Controllers.Values)
         {
             if (!c.Started)
-            { c.Start(game); c.Started = true; }
+            {
+                c.Start(game);
+                c.Started = true;
+            }
         }
     }
 
@@ -467,7 +470,11 @@ public sealed class ComputerController(Owner side) : Controller(side)
                 case ViewMessageType.EspionageExtraSystem:
                     Model.Changed(game, o);
                     if (Model.Record(a) is { } xr)
-                    { xr.LastSeenDay = game.Day; Model.DirtySystem(xr); }
+                    {
+                        xr.LastSeenDay = game.Day;
+                        Model.DirtySystem(xr);
+                    }
+
                     break;
                 case ViewMessageType.Name:
                     Model.Named(game, o);
@@ -507,7 +514,10 @@ public sealed class ComputerController(Owner side) : Controller(side)
     protected override void Start(GameState game)
     {
         if (State == ComputerThinkState.New)
-        { Model.Init(game); State = ComputerThinkState.ModelReady; }
+        {
+            Model.Init(game);
+            State = ComputerThinkState.ModelReady;
+        }
     }
 
     internal override void Think(GameState game)
@@ -552,7 +562,11 @@ public sealed class ComputerController(Owner side) : Controller(side)
             // OpenSWR guard, not in the original: a planner that never reaches Done and issues nothing would spin here
             // for ever; give up for this cycle (the planner is picked again in the next one).
             if (++steps > MaxIssueSteps)
-            { _current = null; return; }
+            {
+                _current = null;
+                return;
+            }
+
             if (_current is null)
             {
                 if ((_current = Pick()) is null)

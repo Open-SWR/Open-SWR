@@ -30,7 +30,11 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { (_counter, Done, _cursor) = (0, true, -1); return null; }
+        {
+            (_counter, Done, _cursor) = (0, true, -1);
+            return null;
+        }
+
         WorldModel m = controller.Model;
         var keys = m.Ships.Keys.ToList();
         if (_cursor < 0)
@@ -47,7 +51,11 @@ public sealed class NamingPlanner() : Planner(PlannerType.Naming)
             return null;
         }
         if (_cursor >= keys.Count)
-        { (_counter, Done, _saved, _cursor) = (0, true, null, -1); return null; }
+        {
+            (_counter, Done, _saved, _cursor) = (0, true, null, -1);
+            return null;
+        }
+
         AiShip r = m.Ships[keys[_cursor++]];
         // The advance that reaches the list end finishes the run in the same call (clearing the saved key is Inferred).
         if (_cursor >= keys.Count)

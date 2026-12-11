@@ -82,7 +82,11 @@ public static partial class FleetOps
     static void Gather(WorldModel m, FleetOp op)
     {
         if (m.Record(op.Base) is { } b && b.Own && !b.Unrest)
-        { op.Gather = op.Base; return; }
+        {
+            op.Gather = op.Base;
+            return;
+        }
+
         if (op.Gather is { } g && g != op.Base && !(m.Record(g) is { } gr && gr.Own && !gr.Unrest))
         {
             op.Gather = null;
@@ -184,9 +188,16 @@ public static partial class FleetOps
             foreach (AiShip s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
             {
                 if (!Short(op))
-                { stop = true; break; }
+                {
+                    stop = true;
+                    break;
+                }
+
                 if (Matches(op, s))
-                { Join(op, s); taken.Add(s); }
+                {
+                    Join(op, s);
+                    taken.Add(s);
+                }
             }
             if (taken.Count > 0)
             {
@@ -218,7 +229,11 @@ public static partial class FleetOps
             foreach (AiShip s in m.ShipsOf(f).Where(s => !Unavailable(s) && !s.Free).ToList())
             {
                 if (!Short(op))
-                { stop = true; break; }
+                {
+                    stop = true;
+                    break;
+                }
+
                 if (!Matches(op, s))
                 {
                     continue;
@@ -229,7 +244,10 @@ public static partial class FleetOps
                     s.FlagshipWanted = true;
                 }
                 else
-                { Join(op, s); taken.Add(s); }
+                {
+                    Join(op, s);
+                    taken.Add(s);
+                }
             }
             if (taken.Count > 0)
             {
@@ -272,7 +290,11 @@ public static partial class FleetOps
             }
 
             if (s == op.Flagship && op.Ships.Count > 1)
-            { s.FlagshipWanted = true; continue; }
+            {
+                s.FlagshipWanted = true;
+                continue;
+            }
+
             Leave(op, s);
             return f is null ? null : Move(m, op, f, [s], side);
         }

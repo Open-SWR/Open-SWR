@@ -3,6 +3,23 @@ namespace OpenSWR.Sim.Ai;
 /// <summary>Computer world model, part: the side's views and model init.</summary>
 public sealed partial class WorldModel
 {
+    /// <summary>Garrison and defence constants at game start.</summary>
+    static readonly (ModelConstant Constant, int Value)[] StartConstants =
+    [
+        (ModelConstant.CoruscantBatteries, 3),
+        (ModelConstant.CoruscantGenCores, 3),
+        (ModelConstant.RoleGenCores, 2),
+        (ModelConstant.RoleBatteries, 1),
+        (ModelConstant.GenCores, 1),
+        (ModelConstant.Batteries, 0),
+        (ModelConstant.Garrison, 0),
+        (ModelConstant.RoleGarrison, 3),
+        (ModelConstant.KeyGarrison, 9),
+        (ModelConstant.FighterMargin, 0),
+        (ModelConstant.RoleFighterMargin, 6),
+        (ModelConstant.KeyFighterMargin, 12),
+    ];
+
     /// <summary>
     /// Sets up the model at game start: catalogue, budgets, constants, and the system and sector records.
     /// </summary>
@@ -23,11 +40,9 @@ public sealed partial class WorldModel
         MinorCharactersToCome = MinorCharacters;
         // Producer-facility turn.
         (Turn, NextTurn) = (0, 1);
-        // Garrison and defence constants, in ModelConstant order.
-        int[] k = [3, 3, 2, 1, 1, 0, 0, 3, 9, 0, 6, 12];
-        for (int i = 0; i < k.Length; i++)
+        foreach ((ModelConstant constant, int value) in StartConstants)
         {
-            Constant((ModelConstant)i) = k[i];
+            Constant(constant) = value;
         }
         // 2. system records.
         foreach (StarSystem s in game.Systems)

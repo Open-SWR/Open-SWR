@@ -331,7 +331,12 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         {
             AiSystem r = m.Systems[s];
             if (!Own(r) || !r.HasRoleOf(K.Role))
-            { r.SetRole(K.Role, false); List.Remove(s); continue; }
+            {
+                r.SetRole(K.Role, false);
+                List.Remove(s);
+                continue;
+            }
+
             if (Fits(r))
             {
                 if (own != SiteSlot.None)
@@ -509,7 +514,12 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
         {
             AiSystem r = m.Systems[s];
             if (K.Count(r) == 0)
-            { r.SetRole(K.Role, false); List.Remove(s); continue; }
+            {
+                r.SetRole(K.Role, false);
+                List.Remove(s);
+                continue;
+            }
+
             if (!r.UsableProducer)
             {
                 continue;
@@ -572,7 +582,10 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
             while (systems.Pick() is AiSystem s)
             {
                 if (K.Count(s) > 0 && K.Field(s) <= b)
-                { found = s; break; }
+                {
+                    found = s;
+                    break;
+                }
             }
         }
         if (found is not null)
@@ -682,7 +695,11 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 return null;
             case TemplateStep.NewSystem:
                 if (NewSystem(m))
-                { State = (int)TemplateStep.Turn; return null; }
+                {
+                    State = (int)TemplateStep.Turn;
+                    return null;
+                }
+
                 return NewSystemFailed(m, side);
             case TemplateStep.Turn:
                 m.TurnRequests[(int)K.TurnSlot] = false;
@@ -718,7 +735,11 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 }
             case TemplateStep.SetTarget:
                 if (Builder is null || Build is null)
-                { Exit(); return null; }
+                {
+                    Exit();
+                    return null;
+                }
+
                 State = (int)TemplateStep.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -727,7 +748,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
                 Exit();
                 return new Command(CommandType.ProduceFacility, side)
                 {
-                    Targets = [(Builder!, 0)],
+                    Targets = [(Builder!, GroupMode.Object)],
                     Fields = [_fProduct, (uint)_fCount]
                 };
             // TemplateStep.Request.

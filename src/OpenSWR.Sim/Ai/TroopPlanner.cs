@@ -75,7 +75,11 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
@@ -135,8 +139,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                     int b = Budget(m);
                     if (m.Dominant && b <= 0)
                     {
-                        foreach ((ModelConstant k, int floor) in new[] { (ModelConstant.KeyGarrison, 9),
-                            (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0) })
+                        foreach ((ModelConstant k, int floor) in DominantGarrisonFloors)
                         {
                             if (m.Constant(k) > floor)
                             {
@@ -146,16 +149,27 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                     }
 
                     if (b < 0)
-                    { State = (int)TroopProductionState.OverBudget; return null; }
+                    {
+                        State = (int)TroopProductionState.OverBudget;
+                        return null;
+                    }
                     // Deviation: the original stores product none when the pick finds nothing and still goes to the
                     // order on a positive count; openswr ends here. Only reachable with mods (Inferred: the install
                     // data always has a level-0 product for this mask).
                     if (b == 0 || m.PickProduct(Families.TrainingFacility, _filter, _criterion,
                         _dir) is not ({ } product, var cost))
-                    { EndProduction(); return null; }
+                    {
+                        EndProduction();
+                        return null;
+                    }
+
                     _count = Math.Min(cost * _want > b && cost > 0 ? b / cost : _want, _facilities);
                     if (_count <= 0)
-                    { EndProduction(); return null; }
+                    {
+                        EndProduction();
+                        return null;
+                    }
+
                     (_product, State) = (product.Type, (int)TroopProductionState.SetTarget);
                     return null;
                 }
@@ -171,7 +185,11 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                 }
             case TroopProductionState.SetTarget:
                 if (_manager is null)
-                { EndProduction(); return null; }
+                {
+                    EndProduction();
+                    return null;
+                }
+
                 State = (int)TroopProductionState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -181,7 +199,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
                 EndProduction();
                 return new Command(CommandType.ProduceTroop, side)
                 {
-                    Targets = [(_manager!, 0)],
+                    Targets = [(_manager!, GroupMode.Object)],
                     Fields = [_product, (uint)_count]
                 };
         }
@@ -326,8 +344,7 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
         _rotation = _rotation % 4 + 1;
         if (_failed.Count == 4 && m.Outgunned && Budget(m) > 0)
         {
-            foreach ((ModelConstant k, int limit) in new[] { (ModelConstant.KeyGarrison, 12),
-                (ModelConstant.RoleGarrison, 6), (ModelConstant.Garrison, 4) })
+            foreach ((ModelConstant k, int limit) in OutgunnedGarrisonLimits)
             {
                 if (m.Constant(k) < limit)
                 {
@@ -338,6 +355,18 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
 
         return _target is not null;
     }
+
+    /// <summary>
+    /// Garrison constants a dominant side over its troop budget lowers by one per count, down to these floors.
+    /// </summary>
+    static readonly (ModelConstant Constant, int Floor)[] DominantGarrisonFloors =
+        [(ModelConstant.KeyGarrison, 9), (ModelConstant.RoleGarrison, 3), (ModelConstant.Garrison, 0)];
+
+    /// <summary>
+    /// Garrison constants an outgunned side with budget left raises when every troop target failed, up to these limits.
+    /// </summary>
+    static readonly (ModelConstant Constant, int Limit)[] OutgunnedGarrisonLimits =
+        [(ModelConstant.KeyGarrison, 12), (ModelConstant.RoleGarrison, 6), (ModelConstant.Garrison, 4)];
 
     void Select(WorldModel m, TroopTarget selector)
     {
@@ -364,7 +393,10 @@ public sealed class TroopPlanner() : ProductionPlanner(PlannerType.Troop)
             _ => m.Record(_manager.System),
         };
         if (s is null)
-        { if (selector != TroopTarget.Facility) { _failed.Add(selector); } return; }
+        {
+            if (selector != TroopTarget.Facility) { _failed.Add(selector); } return;
+        }
+
         _target = s.System;
         (_want, _filter, _criterion, _dir) = selector switch
         {

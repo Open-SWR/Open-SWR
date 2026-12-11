@@ -399,7 +399,11 @@ public static partial class MissionOps
         op.StagingFound = false;
         if (!op.TeamComplete)
         // Team not full: staging is none.
-        { op.Staging = null; return false; }
+        {
+            op.Staging = null;
+            return false;
+        }
+
         if (m.Record(op.Staging) is { } old)
         {
             if (OwnFree(old))
@@ -429,7 +433,10 @@ public static partial class MissionOps
         }
         if (op.Staging is not null)
         // Step 3: no record test.
-        { op.StagingFound = true; return true; }
+        {
+            op.StagingFound = true;
+            return true;
+        }
         // The agent's location gives its system.
         AiSystem? s = op.Team.Select(a => a.Location is { } l ? m.Record(m.Where(l))
             : null).FirstOrDefault(r => r is not null && OwnFree(r));

@@ -63,6 +63,11 @@ public sealed partial class WorldModel
 
     void TroopBest() => BestTroopDefense = Best(TroopLevel, ProductFilter.DefenseTroop, Criterion.TroopDefense);
 
+    /// <summary>Diplomacy targets per wanted op: the model's count is the targets over this, plus one.</summary>
+    const int DiplomacyTargetsPerOp = 5;
+    /// <summary>Enemy-supported systems per wanted op: the model's count is the systems over this, plus one.</summary>
+    const int EnemySupportedPerOp = 6;
+
     void SectorAggregates()
     {
         // Zero every sector aggregate.
@@ -157,12 +162,12 @@ public sealed partial class WorldModel
         MinEnemyTroopsToTake = smallest;
         if (DiplomacyTargets > 0)
         {
-            DiplomacyTargets = DiplomacyTargets / 5 + 1;
+            DiplomacyTargets = DiplomacyTargets / DiplomacyTargetsPerOp + 1;
         }
 
         if (EnemySupported > 0)
         {
-            EnemySupported = EnemySupported / 6 + 1;
+            EnemySupported = EnemySupported / EnemySupportedPerOp + 1;
         }
     }
 }

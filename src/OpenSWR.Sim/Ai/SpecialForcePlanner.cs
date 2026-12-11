@@ -53,7 +53,11 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     protected override Command? NewSystemFailed(WorldModel m, Owner side)
     {
         if (FacilityBudget(m) < 0)
-        { State = (int)TemplateStep.ScrapOne; return null; }
+        {
+            State = (int)TemplateStep.ScrapOne;
+            return null;
+        }
+
         (Phase, State) = ((int)PlannerPhase.SpecialForce, (int)SpecialForceState.Start);
         return null;
     }
@@ -62,11 +66,19 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         int Budget() => m.UnitBudget(4, 70, m.SpecialForceMaintenance);
         if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.SpecialForce))
-        { Phase = (int)PlannerPhase.SpecialForce; return null; }
+        {
+            Phase = (int)PlannerPhase.SpecialForce;
+            return null;
+        }
+
         if (CurrentPhase == PlannerPhase.Facility)
         {
             return Facility(m, controller.Side);
@@ -128,9 +140,16 @@ public sealed class SpecialForcePlanner() : ProductionPlanner(PlannerType.Specia
                 {
                     int b = Budget();
                     if (b < 0)
-                    { State = (int)SpecialForceState.CharacterOrder; return null; }
+                    {
+                        State = (int)SpecialForceState.CharacterOrder;
+                        return null;
+                    }
+
                     if (b == 0)
-                    { EndUnit(); return null; }
+                    {
+                        EndUnit();
+                        return null;
+                    }
                     // Want reduced to b div cost when cost * want > b; want > 0 gives ProduceTroop even without a
                     // product (the old product field stays); else exit. b > 0 never goes to the character order.
                     if (m.PickProduct(Families.TrainingFacility, _filter, Criterion.MaintenanceCost,

@@ -111,7 +111,11 @@ static class AiSave
         int Id(object e)
         {
             if (!_ids.TryGetValue(e, out int id))
-            { _ids[e] = id = _order.Count; _order.Add(e); }
+            {
+                _ids[e] = id = _order.Count;
+                _order.Add(e);
+            }
+
             return id;
         }
 

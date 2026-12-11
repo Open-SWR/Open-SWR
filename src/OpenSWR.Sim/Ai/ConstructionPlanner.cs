@@ -54,10 +54,18 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Finish(); return null; }
+        {
+            Finish();
+            return null;
+        }
+
         WorldModel m = controller.Model;
         if (CurrentPhase is not (PlannerPhase.Start or PlannerPhase.Facility))
-        { (Phase, State) = ((int)PlannerPhase.Start, (int)ConstructionState.Start); return null; }
+        {
+            (Phase, State) = ((int)PlannerPhase.Start, (int)ConstructionState.Start);
+            return null;
+        }
+
         return CurrentPhase == PlannerPhase.Start ? Phase0(m) : Construction(m, controller.Side);
     }
 
@@ -71,11 +79,23 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
         {
             AiSystem r = m.Systems[s];
             if (!Own(r) || !r.ConstructionRole)
-            { r.SetRole(SystemRole.Construction, false); List.Remove(s); continue; }
+            {
+                r.SetRole(SystemRole.Construction, false);
+                List.Remove(s);
+                continue;
+            }
+
             if (r.IdleConstruction && Calm(r))
-            { chosen = r; break; }
+            {
+                chosen = r;
+                break;
+            }
+
             if (List.Count == 1 && r.ConstructionYards == 0)
-            { r.SetRole(SystemRole.Construction, false); List.Remove(s); }
+            {
+                r.SetRole(SystemRole.Construction, false);
+                List.Remove(s);
+            }
         }
         // (B).
         if (chosen is null && List.Count == 0)
@@ -118,7 +138,11 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
             return null;
         }
         if (!(m.Turn == (int)K.TurnSlot && !m.NoConstructionSite))
-        { Chosen = null; Request(m); }
+        {
+            Chosen = null;
+            Request(m);
+        }
+
         Hub(m);
         Done = true;
         return null;
@@ -135,7 +159,11 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
             case ConstructionState.Turn:
                 m.TurnRequests[(int)K.TurnSlot] = false;
                 if (m.Turn != (int)K.TurnSlot)
-                { State = (int)ConstructionState.Request; return null; }
+                {
+                    State = (int)ConstructionState.Request;
+                    return null;
+                }
+
                 m.AdvanceTurn();
                 State = (int)ConstructionState.ChooseSystem;
                 return null;
@@ -165,7 +193,11 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                             m.SystemList(x, r => r.Own && !r.AnyConstructionRole && !r.Unrest && !r.Coruscant,
                                 r => r.FreeSlots, RankOrder.Ascending)]);
                         if (best is null)
-                        { Finish(); return null; }
+                        {
+                            Finish();
+                            return null;
+                        }
+
                         TakeRole(best);
                         List.Add(best.System);
                     }
@@ -214,10 +246,18 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
             case ConstructionState.Count:
                 {
                     if (m.Record(Chosen) is not { } r)
-                    { Finish(); return null; }
+                    {
+                        Finish();
+                        return null;
+                    }
+
                     int b = m.FacilityBudget(Percent, 100, r => r.ConstructionMaintenance, List);
                     if (b < 0)
-                    { State = (int)ConstructionState.ScrapOne; return null; }
+                    {
+                        State = (int)ConstructionState.ScrapOne;
+                        return null;
+                    }
+
                     int count = 0;
                     if (b > 0 && m.PickProduct(Families.ConstructionYard, ProductFilter.ConstructionYard,
                         Criterion.ProcessingRate, RankOrder.Descending) is ({ } product, > 0 and var cost))
@@ -226,7 +266,10 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                         Product = product.Type;
                     }
                     if (count > 0)
-                    { Count = count; State = (int)ConstructionState.SetTarget; }
+                    {
+                        Count = count;
+                        State = (int)ConstructionState.SetTarget;
+                    }
                     else
                     {
                         State = (int)ConstructionState.Site;
@@ -240,7 +283,12 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 {
                     AiSystem r = m.Systems[s];
                     if (r.ConstructionYards == 0)
-                    { r.SetRole(SystemRole.Construction, false); List.Remove(s); continue; }
+                    {
+                        r.SetRole(SystemRole.Construction, false);
+                        List.Remove(s);
+                        continue;
+                    }
+
                     if (!r.UsableProducer)
                     {
                         continue;
@@ -257,7 +305,10 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                         List.Remove(s);
                     }
                     if (Usable(m, s, Families.ConstructionYard).FirstOrDefault() is { } yard)
-                    { Finish(); return Scrap(side, [yard]); }
+                    {
+                        Finish();
+                        return Scrap(side, [yard]);
+                    }
                 }
                 Finish();
                 return null;
@@ -300,7 +351,11 @@ public sealed class ConstructionPlanner() : ProductionPlanner(PlannerType.Constr
                 }
             case ConstructionState.SetTarget:
                 if (Manager is null || Chosen is null)
-                { Finish(); return null; }
+                {
+                    Finish();
+                    return null;
+                }
+
                 Priority++;
                 Done = true;
                 State = (int)ConstructionState.Produce;

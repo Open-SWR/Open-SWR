@@ -111,10 +111,18 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { (Phase, State, Done) = (0, 0, true); return null; }
+        {
+            (Phase, State, Done) = (0, 0, true);
+            return null;
+        }
+
         WorldModel m = controller.Model;
         if (Phase is not ((int)StrategyPhase.Strategy or (int)StrategyPhase.Headquarters))
-        { (Phase, State) = ((int)StrategyPhase.Strategy, (int)StrategyPlannerState.Start); return null; }
+        {
+            (Phase, State) = ((int)StrategyPhase.Strategy, (int)StrategyPlannerState.Start);
+            return null;
+        }
+
         if (Phase == (int)StrategyPhase.Headquarters)
         {
             if (controller.Side == Owner.Alliance)
@@ -146,26 +154,33 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         }
     }
 
+    /// <summary>Below this own / enemy fleet firepower ratio the side is outgunned.</summary>
+    const double OutgunnedRatio = 1.5;
+
     /// <summary>
     /// Mode choice: keep test per mode, else a new mode; a change replaces the strategy object (the theaters are due).
     /// </summary>
     void ChooseMode(WorldModel m)
     {
-        // r: own / enemy fleet strength (fleet aggregates of round 7, read 0 here); t: troops aboard fleets - targets +
-        // garrisons.
-        double r = m.OtherFirepower <= 0 ? m.FleetFirepower : (double)m.FleetFirepower / m.OtherFirepower;
-        int t = m.FleetTroops - m.GarrisonTarget + m.Troops, T = m.MinEnemyTroopsToTake, U = m.SectorsNotHeld,
-            R = m.TurnRequests.Count(x => x);
+        // Own / enemy fleet firepower ratio (own firepower alone when the enemy has none).
+        double ratio = m.OtherFirepower <= 0 ? m.FleetFirepower : (double)m.FleetFirepower / m.OtherFirepower;
+        // Troops aboard fleets less the garrison target, plus the garrisons.
+        int troops = m.FleetTroops - m.GarrisonTarget + m.Troops;
+        int toTake = m.MinEnemyTroopsToTake;
+        int notHeld = m.SectorsNotHeld;
+        int requests = m.TurnRequests.Count(x => x);
+        bool outgunned = ratio < OutgunnedRatio;
         bool shortHalf = m.FreeEnergy < m.OwnSystems + 1 || m.FreeRawMaterial < m.OwnSystems / 2 + 1;
         bool notShort = m.FreeEnergy >= m.OwnSystems / 2 + 1 && m.FreeRawMaterial >= m.OwnSystems / 4 + 1;
         bool keep = (StrategyMode)Mode switch
         {
-            StrategyMode.ShortEconomy => shortHalf && (r < 1.5 || t <= T) && R == 0 && U > 0,
-            StrategyMode.OutgunnedTroops => r < 1.5 && R == 0 && t > 0 && notShort,
-            StrategyMode.Requests => R != 0,
-            StrategyMode.Dominant => r >= 1.5 && R == 0 && t <= T && notShort,
-            StrategyMode.Troops => r >= 1.5 && R == 0 && t > 0,
-            StrategyMode.ShortEconomyTroops => shortHalf && (r < 1.5 || t <= T) && R == 0 && U > 0 && t > 0,
+            StrategyMode.ShortEconomy => shortHalf && (outgunned || troops <= toTake) && requests == 0 && notHeld > 0,
+            StrategyMode.OutgunnedTroops => outgunned && requests == 0 && troops > 0 && notShort,
+            StrategyMode.Requests => requests != 0,
+            StrategyMode.Dominant => !outgunned && requests == 0 && troops <= toTake && notShort,
+            StrategyMode.Troops => !outgunned && requests == 0 && troops > 0,
+            StrategyMode.ShortEconomyTroops => shortHalf && (outgunned || troops <= toTake) && requests == 0
+                && notHeld > 0 && troops > 0,
             _ => false,
         };
         if (keep)
@@ -176,23 +191,27 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         m.Dominant = m.Outgunned = false;
         StrategyMode mode;
         bool shortQuarter = !notShort;
-        if (r < 1.5 || R != 0)
+        if (outgunned || requests != 0)
         {
             m.Outgunned = true;
-            mode = R != 0 ? StrategyMode.Requests : shortQuarter && U > 0
-                ? (t <= T ? StrategyMode.ShortEconomy : StrategyMode.ShortEconomyTroops) : t <= T
+            mode = requests != 0 ? StrategyMode.Requests : shortQuarter && notHeld > 0
+                ? (troops <= toTake ? StrategyMode.ShortEconomy : StrategyMode.ShortEconomyTroops) : troops <= toTake
                 ? StrategyMode.Defensive : StrategyMode.OutgunnedTroops;
         }
-        else if (t > T)
+        else if (troops > toTake)
         {
             mode = StrategyMode.Troops;
         }
-        else if (shortHalf && U > 0)
+        else if (shortHalf && notHeld > 0)
         {
             mode = StrategyMode.ShortEconomy;
         }
         else
-        { m.Dominant = true; mode = StrategyMode.Dominant; }
+        {
+            m.Dominant = true;
+            mode = StrategyMode.Dominant;
+        }
+
         if ((int)mode == Mode)
         {
             return;
@@ -397,7 +416,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                         while (systems.Pick() is AiSystem site)
                         {
                             if (systemField(site) >= 1)
-                            { found = true; break; }
+                            {
+                                found = true;
+                                break;
+                            }
                         }
 
                         if (found)
@@ -486,7 +508,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         foreach ((AiSector sector, FleetTaskType _, TheaterArgument _, int _) in _theaters)
         {
             if (m.FleetOps.GetValueOrDefault(sector.FleetOpKey) is not { } op)
-            { every = false; continue; }
+            {
+                every = false;
+                continue;
+            }
             // The strategy entry key is the sector's.
             FleetOps.PushEntry(m, op, sector.Entry);
             ops.Add(op);
@@ -526,10 +551,16 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         if (count > 0)
         {
             if (last is not null && last.Empty && count > 1)
-            { m.TheatersDue = true; _drop = true; }
+            {
+                m.TheatersDue = true;
+                _drop = true;
+            }
         }
         else if (!open && !_theatersShort)
-        { m.TheatersDue = true; _add = true; }
+        {
+            m.TheatersDue = true;
+            _add = true;
+        }
     }
 
     /// <summary>Mission request rules: the first satisfied create rule and the first satisfied retire rule.</summary>
@@ -578,7 +609,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         foreach ((MissionKind family, OpSubtype subtype, bool create, bool retire) in rules)
         {
             if (!created && create)
-            { (m.MissionRequestKind, m.MissionRequestSubtype, created) = ((int)family, (int)subtype, true); }
+            {
+                (m.MissionRequestKind, m.MissionRequestSubtype, created) = ((int)family, (int)subtype, true);
+            }
+
             if (!retired && retire)
             {
                 retired = true;
@@ -600,9 +634,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     }
 
     /// <summary>
-    /// Character-operation requests gives model (planner 12, round 8): kind 1 by one count vs another; kind 6
-    /// (side 2) by a rank value, the own Death Star and a count. No character operations exist yet (those counts read
-    /// 0, no retire target).
+    /// Character-operation request and retire kind for planner 12: a general at a system while fewer such ops exist
+    /// than low-support hubs; for the Empire, Palpatine to Coruscant while no minor characters are to come, Coruscant
+    /// is own and no such op exists. Retire: one op too many of the first kind, or the Palpatine op once its
+    /// conditions fail.
     /// </summary>
     static void CharacterRequests(WorldModel m, Owner side)
     {
@@ -626,7 +661,7 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
     /// </summary>
     void Mark(WorldModel m, Owner side)
     {
-        if (m.Systems.Values.FirstOrDefault(r => r.System.Id == Refs.CoruscantIndex) is { } cor)
+        if (m.CoruscantRecord is { } cor)
         {
             if (cor.Own)
             {
@@ -650,7 +685,11 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
             }
 
             if (hq.Own && hq.Headquarters)
-            { hq.Hub = true; return; }
+            {
+                hq.Hub = true;
+                return;
+            }
+
             hq.Hub = false;
             _hq = null;
         }
@@ -669,7 +708,10 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         }
 
         if (pick.Own)
-        { _hq = pick.System; pick.Hub = true; }
+        {
+            _hq = pick.System;
+            pick.Hub = true;
+        }
         else
         {
             pick.Hub = false;
@@ -684,7 +726,11 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
         {
             case HeadquartersState.Decide:
                 if (Decide(game, m))
-                { State = (int)HeadquartersState.Scrap; return null; }
+                {
+                    State = (int)HeadquartersState.Scrap;
+                    return null;
+                }
+
                 (Phase, State, Done) = (0, 0, true);
                 return null;
             case HeadquartersState.Scrap:
@@ -692,7 +738,11 @@ public sealed class StrategyPlanner() : Planner(PlannerType.Strategy)
                     State = (int)HeadquartersState.Relocate;
                     Command? c = HeadquartersScrap(m, side);
                     if (c is not null)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
+
                     return c;
                 }
             case HeadquartersState.Relocate:

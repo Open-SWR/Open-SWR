@@ -17,7 +17,11 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         switch ((MissionOpPlannerState)State)
         {
@@ -45,7 +49,11 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                     FleetOp? fo = m.FleetOps.Values.FirstOrDefault(o => (_nextFleetOp == 0 || o.Key >= _nextFleetOp)
                         && (o.RequestKind != OpCodes.NoRequest || o.RetireKey != OpCodes.NoOp));
                     if (fo is null)
-                    { (_fleetOp, _nextFleetOp, State) = (0, 0, (int)MissionOpPlannerState.NextOp); return null; }
+                    {
+                        (_fleetOp, _nextFleetOp, State) = (0, 0, (int)MissionOpPlannerState.NextOp);
+                        return null;
+                    }
+
                     _fleetOp = fo.Key;
                     _nextFleetOp = m.FleetOps.Keys.FirstOrDefault(k => k > fo.Key);
                     State = (int)MissionOpPlannerState.FleetAttach;
@@ -76,7 +84,11 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
                 {
                     MissionOp? op = m.Ops.Values.FirstOrDefault(o => (_next == 0 || o.Key >= _next) && o.Selectable);
                     if (op is null)
-                    { (State, Done, _next) = ((int)MissionOpPlannerState.Start, true, 0); return null; }
+                    {
+                        (State, Done, _next) = ((int)MissionOpPlannerState.Start, true, 0);
+                        return null;
+                    }
+
                     _current = op.Key;
                     _next = m.Ops.Keys.FirstOrDefault(k => k > op.Key);
                     State = (int)MissionOpPlannerState.Produce;
@@ -86,10 +98,17 @@ public sealed class MissionOpPlanner() : Planner(PlannerType.MissionOperation)
             default:
                 {
                     if (!m.Ops.TryGetValue(_current, out MissionOp? op))
-                    { (State, Done) = ((int)MissionOpPlannerState.Start, true); return null; }
+                    {
+                        (State, Done) = ((int)MissionOpPlannerState.Start, true);
+                        return null;
+                    }
+
                     (Command? c, bool finished) = MissionOps.Produce(game, m, op);
                     if (c is not null && !finished)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
                     else if (finished)
                     {
                         (State, Done) = ((int)MissionOpPlannerState.Start, true);

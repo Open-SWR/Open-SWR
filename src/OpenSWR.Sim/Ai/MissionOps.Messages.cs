@@ -154,7 +154,10 @@ public static partial class MissionOps
                 }
 
                 if (status == MissionTaskStatus.Failed)
-                { op.Target = null; Done(op); }
+                {
+                    op.Target = null;
+                    Done(op);
+                }
                 else if (status == MissionTaskStatus.Succeeded)
                 {
                     if (m.Record(op.Target) is { } r)
@@ -173,9 +176,16 @@ public static partial class MissionOps
                     op.Running = true;
                 }
                 else if (status == MissionTaskStatus.Failed)
-                { Done(op); op.Failures++; }
+                {
+                    Done(op);
+                    op.Failures++;
+                }
                 else if (status == MissionTaskStatus.Succeeded)
-                { Done(op); op.Failures = 0; }
+                {
+                    Done(op);
+                    op.Failures = 0;
+                }
+
                 break;
             default:
                 if (status == MissionTaskStatus.Pending)
@@ -195,7 +205,12 @@ public static partial class MissionOps
                     }
                 }
                 else if (status == MissionTaskStatus.Succeeded)
-                { Done(op); op.Failures = 0; op.Review = true; }
+                {
+                    Done(op);
+                    op.Failures = 0;
+                    op.Review = true;
+                }
+
                 break;
         }
     }

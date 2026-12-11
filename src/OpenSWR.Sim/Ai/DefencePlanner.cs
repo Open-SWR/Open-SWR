@@ -59,7 +59,11 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
@@ -120,7 +124,11 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 {
                     AiSystem? site = Shortfall(m);
                     if (site is not null && site.DefenceBalance < 0)
-                    { (_site, State) = (site.System, (int)DefenceState.SiteScrap); return null; }
+                    {
+                        (_site, State) = (site.System, (int)DefenceState.SiteScrap);
+                        return null;
+                    }
+
                     if (site is null && UnitBudget(m) > 0 && m.Constant(ModelConstant.GenCores) < 2)
                     {
                         m.RaiseConstant(ModelConstant.GenCores);
@@ -142,7 +150,11 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                     _fCount = 0;
                     int b = UnitBudget(m);
                     if (b < 0)
-                    { State = (int)DefenceState.OverBudget; return null; }
+                    {
+                        State = (int)DefenceState.OverBudget;
+                        return null;
+                    }
+
                     AiSystem rec = m.Systems[_site!];
                     State = (int)DefenceState.Site;
                     if (b == 0 || rec.FreeEnergy <= 0)
@@ -173,7 +185,10 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                         Families.IonCannon).Concat(Usable(m, s.System, Families.Gun)).Concat(Usable(m, s.System,
                         Families.PlanetaryShield)).FirstOrDefault();
                     if (x is null)
-                    { State = (int)DefenceState.Site; return null; }
+                    {
+                        State = (int)DefenceState.Site;
+                        return null;
+                    }
                     // Inferred: the run ends with the scrap.
                     Exit();
                     return Scrap(side, [x]);
@@ -216,7 +231,11 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 }
             case DefenceState.SetTarget:
                 if (Builder is null)
-                { Exit(); return null; }
+                {
+                    Exit();
+                    return null;
+                }
+
                 State = (int)DefenceState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -226,7 +245,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
                 Exit();
                 return new Command(CommandType.ProduceFacility, side)
                 {
-                    Targets = [(Builder!, 0)],
+                    Targets = [(Builder!, GroupMode.Object)],
                     Fields = [_fProduct, (uint)_fCount]
                 };
         }
@@ -316,7 +335,7 @@ public sealed class DefencePlanner() : ProductionPlanner(PlannerType.Defence)
     /// </summary>
     AiSystem? Shortfall(WorldModel m)
     {
-        AiSystem? cor = m.Systems.Values.FirstOrDefault(r => r.System.Id == Refs.CoruscantIndex);
+        AiSystem? cor = m.CoruscantRecord;
         bool corOk = cor is not null && Own(cor) && !cor.Blockade;
         if (corOk && (cor!.DeathStarShieldWanted || cor.GenCores < m.Constant(ModelConstant.RoleGenCores)))
         {

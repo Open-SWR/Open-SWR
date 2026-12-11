@@ -30,15 +30,35 @@ public static partial class FleetOps
         }
 
         if (s.Firepower > 0)
-        { op.Firepower += s.Firepower; op.HasFirepower = true; }
+        {
+            op.Firepower += s.Firepower;
+            op.HasFirepower = true;
+        }
+
         if (s.AntiFighterFirepower > 0)
-        { op.AntiFighterFirepower += s.AntiFighterFirepower; op.HasAntiFighterFirepower = true; }
+        {
+            op.AntiFighterFirepower += s.AntiFighterFirepower;
+            op.HasAntiFighterFirepower = true;
+        }
+
         if (s.TroopCapacity > 0)
-        { op.TroopCapacity += s.TroopCapacity; op.HasTroopCapacity = true; }
+        {
+            op.TroopCapacity += s.TroopCapacity;
+            op.HasTroopCapacity = true;
+        }
+
         if (s.FighterCapacity > 0)
-        { op.FighterCapacity += s.FighterCapacity; op.HasFighterCapacity = true; }
+        {
+            op.FighterCapacity += s.FighterCapacity;
+            op.HasFighterCapacity = true;
+        }
+
         if (s.Bombardment > 0)
-        { op.Bombardment += s.Bombardment; op.HasBombardment = true; }
+        {
+            op.Bombardment += s.Bombardment;
+            op.HasBombardment = true;
+        }
+
         op.Troops += s.Troops;
         op.Fighters += s.Fighters;
         if (s.DeathStar)
@@ -131,7 +151,11 @@ public static partial class FleetOps
         foreach (AiShip s in op.Ships.OrderBy(s => s.Ship.Ref).ToList())
         {
             if (m.Ships.GetValueOrDefault(s.Ship.Ref) != s || s.OpKey != op.Key || !s.Own)
-            { Leave(op, s); continue; }
+            {
+                Leave(op, s);
+                continue;
+            }
+
             if (s.Fleet is { } fl && m.FleetsById.GetValueOrDefault(fl.Ref) is { } f && !op.Fleets.Contains(f)
                 && f.Free)
             {
@@ -190,7 +214,11 @@ public static partial class FleetOps
         op.Task = null;
         (op.State, op.Refresh, op.FighterNeed) = ((int)FleetOpState.Start, false, 0);
         if (op.Theater is { } t && t.FleetOpKey == op.Key)
-        { t.FleetOpKey = 0; m.DirtySector(t); }
+        {
+            t.FleetOpKey = 0;
+            m.DirtySector(t);
+        }
+
         op.Theater = null;
         foreach (AiShip s in op.Ships.ToList())
         {
@@ -230,7 +258,11 @@ public static partial class FleetOps
         }
 
         if (op.Refresh)
-        { RefreshMembers(m, op); op.Refresh = false; }
+        {
+            RefreshMembers(m, op);
+            op.Refresh = false;
+        }
+
         (Command? c, bool finished) = Step(game, m, op, side);
         if (c is not null)
         {
@@ -433,9 +465,12 @@ public static partial class FleetOps
 
     // Need targets.
 
-    static int X12(int v) => v * 12 / 10;
-    static int X11(int v) => v * 11 / 10;
-    static int X15(int v) => v * 3 / 2;
+    /// <summary>The value plus 20 percent (integer division).</summary>
+    static int Plus20Percent(int v) => v * 12 / 10;
+    /// <summary>The value plus 10 percent (integer division).</summary>
+    static int Plus10Percent(int v) => v * 11 / 10;
+    /// <summary>The value plus 50 percent (integer division).</summary>
+    static int Plus50Percent(int v) => v * 3 / 2;
 
     /// <summary>
     /// Need targets per task type, only with a theater: each target is raised to its value (never lowered), except the
@@ -458,55 +493,64 @@ public static partial class FleetOps
         switch (type)
         {
             case FleetTaskType.Strike:
-                task.Firepower = Math.Max(task.Firepower, X12(s.EnemyFirepower));
+                task.Firepower = Math.Max(task.Firepower, Plus20Percent(s.EnemyFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
-                    Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
-                task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.MaxEnemyFighters + s.EnemyFleetFighters));
+                    Math.Max(Plus20Percent(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
+                task.FighterCapacity = Math.Max(task.FighterCapacity,
+                    Plus20Percent(s.MaxEnemyFighters + s.EnemyFleetFighters));
                 task.Bombardment = Math.Max(task.Bombardment,
-                    Math.Max(X11(s.MinUnguardedGenCoreStrength), m.BestBombardment));
+                    Math.Max(Plus10Percent(s.MinUnguardedGenCoreStrength), m.BestBombardment));
                 break;
             case FleetTaskType.Scout:
-                task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
+                task.Firepower = Math.Max(task.Firepower,
+                    Math.Max(Plus50Percent(s.EnemyFirepower), m.BestArmedFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
-                    Math.Max(X15(s.MaxEnemyFighterAntiFighterFirepower) + X15(s.EnemyAntiFighterFirepower),
-                    m.BestAntiFighterFirepower));
+                    Math.Max(Plus50Percent(s.MaxEnemyFighterAntiFighterFirepower)
+                        + Plus50Percent(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
                 task.FighterCapacity = Math.Max(task.FighterCapacity,
-                    Math.Max(X15(s.MaxEnemyFighters + s.EnemyFleetFighters), m.BestFighterCapacity));
+                    Math.Max(Plus50Percent(s.MaxEnemyFighters + s.EnemyFleetFighters), m.BestFighterCapacity));
                 break;
             case FleetTaskType.Reserve:
-                task.Firepower = Math.Max(task.Firepower, Math.Max(X12(s.EnemyFirepower), m.BestArmedFirepower));
+                task.Firepower = Math.Max(task.Firepower,
+                    Math.Max(Plus20Percent(s.EnemyFirepower), m.BestArmedFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
-                    Math.Max(X12(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
-                task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.EnemyFleetFighters + s.MaxEnemyFighters));
+                    Math.Max(Plus20Percent(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower));
+                task.FighterCapacity = Math.Max(task.FighterCapacity,
+                    Plus20Percent(s.EnemyFleetFighters + s.MaxEnemyFighters));
                 break;
             case FleetTaskType.Site:
                 {
-                    task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
+                    task.Firepower = Math.Max(task.Firepower,
+                        Math.Max(Plus50Percent(s.EnemyFirepower), m.BestArmedFirepower));
                     task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
-                        Math.Max(X15(s.EnemyAntiFighterFirepower)
-                        + (site is null ? 0 : X15(site.FighterAntiFighterFirepower)), m.BestAntiFighterFirepower));
-                    int fighters = Math.Max(X11(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity);
+                        Math.Max(Plus50Percent(s.EnemyAntiFighterFirepower)
+                            + (site is null ? 0 : Plus50Percent(site.FighterAntiFighterFirepower)),
+                            m.BestAntiFighterFirepower));
+                    int fighters = Math.Max(Plus10Percent(s.EnemyFleetFighters + s.MaxEnemyFighters),
+                        m.BestFighterCapacity);
                     task.FighterCapacity = Math.Max(task.FighterCapacity, fighters);
                     // As coded: without a site, the fighter value is used.
                     task.TroopCapacity = Math.Max(task.TroopCapacity, site?.TroopsToTake ?? fighters);
                     break;
                 }
             case FleetTaskType.Defence:
-                task.Firepower = Math.Max(task.Firepower, X15(s.EnemyFirepower));
+                task.Firepower = Math.Max(task.Firepower, Plus50Percent(s.EnemyFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower, s.EnemyNoBatteries
-                    ? Math.Max(X15(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower)
-                    : X15(s.EnemyAntiFighterFirepower));
-                task.FighterCapacity = Math.Max(task.FighterCapacity, X12(s.MaxEnemyFighters + s.EnemyFleetFighters));
+                    ? Math.Max(Plus50Percent(s.EnemyAntiFighterFirepower), m.BestAntiFighterFirepower)
+                    : Plus50Percent(s.EnemyAntiFighterFirepower));
+                task.FighterCapacity = Math.Max(task.FighterCapacity,
+                    Plus20Percent(s.MaxEnemyFighters + s.EnemyFleetFighters));
                 task.TroopCapacity = Math.Max(task.TroopCapacity, 1);
                 break;
             // Assault.
             default:
-                task.Firepower = Math.Max(task.Firepower, Math.Max(X15(s.EnemyFirepower), m.BestArmedFirepower));
+                task.Firepower = Math.Max(task.Firepower,
+                    Math.Max(Plus50Percent(s.EnemyFirepower), m.BestArmedFirepower));
                 task.AntiFighterFirepower = Math.Max(task.AntiFighterFirepower,
-                    Math.Max(X15(s.EnemyAntiFighterFirepower) + X15(s.MaxEnemyFighterAntiFighterFirepower),
-                    m.BestAntiFighterFirepower));
+                    Math.Max(Plus50Percent(s.EnemyAntiFighterFirepower)
+                        + Plus50Percent(s.MaxEnemyFighterAntiFighterFirepower), m.BestAntiFighterFirepower));
                 task.FighterCapacity = Math.Max(task.FighterCapacity,
-                    Math.Max(X15(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity));
+                    Math.Max(Plus50Percent(s.EnemyFleetFighters + s.MaxEnemyFighters), m.BestFighterCapacity));
                 task.TroopCapacity = Math.Max(task.TroopCapacity,
                     Math.Max(s.MaxEnemyTroopsToTake, m.BestTroopCapacity));
                 break;
@@ -551,7 +595,11 @@ public static partial class FleetOps
             _ => null
         };
         if (k is null)
-        { task.Site = null; return; }
+        {
+            task.Site = null;
+            return;
+        }
+
         var stack = new ListStack();
         stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, k, RankOrder.Descending));
         stack.Push(m.SystemList(s, r => r.OwnedOrPopulated && !r.Own && !r.ManyGenCores, r => r.UnrestTroops,
@@ -560,7 +608,10 @@ public static partial class FleetOps
         while (stack.Pick() is AiSystem r)
         {
             if (k(r) >= 1)
-            { task.Site = r.System; return; }
+            {
+                task.Site = r.System;
+                return;
+            }
         }
     }
 
@@ -580,11 +631,14 @@ public static partial class FleetOps
         return task.Type switch
         {
             FleetTaskType.Site => m.Record(task.Site) is { } site ? b.UnrestTroops - b.Troops + site.TroopsToTake : 0,
-            FleetTaskType.Defence => s is null ? 0 : b.UnrestTroops - b.Troops - s.Held + 10,
+            FleetTaskType.Defence => s is null ? 0 : b.UnrestTroops - b.Troops - s.Held + DefenceTroopReserve,
             FleetTaskType.Assault => s is null ? 0 : s.EnemyTroopsToTake + b.UnrestTroops - b.Troops,
             _ => 0,
         };
     }
+
+    /// <summary>Troops a defence task wants on top of its theater's need.</summary>
+    const int DefenceTroopReserve = 10;
 
     /// <summary>State 1's mark priority: move &gt; attack &gt; assault &gt; bombard.</summary>
     static readonly ClaimKind[] MarkPriority = [ClaimKind.Move, ClaimKind.Attack, ClaimKind.Assault, ClaimKind.Bombard];

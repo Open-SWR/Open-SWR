@@ -57,7 +57,11 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
@@ -93,7 +97,10 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                     foreach (FleetOp op in m.FleetOps.Values.Where(o => _nextOp == 0 || o.Key >= _nextOp))
                     {
                         if (FleetOps.FighterNeed(m, op) is { } b)
-                        { (found, _system, _want) = (op, b, op.FighterNeed); break; }
+                        {
+                            (found, _system, _want) = (op, b, op.FighterNeed);
+                            break;
+                        }
                     }
 
                     _nextOp = found is null ? 0 : m.FleetOps.Keys.FirstOrDefault(k => k > found.Key);
@@ -111,16 +118,28 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 {
                     int b = Budget(m);
                     if (b < 0)
-                    { State = (int)FleetFighterState.OverBudget; return null; }
+                    {
+                        State = (int)FleetFighterState.OverBudget;
+                        return null;
+                    }
+
                     if (b == 0)
-                    { EndUnit(); return null; }
+                    {
+                        EndUnit();
+                        return null;
+                    }
+
                     Criterion criterion = m.Rand(10) > 5 ? Criterion.Torpedoes : Criterion.AntiFighterFirepower;
                     // Deviation: the original stores product none when the pick finds nothing and still goes to the
                     // order on a positive count; openswr ends here. Only reachable with mods (Inferred: the install
                     // data always has a level-0 product for this mask).
                     if (m.PickProduct(Families.Shipyard, ProductFilter.Fighter, criterion,
                         RankOrder.Ascending) is not ({ } product, var cost))
-                    { EndUnit(); return null; }
+                    {
+                        EndUnit();
+                        return null;
+                    }
+
                     int want = _want;
                     _count = cost * want > b && cost > 0 ? b / cost : want;
                     // The manager's non-suspended members, fleet and system destinations alike.
@@ -130,7 +149,11 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                     }
 
                     if (_count <= 0)
-                    { EndUnit(); return null; }
+                    {
+                        EndUnit();
+                        return null;
+                    }
+
                     (_product, State) = (product.Type, (int)FleetFighterState.SetTarget);
                     return null;
                 }
@@ -145,7 +168,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 }
 
                 return null;
-            // Over budget (fleet and ship fields read 0: round 7).
+            // Over budget.
             case FleetFighterState.OverBudget:
                 {
                     EndUnit();
@@ -162,7 +185,11 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 }
             case FleetFighterState.SetTarget:
                 if (_manager is null)
-                { EndUnit(); return null; }
+                {
+                    EndUnit();
+                    return null;
+                }
+
                 State = (int)FleetFighterState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -172,7 +199,7 @@ public sealed class FleetFighterPlanner() : ProductionPlanner(PlannerType.FleetF
                 EndUnit();
                 return new Command(CommandType.ProduceShip, side)
                 {
-                    Targets = [(_manager!, 0)],
+                    Targets = [(_manager!, GroupMode.Object)],
                     Fields = [_product, (uint)_count]
                 };
         }

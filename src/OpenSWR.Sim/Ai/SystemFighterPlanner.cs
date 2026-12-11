@@ -71,11 +71,19 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)FighterState.Start, true); return null; }
+        {
+            (Phase, State, Done) = ((int)PlannerPhase.Start, (int)FighterState.Start, true);
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase is not (PlannerPhase.FighterMove or PlannerPhase.FighterProduction or PlannerPhase.Facility))
-        { (Phase, State) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start); return null; }
+        {
+            (Phase, State) = ((int)PlannerPhase.FighterMove, (int)FighterState.Start);
+            return null;
+        }
+
         if (CurrentPhase == PlannerPhase.Facility)
         {
             return Facility(m, side);
@@ -109,7 +117,11 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                 {
                     AiSystem? dest = Destination(m);
                     if (dest is { } d && d.FighterBalance < 0)
-                    { (_destination, State) = (d.System, (int)FighterState.Pick); return null; }
+                    {
+                        (_destination, State) = (d.System, (int)FighterState.Pick);
+                        return null;
+                    }
+
                     if (dest is null && Budget(m) > 0)
                     {
                         foreach (ModelConstant k in new[] { ModelConstant.FighterMargin,
@@ -126,7 +138,11 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                 {
                     int b = Budget(m);
                     if (b < 0)
-                    { State = (int)FighterState.OverBudget; return null; }
+                    {
+                        State = (int)FighterState.OverBudget;
+                        return null;
+                    }
+
                     AiSystem rec = m.Systems[(StarSystem)_destination!];
                     (Product? product, int cost) = b > 0 ? (rec.HasRole || rec.KeySystem)
                         ? m.PickProduct(Families.Shipyard, ProductFilter.Fighter, Criterion.AntiFighterFirepower,
@@ -136,17 +152,29 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                     // order on a positive count; openswr ends here. Only reachable with mods (Inferred: the install
                     // data always has a level-0 product for this mask).
                     if (product is null)
-                    { EndProduction(); return null; }
+                    {
+                        EndProduction();
+                        return null;
+                    }
+
                     int want = -rec.FighterBalance;
                     _count = Math.Min(cost * want > b && cost > 0 ? b / cost : want, _yards);
                     if (_count <= 0)
-                    { EndProduction(); return null; }
+                    {
+                        EndProduction();
+                        return null;
+                    }
+
                     (_product, State) = (product.Type, (int)FighterState.SetTarget);
                     return null;
                 }
             case FighterState.SetTarget:
                 if (_manager is null)
-                { EndProduction(); return null; }
+                {
+                    EndProduction();
+                    return null;
+                }
+
                 State = (int)FighterState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -155,7 +183,7 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                 EndProduction();
                 return new Command(CommandType.ProduceShip, side)
                 {
-                    Targets = [(_manager!, 0)],
+                    Targets = [(_manager!, GroupMode.Object)],
                     Fields = [_product, (uint)_count]
                 };
             // Over-budget test (f = 90): over gives 7, else the facility phase in the same think (done not set).
@@ -225,7 +253,10 @@ public sealed class SystemFighterPlanner() : ProductionPlanner(PlannerType.Syste
                     int n = Math.Min(want, _source!.UsableFighterBalance);
                     GameObject? squadron = Fighter(m, _source.System);
                     if (n <= 0 || squadron is null)
-                    { State = (int)FighterState.Scrap; return null; }
+                    {
+                        State = (int)FighterState.Scrap;
+                        return null;
+                    }
                     // No priority (run 2 tick 9: planner 7's move does not keep it urgent).
                     EndMoves();
                     return new Command(CommandType.Move,

@@ -37,6 +37,9 @@ public sealed partial class WorldModel
         }
     }
 
+    /// <summary>Coruscant's system record (first in record order), or null.</summary>
+    public AiSystem? CoruscantRecord => Systems.Values.FirstOrDefault(r => r.System.Id == Refs.CoruscantIndex);
+
     /// <summary>The system record of a system object (null for anything else).</summary>
     public AiSystem? Record(GameObject? o) => o is StarSystem s ? Systems.GetValueOrDefault(s) : null;
 }

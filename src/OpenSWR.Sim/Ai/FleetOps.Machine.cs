@@ -159,7 +159,11 @@ public static partial class FleetOps
             if (m.Record(op.Base) is { } b)
             {
                 if (b.Own && !b.Blockade)
-                { BaseMarks(m, b, task.Type); return true; }
+                {
+                    BaseMarks(m, b, task.Type);
+                    return true;
+                }
+
                 if (task.Type == FleetTaskType.Site)
                 {
                     (b.AssaultBase, b.Base) = (false, false);

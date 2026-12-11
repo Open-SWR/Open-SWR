@@ -16,7 +16,11 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         switch ((FleetTaskPlannerState)State)
         {
@@ -25,7 +29,11 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
                     GarrisonTask? task = m.Tasks.FirstOrDefault(t => _next != 0
                         && t.Key == _next) ?? m.Tasks.FirstOrDefault();
                     if (task is null)
-                    { (State, Done, _next) = ((int)FleetTaskPlannerState.Start, true, 0); return null; }
+                    {
+                        (State, Done, _next) = ((int)FleetTaskPlannerState.Start, true, 0);
+                        return null;
+                    }
+
                     _current = task.Key;
                     _next = m.Tasks.Where(t => t.Key > task.Key).Select(t => t.Key).DefaultIfEmpty(0).Min();
                     State = (int)FleetTaskPlannerState.Produce;
@@ -40,7 +48,11 @@ public sealed class FleetTaskPlanner() : Planner(PlannerType.FleetTask)
                         (State, Done) = ((int)FleetTaskPlannerState.Start, true);
                     }
                     else if (c is not null)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
+
                     return c;
                 }
             // Start, and any other value, moves to the pick (Inferred).

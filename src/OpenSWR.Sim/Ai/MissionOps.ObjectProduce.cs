@@ -19,7 +19,11 @@ public static partial class MissionOps
                 }
 
                 if (op.Retired)
-                { CleanUp(m, op); return End(op, null); }
+                {
+                    CleanUp(m, op);
+                    return End(op, null);
+                }
+
                 op.State = (int)ObjectMissionOpState.Target;
                 return (null, false);
             case ObjectMissionOpState.Target:
@@ -45,7 +49,11 @@ public static partial class MissionOps
                 {
                     Command? move = ObjectMoves(m, op);
                     if (op.AtStaging)
-                    { op.State = (int)ObjectMissionOpState.Mission; return (move, false); }
+                    {
+                        op.State = (int)ObjectMissionOpState.Mission;
+                        return (move, false);
+                    }
+
                     return End(op, move);
                 }
             case ObjectMissionOpState.Mission:
@@ -316,9 +324,19 @@ public static partial class MissionOps
 
         op.OutsideTheater = false;
         if (Pick(m.SystemRandomList(s, r => r.Own && !r.Blockade, RankOrder.Ascending)) is { } pick)
-        { op.Staging = pick.System; op.StagingFound = true; return true; }
+        {
+            op.Staging = pick.System;
+            op.StagingFound = true;
+            return true;
+        }
+
         if (Nearest(m, s, r => r.Own && !r.EnemyFleet) is { } near)
-        { op.Staging = near.System; op.StagingFound = op.OutsideTheater = true; return true; }
+        {
+            op.Staging = near.System;
+            op.StagingFound = op.OutsideTheater = true;
+            return true;
+        }
+
         return false;
     }
 

@@ -18,7 +18,11 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         switch ((FleetOpPlannerState)State)
         {
@@ -49,7 +53,11 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
                     FleetOp? op = m.FleetOps.Values.FirstOrDefault(o => _next != 0
                         && o.Key == _next) ?? m.FleetOps.Values.FirstOrDefault();
                     if (op is null)
-                    { (State, Done, _next) = ((int)FleetOpPlannerState.Start, true, 0); return null; }
+                    {
+                        (State, Done, _next) = ((int)FleetOpPlannerState.Start, true, 0);
+                        return null;
+                    }
+
                     _current = op.Key;
                     _next = m.FleetOps.Keys.Where(k => k > op.Key).DefaultIfEmpty(0).Min();
                     State = (int)FleetOpPlannerState.Assign;
@@ -58,7 +66,11 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
             case FleetOpPlannerState.Assign:
                 {
                     if (!m.FleetOps.TryGetValue(_current, out FleetOp? op) || !Assign(m, op))
-                    { (State, Done) = ((int)FleetOpPlannerState.Start, true); return null; }
+                    {
+                        (State, Done) = ((int)FleetOpPlannerState.Start, true);
+                        return null;
+                    }
+
                     State = (int)FleetOpPlannerState.Produce;
                     return null;
                 }
@@ -72,7 +84,11 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
                         (State, Done) = ((int)FleetOpPlannerState.Start, true);
                     }
                     else if (c is not null)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
+
                     return c;
                 }
         }
@@ -137,7 +153,11 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
     static bool Rebind(WorldModel m, FleetOp op)
     {
         if (op.Theater is not { } s)
-        { FleetOps.Reset(m, op); return false; }
+        {
+            FleetOps.Reset(m, op);
+            return false;
+        }
+
         FleetTaskType kind = s.TheaterKind;
         if (op.Task is { } task && task.Type != kind)
         {

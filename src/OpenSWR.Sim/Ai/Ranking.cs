@@ -94,7 +94,11 @@ public sealed class ListStack
             }
 
             if (missing)
-            { first.Remove(key); continue; }
+            {
+                first.Remove(key);
+                continue;
+            }
+
             if (best is null || sum > bestSum)
             {
                 (best, bestSum) = (key, sum);

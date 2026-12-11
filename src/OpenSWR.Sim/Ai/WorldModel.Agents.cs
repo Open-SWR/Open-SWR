@@ -159,6 +159,9 @@ public sealed partial class WorldModel
         DirtyAgent(r);
     }
 
+    /// <summary>A diplomat with Diplomacy above this is a specialist.</summary>
+    const int SpecialistDiplomacy = 79;
+
     void UpdateAgent(AiAgent r)
     {
         Agent a = r.Agent;
@@ -177,7 +180,7 @@ public sealed partial class WorldModel
 
         r.Owner = (int)v.Owner;
         // shortcut: agent fields beyond the view snapshot (OnMission, OnMandatoryMission, Injury, CommandKind, Force,
-        // skills) read from the real object. Upgrade with the view fields when the planners read them (rounds 6, 8).
+        // skills) read from the real object. Upgrade with the view fields when the planners read them.
         if (a.OnMission)
         {
             r.OnMission = true;
@@ -254,7 +257,7 @@ public sealed partial class WorldModel
                 r.ForceMaster = true;
             }
         }
-        if (r.Can.Diplomacy && r.Skill(SkillIndex.Diplomacy) > 79)
+        if (r.Can.Diplomacy && r.Skill(SkillIndex.Diplomacy) > SpecialistDiplomacy)
         {
             r.Specialist = true;
         }

@@ -5,6 +5,9 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 public sealed class GarrisonTask(int key)
 {
+    /// <summary>In headquarters mode the task fleet must match this many times the best armed firepower.</summary>
+    const int HeadquartersModeFirepowerFactor = 2;
+
     /// <summary>The task's key.</summary>
     public int Key { get; } = key;
     /// <summary>The task's state in its machine.</summary>
@@ -91,7 +94,11 @@ public sealed class GarrisonTask(int key)
             }
 
             if (s.Own && Fleet is null && own is not null && own.Free)
-            { Adopt(own); continue; }
+            {
+                Adopt(own);
+                continue;
+            }
+
             Drop(s);
         }
     }
@@ -115,7 +122,11 @@ public sealed class GarrisonTask(int key)
     public (Command? Command, bool Finished) Produce(WorldModel m, Owner side)
     {
         if (Refresh)
-        { RefreshMembers(m); Refresh = false; }
+        {
+            RefreshMembers(m);
+            Refresh = false;
+        }
+
         (Command? c, bool finished) = Step(m, side);
         if (c is not null)
         {
@@ -158,18 +169,31 @@ public sealed class GarrisonTask(int key)
                         { Targets = [.. split.Select(s => (s, GroupMode.Object))], ArgRef = f.Location }, false);
                 }
             case GarrisonTaskState.Balance:
-                Balance = (Fleet?.FirepowerAllFighters ?? 0) - m.BestArmedFirepower * (m.HeadquartersMode ? 2 : 1);
+                Balance = (Fleet?.FirepowerAllFighters ?? 0) - m.BestArmedFirepower
+                    * (m.HeadquartersMode ? HeadquartersModeFirepowerFactor : 1);
                 State = (int)GarrisonTaskState.Reinforce;
                 return (null, false);
             case GarrisonTaskState.Reinforce:
                 {
                     if (Fleet is { } moving && moving.Enroute || Balance == 0)
-                    { State = (int)GarrisonTaskState.UnloadTroops; return (null, false); }
+                    {
+                        State = (int)GarrisonTaskState.UnloadTroops;
+                        return (null, false);
+                    }
+
                     if (Balance > 0)
-                    { State = (int)GarrisonTaskState.UnloadTroops; return (Surplus(m, side), false); }
+                    {
+                        State = (int)GarrisonTaskState.UnloadTroops;
+                        return (Surplus(m, side), false);
+                    }
+
                     List<AiShip> taken = Reinforce(m);
                     if (taken.Count == 0)
-                    { State = (int)GarrisonTaskState.UnloadTroops; return (null, false); }
+                    {
+                        State = (int)GarrisonTaskState.UnloadTroops;
+                        return (null, false);
+                    }
+
                     var targets = taken.Select(s => (s.Ship, GroupMode.Object)).ToList();
                     return (Fleet is { } f ? new Command(CommandType.Move, side) { Targets = targets, ArgRef = f.Fleet }
                         : new Command(CommandType.CreateFleet, side) { Targets = targets, ArgRef = Target }, false);
@@ -250,7 +274,11 @@ public sealed class GarrisonTask(int key)
         if (m.Record(Target) is { } kept)
         {
             if (kept.Own && kept.KeySystem && !kept.Blockade)
-            { kept.GarrisonTaskTarget = true; return true; }
+            {
+                kept.GarrisonTaskTarget = true;
+                return true;
+            }
+
             kept.GarrisonTaskTarget = false;
             Target = null;
         }

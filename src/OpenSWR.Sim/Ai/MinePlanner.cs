@@ -50,7 +50,11 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { Done = true; return null; }
+        {
+            Done = true;
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase == PlannerPhase.Start)
@@ -104,7 +108,11 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
                     }
 
                     if (site is null)
-                    { Finish(); return null; }
+                    {
+                        Finish();
+                        return null;
+                    }
+
                     if (refinery)
                     {
                         _refinery = site.System;
@@ -137,7 +145,11 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
                 }
             case MineState.SetTarget:
                 if (_manager is null)
-                { Finish(); return null; }
+                {
+                    Finish();
+                    return null;
+                }
+
                 State = (int)MineState.Produce;
                 return Urgent(new Command(CommandType.SetProductionTarget,
                     side)
@@ -147,7 +159,7 @@ public sealed class MinePlanner() : ProductionPlanner(PlannerType.Mine)
                 Finish();
                 return new Command(CommandType.ProduceFacility, side)
                 {
-                    Targets = [(_manager!, 0)],
+                    Targets = [(_manager!, GroupMode.Object)],
                     Fields = [refinery ? Refs.Refinery : Refs.Mine, 1]
                 };
         }

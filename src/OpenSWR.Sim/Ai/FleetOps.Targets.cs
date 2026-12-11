@@ -195,7 +195,7 @@ public static partial class FleetOps
             _ => [m.SystemList(t, r => req(r) && !excl(r), r => r.GenCoreStrength, RankOrder.Descending),
                 m.SystemList(t, r => req(r) && !excl(r), r => r.ProducerMaintenance, RankOrder.Ascending)],
         };
-        AiSystem? s = FirstPassing(x => BombardType(m, f, x) != 0, lists);
+        AiSystem? s = FirstPassing(x => BombardType(m, f, x) is not null, lists);
         if (s is null)
         {
             return false;
@@ -386,9 +386,13 @@ public static partial class FleetOps
         }
 
         if (f.Target is null || f.Location != f.Target || m.Record(f.Target) is not { } s)
-        { DropClaim(f); return null; }
+        {
+            DropClaim(f);
+            return null;
+        }
+
         bool deathStar = f.DeathStar && s.VictoryCharacters >= 1;
-        CommandType type = 0;
+        CommandType? type = null;
         if (f.AttackClaim)
         {
             if (AttackCheck(m, f, s))
@@ -421,9 +425,9 @@ public static partial class FleetOps
 
             return null;
         }
-        if (type != 0)
+        if (type is { } bombardOrAssault)
         {
-            return new Command(type, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = s.System };
+            return new Command(bombardOrAssault, side) { Targets = [(f.Fleet, GroupMode.Object)], ArgRef = s.System };
         }
 
         DropClaim(f);
@@ -445,7 +449,7 @@ public static partial class FleetOps
             return false;
         }
 
-        if (armed * 12 / 10 >= f.Firepower)
+        if (Plus20Percent(armed) >= f.Firepower)
         {
             return false;
         }
@@ -488,28 +492,28 @@ public static partial class FleetOps
             && (f.AntiFighter > 0 || f.UsableFighters >= enemy);
     }
 
-    /// <summary>The bombard check: returns 0, BombardVariant2 or Bombard.</summary>
-    static CommandType BombardType(WorldModel m, AiFleet f, AiSystem s)
+    /// <summary>The bombard check: returns null (no bombardment), BombardVariant2 or Bombard.</summary>
+    static CommandType? BombardType(WorldModel m, AiFleet f, AiSystem s)
     {
         if (s.Sector is not { } sector || !s.Enemy)
         {
-            return 0;
+            return null;
         }
 
         int r = f.Location == s.System ? 0 : Math.Max(s.FighterAntiFighterFirepower, m.BestAntiFighterFirepower);
         if (r > f.AntiFighterFirepower || f.Bombardment <= s.GenCoreStrength || s.Batteries != 0)
         {
-            return 0;
+            return null;
         }
 
         int t = s.GenCores + s.UsableTroops;
         int h = (sector.Held - sector.EnemySystems + 1) / 2;
         if (h < 1)
         {
-            return s.UsableTroops > 0 || s.ProducerMaintenance > 0 ? CommandType.BombardVariant2 : 0;
+            return s.UsableTroops > 0 || s.ProducerMaintenance > 0 ? CommandType.BombardVariant2 : null;
         }
 
-        return t > h && s.UsableTroops > 0 ? CommandType.Bombard : 0;
+        return t > h && s.UsableTroops > 0 ? CommandType.Bombard : null;
     }
 
     /// <summary>

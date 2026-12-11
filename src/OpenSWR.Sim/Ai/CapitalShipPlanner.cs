@@ -69,11 +69,19 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
     public override Command? Step(GameState game, ComputerController controller)
     {
         if (Status != PlannerStatus.Active)
-        { (Phase, State, Done) = ((int)PlannerPhase.Start, (int)TemplateStep.Start, true); return null; }
+        {
+            (Phase, State, Done) = ((int)PlannerPhase.Start, (int)TemplateStep.Start, true);
+            return null;
+        }
+
         WorldModel m = controller.Model;
         Owner side = controller.Side;
         if (CurrentPhase is not (PlannerPhase.Facility or PlannerPhase.CapitalMove or PlannerPhase.CapitalProduction))
-        { (Phase, State) = ((int)PlannerPhase.CapitalMove, (int)CapitalMoveState.Start); return null; }
+        {
+            (Phase, State) = ((int)PlannerPhase.CapitalMove, (int)CapitalMoveState.Start);
+            return null;
+        }
+
         if (CurrentPhase == PlannerPhase.Facility)
         {
             return Facility(m, side);
@@ -126,9 +134,17 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     _failed.Clear();
                     int b = Budget(m);
                     if (b < 0)
-                    { State = (int)CapitalState.OverBudget; return null; }
+                    {
+                        State = (int)CapitalState.OverBudget;
+                        return null;
+                    }
+
                     if (b == 0)
-                    { EndProduction(); return null; }
+                    {
+                        EndProduction();
+                        return null;
+                    }
+
                     var stack = new ListStack();
                     stack.Push(new RankedList(Research.Buildable(game, side,
                         Families.Shipyard).Select(r => m.Catalogue[r.Common.Ref])
@@ -137,7 +153,10 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     while (stack.Pick() is Product p)
                     {
                         if (p.MaintenanceCost <= b)
-                        { (_product, State) = (p.Type, (int)CapitalState.Produce); return null; }
+                        {
+                            (_product, State) = (p.Type, (int)CapitalState.Produce);
+                            return null;
+                        }
                     }
 
                     if (_failure != ShipClass.None)
@@ -157,11 +176,11 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                         Targets = [(_manager, GroupMode.Object)],
                         Fields = [_product, 1]
                     };
-            // CapitalState.OverBudget: the own, created fleet without Enroute / unfinished ships with the.
+            // CapitalState.OverBudget.
             default:
                 // Smallest capital-ship maintenance, then its ship by a rank value among own free ships that are
-                // neither Enroute nor not Completed (ship rank value and the free mark Inferred, round 7: read 0 /
-                // never set) gives Scrap of a capital ship; each list on its own stack.
+                // neither Enroute nor not Completed (ship rank value and the free mark Inferred) gives Scrap of a
+                // capital ship; each list on its own stack.
                 {
                     EndProduction();
                     if (PickOne(m.FleetList(f => OwnFree(f) && !f.NotCompletedShip && !f.Enroute, f => f.Maintenance,
@@ -192,7 +211,11 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     State = (int)CapitalMoveState.FleetMove;
                     Command? c = DamagedShips(m, side);
                     if (c is not null)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
+
                     return c;
                 }
             // Fleet move.
@@ -201,7 +224,11 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                     State = (int)CapitalMoveState.TroopDelivery;
                     Command? c = FleetMove(m, side);
                     if (c is not null)
-                    { Priority++; Done = true; }
+                    {
+                        Priority++;
+                        Done = true;
+                    }
+
                     return c;
                 }
             // CapitalMoveState.TroopDelivery: troop delivery to a fleet-op base.
@@ -357,7 +384,7 @@ public sealed class CapitalShipPlanner() : ProductionPlanner(PlannerType.Capital
                 continue;
             }
 
-            AiSystem? cor = m.Systems.Values.FirstOrDefault(x => x.System.Id == Refs.CoruscantIndex);
+            AiSystem? cor = m.CoruscantRecord;
             AiSystem? dest = null;
             if (f.DeathStar && cor is not null && cor.Own && f.Location != cor.System)
             {
