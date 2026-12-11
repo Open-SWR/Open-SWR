@@ -176,7 +176,6 @@ public class ObjectMenuTests
             x.Contents).OfType<Character>().First();
         Character b = game.Systems.SelectMany(s => s.Contents).OfType<Character>().First(c => c.Owner == Owner.Alliance
             && c != a);
-        // A second character aboard the same ship.
         Objects.SetParent(game, b, a.Container!);
         void Give(Character ch, CommandType id)
         {

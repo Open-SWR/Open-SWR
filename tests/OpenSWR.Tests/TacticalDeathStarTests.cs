@@ -75,8 +75,6 @@ public class TacticalDeathStarTests
         }
     }
 
-    // The scene.
-
     /// <summary>
     /// An unfinished Death Star (the shipyard's) is the scene: not alive, never charging, side index 1 may retreat
     /// without a unit; an Empire player's panel starts with the button enabled (constructor charge 100), the Death Star
@@ -141,8 +139,6 @@ public class TacticalDeathStarTests
             Assert.Equal(1, b.Queued(TacticalMessage.SuperlaserFire, 3));
         }
     }
-
-    // Charge and superlaser.
 
     /// <summary>
     /// Worked example (computer Empire): turn 0 fires at the first capital-ship candidate A (charge 0, group stamp 3,
@@ -236,8 +232,6 @@ public class TacticalDeathStarTests
         Assert.Equal(TacticalUnitState.Destroyed, ship.State);
         Assert.True(ui.DeathStarPanel);
     }
-
-    // The Alliance run.
 
     /// <summary>
     /// Worked example: one X-wing squadron (hull 96, field 48, agility 6), no commander; draws r1 = 4, r3 = 62, r1 = 9,
@@ -400,8 +394,6 @@ public class TacticalDeathStarTests
         Assert.Equal(new V3(-1, 0, 0), g.Nav.Heading);
     }
 
-    // The computer Alliance.
-
     /// <summary>
     /// A computer Alliance with fighter superiority orders mission 6 on the group of its first list unit at its first
     /// targeting turn (side counter := 1); the mission message at turn 4 creates the run and resets the counter.
@@ -429,8 +421,6 @@ public class TacticalDeathStarTests
         }
         finally { BattleEngine.RetreatAllowedOverride = null; }
     }
-
-    // Withdraw and the scene hangar.
 
     /// <summary>
     /// The Empire's withdraw with a live scene counts down 150 turns; at state 3 the TacticalMessage.SceneWithdraw
@@ -506,8 +496,6 @@ public class TacticalDeathStarTests
         Steps(b, 10);
         Assert.Equal(new V3(0, 0, -1), ties.Single(t => t.State == TacticalUnitState.Active).Facing);
     }
-
-    // Results.
 
     /// <summary>
     /// Get Immediate Result with a live Death Star: the automatic follow-up builds a new scene with charge 100 (its

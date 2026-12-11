@@ -79,7 +79,7 @@ internal static class OpenSWRAiFixture
                 seen.TryAdd(m, ((StarSystem)m.Objective!, day));
             }
 
-            // Character scouts (special-force scouts come on top, version 3).
+            // Character scouts (special-force scouts come on top).
             int scouting = game.Missions.Count(m => m.Owner == Owner.Empire && !m.Deleted
                 && m.CompletionStatus == MissionCompletion.None && m.Kind is MissionKind.Espionage
                 or MissionKind.Reconnaissance && m.Team.Any(a => a is Character));

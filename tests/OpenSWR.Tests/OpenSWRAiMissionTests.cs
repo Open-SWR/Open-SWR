@@ -116,7 +116,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
         var seen = new Dictionary<Mission, (StarSystem Target, int Day)>();
         List<(int Day, OpenSWRController.SectorMap Map, List<Command> Missions,
             int Scouting)> days = MissionDays(874334749, 60, seen);
-        // Version 7: espionage on own systems is the watch, not scouting by ring.
+        // Espionage on own systems is the watch, not scouting by ring.
         var scouts = days.SelectMany(d => d.Missions.Where(c => Kind(c) is MissionKind.Espionage
             or MissionKind.Reconnaissance
             && ((StarSystem)c.ArgRef!).Owner != Owner.Empire)
@@ -134,7 +134,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
             d => Assert.InRange(d.Missions.Count(c => Kind(c) is MissionKind.Espionage or MissionKind.Reconnaissance
             && c.Targets[0].Target is Character), 0, MissionStep.MaxScouts));
         // A successful scouting counts as a sighting: no system is scouted again within ScoutAgainDays of it (a failed
-        // one, as 90000104's day-1 espionage since the issue-1 fix, is no sighting).
+        // scouting is no sighting).
         foreach ((int day, OpenSWRController.SectorMap _, StarSystem? target) in scouts)
         {
             foreach (int success in seen.Values.Where(e => e.Target == target && e.Day <= day).Select(e => e.Day))
@@ -148,7 +148,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Diplomacy order within one decision, on a constructed knowledge state: the home sector (and, version 6, own
+    /// Diplomacy order within one decision, on a constructed knowledge state: the home sector (and own
     /// systems below the safe share in any sector) first, then neutral systems in the power base outside it, then the
     /// frontier. The views make sector P a power-base sector (two systems seen as own) with one neutral system, and
     /// show one neutral system in a frontier sector F; the home sector's targets are left as they are. The other known
@@ -207,7 +207,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
 
         foreach (StarSystem s in game.Systems)
         {
-            // Version 7: no watch either.
+            // No watch either.
             ai.Defences.MarkWatched(s, game.Day);
         }
 
@@ -219,7 +219,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
         var targets = ai.Recorded().IssueTrace!.Skip(from)
             .Where(t => t.Result.Success && Kind(t.Command) == MissionKind.Diplomacy)
             .Select(t => (StarSystem)t.Command.ArgRef!).ToList();
-        // Version 6: own systems below the safe share (any sector) come with the home sector.
+        // Own systems below the safe share (any sector) come with the home sector.
         int Rank(StarSystem s) => s.Sector == home || Knowledge.See(game, s, side).Owner == side ? 0
             : map.PowerBase.Contains(s.Sector) ? 1 : map.Frontier.Contains(s.Sector) ? 2 : 3;
         foreach (StarSystem s in targets)
@@ -358,8 +358,8 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
             {
                 game.Clock.Step(game);
             }
-            // Still running at the decision (a mission that ended during the day frees its target: version 7 watches
-            // end and repeat).
+            // Still running at the decision (a mission that ended during the day frees its target: watches end and
+            // repeat).
             var before = running.Where(m => m.CompletionStatus == MissionCompletion.None).Select(m => m.Objective)
                 .ToHashSet();
             var issued = ai.Recorded().IssueTrace!.Skip(from)
@@ -483,8 +483,8 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 4 training facilities: the seed 532947196 Alliance has none, orders one within its first 60 days (one at
-    /// a time) and, once it stands and scouting units are missing, builds the reconnaissance special forces there.
+    /// Training facilities: an Alliance with none orders one within its first 60 days (one at a time) and, once it
+    /// stands and scouting units are missing, builds the reconnaissance special forces there.
     /// </summary>
     [GameFact]
     public void TrainingFacilityThenScouts()
@@ -515,16 +515,15 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
             foreach (Command c in ai.Recorded().IssueTrace!.Skip(from).Where(t => t.Result.Success)
                 .Select(t => t.Command))
             {
-                // Once one stands, more come from "production facilities first" (version 6), not from the version 4
-                // rule.
+                // Once one stands, more come from "production facilities first", not from this rule.
                 if (c.Type == CommandType.ProduceFacility && Family.Of(c.Fields[0]) == Families.TrainingFacility
                     && !game.Facilities.Any(f => f.Owner == Owner.Alliance && f.Usable
                     && Family.Of(f.Type) == Families.TrainingFacility))
                 {
                     // One at a time: no second while the first is built, travels or stands.
                     Assert.Equal(-1, ordered);
-                    // And none while it holds one (taken with a system: version 7 may lose that system again, then it
-                    // orders one).
+                    // And none while it holds one (taken with a system: it may lose that system again, then it orders
+                    // one).
                     Assert.DoesNotContain(game.Facilities, f => f.Owner == Owner.Alliance && f.Existing && f.Completed
                         && Family.Of(f.Type) == Families.TrainingFacility);
                     ordered = game.Day;
@@ -561,16 +560,15 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 5 troops by need: (version 6) each defended target is at least 2 and the total covers them and the
-    /// attack troops; training facilities order troops; in a decision with troops below 75 % of the need, troop orders
-    /// come before capital ships; a launch waits for the target's attack troops aboard.
+    /// Troops by need: each defended target is at least 2 and the total covers them and the attack troops; training
+    /// facilities order troops; in a decision with troops below 75 % of the need, troop orders come before capital
+    /// ships; a launch waits for the target's attack troops aboard.
     /// </summary>
     [GameFact]
     public void TroopsByNeed()
     {
         (GameState game, OpenSWRController? ai) = AllianceGame(Owner.Empire);
         int troopOrders = 0;
-        int lowDecisions = 0;
         while (game.Day < 300 && !game.GameOver)
         {
             int from = ai.Recorded().IssueTrace!.Count;
@@ -596,16 +594,15 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
             }
 
             int troops = game.Created.Count(o => Family.IsTroop(o.Type) && o.Owner == Owner.Empire && o.Existing);
-            // Version 6 production plan: the larger weighted shortfall first (the version 5 troops-first rule is gone).
+            // Production plan: the larger weighted shortfall first.
             if (troops < 0.75 * need.Total && troopIndex >= 0 && shipIndex >= 0
                 && ai.Productions.CurrentPlan.Troops > Math.Max(ai.Productions.CurrentPlan.CapitalShips,
                 ai.Productions.CurrentPlan.Fighters))
             {
-                lowDecisions++;
                 Assert.True(troopIndex < shipIndex, $"day {game.Day}: a capital ship before the troops");
             }
         }
-        output.WriteLine($"decisions with troop orders {troopOrders}, low-troop decisions with both orders {lowDecisions}; need at the end {ai.Need.Total}, defended {ai.Need.Defend.Count}");
+        output.WriteLine($"decisions with troop orders {troopOrders}; need at the end {ai.Need.Total}, defended {ai.Need.Defend.Count}");
         Assert.True(troopOrders > 0);
         // The launch condition: not without the attack troops aboard.
         var fleets = game.Systems.SelectMany(x => x.Contents.OfType<Fleet>())
@@ -617,7 +614,7 @@ public class OpenSWRAiMissionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 5 stricter covert gate: every covert candidate of the gated kinds has p_success >= 0.5 (a major's rescue
+    /// Stricter covert gate: every covert candidate of the gated kinds has p_success >= 0.5 (a major's rescue
     /// >= 0.3); three foils of one kind within 90 days pause that kind for 90 days, two do not; the pause and foil
     /// counts survive save gives load gives save.
     /// </summary>

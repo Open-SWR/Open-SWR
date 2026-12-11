@@ -123,7 +123,7 @@ public class OpenSWRAiIntelTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// GitHub issue 1: on day 1 an enemy system the side never looked at (setup views included) is not fresh; a live
+    /// On day 1 an enemy system the side never looked at (setup views included) is not fresh; a live
     /// one is.
     /// </summary>
     [GameFact]

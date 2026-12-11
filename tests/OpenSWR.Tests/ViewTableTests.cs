@@ -24,7 +24,6 @@ public class ViewTableTests
         Assert.Equal([x], table.ParentedTo(a, Owner.Alliance));
         Assert.Equal([y], table.ParentedTo(a, Owner.Empire));
 
-        // Re-parent.
         vx.Parent = b;
         Assert.Empty(table.ParentedTo(a, Owner.Alliance));
         Assert.Equal([x], table.ParentedTo(b, Owner.Alliance));

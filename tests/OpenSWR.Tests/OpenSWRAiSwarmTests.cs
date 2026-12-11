@@ -64,8 +64,8 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// GitHub issue 1: an unscouted enemy system is stale, not fresh, so on day 2 a loaded swarm fleet weaker than the
-    /// median enemy fleet does not launch there (before the fix it did: 1.5 x the target's unknown, 0, known strength).
+    /// An unscouted enemy system is stale, not fresh, so on day 2 a loaded swarm fleet weaker than the median enemy
+    /// fleet does not launch there.
     /// </summary>
     [GameFact]
     public void WeakFleetWaitsAtAnUnscoutedTarget()

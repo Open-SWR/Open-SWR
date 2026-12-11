@@ -46,8 +46,7 @@ public class AiSaveTests(ITestOutputHelper output)
 
     /// <summary>
     /// <see cref="Text"/> with the timer slots, the views and the objects in key order: those tables' order is not
-    /// state (a game that dropped
-    /// dead slots / staged objects at a load inserts later entries elsewhere, audit 2026-10-26 #16); the draws,
+    /// state (a game that dropped dead slots / staged objects at a load inserts later entries elsewhere); the draws,
     /// commands and facts checked before are equal.
     /// </summary>
     static string Normalized(byte[] save)

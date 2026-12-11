@@ -198,8 +198,7 @@ public partial class AdvisorRuntimeTests
             Assert.True(Orders.Validate(game, destination).Success);
             Assert.True(Orders.Validate(game, build).Success);
             // A loaded game keeps the target as the system itself (Advisor.LoadedKey): state 3 still reads its record
-            // (audit 2026-10-26 #14) (the install has one class, so only the no-record branch's rand(1) tells them
-            // apart).
+            // (the install has one class, so only the no-record branch's rand(1) tells them apart).
             var loaded = new GarrisonDelegate { Machine = 3, Target = target, Producer = manager };
             int draws = 0;
             m.Rand = _ => { draws++; return 0; };

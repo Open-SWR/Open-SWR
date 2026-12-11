@@ -56,8 +56,8 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The training facility only when its maintenance fits: the seed 532947196 Alliance (none) with free maintenance
-    /// below it orders a Mine or Refinery (or moves a yard for one) instead of nothing.
+    /// The training facility only when its maintenance fits: an Alliance without one and with free maintenance below
+    /// its cost orders a Mine or Refinery (or moves a yard for one) instead of nothing.
     /// </summary>
     [GameFact]
     public void TrainingFacilityWaitsForMaintenance()
@@ -101,7 +101,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 6 production plan: the phase is expansion before day 150 and the weighted shortfalls lie within 0-1.5;
+    /// Production plan: the phase is expansion before day 150 and the weighted shortfalls lie within 0-1.5;
     /// production facilities first: the chosen kind has no idle manager and every kind before it in the order
     /// (shipyard, training facility, construction yard) has one; over 400 days the side adds shipyards (the unused
     /// maintenance after day 200 is logged).
@@ -319,7 +319,7 @@ public class OpenSWRAiProductionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 7 fighters and carriers: fighters go into an own fleet (a carrier at the yard, or one elsewhere for
+    /// Fighters and carriers: fighters go into an own fleet (a carrier at the yard, or one elsewhere for
     /// fighters that can jump) or into a threatened own system (its wing); own fleets with fighter room gather at own
     /// shipyard systems (sampled every 50 days, the travelling ones aside); fighters are ordered. Logs the fighter
     /// orders per 100 days and the free maintenance (fighters need maintenance: a full economy blocks them).

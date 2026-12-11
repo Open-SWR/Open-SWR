@@ -120,7 +120,7 @@ public class ScreenViewTests
         ViewObject view = ScreenViews.View(game, yard, yard.Owner) with { Owner = Owner.Alliance };
         int b = SdRef.IndexOf(yard.Type) switch { 1 => 9006, 2 => 9014, 3 => 9022, 4 => 9010, 5 => 9018, _ => 9026 };
         Assert.Equal(b, ScreenViews.FacilityPicture(view));
-        // Side-1 owner: base + 2.
+        // Alliance owner: base + 2.
         Assert.Equal(b + 2, ScreenViews.FacilityPicture(view with { Completed = false }));
         Assert.Equal(b + 1, ScreenViews.FacilityPicture(view with { Completed = false, Owner = Owner.Empire }));
         Assert.Equal(b + 3, ScreenViews.FacilityPicture(view with { Enroute = true }));

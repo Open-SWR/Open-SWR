@@ -110,7 +110,6 @@ public class DeletionTests
     /// </summary>
     static (bool Real, bool Alliance, bool Empire) StepUntilDeleted(GameState game, GameObject o)
     {
-        // Invariant checks between ticks.
         var invariants = new ViewInvariants(game);
         for (int i = 0; i < 12 * 200; i++)
         {

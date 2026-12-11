@@ -81,7 +81,7 @@ public class MissionEligibilityTests
     }
 
     /// <summary>
-    /// A never-visited rim system (fresh view: owner 3, not Explored, not Populated) allows diplomacy and espionage
+    /// A never-visited rim system (fresh view: neutral, not Explored, not Populated) allows diplomacy and espionage
     /// (TargetUnexplored), and research / recruitment / subdue / incite (ObjectiveOwnerRefused). A recon special force
     /// passes.
     /// </summary>

@@ -6,7 +6,8 @@ namespace OpenSWR.Tests;
 /// Invariants the original keeps by construction, checked between ticks (test only): no non-live view entry is parented
 /// to a deleted object and no character / special-force view holds a deleted mission; every mission's lock counter
 /// equals the views holding it plus the missions whose objective it is; no lock decrement hits the floor; the view
-/// table's parent index matches a full scan of the views. A live view's entry is skipped: it is not original state .
+/// table's parent index matches a full scan of the views. A live view's stored entry is skipped: a live view reads the
+/// real object, so its entry is not state the original keeps.
 /// </summary>
 sealed class ViewInvariants
 {

@@ -25,7 +25,7 @@ public class KnowledgeTests
         Assert.Equal(Owner.Empire, Knowledge.See(game, coruscant, Owner.Alliance).Owner);
         StarSystem rim = game.Systems.First(s => Family.Of(s.Type) == Families.RimSystem && s.Owner == Owner.Alliance
             && s != yavin);
-        // Fresh view: owner 3.
+        // Fresh view: neutral.
         Assert.Equal(Owner.Neutral, Knowledge.See(game, rim, Owner.Empire).Owner);
         Assert.Equal(Owner.Alliance, Knowledge.See(game, yavin, Owner.Empire).Owner);
         Character luke = game.Known.Luke!;

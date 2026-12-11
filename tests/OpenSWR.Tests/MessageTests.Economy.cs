@@ -88,7 +88,7 @@ public partial class MessageTests
         // A begin of the wrong sign for an Alliance-owned view: old 0 passes (old >= 0).
         x.SmugglingPercent = -5;
         Assert.Single(elog.Update(), m => m.Type == MessageType.Smuggling);
-        // An end from below on an owner-1 view: dropped.
+        // An end from below on an Alliance-owned view: dropped.
         x.SmugglingPercent = 0;
         Assert.DoesNotContain(elog.Update(), m => m.Type == MessageType.Smuggling);
     }

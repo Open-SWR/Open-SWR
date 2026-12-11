@@ -39,12 +39,12 @@ public class CommandTests
     }
 
     /// <summary>
-    /// Run 3 day 39 (Han + Chewbacca espionage at Coruscant): foil p = 35 for inputs [95, 0, 2, 10 | 12, 0, 1]; decoy p
+    /// Han + Chewbacca espionage at Coruscant: foil p = 35 for inputs [95, 0, 2, 10 | 12, 0, 1]; decoy p
     /// 96 / 96 / 95 for key 90 - D (D = 10, 1, 12); Han's injury check from the traced generator state: chance(1) r =
     /// 0, then roll(1) = 0, roll(29) = 24, + 1 gives Injury 25.
     /// </summary>
     [GameFact]
-    public void EncounterFormulasOfRun3()
+    public void EncounterFormulasOfAnEspionage()
     {
         var game = new GameState(new GameSettings(Owner.Alliance, 1, 0, 0, 1570241797), Definitions);
         Assert.Equal(35, Missions.FoilChance(game, 95, 0, 10, 0));

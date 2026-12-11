@@ -9,7 +9,7 @@ namespace OpenSWR.Tests;
 public class AiMatchTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Version 9 time slices: an observer. A fixed-seed game played with the slice recorder gives the same checkpoints,
+    /// Time slices are an observer: a fixed-seed game played with the slice recorder gives the same checkpoints,
     /// owner changes, missions and result as without it (no draw, no state change), and records one slice per 100 days.
     /// </summary>
     [GameFact]
@@ -81,7 +81,7 @@ public class AiMatchTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 5 measurement: every system owner change of a 150-day game is recorded with a cause, the gains and
+    /// Owner change measurement: every system owner change of a 150-day game is recorded with a cause, the gains and
     /// losses add up to the systems' owner counts, and the cause table lists every cause overall and per period.
     /// </summary>
     [GameFact]
@@ -106,8 +106,7 @@ public class AiMatchTests(ITestOutputHelper output)
             Assert.Equal(expected, side == Owner.Alliance ? r.Checkpoints[^1].Alliance.Systems
                 : r.Checkpoints[^1].Empire.Systems);
         }
-        // Version 6: an assault loss per troop loss, with the loser's value and troops; the production mix has every
-        // category.
+        // An assault loss per troop loss, with the loser's value and troops; the production mix has every category.
         Assert.Equal(r.Changes.Count(c => c.Cause == ChangeCause.Troops && c.From is Owner.Alliance or Owner.Empire),
             r.AssaultLosses.Count);
         Assert.All(r.AssaultLosses, a => Assert.True(a.Value >= 0 && a.TroopsBefore >= 0 && a.Landed >= 1));

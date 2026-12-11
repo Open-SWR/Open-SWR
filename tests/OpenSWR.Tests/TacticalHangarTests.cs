@@ -574,7 +574,6 @@ public class TacticalHangarTests
     {
         (GameState game, TacticalBattle b0, List<TacticalUnit> _, List<TacticalUnit> _) = Scene(new Script([], []),
             [SdRef.Make(Families.CapitalShip, 66)], [SdRef.Make(Families.CapitalShip, 133)]);
-        // X-wing squadron in the system.
         b0.System.Add(new GameObject(Refs.XWingSquadron, Owner.Alliance, game.NextId()));
         var b = new TacticalBattle(game, b0.System, Owner.Alliance, new Script([], []).Draw);
         b.Computer[1] = false;

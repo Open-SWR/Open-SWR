@@ -262,7 +262,7 @@ public class ProductionTargetTests
             troop.Remove();
         }
 
-        // The Populated path: support control 3, no troops gives owner 3.
+        // The Populated path: support control 3, no troops gives a neutral owner.
         home.Populated = false;
         Systems.StoreControl(game, home, Systems.Control(game, home));
         while (game.Clock.DispatchOne(game))
@@ -409,7 +409,7 @@ public class ProductionTargetTests
     }
 
     /// <summary>
-    /// Manager Existing hook: a destroyed manager cancels its queue (reason ProductionCancelled) and has owner 3.
+    /// Manager Existing hook: a destroyed manager cancels its queue (reason ProductionCancelled) and is neutral.
     /// </summary>
     [GameFact]
     public void DestroyedManagerCancelsItsQueue()

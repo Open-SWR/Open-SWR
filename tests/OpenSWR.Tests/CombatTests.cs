@@ -288,7 +288,7 @@ public partial class CombatTests
         Assert.Null(Fleets.Search(game, fighter, from, null, flag: false, stay: true));
 
         Fleet empireFleet = from.Add(new Fleet(Refs.Fleet, Owner.Empire, game.NextId()));
-        // Flag 0 closes the fleet's own system (Refusal.DestinationClosed), so it leaves (run 9 day 164): no own
+        // Flag 0 closes the fleet's own system (Refusal.DestinationClosed), so it leaves: no own
         // unblockaded system or own fleet here, so stage 5, the nearest own blockaded system.
         Assert.Equal(blockaded, Fleets.Search(game, empireFleet, from, null, flag: false, stay: true));
         // Flag != 0: stage 1 accepts it (MoveObject).

@@ -369,7 +369,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 4 foil marks: after a foil at a system every covert estimate there uses a foil chance of at least 0.5, a
+    /// Foil marks: after a foil at a system every covert estimate there uses a foil chance of at least 0.5, a
     /// second foil raises it to 0.65, and the mark ends 60 days after the last foil.
     /// </summary>
     [GameFact]
@@ -403,7 +403,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Version 3 minimum chance: no diplomacy or character subdue starts below MinChance (the member's attempt chance
+    /// Minimum chance: no diplomacy or character subdue starts below MinChance (the member's attempt chance
     /// at the decision, from the side's view of the target); recalls (the recall command) of low-chance missions pass
     /// validation.
     /// </summary>
@@ -411,7 +411,6 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
     public void DiplomacyAndSubdueOnlyAtTheMinimumChance()
     {
         int started = 0;
-        int recalls = 0;
         int recallable = 0;
         foreach (Owner side in new[] { Owner.Alliance, Owner.Empire })
         {
@@ -436,7 +435,10 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
                 foreach ((Command c, OrderResult r) in ai.Recorded().IssueTrace!.Skip(from))
                 {
                     if (c.Type == CommandType.MissionOrder)
-                    { recalls++; Assert.True(r.Success); }
+                    {
+                        Assert.True(r.Success);
+                    }
+
                     if (c.Type != CommandType.CreateMission || !r.Success
                         || Kind(c) is not (MissionKind.Diplomacy or MissionKind.SubdueUprising))
                     {
@@ -457,7 +459,7 @@ public class OpenSWRAiWatchTests(ITestOutputHelper output)
                 }
             }
         }
-        output.WriteLine($"diplomacy / subdue started {started}, recalls {recalls}, recallable checks {recallable}");
+        output.WriteLine($"diplomacy / subdue started {started}, recallable checks {recallable}");
         Assert.True(started > 0);
         Assert.True(recallable > 0);
     }

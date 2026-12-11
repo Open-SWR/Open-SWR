@@ -110,8 +110,6 @@ public partial class TacticalTests
         Assert.Equal(autoDraws, tacDraws);
     }
 
-    // Simulation core.
-
     /// <summary>
     /// Scripted C-rand draws: fire chance (0, 2) answers from <paramref name="fire"/> (then 1), others from
     /// <paramref name="rest"/> (then hi); every request logged.

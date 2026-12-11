@@ -195,8 +195,8 @@ public class StoryTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Deployment check in an abode: Han held at Jabba's Palace (owner 2) and a bounty hunter there stay.
-    /// Luke (owner 1) at Dagobah (owner 3) autoroutes. Abodes take characters and special forces only.
+    /// Deployment check in an abode: Han held at Jabba's Palace (owned by the Empire) and a bounty hunter there stay.
+    /// Luke (Alliance) at Dagobah (neutral) autoroutes. Abodes take characters and special forces only.
     /// </summary>
     [GameFact]
     public void DeploymentCheckInAbodes()
