@@ -16,8 +16,8 @@ public sealed partial class TacticalUi
         static int V(double value, double b) => b != 0 ? (int)Math.Truncate(100 * (value / b)) : 0;
         int[] v =
         [
-            V(BattleEngine.ShieldRate(u), u.BaseSrr),
-            V(BattleEngine.WeaponRate(u), 3.75 * u.Wrr),
+            V(BattleEngine.ShieldRate(u), u.BaseShieldRecharge),
+            V(BattleEngine.WeaponRate(u), 3.75 * u.WeaponRecharge),
             V(TacticalBattle.TractorPowerOf(t), t.TractorPower),
             V(_b.Speed(t), u.BaseSpeed),
             V(u.Hyperdrives - u.HyperCh, u.Hyperdrives),

@@ -11,7 +11,7 @@ public static partial class BattleEngine
         double s0 = t.Shield;
         double h0 = t.Hull;
         int draws = 0;
-        List<int> crits = [];
+        List<CriticalKind> crits = [];
         if (t.Hull > 0)
         {
             string site = rand.Trace is null ? ""
@@ -35,10 +35,7 @@ public static partial class BattleEngine
                 t.Hull = h < 0 ? 0 : h;
                 draws++;
                 double x = F((t.Hull - old) * 100 / old + rand.Rand(100, site + "h"));
-                CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80
-                    ? CriticalKind.Tractor
-                    : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
-                if (k is { } crit)
+                if (CritBand(x) is { } crit)
                 {
                     Hit(crit);
                 }
@@ -48,13 +45,20 @@ public static partial class BattleEngine
 
         void Hit(CriticalKind k)
         {
-            crits.Add((int)k);
+            crits.Add(k);
             Crit(t, k);
         }
     }
 
     /// <summary>
-    /// Critical hit k: ShieldCH / WeaponCH / TractorCH / SpeedCH + 1 (cap 4), k = 4 hyperdrive + 1 (cap the hyperdrive
+    /// Critical-hit band of a hull hit value: above 95 hyperdrive, above 90 speed, above 80 tractor, above 65 weapon,
+    /// above 50 shield, else none (both battles share it).
+    /// </summary>
+    internal static CriticalKind? CritBand(double x) => x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed
+        : x > 80 ? CriticalKind.Tractor : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
+
+    /// <summary>
+    /// Critical hit k: ShieldCH / WeaponCH / TractorCH / SpeedCH + 1 (cap 4), Hyperdrive + 1 (cap the hyperdrive
     /// count).
     /// </summary>
     internal static void Crit(Unit t, CriticalKind k)

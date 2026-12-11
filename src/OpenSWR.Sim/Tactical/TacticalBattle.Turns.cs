@@ -386,8 +386,7 @@ public sealed partial class TacticalBattle
     {
         bool CanJump(BattleEngine.Unit u) => this.CanJump(_byUnit[u]);
         if (side.Ships.Concat(side.Fighters)
-            .Any(u => CanJump(u) && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering
-            or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace))
+            .Any(u => CanJump(u) && InBattle(u.State)))
         {
             return;
         }

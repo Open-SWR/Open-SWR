@@ -3,7 +3,7 @@ namespace OpenSWR.Sim;
 /// <summary>Automatic battle engine part: candidate lists and targeting.</summary>
 public static partial class BattleEngine
 {
-    /// <summary>Retreat: state 9 and out of the lists and its group; skips retreated / destroyed units.</summary>
+    /// <summary>Retreat: Withdrawn and out of the lists and its group; skips retreated / destroyed units.</summary>
     static void Retreat(Unit u, Side[] sides)
     {
         if (u.State is TacticalUnitState.Withdrawn or TacticalUnitState.Destroyed)
@@ -32,8 +32,11 @@ public static partial class BattleEngine
             }
         }
         foreach (Side side in sides)
-        // An activated unit sits in side index 1's list.
-        { side.Ships.Remove(u); side.Fighters.Remove(u); }
+        {
+            // An activated unit sits in side index 1's list.
+            side.Ships.Remove(u);
+            side.Fighters.Remove(u);
+        }
     }
 
     /// <summary>Scene alive: finished, hull != 0, not withdrawn.</summary>
@@ -48,22 +51,22 @@ public static partial class BattleEngine
 
     /// <summary>
     /// Threat: 15 * strength + 1.0 per passenger record aboard - 0.01 * R /
-    /// base SRR - 0.01 * hf - 0.01 in state 1 / 3; the fire-record term is empty here. A fighter's base is rewritten by
+    /// base SRR - 0.01 * hf - 0.01 when Docked or Launching; the fire-record term is empty here. A fighter's base is rewritten by
     /// the read itself 1.0 while it has hull, 0 otherwise (Inferred for the 0 / 0 case).
     /// </summary>
     internal static double Threat(Unit u)
     {
-        double shield = u.Type == TacticalUnitType.Fighter ? (u.Hull > 0 ? 1 : 0) : u.BaseSrr > 0
-            ? ShieldRate(u) / u.BaseSrr : 0;
+        double shield = u.Type == TacticalUnitType.Fighter ? (u.Hull > 0 ? 1 : 0) : u.BaseShieldRecharge > 0
+            ? ShieldRate(u) / u.BaseShieldRecharge : 0;
         return Rate(u, true, 1, false) * 15 + u.Passengers - 0.01 * shield - 0.01 * u.Hf
             - (u.State is TacticalUnitState.Docked or TacticalUnitState.Launching ? 0.01 : 0);
     }
 
-    /// <summary>Wanted test: state 2 and weapon rate != 0.</summary>
+    /// <summary>Wanted test: Active and weapon rate != 0.</summary>
     static bool Wanted(Unit u) => u.State == TacticalUnitState.Active && WeaponRate(u) != 0;
 
     /// <summary>
-    /// Group rate: sum over the group's members in state 2 / 4 / 6 of the unit rate on <paramref name="t"/>, rounded to
+    /// Group rate: sum over the group's active members (Active, Recovering, JumpOrdered) of the unit rate on <paramref name="t"/>, rounded to
     /// float per member.
     /// </summary>
     internal static double GroupRate(Group g, Unit t, Side[] sides)
@@ -81,8 +84,8 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Candidates and targeting: the other side's non-fighter units and fighter units in state 2,
-    /// wanted gives C, else state 2 gives U; its pending units in state 1 / 3 gives C; each by -threat, ties by key; U
+    /// Candidates and targeting: the other side's non-fighter units and Active fighter units, wanted gives C, else
+    /// Active gives U; its pending units Docked or Launching give C; each by -threat, ties by key; U
     /// appended. L = the fighters of C, then its non-fighters; C := its non-fighters, then L. Each own group not
     /// skipped (scorer skip test) goes to S2 if its leader has a laser, else S1; evaluator(S1, C), evaluator(S2, L).
     /// Groups keep their target until pooled again; an empty candidate list assigns nothing.
@@ -132,7 +135,7 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Skip rule: a fighter formation with a member in state 1 / 3; else the current target wanted and TTK &lt; 300 (
+    /// Skip rule: a fighter formation with a member Docked or Launching; else the current target wanted and TTK &lt; 300 (
     /// != -1) alone or cumulative over the side's other groups on it (each adds its rate, the last value counts).
     /// </summary>
     internal static bool SkipRule(Group g, IEnumerable<Group> sideGroups, Func<Unit, bool> wanted, TtkFn ttk)
@@ -221,7 +224,11 @@ public static partial class BattleEngine
                 if (InRange(s.Ttk(t, k[e], ref sum)))
                 {
                     for (int i = k.Count - 1; i >= e; i--)
-                    { s.Assign(k[i], t); pool.Remove(k[i]); }
+                    {
+                        s.Assign(k[i], t);
+                        pool.Remove(k[i]);
+                    }
+
                     break;
                 }
             }

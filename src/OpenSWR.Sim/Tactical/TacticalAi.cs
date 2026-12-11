@@ -275,9 +275,8 @@ public sealed partial class TacticalBattle
                 sum += u.Position;
             }
 
-            int n = _units.Count(u => u.Side == s && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering
-                or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace
-                or TacticalUnitState.DeathStarRun);
+            int n = _units.Count(u => u.Side == s
+                && (InBattle(u.State) || u.State == TacticalUnitState.DeathStarRun));
             _fresh[s] = n == 0 ? V3.Zero : sum * (1.0 / n);
         }
     }

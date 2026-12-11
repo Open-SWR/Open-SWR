@@ -9,7 +9,7 @@ public static partial class BattleEngine
     /// Strength: no state test; sum of the rate against a ship over the non-fighter list (a unit
     /// left out while some group of the other side targets it with a rate >= its shield recharge), every unit of the
     /// fighter list and, for side index 1, every pending unit of the shared pending list; while the scene is alive an
-    /// f32 add of 20000000 for side index 1, and for side index 0 under the exposure test (the group fields never equal
+    /// f32 add of <see cref="DeathStarBonus"/> for side index 1, and for side index 0 under the exposure test (the group fields never equal
     /// 6, Inferred).
     /// </summary>
     internal static double Strength(Side side, Side[] sides)
@@ -38,7 +38,7 @@ public static partial class BattleEngine
             }
         }
 
-        return Alive(sides[1].Scene) && (side.Index == 1 || Exposed(sides)) ? F(sum + 20000000.0) : sum;
+        return Alive(sides[1].Scene) && (side.Index == 1 || Exposed(sides)) ? F(sum + DeathStarBonus) : sum;
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ public static partial class BattleEngine
         side.RetreatAllowed && side.State == TacticalSideState.Fighting
         && !sides[1 - side.Index].Ships.Any(u => u.Blocker)
         && (side.Fighters.Concat(side.Ships).Any(u => CanJump(u, side))
-        || side.Index == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Unfinished));
+        || (side.Index == 1 && sides[1].Scene is { } sc && (Alive(sc) || sc.Unfinished)));
 
     /// <summary>Withdraw decision: both strengths recomputed at decision time (the other side's stored).</summary>
     static bool Withdraw(Side side, Side[] sides)
@@ -108,7 +108,7 @@ public static partial class BattleEngine
 
     /// <summary>
     /// Hangar dock: accepts while its count is below its capacity (the scene hangar too, Inferred).
-    /// Docked: the carrier is set, state 1, count + 1.
+    /// Docked: the carrier is set, state Docked, count + 1.
     /// </summary>
     internal static bool Dock(Unit f, Unit carrier)
     {
@@ -123,9 +123,9 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Cannot jump, state 2 only: its own carrier (the Death Star scene while alive, else a capital ship in state
-    /// 2), else the first ship of the side's non-fighter list in state 2 with room, else (side index 1) the live Death
-    /// Star scene. Docked: state 5, out of its lists. Inferred: a full or gone own carrier falls through to the list.
+    /// Cannot jump, Active only: its own carrier (the Death Star scene while alive, else an Active capital ship),
+    /// else the first Active ship of the side's non-fighter list with room, else (side index 1) the live Death Star
+    /// scene. Docked: state Recovered, out of its lists. Inferred: a full or gone own carrier falls through to the list.
     /// </summary>
     static bool Land(Unit u, Side side, Side[] sides)
     {
@@ -139,7 +139,7 @@ public static partial class BattleEngine
             && (c.Type == TacticalUnitType.DeathStarScene ? Alive(scene) && Dock(u, scene!)
             : c.State == TacticalUnitState.Active && Dock(u, c));
         docked = docked || side.Ships.Any(x => x.State == TacticalUnitState.Active && Dock(u, x));
-        docked = docked || side.Index == 1 && Alive(scene) && Dock(u, scene!);
+        docked = docked || (side.Index == 1 && Alive(scene) && Dock(u, scene!));
         if (!docked)
         {
             return false;
@@ -151,8 +151,8 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Finish: per fighter of the battle list in state 1 / 2 / 5 / 9, the first capital ship of the list from
-    /// its start on the fighter's side in state 2 / 9 with room takes it (no old-carrier preference); else, side index
+    /// Finish: per fighter of the battle list Docked, Active, Recovered or Withdrawn, the first capital ship of the list
+    /// from its start on the fighter's side Active or Withdrawn with room takes it (no old-carrier preference); else, side index
     /// 1, the Death Star scene while alive or withdrawn; else it keeps its state and carrier.
     /// </summary>
     static void Finish(Side[] sides)

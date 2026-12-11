@@ -5,29 +5,29 @@ public static partial class BattleEngine
 {
     static BattleResult Result(Side[] sides)
     {
-        int[] S = new int[7];
+        int[] summary = new int[7];
         bool Active(Side x) => x.Lists.Any(u => u.State == TacticalUnitState.Active);
-        S[0] = sides[0].State == TacticalSideState.Withdrawn
+        summary[0] = sides[0].State == TacticalSideState.Withdrawn
             && sides[0].Units.Any(u => u.State == TacticalUnitState.Withdrawn) ? 1 : 0;
         Unit? scene = sides[1].Scene;
-        S[2] = sides[1].State == TacticalSideState.Withdrawn
+        summary[2] = sides[1].State == TacticalSideState.Withdrawn
             && (sides[1].Units.Any(u => u.State == TacticalUnitState.Withdrawn) || scene?.Withdrawn == true) ? 1 : 0;
         // Not computed while the scene is alive.
-        S[1] = !Alive(scene) && !Active(sides[1]) && S[0] == 0 ? 1 : 0;
-        S[3] = !Active(sides[0]) && S[2] == 0 ? 1 : 0;
-        if (S[1] != 0 && S[3] != 0)
+        summary[1] = !Alive(scene) && !Active(sides[1]) && summary[0] == 0 ? 1 : 0;
+        summary[3] = !Active(sides[0]) && summary[2] == 0 ? 1 : 0;
+        if (summary[1] != 0 && summary[3] != 0)
         {
-            S[1] = S[3] = 0;
+            summary[1] = summary[3] = 0;
         }
 
-        return Records(sides, S, true);
+        return Records(sides, summary, true);
     }
 
     /// <summary>
-    /// The records F / C / D of every unit of the battle list with the summary S; both branches (the tactical battle
-    /// uses the same records).
+    /// The records F / C / D of every unit of the battle list with the summary words; both branches (the tactical
+    /// battle uses the same records).
     /// </summary>
-    internal static BattleResult Records(Side[] sides, int[] S, bool auto)
+    internal static BattleResult Records(Side[] sides, int[] summary, bool auto)
     {
         Unit? scene = sides[1].Scene;
         var fighters = new Dictionary<GameObject, FighterResult>();
@@ -41,7 +41,7 @@ public static partial class BattleEngine
             {
                 fighters[u.Object] =
                     new FighterResult(u.State == TacticalUnitState.Destroyed ? 0
-                    : Math.Max(1, (int)Math.Truncate(u.Hull / 8.0)),
+                    : Math.Max(1, (int)Math.Truncate(u.Hull / HullPerFighter)),
                     u.State is TacticalUnitState.Docked or TacticalUnitState.Recovered
                     ? Resolve(u.Carrier, sides)?.Object : null);
             }
@@ -57,6 +57,6 @@ public static partial class BattleEngine
             deathStars[ds] = new DeathStarResult((int)Math.Truncate(scene!.Hull), scene.Hull > 0);
         }
 
-        return new BattleResult(auto, S, fighters, ships, deathStars);
+        return new BattleResult(auto, summary, fighters, ships, deathStars);
     }
 }

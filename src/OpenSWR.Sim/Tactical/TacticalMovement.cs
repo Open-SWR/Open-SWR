@@ -222,9 +222,8 @@ public sealed partial class TacticalBattle
         (Math.Max(0.5 * Math.Abs(dy), 0.5), Math.Max(Math.Sqrt(dx * dx + dz * dz), 0.5),
         new V3(Math.Abs(dx), Math.Abs(dy), Math.Abs(dz)));
 
-    /// <summary>Unit active: state 2, 4 or 6.</summary>
-    static bool IsActive(BattleEngine.Unit? u)
-        => u is { State: TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered };
+    /// <summary>Unit active: an active state.</summary>
+    static bool IsActive(BattleEngine.Unit? u) => u is not null && IsActive(u.State);
 
     /// <summary>
     /// Admiral bonus A: the side's admiral value while the admiral's ship is active (2, 4 or 6), else 1.0.

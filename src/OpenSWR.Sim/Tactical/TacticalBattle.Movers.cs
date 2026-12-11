@@ -252,12 +252,12 @@ public sealed partial class TacticalBattle
         {
             if (count > 0)
             {
-                list.Add((range, sign * count * w * Base * factor));
+                list.Add((range, sign * count * w * BattleEngine.Base * factor));
             }
         }
         Add(u.U.Arcs[a, 1], u.U.IonRange, ship ? 1.0 : 0.5);
         Add(u.U.Arcs[a, 2], u.U.TlRange, ship ? 1.0 : 0.5);
-        Add(u.U.Arcs[a, 0], u.U.LaserRange, ship ? LaserVsShip : 1.0);
+        Add(u.U.Arcs[a, 0], u.U.LaserRange, ship ? BattleEngine.LaserVsShip : 1.0);
     }
 
     /// <summary>

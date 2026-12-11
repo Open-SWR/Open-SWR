@@ -30,9 +30,9 @@ public static partial class BattleEngine
     // Capital ship: f(Scale(B)) - B * 0.25 * counter
     // (at least 0), fighter f(hull * 3.751f / 8) and f(hull * 0.025f / 8).
     internal static double WeaponRate(Unit u) => u.Type == TacticalUnitType.Fighter ? F(u.Hull * (double)3.751f / 8)
-        : Math.Max(0, F(Scale(u, F(3.75 * u.Wrr))) - F(3.75 * u.Wrr) * 0.25 * u.WeaponCh);
+        : Math.Max(0, F(Scale(u, F(3.75 * u.WeaponRecharge))) - F(3.75 * u.WeaponRecharge) * 0.25 * u.WeaponCh);
     internal static double ShieldRate(Unit u) => u.Type == TacticalUnitType.Fighter ? F(u.Hull * (double)0.025f / 8)
-        : Math.Max(0, F(Scale(u, u.Srr)) - u.Srr * 0.25 * u.ShieldCh);
+        : Math.Max(0, F(Scale(u, u.ShieldRecharge)) - u.ShieldRecharge * 0.25 * u.ShieldCh);
     internal static bool HasLaser(Unit u) => Enumerable.Range(0, 4).Any(a => u.Arcs[a, 0] > 0);
     internal static bool CanJump(Unit u, Side side) => u.Hyperdrives - u.HyperCh > 0 && Speed(u, side) != 0;
 

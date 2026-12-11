@@ -548,7 +548,7 @@ public sealed partial class TacticalBattle
             {
                 keep = true;
                 double b = Math.Min(Commander(0), 9.0);
-                double v = u.U.Hf * u.U.Torpedo * Torpedo + b;
+                double v = u.U.Hf * u.U.Torpedo * BattleEngine.Torpedo + b;
                 if (_between(1, 100) <= Math.Truncate(v * 0.5))
                 {
                     if (hit)

@@ -19,13 +19,8 @@ public sealed partial class TacticalBattle
             IonT = new TacticalUnit?[4];
     }
 
-    static double Distance(TacticalUnit a, TacticalUnit b)
-    {
-        double dx = b.Position.X - a.Position.X;
-        double dy = b.Position.Y - a.Position.Y;
-        double dz = b.Position.Z - a.Position.Z;
-        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
-    }
+    /// <summary>Distance between two units.</summary>
+    static double Distance(TacticalUnit a, TacticalUnit b) => (b.Position - a.Position).Length;
 
     /// <summary>
     /// Arc of a target: horizontal plane, the heading turned by +/- 45 deg; a fighter shooter (Inferred) gives arc 0.
@@ -42,21 +37,29 @@ public sealed partial class TacticalBattle
         (double fx, double fz) = a.Heading;
         double c = Math.Cos(Math.PI / 4);
         double s = Math.Sin(Math.PI / 4);
-        double A = dx * (fx * c - fz * s) + dz * (fz * c + fx * s);
-        double B = dx * (fx * c + fz * s) + dz * (fz * c - fx * s);
-        return A >= 0 ? (B >= 0 ? 0 : 3) : (B >= 0 ? 1 : 2);
+        double left = dx * (fx * c - fz * s) + dz * (fz * c + fx * s);
+        double right = dx * (fx * c + fz * s) + dz * (fz * c - fx * s);
+        return left >= 0 ? (right >= 0 ? 0 : 3) : (right >= 0 ? 1 : 2);
     }
 
-    // Weapon factor constants, read from the original bytes (single precision).
-    const double Base = 0.26666668f;
-    const double LaserVsShip = 0.167f;
-    const double Torpedo = 0.53333336f;
+    /// <summary>The result of an aimed shot.</summary>
+    enum ShotOutcome
+    {
+        /// <summary>The arc toward the target is not ready.</summary>
+        ArcNotReady,
+        /// <summary>The target is beyond the unit's longest range.</summary>
+        OutOfRange,
+        /// <summary>No weapon fired.</summary>
+        NothingFired,
+        /// <summary>Some weapon fired.</summary>
+        Fired,
+    }
 
     /// <summary>
     /// Fire decision: active, not jump-ordered, an arc ready; draw rand() % 3, only 0 goes on; the group's
-    /// current target P (mission 1: no fire; no arc against P's type: stop) by an aimed shot, then, while r = 2 (also
-    /// without P), the nearest-enemy list; opportunistic fire when the group is on mission 4 or (the unit
-    /// has a laser and r = 2).
+    /// current target P (Escort: no fire; no arc against P's type: stop) by an aimed shot, then, while out of range
+    /// (also without P), the nearest-enemy list; opportunistic fire when the group is on AttackFighters or (the unit
+    /// has a laser and the last aimed shot was out of range).
     /// </summary>
     void Fire(TacticalUnit t)
     {
@@ -71,7 +74,7 @@ public sealed partial class TacticalBattle
             return;
         }
 
-        int r = 2;
+        ShotOutcome r = ShotOutcome.OutOfRange;
         TacticalGroup? g = t.Group;
         if (g is not null)
         {
@@ -91,7 +94,7 @@ public sealed partial class TacticalBattle
             }
             foreach (TacticalUnit next in g.NearestList)
             {
-                if (r != 2)
+                if (r != ShotOutcome.OutOfRange)
                 {
                     break;
                 }
@@ -101,32 +104,33 @@ public sealed partial class TacticalBattle
         }
         // Tractor beam handling.
         Tractor(t, g is null ? null : Current(g));
-        if (g is { Mission: TacticalMissionNumber.AttackFighters } || BattleEngine.HasLaser(u) && r == 2)
+        if (g is { Mission: TacticalMissionNumber.AttackFighters }
+            || (BattleEngine.HasLaser(u) && r == ShotOutcome.OutOfRange))
         {
             Opportunistic(t);
         }
     }
 
-    /// <summary>Aimed shot at P, giving r: 1 arc not ready, 2 out of range, 3 nothing fired, 4 fired.</summary>
-    int Aimed(TacticalUnit t, TacticalUnit p)
+    /// <summary>Aimed shot at P.</summary>
+    ShotOutcome Aimed(TacticalUnit t, TacticalUnit p)
     {
         BattleEngine.Unit u = t.U;
         if (p.Fighter && !u.Ready[0])
         {
-            return 1;
+            return ShotOutcome.ArcNotReady;
         }
 
         double d = Distance(t, p);
         if (d > BattleEngine.MaxRange(u))
         {
-            return 2;
+            return ShotOutcome.OutOfRange;
         }
 
         var slots = new Slots();
         int a = ArcOf(t, p);
         if (!u.Ready[a])
         {
-            return 1;
+            return ShotOutcome.ArcNotReady;
         }
 
         bool ship = !p.Fighter;
@@ -135,20 +139,21 @@ public sealed partial class TacticalBattle
         double tl = u.Arcs[a, 2];
         if (ion > 0 && d <= u.IonRange && p.U.Type == TacticalUnitType.CapitalShip)
         {
-            (slots.Ion[a], slots.IonT[a]) = (ion * Base * 1.0, p);
+            (slots.Ion[a], slots.IonT[a]) = (ion * BattleEngine.Base * 1.0, p);
         }
 
         if (tl > 0 && d <= u.TlRange)
         {
-            (slots.Tl[a], slots.TlT[a]) = (tl * Base * (ship ? 1.0 : 0.5), p);
+            (slots.Tl[a], slots.TlT[a]) = (tl * BattleEngine.Base * (ship ? 1.0 : 0.5), p);
         }
 
         if (laser > 0 && d <= u.LaserRange)
         {
-            (slots.Laser[a], slots.LaserT[a]) = (laser * (ship ? LaserVsShip : 1.0) * Base, p);
+            (slots.Laser[a], slots.LaserT[a]) =
+                (laser * (ship ? BattleEngine.LaserVsShip : 1.0) * BattleEngine.Base, p);
         }
 
-        return Execute(t, slots) ? 4 : 3;
+        return Execute(t, slots) ? ShotOutcome.Fired : ShotOutcome.NothingFired;
     }
 
     /// <summary>
@@ -161,7 +166,7 @@ public sealed partial class TacticalBattle
         BattleEngine.Unit u = t.U;
         List<TacticalUnit> candidates = FireQuery(t, BattleEngine.MaxRange(u));
         var slots = new Slots();
-        double hf = u.HullMax > 0 ? u.Hull / u.HullMax : 0;
+        double hf = u.Hf;
         foreach (TacticalUnit c in candidates)
         {
             int a = ArcOf(t, c);
@@ -171,8 +176,8 @@ public sealed partial class TacticalBattle
             }
 
             double d = Distance(t, c);
-            double tl = u.Arcs[a, 2] * Base * 0.5;
-            double laser = u.Arcs[a, 0] * 1.0 * Base;
+            double tl = u.Arcs[a, 2] * BattleEngine.Base * 0.5;
+            double laser = u.Arcs[a, 0] * 1.0 * BattleEngine.Base;
             if (u.Arcs[a, 2] > 0 && d <= u.TlRange && slots.Tl[a] < tl)
             {
                 (slots.Tl[a], slots.TlT[a]) = (hf * tl, c);
@@ -199,7 +204,7 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Fire execution: repeatedly the arc with the largest slot total (first on ties) fires ion, laser (+ a fighter's
     /// torpedo at an unshielded ship within torpedo range), turbolaser; each only with a value != 0, a target still
-    /// active and the shooter not jump-ordered; display messages and hit messages with their stamps (T = the stamp
+    /// active and the shooter not jump-ordered; display messages and hit messages with their stamps (stamp = the stamp
     /// base); energy -= the weapon count, ready := 0, the arc queued for recharge. Returns whether something fired.
     /// </summary>
     bool Execute(TacticalUnit t, Slots s)
@@ -224,27 +229,27 @@ public sealed partial class TacticalBattle
             }
 
             int arc = best;
-            int T = Stamp;
+            int stamp = Stamp;
             bool Ok(TacticalUnit? x) => x is { Active: true } && u.State != TacticalUnitState.JumpOrdered;
             if (s.Ion[arc] != 0 && Ok(s.IonT[arc]))
             {
                 (TacticalUnit p, double v) = (s.IonT[arc]!, s.Ion[arc]);
-                Post(T + 1, TacticalMessage.IonShot, () => Show(TacticalMessage.IonShot, t, p, v));
-                Post(T + 2, TacticalMessage.IonHit, () => { if (p.Active) { IonHit(p, v, t); } });
+                Post(stamp + 1, TacticalMessage.IonShot, () => Show(TacticalMessage.IonShot, t, p, v));
+                Post(stamp + 2, TacticalMessage.IonHit, () => { if (p.Active) { IonHit(p, v, t); } });
                 Spend(arc, u.Arcs[arc, 1]);
             }
             if (s.Laser[arc] != 0 && Ok(s.LaserT[arc]))
             {
                 (TacticalUnit p, double v) = (s.LaserT[arc]!, s.Laser[arc]);
-                Post(T, TacticalMessage.LaserShot, () => Show(TacticalMessage.LaserShot, t, p, v));
-                Post(T + 1, TacticalMessage.LaserHit,
+                Post(stamp, TacticalMessage.LaserShot, () => Show(TacticalMessage.LaserShot, t, p, v));
+                Post(stamp + 1, TacticalMessage.LaserHit,
                     () => { if (p.Active) { Hit(p, v, t, ratio: true, TacticalWeapon.Laser); } });
                 double sf = p.ShieldMax > 0 ? p.Shield / p.ShieldMax : 0;
                 if (t.Fighter && !p.Fighter && sf == 0 && Distance(t, p) <= u.TorpedoRange)
                 {
-                    double hf = u.HullMax > 0 ? u.Hull / u.HullMax : 0, torpedo = hf * u.Torpedo * Torpedo;
-                    Post(T, TacticalMessage.TorpedoShot, () => Show(TacticalMessage.TorpedoShot, t, p, torpedo));
-                    Post(T + 2, TacticalMessage.TorpedoHit,
+                    double torpedo = u.Hf * u.Torpedo * BattleEngine.Torpedo;
+                    Post(stamp, TacticalMessage.TorpedoShot, () => Show(TacticalMessage.TorpedoShot, t, p, torpedo));
+                    Post(stamp + 2, TacticalMessage.TorpedoHit,
                         () => { if (p.Active) { Hit(p, torpedo, t, ratio: false, TacticalWeapon.Torpedo); } });
                 }
                 Spend(arc, u.Arcs[arc, 0]);
@@ -252,8 +257,8 @@ public sealed partial class TacticalBattle
             if (s.Tl[arc] != 0 && Ok(s.TlT[arc]))
             {
                 (TacticalUnit p, double v) = (s.TlT[arc]!, s.Tl[arc]);
-                Post(T, TacticalMessage.TurbolaserShot, () => Show(TacticalMessage.TurbolaserShot, t, p, v));
-                Post(T + 1, TacticalMessage.TurbolaserHit,
+                Post(stamp, TacticalMessage.TurbolaserShot, () => Show(TacticalMessage.TurbolaserShot, t, p, v));
+                Post(stamp + 1, TacticalMessage.TurbolaserHit,
                     () => { if (p.Active) { Hit(p, v, t, ratio: true, TacticalWeapon.Turbolaser); } });
                 Spend(arc, u.Arcs[arc, 2]);
             }
@@ -324,7 +329,11 @@ public sealed partial class TacticalBattle
         double s0 = u.Shield;
         double h0 = u.Hull;
         if (h0 <= 0)
-        { u.Hull = 0; return; }
+        {
+            u.Hull = 0;
+            return;
+        }
+
         if (ratio && p.Fighter)
         {
             d /= Ratio(p, shooter);
@@ -339,7 +348,7 @@ public sealed partial class TacticalBattle
             Effect(p, w, TacticalEffectKind.Spark);
             if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0))
             {
-                CritMessage(p, 0);
+                CritMessage(p, CriticalKind.Shield);
             }
 
             return;
@@ -364,9 +373,7 @@ public sealed partial class TacticalBattle
         }
 
         double x = 100 * (u.Hull - h0) / h0 + _between(0, 100);
-        CriticalKind? k = x > 95 ? CriticalKind.Hyperdrive : x > 90 ? CriticalKind.Speed : x > 80 ? CriticalKind.Tractor
-            : x > 65 ? CriticalKind.Weapon : x > 50 ? CriticalKind.Shield : null;
-        if (k is { } crit)
+        if (BattleEngine.CritBand(x) is { } crit)
         {
             CritMessage(p, crit);
         }
@@ -382,7 +389,11 @@ public sealed partial class TacticalBattle
     {
         BattleEngine.Unit u = p.U;
         if (u.Hull <= 0)
-        { u.Hull = 0; return; }
+        {
+            u.Hull = 0;
+            return;
+        }
+
         if (p.Fighter)
         {
             d /= Ratio(p, shooter);
@@ -397,7 +408,7 @@ public sealed partial class TacticalBattle
             Effect(p, TacticalWeapon.Ion, TacticalEffectKind.Spark);
             if (u.Type == TacticalUnitType.CapitalShip && _between(0, 100) <= Math.Max(1, 100 * d / s0))
             {
-                CritMessage(p, 0);
+                CritMessage(p, CriticalKind.Shield);
             }
 
             return;
@@ -496,9 +507,7 @@ public sealed partial class TacticalBattle
         }
 
         int Count(int side)
-            => _units.Count(u => u.Side == side && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering
-            or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace
-            or TacticalUnitState.DeathStarRun);
+            => _units.Count(u => u.Side == side && (InBattle(u.State) || u.State == TacticalUnitState.DeathStarRun));
         bool scene = BattleEngine.Alive(Sides[1].Scene);
         int n0 = Count(0);
         int n1 = Count(1);
@@ -509,8 +518,7 @@ public sealed partial class TacticalBattle
 
         bool Gone(int side) => _state[side] is TacticalSideState.Jumping or TacticalSideState.JumpFinished
             or TacticalSideState.Withdrawn
-            && !_units.Any(u => u.Side == side && u.State is TacticalUnitState.Active or TacticalUnitState.Recovering
-            or TacticalUnitState.JumpOrdered or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace);
+            && !_units.Any(u => u.Side == side && InBattle(u.State));
         S[0] = Gone(0) && _units.Any(u => u.Side == 0 && u.State == TacticalUnitState.Withdrawn) ? 1 : 0;
         S[2] = Gone(1) && (_units.Any(u => u.Side == 1 && u.State == TacticalUnitState.Withdrawn)
             || Sides[1].Scene?.Withdrawn == true) ? 1 : 0;
@@ -528,7 +536,7 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Finish re-dock: the first word of H is set to 0 when observing; per unit of the world battle list (Inferred: the
+    /// Finish re-dock: the UI leaves command; per unit of the world battle list (Inferred: the
     /// battle list in setup order) that is a fighter, active (2 / 4 / 6) or in state 1, 5 or 9: the first capital ship
     /// of the same list and side, active or in state 7, 8 or 9, whose hangar accepts it (state 1, count + 1); none,
     /// then for side index 1 a Death Star scene that is alive or withdrawn. The two follow-up messages of an unnamed
@@ -544,8 +552,7 @@ public sealed partial class TacticalBattle
         {
             TacticalUnit t = _byUnit[f];
             if (battle.FirstOrDefault(x => x.Type == TacticalUnitType.CapitalShip && x.Side == f.Side
-                && x.State is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered
-                or TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace or TacticalUnitState.Withdrawn
+                && (InBattle(x.State) || x.State == TacticalUnitState.Withdrawn)
                 && BattleEngine.Dock(f, x)) is { } c)
             {
                 HangarOf(c).Landed.Add(t);

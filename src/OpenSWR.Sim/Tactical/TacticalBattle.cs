@@ -49,9 +49,8 @@ public sealed partial class TacticalUnit
     internal TacticalGroup? UiGroupKey;
     /// <summary>A weapon in some arc.</summary>
     public bool Armed => Enumerable.Range(0, 4).Any(a => U.ArcCapacity(a) > 0);
-    /// <summary>Active: state 2, 4 or 6.</summary>
-    public bool Active => U.State is TacticalUnitState.Active or TacticalUnitState.Recovering
-        or TacticalUnitState.JumpOrdered;
+    /// <summary>Active: state Active, Recovering or JumpOrdered.</summary>
+    public bool Active => TacticalBattle.IsActive(U.State);
 }
 
 /// <summary>
@@ -142,6 +141,14 @@ public sealed partial class TacticalBattle
 
     /// <summary>A queued message: stamp, kind, the action its handler runs; the key of an inserted message.</summary>
     sealed record Message(int Stamp, TacticalMessage Kind, Action Run, object? Key = null);
+
+    /// <summary>Active state: Active, Recovering or JumpOrdered.</summary>
+    internal static bool IsActive(TacticalUnitState state)
+        => state is TacticalUnitState.Active or TacticalUnitState.Recovering or TacticalUnitState.JumpOrdered;
+
+    /// <summary>Still in the battle: an active state, accelerating to the jump or in hyperspace.</summary>
+    internal static bool InBattle(TacticalUnitState state)
+        => IsActive(state) || state is TacticalUnitState.Accelerating or TacticalUnitState.InHyperspace;
 
     /// <summary>The star system of the battle.</summary>
     public StarSystem System { get; }
@@ -250,7 +257,7 @@ public sealed partial class TacticalBattle
         // too) along its simulation group's heading, else its side's forward; launch writes no facing.
         foreach (TacticalUnit t in _units)
         {
-            t.Facing = t.Group?.Nav is { } nav ? nav.Heading : new V3(0, 0, t.U.Side == 0 ? 1 : -1);
+            t.Facing = t.Group?.Nav is { } nav ? nav.Heading : Forward(t.Side);
         }
 
         // World init: the non-local side is computer-controlled.

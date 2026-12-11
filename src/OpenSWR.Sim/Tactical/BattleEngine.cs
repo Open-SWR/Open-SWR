@@ -35,12 +35,26 @@ public static partial class BattleEngine
 {
     const double Dt = 1.0;
     const double Stalemate = 1200;
-    const double Destroy = 100000;
+    /// <summary>Damage that destroys any unit.</summary>
+    internal const double Destroy = 100000;
     const double Horizon = 180;
-    // Float constants as stored in the binary.
-    static readonly double Base = 0.26666668f;
-    static readonly double LaserVsShip = 0.167f;
-    static readonly double Torpedo = 0.53333336f;
+    /// <summary>Hull per squadron member of a fighter unit.</summary>
+    internal const double HullPerFighter = 8.0;
+    /// <summary>Strength bonus of a side while the Death Star scene is alive.</summary>
+    internal const double DeathStarBonus = 20000000.0;
+    /// <summary>Full superlaser charge.</summary>
+    internal const float ChargeFull = 100f;
+    /// <summary>Superlaser charge rate per second, before the millisecond scale.</summary>
+    internal const float ChargeRate = 0.33333334f;
+    /// <summary>Millisecond scale of the superlaser charge rate.</summary>
+    internal const float ChargePerMs = 0.001f;
+    // Weapon factor constants as stored in the binary (single precision).
+    /// <summary>Base weapon factor.</summary>
+    internal const double Base = 0.26666668f;
+    /// <summary>Laser factor against a ship.</summary>
+    internal const double LaserVsShip = 0.167f;
+    /// <summary>Torpedo factor.</summary>
+    internal const double Torpedo = 0.53333336f;
 
     /// <summary>
     /// Test hook: the retreat-allowed value v3 per side (default: the autoroute destination search). The test hooks are
@@ -60,7 +74,7 @@ public static partial class BattleEngine
     /// One damage application: the unit, its state, d, shield / hull before and after, draws, critical-hit kinds.
     /// </summary>
     internal sealed record Application(GameObject Unit, TacticalUnitState State, double D, double Shield0, double Hull0,
-        double Shield1, double Hull1, int Draws, List<int> Crits);
+        double Shield1, double Hull1, int Draws, List<CriticalKind> Crits);
     /// <summary>
     /// When set, every damage application is appended, also those on a unit with hull 0 (tests, pinned battles).
     /// </summary>
@@ -83,55 +97,25 @@ public static partial class BattleEngine
         public TacticalUnitState State = TacticalUnitState.Active;
         /// <summary>The attacker group of the unit.</summary>
         public Group? Group;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Current hull.</summary>
         public double Hull;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Maximum hull.</summary>
         public double HullMax;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Current shield.</summary>
         public double Shield;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Maximum shield.</summary>
         public double ShieldMax;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
-        public double Wrr;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
-        public double Srr;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
-        public double BaseSrr;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Weapon recharge rate (SD).</summary>
+        public double WeaponRecharge;
+        /// <summary>Shield recharge rate (SD).</summary>
+        public double ShieldRecharge;
+        /// <summary>Shield recharge rate kept at setup, capital ships only (the threat reads it).</summary>
+        public double BaseShieldRecharge;
+        /// <summary>Maneuverability (SD).</summary>
         public double Maneuverability;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Base speed (SD speed scaled).</summary>
         public double BaseSpeed;
-        /// <summary>
-        /// Hull, shield, their maxima, the weapon and shield recharge rates, the maneuverability, the base speed and
-        /// the torpedo value.
-        /// </summary>
+        /// <summary>Torpedo value (a fighter's is scaled by the squadron size).</summary>
         public double Torpedo;
         /// <summary>SD weapon range field (Inferred mapping): turbolaser.</summary>
         public double TlRange;
@@ -181,26 +165,17 @@ public static partial class BattleEngine
         public bool Unfinished;
         /// <summary>Death Star scene flag: withdrawn.</summary>
         public bool Withdrawn;
-        /// <summary>
-        /// Tactical only: arc energy, per-arc ready flags, the recharge queue, the fighter torpedo distance,
-        /// engine-down and tractor-down times.
-        /// </summary>
+        /// <summary>Per-arc weapon energy of the tactical battle.</summary>
         public readonly double[] Energy = new double[4];
         /// <summary>Per-arc ready flags of the tactical battle.</summary>
         public readonly bool[] Ready = new bool[4];
         /// <summary>The recharge queue of the tactical battle.</summary>
         public readonly List<int> Queue = [];
-        /// <summary>
-        /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
-        /// </summary>
+        /// <summary>Fighter torpedo range of the tactical battle.</summary>
         public double TorpedoRange;
-        /// <summary>
-        /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
-        /// </summary>
+        /// <summary>Engine-down time of the tactical battle (ion hits).</summary>
         public double EngineDown;
-        /// <summary>
-        /// Fighter torpedo distance and the engine-down and tractor-down times of the tactical battle.
-        /// </summary>
+        /// <summary>Tractor-down time of the tactical battle (ion hits).</summary>
         public double TractorDown;
         /// <summary>Arc capacity = laser + ion + turbolaser counts (a fighter's: int of the scaled sum).</summary>
         public double ArcCapacity(int a) => Math.Truncate(Arcs[a, 0] + Arcs[a, 1] + Arcs[a, 2]);
@@ -209,7 +184,7 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Attacker group: members (leader = the first), at most one target; type 4 = fighter formation, else 3.
+    /// Attacker group: members (leader = the first), at most one target; a fighter formation or a capital-ship group.
     /// </summary>
     internal sealed class Group(bool formation)
     {
@@ -271,11 +246,11 @@ public static partial class BattleEngine
         /// The commander's ship unit (the tactical commander bonus needs it active); null = no record.
         /// </summary>
         public Unit? CommanderShip;
-        /// <summary>The admiral's ship unit and clamp value ; null = no admiral record.</summary>
+        /// <summary>The admiral's ship unit; null = no admiral record.</summary>
         public Unit? AdmiralShip;
         /// <summary>The admiral clamp value, 1.0 without an admiral.</summary>
         public double AdmiralValue = 1.0;
-        /// <summary>Admiral bonus: only while the admiral's ship unit is active (state exactly 2), else 1.0.</summary>
+        /// <summary>Admiral bonus: only while the admiral's ship unit is exactly Active, else 1.0.</summary>
         public double Admiral => AdmiralShip is { State: TacticalUnitState.Active } ? AdmiralValue : 1.0;
     }
 
@@ -290,7 +265,14 @@ public static partial class BattleEngine
         }
 
         rand.Trace = Trace;
-        Side[] sides = Build(game, s);
+        return Simulate(Build(game, s), rand);
+    }
+
+    /// <summary>
+    /// Deploy, the deploy baselines, the step loop until the battle ends, the finish and the result.
+    /// </summary>
+    static BattleResult Simulate(Side[] sides, GameRandom rand)
+    {
         foreach (Side side in sides)
         {
             Deploy(side);
@@ -332,30 +314,11 @@ public static partial class BattleEngine
             var rand = new GameRandom(seed);
             List<Unit> pending = [];
             List<Unit> battle = [];
-            List<Unit> b64 = [];
-            Side[] sides = [ new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = b64 },
-                new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = b64 } ];
+            List<Unit> undocked = [];
+            Side[] sides = [ new Side(0, 0, false) { Pending = pending, Battle = battle, Undocked = undocked },
+                new Side(1, 0, false) { Pending = pending, Battle = battle, Undocked = undocked } ];
             Setup(game, sandbox, sides);
-            foreach (Side? side in sides)
-            {
-                Deploy(side);
-            }
-
-            foreach (Side? side in sides)
-            {
-                side.Lowest = side.Strength = Strength(side, sides);
-            }
-
-            for (stepNo = 1; !Step(sides, rand); stepNo++)
-            {
-                if (stepNo > 10_000_000)
-                {
-                    throw new InvalidOperationException("battle did not end");
-                }
-            }
-
-            Finish(sides);
-            return Result(sides);
+            return Simulate(sides, rand);
         }
         finally
         {
@@ -372,7 +335,7 @@ public static partial class BattleEngine
     {
         List<Unit> pending = [];
         List<Unit> battle = [];
-        List<Unit> b64 = [];
+        List<Unit> undocked = [];
         Side MakeSide(int index)
         {
             Owner owner = index == 0 ? Owner.Alliance : Owner.Empire;
@@ -383,7 +346,7 @@ public static partial class BattleEngine
             {
                 Pending = pending,
                 Battle = battle,
-                Undocked = b64,
+                Undocked = undocked,
             };
         }
         Side[] sides = [MakeSide(0), MakeSide(1)];
@@ -403,8 +366,7 @@ public static partial class BattleEngine
         return s.Contents.OfType<Fleet>().Where(f => f.Owner == owner && f.Usable)
                 .SelectMany(f => f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Owner == owner && x.Usable))
                 .FirstOrDefault(CanTravel)
-            ?? s.Contents.FirstOrDefault(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters
-            && x.Owner == owner && x.Usable && CanTravel(x));
+            ?? s.Contents.FirstOrDefault(x => Family.IsFighter(x.Type) && x.Owner == owner && x.Usable && CanTravel(x));
     }
 
     /// <summary>

@@ -87,7 +87,7 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Side update: side index 1 launches every pending unit (state 2, appended to side index 1's
+    /// Side update: side index 1 launches every pending unit (Active, appended to side index 1's
     /// fighter list, then the pending list is emptied); candidates and targeting; damage once per group with a target
     /// (no target state test); withdraw; recharge of every unit of both lists with the "done" count.
     /// </summary>
@@ -181,22 +181,22 @@ public static partial class BattleEngine
     }
 
     /// <summary>
-    /// Superlaser (head of side index 1's update): below 100 the charge grows by f32(dt * 0.33333334f * 0.001f) (only
-    /// with hull and finished), capped at 100; at exactly 100 the candidate list is rebuilt and its first capital ship
-    /// (type 0) is destroyed with its draws, charge := 0; none gives the charge stays 100.
+    /// Superlaser (head of side index 1's update): below full the charge grows by f32(dt * rate * millisecond scale)
+    /// (only with hull and finished), capped at full; at exactly full the candidate list is rebuilt and its first
+    /// capital ship is destroyed with its draws, charge := 0; none gives the charge stays full.
     /// </summary>
     static void Superlaser(Unit scene, Side side, Side enemy, Side[] sides, GameRandom rand)
     {
-        if (scene.Charge != 100f && scene.Hull > 0 && !scene.Unfinished)
+        if (scene.Charge != ChargeFull && scene.Hull > 0 && !scene.Unfinished)
         {
-            float inc = (float)Dt * 0.33333334f * 0.001f;
+            float inc = (float)Dt * ChargeRate * ChargePerMs;
             scene.Charge += inc;
-            if (scene.Charge >= 100f)
+            if (scene.Charge >= ChargeFull)
             {
-                scene.Charge = 100f;
+                scene.Charge = ChargeFull;
             }
         }
-        if (scene.Charge != 100f
+        if (scene.Charge != ChargeFull
             || Candidates(side, enemy).FirstOrDefault(u => u.Type == TacticalUnitType.CapitalShip) is not { } t)
         {
             return;
@@ -236,14 +236,17 @@ public static partial class BattleEngine
             bool dead = false;
             if (1 + rand.Rand(9) > a)
             {
-                int t = (int)Math.Truncate(cur.Hull / 8.0);
+                int t = (int)Math.Truncate(cur.Hull / HullPerFighter);
                 if (t > 1)
                 {
-                    Damage(cur, F((1 + rand.Rand(t - 1)) * 8.0), rand);
+                    Damage(cur, F((1 + rand.Rand(t - 1)) * HullPerFighter), rand);
                 }
 
                 if (t <= 1 || cur.Hull <= 0)
-                { Kill(cur, sides, rand); dead = true; }
+                {
+                    Kill(cur, sides, rand);
+                    dead = true;
+                }
             }
             if (dead)
             {

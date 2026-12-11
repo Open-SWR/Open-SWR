@@ -135,7 +135,7 @@ public static partial class BattleEngine
     /// </summary>
     internal static void CapitalGroups(Side side)
     {
-        (List<Unit> heavy, List<Unit> laser, List<Unit>? unarmed) = SortCapital(side);
+        (List<Unit> heavy, List<Unit> laser, List<Unit> unarmed) = SortCapital(side);
         int n1 = Groups(heavy, 0, 3);
         int n2 = Groups(laser, n1, n1 + 3);
         Groups(unarmed, n1 + n2, 7);
@@ -155,7 +155,11 @@ public static partial class BattleEngine
             for (int j = 0; j < n; j++)
             {
                 if (GroupStart(j, stride, made, g))
-                { current = AddGroup(side, false, []); made++; }
+                {
+                    current = AddGroup(side, false, []);
+                    made++;
+                }
+
                 current!.Members.Add(list[j]);
                 list[j].Group = current;
             }
