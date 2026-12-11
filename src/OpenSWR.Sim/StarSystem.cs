@@ -77,8 +77,8 @@ public sealed class SideState(uint sdRef)
     public List<WaitEntry> RefineryWaitList { get; } = [];
     /// <summary>Manufacturing facilities waiting for refined material.</summary>
     public List<WaitEntry> ManufacturingWaitList { get; } = [];
-    /// <summary>Side number from the side's own SdRef (index 15 gives 1, 16 gives 2).</summary>
-    public Owner Owner => SdRef.IndexOf(Ref) == 15 ? Owner.Alliance : Owner.Empire;
+    /// <summary>Side number from the side's own SdRef (the Alliance side object gives 1, the Empire one 2).</summary>
+    public Owner Owner => Ref == Refs.AllianceSide ? Owner.Alliance : Owner.Empire;
     /// <summary>
     /// Research lines by mission kind k (0 ship, 1 facility, 2 troop): points, current
     /// order, and exhausted flag per kind; all 0 at start.
@@ -156,7 +156,7 @@ public sealed class Sector(SectorRecord definition)
     /// <summary>SdRef of the sector.</summary>
     public uint Ref => Definition.Common.Ref;
     /// <summary>True for a core sector.</summary>
-    public bool IsCore => Definition.Group == 1;
+    public bool IsCore => Definition.Group == SectorRecord.CoreGroup;
 }
 
 /// <summary>A star system.</summary>
@@ -169,12 +169,14 @@ public sealed class StarSystem(SystemRecord definition, Sector sector) : GameObj
     public Sector Sector { get; } = sector;
     /// <summary>Core = parent sector Group 1.</summary>
     public bool IsCore => Sector.IsCore;
-    /// <summary>Creation position in step 12 (lists A-E, rim, Coruscant, Yavin, HQ).</summary>
+    /// <summary>Creation position in step 12 (control buckets, rim, Coruscant, Yavin, HQ).</summary>
     public int InitIndex { get; init; }
     /// <summary>The system is disloyal.</summary>
     public bool Disloyal { get; set; }
     /// <summary>The system is populated.</summary>
     public bool Populated { get; set; }
+    /// <summary>The full support share in per cent; the two sides' shares add up to it.</summary>
+    public const int FullSupport = 100;
     /// <summary>Alliance share of popular support, 0-100; the Empire share is 100 - Support.</summary>
     public int Support { get; set; }
     /// <summary>Energy of the system.</summary>
@@ -261,5 +263,9 @@ public sealed class StarSystem(SystemRecord definition, Sector sector) : GameObj
     public ManufacturingManager[] Managers { get; } = new ManufacturingManager[3];
 
     /// <summary>Support share of a side in per cent.</summary>
-    public int SupportFor(Owner side) => side == Owner.Alliance ? Support : 100 - Support;
+    public int SupportFor(Owner side) => ShareOf(side, Support);
+
+    /// <summary>Support share of a side in per cent, from the Alliance share.</summary>
+    public static int ShareOf(Owner side, int allianceSupport) =>
+        side == Owner.Alliance ? allianceSupport : FullSupport - allianceSupport;
 }

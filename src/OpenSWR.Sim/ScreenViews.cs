@@ -57,6 +57,109 @@ public sealed record SectorSystem(StarSystem System, int Picture, int X, int Y, 
 /// </summary>
 public static class ScreenViews
 {
+    /// <summary>STRATEGY bitmap ids of the window pictures, overlays and icons.</summary>
+    static class Bitmap
+    {
+        /// <summary>Presence icons of an Alliance unit; other owners use the id + <see cref="EmpireIcon"/>.</summary>
+        public const int PresenceFighters = 10404, PresenceTroops = 10405, PresenceCharacters = 10406,
+            PresenceImmobile = 10430;
+        /// <summary>Added to an Alliance presence icon id for the other owners.</summary>
+        public const int EmpireIcon = 50;
+        /// <summary>Fleet picture (large form) by owner; the small form is <see cref="SmallFleet"/> higher.</summary>
+        public const int AllianceFleet = 10400, EmpireFleet = 10450;
+        /// <summary>Added to a fleet picture id for its small form.</summary>
+        public const int SmallFleet = 25;
+        /// <summary>Fleet overlays (large form) by owner; small form adds <see cref="SmallFleetOverlay"/>.</summary>
+        public const int AllianceFleetEnroute = 10423, EmpireFleetEnroute = 10473, AllianceFleetDamaged = 10424,
+            EmpireFleetDamaged = 10474;
+        /// <summary>Added to a fleet overlay id for its small form.</summary>
+        public const int SmallFleetOverlay = 3;
+        /// <summary>Character frame and overlays (large form only).</summary>
+        public const int CharacterFrame = 11500, CharacterEnroute = 11501, CharacterDamaged = 11502;
+        /// <summary>Enroute overlay of a special force (small form; the large form is the character one).</summary>
+        public const int SmallSpecialForceEnroute = 11520;
+        /// <summary>
+        /// Large forms of the facility, defence, troop frame and troop Enroute pictures; the small form is the id + 1.
+        /// </summary>
+        public const int FacilityEnroute = 11505, DefenceEnroute = 11509, TroopFrame = 11513, TroopEnroute = 11515;
+        /// <summary>Not-Completed overlay (large form) by owner; the small form is the id + 1.</summary>
+        public const int AllianceUnderConstruction = 11570, EmpireUnderConstruction = 11572;
+        /// <summary>Base facility cell pictures of the production facilities by SD index 1 to 6.</summary>
+        public static readonly int[] ProductionFacilities = [9006, 9014, 9022, 9010, 9018, 9026];
+        /// <summary>Base facility cell pictures of Mines and Refineries by SD index 1 and 2.</summary>
+        public static readonly int[] MineFacilities = [9001, 9030];
+    }
+
+    /// <summary>
+    /// GOKRES picture forms: added to the picture id p (the small form). The Enroute and Damaged forms are added to the
+    /// small or the large form.
+    /// </summary>
+    static class PictureForm
+    {
+        /// <summary>The Enroute overlay, and the Empire form of a mission picture.</summary>
+        public const int Enroute = 4096;
+        /// <summary>The Damaged overlay.</summary>
+        public const int Damaged = 8192;
+        /// <summary>The large form.</summary>
+        public const int Large = 16384;
+        /// <summary>The Captured overlay of a large character picture.</summary>
+        public const int Captured = 28672;
+    }
+
+    /// <summary>Facility cell picture offsets from the base picture.</summary>
+    static class FacilityPictureStep
+    {
+        /// <summary>Not Completed, owner other than the Alliance.</summary>
+        public const int UnderConstruction = 1;
+        /// <summary>Not Completed, Alliance owner.</summary>
+        public const int AllianceUnderConstruction = 2;
+        /// <summary>Completed and Enroute.</summary>
+        public const int Enroute = 3;
+    }
+
+    /// <summary>Fleet window contents tabs.</summary>
+    public static class FleetTab
+    {
+        /// <summary>Fleet window contents tab ids.</summary>
+        public const int Ships = 102, Fighters = 103, Troops = 104, Personnel = 105;
+    }
+
+    /// <summary>Planet window tabs.</summary>
+    public static class PlanetTab
+    {
+        /// <summary>Planet window tab ids.</summary>
+        public const int Personnel = 1, Troops = 2, Fighters = 3, Shields = 4, Batteries = 5;
+    }
+
+    /// <summary>TEXTSTRA ids of the battle-start list headers and the battle-report empty cells.</summary>
+    static class Texts
+    {
+        /// <summary>Battle-start list headers.</summary>
+        public const int AllianceForces = 6435, ImperialForces = 6436, SystemAssets = 6437;
+        /// <summary>Battle-report empty column texts: "None", "No Survivors", "No Casualties".</summary>
+        public const int ReportNone = 34086, NoSurvivors = 6464, NoCasualties = 6465;
+    }
+
+    /// <summary>Battle-start list fonts.</summary>
+    static class BattleFont
+    {
+        /// <summary>Unit rows.</summary>
+        public const int Unit = 4;
+        /// <summary>Fleet, capital ship and system rows.</summary>
+        public const int Group = 5;
+        /// <summary>The tab header.</summary>
+        public const int Header = 11;
+    }
+
+    /// <summary>Sector window picture scale: SD units per map width or height.</summary>
+    const int MapUnits = 1024;
+    /// <summary>Sector window picture scale factors on x (13 * 235) and y (10 * 360).</summary>
+    const double PictureScaleX = 13.0, PictureScaleY = 10.0;
+    /// <summary>Sector window picture spans on x and y.</summary>
+    const int PictureSpanX = 235, PictureSpanY = 360;
+    /// <summary>Sector SD x from which a new sector window opens in the right slot.</summary>
+    const int RightSlotX = 511;
+
     /// <summary>True when the side owns the object or sees it live.</summary>
     public static bool Sees(GameObject o, Owner side) => o.Owner == side || Knowledge.IsLive(o, side);
 
@@ -98,15 +201,13 @@ public static class ScreenViews
     public static List<ViewObject> Existing(GameState game, GameObject container,
         Owner side) => [.. Contents(game, container, side).Where(x => x.Existing)];
 
-    static Owner Enemy(Owner side) => side == Owner.Alliance ? Owner.Empire : Owner.Alliance;
-
     /// <summary>
     /// Picture top-left of a system in its sector window: (trunc((sx - x0) * 13 * 235 / 1024), trunc((sy - y0) * 10 *
     /// 360 / 1024)).
     /// </summary>
     public static (int X, int Y) PicturePosition(StarSystem s) =>
-        ((int)Math.Truncate((s.Definition.X - s.Sector.Definition.X) * 13.0 * 235 / 1024),
-        (int)Math.Truncate((s.Definition.Y - s.Sector.Definition.Y) * 10.0 * 360 / 1024));
+        ((int)Math.Truncate((s.Definition.X - s.Sector.Definition.X) * PictureScaleX * PictureSpanX / MapUnits),
+        (int)Math.Truncate((s.Definition.Y - s.Sector.Definition.Y) * PictureScaleY * PictureSpanY / MapUnits));
 
     /// <summary>The systems of a sector (key order) as <paramref name="side"/> sees them.</summary>
     public static List<SectorSystem> Sector(GameState game, Sector sector, Owner side) =>
@@ -119,7 +220,7 @@ public static class ScreenViews
         (int x, int y) = PicturePosition(s);
         List<ViewObject> contents = Existing(game, s, side);
         Owner owner = v.Owner;
-        int support = side == Owner.Alliance ? v.Support : 100 - v.Support;
+        int support = StarSystem.ShareOf(side, v.Support);
         return new(s, (int)s.Definition.Picture, x, y, owner, v.Destroyed, v.Explored, v.Populated, v.Uprising,
             contents.Any(c => c.In(Families.Headquarters, Families.IonCannon)), s.Energy, s.UsedEnergy, s.RawMaterials,
             s.UsedRaw, support,
@@ -139,16 +240,16 @@ public static class ScreenViews
     static List<ViewObject> PlanetUnits(List<ViewObject> contents, Owner owner) =>
         [.. contents.Where(c => c.Owner == owner
         && (c.In(Families.IonCannon, Families.Shipyard) || c.In(Families.Troop, Families.CapitalShip)
-        || c.In(Families.Fighter, Families.Headquarters) || c.In(Families.MajorCharacter, Families.Mission)
-        && !Listed(c.Mission)))];
+        || c.In(Families.Fighter, Families.Headquarters)
+        || (c.In(Families.MajorCharacter, Families.Mission) && !Listed(c.Mission))))];
 
     /// <summary>Fleets mode: the player side's fleets if any, else the enemy's, else the owner's.</summary>
     static SectorIcon FleetIcon(List<ViewObject> contents, Owner side, Owner owner)
     {
         int Count(Owner o) => contents.Count(c => c.In(Families.Fleet, Families.Troop) && c.Owner == o);
         int p = Count(side);
-        int q = Count(Enemy(side));
-        return p > 0 ? new(GroupMode.Fleets, p, side) : q > 0 ? new(GroupMode.Fleets, q, Enemy(side))
+        int q = Count(Systems.Opp(side));
+        return p > 0 ? new(GroupMode.Fleets, p, side) : q > 0 ? new(GroupMode.Fleets, q, Systems.Opp(side))
             : new(GroupMode.Fleets, Count(owner), owner is Owner.Neutral ? Owner.None : owner);
     }
 
@@ -172,8 +273,9 @@ public static class ScreenViews
     static SectorIcon MissionIcon(GameState game, StarSystem s, Owner side)
     {
         List<Mission> missions = Missions(game, s, side);
-        int p = missions.Count(m => m.Owner == side), q = missions.Count(m => m.Owner == Enemy(side));
-        return q > 0 ? new(GroupMode.Missions, q, Enemy(side)) : new(GroupMode.Missions, p, p > 0 ? side : Owner.None);
+        int p = missions.Count(m => m.Owner == side), q = missions.Count(m => m.Owner == Systems.Opp(side));
+        return q > 0 ? new(GroupMode.Missions, q, Systems.Opp(side))
+            : new(GroupMode.Missions, p, p > 0 ? side : Owner.None);
     }
 
     /// <summary>
@@ -206,15 +308,15 @@ public static class ScreenViews
         // twice.
         var ships = fleets.SelectMany(f => f is Fleet ? Ships(game, f, side) : [View(game, f, side)])
             .DistinctBy(x => x.Object).ToList();
-        if (tab == 102)
+        if (tab == FleetTab.Ships)
         {
             return ships;
         }
 
         (uint lo, uint hi) = tab switch
         {
-            103 => (Families.Fighter, Families.Headquarters),
-            104 => (Families.Troop, Families.CapitalShip),
+            FleetTab.Fighters => (Families.Fighter, Families.Headquarters),
+            FleetTab.Troops => (Families.Troop, Families.CapitalShip),
             _ => (Families.MajorCharacter, Families.Mission)
         };
         return [.. ships.SelectMany(x => Of(Existing(game, x.Object, side), lo, hi)).DistinctBy(x => x.Object)];
@@ -237,8 +339,8 @@ public static class ScreenViews
         List<ViewObject> aboard = Existing(game, o, side);
         return new(Fighters: aboard.Any(c => c.In(Families.Fighter, Families.Headquarters)),
             Troops: aboard.Any(c => c.In(Families.Troop, Families.CapitalShip)),
-            Characters: aboard.Any(c => c.In(Families.MajorCharacter, Families.Mission)), Immobile: Sees(o, side)
-            && Orders.Speed(game, o) == 0);
+            Characters: aboard.Any(c => c.In(Families.MajorCharacter, Families.Mission)),
+            Immobile: Sees(o, side) && Orders.Speed(game, o) == 0);
     }
 
     /// <summary>
@@ -246,26 +348,26 @@ public static class ScreenViews
     /// </summary>
     public static List<(int Id, int X)> PresenceIcons(Presence mask, Owner owner)
     {
-        int e = owner == Owner.Alliance ? 0 : 50;
+        int e = owner == Owner.Alliance ? 0 : Bitmap.EmpireIcon;
         var icons = new List<(int, int)>();
         if (mask.Fighters)
         {
-            icons.Add((10404 + e, 25));
+            icons.Add((Bitmap.PresenceFighters + e, 25));
         }
 
         if (mask.Troops)
         {
-            icons.Add((10405 + e, 41));
+            icons.Add((Bitmap.PresenceTroops + e, 41));
         }
 
         if (mask.Characters)
         {
-            icons.Add((10406 + e, 57));
+            icons.Add((Bitmap.PresenceCharacters + e, 57));
         }
 
         if (mask.Immobile)
         {
-            icons.Add((10430 + e, 9));
+            icons.Add((Bitmap.PresenceImmobile + e, 9));
         }
 
         return icons;
@@ -281,10 +383,11 @@ public static class ScreenViews
         var all = Existing(game, s, side).Where(c => c.Owner == owner).ToList();
         return tab switch
         {
-            1 => [.. Of(all, Families.MajorCharacter, Families.Mission).Where(c => !Listed(c.Mission))],
-            2 => Of(all, Families.Troop, Families.CapitalShip),
-            3 => Of(all, Families.Fighter, Families.Headquarters),
-            4 => Of(all, Families.PlanetaryShield, Families.DeathStarShieldEnd),
+            PlanetTab.Personnel =>
+                [.. Of(all, Families.MajorCharacter, Families.Mission).Where(c => !Listed(c.Mission))],
+            PlanetTab.Troops => Of(all, Families.Troop, Families.CapitalShip),
+            PlanetTab.Fighters => Of(all, Families.Fighter, Families.Headquarters),
+            PlanetTab.Shields => Of(all, Families.PlanetaryShield, Families.DeathStarShieldEnd),
             _ => Of(all, Families.IonCannon, Families.PlanetaryShield),
         };
     }
@@ -318,9 +421,16 @@ public static class ScreenViews
     public static int FacilityPicture(ViewObject f)
     {
         uint kind = SdRef.IndexOf(f.Object.Type);
-        int b = f.In(Families.Mine, Families.MajorCharacter) ? (kind == 2 ? 9030 : 9001)
-            : kind switch { 1 => 9006, 2 => 9014, 3 => 9022, 4 => 9010, 5 => 9018, _ => 9026 };
-        return !f.Completed ? b + (f.Owner == Owner.Alliance ? 2 : 1) : f.Enroute ? b + 3 : b;
+        int[] pictures = Bitmap.ProductionFacilities;
+        int b = f.In(Families.Mine, Families.MajorCharacter) ? Bitmap.MineFacilities[kind == 2 ? 1 : 0]
+            : pictures[kind is >= 1 and <= 5 ? (int)kind - 1 : pictures.Length - 1];
+        if (!f.Completed)
+        {
+            return b + (f.Owner == Owner.Alliance
+                ? FacilityPictureStep.AllianceUnderConstruction : FacilityPictureStep.UnderConstruction);
+        }
+
+        return f.Enroute ? b + FacilityPictureStep.Enroute : b;
     }
 
     /// <summary>A mission's Agents (Team) or Decoys; mission views are not kept: the real lists (Inferred).</summary>
@@ -364,18 +474,20 @@ public static class ScreenViews
         bool one = v.Owner == Owner.Alliance;
         int s = small ? 1 : 0;
         var layers = new List<PictureLayer>();
-        PictureLayer @base = f is >= Families.Mission
-            and < Families.Sector ? new(true, (one ? 0 : 4096) + (small ? p : p + 16384), PictureRole.Base)
-            : f is >= Families.Fleet and < Families.Troop ? new(false, (one ? 10400 : 10450) + 25 * s, PictureRole.Base)
-            : new(true, small ? p : p + 16384, PictureRole.Base);
+        int sized = small ? p : p + PictureForm.Large;
+        PictureLayer @base = f is >= Families.Mission and < Families.Sector
+            ? new(true, (one ? 0 : PictureForm.Enroute) + sized, PictureRole.Base)
+            : f is >= Families.Fleet and < Families.Troop
+            ? new(false, (one ? Bitmap.AllianceFleet : Bitmap.EmpireFleet) + (Bitmap.SmallFleet * s), PictureRole.Base)
+            : new(true, sized, PictureRole.Base);
         if (!small && f is >= Families.MajorCharacter and < Families.Mission)
         {
-            layers.Add(new(false, 11500, PictureRole.Frame));
+            layers.Add(new(false, Bitmap.CharacterFrame, PictureRole.Frame));
         }
 
         if (f is >= Families.Troop and < Families.CapitalShip)
         {
-            layers.Add(new(false, 11513 + s, PictureRole.Frame));
+            layers.Add(new(false, Bitmap.TroopFrame + s, PictureRole.Frame));
         }
 
         if (!overlays)
@@ -392,7 +504,7 @@ public static class ScreenViews
             {
                 if (!small)
                 {
-                    layers.Add(new(false, 11501));
+                    layers.Add(new(false, Bitmap.CharacterEnroute));
                 }
             }
             else if (f is >= Families.SpecialForce
@@ -400,30 +512,31 @@ public static class ScreenViews
                 && v.Object.Type is not (Refs.LongprobeRecon
                 or Refs.ProbeDroids))
             {
-                layers.Add(new(false, small ? 11520 : 11501));
+                layers.Add(new(false, small ? Bitmap.SmallSpecialForceEnroute : Bitmap.CharacterEnroute));
             }
             else if (f is >= Families.IonCannon and < Families.Shipyard)
             {
-                layers.Add(new(false, 11509 + s));
+                layers.Add(new(false, Bitmap.DefenceEnroute + s));
             }
             else if (f is >= Families.Headquarters and < Families.MajorCharacter)
             {
-                layers.Add(new(false, 11505 + s));
+                layers.Add(new(false, Bitmap.FacilityEnroute + s));
             }
             else if (f is >= Families.Troop
                 and < Families.CapitalShip
                 && v.Object.Type is not (Refs.AllianceArmy or Refs.EmpireArmy))
             {
-                layers.Add(new(false, 11515 + s));
+                layers.Add(new(false, Bitmap.TroopEnroute + s));
             }
             else if (f is >= Families.Fleet and < Families.Troop)
             {
-                layers.Add(new(false, (one ? 10423 : 10473) + 3 * s));
+                layers.Add(new(false,
+                    (one ? Bitmap.AllianceFleetEnroute : Bitmap.EmpireFleetEnroute) + (Bitmap.SmallFleetOverlay * s)));
             }
             // Overlay matches its base size (GOKRES p, p + 4096 122 x 50; p + 16384, p + 20480 61 x 25).
             else
             {
-                layers.Add(new(true, small ? p + 4096 : p + 20480));
+                layers.Add(new(true, sized + PictureForm.Enroute));
             }
         }
         if (v.Damaged)
@@ -432,28 +545,29 @@ public static class ScreenViews
             {
                 if (!small)
                 {
-                    layers.Add(new(false, 11502));
+                    layers.Add(new(false, Bitmap.CharacterDamaged));
                 }
             }
             else if (f is >= Families.Fleet and < Families.Troop)
             {
-                layers.Add(new(false, (one ? 10424 : 10474) + 3 * s));
+                layers.Add(new(false,
+                    (one ? Bitmap.AllianceFleetDamaged : Bitmap.EmpireFleetDamaged) + (Bitmap.SmallFleetOverlay * s)));
             }
             else
             {
-                layers.Add(new(true, small ? p + 8192 : p + 24576));
+                layers.Add(new(true, sized + PictureForm.Damaged));
             }
         }
         if (!v.Completed)
         {
-            layers.Add(new(false, (one ? 11570 : 11572) + s));
+            layers.Add(new(false, (one ? Bitmap.AllianceUnderConstruction : Bitmap.EmpireUnderConstruction) + s));
         }
 
         layers.Add(@base);
-        if (!small && f is >= Families.MajorCharacter and < Families.SpecialForce && Knowledge.See(game, v.Object, side)
-            .Captured)
+        if (!small && f is >= Families.MajorCharacter and < Families.SpecialForce
+            && Knowledge.See(game, v.Object, side).Captured)
         {
-            layers.Add(new(true, p + 28672));
+            layers.Add(new(true, p + PictureForm.Captured));
         }
 
         return layers;
@@ -534,7 +648,10 @@ public static class ScreenViews
         {
             if (id is not (CommandType.Move
                 or CommandType.MoveVariant))
-            { result.Add((id, entries, target)); continue; }
+            {
+                result.Add((id, entries, target));
+                continue;
+            }
             var units = Orders.Targets(ObjectCommands.Build(id, side, entries, fleet))
                 .SelectMany(u => u is Fleet f
                 ? f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing && x.Owner == f.Owner) : [u])
@@ -685,7 +802,7 @@ public static class ScreenViews
     /// </summary>
     public static int SectorSlot(Sector sector, IReadOnlyCollection<int> open)
     {
-        int half = sector.Definition.X >= 511 ? 1 : 0;
+        int half = sector.Definition.X >= RightSlotX ? 1 : 0;
         return open.Count == 1 ? 1 - open.First() : half;
     }
 
@@ -717,31 +834,32 @@ public static class ScreenViews
             foreach (Func<GameObject, bool> c in classes)
             {
                 rows.AddRange(usable.Where(c)
-                    .Select(x => new BattleStartRow(x, 0, 4, false, indent, indent == 0 ? 70 : 90)));
+                    .Select(x => new BattleStartRow(x, 0, BattleFont.Unit, false, indent, indent == 0 ? 70 : 90)));
             }
         }
         if (tab == 3)
         {
-            rows.Add(new(null, 6437, 11, true, -1, 0));
+            rows.Add(new(null, Texts.SystemAssets, BattleFont.Header, true, -1, 0));
             Units(system.Contents,
                 [x => Family.IsFacility(x.Type), x => Family.IsTroop(x.Type), x => Family.IsSpecialForce(x.Type)], 0);
             return rows;
         }
         Owner k = tab == 1 ? Owner.Alliance : Owner.Empire;
-        rows.Add(new(null, 6434 + tab, 11, true, -1, 0));
+        rows.Add(new(null, k == Owner.Alliance ? Texts.AllianceForces : Texts.ImperialForces, BattleFont.Header, true,
+            -1, 0));
         foreach (Fleet? f in system.Contents.OfType<Fleet>().Where(f => f.Owner == k && f.Usable))
         {
-            rows.Add(new(f, 0, 5, true, -1, 0));
+            rows.Add(new(f, 0, BattleFont.Group, true, -1, 0));
             foreach (GameObject? ship in f.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Usable))
             {
-                rows.Add(new(ship, 0, 5, false, 0, 70));
+                rows.Add(new(ship, 0, BattleFont.Group, false, 0, 70));
                 Units(ship.Contents, [Fighter, x => Family.IsTroop(x.Type), x => Family.IsSpecialForce(x.Type)], 20);
             }
         }
         var fighters = system.Contents.Where(x => x.Owner == k && Fighter(x)).ToList();
         if (fighters.Any(x => x.Usable))
         {
-            rows.Add(new(system, 0, 5, true, -1, 0));
+            rows.Add(new(system, 0, BattleFont.Group, true, -1, 0));
             Units(fighters, [Fighter], 0);
         }
         return rows;
@@ -762,8 +880,9 @@ public static class ScreenViews
         var cells = new List<(T?, int)>();
         bool none = destroyed.Count == 0 && (captured is null || captured.Count == 0);
         (IReadOnlyList<T>, int)[] columns = captured is null
-            ? [(operational, none ? 34086 : 6464), (destroyed, 6465)]
-            : [(operational, none ? 34086 : 6464), (captured, 34086), (destroyed, 6465)];
+            ? [(operational, none ? Texts.ReportNone : Texts.NoSurvivors), (destroyed, Texts.NoCasualties)]
+            : [(operational, none ? Texts.ReportNone : Texts.NoSurvivors), (captured, Texts.ReportNone),
+                (destroyed, Texts.NoCasualties)];
         int rows = Math.Max(1, Math.Max(operational.Count, destroyed.Count));
         for (int r = 0; r < rows; r++)
         {

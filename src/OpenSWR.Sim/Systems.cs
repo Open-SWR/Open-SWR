@@ -43,8 +43,8 @@ public static partial class Systems
             d /= game.Rules.DeathStarSupportChangeDivisor;
         }
 
-        int v = Clamp(s.SupportFor(side) + d, 0, 100);
-        SetSupport(game, s, side == Owner.Alliance ? v : 100 - v);
+        int v = Clamp(s.SupportFor(side) + d, 0, StarSystem.FullSupport);
+        SetSupport(game, s, side == Owner.Alliance ? v : StarSystem.FullSupport - v);
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public static partial class Systems
     /// </summary>
     public static void SetSupport(GameState game, StarSystem s, int value)
     {
-        if (!s.Populated || value is < 0 or > 100 || value == s.Support)
+        if (!s.Populated || value is < 0 or > StarSystem.FullSupport || value == s.Support)
         {
             return;
         }
@@ -103,8 +103,10 @@ public static partial class Systems
     public static SystemControl Control(GameState game, StarSystem s)
     {
         int g = game.Rules.SupportControlShare;
-        Owner support = !s.Populated ? Owner.Neutral : s.Support >= g ? Owner.Alliance : 100 - s.Support >= g
-            ? Owner.Empire : Owner.Neutral;
+        Owner support = !s.Populated ? Owner.Neutral
+            : s.Support >= g ? Owner.Alliance
+            : s.SupportFor(Owner.Empire) >= g ? Owner.Empire
+            : Owner.Neutral;
         bool Troops(Owner side) => s.Contents.Any(o => Family.IsTroop(o.Type) && o.Usable && o.Owner == side);
         bool a = Troops(Owner.Alliance);
         bool e = Troops(Owner.Empire);
@@ -294,7 +296,10 @@ public static partial class Systems
             p.UprisingIncidentVariance);
         }
         else
-        { support.SetActive(game, false); incident.SetActive(game, false); }
+        {
+            support.SetActive(game, false);
+            incident.SetActive(game, false);
+        }
         // Core systems: both side views again, frozen ones included.
         if (Family.Of(s.Type) is >= Families.CoreSystem and < Families.RimSystem)
         {
