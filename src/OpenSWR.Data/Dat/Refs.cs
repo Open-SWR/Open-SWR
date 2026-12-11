@@ -7,9 +7,9 @@ public static class Refs
     public const uint Coruscant = 2415919369u;
     /// <summary>Family 146, index 289.</summary>
     public const uint Yavin = 2449473825u;
-    /// <summary>Family 8, index 4.</summary>
+    /// <summary>The fleet record every new fleet is created from. Family 8, index 4.</summary>
     public const uint Fleet = 134217732;
-    /// <summary>Family 44, index 1.</summary>
+    /// <summary>The mine facility record that setup places and the planners build. Family 44, index 1.</summary>
     public const uint Mine = 738197505;
     /// <summary>Family 16, index 2.</summary>
     public const uint AllianceArmy = 268435458;
@@ -45,9 +45,10 @@ public static class Refs
     public const uint Veers = 939524995;
     /// <summary>Family 56, index 908.</summary>
     public const uint Needa = 939525004;
-    // Troop regiment types (AllianceArmy, EmpireArmy and Stormtroopers above).
-    // Family 16, index 1.
-    /// <summary>The Alliance fleet regiment, a troop record.</summary>
+    /// <summary>
+    /// The Alliance fleet regiment, a troop regiment type (as AllianceArmy, EmpireArmy and Stormtroopers). Family 16,
+    /// index 1.
+    /// </summary>
     public const uint AllianceFleetRegiment = 268435457;
     /// <summary>Family 16, index 3.</summary>
     public const uint SullustanRegiment = 268435459;
@@ -61,9 +62,7 @@ public static class Refs
     public const uint WarDroidRegiment = 268435465;
     /// <summary>Family 16, index 10.</summary>
     public const uint DarkTrooperRegiment = 268435466;
-    // Special force types (BountyHunter is the bounty hunter type).
-    // Family 60, index 1.
-    /// <summary>The guerrillas, a special force record.</summary>
+    /// <summary>The guerrillas, a special force type. Family 60, index 1.</summary>
     public const uint Guerrillas = 1006632961;
     /// <summary>Family 60, index 2.</summary>
     public const uint Infiltrators = 1006632962;
@@ -79,52 +78,48 @@ public static class Refs
     public const uint ImperialCommandos = 1006632967;
     /// <summary>Family 60, index 8.</summary>
     public const uint NoghriCommandos = 1006632968;
-    /// <summary>Family 60, index 9.</summary>
+    /// <summary>The bounty hunter special force type. Family 60, index 9.</summary>
     public const uint BountyHunter = 1006632969;
     /// <summary>Family 48, index 576.</summary>
     public const uint Mothma = 805306944;
-    /// <summary>Family 45, index 2.</summary>
+    /// <summary>The refinery facility record the planners build. Family 45, index 2.</summary>
     public const uint Refinery = 754974722;
     /// <summary>Family 16, index 6.</summary>
     public const uint Stormtroopers = 268435462;
-    // Capital ship types the mod validator protects.
-    // Family 20, index 74.
-    /// <summary>The CC-7700 frigate, a capital ship record.</summary>
+    /// <summary>The CC-7700 frigate, a capital ship type the mod validator protects. Family 20, index 74.</summary>
     public const uint CC7700Frigate = 335544394;
-    /// <summary>Family 20, index 130.</summary>
+    /// <summary>
+    /// The Immobilizer cruiser, a capital ship type the mod validator protects. Family 20, index 130.
+    /// </summary>
     public const uint ImmobilizerCruiser = 335544450;
-    // The headquarters type, and the fixed object ref of the headquarters facility.
-    // Family 32, index 1.
-    /// <summary>The headquarters facility record, not the placed headquarters object.</summary>
+    /// <summary>The headquarters facility record, not the placed headquarters object. Family 32, index 1.</summary>
     public const uint HeadquartersType = 536870913;
-    /// <summary>Family 32, index 5.</summary>
+    /// <summary>The fixed object ref of the placed headquarters facility. Family 32, index 5.</summary>
     public const uint Headquarters = 536870917;
     /// <summary>Family 34, index 1.</summary>
     public const uint IonCannonType = 570425345;
     /// <summary>Family 37, index 4.</summary>
     public const uint DeathStarShieldType = 620756996;
-    // Death Star object type; XWingSquadron is the fighter squadron type the scene adds four of to the Alliance's
-    // first capital ship. Meaning in the original is unknown.
-    // Family 24, index 136.
-    /// <summary>The Death Star capital ship record.</summary>
+    /// <summary>The Death Star capital ship record. Family 24, index 136.</summary>
     public const uint DeathStarType = 402653320;
-    /// <summary>Family 28, index 3.</summary>
+    /// <summary>
+    /// The fighter squadron type the Death Star scene adds four of to the Alliance's first capital ship. Meaning in the
+    /// original is unknown. Family 28, index 3.
+    /// </summary>
     public const uint XWingSquadron = 469762051;
-    // The story abodes.
-    /// <summary>Family 152, index 1089.</summary>
+    /// <summary>The Dagobah story abode. Family 152, index 1089.</summary>
     public const uint DagobahAbode = 2550137921;
-    /// <summary>Family 152, index 1090.</summary>
+    /// <summary>The hermitage story abode. Family 152, index 1090.</summary>
     public const uint Hermitage = 2550137922;
-    /// <summary>Family 152, index 1153.</summary>
+    /// <summary>Jabba's palace story abode. Family 152, index 1153.</summary>
     public const uint JabbasPalace = 2550137985;
-    // The story mission types.
-    /// <summary>Family 100, index 68.</summary>
+    /// <summary>The palace story mission type. Family 100, index 68.</summary>
     public const uint PalaceMission = 1677721668;
-    /// <summary>Family 101, index 131.</summary>
+    /// <summary>The bounty story mission type. Family 101, index 131.</summary>
     public const uint BountyMission = 1694498947;
-    /// <summary>Family 113, index 67.</summary>
+    /// <summary>The Dagobah story mission type. Family 113, index 67.</summary>
     public const uint DagobahMission = 1895825475;
-    /// <summary>Family 115, index 130.</summary>
+    /// <summary>The pickup story mission type. Family 115, index 130.</summary>
     public const uint PickupMission = 1929379970;
     /// <summary>Family 65, index 1.</summary>
     public const uint MoveMission = 1090519041;
@@ -168,9 +163,7 @@ public static class Refs
     public const uint ShipyardManager = 2717908998u;
     /// <summary>Family 164, index 7.</summary>
     public const uint TrainingManager = 2751463431u;
-    // The staging container (unknown parent).
-    // Family 242, index 3.
-    /// <summary>The staging container object.</summary>
+    /// <summary>The staging container object (its parent is unknown). Family 242, index 3.</summary>
     public const uint Staging = 4060086275u;
     /// <summary>Family 243, index 15.</summary>
     public const uint AllianceSide = 4076863503u;
