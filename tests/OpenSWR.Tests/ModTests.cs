@@ -284,6 +284,22 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("only data: URIs and files inside the mod folder", e.Message);
     }
 
+    /// <summary>Checks that fields load under their names and the old offset names are refused.</summary>
+    [GameFact]
+    public void FieldsLoadUnderTheirNames()
+    {
+        GameDefinitions d = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "torpedoes": 7, "bombardment": 9}""",
+            dir => ModLoader.Load(GameDir.Path, dir, ["m"]));
+        FighterRecord f = d.Fighters.Single(r => r.Common.Ref == SdRef.Make(Families.Fighter, 3));
+        Assert.Equal(7u, f.Torpedoes);
+        Assert.Equal(9u, f.Bombardment);
+        ModLoadException e = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "unk98": 7}""",
+            dir => Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"])));
+        Assert.Contains("unk98: unknown field for FIGHTSD records", e.Message);
+    }
+
     /// <summary>Checks that a .gltf model naming data: URIs and files inside the mod folder loads.</summary>
     [GameFact]
     public void AGltfModelNamingFilesInsideTheModFolderLoads()

@@ -190,13 +190,15 @@ public enum SdField
     LoyaltyVariance = 108,
 
     // Characters.
-    /// <summary>First unknown character field: always 0; meaning in the original is unknown.</summary>
+    /// <summary>Unknown character field: always 0; meaning in the original is unknown.</summary>
     CharacterUnk20 = 32,
-    /// <summary>Second unknown character field: always 0; meaning in the original is unknown.</summary>
-    CharacterUnk24 = 36,
-    /// <summary>Third unknown character field: always 0; meaning in the original is unknown.</summary>
+    /// <summary>
+    /// Maintenance cost, named by its place: the field where other units keep it. Meaning in the original is unknown.
+    /// </summary>
+    CharacterMaintenanceCost = 36,
+    /// <summary>Unknown character field: always 0; meaning in the original is unknown.</summary>
     CharacterUnk28 = 40,
-    /// <summary>Fourth unknown character field: always 0; meaning in the original is unknown.</summary>
+    /// <summary>Unknown character field: always 0; meaning in the original is unknown.</summary>
     CharacterUnk2C = 44,
     /// <summary>Percent chance of Force potential, rolled once at placement.</summary>
     JediProbability = 112,

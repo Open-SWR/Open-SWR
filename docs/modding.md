@@ -160,13 +160,13 @@ unit type has the **unit base**: `alliance`, `empire` (1 = available to that sid
 | type | families (add) | fields |
 |---|---|---|
 | `sector` | `sector` | `group` (1 core, 2 / 3 rim), `galaxySize` (1–3: the smallest galaxy size that has it), `x`, `y` (0–1023, map position) |
-| `system` | follows its sector: group 1 → `coreSystem`, 2 / 3 → `rimSystem` | `sector` (id, required on add), `x`, `y`, `systemPicture` (1–200: one of the original system pictures), `unk20`, `unk28` |
-| `capitalShip` | `capitalShip`, `deathStar` (Death Star class) | unit base, `unk30`, `unk34`, `shieldStrength`, `unk3C`, `maneuverability`, `hyperdrive`, `hyperdriveIfDamaged`, weapon groups `fore` / `aft` / `port` / `starboard` / `range` / `attackStrength` each `{turbolaser, ionCannon, laserCannon}`, `totalAttackStrength`, `hull` (> 0), `tractorBeamPower`, `tractorBeamRange`, `gravityWell`, `interdictionStrength`, `bombardment`, `damageControl`, `weaponRechargeRate`, `shieldRechargeRate`, `fighterCapacity`, `troopCapacity`, `unkC4` |
-| `fighter` | `fighter` | as capital ships up to `totalAttackStrength`, then `unk98`, `unk9C`, `squadronSize` (> 0), `unkA4` |
-| `troop` | `troop` | unit base, `unk30`, `unk34`, `bombardmentDefense`, `attackStrength`, `defenseStrength` |
+| `system` | follows its sector: group 1 → `coreSystem`, 2 / 3 → `rimSystem` | `sector` (id, required on add), `x`, `y`, `systemPicture` (1–200: one of the original system pictures), `unknown1` (always 1 in the install), `unknown2` (always 0); meaning in the original unknown |
+| `capitalShip` | `capitalShip`, `deathStar` (Death Star class) | unit base, `combatValue`, `detection`, `shieldStrength`, `speed`, `maneuverability`, `hyperdrive`, `hyperdriveIfDamaged`, weapon groups `fore` / `aft` / `port` / `starboard` / `range` / `attackStrength` each `{turbolaser, ionCannon, laserCannon}`, `totalAttackStrength`, `hull` (> 0), `tractorBeamPower`, `tractorBeamRange`, `gravityWell`, `interdictionStrength`, `bombardment`, `damageControl`, `weaponRechargeRate`, `shieldRechargeRate`, `fighterCapacity`, `troopCapacity`, `unknown1` (always 0; meaning unknown) |
+| `fighter` | `fighter` | as capital ships up to `totalAttackStrength`, then `torpedoes`, `torpedoRange`, `squadronSize` (> 0), `bombardment` |
+| `troop` | `troop` | unit base, `combatValue`, `detection`, `bombardmentDefense`, `attackStrength`, `defenseStrength` |
 | `facility` | `ionCannon` / `gun` batteries, `planetaryShield`, `deathStarShield`: unit base, `bombardmentDefense`, `attackStrength`, `shieldStrength`; `shipyard`, `trainingFacility`, `constructionYard`, `mine`, `refinery`: unit base, `bombardmentDefense`, `processingRate` (> 0) | `family` required on add (or `from`) |
 | `specialForce` | `specialForce` | unit base, skills, `missionMask` (one bit of its own) |
-| `minorCharacter` | `minorCharacter` | `alliance`, `empire` (exactly one = 1), skills, `jediProbability` (0–100), `isKnownJedi`, `jediLevel` `{base, variance}`, `canBeAdmiral`, `canBeCommander`, `canBeGeneral`, `isUnableToBetray`, `isJediTrainer`, `unk20` … `unk2C` |
+| `minorCharacter` | `minorCharacter` | `alliance`, `empire` (exactly one = 1), skills, `jediProbability` (0–100), `isKnownJedi`, `jediLevel` `{base, variance}`, `canBeAdmiral`, `canBeCommander`, `canBeGeneral`, `isUnableToBetray`, `isJediTrainer`, `maintenanceCost`, `unknown1` … `unknown3` (always 0; meaning unknown) |
 | `majorCharacter` | override only | as minor characters |
 | `mission` | override only | `alliance`, `empire`, `specialForceMask` |
 
