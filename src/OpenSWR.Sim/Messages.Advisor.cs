@@ -34,7 +34,11 @@ public sealed partial class Messages
     /// AdvisorCode.LukeMessage, Han AdvisorCode.HanMessage, Palpatine AdvisorCode.PalpatineMessage, Vader
     /// AdvisorCode.VaderMessage, anyone else AdvisorCode.MinorCharacterMessage.
     /// </summary>
-    static AdvisorCode Code(GameObject? o) => o?.Type switch
+    static AdvisorCode Code(GameObject? o) =>
+        (o is null ? null : MajorCode(o.Type)) ?? AdvisorCode.MinorCharacterMessage;
+
+    /// <summary>Message code of the six major characters with their own code; null for anyone else.</summary>
+    static AdvisorCode? MajorCode(uint type) => type switch
     {
         Refs.Mothma => AdvisorCode.MothmaMessage,
         Refs.Leia => AdvisorCode.LeiaMessage,
@@ -42,7 +46,7 @@ public sealed partial class Messages
         Refs.Han => AdvisorCode.HanMessage,
         Refs.Palpatine => AdvisorCode.PalpatineMessage,
         Refs.Vader => AdvisorCode.VaderMessage,
-        _ => AdvisorCode.MinorCharacterMessage,
+        _ => null,
     };
 
     /// <summary>

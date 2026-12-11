@@ -120,7 +120,7 @@ public sealed partial class Messages
             (MissionKind.Research, _) => (1017, 1151),
             (MissionKind.SubdueUprising, MissionTaskStatus.Failed) => (1010, 1108),
             (MissionKind.SubdueUprising, MissionTaskStatus.Succeeded) => (a ? 1011 : 1012, 1109),
-            _ => (a ? 1042 : 1043, a ? 1148 : 1149),
+            _ => (SidePicture, SideSound),
         };
         Agent? reporter = Reporter(m);
         // The reporter through the player's view: a character to overlay; anything else to picture, replacing the
@@ -175,14 +175,15 @@ public sealed partial class Messages
             return;
         }
 
-        bool major = leader is Character && Family.Of(leader.Type) < Families.MinorCharacter,
-            research = m.Kind == MissionKind.Research, a = _side == Owner.Alliance;
+        bool major = leader is Character && Family.Of(leader.Type) < Families.MinorCharacter;
+        bool research = m.Kind == MissionKind.Research;
+        bool a = _side == Owner.Alliance;
         string who = Name(leader);
         string type = Name(m);
         string sys = Name(t);
-        int picture = a ? 1042 : 1043;
-        int sound = a ? 1148 : 1149;
-        // A special-force leader's picture replaces 1042 / 1043.
+        int picture = SidePicture;
+        int sound = SideSound;
+        // A special-force leader's picture replaces the side picture.
         if (Family.IsSpecialForce(leader.Type))
         {
             picture = Pic(leader);
@@ -230,18 +231,10 @@ public sealed partial class Messages
             default:
                 return;
         }
-        AdvisorCode code = leader.Type switch
-        {
-            Refs.Mothma => AdvisorCode.MothmaMessage,
-            Refs.Leia => AdvisorCode.LeiaMessage,
-            Refs.Luke => AdvisorCode.LukeMessage,
-            Refs.Han => AdvisorCode.HanMessage,
-            Refs.Palpatine => AdvisorCode.PalpatineMessage,
-            Refs.Vader => AdvisorCode.VaderMessage,
-            // Special forces: the class default Report.
-            _ => leader is Character ? major ? AdvisorCode.None : AdvisorCode.MinorCharacterMessage
-            : AdvisorCode.Report,
-        };
+        // Special forces: the class default Report.
+        AdvisorCode code = MajorCode(leader.Type)
+            ?? (leader is Character ? major ? AdvisorCode.None : AdvisorCode.MinorCharacterMessage
+                : AdvisorCode.Report);
         GameMessage msg = Tag(Add(day, MessageType.MissionEnded, MessageCategory.Mission, MessageKinds.Normal,
             title, [body, Where(m)], t,
             picture, sound), code, leader, FailedVoices);
@@ -307,7 +300,7 @@ public sealed partial class Messages
             GameMessage msg = Add(day, MessageType.MissionEnded, MessageCategory.Mission, MessageKinds.Normal,
                 T(TextId.EnemyMissionFoiled, Name(m)),
                 [T(TextId.EnemyMissionFoiledForces, Name(m), t is StarSystem ? Name(t) : "")], null,
-                a ? 1073 : 1074, a ? 1148 : 1149);
+                a ? 1073 : 1074, SideSound);
             msg.Subject = t?.Ref ?? 0;
         }
     }

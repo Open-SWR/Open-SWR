@@ -293,6 +293,10 @@ public sealed class AdvisorModel(Owner side)
     /// (Inferred meaning of the constants).
     /// </summary>
     const int SupportNeedStep = 10;
+    /// <summary>Troop need factor of a system in uprising.</summary>
+    const int UprisingNeedFactor = 2;
+    /// <summary>Mines and refineries that call for one garrison troop together.</summary>
+    const int ResourceFacilitiesPerTroop = 2;
     /// <summary>The sector values summed into the totals: Explored to ProducerMaintenance.</summary>
     const int SummedValues = (int)AdvisorSectorValue.ProducerMaintenance + 1;
     readonly int[] _totals = new int[SummedValues];
@@ -519,11 +523,11 @@ public sealed class AdvisorModel(Owner side)
             return;
         }
 
-        int support = r[AdvisorValue.Support],
-            need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
+        int support = r[AdvisorValue.Support];
+        int need = support < SupportNeedLimit ? (SupportNeedBase - support) / SupportNeedStep + 1 : 1;
         if (v.Uprising)
         {
-            need *= 2;
+            need *= UprisingNeedFactor;
         }
 
         if (troopUsable && need < r[AdvisorValue.Troops])
@@ -531,11 +535,10 @@ public sealed class AdvisorModel(Owner side)
             r.Spare = true;
         }
 
-        int f = (r[AdvisorValue.Mines] + r[AdvisorValue.Refineries]) / 2 + r[AdvisorValue.ConstructionYards]
-            + r[AdvisorValue.Shipyards]
-            + r[AdvisorValue.TrainingFacilities];
+        int facilityNeed = (r[AdvisorValue.Mines] + r[AdvisorValue.Refineries]) / ResourceFacilitiesPerTroop
+            + r[AdvisorValue.ConstructionYards] + r[AdvisorValue.Shipyards] + r[AdvisorValue.TrainingFacilities];
         r[AdvisorValue.TroopNeed] = need;
-        r[AdvisorValue.TroopSurplus] = r[AdvisorValue.Troops] - Math.Max(f, need);
+        r[AdvisorValue.TroopSurplus] = r[AdvisorValue.Troops] - Math.Max(facilityNeed, need);
         if (r[AdvisorValue.TroopSurplus] < 0)
         {
             r.TroopShortfall = true;
@@ -743,7 +746,8 @@ public sealed class AdvisorModel(Owner side)
 
     // List builders (the marks are never asked for).
 
-    static int Squared(int dx, int dy) => dx * dx + dy * dy;
+    /// <summary>Squared distance of a map offset: the rank key of the distance lists.</summary>
+    internal static int Squared(int dx, int dy) => dx * dx + dy * dy;
 
     /// <summary>
     /// The system reached by walking the player's view parents up from <paramref name="o"/> (a manager's parent is its

@@ -122,13 +122,13 @@ public sealed partial class Advisor
             return yards.Count > 0 && yards.Any(o => o.Usable)
                 && x.Managers[(int)mk] is { Destroyed: false, Orders.Count: 0 };
         }
-        static int Squared(int dx, int dy) => dx * dx + dy * dy;
         ILookup<Sector, StarSystem> systems = game.Systems.ToLookup(x => x.Sector);
         var sectors = new Ai.ListStack();
         sectors.Push(new Ai.RankedList(game.Sectors.OrderBy(x => x.Ref)
         .Where(x => systems[x].Any(Own) && systems[x].Any(Idle)).Select(x => ((object)x,
             at is null ? 0
-                : Squared(x.Definition.X - at.Sector.Definition.X, x.Definition.Y - at.Sector.Definition.Y))),
+                : AdvisorModel.Squared(x.Definition.X - at.Sector.Definition.X,
+                    x.Definition.Y - at.Sector.Definition.Y))),
                     RankOrder.Descending, Rand));
         if (sectors.Pick() is not Sector sector)
         {
@@ -137,7 +137,8 @@ public sealed partial class Advisor
 
         var list = new Ai.ListStack();
         list.Push(new Ai.RankedList(systems[sector].Where(x => Idle(x) && Own(x)).Select(x => ((object)x,
-            at is null ? 0 : Squared(x.Definition.X - at.Definition.X, x.Definition.Y - at.Definition.Y))),
+            at is null ? 0
+                : AdvisorModel.Squared(x.Definition.X - at.Definition.X, x.Definition.Y - at.Definition.Y))),
                 RankOrder.Descending, Rand));
         return list.Pick() is StarSystem picked ? picked.Managers[(int)mk] : null;
     }

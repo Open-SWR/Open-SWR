@@ -77,16 +77,7 @@ public sealed partial class Messages
     /// </summary>
     static AdvisorCode CharacterCode(GameObject? o) => o is null
         || Family.Of(o.Type) is not (>= Families.MajorCharacter and < Families.MinorCharacter)
-        ? AdvisorCode.MinorCharacterMessage : o.Type switch
-        {
-            Refs.Mothma => AdvisorCode.MothmaMessage,
-            Refs.Leia => AdvisorCode.LeiaMessage,
-            Refs.Luke => AdvisorCode.LukeMessage,
-            Refs.Han => AdvisorCode.HanMessage,
-            Refs.Palpatine => AdvisorCode.PalpatineMessage,
-            Refs.Vader => AdvisorCode.VaderMessage,
-            _ => AdvisorCode.None,
-        };
+        ? AdvisorCode.MinorCharacterMessage : MajorCode(o.Type) ?? AdvisorCode.None;
 
     /// <summary>
     /// Force rank bands, highest first: the least Force of the band and its title (TEXTSTRA), the original's table for
