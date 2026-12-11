@@ -1,6 +1,7 @@
 using OpenSWR.Sim;
 using static OpenSWR.Sim.GameMath;
 using static OpenSWR.Tests.TestSaves;
+using static OpenSWR.Tests.TestDraws;
 
 namespace OpenSWR.Tests;
 
@@ -11,14 +12,6 @@ public class JediTests
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
     static GameState Game() => NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
-
-    static void NextChanceSucceeds(GameState game, int p)
-    {
-        while (new GameRandom(game.Random.State).Percent() >= p)
-        {
-            game.Random.Percent();
-        }
-    }
 
     /// <summary>
     /// Setting ForceAware later runs the rank roll when the rank is 0 and ForcePotential is set: JediLevel base +

@@ -1,4 +1,5 @@
 using OpenSWR.Sim;
+using static OpenSWR.Tests.TestDraws;
 
 namespace OpenSWR.Tests;
 
@@ -24,15 +25,6 @@ public class PrisonerTests
     }
 
     static List<(string Site, int N, int Result)> Trace(GameState game) => game.Random.Trace = [];
-
-    /// <summary>Burns draws until the next chance(p) succeeds.</summary>
-    static void NextChanceSucceeds(GameState game, int p)
-    {
-        while (new GameRandom(game.Random.State).Percent() >= p)
-        {
-            game.Random.Percent();
-        }
-    }
 
     /// <summary>
     /// Captured = (State = Captured). The state hook runs only on change.

@@ -1,4 +1,5 @@
 using OpenSWR.Sim;
+using static OpenSWR.Tests.TestDraws;
 
 namespace OpenSWR.Tests;
 
@@ -12,6 +13,9 @@ public class UprisingTests
 
     /// <summary>A copy of the game generator: the draws the sim is about to make, predicted.</summary>
     static GameRandom Clone(GameState game) => new(game.Random.State);
+
+    /// <summary>The uprising tables' maximum chance.</summary>
+    const int MaximumChance = 99;
 
     static List<GameObject> Troops(StarSystem s, Owner side) =>
         s.Contents.Where(x => Family.IsTroop(x.Type) && x.Usable && x.Owner == side).ToList();
@@ -233,15 +237,6 @@ public class UprisingTests
         return Missions.Create(game, type, side, target, [agent], [], 0, mandatory: false);
     }
 
-    /// <summary>Burns draws until the next chance(99) succeeds (the table's maximum p).</summary>
-    static void NextChanceSucceeds(GameState game)
-    {
-        while (Clone(game).Percent() >= 99)
-        {
-            game.Random.Percent();
-        }
-    }
-
     /// <summary>
     /// Incite success: the incident runs on the target (calm) system. TaskStatus 2, with a troop of its owner there.
     /// </summary>
@@ -254,7 +249,7 @@ public class UprisingTests
         Assert.Equal(99, Missions.Probability(game, m, m.Team[0]));
         // u1 = u2 = 0.
         s.InciteTotal = -100;
-        NextChanceSucceeds(game);
+        NextChanceSucceeds(game, MaximumChance);
         var draws = new List<(string Site, int N, int Result)>();
         game.Random.Trace = draws;
         Missions.Execute(game, m);
@@ -289,7 +284,7 @@ public class UprisingTests
         Assert.False(s.Suppressing);
         int share = s.SupportFor(Owner.Empire);
         int lead = m.Team[0].Skills[SkillIndex.Leadership];
-        NextChanceSucceeds(game);
+        NextChanceSucceeds(game, MaximumChance);
         draws.Clear();
         Missions.Execute(game, m);
         Assert.Equal([DrawSite.Subdue, DrawSite.SubdueDelta], draws.Take(2).Select(d => d.Site));
