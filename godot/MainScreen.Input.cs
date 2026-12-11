@@ -108,6 +108,20 @@ public partial class MainScreen
             return;
         }
 
+        if (ModalInput(e) || KeyInput(e))
+        {
+            return;
+        }
+
+        ScreenInput(e);
+    }
+
+    /// <summary>
+    /// Input taken by what sits in front of the screen: the newest strike window, a battle window, an open menu, a
+    /// pending target choice. True = consumed.
+    /// </summary>
+    bool ModalInput(InputEvent e)
+    {
         if (_window is null && NewestStrike is not null && Windows.Focused is null
             && e is InputEventKey
             {
@@ -119,7 +133,7 @@ public partial class MainScreen
             // is, and the newest counts as the last focused (keys go to the last focused window); give the strike
             // windows a place in the window manager's focus if that ever matters.
             NewestStrike.HandleKey(strikeKey.Keycode);
-            return;
+            return true;
         }
         // The strategy screen waits behind a battle window.
         if (_window is not null)
@@ -129,7 +143,7 @@ public partial class MainScreen
                 _window.HandleKey(windowKey.Keycode);
             }
 
-            return;
+            return true;
         }
         if (_menu is not null)
         {
@@ -138,20 +152,24 @@ public partial class MainScreen
                 _menu.HandleKey(menuKey.Keycode);
             }
 
-            return;
-        }
-        if (_pending is not null && TargetingInput(e))
-        {
-            return;
+            return true;
         }
 
+        return _pending is not null && TargetingInput(e);
+    }
+
+    /// <summary>
+    /// Keys of the accelerator table, the windows, the frame and the research panel. True = consumed.
+    /// </summary>
+    bool KeyInput(InputEvent e)
+    {
         if (e is InputEventKey { Pressed: true } mod && (mod.CtrlPressed || mod.AltPressed))
         {
             // Ctrl / Alt keys: only the accelerator table's entries act, matched exactly (AltGr matches no Alt
             // entry; Ctrl+S matches and does nothing); no other Ctrl / Alt key reaches the screen's keys below.
             if (Accelerator(mod) is null)
             {
-                return;
+                return true;
             }
 
             if (mod.AltPressed && mod.Keycode is >= Key.Key1 and <= Key.Key9)
@@ -162,30 +180,37 @@ public partial class MainScreen
                     SetFilter(FilterPicker.AltModes[mod.Keycode - Key.Key1]);
                 }
 
-                return;
+                return true;
             }
             if (!WindowKey(mod) && !mod.Echo)
             {
                 FrameKey(mod);
             }
 
-            return;
+            return true;
         }
         if (e is InputEventKey { Pressed: true } focusKey && WindowKey(focusKey))
         {
-            return;
+            return true;
         }
 
         if (e is InputEventKey { Pressed: true, Echo: false } frameKey && FrameKey(frameKey))
         {
-            return;
+            return true;
         }
 
         if (e is InputEventKey { Pressed: true } key && _research.HandleKey(key.Keycode))
         {
             _map.Refresh();
-            return;
+            return true;
         }
+
+        return false;
+    }
+
+    /// <summary>Mouse clicks on the map and the advisors, and the screen's own keys.</summary>
+    void ScreenInput(InputEvent e)
+    {
         switch (e)
         {
             case InputEventMouseButton
@@ -213,7 +238,7 @@ public partial class MainScreen
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.A }:
                 // Pause / run at the chosen speed.
-                SetSpeed(_auto ? 0 : _speed);
+                SetSpeed(_auto ? SpeedLevel.Paused : _speed);
                 break;
             case InputEventMouseButton
             {

@@ -11,7 +11,7 @@ using OpenSWR.Sim;
 /// </summary>
 public partial class TacticalHud : Control
 {
-    readonly TacticalScreen _s;
+    readonly TacticalScreen _screen;
     readonly HudButton[] _taskForces = new HudButton[8];
     readonly HudButton[] _fighters = new HudButton[4];
     readonly HudButton[] _navs = new HudButton[4];
@@ -61,17 +61,17 @@ public partial class TacticalHud : Control
     {
         HudButton b = Button(this, x, y, w, h, up, down, tooltip);
         if (repeat)
-        { b.Pressed = () => _s.Hold(op); b.Released = _s.Release; }
+        { b.Pressed = () => _screen.Hold(op); b.Released = _screen.Release; }
         else
         {
-            b.Command = () => _s.Operate(op);
+            b.Command = () => _screen.Operate(op);
         }
     }
 
     /// <summary>Creates the tactical hud.</summary>
     public TacticalHud(TacticalScreen screen)
     {
-        _s = screen;
+        _screen = screen;
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Ignore;
         TacticalUi ui = screen.Ui;
@@ -158,7 +158,7 @@ public partial class TacticalHud : Control
         Texture2D? panel = Bmp(TacticalBitmaps.DeathStarPanel);
         _deathStar.DrawTextureRect(panel, new Rect2(0, 0, 166, 25), false);
         DrawLog.Bitmap(_deathStar, panel, new Rect2(0, 0, 166, 25));
-        var charge = new Rect2(34, 9, (float)(95 * Math.Clamp(_s.Ui.PanelValue / 100.0, 0, 1)), 6);
+        var charge = new Rect2(34, 9, (float)(95 * Math.Clamp(_screen.Ui.PanelValue / 100.0, 0, 1)), 6);
         _deathStar.DrawRect(charge, new Color(0, 0.8f, 0));
         DrawLog.Fill(_deathStar, charge, new Color(0, 0.8f, 0));
     }
@@ -171,7 +171,7 @@ public partial class TacticalHud : Control
     /// </summary>
     public void Refresh()
     {
-        TacticalUi ui = _s.Ui;
+        TacticalUi ui = _screen.Ui;
         for (int i = 0; i < 8; i++)
         {
             HudButton b = _taskForces[i];
@@ -208,10 +208,10 @@ public partial class TacticalHud : Control
         _highlightAlliance.Checked = ui.Highlight[TacticalScreen.AllianceSide];
         _highlightAlliance.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[TacticalScreen.AllianceSide]
             ? TacticalTexts.DimAlliance : TacticalTexts.HighlightAlliance));
-        _pause.Checked = _s.Battle.Paused;
+        _pause.Checked = _screen.Battle.Paused;
         // Disabled during the intro.
-        _pause.Disabled = _s.Battle.InIntro;
-        _pause.TooltipText = Assets.Tip(TacticalScreen.Text(_s.Battle.Paused ? TacticalTexts.ResumeBattle
+        _pause.Disabled = _screen.Battle.InIntro;
+        _pause.TooltipText = Assets.Tip(TacticalScreen.Text(_screen.Battle.Paused ? TacticalTexts.ResumeBattle
             : TacticalTexts.PauseBattle));
         // The panel shows while the UI has it.
         _deathStar.Visible = ui.DeathStarPanel;

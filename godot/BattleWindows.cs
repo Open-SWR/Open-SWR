@@ -12,11 +12,6 @@ using SimOwner = OpenSWR.Sim.Owner;
 enum UnitFilter { CapitalShips, Fighters, Troops, Personnel }
 
 /// <summary>
-/// Filters of the strike result window: the six category buttons (filter group, family ranges), in button order.
-/// </summary>
-enum StrikeFilter { CapitalShips, Fighters, Manufacturing, DefenceFacilities, Troops, Personnel }
-
-/// <summary>
 /// Common part of the 470 x 331 battle windows: STRATEGY.DLL bitmaps (colour key 252) drawn into logical rects,
 /// A / E variant by the viewing side, text colour A RGB(255, 0, 0) / E RGB(0, 255, 0), battle music from
 /// MDATA/MDATA.3xx (WAV) while open. Placed centred in the main screen's map opening (Inferred). Keys come from the
@@ -108,6 +103,44 @@ public abstract partial class BattleWindow : Control
     /// <summary>One top-aligned text line of the cell at y + dy.</summary>
     static Rect2 Line(Rect2 r, float dy, int font) => new(r.Position.X, r.Position.Y + dy, r.Size.X,
         Assets.LineHeight(font));
+
+    /// <summary>
+    /// Adds the unit list of the report windows: (37, 136) 347 x 166, panel scroll skin, single selection, hidden until
+    /// a forces tab shows it.
+    /// </summary>
+    protected CellList AddUnitList(Action<CellList, int, Rect2> drawCell)
+    {
+        var list = new CellList(StrategyRcData.PanelScrollSkin)
+        {
+            Single = true,
+            Position = new Vector2(37, 136),
+            Size = new Vector2(347, 166),
+            DrawCell = drawCell,
+            Visible = false
+        };
+        AddChild(list);
+        return list;
+    }
+
+    /// <summary>
+    /// Adds the panel's close (OK) button with the click sound; the Empire form's y differs by window.
+    /// </summary>
+    protected void AddCloseButton(int empireY, Action command)
+    {
+        (A ? Button(423, 25, 32, 31, StrategyBitmaps.PanelCloseAllianceUp, StrategyBitmaps.PanelCloseAllianceDown,
+            command: command)
+            : Button(426, empireY, 44, 41, StrategyBitmaps.PanelCloseEmpireUp, StrategyBitmaps.PanelCloseEmpireDown,
+            command: command)).Sound = Assets.Click;
+    }
+
+    /// <summary>Checks the filter button at the index and unchecks the others.</summary>
+    protected static void CheckFilter(List<FrontButton> filters, int index)
+    {
+        for (int i = 0; i < filters.Count; i++)
+        {
+            filters[i].Checked = i == index;
+        }
+    }
 
     string? _track;
 
@@ -410,76 +443,99 @@ public partial class BattleReportWindow : BattleWindow
         Action<StarSystem> goSystem, Fleet? fleet, Action<Fleet> goFleet) : base(side == SimOwner.Alliance)
     {
         (_game, _report, _name, _units, _viewer) = (game, report, name, units, side);
-        _list = new CellList(StrategyRcData.PanelScrollSkin)
+        _list = AddUnitList(DrawCell);
+        string music;
+        (_title, _second, _body, _resultText, _goToText, _picture, music) = Outcome(game, report, side, name, units);
+        AddReportTabs();
+        AddReportFilters();
+        // OK clicks like the tabs; the filters and go-to buttons are silent; the second go-to button is not built.
+        AddCloseButton(17, Close);
+        _system = Button(29, 182, 169, 96, StrategyBitmaps.GoToSystemUp, A ? StrategyBitmaps.GoToAllianceDown
+            : StrategyBitmaps.GoToEmpireDown, command: () => { Close(); goSystem(report.System); });
+        if (fleet is not null)
         {
-            Single = true,
-            Position = new Vector2(37, 136),
-            Size = new Vector2(347, 166),
-            DrawCell = DrawCell,
-            Visible = false
-        };
-        AddChild(_list);
-        StarSystem x = report.System;
-        SimOwner w = report.Won is SimOwner.Alliance or SimOwner.Empire ? report.Won : SimOwner.None,
-            m = x.BattleWithdrew;
-        SimOwner u = Knowledge.See(game, x, side).Owner;
-        SimOwner r = x.BattleReady;
+            _fleet = Button(229, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp
+            : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown,
+            command: () => { Close(); goFleet(fleet); });
+        }
+
+        SelectFilter(UnitFilter.CapitalShips);
+        Select(0);
+        PlayMusic(music);
+    }
+
+    /// <summary>
+    /// Title, second line, body, result and go-to texts, picture and music of the report: by the winner, the battle's
+    /// withdrawn side, the viewer's view of the owner and the blockade side.
+    /// </summary>
+    (string Title, string Second, string Body, string Result, string GoTo, int Picture, string Music) Outcome(
+        GameState game, BattleReport report, SimOwner side, Func<SdCommon, string> name, List<GameObject> units)
+    {
+        StarSystem system = report.System;
+        SimOwner winner = report.Won is SimOwner.Alliance or SimOwner.Empire ? report.Won : SimOwner.None;
+        SimOwner withdrew = system.BattleWithdrew;
+        SimOwner seenOwner = Knowledge.See(game, system, side).Owner;
+        SimOwner blockade = system.BattleReady;
         object own = Assets.Side(A);
         object enemy = Assets.Side(!A);
-        object sys = Label(game, name, x);
+        object sys = Label(game, name, system);
         string dest = !A ? ""
             : units.Where(o => o.Owner == side && !o.Destroyed && o.System is { } at
-            && at != x).Select(o => Label(game, name, o.System!)).FirstOrDefault() ?? "";
+            && at != system).Select(o => Label(game, name, o.System!)).FirstOrDefault() ?? "";
         static string Join(params string[] parts) => string.Join(" ", parts.Where(p => p != "").Select(p => p.Trim()));
-        bool neutral = u is SimOwner.None or SimOwner.Neutral;
-        string music;
-        _title = MessageTexts.BattleResultTitle(sys);
+        bool neutral = seenOwner is SimOwner.None or SimOwner.Neutral;
+        string title = MessageTexts.BattleResultTitle(sys);
         // Victory.
-        if (w == side)
+        if (winner == side)
         {
-            (int xt, object? a) = neutral ? (MessageTemplates.SystemCleared, enemy) : r == u && u == side
-                ? (MessageTemplates.BlockadeBroken, own) : r == u ? (MessageTemplates.BlockadeMaintained, own)
-                : u == side ? (MessageTemplates.SystemDefended, enemy) : (MessageTemplates.SystemBlockaded, own);
-            _second = MessageTexts.FleetVictorious(own);
-            _body = Join(Assets.Message(xt, sys, a),
-                Assets.Message(m == SimOwner.None ? MessageTemplates.FleetDestroyed : MessageTemplates.FleetWithdrawn,
-                enemy));
-            (_resultText, _goToText) = (MessageTexts.VictoriousBlockade(own, sys), MessageTexts.GoToButtons());
-            (_picture, music) = A
-                ? (m == SimOwner.Empire ? StrategyBitmaps.EmpireWithdrew : StrategyBitmaps.EmpireDestroyed,
+            (int template, object? arg) = neutral ? (MessageTemplates.SystemCleared, enemy)
+                : blockade == seenOwner && seenOwner == side ? (MessageTemplates.BlockadeBroken, own)
+                : blockade == seenOwner ? (MessageTemplates.BlockadeMaintained, own)
+                : seenOwner == side ? (MessageTemplates.SystemDefended, enemy)
+                : (MessageTemplates.SystemBlockaded, own);
+            string body = Join(Assets.Message(template, sys, arg),
+                Assets.Message(withdrew == SimOwner.None ? MessageTemplates.FleetDestroyed
+                : MessageTemplates.FleetWithdrawn, enemy));
+            (int picture, string music) = A
+                ? (withdrew == SimOwner.Empire ? StrategyBitmaps.EmpireWithdrew : StrategyBitmaps.EmpireDestroyed,
                 Music.BattleVictoryAlliance)
-                : (m == SimOwner.Alliance ? StrategyBitmaps.AllianceWithdrew : StrategyBitmaps.AllianceDestroyed,
+                : (withdrew == SimOwner.Alliance ? StrategyBitmaps.AllianceWithdrew : StrategyBitmaps.AllianceDestroyed,
                 Music.BattleVictoryEmpire);
+            return (title, MessageTexts.FleetVictorious(own), body, MessageTexts.VictoriousBlockade(own, sys),
+                MessageTexts.GoToButtons(), picture, music);
         }
         // Defeat.
-        else if (w != SimOwner.None)
+        if (winner != SimOwner.None)
         {
-            int yt = neutral ? MessageTemplates.NeutralWorldVictory : r == u && u == side
-                ? MessageTemplates.BlockadeMaintained : r == u ? MessageTemplates.BlockadeBroken : u == side
-                ? MessageTemplates.SystemBlockadedByAttack : MessageTemplates.AttackFailed;
-            _second = MessageTexts.FleetDefeated(own);
-            _body = Join(Assets.Message(yt, sys, enemy), m == SimOwner.None ? MessageTexts.FleetDestroyed(own)
-                : MessageTexts.FleetWithdrawnTo(own, dest));
-            _resultText = m == SimOwner.None ? MessageTexts.DefeatedFleetDestroyed(own, sys)
+            int template = neutral ? MessageTemplates.NeutralWorldVictory
+                : blockade == seenOwner && seenOwner == side ? MessageTemplates.BlockadeMaintained
+                : blockade == seenOwner ? MessageTemplates.BlockadeBroken
+                : seenOwner == side ? MessageTemplates.SystemBlockadedByAttack : MessageTemplates.AttackFailed;
+            string body = Join(Assets.Message(template, sys, enemy), withdrew == SimOwner.None
+                ? MessageTexts.FleetDestroyed(own) : MessageTexts.FleetWithdrawnTo(own, dest));
+            string result = withdrew == SimOwner.None ? MessageTexts.DefeatedFleetDestroyed(own, sys)
                 : MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest);
-            _goToText = Assets.Message(m == SimOwner.None ? MessageTemplates.GoToButton : MessageTemplates.GoToButtons);
-            (_picture, music) = (m == side ? (A ? StrategyBitmaps.AllianceWithdrew : StrategyBitmaps.EmpireWithdrew)
-                : (A ? StrategyBitmaps.AllianceDestroyed : StrategyBitmaps.EmpireDestroyed), A
-                ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
+            string goTo = Assets.Message(withdrew == SimOwner.None ? MessageTemplates.GoToButton
+                : MessageTemplates.GoToButtons);
+            int picture = withdrew == side ? (A ? StrategyBitmaps.AllianceWithdrew : StrategyBitmaps.EmpireWithdrew)
+                : (A ? StrategyBitmaps.AllianceDestroyed : StrategyBitmaps.EmpireDestroyed);
+            return (title, MessageTexts.FleetDefeated(own), body, result, goTo, picture,
+                A ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
         }
         // No victor.
-        else
-        {
-            _second = MessageTexts.BattleIndecisive(sys);
-            string tail = m == SimOwner.None ? MessageTexts.AllShipsDestroyed(own, enemy)
-                : m == side ? Join(MessageTexts.FleetWithdrawnTo(own, dest), MessageTexts.FleetDestroyed(enemy))
-                : Join(MessageTexts.FleetDestroyed(own), MessageTexts.FleetWithdrawn(enemy));
-            _body = Join(MessageTexts.NoVictor(own, enemy), tail);
-            _resultText = m == side ? MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest)
-                : MessageTexts.DefeatedFleetDestroyed(own, sys);
-            _goToText = Assets.Message(m == side ? MessageTemplates.GoToButtons : MessageTemplates.GoToButton);
-            (_picture, music) = (StrategyBitmaps.NoVictor, A ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
-        }
+        string tail = withdrew == SimOwner.None ? MessageTexts.AllShipsDestroyed(own, enemy)
+            : withdrew == side ? Join(MessageTexts.FleetWithdrawnTo(own, dest), MessageTexts.FleetDestroyed(enemy))
+            : Join(MessageTexts.FleetDestroyed(own), MessageTexts.FleetWithdrawn(enemy));
+        return (title, MessageTexts.BattleIndecisive(sys), Join(MessageTexts.NoVictor(own, enemy), tail),
+            withdrew == side ? MessageTexts.DefeatedFleetWithdrawnTo(own, sys, dest)
+            : MessageTexts.DefeatedFleetDestroyed(own, sys),
+            Assets.Message(withdrew == side ? MessageTemplates.GoToButtons : MessageTemplates.GoToButton),
+            StrategyBitmaps.NoVictor, A ? Music.BattleDefeatAlliance : Music.BattleDefeatEmpire);
+    }
+
+    /// <summary>The four tabs: summary, Alliance forces, Empire forces, display.</summary>
+    void AddReportTabs()
+    {
         int[] ys = A ? [0, 54, 108, 162] : [0, 59, 118, 177];
         int[][] images = A
             ? [[StrategyBitmaps.SummaryTabAllianceUp, StrategyBitmaps.SummaryTabAllianceDown],
@@ -496,7 +552,11 @@ public partial class BattleReportWindow : BattleWindow
         {
             AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
         }
-        // Filter group (id 100) at (130, 59): capital ships, fighters, troops, personnel.
+    }
+
+    /// <summary>Filter group (id 100) at (130, 59): capital ships, fighters, troops, personnel.</summary>
+    void AddReportFilters()
+    {
         int[][] filters = A
             ? [[StrategyBitmaps.CapitalShipsCategoryAllianceUp, StrategyBitmaps.CapitalShipsCategoryAllianceDown],
             [StrategyBitmaps.FightersCategoryAllianceUp, StrategyBitmaps.FightersCategoryAllianceDown],
@@ -517,33 +577,12 @@ public partial class BattleReportWindow : BattleWindow
             b.CheckedImage = b.Down;
             _filters.Add(b);
         }
-        // OK clicks like the tabs; the filters and go-to buttons are silent; the second go-to button is not built.
-        (A ? Button(423, 25, 32, 31, StrategyBitmaps.PanelCloseAllianceUp, StrategyBitmaps.PanelCloseAllianceDown,
-            command: Close)
-            : Button(426, 17, 44, 41, StrategyBitmaps.PanelCloseEmpireUp, StrategyBitmaps.PanelCloseEmpireDown,
-            command: Close)).Sound = Assets.Click;
-        _system = Button(29, 182, 169, 96, StrategyBitmaps.GoToSystemUp, A ? StrategyBitmaps.GoToAllianceDown
-            : StrategyBitmaps.GoToEmpireDown, command: () => { Close(); goSystem(report.System); });
-        if (fleet is not null)
-        {
-            _fleet = Button(229, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp
-            : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown,
-            command: () => { Close(); goFleet(fleet); });
-        }
-
-        SelectFilter(UnitFilter.CapitalShips);
-        Select(0);
-        PlayMusic(music);
     }
 
     void SelectFilter(UnitFilter filter)
     {
         _filter = filter;
-        for (int i = 0; i < _filters.Count; i++)
-        {
-            _filters[i].Checked = i == (int)filter;
-        }
-
+        CheckFilter(_filters, (int)filter);
         Fill();
     }
 
@@ -670,284 +709,6 @@ public partial class BattleReportWindow : BattleWindow
                 break;
         }
     }
-}
-
-/// <summary>
-/// Bombardment / assault result window (window type) on a strike message:
-/// opened by the attacker's kind-7 add (observed in the original) and from the message window for any strike message,
-/// the defender's too (observed in the original); modeless, the clock keeps running. Frame 10335 / 10336, side strip at
-/// x 412 (A) / 415 (E), picture at (12, 13), title (font 11) and body (font 6, shadowed); tabs summary, attacker,
-/// system, display (image 5) with the go-to buttons (29, 182) / (226, 182) 169 x 96; tab images by the attacker
-/// side (a 0 after a load names side 2). Unit list (37, 136) 347 x 166: cells 165 x 70 in two columns (Operational 6450
-/// / Destroyed 6451) or, for personnel, 110 x 50 in three (Survivors 6452 / Captured 6453 / Killed 6454), rows filled
-/// in parallel, an empty column shows one text cell (34086 for lists 1 / 3, 6465 for list 2); filter group by family
-/// range (capital ships, fighters, manufacturing, defences, troops, personnel; default capital ships for bombardment,
-/// troops for assault). Cell = the player's view picture centred plus its name below (GOKRES p 122 x 50 with overlays,
-/// personnel p in the large form 61 x 25; name font 9 Inferred; column heads above the list at y 117, Inferred);
-/// summary page black inside the opening under the picture. OK (command 10) / Esc / Enter close; then
-/// <see cref="Reopen"/> runs (the message window's list on its remembered tab); a go-to clears it. A loaded message has
-/// no lists (empty tabs).
-/// </summary>
-public partial class StrikeResultWindow : BattleWindow
-{
-    readonly GameState _game;
-    readonly Func<SdCommon, string> _name;
-    readonly GameMessage _m;
-    readonly SimOwner _viewer;
-    readonly List<FrontButton> _filters = [];
-    readonly FrontButton _system;
-    readonly FrontButton _fleets;
-    readonly CellList _list;
-    /// <summary>The current cells: a unit, a text cell (string id) or blank.</summary>
-    readonly List<(GameObject? Unit, int Text)> _cells = [];
-    StrikeFilter _filter;
-    /// <summary>Runs after OK / Esc (not after a go-to): the remembered message window.</summary>
-    public Action? Reopen { get; set; }
-
-    static readonly (uint Lo, uint Hi)[] Ranges = [(Families.CapitalShip, Families.Fighter),
-        (Families.Fighter, Families.Headquarters), (Families.Shipyard, Families.MajorCharacter),
-        (Families.IonCannon, Families.Shipyard), (Families.Troop, Families.CapitalShip),
-        (Families.MajorCharacter, Families.Mission)];
-
-    /// <summary>Creates the strike result window.</summary>
-    public StrikeResultWindow(GameState game, Func<SdCommon, string> name, SimOwner viewer, GameMessage m,
-        Action<StarSystem, bool> goTo) : base(viewer == SimOwner.Alliance)
-    {
-        (_game, _name, _m, _viewer) = (game, name, m, viewer);
-        // A 0 names side 2.
-        bool one = m.Attacker == SimOwner.Alliance;
-        int[] ys = A ? [0, 53, 108, 162] : [0, 59, 118, 177];
-        int[] second = A
-            ? (one ? [StrategyBitmaps.AllianceForcesTabAllianceUp, StrategyBitmaps.AllianceForcesTabAllianceDown]
-            : [StrategyBitmaps.ImperialForcesTabAllianceUp, StrategyBitmaps.ImperialForcesTabAllianceDown])
-            : (one ? [StrategyBitmaps.AllianceForcesTabEmpireUp, StrategyBitmaps.AllianceForcesTabEmpireDown]
-            : [StrategyBitmaps.ImperialForcesTabEmpireUp, StrategyBitmaps.ImperialForcesTabEmpireDown]);
-        int[] third = m.Defender switch
-        {
-            SimOwner.Alliance => A
-                ? [StrategyBitmaps.AllianceForcesTabAllianceUp, StrategyBitmaps.AllianceForcesTabAllianceDown]
-                : [StrategyBitmaps.AllianceForcesTabEmpireUp, StrategyBitmaps.AllianceForcesTabEmpireDown],
-            SimOwner.Empire => A
-                ? [StrategyBitmaps.ImperialForcesTabAllianceUp, StrategyBitmaps.ImperialForcesTabAllianceDown]
-                : [StrategyBitmaps.ImperialForcesTabEmpireUp, StrategyBitmaps.ImperialForcesTabEmpireDown],
-            _ => A ? [StrategyBitmaps.NeutralForcesTabAllianceUp, StrategyBitmaps.NeutralForcesTabAllianceDown]
-                : [StrategyBitmaps.NeutralForcesTabEmpireUp, StrategyBitmaps.NeutralForcesTabEmpireDown],
-        };
-        int[][] images = [A ? [StrategyBitmaps.SummaryTabAllianceUp, StrategyBitmaps.SummaryTabAllianceDown]
-            : [StrategyBitmaps.SummaryTabEmpireUp, StrategyBitmaps.SummaryTabEmpireDown], second, third, A
-            ? [StrategyBitmaps.DisplayTabAllianceUp, StrategyBitmaps.DisplayTabAllianceDown]
-            : [StrategyBitmaps.DisplayEmpireUp, StrategyBitmaps.DisplayEmpireDown]];
-        int[] tips = [StrategyTexts.Summary, one ? StrategyTexts.AllianceForces : StrategyTexts.EmpireForces,
-            StrategyTexts.SystemForces, StrategyTexts.BattleDisplay];
-        _list = new CellList(StrategyRcData.PanelScrollSkin)
-        {
-            Single = true,
-            Position = new Vector2(37, 136),
-            Size = new Vector2(347, 166),
-            DrawCell = DrawCell,
-            Visible = false
-        };
-        AddChild(_list);
-        for (int i = 0; i < 4; i++)
-        {
-            AddTab(A ? 418 : 426, (A ? 88 : 89) + ys[i], A ? 41 : 44, 41, images[i][0], images[i][1], tips[i]);
-        }
-        // OK 10.
-        (A ? Button(423, 25, 32, 31, StrategyBitmaps.PanelCloseAllianceUp, StrategyBitmaps.PanelCloseAllianceDown,
-            command: Ok)
-            : Button(426, 21, 44, 41, StrategyBitmaps.PanelCloseEmpireUp, StrategyBitmaps.PanelCloseEmpireDown,
-            command: Ok)).Sound = Assets.Click;
-        var s = Messages.Find(game, m.Subject) as StarSystem;
-        void Go(bool fleets)
-        {
-            // The memory cleared, the message window not reopened.
-            Reopen = null;
-            Close();
-            if (s is not null)
-            {
-                goTo(s, fleets);
-            }
-        }
-        _system = Button(29, 182, 169, 96, StrategyBitmaps.GoToSystemUp, A ? StrategyBitmaps.GoToAllianceDown
-            : StrategyBitmaps.GoToEmpireDown, command: () => Go(false));
-        _fleets = Button(226, 182, 169, 96, A ? StrategyBitmaps.GoToFleetAllianceUp
-            : StrategyBitmaps.GoToFleetEmpireUp, A ? StrategyBitmaps.GoToAllianceDown : StrategyBitmaps.GoToEmpireDown,
-            command: () => Go(true));
-        // Labels, white, vertically centred: the system button shows the player's view name of the subject system (6469
-        // without a view), the fleets button 6466.
-        bool seen = s is not null && (Knowledge.IsLive(s, viewer) || game.Views.ContainsKey((s, viewer)));
-        foreach ((FrontButton b, string? label)
-            in new[] { (_system, seen ? Label(game, name, s!) : StrategyText.GoToSystem),
-            (_fleets, StrategyText.Fleet) })
-        {
-            // Over the button's image.
-            var text = new Control { Size = b.Size, MouseFilter = MouseFilterEnum.Ignore };
-            // Button label: unclipped.
-            text.Draw += () => Assets.DrawText(text, new Rect2(Vector2.Zero, text.Size), label, 4, White,
-                new TextFormat { Center = true, VCenter = true, SingleLine = true, NoClip = true });
-            b.AddChild(text);
-        }
-        (int X, int[] A, int[] E, int Tip)[] filters =
-        [
-            (0, [StrategyBitmaps.CapitalShipsCategoryAllianceUp, StrategyBitmaps.CapitalShipsCategoryAllianceDown],
-                [StrategyBitmaps.CapitalShipsCategoryEmpireUp, StrategyBitmaps.CapitalShipsCategoryEmpireDown],
-                StrategyTexts.CapitalShips),
-                (62, [StrategyBitmaps.FightersCategoryAllianceUp, StrategyBitmaps.FightersCategoryAllianceDown],
-                [StrategyBitmaps.FightersCategoryEmpireUp, StrategyBitmaps.FightersCategoryEmpireDown],
-                StrategyTexts.FighterSquadrons),
-                (124, [StrategyBitmaps.MissionsCategoryUp, StrategyBitmaps.MissionsCategoryDown],
-                [StrategyBitmaps.ManufacturingCategoryEmpireUp, StrategyBitmaps.ManufacturingCategoryEmpireDown],
-                StrategyTexts.Manufacturing),
-            (186, [StrategyBitmaps.FacilitiesCategoryUp, StrategyBitmaps.FacilitiesCategoryDown],
-                [StrategyBitmaps.FacilitiesCategoryUp, StrategyBitmaps.FacilitiesCategoryDown],
-                StrategyTexts.DefenseFacilities),
-                (248, [StrategyBitmaps.TroopsCategoryAllianceUp, StrategyBitmaps.TroopsCategoryAllianceDown],
-                [StrategyBitmaps.TroopsCategoryEmpireUp, StrategyBitmaps.TroopsCategoryEmpireDown],
-                StrategyTexts.TrooperRegiments),
-                (312, [StrategyBitmaps.PersonnelCategoryAllianceUp, StrategyBitmaps.PersonnelCategoryAllianceDown],
-                [StrategyBitmaps.PersonnelCategoryEmpireUp, StrategyBitmaps.PersonnelCategoryEmpireDown],
-                StrategyTexts.Personnel),
-        ];
-        foreach ((int x, int[] a, int[]? e, int tip) in filters)
-        {
-            var filter = (StrikeFilter)_filters.Count;
-            int[] images2 = A ? a : e;
-            FrontButton b = Button(36 + x, 59, 49, 41, images2[0], images2[1], 0, tip, () => SelectFilter(filter));
-            b.CheckedImage = b.Down;
-            _filters.Add(b);
-        }
-        // Troops for an assault, else capital ships.
-        SelectFilter(m.Assault ? StrikeFilter.Troops : StrikeFilter.CapitalShips);
-        Select(0);
-    }
-
-    /// <summary>OK (10) / Esc: close, then the remembered message window's list.</summary>
-    void Ok()
-    {
-        Action? reopen = Reopen;
-        Close();
-        reopen?.Invoke();
-    }
-
-    void SelectFilter(StrikeFilter filter)
-    {
-        _filter = filter;
-        for (int i = 0; i < _filters.Count; i++)
-        {
-            _filters[i].Checked = i == (int)filter;
-        }
-
-        Fill();
-    }
-
-    /// <summary>Fill: the tab's three lists by fate, filtered by family; the columns in parallel rows.</summary>
-    void Fill()
-    {
-        _cells.Clear();
-        if (_m.Strike is { } l && Tab is 1 or 2)
-        {
-            (uint lo, uint hi) = Ranges[(int)_filter];
-            List<GameObject> F(List<GameObject> x) => [.. x.Where(o => Family.Of(o.Type) >= lo
-                && Family.Of(o.Type) < hi)];
-            // List 1 operational / survivors, list 2 destroyed / killed, list 3 captured.
-            (List<GameObject> l1, List<GameObject> l2, List<GameObject>? l3) = Tab == 1
-                ? (F(l[1]), F(l[3]), F(l[4]))
-                : (F(l[0]), F(l[2]), F(l[5]));
-            (List<GameObject> List, int Empty)[] columns = _filter == StrikeFilter.Personnel
-                ? [(l1, StrategyTexts.ReportNone), (l3, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)]
-                : [(l1, StrategyTexts.ReportNone), (l2, StrategyTexts.NoCasualties)];
-            int rows = Math.Max(1, columns.Max(c => c.List.Count));
-            for (int r = 0; r < rows; r++)
-            {
-                foreach ((List<GameObject> list, int empty) in columns)
-                {
-                    _cells.Add(r < list.Count ? (list[r], 0) : (null, r == 0 && list.Count == 0 ? empty : 0));
-                }
-            }
-        }
-        _list.Cell = _filter == StrikeFilter.Personnel ? new Vector2(110, 50) : new Vector2(165, 70);
-        _list.Count = _cells.Count;
-        _list.First = 0;
-        QueueRedraw();
-    }
-
-    // Category filters use the GOKRES picture (122 x 50, "small" in our naming); only personnel uses the 61 x 25 form.
-    void DrawCell(CellList c, int i, Rect2 r) => DrawUnitCell(c, r, _game, _name, _viewer, _cells[i].Unit,
-        _cells[i].Text, small: _filter != StrikeFilter.Personnel);
-
-    /// <summary>Handles a key press for the strike result window; true when the key was used.</summary>
-    public override bool HandleKey(Key key)
-    {
-        if (key is Key.Escape or Key.Enter or Key.KpEnter)
-        {
-            Ok();
-        }
-        else
-        {
-            base.HandleKey(key);
-        }
-
-        return true;
-    }
-
-    /// <summary>Draws the strike result window.</summary>
-    public override void _Draw()
-    {
-        foreach (FrontButton f in _filters)
-        {
-            f.Visible = Tab is 1 or 2;
-        }
-
-        (_system.Visible, _fleets.Visible) = (Tab == 3, Tab == 3);
-        bool list = Tab is 1 or 2;
-        if (_list.Visible != list || list && _shownTab != Tab)
-        {
-            (_list.Visible, _shownTab) = (list, Tab);
-            // Switching to the attacker or system tab refills with the current filter.
-            Fill();
-        }
-        if (Tab == 0)
-        {
-            Texture2D? t = Pic(_m.Picture);
-            // The page DIB is zero-filled: index 0 = black under 11164's lower rows.
-            DrawRect(new Rect2(12, 13, 400, 310), Black);
-            DrawLog.Fill(this, new Rect2(12, 13, 400, 310), Black);
-            // 11164 is 400 x 200.
-            Blit(_m.Picture, 12, 13, 400, t is not null && t.GetHeight() == 200 ? 200 : 310);
-        }
-        // Inferred backgrounds.
-        else
-        {
-            Blit(Tab == 3 ? StrategyBitmaps.DisplayPage : StrategyBitmaps.UnitsPage, 12, 13, 400, 310);
-        }
-
-        Blit(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire, 0, 0, 470, 331);
-        Blit(A ? StrategyBitmaps.PanelStripAlliance : StrategyBitmaps.PanelStripEmpire, A ? 412 : 415, 0, 58, 330);
-        if (Tab == 0)
-        {
-            Assets.DrawText(this, new Rect2(12, 13, 400, Assets.LineHeight(11)), MessageFormat.Title(_m), 11, Ink,
-                TextFormat.Centred);
-            Shadowed(new Rect2(25, 225, 350, 90), MessageFormat.Body(_m), 6, Ink, TextFormat.Wrap);
-            return;
-        }
-        if (Tab == 3)
-        {
-            return;
-        }
-
-        float h4 = Assets.LineHeight(4);
-        int[] heads = _filter == StrikeFilter.Personnel
-            ? [StrategyTexts.Survivors, StrategyTexts.Captured, StrategyTexts.Killed]
-            : [StrategyTexts.Operational, StrategyTexts.Destroyed];
-        float width = _filter == StrikeFilter.Personnel ? 110 : 165;
-        for (int i = 0; i < heads.Length; i++)
-        {
-            Assets.DrawText(this, new Rect2(37 + i * width, 117, width, h4), Assets.Stra(heads[i]), 4, White,
-                TextFormat.CentredRow);
-        }
-    }
-
-    int _shownTab = -1;
 }
 
 /// <summary>

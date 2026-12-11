@@ -14,7 +14,7 @@ using OpenSWR.Sim;
 /// </summary>
 public partial class TacticalPanel : Control
 {
-    readonly TacticalScreen _s;
+    readonly TacticalScreen _screen;
     TacticalPage? _page;
     object? _object;
     TacticalMissionNumber _mission;
@@ -34,7 +34,7 @@ public partial class TacticalPanel : Control
     /// <summary>Creates the tactical panel.</summary>
     public TacticalPanel(TacticalScreen screen)
     {
-        _s = screen;
+        _screen = screen;
         Position = new Vector2(482, 28);
         Size = new Vector2(149, 236);
         MouseFilter = MouseFilterEnum.Ignore;
@@ -47,7 +47,7 @@ public partial class TacticalPanel : Control
     {
         return Assets.TryBitmap((ushort)id, TacticalScreen.Dll);
     }
-    TacticalUi Ui => _s.Ui;
+    TacticalUi Ui => _screen.Ui;
 
     HudButton Button(int x, int y, int w, int h, int up, int down, int tooltip, Action? command = null,
         int? disabled = null)
@@ -89,7 +89,7 @@ public partial class TacticalPanel : Control
     /// confirmation is not a page switch), else the UI page.
     /// </summary>
     TacticalPage Shown => Ui.WithdrawShown ? TacticalPage.WithdrawConfirm : Ui.Page;
-    int Side => _object switch { TacticalUnit u => u.Side, TacticalGroup g => g.Side, _ => _s.Battle.Local };
+    int Side => _object switch { TacticalUnit u => u.Side, TacticalGroup g => g.Side, _ => _screen.Battle.Local };
 
     /// <summary>Re-reads the game state into the tactical panel.</summary>
     public void Refresh()
@@ -112,7 +112,7 @@ public partial class TacticalPanel : Control
 
         if (_withdraw is not null)
         {
-            _withdraw.Disabled = !_s.Battle.RetreatPossible(_s.Battle.Local);
+            _withdraw.Disabled = !_screen.Battle.RetreatPossible(_screen.Battle.Local);
         }
 
         if (_immediate is not null)
@@ -122,7 +122,7 @@ public partial class TacticalPanel : Control
 
         if (_observe is not null)
         {
-            _observe.Disabled = _s.Battle.SideState(_s.Battle.Local) != TacticalSideState.Fighting;
+            _observe.Disabled = _screen.Battle.SideState(_screen.Battle.Local) != TacticalSideState.Fighting;
             // Inferred: checked while observing.
             _observe.Checked = !Ui.InCommand;
             _observe.TooltipText = Assets.Tip(TacticalScreen.Text(Ui.InCommand ? TacticalTexts.ObserveOrTakeCommand
@@ -158,124 +158,155 @@ public partial class TacticalPanel : Control
         switch (_page)
         {
             case TacticalPage.Ship or TacticalPage.TaskForceShip:
-                bool tf = _page == TacticalPage.TaskForceShip;
-                Button(7, 10, 11, 53, TacticalBitmaps.PreviousShipUp, TacticalBitmaps.PreviousShipDown, tf
-                    ? TacticalTexts.PreviousShipInTaskForce : TacticalTexts.PreviousShip, () => Ui.Cycle(false));
-                Button(132, 10, 11, 53, TacticalBitmaps.NextShipUp, TacticalBitmaps.NextShipDown, tf
-                    ? TacticalTexts.NextShipInTaskForce : TacticalTexts.NextShip, () => Ui.Cycle(true));
-                Tip(34, 81, 37, 10, TacticalTexts.HullIntegrity);
-                Tip(103, 81, 37, 10, TacticalTexts.ShieldStrength);
-                for (int i = 0; i < 5; i++)
-                {
-                    Tip(10 + 27 * i, 103, 22, 15, TacticalTexts.SystemPowerBase + i);
-                }
-
-                OrderButtons();
+                BuildShipPage();
                 break;
             case TacticalPage.FighterGroup:
                 OrderButtons();
                 break;
             case TacticalPage.Missions:
-                bool a = _s.Battle.Local == 0;
-                bool fighters = Group?.Fighters == true;
-                // Ids checked: every id exists in TACTICAL.DLL.
-                // Attack Capital Ships.
-                Radio(18, 129, 46, 26, a ? TacticalBitmaps.AttackCapitalShipsAllianceUp
-                    : TacticalBitmaps.AttackCapitalShipsEmpireUp, a ? TacticalBitmaps.AttackCapitalShipsAllianceDown
-                    : TacticalBitmaps.AttackCapitalShipsEmpireDown, TacticalMissionNumber.AttackCapitalShips, true,
-                    null);
-                // Recover.
-                Radio(86, 129, 46, 26, a ? TacticalBitmaps.RecoverAllianceUp : TacticalBitmaps.RecoverEmpireUp, a
-                    ? TacticalBitmaps.RecoverAllianceDown : TacticalBitmaps.RecoverEmpireDown,
-                    TacticalMissionNumber.Recover, fighters, a ? TacticalBitmaps.RecoverAllianceDisabled
-                    : TacticalBitmaps.RecoverEmpireDisabled);
-                // Attack Fighters.
-                Radio(18, 159, 46, 26, a ? TacticalBitmaps.AttackFightersAllianceUp
-                    : TacticalBitmaps.AttackFightersEmpireUp, a ? TacticalBitmaps.AttackFightersAllianceDown
-                    : TacticalBitmaps.AttackFightersEmpireDown, TacticalMissionNumber.AttackFighters, true, null);
-                // Attack Death Star: an Alliance player's fighter group while the attack is possible.
-                Radio(86, 159, 46, 26, TacticalBitmaps.AttackDeathStarUp, TacticalBitmaps.AttackDeathStarDown,
-                    TacticalMissionNumber.AttackDeathStar, a && fighters && _s.Battle.AttackPossible,
-                    TacticalBitmaps.AttackDeathStarDisabled);
-                Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
-                    TacticalTexts.AssignMission,
-                    () => { TacticalMissionNumber m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
-                Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
-                    Ui.ClosePage);
+                BuildMissionsPage();
                 break;
             case TacticalPage.Tactics:
-                Radio(13, 159, 28, 28, TacticalBitmaps.LeftHookUp, TacticalBitmaps.LeftHookDown,
-                    TacticalMissionNumber.LeftHook, true, null, TacticalTexts.LeftHook);
-                Radio(43, 159, 28, 28, TacticalBitmaps.RightHookUp, TacticalBitmaps.RightHookDown,
-                    TacticalMissionNumber.RightHook, true, null, TacticalTexts.RightHook);
-                Radio(13, 129, 28, 28, TacticalBitmaps.HammerUp, TacticalBitmaps.HammerDown,
-                    TacticalMissionNumber.Hammer, true, null, TacticalTexts.Hammer);
-                Radio(43, 129, 28, 28, TacticalBitmaps.AnvilUp, TacticalBitmaps.AnvilDown, TacticalMissionNumber.Anvil,
-                    true, null, TacticalTexts.Anvil);
-                Radio(75, 144, 28, 28, TacticalBitmaps.StopUp, TacticalBitmaps.StopDown, TacticalMissionNumber.Stop,
-                    true, null, TacticalTexts.Stop);
-                _tacticToggle = Button(111, 132, 24, 52, TacticalBitmaps.TacticToggleUp,
-                    TacticalBitmaps.TacticToggleDown, TacticalTexts.SurroundOrStandOff,
-                    () => _tactic = _tactic == TacticalTactic.Surround ? TacticalTactic.StandOff
-                    : TacticalTactic.Surround);
-                TacticalMissionNumber oldMission = _mission;
-                TacticalTactic oldTactic = _tactic;
-                Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
-                    TacticalTexts.AssignManeuver, () =>
-                {
-                    TacticalMissionNumber m = _mission;
-                    TacticalTactic t = _tactic;
-                    Ui.ClosePage();
-                    if (m != oldMission)
-                    {
-                        Ui.AssignMission(m);
-                    }
-
-                    if (t != oldTactic)
-                    {
-                        Ui.AssignTactic(t);
-                    }
-                });
-                Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
-                    Ui.ClosePage);
-                // A maneuver radio starts checked only when the current UI mission is one (Inferred).
-                if (_mission
-                    is not (TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook
-                    or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil
-                    or TacticalMissionNumber.Stop))
-                {
-                    _mission = TacticalMissionNumber.None;
-                }
-
+                BuildTacticsPage();
                 break;
             case TacticalPage.Options:
-                _withdraw = Button(18, 19, 48, 34, TacticalBitmaps.WithdrawUp, TacticalBitmaps.WithdrawDown,
-                    TacticalTexts.Withdraw, Ui.WithdrawPressed);
-                _immediate = Button(14, 93, 44, 25, TacticalBitmaps.ImmediateResultUp,
-                    TacticalBitmaps.ImmediateResultDown, TacticalTexts.ImmediateResult,
-                    () => Ui.Command(TacticalCommand.Abort));
-                _observe = Button(87, 93, 45, 25, TacticalBitmaps.ObserveUp, TacticalBitmaps.ObserveDown,
-                    TacticalTexts.ObserveOrTakeCommand, () => Ui.Command(TacticalCommand.ComputerControl));
-                Button(23, 184, 52, 33, TacticalBitmaps.OptionsScreenUp, TacticalBitmaps.OptionsScreenDown,
-                    TacticalTexts.PanelGameOptions, () =>
-                {
-                    if (!_s.Battle.Paused)
-                    {
-                        _s.TogglePause();
-                    }
-
-                    _s.OptionsRequested?.Invoke();
-                });
-                Button(97, 184, 29, 33, TacticalBitmaps.CloseUp, TacticalBitmaps.CloseDown, TacticalTexts.PanelClose,
-                    () => { Ui.ShowPage(TacticalPage.Empty); Ui.Command(TacticalCommand.CloseOptions); });
+                BuildOptionsPage();
                 break;
             case TacticalPage.WithdrawConfirm:
-                Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
-                    TacticalTexts.ConfirmWithdraw, () => Ui.WithdrawAnswer(true));
-                Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
-                    () => Ui.WithdrawAnswer(false));
+                BuildWithdrawPage();
                 break;
         }
+    }
+
+    /// <summary>
+    /// The ship and task-force ship pages: previous / next ship, bar and system tooltips, order buttons.
+    /// </summary>
+    void BuildShipPage()
+    {
+        bool tf = _page == TacticalPage.TaskForceShip;
+        Button(7, 10, 11, 53, TacticalBitmaps.PreviousShipUp, TacticalBitmaps.PreviousShipDown, tf
+            ? TacticalTexts.PreviousShipInTaskForce : TacticalTexts.PreviousShip, () => Ui.Cycle(false));
+        Button(132, 10, 11, 53, TacticalBitmaps.NextShipUp, TacticalBitmaps.NextShipDown, tf
+            ? TacticalTexts.NextShipInTaskForce : TacticalTexts.NextShip, () => Ui.Cycle(true));
+        Tip(34, 81, 37, 10, TacticalTexts.HullIntegrity);
+        Tip(103, 81, 37, 10, TacticalTexts.ShieldStrength);
+        for (int i = 0; i < 5; i++)
+        {
+            Tip(10 + 27 * i, 103, 22, 15, TacticalTexts.SystemPowerBase + i);
+        }
+
+        OrderButtons();
+    }
+
+    /// <summary>The missions page: the four mission radios, Assign and Cancel.</summary>
+    void BuildMissionsPage()
+    {
+        bool a = _screen.Battle.Local == TacticalScreen.AllianceSide;
+        bool fighters = Group?.Fighters == true;
+        // Ids checked: every id exists in TACTICAL.DLL.
+        // Attack Capital Ships.
+        Radio(18, 129, 46, 26, a ? TacticalBitmaps.AttackCapitalShipsAllianceUp
+            : TacticalBitmaps.AttackCapitalShipsEmpireUp, a ? TacticalBitmaps.AttackCapitalShipsAllianceDown
+            : TacticalBitmaps.AttackCapitalShipsEmpireDown, TacticalMissionNumber.AttackCapitalShips, true,
+            null);
+        // Recover.
+        Radio(86, 129, 46, 26, a ? TacticalBitmaps.RecoverAllianceUp : TacticalBitmaps.RecoverEmpireUp, a
+            ? TacticalBitmaps.RecoverAllianceDown : TacticalBitmaps.RecoverEmpireDown,
+            TacticalMissionNumber.Recover, fighters, a ? TacticalBitmaps.RecoverAllianceDisabled
+            : TacticalBitmaps.RecoverEmpireDisabled);
+        // Attack Fighters.
+        Radio(18, 159, 46, 26, a ? TacticalBitmaps.AttackFightersAllianceUp
+            : TacticalBitmaps.AttackFightersEmpireUp, a ? TacticalBitmaps.AttackFightersAllianceDown
+            : TacticalBitmaps.AttackFightersEmpireDown, TacticalMissionNumber.AttackFighters, true, null);
+        // Attack Death Star: an Alliance player's fighter group while the attack is possible.
+        Radio(86, 159, 46, 26, TacticalBitmaps.AttackDeathStarUp, TacticalBitmaps.AttackDeathStarDown,
+            TacticalMissionNumber.AttackDeathStar, a && fighters && _screen.Battle.AttackPossible,
+            TacticalBitmaps.AttackDeathStarDisabled);
+        Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
+            TacticalTexts.AssignMission,
+            () => { TacticalMissionNumber m = _mission; Ui.ClosePage(); Ui.AssignMission(m); });
+        Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
+            Ui.ClosePage);
+    }
+
+    /// <summary>The maneuvers and tactics page: the maneuver radios, the tactic toggle, Assign and Cancel.</summary>
+    void BuildTacticsPage()
+    {
+        Radio(13, 159, 28, 28, TacticalBitmaps.LeftHookUp, TacticalBitmaps.LeftHookDown,
+            TacticalMissionNumber.LeftHook, true, null, TacticalTexts.LeftHook);
+        Radio(43, 159, 28, 28, TacticalBitmaps.RightHookUp, TacticalBitmaps.RightHookDown,
+            TacticalMissionNumber.RightHook, true, null, TacticalTexts.RightHook);
+        Radio(13, 129, 28, 28, TacticalBitmaps.HammerUp, TacticalBitmaps.HammerDown,
+            TacticalMissionNumber.Hammer, true, null, TacticalTexts.Hammer);
+        Radio(43, 129, 28, 28, TacticalBitmaps.AnvilUp, TacticalBitmaps.AnvilDown, TacticalMissionNumber.Anvil,
+            true, null, TacticalTexts.Anvil);
+        Radio(75, 144, 28, 28, TacticalBitmaps.StopUp, TacticalBitmaps.StopDown, TacticalMissionNumber.Stop,
+            true, null, TacticalTexts.Stop);
+        _tacticToggle = Button(111, 132, 24, 52, TacticalBitmaps.TacticToggleUp,
+            TacticalBitmaps.TacticToggleDown, TacticalTexts.SurroundOrStandOff,
+            () => _tactic = _tactic == TacticalTactic.Surround ? TacticalTactic.StandOff
+            : TacticalTactic.Surround);
+        TacticalMissionNumber oldMission = _mission;
+        TacticalTactic oldTactic = _tactic;
+        Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
+            TacticalTexts.AssignManeuver, () =>
+        {
+            TacticalMissionNumber m = _mission;
+            TacticalTactic t = _tactic;
+            Ui.ClosePage();
+            if (m != oldMission)
+            {
+                Ui.AssignMission(m);
+            }
+
+            if (t != oldTactic)
+            {
+                Ui.AssignTactic(t);
+            }
+        });
+        Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
+            Ui.ClosePage);
+        // A maneuver radio starts checked only when the current UI mission is one (Inferred).
+        if (_mission
+            is not (TacticalMissionNumber.LeftHook or TacticalMissionNumber.RightHook
+            or TacticalMissionNumber.Hammer or TacticalMissionNumber.Anvil
+            or TacticalMissionNumber.Stop))
+        {
+            _mission = TacticalMissionNumber.None;
+        }
+    }
+
+    /// <summary>The game options page: Withdraw, Immediate Result, Observe, Game Options and Close.</summary>
+    void BuildOptionsPage()
+    {
+        _withdraw = Button(18, 19, 48, 34, TacticalBitmaps.WithdrawUp, TacticalBitmaps.WithdrawDown,
+            TacticalTexts.Withdraw, Ui.WithdrawPressed);
+        _immediate = Button(14, 93, 44, 25, TacticalBitmaps.ImmediateResultUp,
+            TacticalBitmaps.ImmediateResultDown, TacticalTexts.ImmediateResult,
+            () => Ui.Command(TacticalCommand.Abort));
+        _observe = Button(87, 93, 45, 25, TacticalBitmaps.ObserveUp, TacticalBitmaps.ObserveDown,
+            TacticalTexts.ObserveOrTakeCommand, () => Ui.Command(TacticalCommand.ComputerControl));
+        Button(23, 184, 52, 33, TacticalBitmaps.OptionsScreenUp, TacticalBitmaps.OptionsScreenDown,
+            TacticalTexts.PanelGameOptions, () =>
+        {
+            if (!_screen.Battle.Paused)
+            {
+                _screen.TogglePause();
+            }
+
+            _screen.OptionsRequested?.Invoke();
+        });
+        Button(97, 184, 29, 33, TacticalBitmaps.CloseUp, TacticalBitmaps.CloseDown, TacticalTexts.PanelClose,
+            () => { Ui.ShowPage(TacticalPage.Empty); Ui.Command(TacticalCommand.CloseOptions); });
+    }
+
+    /// <summary>The withdraw confirmation page: Confirm and Cancel.</summary>
+    void BuildWithdrawPage()
+    {
+        Button(66, 202, 27, 25, TacticalBitmaps.AssignUp, TacticalBitmaps.AssignDown,
+            TacticalTexts.ConfirmWithdraw, () => Ui.WithdrawAnswer(true));
+        Button(106, 202, 27, 25, TacticalBitmaps.CancelUp, TacticalBitmaps.CancelDown, TacticalTexts.Cancel,
+            () => Ui.WithdrawAnswer(false));
     }
 
     /// <summary>
@@ -312,7 +343,7 @@ public partial class TacticalPanel : Control
     static string T(int id) => TacticalScreen.Text(id);
 
     string Line(List<object> parts) => string.Join(" ",
-        parts.Select(p => p is int id ? T(id) : p is TacticalUnit u ? _s.Label(u.Object) : ""));
+        parts.Select(p => p is int id ? T(id) : p is TacticalUnit u ? _screen.Label(u.Object) : ""));
 
     /// <summary>A 0-100 bar (fill colour Inferred).</summary>
     void Bar(int x, int y, int w, int h, double value)
@@ -334,14 +365,10 @@ public partial class TacticalPanel : Control
             TacticalPage.Tactics => TacticalBitmaps.ManeuversPage,
             TacticalPage.Options => TacticalBitmaps.GameOptionsPage,
             TacticalPage.WithdrawConfirm => TacticalBitmaps.WithdrawPage,
-            _ => _s.Battle.Local == 0
+            _ => _screen.Battle.Local == TacticalScreen.AllianceSide
             ? TacticalBitmaps.BlankPageAlliance : TacticalBitmaps.BlankPageEmpire
         };
-        DrawTextureRect(Bmp(bg), new Rect2(0, 0, 149, 236), false);
-        if (DrawLog.On)
-        {
-            DrawLog.Bitmap(this, Bmp(bg), new Rect2(0, 0, 149, 236));
-        }
+        Blit(bg, new Rect2(0, 0, 149, 236));
 
         switch (_page)
         {
@@ -353,7 +380,7 @@ public partial class TacticalPanel : Control
                 break;
             // Order of 2151-2157 Inferred.
             case TacticalPage.Missions:
-                DrawDiagram(_s.Battle.Local == 0
+                DrawDiagram(_screen.Battle.Local == 0
                 ? _mission switch
                 {
                     TacticalMissionNumber.AttackCapitalShips
@@ -389,14 +416,13 @@ public partial class TacticalPanel : Control
         }
     }
 
-    void DrawDiagram(int id)
+    void DrawDiagram(int id) => Blit(id, new Rect2(14, 14, 124, 106));
+
+    // Draws a TACTICAL bitmap into a logical rect, and into the draw log when it is on.
+    void Blit(int id, Rect2 r)
     {
-        DrawTextureRect(Bmp(id), new Rect2(14, 14, 124, 106),
-        false);
-        if (DrawLog.On)
-        {
-            DrawLog.Bitmap(this, Bmp(id), new Rect2(14, 14, 124, 106));
-        }
+        DrawTextureRect(Bmp(id), r, false);
+        DrawLog.Bitmap(this, Bmp(id), r);
     }
 
     /// <summary>
@@ -408,15 +434,10 @@ public partial class TacticalPanel : Control
     {
         if (!u.Fighter)
         {
-            DrawTextureRect(Bmp(TacticalBitmaps.UnitPictureBase + u.TypeIndex), new Rect2(26, 17, 96, 39), false);
+            Blit(TacticalBitmaps.UnitPictureBase + u.TypeIndex, new Rect2(26, 17, 96, 39));
         }
 
-        if (DrawLog.On && !u.Fighter)
-        {
-            DrawLog.Bitmap(this, Bmp(TacticalBitmaps.UnitPictureBase + u.TypeIndex), new Rect2(26, 17, 96, 39));
-        }
-
-        Text(26, 7, 97, 9, _s.Label(u.Object));
+        Text(26, 7, 97, 9, _screen.Label(u.Object));
         int slot = Ui.SlotOf(u.UiGroup);
         Text(26, 52, 97, 9, slot >= 0 ? T(TacticalTexts.TaskForceNumber) + (slot + 1)
             : T(TacticalTexts.TaskForceUnassigned));
@@ -427,20 +448,12 @@ public partial class TacticalPanel : Control
         int[] levels = Ui.SystemLevels(u);
         for (int i = 0; i < 5; i++)
         {
-            DrawTextureRect(Bmp(bases[i] + levels[i]), new Rect2(10 + 27 * i, 103, 22, 15), false);
-        }
-
-        if (DrawLog.On)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                DrawLog.Bitmap(this, Bmp(bases[i] + levels[i]), new Rect2(10 + 27 * i, 103, 22, 15));
-            }
+            Blit(bases[i] + levels[i], new Rect2(10 + 27 * i, 103, 22, 15));
         }
 
         OfficerStrip(u);
         Text(15, 182, 121, 9, Line(Ui.OrdersLine(u.Side, u.UiGroup, u.Group, u)));
-        if (u.Side == _s.Battle.Local)
+        if (u.Side == _screen.Battle.Local)
         {
             Text(15, 193, 121, 9, T(TacticalTexts.Tactics).TrimEnd() + " "
             + T((u.UiGroup?.Tactic ?? TacticalTactic.StandOff) == TacticalTactic.Surround ? TacticalTexts.Surround
@@ -467,7 +480,7 @@ public partial class TacticalPanel : Control
         float at = x0;
         foreach (GameObject o in Ui.Officers(u))
         {
-            int icon = _s.Definitions.Resolve(o.Type) is { } rec
+            int icon = _screen.Definitions.Resolve(o.Type) is { } rec
                 ? TacticalUi.OfficerIcon(ModArt.PictureNumber(rec.Common.StringId)) : 0;
             if (icon == 0 || Bmp(icon) is not { } tex)
             {
@@ -498,17 +511,9 @@ public partial class TacticalPanel : Control
                 DrawLog.Bitmap(this, track, new Rect2(x, y, part, k.Thickness), new Rect2(0, 0, part, Dim(k.Track).Y));
             }
         }
-        DrawTextureRect(Bmp(k.Up), new Rect2(x0, y, left, k.Thickness), false);
-        if (DrawLog.On)
-        {
-            DrawLog.Bitmap(this, Bmp(k.Up), new Rect2(x0, y, left, k.Thickness));
-        }
+        Blit(k.Up, new Rect2(x0, y, left, k.Thickness));
 
-        DrawTextureRect(Bmp(k.Down), new Rect2(x1 - right, y, right, k.Thickness), false);
-        if (DrawLog.On)
-        {
-            DrawLog.Bitmap(this, Bmp(k.Down), new Rect2(x1 - right, y, right, k.Thickness));
-        }
+        Blit(k.Down, new Rect2(x1 - right, y, right, k.Thickness));
     }
 
     /// <summary>
@@ -527,11 +532,7 @@ public partial class TacticalPanel : Control
             return;
         }
 
-        DrawTextureRect(Bmp(TacticalBitmaps.UnitPictureBase + first.TypeIndex), new Rect2(23, 59, 102, 107), false);
-        if (DrawLog.On)
-        {
-            DrawLog.Bitmap(this, Bmp(TacticalBitmaps.UnitPictureBase + first.TypeIndex), new Rect2(23, 59, 102, 107));
-        }
+        Blit(TacticalBitmaps.UnitPictureBase + first.TypeIndex, new Rect2(23, 59, 102, 107));
 
         int label = first.TypeIndex is >= TacticalTypeIndex.FirstFighter and <= TacticalTypeIndex.LastFighter
             ? TacticalTexts.FighterCountBase + first.TypeIndex - TacticalTypeIndex.FirstFighter
