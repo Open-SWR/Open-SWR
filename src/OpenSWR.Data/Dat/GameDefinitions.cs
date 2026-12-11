@@ -124,23 +124,25 @@ public sealed class GameDefinitions
         IReadOnlyDictionary<uint, string>? pictures = null, IReadOnlyDictionary<uint, string>? descriptions = null,
         IReadOnlyDictionary<uint, string>? models = null, string? galaxyPicture = null)
     {
-        byte[] Dat(string name) => sd[name];
         return new GameDefinitions
         {
-            Sectors = SectorRecord.Read(Dat("SECTORSD")),
-            Systems = SystemRecord.Read(Dat("SYSTEMSD")),
-            CapitalShips = CapitalShipRecord.Read(Dat("CAPSHPSD")),
-            Fighters = FighterRecord.Read(Dat("FIGHTSD")),
-            Troops = TroopRecord.Read(Dat("TROOPSD")),
-            Facilities = [.. FacilityRecord.Read(Dat("ALLFACSD")), .. FacilityRecord.Read(Dat("MANFACSD")),
-                .. FacilityRecord.Read(Dat("PROFACSD"))],
-            DefenseFacilities = DefenseFacilityRecord.Read(Dat("DEFFACSD")),
-            MajorCharacters = CharacterRecord.Read(Dat("MJCHARSD")),
-            MinorCharacters = CharacterRecord.Read(Dat("MNCHARSD")),
-            SpecialForces = SpecialForceRecord.Read(Dat("SPECFCSD")),
-            Missions = MissionRecord.Read(Dat("MISSNSD")),
+            Sectors = SectorRecord.Read(sd["SECTORSD"]),
+            Systems = SystemRecord.Read(sd["SYSTEMSD"]),
+            CapitalShips = CapitalShipRecord.Read(sd["CAPSHPSD"]),
+            Fighters = FighterRecord.Read(sd["FIGHTSD"]),
+            Troops = TroopRecord.Read(sd["TROOPSD"]),
+            Facilities = [.. FacilityRecord.Read(sd["ALLFACSD"]), .. FacilityRecord.Read(sd["MANFACSD"]),
+                .. FacilityRecord.Read(sd["PROFACSD"])],
+            DefenseFacilities = DefenseFacilityRecord.Read(sd["DEFFACSD"]),
+            MajorCharacters = CharacterRecord.Read(sd["MJCHARSD"]),
+            MinorCharacters = CharacterRecord.Read(sd["MNCHARSD"]),
+            SpecialForces = SpecialForceRecord.Read(sd["SPECFCSD"]),
+            Missions = MissionRecord.Read(sd["MISSNSD"]),
             SdFiles = LoadedSd.Select(f =>
-            { (SdHeader h, List<SdRecord>? r) = SdRecord.Read(Dat(f)); return (f, h, r); }).ToList(),
+            {
+                (SdHeader h, List<SdRecord>? r) = SdRecord.Read(sd[f]);
+                return (f, h, r);
+            }).ToList(),
             Tables = tb.Tables,
             SeedFamilies = tb.SeedFamilies,
             GeneralParams = tb.General,
@@ -168,7 +170,12 @@ public sealed class GameDefinitions
         _byIndex ??= [.. SdFiles.Select(f =>
         {
             var map = new Dictionary<uint, SdRecord>();
-            foreach (SdRecord r in f.Records) { map.TryAdd(r.Common.Index, r); } return map;
+            foreach (SdRecord r in f.Records)
+            {
+                map.TryAdd(r.Common.Index, r);
+            }
+
+            return map;
         })];
         for (int i = 0; i < SdFiles.Count; i++)
         {

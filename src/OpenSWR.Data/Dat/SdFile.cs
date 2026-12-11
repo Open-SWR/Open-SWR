@@ -61,6 +61,15 @@ public static class SdFile
         return (header, records);
     }
 
+    /// <summary>
+    /// Record size of a file from its length and header count; a file without records gives the prefix size.
+    /// </summary>
+    internal static int RecordSize(ReadOnlySpan<byte> file)
+    {
+        int count = (int)U32(file, 4);
+        return count == 0 ? CommonSize : (file.Length - HeaderSize) / count;
+    }
+
     internal static uint U32(ReadOnlySpan<byte> b, int at) => BinaryPrimitives.ReadUInt32LittleEndian(b[at..]);
     internal static ushort U16(ReadOnlySpan<byte> b, int at) => BinaryPrimitives.ReadUInt16LittleEndian(b[at..]);
 
@@ -199,7 +208,7 @@ public sealed record FacilityRecord(SdCommon Common,
             return [];
         }
 
-        int size = (file.Length - SdFile.HeaderSize) / (int)SdFile.U32(file, 4);
+        int size = SdFile.RecordSize(file);
         if (size is not (52 or 56))
         {
             throw new InvalidDataException($"Unexpected facility record size {size}.");
@@ -356,7 +365,7 @@ public sealed class SdTable
     public static SdTable Read(ReadOnlySpan<byte> file)
     {
         (SdHeader header, List<SdRecord>? records) = SdRecord.Read(file);
-        int size = header.Count == 0 ? SdFile.CommonSize : (file.Length - SdFile.HeaderSize) / header.Count;
+        int size = SdFile.RecordSize(file);
         return new SdTable
         {
             Header = header,
@@ -455,8 +464,7 @@ public sealed record SdRecord(SdCommon Common, uint[] Body)
     /// <summary>Reads any SD file into generic records, the record size taken from the file.</summary>
     public static (SdHeader Header, List<SdRecord> Records) Read(ReadOnlySpan<byte> file)
     {
-        int count = (int)SdFile.U32(file, 4);
-        int size = count == 0 ? SdFile.CommonSize : (file.Length - SdFile.HeaderSize) / count;
+        int size = SdFile.RecordSize(file);
         if (size % 4 != 0)
         {
             throw new InvalidDataException($"Record size {size} is not a multiple of 4.");

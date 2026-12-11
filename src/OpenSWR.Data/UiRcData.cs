@@ -148,7 +148,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
         ushort[] w = UiRcData.Words(data);
         var items = new List<LegendItem>();
         int p = 4;
-        for (; w[p] != 0;)
+        while (w[p] != 0)
         {
             items.Add(w[p] switch
             {
@@ -158,6 +158,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
             });
             p += w[p] == 3 ? 8 : 4;
         }
+
         return new(w[0], w[1], w[2], w[3], items, w[(p + 1)..]);
     }
 
@@ -171,7 +172,7 @@ public sealed record LegendPanel(ushort Width, ushort Height, ushort ImageModule
             {
                 LegendImage i => [i.Type, i.X, i.Y, i.Bitmap],
                 LegendText t => [3, t.X, t.Y, t.String, t.Font, t.R, t.G, t.B],
-                _ => throw new InvalidOperationException(),
+                _ => throw new InvalidOperationException($"Unknown legend item {item.GetType().Name}."),
             });
         }
 

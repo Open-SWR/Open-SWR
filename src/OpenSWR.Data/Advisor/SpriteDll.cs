@@ -40,6 +40,9 @@ public sealed class SpriteDll(PeResources dll)
     /// <summary>Every advisor display runs at this fixed frame period.</summary>
     public const int FramePeriodMs = 67;
 
+    /// <summary>Resource type of the delta frames that follow a clip's base bitmap.</summary>
+    static readonly ResId DeltaType = new(302);
+
     /// <summary>Background palette index of advisor frames. Inferred: every base bitmap's border is index 0.</summary>
     public const int TransparentIndex = 0;
 
@@ -83,7 +86,7 @@ public sealed class SpriteDll(PeResources dll)
         byte[] current = first.Pixels.ToArray();
         for (int i = 1; i < clip.FrameCount; i++)
         {
-            var delta = DeltaSprite.Decode((dll.Find(new ResId(302), (ushort)(clip.BaseBitmap + i))
+            var delta = DeltaSprite.Decode((dll.Find(DeltaType, (ushort)(clip.BaseBitmap + i))
                 ?? throw new KeyNotFoundException($"Sprite {clip.BaseBitmap + i} missing.")).Data.Span);
             delta.ApplyTo(current);
             frames.Add(current.ToArray());

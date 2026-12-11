@@ -66,13 +66,12 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
         int w = BinaryPrimitives.ReadUInt16LittleEndian(data);
         int h = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]);
         int size = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
-        int rows = 17;
-        int pixels = rows + h * 4;
-        if (pixels
-            + size != data.Length)
+        // The row table (one u32 per row) follows the header; the pixel data follows the row table.
+        const int rowTableOffset = 17;
+        int pixelDataOffset = rowTableOffset + (h * 4);
+        if (pixelDataOffset + size != data.Length)
         {
-            throw new InvalidDataException(
-            $"Sprite data size {size} does not match {data.Length} bytes.");
+            throw new InvalidDataException($"Sprite data size {size} does not match {data.Length} bytes.");
         }
 
         ushort[] unk09 = new ushort[4];
@@ -85,7 +84,7 @@ public sealed record DeltaSprite(int Width, int Height, byte Unk08, ushort[] Unk
         var runs = new List<SpriteRun>();
         for (int y = 0; y < h; y++)
         {
-            int p = pixels + BinaryPrimitives.ReadInt32LittleEndian(data[(rows + y * 4)..]);
+            int p = pixelDataOffset + BinaryPrimitives.ReadInt32LittleEndian(data[(rowTableOffset + (y * 4))..]);
             int x = 0;
             while (true)
             {

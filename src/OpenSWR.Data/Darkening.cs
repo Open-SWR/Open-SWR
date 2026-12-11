@@ -53,9 +53,11 @@ public static class Darkening
             int r = Channel(palette[i * 3]);
             int g = Channel(palette[i * 3 + 1]);
             int b = Channel(palette[i * 3 + 2]);
-            table[i] = r == palette[i * 3] && g == palette[i * 3 + 1] && b == palette[i * 3 + 2] ? (byte)i
+            table[i] = ((r == palette[i * 3]) && (g == palette[(i * 3) + 1]) && (b == palette[(i * 3) + 2]))
+                ? (byte)i
                 : (byte)Nearest(palette, used, r, g, b);
         }
+
         return table;
     }
 

@@ -32,7 +32,7 @@ public sealed class SmackerVideo
     /// <summary>The current palette, 256 RGB triples.</summary>
     public byte[] Palette { get; } = new byte[768];
     /// <summary>PCM bytes of each track for the current frame, null for a track without data.</summary>
-    public byte[]?[] Audio { get; } = new byte[7][];
+    public byte[]?[] Audio { get; } = new byte[MaxAudioTracks][];
     /// <summary>Index of the frame decoded last, -1 before the first.</summary>
     public int FrameIndex { get; private set; } = -1;
 
@@ -46,6 +46,9 @@ public sealed class SmackerVideo
     int _next;
 
     const int MaxTreeDepth = 256;
+
+    /// <summary>A Smacker file holds at most seven audio tracks.</summary>
+    const int MaxAudioTracks = 7;
 
     static readonly int[] BlockRuns = [.. Enumerable.Range(1, 59), 128, 256, 512, 1024, 2048];
 
@@ -72,7 +75,7 @@ public sealed class SmackerVideo
         }
 
         var tracks = new List<SmackerAudioTrack>();
-        for (int t = 0; t < 7; t++)
+        for (int t = 0; t < MaxAudioTracks; t++)
         {
             uint a = U32(72 + t * 4);
             if ((a & 1073741824) != 0)
@@ -134,7 +137,7 @@ public sealed class SmackerVideo
         }
 
         Array.Clear(Audio);
-        for (int t = 0; t < 7; t++)
+        for (int t = 0; t < MaxAudioTracks; t++)
         {
             if ((type & (2 << t)) == 0)
             {

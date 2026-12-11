@@ -110,8 +110,17 @@ public static class XFile
         return nodes;
     }
 
-    const ushort Name = 1, String = 2, Integer = 3, Guid = 5, IntegerList = 6, FloatList = 7,
-        OpenBrace = 10, CloseBrace = 11, Comma = 19, Semicolon = 20, Template = 31;
+    const ushort Name = 1;
+    const ushort String = 2;
+    const ushort Integer = 3;
+    const ushort Guid = 5;
+    const ushort IntegerList = 6;
+    const ushort FloatList = 7;
+    const ushort OpenBrace = 10;
+    const ushort CloseBrace = 11;
+    const ushort Comma = 19;
+    const ushort Semicolon = 20;
+    const ushort Template = 31;
 
     sealed class Reader(byte[] data, int position)
     {
@@ -121,8 +130,19 @@ public static class XFile
 
         /// <summary>The next token, not consumed.</summary>
         public ushort PeekToken() => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(_p));
-        ushort Token() { ushort t = PeekToken(); _p += 2; return t; }
-        int I32() { int v = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(_p)); _p += 4; return v; }
+        ushort Token()
+        {
+            ushort t = PeekToken();
+            _p += 2;
+            return t;
+        }
+
+        int I32()
+        {
+            int v = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(_p));
+            _p += 4;
+            return v;
+        }
 
         string Text()
         {
@@ -210,9 +230,17 @@ public static class XFile
             string type = Text();
             string? name = null;
             if (PeekToken() == Name)
-            { Token(); name = Text(); }
+            {
+                Token();
+                name = Text();
+            }
+
             if (PeekToken() == Guid)
-            { Token(); _p += 16; }
+            {
+                Token();
+                _p += 16;
+            }
+
             if (Token() != OpenBrace)
             {
                 throw new InvalidDataException($"Expected {{ after {type} at {_p - 2}.");

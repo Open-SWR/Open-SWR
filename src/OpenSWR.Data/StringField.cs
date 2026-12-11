@@ -133,11 +133,20 @@ public sealed class StringField(int font, int width, int limit = 0)
         }
 
         if (b == -1 && e >= 0)
-        { Delete(e, Text.Length); Caret = e; }
+        {
+            Delete(e, Text.Length);
+            Caret = e;
+        }
         else if (e == -1 && b >= 0)
-        { Delete(b, Text.Length); Caret = -1; }
+        {
+            Delete(b, Text.Length);
+            Caret = -1;
+        }
         else
-        { Delete(Math.Min(b, e), Math.Max(b, e)); Caret = Math.Min(b, e); }
+        {
+            Delete(Math.Min(b, e), Math.Max(b, e));
+            Caret = Math.Min(b, e);
+        }
         ClearSelection();
     }
 
@@ -219,17 +228,43 @@ public sealed class StringField(int font, int width, int limit = 0)
                 return false;
             case Keys.Backspace:
                 if (HasSelection)
-                { DeleteSelection(); post = true; }
+                {
+                    DeleteSelection();
+                    post = true;
+                }
                 else if (c > 0)
-                { Text = Text.Remove(c - 1, 1); Caret = c - 1; post = true; }
+                {
+                    Text = Text.Remove(c - 1, 1);
+                    Caret = c - 1;
+                    post = true;
+                }
                 else if (c < 0)
-                { if (Text.Length > 0) { Text = Text[..^1]; } post = true; }
+                {
+                    if (Text.Length > 0)
+                    {
+                        Text = Text[..^1];
+                    }
+
+                    post = true;
+                }
+
                 break;
             case Keys.Delete:
                 if (HasSelection)
-                { DeleteSelection(); post = true; }
+                {
+                    DeleteSelection();
+                    post = true;
+                }
                 else if (c >= 0)
-                { if (c < Text.Length) { Text = Text.Remove(c, 1); } post = true; }
+                {
+                    if (c < Text.Length)
+                    {
+                        Text = Text.Remove(c, 1);
+                    }
+
+                    post = true;
+                }
+
                 break;
             case Keys.Home:
                 if (!shift)
@@ -417,16 +452,22 @@ public sealed class StringField(int font, int width, int limit = 0)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return 530;
+            return DefaultBlinkMs;
         }
 
         try
         {
             uint t = GetCaretBlinkTime();
-            return t is 0 ? 530 : t == uint.MaxValue ? 0 : (int)t;
+            return t is 0 ? DefaultBlinkMs : t == uint.MaxValue ? 0 : (int)t;
         }
-        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return 530; }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return DefaultBlinkMs;
+        }
     }
+
+    /// <summary>The Windows default caret blink half-period in ms.</summary>
+    const int DefaultBlinkMs = 530;
 
     [DllImport("user32.dll")] static extern uint GetCaretBlinkTime();
 }

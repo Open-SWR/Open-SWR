@@ -610,7 +610,10 @@ public static class TextLayout
                 DeleteDC(dc);
                 return ok ? (w, tm.AveCharWidth) : null;
             }
-            catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
+            catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+            {
+                return null;
+            }
         }
     }
 }

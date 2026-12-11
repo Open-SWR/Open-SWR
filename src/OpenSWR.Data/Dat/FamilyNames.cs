@@ -58,8 +58,8 @@ public static class FamilyNames
     ];
 
     static readonly Dictionary<uint, string> NameOf = Fixed.Concat(Enum.GetValues<MissionKind>()
-        .Select(k => ((uint)k, Lower(k.ToString()))))
-        .ToDictionary(x => x.Item1, x => x.Item2);
+        .Select(k => (Family: (uint)k, Name: Lower(k.ToString()))))
+        .ToDictionary(x => x.Family, x => x.Name);
     static readonly Dictionary<string, uint> FamilyOf = NameOf.ToDictionary(x => x.Value, x => x.Key);
 
     static string Lower(string pascal) => char.ToLowerInvariant(pascal[0]) + pascal[1..];
@@ -74,7 +74,7 @@ public static class FamilyNames
     /// <summary>A family by its name, or by its decimal number (0 to 255).</summary>
     public static bool TryFamily(string text, out uint family) =>
         TryFamilyName(text, out family)
-        || uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out family) && family <= 255;
+        || (uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out family) && family <= 255);
 
     /// <summary>
     /// The id of an install record: "base:" + <see cref="Name"/> of its family + ":" + its index in decimal.

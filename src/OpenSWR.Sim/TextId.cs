@@ -7,9 +7,9 @@ namespace OpenSWR.Sim;
 public static class TextId
 {
     /// <summary>TEXTSTRA base of the advice topics of side 1 (Alliance); topic n at base + 3n.</summary>
-    public const int AdviceAllianceBase = 24576;
+    public const int AdviceAllianceBase = OpenSWR.Data.AdviceTopic.AllianceTopicList;
     /// <summary>TEXTSTRA base of the advice topics of side 2 (Empire); topic n at base + 3n.</summary>
-    public const int AdviceEmpireBase = 26624;
+    public const int AdviceEmpireBase = OpenSWR.Data.AdviceTopic.EmpireTopicList;
     /// <summary>Message template text, in short: uprising begins.</summary>
     public const int UprisingBegins = 28720;
     /// <summary>Message template text, in short: uprising ends.</summary>

@@ -106,7 +106,11 @@ public static class MessageText
         for (int p = 0; p < end;)
         {
             if (data[p] != '|')
-            { p++; continue; }
+            {
+                p++;
+                continue;
+            }
+
             if (p > start)
             {
                 parts.Add(new MessageLiteral(Ansi.GetString(data[start..p])));
@@ -127,14 +131,20 @@ public static class MessageText
 /// <summary>Advice topic n of the side's TEXTSTRA topic list: its kind and its sort key.</summary>
 public readonly record struct AdviceTopic(int N, int Kind, int Key)
 {
+    /// <summary>TEXTSTRA RCDATA base of the Alliance's advice topics; topic n at base + 3n.</summary>
+    public const int AllianceTopicList = 24576;
+
+    /// <summary>TEXTSTRA RCDATA base of the Empire's advice topics; topic n at base + 3n.</summary>
+    public const int EmpireTopicList = 26624;
+
     /// <summary>
-    /// The topic list of TEXTSTRA RCDATA 24576 (Alliance) / 26624 (Empire): the base entry holds a u16 count; topic n's
-    /// header is RCDATA base + 3n, its kind in the low nibble of byte 0 and a u16 key at byte 2. A missing or short
-    /// header is skipped.
+    /// The topic list of TEXTSTRA RCDATA <see cref="AllianceTopicList"/> / <see cref="EmpireTopicList"/>: the base
+    /// entry holds a u16 count; topic n's header is RCDATA base + 3n, its kind in the low nibble of byte 0 and a u16
+    /// key at byte 2. A missing or short header is skipped.
     /// </summary>
     public static List<AdviceTopic> Read(PeResources textstra, bool alliance)
     {
-        ushort b = (ushort)(alliance ? 24576 : 26624);
+        ushort b = (ushort)(alliance ? AllianceTopicList : EmpireTopicList);
         var topics = new List<AdviceTopic>();
         if (textstra.Find(ResId.RcData, b) is not { Data.Length: >= 2 } head)
         {
