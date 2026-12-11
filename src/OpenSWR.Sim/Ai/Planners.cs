@@ -282,16 +282,7 @@ public abstract class ProductionPlanner(PlannerType type) : Planner(type)
     }
 
     /// <summary>Pick one key from the given lists (one stack).</summary>
-    protected static object? PickOne(params RankedList[] lists)
-    {
-        var stack = new ListStack();
-        foreach (RankedList l in lists)
-        {
-            stack.Push(l);
-        }
-
-        return stack.Pick();
-    }
+    protected static object? PickOne(params RankedList[] lists) => ListStack.PickFrom(lists);
 
     /// <summary>A command that scraps the objects.</summary>
     protected static Command Scrap(Owner side, IEnumerable<GameObject> objects) => new(CommandType.Scrap,

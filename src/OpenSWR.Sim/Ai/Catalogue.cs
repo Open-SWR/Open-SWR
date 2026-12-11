@@ -166,6 +166,9 @@ public sealed class Product(SdRecord record)
     /// <summary>Special forces: the type 1 to 4 (types 5 to 8 count as 1 to 4); 0 otherwise.</summary>
     public int SpecialForceKind { get; set; }
 
+    /// <summary>The special-force kind 1 to 4 of a special-force definition index (index 0 gives 4).</summary>
+    public static int SpecialForceKindOf(uint index) => (int)((index - 1) % 4) + 1;
+
     /// <summary>The product is of the class the filter asks for.</summary>
     public bool Is(ProductFilter filter) => filter switch
     {
@@ -501,7 +504,7 @@ public sealed class Catalogue
                 Skills skills = forces.FirstOrDefault(x => x.Common.Ref == r.Common.Ref)?.Skills ?? default;
                 (p.Firepower, p.AntiFighterFirepower, p.Combat, p.Leadership) = ((int)skills.Diplomacy.Base,
                     (int)skills.Espionage.Base, (int)skills.Combat.Base, (int)skills.Leadership.Base);
-                p.SpecialForceKind = (int)((r.Common.Index - 1) % 4) + 1;
+                p.SpecialForceKind = Product.SpecialForceKindOf(r.Common.Index);
                 p.Criteria = [(Criterion.MaintenanceCost, Maintenance), (Criterion.RefinedMaterialCost, Refined),
                     (Criterion.Diplomacy, x => x.Firepower),
                     (Criterion.Espionage, x => x.AntiFighterFirepower), (Criterion.Combat, x => x.Combat),

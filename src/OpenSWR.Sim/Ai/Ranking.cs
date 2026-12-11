@@ -66,6 +66,18 @@ public sealed class ListStack
     /// <summary>The number of lists.</summary>
     public int Count => _lists.Count;
 
+    /// <summary>One rank-sum pick over the given lists, on a fresh stack.</summary>
+    public static object? PickFrom(params RankedList[] lists)
+    {
+        var stack = new ListStack();
+        foreach (RankedList l in lists)
+        {
+            stack.Push(l);
+        }
+
+        return stack.Pick();
+    }
+
     /// <summary>The key with the best rank sum over all lists, or none.</summary>
     public object? Pick()
     {

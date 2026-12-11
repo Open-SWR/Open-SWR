@@ -5,27 +5,9 @@ public static partial class MissionOps
 {
     // Target search.
 
-    static AiSystem? Pick(params RankedList[] lists)
-    {
-        var stack = new ListStack();
-        foreach (RankedList l in lists)
-        {
-            stack.Push(l);
-        }
+    static AiSystem? Pick(params RankedList[] lists) => ListStack.PickFrom(lists) as AiSystem;
 
-        return stack.Pick() as AiSystem;
-    }
-
-    static AiSector? PickSector(params RankedList[] lists)
-    {
-        var stack = new ListStack();
-        foreach (RankedList l in lists)
-        {
-            stack.Push(l);
-        }
-
-        return stack.Pick() as AiSector;
-    }
+    static AiSector? PickSector(params RankedList[] lists) => ListStack.PickFrom(lists) as AiSector;
 
     static void TargetSearch(GameState game, WorldModel m, MissionOp op)
     {

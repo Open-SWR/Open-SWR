@@ -180,36 +180,7 @@ public static partial class FleetOps
             && !f.Enroute).Select(f => ((object)f,
             f.Location is { } l ? (l.Definition.X - x.X) * (l.Definition.X - x.X)
                 + (l.Definition.Y - x.Y) * (l.Definition.Y - x.Y) : 0)), RankOrder.Descending, m.Rand));
-        while (stack.Pick() is AiFleet f)
-        {
-            // Ship by ship: stop once no counter is negative; a taken ship joins at once.
-            var taken = new List<AiShip>();
-            bool stop = false;
-            foreach (AiShip s in m.ShipsOf(f).Where(s => s.Free && !Unavailable(s)).ToList())
-            {
-                if (!Short(op))
-                {
-                    stop = true;
-                    break;
-                }
-
-                if (Matches(op, s))
-                {
-                    Join(op, s);
-                    taken.Add(s);
-                }
-            }
-            if (taken.Count > 0)
-            {
-                return Move(m, op, f, taken, side);
-            }
-
-            if (stop)
-            {
-                return null;
-            }
-        }
-        return null;
+        return TakeShortShips(m, op, stack, s => s.Free && !Unavailable(s), markFlagship: false, side);
     }
 
     /// <summary>
@@ -222,11 +193,22 @@ public static partial class FleetOps
         var stack = new ListStack();
         stack.Push(m.FleetMinList(op.Entry, f => f.Own && f.UndamagedShip && !f.Claimed && !f.Free && !f.Enroute,
             RankOrder.Ascending));
-        while (stack.Pick() is AiFleet f)
+        return TakeShortShips(m, op, stack, s => !Unavailable(s) && !s.Free, markFlagship: true, side);
+    }
+
+    /// <summary>
+    /// Fleet by fleet from the stack, ship by ship: stop once no counter is short; a matching ship joins at once (with
+    /// <paramref name="markFlagship"/> a flagship gets the flagship-wanted mark instead). The first fleet that yields
+    /// ships moves them by one CreateFleet command.
+    /// </summary>
+    static Command? TakeShortShips(WorldModel m, FleetOp op, ListStack fleets, Func<AiShip, bool> pass,
+        bool markFlagship, Owner side)
+    {
+        while (fleets.Pick() is AiFleet f)
         {
             var taken = new List<AiShip>();
             bool stop = false;
-            foreach (AiShip s in m.ShipsOf(f).Where(s => !Unavailable(s) && !s.Free).ToList())
+            foreach (AiShip s in m.ShipsOf(f).Where(pass).ToList())
             {
                 if (!Short(op))
                 {
@@ -239,7 +221,7 @@ public static partial class FleetOps
                     continue;
                 }
 
-                if (s.FlagshipMark)
+                if (markFlagship && s.FlagshipMark)
                 {
                     s.FlagshipWanted = true;
                 }
@@ -330,10 +312,5 @@ public static partial class FleetOps
             ?? MissionOps.Nearest(m, t, r => r.Own && !r.Blockade);
     }
 
-    static AiSystem? Pick(RankedList list)
-    {
-        var stack = new ListStack();
-        stack.Push(list);
-        return stack.Pick() as AiSystem;
-    }
+    static AiSystem? Pick(RankedList list) => ListStack.PickFrom(list) as AiSystem;
 }

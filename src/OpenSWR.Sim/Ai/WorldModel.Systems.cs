@@ -100,6 +100,68 @@ public sealed partial class WorldModel
         bool role = r.HasRole;
         bool special = (r.HasRole || r.KeySystem);
         // 8. troops (against the catalogue summary: the best buildable troop DefenseStrength).
+        CountTroops(r, contents, own, special);
+        // 9. fleets (families 8 to 15) with a fleet record.
+        AddFleets(r, contents);
+        // 10. characters, through their agent records.
+        AddCharacters(r, contents);
+        // 11.
+        if (own && r.FreeEnergy > 0)
+        {
+            r.HasFreeEnergy = true;
+            if (r.FreeRawMaterial > 0)
+            {
+                r.HasFreeRawMaterial = true;
+            }
+        }
+        // 12. the owner's Mines / Refineries.
+        r.Mines = contents.Count(x => Family.Of(x.Type) == Families.Mine && See(x).Owner == v.Owner);
+        r.Refineries = contents.Count(x => Family.Of(x.Type) == Families.Refinery && See(x).Owner == v.Owner);
+        // 13. production facilities: shipyards (manager kind 0), training (2), construction yards (1).
+        AddProducers(r, s, contents);
+        // 14. defences.
+        bool shieldUsable = AddDefences(r, contents);
+
+        if (r.GenCores > 1)
+        {
+            r.ManyGenCores = true;
+        }
+        // 15.
+        if (!v.Populated)
+        {
+            if (r.HasFreeEnergy)
+            {
+                r.RefinerySite = true;
+                if (r.HasFreeRawMaterial)
+                {
+                    r.MineSite = true;
+                }
+            }
+        }
+        else
+        {
+            Populated(r, v, own, enemy, e, hq, role, special, contents, shieldUsable);
+        }
+        // 16.
+        if (own)
+        {
+            r.OwnExplored = r.Claimed = true;
+        }
+        else
+        {
+            r.NotOwn = true;
+            if (enemy)
+            {
+                r.Claimed = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// System update step 8: troops (against the catalogue summary: the best buildable troop DefenseStrength).
+    /// </summary>
+    void CountTroops(AiSystem r, List<GameObject> contents, bool own, bool special)
+    {
         foreach (GameObject t in contents.Where(x => Family.IsTroop(x.Type)))
         {
             r.Troops++;
@@ -159,7 +221,11 @@ public sealed partial class WorldModel
                 }
             }
         }
-        // 9. fleets (families 8 to 15) with a fleet record.
+    }
+
+    /// <summary>System update step 9: fleets (families 8 to 15) with a fleet record.</summary>
+    void AddFleets(AiSystem r, List<GameObject> contents)
+    {
         foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.Fleet and < Families.Troop))
         {
             if (!FleetsById.TryGetValue(x.Ref, out AiFleet? f))
@@ -205,7 +271,11 @@ public sealed partial class WorldModel
                 r.OwnCapturedAboard = true;
             }
         }
-        // 10. characters, through their agent records.
+    }
+
+    /// <summary>System update step 10: characters, through their agent records.</summary>
+    void AddCharacters(AiSystem r, List<GameObject> contents)
+    {
         foreach (GameObject x in contents.Where(x => Family.Of(x.Type) is >= Families.MajorCharacter
             and < Families.Mission))
         {
@@ -258,27 +328,18 @@ public sealed partial class WorldModel
                 }
             }
         }
-        // 11.
-        if (own && r.FreeEnergy > 0)
-        {
-            r.HasFreeEnergy = true;
-            if (r.FreeRawMaterial > 0)
-            {
-                r.HasFreeRawMaterial = true;
-            }
-        }
-        // 12. the owner's Mines / Refineries.
-        r.Mines = contents.Count(x => Family.Of(x.Type) == Families.Mine && See(x).Owner == v.Owner);
-        r.Refineries = contents.Count(x => Family.Of(x.Type) == Families.Refinery && See(x).Owner == v.Owner);
-        // 13. production facilities: shipyards (manager kind 0), training (2), construction yards (1).
-        var shipyards = contents.Where(x => Family.Of(x.Type) == Families.Shipyard).ToList();
-        foreach (GameObject x in shipyards)
-        {
-            r.Shipyards++;
-            r.ProducerMaintenance += P(x.Type).MaintenanceCost;
-            r.ShipyardMaintenance += P(x.Type).MaintenanceCost;
-        }
-        if (shipyards.Any(Usable))
+    }
+
+    /// <summary>
+    /// System update step 13: production facilities: shipyards (manager kind 0), training (2), construction yards (1).
+    /// </summary>
+    void AddProducers(AiSystem r, StarSystem s, List<GameObject> contents)
+    {
+        (int count, int maintenance, bool usable) = Producers(contents, Families.Shipyard);
+        r.Shipyards += count;
+        r.ProducerMaintenance += maintenance;
+        r.ShipyardMaintenance += maintenance;
+        if (usable)
         {
             r.UsableProducer = true;
             if (r.Shipyards > 0 && !r.Unrest && IdleManager(s, ManufacturingKind.Ship))
@@ -286,14 +347,12 @@ public sealed partial class WorldModel
                 r.IdleShipyard = true;
             }
         }
-        var training = contents.Where(x => Family.Of(x.Type) == Families.TrainingFacility).ToList();
-        foreach (GameObject x in training)
-        {
-            r.TrainingFacilities++;
-            r.ProducerMaintenance += P(x.Type).MaintenanceCost;
-            r.TrainingMaintenance += P(x.Type).MaintenanceCost;
-        }
-        if (training.Any(Usable))
+
+        (count, maintenance, usable) = Producers(contents, Families.TrainingFacility);
+        r.TrainingFacilities += count;
+        r.ProducerMaintenance += maintenance;
+        r.TrainingMaintenance += maintenance;
+        if (usable)
         {
             r.UsableProducer = true;
             if (r.TrainingFacilities > 0 && !r.Unrest && IdleManager(s, ManufacturingKind.Training))
@@ -301,14 +360,12 @@ public sealed partial class WorldModel
                 r.IdleTraining = true;
             }
         }
-        var yards = contents.Where(x => Family.Of(x.Type) == Families.ConstructionYard).ToList();
-        foreach (GameObject x in yards)
-        {
-            r.ConstructionYards++;
-            r.ProducerMaintenance += P(x.Type).MaintenanceCost;
-            r.ConstructionMaintenance += P(x.Type).MaintenanceCost;
-        }
-        if (yards.Any(Usable))
+
+        (count, maintenance, usable) = Producers(contents, Families.ConstructionYard);
+        r.ConstructionYards += count;
+        r.ProducerMaintenance += maintenance;
+        r.ConstructionMaintenance += maintenance;
+        if (usable)
         {
             r.UsableProducer = true;
             if (r.ConstructionYards > 0 && !r.Unrest && IdleManager(s, ManufacturingKind.Construction))
@@ -316,7 +373,24 @@ public sealed partial class WorldModel
                 r.IdleConstruction = true;
             }
         }
-        // 14. defences.
+    }
+
+    /// <summary>Count, summed maintenance and whether any is usable, of one producer family's facilities.</summary>
+    (int Count, int Maintenance, bool AnyUsable) Producers(List<GameObject> contents, uint family)
+    {
+        var producers = contents.Where(x => Family.Of(x.Type) == family).ToList();
+        int maintenance = 0;
+        foreach (GameObject x in producers)
+        {
+            maintenance += P(x.Type).MaintenanceCost;
+        }
+
+        return (producers.Count, maintenance, producers.Any(Usable));
+    }
+
+    /// <summary>System update step 14: defences. Returns whether a Death Star shield is usable.</summary>
+    bool AddDefences(AiSystem r, List<GameObject> contents)
+    {
         bool shieldUsable = false;
         foreach (GameObject x in contents)
         {
@@ -352,39 +426,7 @@ public sealed partial class WorldModel
             }
         }
 
-        if (r.GenCores > 1)
-        {
-            r.ManyGenCores = true;
-        }
-        // 15.
-        if (!v.Populated)
-        {
-            if (r.HasFreeEnergy)
-            {
-                r.RefinerySite = true;
-                if (r.HasFreeRawMaterial)
-                {
-                    r.MineSite = true;
-                }
-            }
-        }
-        else
-        {
-            Populated(r, v, own, enemy, e, hq, role, special, contents, shieldUsable);
-        }
-        // 16.
-        if (own)
-        {
-            r.OwnExplored = r.Claimed = true;
-        }
-        else
-        {
-            r.NotOwn = true;
-            if (enemy)
-            {
-                r.Claimed = true;
-            }
-        }
+        return shieldUsable;
     }
 
     /// <summary>

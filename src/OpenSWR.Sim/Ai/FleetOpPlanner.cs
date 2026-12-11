@@ -109,22 +109,14 @@ public sealed class FleetOpPlanner() : Planner(PlannerType.FleetOperation)
         AiSector? pick = null;
         if (op.Theater is { } old)
         {
-            var stack = new ListStack();
-            stack.Push(m.SectorDistanceFrom(old, x => x.OpenTheater, RankOrder.Descending));
-            pick = stack.Pick() as AiSector;
+            pick = ListStack.PickFrom(m.SectorDistanceFrom(old, x => x.OpenTheater, RankOrder.Descending)) as AiSector;
             FleetOps.Reset(m, op);
         }
         if (pick is null)
         {
-            var stack = new ListStack();
-            stack.Push(m.SectorRandomList(x => x.OpenTheater && x.TheaterMark, RankOrder.Descending));
-            pick = stack.Pick() as AiSector;
-            if (pick is null)
-            {
-                var all = new ListStack();
-                all.Push(m.SectorRandomList(x => x.OpenTheater, RankOrder.Descending));
-                pick = all.Pick() as AiSector;
-            }
+            RankedList marked = m.SectorRandomList(x => x.OpenTheater && x.TheaterMark, RankOrder.Descending);
+            pick = ListStack.PickFrom(marked) as AiSector;
+            pick ??= ListStack.PickFrom(m.SectorRandomList(x => x.OpenTheater, RankOrder.Descending)) as AiSector;
         }
         if (pick is null)
         {

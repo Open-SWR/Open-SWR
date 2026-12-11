@@ -134,7 +134,7 @@ public sealed partial class WorldModel
                 r.Enemy = true;
             }
 
-            r.Can.SpecialForceKind = (int)(((_game.Definitions.Resolve(a.Type)?.Common.Index ?? 0) - 1) % 4) + 1;
+            r.Can.SpecialForceKind = Product.SpecialForceKindOf(_game.Definitions.Resolve(a.Type)?.Common.Index ?? 0);
         }
         // Capability probe: the team-only type list of a CreateMission command for this unit alone (never submitted).
         foreach (MissionRecord type in MissionEligibility.TypesForTeam(_game, Side, [a], []))
