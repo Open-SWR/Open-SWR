@@ -71,6 +71,9 @@ public static class SdFile
 /// <summary>SECTORSD.DAT record (36 bytes).</summary>
 public sealed record SectorRecord(SdCommon Common, uint Group, uint GalaxySize, ushort X, ushort Y)
 {
+    /// <summary>The Group of core sectors; groups 2 and 3 are rim sectors.</summary>
+    public const uint CoreGroup = 1;
+
     /// <summary>Reads all sector records of an SD file.</summary>
     public static List<SectorRecord> Read(ReadOnlySpan<byte> file) =>
         SdFile.Read(file, 36,

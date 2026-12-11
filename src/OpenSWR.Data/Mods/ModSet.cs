@@ -12,9 +12,28 @@ sealed record RecordType(string Name, string[] Files, uint[] AddFamilies, uint D
 sealed partial class ModSet
 {
     const uint ModModule = GameDefinitions.ModStringModule;
-    static readonly (uint, uint) None = (0, 0), Shipyard = (Families.Shipyard, Families.TrainingFacility),
-        Training = (Families.TrainingFacility, Families.ConstructionYard),
-        Construction = (Families.ConstructionYard, Families.ManufacturingEnd);
+
+    /// <summary>Producer pair of a record that is not built.</summary>
+    internal static readonly (uint Min, uint Max) None = (0, 0);
+
+    /// <summary>Producer pair of records built at shipyards.</summary>
+    internal static readonly (uint Min, uint Max) Shipyard = (Families.Shipyard, Families.TrainingFacility);
+
+    /// <summary>Producer pair of records built at training facilities.</summary>
+    internal static readonly (uint Min, uint Max) Training = (Families.TrainingFacility, Families.ConstructionYard);
+
+    /// <summary>Producer pair of records built at construction yards.</summary>
+    internal static readonly (uint Min, uint Max) Construction =
+        (Families.ConstructionYard, Families.ManufacturingEnd);
+
+    /// <summary>The producer names of the JSON format and the producer pair each stands for.</summary>
+    static readonly Dictionary<string, (uint Min, uint Max)> Producers = new()
+    {
+        ["none"] = None,
+        ["shipyard"] = Shipyard,
+        ["training"] = Training,
+        ["construction"] = Construction,
+    };
 
     static readonly RecordType[] Types =
     [
@@ -56,8 +75,11 @@ sealed partial class ModSet
     readonly GameDefinitions.TbSet _tb;
     readonly List<string> _errors;
     readonly Dictionary<string, (string File, uint Index)> _ids = [];
-    readonly Dictionary<(string File, uint Index), string> _names = [], _pictures = [], _descriptions = [],
-        _models = [], _origin = [];
+    readonly Dictionary<(string File, uint Index), string> _names = [];
+    readonly Dictionary<(string File, uint Index), string> _pictures = [];
+    readonly Dictionary<(string File, uint Index), string> _descriptions = [];
+    readonly Dictionary<(string File, uint Index), string> _models = [];
+    readonly Dictionary<(string File, uint Index), string> _origin = [];
     readonly HashSet<(string File, uint Index)> _addedSystems = [];
     readonly List<(string File, uint Index, SdField Field, string Id, string Where)> _refs = [];
     readonly Dictionary<string, (string Type, List<RawEntry> Entries, string Where)> _tables = [];
@@ -83,6 +105,9 @@ sealed partial class ModSet
             }
         }
     }
+
+    /// <summary>The JSON producer name of a producer pair.</summary>
+    internal static string ProducerName((uint Min, uint Max) pair) => Producers.First(p => p.Value == pair).Key;
 
     uint RefOf((string File, uint Index) key) => _sd[key.File].Find(key.Index) is { } r ? r.Ref : 0;
 }

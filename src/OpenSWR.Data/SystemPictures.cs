@@ -12,6 +12,9 @@ public static class SystemPictures
     public const ushort PlainBase = 10211;
     /// <summary>System pictures 24-26 of an unmodded install: base + p (bitmaps 10235 and 10236 are no systems).</summary>
     public const ushort PlainHighBase = 10213;
+    /// <summary>Highest picture number a system may name (the 25th Anniversary install has 200).</summary>
+    public const int MaxPicture = 200;
+
     /// <summary>Highest picture number of an unmodded install.</summary>
     const int PlainCount = 26;
 
@@ -22,7 +25,7 @@ public static class SystemPictures
     /// </summary>
     public static ushort? Bitmap(PeResources strategy, int picture)
     {
-        if (picture is < 1 or > 200)
+        if (picture is < 1 or > MaxPicture)
         {
             return null;
         }
