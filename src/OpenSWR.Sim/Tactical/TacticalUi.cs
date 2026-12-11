@@ -72,8 +72,7 @@ public sealed partial class TacticalUi
     public void Bind(int slot, TacticalGroup g) => TaskForces[slot] = g;
 
     /// <summary>A group leaves its HUD slot: its task-force or fighter slot is cleared.</summary>
-    /// <remarks>A mode showing that very slot (mode - 1 = task-force slot,
-    /// mode - 9 = fighter slot) is replaced by a new idle mode.</remarks>
+    /// <remarks>A task-force or fighter-group mode showing that very slot is replaced by a new idle mode.</remarks>
     internal void Free(TacticalGroup g)
     {
         for (int i = 0; i < TaskForceSlots; i++)

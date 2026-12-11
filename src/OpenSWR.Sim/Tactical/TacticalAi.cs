@@ -2,8 +2,8 @@ namespace OpenSWR.Sim;
 
 /// <summary>
 /// A mission object of a tactical group: the mission number, the recovery's all-full flag, a done flag, a started flag
-/// and a hook flag. Status is 1 when started, else 2 when done, else 0. Created by the set-mission message handler for missions
-/// 1-11, every field 0.
+/// and a hook flag. Status is Started when started, else Done when done, else NotStarted. Created by the set-mission
+/// message handler for missions Escort to Stop, every field cleared.
 /// </summary>
 public class TacticalMission
 {
@@ -35,7 +35,7 @@ public class TacticalMission
 /// <summary>Tactical unit part: the recovery state.</summary>
 public sealed partial class TacticalUnit
 {
-    /// <summary>Recovery state: 0 none, 1 hangar place reserved, 2 carrier assigned, 3 docking, 4 docked.</summary>
+    /// <summary>Recovery state: none, hangar place reserved, carrier assigned, docking, docked.</summary>
     public TacticalRecovery Recovery { get; internal set; }
 }
 

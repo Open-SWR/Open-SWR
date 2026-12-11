@@ -1,8 +1,8 @@
 namespace OpenSWR.Sim;
 
 /// <summary>
-/// An effect request: weapon w (0 laser, 1 turbolaser, 2 ion, 3 torpedo, 4 superlaser / scuttle), kind k (0 spark, 1
-/// hull explosion, 2 death).
+/// An effect request: the weapon (laser, turbolaser, ion, torpedo, superlaser / scuttle) and the kind (spark, hull
+/// explosion, death).
 /// </summary>
 public readonly record struct TacticalEffect(TacticalUnit Unit, TacticalWeapon Weapon, TacticalEffectKind Kind);
 
@@ -36,12 +36,18 @@ public sealed partial class TacticalBattle
         Sounds.Add(Explosion(p));
     }
 
+    /// <summary>Hull maximum from which a capital ship counts as medium for its sounds.</summary>
+    const double MediumHull = 1100;
+    /// <summary>Hull maximum from which a capital ship counts as large for its sounds.</summary>
+    const double LargeHull = 2000;
+
     /// <summary>
     /// Explosion sound: ExplosionSmall (9) a fighter or a capital ship of hull maximum (Inferred) &lt; 1100;
     /// ExplosionMedium (10) up to 2000; ExplosionLarge (11) above.
     /// </summary>
-    internal static int Explosion(TacticalUnit t) => t.Fighter || t.HullMax < 1100 ? TacticalEffectSound.ExplosionSmall
-        : t.HullMax <= 2000 ? TacticalEffectSound.ExplosionMedium : TacticalEffectSound.ExplosionLarge;
+    internal static int Explosion(TacticalUnit t) => t.Fighter || t.HullMax < MediumHull
+        ? TacticalEffectSound.ExplosionSmall
+        : t.HullMax <= LargeHull ? TacticalEffectSound.ExplosionMedium : TacticalEffectSound.ExplosionLarge;
 
     /// <summary>
     /// The selection sound of a unit: fighter SelectionFighterAlliance side index 0 / SelectionFighterEmpire side index
@@ -50,7 +56,7 @@ public sealed partial class TacticalBattle
     /// </summary>
     public static int Selection(TacticalUnit t) => t.Fighter
         ? (t.Side == 0 ? TacticalEffectSound.SelectionFighterAlliance : TacticalEffectSound.SelectionFighterEmpire)
-        : t.HullMax >= 2000 ? TacticalEffectSound.SelectionCapitalLarge : t.HullMax >= 1100
+        : t.HullMax >= LargeHull ? TacticalEffectSound.SelectionCapitalLarge : t.HullMax >= MediumHull
         ? TacticalEffectSound.SelectionCapitalMedium : TacticalEffectSound.SelectionCapitalSmall;
 
     void Voice(int alliance, int empire) => Ui.Voices.Add(Local == 0 ? alliance : empire);
@@ -179,21 +185,60 @@ public sealed partial class TacticalBattle
     /// </summary>
     void EndVoice()
     {
-        int? n = Local == 0
-            ? S[1] != 0 && S[2] != 0 ? TacticalVoice.BattleEndS1S2 : S[0] != 0 ? TacticalVoice.BattleEnd : S[1] != 0
-            ? TacticalVoice.BattleEndS1 : S[3] != 0 ? TacticalVoice.BattleEndS3 : null
-            : S[3] != 0 && S[0] != 0 ? TacticalVoice.BattleEndEmpireS3S0 : S[2] != 0 ? TacticalVoice.BattleEndEmpire
-            : S[3] != 0 ? TacticalVoice.BattleEndEmpireS3 : S[1] != 0 ? TacticalVoice.BattleEndEmpireS1 : null;
+        int? n = Local == 0 ? AllianceEndVoice() : EmpireEndVoice();
         if (n is { } v)
         {
             Ui.Voices.Add(v);
         }
     }
 
+    /// <summary>The battle-end voice of a local Alliance player, none: null.</summary>
+    int? AllianceEndVoice()
+    {
+        if (S[1] != 0 && S[2] != 0)
+        {
+            return TacticalVoice.BattleEndS1S2;
+        }
+
+        if (S[0] != 0)
+        {
+            return TacticalVoice.BattleEnd;
+        }
+
+        if (S[1] != 0)
+        {
+            return TacticalVoice.BattleEndS1;
+        }
+
+        return S[3] != 0 ? TacticalVoice.BattleEndS3 : null;
+    }
+
+    /// <summary>The battle-end voice of a local Empire player, none: null.</summary>
+    int? EmpireEndVoice()
+    {
+        if (S[3] != 0 && S[0] != 0)
+        {
+            return TacticalVoice.BattleEndEmpireS3S0;
+        }
+
+        if (S[2] != 0)
+        {
+            return TacticalVoice.BattleEndEmpire;
+        }
+
+        if (S[3] != 0)
+        {
+            return TacticalVoice.BattleEndEmpireS3;
+        }
+
+        return S[1] != 0 ? TacticalVoice.BattleEndEmpireS1 : null;
+    }
+
     // Death Star hints.
 
     TacticalHintStep _hintState;
-    int _hintPrev;
+    // The attack-possible value of the last monitor frame.
+    bool _hintPrev;
     double _hintTimer;
 
     /// <summary>Hint state: the opening lines, then Waiting and Monitor.</summary>
@@ -226,14 +271,14 @@ public sealed partial class TacticalBattle
         }
         if (_hintState == TacticalHintStep.Monitor)
         {
-            int p = AttackPossible ? 1 : 0;
-            if (_hintPrev == 1 && p == 0 && Local == 0 && Sides[0].Fighters.Count > 0 && Sides[1].Fighters.Count > 0
+            bool p = AttackPossible;
+            if (_hintPrev && !p && Local == 0 && Sides[0].Fighters.Count > 0 && Sides[1].Fighters.Count > 0
                 && !DeathStarRun && !RunGroup())
             {
                 Ui.Voices.Add(TacticalVoice.TooFewFighters);
             }
 
-            if (_hintPrev == 0 && p == 1)
+            if (!_hintPrev && p)
             {
                 if (Local == 0)
                 {
@@ -344,10 +389,10 @@ public sealed partial class TacticalBattle
             return V3.Zero;
         }
 
-        (double d, double T) =
+        (double d, double span) =
             Lane(u) switch { 0 => (400.0, 1.5), 1 => (575.0, 1.25), 2 => (650.0, 1.425), _ => (325.0, 1.225) };
         double t = _intro / 1000;
-        return t >= T ? V3.Zero : Forward(u.Side) * (d * (t / T) * (t / T) - d);
+        return t >= span ? V3.Zero : Forward(u.Side) * (d * (t / span) * (t / span) - d);
     }
 
     /// <summary>

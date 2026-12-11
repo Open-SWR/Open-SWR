@@ -14,7 +14,7 @@ public sealed partial class TacticalUi
         /// <summary>The tactical UI the mode belongs to.</summary>
         protected readonly TacticalUi Ui = ui;
         /// <summary>The UI's battle.</summary>
-        protected TacticalBattle B => Ui._b;
+        protected TacticalBattle Battle => Ui._b;
         /// <summary>
         /// Mode id: Idle, TaskForce (slot in the mode), FighterGroup (colour in the mode), NavPoint, OwnShip, Enemy,
         /// Multi, Superlaser.
@@ -48,7 +48,8 @@ public sealed partial class TacticalUi
         /// Enters the superlaser target mode only when a Death Star scene exists, its charge is 100.0 and its hull (SD
         /// Hull) &gt; 0 (no alive test: an unfinished scene enters and the next refresh leaves).
         /// </summary>
-        public virtual Mode? Superlaser() => B.Scene is { } s && s.Charge == 100f && s.HullMax > 0
+        public virtual Mode? Superlaser()
+            => Battle.Scene is { } s && s.Charge == BattleEngine.ChargeFull && s.HullMax > 0
             ? new SuperlaserMode(Ui) : null;
         /// <summary>Per-frame check of the mode; returns the next mode, or null to stay.</summary>
         public virtual Mode? Refresh() => null;
@@ -57,9 +58,48 @@ public sealed partial class TacticalUi
         /// <summary>Handles the previous-ship command; returns the next mode, or null to stay.</summary>
         public virtual Mode? Previous() => null;
         /// <summary>The selection selects: an own unit gives own-ship mode, an enemy gives enemy mode.</summary>
-        protected Mode Select(TacticalUnit u) => u.Side == B.Local ? new OwnShipMode(Ui, u) : new EnemyMode(Ui, u);
+        protected Mode Select(TacticalUnit u) => u.Side == Battle.Local ? new OwnShipMode(Ui, u) : new EnemyMode(Ui, u);
+        /// <summary>
+        /// A nav-point click for group <paramref name="g"/>: without ctrl the voice, mission None and the nav list
+        /// replaced (an own ship's voice comes after the orders); with ctrl a new point is added (the voice when the
+        /// list was empty), a listed one removed. Returns null (the mode stays).
+        /// </summary>
+        protected Mode? OrderNavPoint(TacticalGroup g, TacticalNavPoint n, bool ctrl, int alliance, int empire,
+            bool voiceLast = false)
+        {
+            if (!ctrl)
+            {
+                if (!voiceLast)
+                {
+                    Ui.Voice(alliance, empire);
+                }
+
+                Battle.SetMission(g, TacticalMissionNumber.None);
+                Battle.OrderNav(g, TacticalMessage.ReplaceNavPoints, n);
+                if (voiceLast)
+                {
+                    Ui.Voice(alliance, empire);
+                }
+            }
+            else if (!g.UiNav.Contains(n))
+            {
+                if (g.UiNav.Count == 0)
+                {
+                    Ui.Voice(alliance, empire);
+                }
+
+                Battle.OrderNav(g, TacticalMessage.AddNavPoint, n);
+            }
+            else
+            {
+                Battle.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
+            }
+
+            return null;
+        }
+
         /// <summary>Mode for attacking the unit nearest to the point, if any.</summary>
-        protected Mode? Attack(V3 at) => B.Nearest(at, B.Local) is { } n ? Unit(n, false) : null;
+        protected Mode? Attack(V3 at) => Battle.Nearest(at, Battle.Local) is { } n ? Unit(n, false) : null;
     }
 
     /// <summary>
@@ -82,12 +122,12 @@ public sealed partial class TacticalUi
     public sealed class EnemyMode(TacticalUi ui, TacticalUnit u) : Mode(ui)
     {
         /// <summary>The enemy unit shown.</summary>
-        public TacticalUnit U { get; } = u;
+        public TacticalUnit Enemy { get; } = u;
         /// <summary>The enemy mode id.</summary>
         public override TacticalModeId Id => TacticalModeId.Enemy;
         /// <summary>The enemy unit is the camera subject.</summary>
-        public override TacticalUnit? Subject => U;
-        internal override void Enter() { Ui.Info = U; Ui.ShowPage(TacticalPage.Ship, U); }
+        public override TacticalUnit? Subject => Enemy;
+        internal override void Enter() { Ui.Info = Enemy; Ui.ShowPage(TacticalPage.Ship, Enemy); }
         /// <summary>A click on a unit selects it.</summary>
         public override Mode? Unit(TacticalUnit u, bool ctrl) => Select(u);
         /// <summary>A click on a nav point selects it.</summary>
@@ -101,7 +141,7 @@ public sealed partial class TacticalUi
     public sealed class NavMode(TacticalUi ui, TacticalNavPoint n) : Mode(ui)
     {
         /// <summary>The nav point shown.</summary>
-        public TacticalNavPoint N { get; } = n;
+        public TacticalNavPoint Point { get; } = n;
         /// <summary>The nav-point mode id.</summary>
         public override TacticalModeId Id => TacticalModeId.NavPoint;
         /// <summary>A click on a unit selects it.</summary>
@@ -144,8 +184,8 @@ public sealed partial class TacticalUi
 
                 TacticalGroup t = Ui.TaskForceOf(S);
                 Ui.Voice(TacticalVoice.ShipMission, TacticalVoice.ShipMissionEmpire);
-                B.Order(t, TacticalMessage.ReplaceTargets, u);
-                B.SetMission(t, TacticalMissionNumber.Escort);
+                Battle.Order(t, TacticalMessage.ReplaceTargets, u);
+                Battle.SetMission(t, TacticalMissionNumber.Escort);
                 return null;
             }
             if (!Attackable(u))
@@ -161,8 +201,8 @@ public sealed partial class TacticalUi
                     Ui.Voice(TacticalVoice.ShipAttack, TacticalVoice.ShipAttackEmpire);
                 }
 
-                B.SetMission(g, TacticalMissionNumber.None);
-                B.Order(g, TacticalMessage.ReplaceTargets, u);
+                Battle.SetMission(g, TacticalMissionNumber.None);
+                Battle.Order(g, TacticalMessage.ReplaceTargets, u);
             }
             else if (!g.UiTargets.Contains(u))
             {
@@ -172,15 +212,18 @@ public sealed partial class TacticalUi
                 }
 
                 if (g.UiMission == TacticalMissionNumber.Escort)
-                { B.SetMission(g, TacticalMissionNumber.None); B.Order(g, TacticalMessage.ReplaceTargets, u); }
+                {
+                    Battle.SetMission(g, TacticalMissionNumber.None);
+                    Battle.Order(g, TacticalMessage.ReplaceTargets, u);
+                }
                 else
                 {
-                    B.Order(g, TacticalMessage.AddTarget, u);
+                    Battle.Order(g, TacticalMessage.AddTarget, u);
                 }
             }
             else
             {
-                B.Order(g, TacticalMessage.RemoveTarget, u);
+                Battle.Order(g, TacticalMessage.RemoveTarget, u);
             }
 
             return null;
@@ -191,28 +234,8 @@ public sealed partial class TacticalUi
         /// </summary>
         public override Mode? Nav(TacticalNavPoint n, bool ctrl)
         {
-            TacticalGroup g = Ui.TaskForceOf(S);
-            if (!ctrl)
-            {
-                B.SetMission(g, TacticalMissionNumber.None);
-                B.OrderNav(g, TacticalMessage.ReplaceNavPoints, n);
-                Ui.Voice(TacticalVoice.ShipToNav, TacticalVoice.ShipToNavEmpire);
-            }
-            else if (!g.UiNav.Contains(n))
-            {
-                if (g.UiNav.Count == 0)
-                {
-                    Ui.Voice(TacticalVoice.ShipToNav, TacticalVoice.ShipToNavEmpire);
-                }
-
-                B.OrderNav(g, TacticalMessage.AddNavPoint, n);
-            }
-            else
-            {
-                B.OrderNav(g, TacticalMessage.RemoveNavPoint, n);
-            }
-
-            return null;
+            return OrderNavPoint(Ui.TaskForceOf(S), n, ctrl, TacticalVoice.ShipToNav, TacticalVoice.ShipToNavEmpire,
+                voiceLast: true);
         }
 
         /// <summary>The empty task-force button creates a task force from the ship.</summary>
@@ -223,16 +246,16 @@ public sealed partial class TacticalUi
         /// <summary>Handles a mission order for the ship; returns null.</summary>
         public override Mode? Mission(TacticalMissionNumber m)
         {
-            TacticalGroup g = B.CreateTaskForce(S);
+            TacticalGroup g = Battle.CreateTaskForce(S);
             Ui.Voice(TacticalVoice.ShipMission, TacticalVoice.ShipMissionEmpire);
-            B.SetMission(g, m);
+            Battle.SetMission(g, m);
             return null;
         }
 
         /// <summary>Handles a tactic order for the ship; returns null.</summary>
         public override Mode? Tactic(TacticalTactic t)
         {
-            B.SetTactic(B.CreateTaskForce(S), t);
+            Battle.SetTactic(Battle.CreateTaskForce(S), t);
             return null;
         }
 
@@ -259,8 +282,12 @@ public sealed partial class TacticalUi
         /// The multi-selection mode's per-frame slot: every selected active unit is drawn selected (yellow).
         /// </summary>
         public override bool IsSelected(TacticalUnit u) => u.Active && Selection.Contains(u);
-        // Inferred: the unit added last (ctrl 1 add).
-        internal override void Enter() { Ui.Info = Selection[^1]; Ui.ShowPage(TacticalPage.TaskForceShip, Ui.Info); }
+        /// <summary>The info unit is the unit added last (Inferred: ctrl 1 add).</summary>
+        internal override void Enter()
+        {
+            Ui.Info = Selection[^1];
+            Ui.ShowPage(TacticalPage.TaskForceShip, Ui.Info);
+        }
 
         int Side => Selection[0].Side;
 
@@ -270,7 +297,7 @@ public sealed partial class TacticalUi
         public override Mode? Unit(TacticalUnit u, bool ctrl)
         {
             int k = Ui.FreeSlot();
-            if (u.Side == B.Local)
+            if (u.Side == Battle.Local)
             {
                 if (ctrl)
                 {
@@ -308,7 +335,7 @@ public sealed partial class TacticalUi
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
                 foreach (TacticalUnit s in Selection)
                 {
-                    B.Order(B.CreateTaskForce(s), TacticalMessage.AddTarget, u);
+                    Battle.Order(Battle.CreateTaskForce(s), TacticalMessage.AddTarget, u);
                 }
 
                 return new OwnShipMode(Ui, Selection[0]);
@@ -328,7 +355,7 @@ public sealed partial class TacticalUi
                 Ui.Voices.Add(Side == 0 ? TacticalVoice.NoFreeSlot : TacticalVoice.NoFreeSlotEmpire);
                 foreach (TacticalUnit s in Selection)
                 {
-                    B.OrderNav(B.CreateTaskForce(s), TacticalMessage.AddNavPoint, n);
+                    Battle.OrderNav(Battle.CreateTaskForce(s), TacticalMessage.AddNavPoint, n);
                 }
 
                 return new OwnShipMode(Ui, Selection[0]);
@@ -344,10 +371,11 @@ public sealed partial class TacticalUi
 
         /// <summary>Gives the mission order to the selection.</summary>
         public override Mode? Mission(TacticalMissionNumber m)
-            => Order(TacticalVoice.TaskForceMission, TacticalVoice.TaskForceMissionEmpire, g => B.SetMission(g, m));
+            => Order(TacticalVoice.TaskForceMission, TacticalVoice.TaskForceMissionEmpire,
+                g => Battle.SetMission(g, m));
         /// <summary>Gives the tactic order to the selection.</summary>
         public override Mode? Tactic(TacticalTactic t)
-            => Order(TacticalVoice.TaskForceTactic, TacticalVoice.TaskForceTacticEmpire, g => B.SetTactic(g, t));
+            => Order(TacticalVoice.TaskForceTactic, TacticalVoice.TaskForceTacticEmpire, g => Battle.SetTactic(g, t));
 
         /// <summary>
         /// Mission / tactic: no free slot gives every unit its own task force with it, then own-ship mode of the first;
@@ -360,7 +388,7 @@ public sealed partial class TacticalUi
             {
                 foreach (TacticalUnit s in Selection)
                 {
-                    set(B.CreateTaskForce(s));
+                    set(Battle.CreateTaskForce(s));
                 }
 
                 return new OwnShipMode(Ui, Selection[0]);
@@ -372,10 +400,11 @@ public sealed partial class TacticalUi
         }
 
         /// <summary>Steps to the next own ship.</summary>
-        public override Mode? Next() => Step(Ui.Ships(B.Local), Ui.Info, true) is { } u ? new OwnShipMode(Ui, u) : null;
+        public override Mode? Next()
+            => Step(Ui.Ships(Battle.Local), Ui.Info, true) is { } u ? new OwnShipMode(Ui, u) : null;
         /// <summary>Steps to the previous own ship.</summary>
-        public override Mode? Previous() => Step(Ui.Ships(B.Local), Ui.Info, false) is { } u ? new OwnShipMode(Ui, u)
-            : null;
+        public override Mode? Previous()
+            => Step(Ui.Ships(Battle.Local), Ui.Info, false) is { } u ? new OwnShipMode(Ui, u) : null;
 
         /// <summary>Per-frame check of the multi-selection; returns the next mode, or null to stay.</summary>
         public override Mode? Refresh()
@@ -418,28 +447,29 @@ public sealed partial class TacticalUi
         /// </summary>
         public override Mode? Unit(TacticalUnit u, bool ctrl)
         {
-            if (u.Side == B.Local || B.Scene is null)
+            if (u.Side == Battle.Local || Battle.Scene is null)
             {
                 return new IdleMode(Ui);
             }
 
-            B.FireSuperlaser(u);
+            Battle.FireSuperlaser(u);
             Ui.Voices.Add(TacticalVoice.SuperlaserFired);
             return new IdleMode(Ui);
         }
         /// <summary>Space targets the enemy nearest to the Death Star scene.</summary>
-        public override Mode? Space() => B.Nearest(B.ScenePoint, B.Local) is { } n ? Unit(n, false) : null;
+        public override Mode? Space()
+            => Battle.Nearest(Battle.ScenePoint, Battle.Local) is { } n ? Unit(n, false) : null;
         /// <summary>The superlaser cannot be entered again while this mode runs.</summary>
         public override Mode? Superlaser() => null;
         /// <summary>Per-frame check of the mode; returns the next mode, or null to stay.</summary>
         public override Mode? Refresh()
         {
-            if (B.Scene is not { } s || !(s.HullMax > 0) || s.Charge < 100f)
+            if (Battle.Scene is not { } s || !(s.HullMax > 0) || s.Charge < BattleEngine.ChargeFull)
             {
                 return new IdleMode(Ui);
             }
 
-            if (!s.Withdrawn && B.SideState(1) == TacticalSideState.Fighting && B.SceneAlive)
+            if (!s.Withdrawn && Battle.SideState(1) == TacticalSideState.Fighting && Battle.SceneAlive)
             {
                 return Ui.InCommand ? null : new IdleMode(Ui);
             }

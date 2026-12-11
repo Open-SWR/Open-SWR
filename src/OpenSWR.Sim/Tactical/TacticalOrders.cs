@@ -53,8 +53,8 @@ public sealed partial class TacticalBattle
                             continue;
                         }
 
-                        _navPoints.Add(new TacticalNavPoint(TacticalNavPoint.KeyBase + _navPoints.Count, s, new V3(i * d, j * d, k * d),
-                            j % 3 + 1));
+                        _navPoints.Add(new TacticalNavPoint(TacticalNavPoint.KeyBase + _navPoints.Count, s,
+                            new V3(i * d, j * d, k * d), (j % 3) + 1));
                     }
                 }
             }
@@ -65,8 +65,11 @@ public sealed partial class TacticalBattle
 /// <summary>Tactical group part: UI lists, mission and tactic.</summary>
 public sealed partial class TacticalGroup
 {
+    /// <summary>UI members, written by the orders.</summary>
     internal readonly List<TacticalUnit> UiMemberList = [];
+    /// <summary>UI target list, written by the orders.</summary>
     internal readonly List<TacticalUnit> UiTargetList = [];
+    /// <summary>UI nav-point list, written by the orders.</summary>
     internal readonly List<TacticalNavPoint> UiNavList = [];
     /// <summary>UI members (the orders write them at once).</summary>
     public IReadOnlyList<TacticalUnit> UiMembers => UiMemberList;
@@ -76,7 +79,7 @@ public sealed partial class TacticalGroup
     public IReadOnlyList<TacticalNavPoint> UiNav => UiNavList;
     /// <summary>UI mission.</summary>
     public TacticalMissionNumber UiMission { get; internal set; }
-    /// <summary>Tactic (1 Surround, 2 Stand Off) = the requested acceleration mode.</summary>
+    /// <summary>Tactic (Surround or Stand Off) = the requested acceleration mode.</summary>
     public TacticalTactic Tactic => RequestedMode;
 }
 

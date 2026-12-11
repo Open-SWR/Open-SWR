@@ -15,7 +15,7 @@ public sealed partial class TacticalUnit
     /// The class's place in the engine type table (models, pictures 2001 + i); a class not in the table gets 0.
     /// </summary>
     public int TypeIndex => U.TypeIndex;
-    /// <summary>State: TacticalUnitState.Docked docked, 2 active, 6-8 jumping, 9 withdrawn, 11 dead, ...</summary>
+    /// <summary>The engine unit's state.</summary>
     public TacticalUnitState State => U.State;
     /// <summary>Current hull.</summary>
     public double Hull => U.Hull;

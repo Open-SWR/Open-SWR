@@ -30,12 +30,12 @@ public sealed partial class TacticalUi
             return TacticalBox.Primary;
         }
 
-        if (g is not null && (SlotOf(g) >= 0 && g.UiMembers.Contains(u) || g.UiTargets.Contains(u)))
+        if (g is not null && ((SlotOf(g) >= 0 && g.UiMembers.Contains(u)) || g.UiTargets.Contains(u)))
         {
             return TacticalBox.Marked;
         }
 
-        if (Highlight[u.Side] || _mode is EnemyMode e && e.U == u)
+        if (Highlight[u.Side] || (_mode is EnemyMode e && e.Enemy == u))
         {
             return TacticalBox.Marked;
         }
@@ -60,7 +60,7 @@ public sealed partial class TacticalUi
             return TacticalNavStyle.First;
         }
 
-        if (list?.Contains(n) == true || _mode is NavMode m && m.N == n)
+        if (list?.Contains(n) == true || (_mode is NavMode m && m.Point == n))
         {
             return TacticalNavStyle.Other;
         }
@@ -77,7 +77,7 @@ public sealed partial class TacticalUi
     /// simulation group yet means it may be escorted.
     /// </summary>
     static bool Escortable(TacticalUnit u) => u.Group is not { } g
-        || g.Mission != TacticalMissionNumber.Escort && g.UiMission != TacticalMissionNumber.Escort;
+        || (g.Mission != TacticalMissionNumber.Escort && g.UiMission != TacticalMissionNumber.Escort);
 
     /// <summary>
     /// Attackable: active and not JumpOrdered, Accelerating, InHyperspace or DeathStarRun (so Active or Recovering).

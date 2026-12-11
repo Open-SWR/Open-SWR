@@ -144,8 +144,8 @@ public sealed partial class TacticalBattle
     }
 
     /// <summary>
-    /// Neighbours above (neighbour above, ceiling, above ceiling), below (neighbour below, floor, below floor), then the
-    /// level ones by the key tie-break; with both marks set, more room below (y - floor &gt; ceiling - y) makes the
+    /// Neighbours above (neighbour above, ceiling, above ceiling), below (neighbour below, floor, below floor), then
+    /// the level ones by the key tie-break; with both marks set, more room below (y - floor &gt; ceiling - y) makes the
     /// neighbour count as above, the marks unchanged.
     /// </summary>
     static Vertical Classify(TacticalUnit t, List<TacticalUnit> near)

@@ -48,8 +48,8 @@ public sealed partial class TacticalBattle
     /// <summary>
     /// Desired facing of a capital ship: mission 3 gives -forward; v != 0 gives v; v = 0 gives the current facing
     /// unless the formation is settled (nav velocity 0, stuck >= 5) on a ship target: then broadside, the target
-    /// direction turned about y by a * pi/2 (a = the arc choice against ships, no arc gives 0); y := 0, zero gives current
-    /// facing, normalised.
+    /// direction turned about y by a * pi/2 (a = the arc choice against ships, no arc gives 0); y := 0, zero gives
+    /// current facing, normalised.
     /// </summary>
     V3 ShipFacing(TacticalUnit t, V3 v)
     {
@@ -118,20 +118,8 @@ public sealed partial class TacticalBattle
             moved = true;
             v = t.Desired = DesiredVector(t);
         }
-        // 6. desired facing, 7. turn (none within pi/48; the constant is pi * 0.0208333).
-        t.DesiredFacing = ShipFacing(t, v);
-        double angle = Angle(t.Facing, t.DesiredFacing);
-        if (dt != 0 && angle > Math.PI * 0.0208333)
-        {
-            t.Facing = TurnStep(t.Facing, t.DesiredFacing, angle, t.TurnRate, dt).H;
-        }
-        // 8. move along the facing (the velocity is kept when this is skipped).
-        if (c != 0 && !t.Desired.IsZero)
-        {
-            t.Velocity = new V3(t.Facing.X * e * c, 0, t.Facing.Z * e * c);
-            t.Position += t.Velocity * (dt * 0.001);
-            moved = true;
-        }
+        // 6. to 8. desired facing, turn and move.
+        moved = TurnAndMove(t, v, e, c, dt) || moved;
         // 9. horizontal contact cancels the frame's move (blocked stays).
         if (moved && Overlaps(t, near))
         {
@@ -139,6 +127,29 @@ public sealed partial class TacticalBattle
         }
 
         t.Blocked = blocked;
+    }
+
+    /// <summary>
+    /// Capital-ship desired facing and turn (none within pi/48; the constant is pi * 0.0208333), then the move along
+    /// the facing at e * c (the velocity is kept when the move is skipped). Returns whether the ship moved.
+    /// </summary>
+    bool TurnAndMove(TacticalUnit t, V3 v, double e, double c, double dt)
+    {
+        t.DesiredFacing = ShipFacing(t, v);
+        double angle = Angle(t.Facing, t.DesiredFacing);
+        if (dt != 0 && angle > Math.PI * 0.0208333)
+        {
+            t.Facing = TurnStep(t.Facing, t.DesiredFacing, angle, t.TurnRate, dt).H;
+        }
+
+        if (c == 0 || t.Desired.IsZero)
+        {
+            return false;
+        }
+
+        t.Velocity = new V3(t.Facing.X * e * c, 0, t.Facing.Z * e * c);
+        t.Position += t.Velocity * (dt * 0.001);
+        return true;
     }
 
     /// <summary>

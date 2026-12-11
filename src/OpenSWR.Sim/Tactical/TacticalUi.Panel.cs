@@ -98,13 +98,13 @@ public sealed partial class TacticalUi
     };
 
     /// <summary>
-    /// Orders line (ship, fighter group and task force ship pages) as parts: TEXTTACT string ids (int) and unit names
-    /// (a unit). A side that is not the local side gets 56767. Otherwise the UI mission of the unit's UI group picks
-    /// the string: 1 Escort 56801, 2 nothing, 3 Withdraw 56803 or Disabled 56721 at speed 0, 4 56811, 5 56805, 6 56806,
-    /// 7-10 56807-56810, anything else No Orders 56719.
-    /// Then the simulation group: a non-empty UI nav list gives Navigating 56718 (Disabled at speed 0), else a
-    /// non-empty UI target list gives Attacking 56717, and on mission 1 the first target's name is added. Inferred: the
-    /// second part replaces the first, except the escorted name, which follows it.
+    /// Orders line (ship, fighter group and task force ship pages) as parts: TEXTTACT string ids (int, see
+    /// <see cref="TacticalOrderText"/>) and unit names (a unit). A side that is not the local side gets Orders
+    /// Unavailable. Otherwise the UI mission of the unit's UI group picks the string: the mission's name, Recover
+    /// nothing, Withdraw Disabled at speed 0, anything else No Orders. Then the simulation group: a non-empty UI nav
+    /// list gives Navigating (Disabled at speed 0), else a non-empty UI target list gives Attacking, and on Escort the
+    /// first target's name is added. Inferred: the second part replaces the first, except the escorted name, which
+    /// follows it.
     /// </summary>
     public List<object> OrdersLine(int side, TacticalGroup? ui, TacticalGroup? sim, TacticalUnit? unit)
     {
