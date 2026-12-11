@@ -21,7 +21,7 @@ internal sealed class SystemValues(OpenSWRController ai)
     public const int MaxFreeSlotValue = 10;
     /// <summary>Value of a system in the home sector.</summary>
     public const int HomeSectorValue = 10;
-    /// <summary>Value of a system whose loss costs the side its majority of the populated systems in its sector.</summary>
+    /// <summary>Value of a system whose loss costs the side its majority of its sector's populated systems.</summary>
     public const int MajorityValue = 10;
 
     /// <summary>

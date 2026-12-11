@@ -64,6 +64,21 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             return hit;
         }
 
+        (StarSystem sandbox, Dictionary<GameObject, (bool Own, int Value, int Size)> values) =
+            BuildSandbox(game, known, system, ownList, enemyList);
+        SpacePrediction prediction = RunPredictions(game, system, forces, sandbox, values);
+        _spaceCache[(system.Ref, game.Day, game.Clock.Tick, forces)] = prediction;
+        return prediction;
+    }
+
+    /// <summary>
+    /// The sandbox system of a prediction: copies of the own fleets (real contents, with damage) and own fighters in the
+    /// system, and of the enemy fleets and fighters as the view shows them; with each copied ship and fighter's side,
+    /// value and hull (0 for a fighter).
+    /// </summary>
+    (StarSystem Sandbox, Dictionary<GameObject, (bool Own, int Value, int Size)> Values) BuildSandbox(
+        GameState game, Known known, StarSystem system, List<Fleet> ownList, List<GameObject> enemyList)
+    {
         var sandbox = new StarSystem(system.Definition, system.Sector);
         uint id = SandboxFirstId;
         var values = new Dictionary<GameObject, (bool Own, int Value, int Size)>();
@@ -131,10 +146,25 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             Copy(fighter.Object, ai.Enemy, sandbox, false);
         }
 
+        return (sandbox, values);
+    }
+
+    /// <summary>
+    /// The engine's <see cref="PredictRuns"/> runs over the sandbox: the win share and the mean value lost per side
+    /// (a ship by its hull lost, a fighter squadron when wiped out).
+    /// </summary>
+    SpacePrediction RunPredictions(
+        GameState game,
+        StarSystem system,
+        int forces,
+        StarSystem sandbox,
+        Dictionary<GameObject, (bool Own, int Value, int Size)> values)
+    {
         double wins = 0;
         double ownLost = 0;
         double enemyLost = 0;
-        bool anyOwn = values.Values.Any(v => v.Own), anyEnemy = values.Values.Any(v => !v.Own);
+        bool anyOwn = values.Values.Any(v => v.Own);
+        bool anyEnemy = values.Values.Any(v => !v.Own);
         if (!anyEnemy)
         {
             (wins, ownLost, enemyLost) = (PredictRuns, 0, 0);
@@ -149,7 +179,6 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             {
                 BattleResult result =
                     BattleEngine.Predict(game, sandbox, RunSeed(game, game.Day, system.Ref, forces, run));
-
                 bool won = ai.Side == Owner.Alliance ? result.AllianceWon : result.EmpireWon;
                 if (won)
                 {
@@ -177,11 +206,9 @@ internal sealed class SpacePredictor(OpenSWRController ai)
             }
         }
 
-        var prediction = new SpacePrediction(
+        return new SpacePrediction(
             wins / PredictRuns,
             ownLost / PredictRuns,
             enemyLost / PredictRuns);
-        _spaceCache[(system.Ref, game.Day, game.Clock.Tick, forces)] = prediction;
-        return prediction;
     }
 }

@@ -136,6 +136,34 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     internal void HuntFleets(GameState game, Known known, Claims used, List<StarSystem> bases)
     {
         List<Fleet> all = ai.Queries.WarFleets(game);
+        ReturnStrikes(game, used, bases, all);
+        List<StarSystem> targets = RankTargets(game, known);
+        int limit = all.Count / HuntShare;
+        Strike(game, known, used, bases, all, targets, limit);
+        Rally(game, known, used, bases, all, targets, limit);
+        foreach (Fleet? fleet in all.Where(f => _rallied.ContainsKey(f.Ref)))
+        {
+            used.Claim(fleet);
+        }
+    }
+
+    /// <summary>The own strength of these fleets as the side knows it.</summary>
+    int Strength(Known known, IEnumerable<Fleet> list) => list.Sum(f => known.Strength(f, ai.Side));
+
+    /// <summary>
+    /// A fleet the strikes may take. The Alliance keeps the fleets of its attack groups and of its blockades and the
+    /// fleets carrying Luke or Mon Mothma out of the strikes.
+    /// </summary>
+    bool Takes(Fleet fleet) => ai.IsEmpire
+        || (ai.Board.Groups.All(g => g.Fleet != fleet.Ref) && !ai.Blockades.FleetRefs.Contains(fleet.Ref)
+            && !BlockadeStep.CarriesLeader(fleet));
+
+    /// <summary>
+    /// Forgets the strikes of fleets gone, and sends the fleets that have stayed <see cref="HuntStayDays"/> in their
+    /// target's orbit home to the nearest base; a strike fleet stays claimed until it is home.
+    /// </summary>
+    void ReturnStrikes(GameState game, Claims used, List<StarSystem> bases, List<Fleet> all)
+    {
         foreach (uint fleetRef in _hunters.Where(r => all.All(f => f.Ref != r)).ToList())
         {
             _hunters.Remove(fleetRef);
@@ -174,13 +202,14 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
 
             used.Claim(fleet);
         }
+    }
 
-        int Strength(IEnumerable<Fleet> list) => list.Sum(f => known.Strength(f, ai.Side));
-        // The Alliance keeps the fleets of its attack groups and of its blockades and the fleets carrying Luke or Mon
-        // Mothma out of the strikes.
-        bool Takes(Fleet fleet) => ai.IsEmpire
-            || (ai.Board.Groups.All(g => g.Fleet != fleet.Ref) && !ai.Blockades.FleetRefs.Contains(fleet.Ref)
-                && !BlockadeStep.CarriesLeader(fleet));
+    /// <summary>
+    /// The strike targets: the systems not struck lately, scouted and seen within <see cref="HuntSeenDays"/> with a
+    /// known enemy fleet; first those threatening the capital (nearest first), then the strongest enemy fleet.
+    /// </summary>
+    List<StarSystem> RankTargets(GameState game, Known known)
+    {
         // The system the strikes guard first: the Empire's Coruscant, the Alliance's HQ system; none when the side
         // does not hold it.
         StarSystem? capital = ai.IsEmpire
@@ -210,8 +239,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 return Math.Max(capacity, aboard) > held;
             });
         }
-        int limit = all.Count / HuntShare;
-        var targets = game.Systems
+        return [.. game.Systems
             .Where(s => !_huntBusy.ContainsKey(s.Ref)
                 && !ai.Queries.Unscouted(game, s)
                 && ai.Queries.ViewAge(game, s) <= HuntSeenDays
@@ -223,8 +251,23 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 : 0)
             .ThenByDescending(x => StrongestEnemyFleet(known, x.System))
             .ThenBy(x => x.System.Key)
-            .Select(x => x.System)
-            .ToList();
+            .Select(x => x.System)];
+    }
+
+    /// <summary>
+    /// The strikes: per target the first wave of idle fleets from one base, arriving together, with
+    /// <see cref="HuntFactor"/> times its strength; no more fleets than it needs and at most <paramref name="limit"/>
+    /// strike fleets at once.
+    /// </summary>
+    void Strike(
+        GameState game,
+        Known known,
+        Claims used,
+        List<StarSystem> bases,
+        List<Fleet> all,
+        List<StarSystem> targets,
+        int limit)
+    {
         foreach (StarSystem? target in targets)
         {
             if (!ai.Desk.Room)
@@ -239,9 +282,9 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                     .GroupBy(f => Orders.TravelDays(game, b, target, Orders.Speed(game, f)))
                     .Where(g => g.Key <= HuntTravelDays)
                     .Select(g => (Days: g.Key, Fleets: g.OrderBy(f => f.Key).ToList())))
-                .Where(w => Strength(w.Fleets) >= needed)
+                .Where(w => Strength(known, w.Fleets) >= needed)
                 .OrderBy(w => w.Days)
-                .ThenByDescending(w => Strength(w.Fleets))
+                .ThenByDescending(w => Strength(known, w.Fleets))
                 .FirstOrDefault();
             if (wave.Fleets is null)
             {
@@ -251,7 +294,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
             var strike = new List<Fleet>();
             foreach (Fleet? fleet in wave.Fleets.OrderByDescending(f => known.Strength(f, ai.Side)).ThenBy(f => f.Key))
             {
-                if (Strength(strike) >= needed)
+                if (Strength(known, strike) >= needed)
                 {
                     break;
                 }
@@ -285,10 +328,22 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 ai.Recorder.FleetHuntLaunches++;
             }
         }
+    }
 
-        // The rally: no base can strike the strongest target alone, so idle fleets of other bases are called to the
-        // base near it that already holds the most strength; they wait there and stay out of the swarm until the strike
-        // or the end of the wait.
+    /// <summary>
+    /// The rally: no base can strike the strongest target alone, so idle fleets of other bases are called to the base
+    /// near it that already holds the most strength; they wait there and stay out of the swarm until the strike or the
+    /// end of the wait.
+    /// </summary>
+    void Rally(
+        GameState game,
+        Known known,
+        Claims used,
+        List<StarSystem> bases,
+        List<Fleet> all,
+        List<StarSystem> targets,
+        int limit)
+    {
         foreach (uint fleetRef in _rallied
             .Where(e => e.Value <= game.Day || _hunters.Contains(e.Key) || all.All(f => f.Ref != e.Key))
             .Select(e => e.Key)
@@ -310,19 +365,19 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                 .Where(b => b != first && Orders.TravelDays(game, b, first, ReachSpeed) <= HuntTravelDays)
                 .ToList();
             StarSystem? rally = waiting.Select(f => f.Container).OfType<StarSystem>().FirstOrDefault(near.Contains)
-                ?? near.OrderByDescending(b => Strength(all.Where(f => f.Container == b && Free(f))))
+                ?? near.OrderByDescending(b => Strength(known, all.Where(f => f.Container == b && Free(f))))
                     .ThenBy(b => Orders.Distance(b, first))
                     .ThenBy(b => b.Key)
                     .FirstOrDefault();
             // Only when the strike can be made at all: the free fleets together are strong enough.
             var free = all.Where(Free).ToList();
-            if (rally is not null && Strength(free) >= needed)
+            if (rally is not null && Strength(known, free) >= needed)
             {
                 var there = all.Where(f => f.Container == rally && Free(f)).ToList();
                 int speed = there
                     .Where(f => !f.Enroute)
                     .GroupBy(f => Orders.Speed(game, f))
-                    .OrderByDescending(g => Strength(g))
+                    .OrderByDescending(g => Strength(known, g))
                     .Select(g => g.Key)
                     .FirstOrDefault();
                 foreach (Fleet? fleet in all
@@ -335,7 +390,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                     .ThenBy(f => f.Key)
                     .ToList())
                 {
-                    if (!ai.Desk.Room || _hunters.Count + _rallied.Count >= limit || Strength(there) >= needed)
+                    if (!ai.Desk.Room || _hunters.Count + _rallied.Count >= limit || Strength(known, there) >= needed)
                     {
                         break;
                     }
@@ -352,10 +407,6 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
                     there.Add(fleet);
                 }
             }
-        }
-        foreach (Fleet? fleet in all.Where(f => _rallied.ContainsKey(f.Ref)))
-        {
-            used.Claim(fleet);
         }
     }
 

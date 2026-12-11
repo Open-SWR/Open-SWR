@@ -160,7 +160,8 @@ internal sealed class IdleProbeStep(OpenSWRController ai) : IAiStep
 
             if (room > 0 && target == 0)
             {
-                return ("f", $"not added: MinJoinGain (worth gain below {MissionStep.MinJoinGain * 100} % of the value)");
+                return ("f",
+                    $"not added: MinJoinGain (worth gain below {MissionStep.MinJoinGain * 100} % of the value)");
             }
         }
         return ("e", "team cap or decoy target met on every candidate");

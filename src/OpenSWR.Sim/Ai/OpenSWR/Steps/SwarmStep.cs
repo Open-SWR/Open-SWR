@@ -109,7 +109,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
     }
 
     /// <summary>
-    /// Rules 1-4: idle-day bookkeeping, one group per fleet idle longer than
+    /// The swarm: idle-day bookkeeping, one group per fleet idle longer than
     /// <see cref="IdleDays"/> with the nearest free target (ties: the higher value), the won-assault move-on (2 troops
     /// stay, Inferred: the troops beyond <see cref="SwarmGarrison"/> re-embark), the return to the nearest own base
     /// without troops; then each group's turn.

@@ -411,7 +411,7 @@ internal sealed partial class MissionStep
     }
 
     /// <summary>
-    /// Rules 2-4 for one team: a character-led team takes <see cref="DecoysCharacter"/> decoys (a major character's
+    /// The decoys for one team: a character-led team takes <see cref="DecoysCharacter"/> decoys (a major character's
     /// abduction, rescue or assassination <see cref="DecoysMajor"/>), within the team cap; special-force espionage
     /// takes 1 while the idle pool exceeds <see cref="IdleReserve"/>. Decoys come from the free special forces outside
     /// other missions' pivot reservations, the lowest worth as agents for the mission first, and never lower the

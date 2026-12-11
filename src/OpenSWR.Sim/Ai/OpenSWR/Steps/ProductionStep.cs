@@ -56,8 +56,9 @@ internal sealed class ProductionStep(OpenSWRController ai) : IAiStep, IAiPersist
     /// cref="DoctrineService.DoctrineDefenceSites"/>, then <see cref="DefenceStep.RimDefenceSites"/>); else, with the
     /// free maintenance at <see cref="ProductionFacilityPercent"/> of the capacity or more, a production facility (<see
     /// cref="DoctrineService.ProductionFacility"/>) at the safe own system with room, interior before border, highest
-    /// value first; else whichever of Mine / Refinery has the lower total capacity, nearest the yard. Training facilities: troops for the garrisons still missing at the systems at risk,
-    /// then the higher shortfall of scouting units and troops. Shipyards: the higher shortfall of capital ships (the
+    /// value first; else whichever of Mine / Refinery has the lower total capacity, nearest the yard. Training
+    /// facilities: troops for the garrisons still missing at the systems at risk, then the higher shortfall of scouting
+    /// units and troops. Shipyards: the higher shortfall of capital ships (the
     /// strongest that fits) and fighters (for an own carrier in its system with room). Every order fits the free
     /// maintenance (the production window's estimate).
     /// </summary>

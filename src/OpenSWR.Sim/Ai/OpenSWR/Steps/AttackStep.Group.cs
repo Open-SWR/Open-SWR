@@ -20,7 +20,57 @@ internal sealed partial class AttackStep
         }
 
         bool committed = ai.Queries.Fleets(game).Any(f => f.Container == target);
+        (List<Fleet> there, bool siege) = LandAtTarget(game, known, used, target, committed);
+        if (!Gather(game, used, fleets, staging, there))
+        {
+            return;
+        }
 
+        List<Fleet> gathered = LoadTroops(game, used, fleets, staging);
+        if (TryLaunch(game, known, used, attackGroup, fleets, staging, gathered, siege, out int troops))
+        {
+            return;
+        }
+
+        // Measurement.
+        string reason = ai.Recorder?.NoLaunchLog is null && ai.Recorder?.TroopRoomLog is null
+            ? ""
+            : LaunchReason(game, known, gathered, target, troops);
+        if (ai.Recorder?.NoLaunchLog is not null)
+        {
+            NoLaunchWhy(game, true, reason);
+        }
+
+        if (fleets.Count > 0)
+        {
+            // Measurement.
+            RecordSwarmTroops(
+                game, attackGroup, fleets[0], staging, troops, reason == "not enough troops loaded", used);
+        }
+
+        if (gathered.Count == 0)
+        {
+            // Nothing gathered: no patience clock.
+            return;
+        }
+
+        attackGroup.HeldSince ??= game.Day;
+        if (game.Day - attackGroup.HeldSince >= TargetPatienceDays
+            && !committed
+            && !ai.Swarm.SweepTargets.Contains(target))
+        {
+            _passed[target.Ref] = game.Day + PassDays;
+            Groups.Remove(attackGroup);
+        }
+    }
+
+    /// <summary>
+    /// At the target: the fleets with troops aboard land them once no known enemy fleet is left (the siege target
+    /// is bombarded first); returns those fleets and whether the target is the siege target.
+    /// </summary>
+    (List<Fleet> There, bool Siege) LandAtTarget(
+        GameState game, Known known, Claims used, StarSystem target, bool committed)
+    {
         // At the target: the fleets with troops aboard land them once no known enemy fleet is left; the others gather
         // again.
         var there = ai.Queries.Fleets(game)
@@ -63,7 +113,14 @@ internal sealed partial class AttackStep
             Land();
         }
 
-        // Gather.
+        return (there, siege);
+    }
+
+    /// <summary>
+    /// The group's idle fleets elsewhere gather at the staging system; false when the day's budget ran out.
+    /// </summary>
+    bool Gather(GameState game, Claims used, List<Fleet> fleets, StarSystem staging, List<Fleet> there)
+    {
         foreach (Fleet? fleet in fleets
             .Where(f => f.Container != staging && !there.Contains(f) && ai.Queries.Idle(game, f, used))
             .OrderBy(f => f.Key)
@@ -71,11 +128,19 @@ internal sealed partial class AttackStep
         {
             if (!ai.Desk.Issue(game, OrderDesk.Move(ai.Side, fleet, staging), used) && !ai.Desk.Room)
             {
-                return;
+                return false;
             }
         }
 
-        // Troops aboard.
+        return true;
+    }
+
+    /// <summary>
+    /// Troops aboard the gathered fleets: the swarm base's spare troops embark, and spare troops of other own systems
+    /// move to the staging system for the room left; returns the gathered fleets.
+    /// </summary>
+    List<Fleet> LoadTroops(GameState game, Claims used, List<Fleet> fleets, StarSystem staging)
+    {
         var gathered = fleets
             .Where(f => f.Container == staging && ai.Queries.Idle(game, f, used))
             .OrderBy(f => f.Key)
@@ -124,9 +189,28 @@ internal sealed partial class AttackStep
             }
         }
 
+        return gathered;
+    }
+
+    /// <summary>
+    /// The launch of the gathered fleets with their troops (<paramref name="troops"/>: the troops the launch asks
+    /// for); true when launched.
+    /// </summary>
+    bool TryLaunch(
+        GameState game,
+        Known known,
+        Claims used,
+        AttackGroup attackGroup,
+        List<Fleet> fleets,
+        StarSystem staging,
+        List<Fleet> gathered,
+        bool siege,
+        out int troops)
+    {
+        StarSystem target = attackGroup.Target;
         // Launch; a target the gathered fleets stay too weak for during TargetPatienceDays is passed over for PassDays.
         // Swarm groups: the swarm's troops, and a stale view accepted at the median enemy fleet.
-        int troops = fleets.Count > 0
+        troops = fleets.Count > 0
             ? ai.Swarm.SwarmTroopsFor(game, known, fleets[0], target)
             : LandingNeed(known, target);
         // Measurement.
@@ -149,7 +233,7 @@ internal sealed partial class AttackStep
             troops = Math.Max(troops, ai.Swarm.SiegeTroopsFor(game, known, target));
         }
 
-        if (Launch(
+        if (!Launch(
             game,
             gathered,
             target,
@@ -159,69 +243,41 @@ internal sealed partial class AttackStep
             troops,
             accept))
         {
-            ai.Queries.RecordAge(game, "attack", target);
-            if (siege)
-            {
-                // Measurement.
-                ai.Recorder?.SiegeLaunches?.Add(
-                    (game.Day, gathered.Sum(f => known.Strength(f, ai.Side)), known.Strength(target, ai.Enemy)));
-            }
-
-            (attackGroup.HeldSince, ai.Chat.LaunchedAt) = (null, target.Ref);
-            if (ai.Recorder is not null)
-            {
-                // Measurement.
-                ai.Recorder.AttackLaunches++;
-                if (ai.Swarm.LastSystems)
-                {
-                    ai.Recorder.SweepLaunches++;
-                }
-            }
-
-            if (single && ai.Recorder is not null)
-            {
-                // Measurement.
-                ai.Recorder.BareSingleUses++;
-            }
-
-            if (fleets.Count > 0)
-            {
-                // Measurement.
-                RecordSwarmTroops(game, attackGroup, fleets[0], staging, troops, false, used);
-            }
-
-            return;
+            return false;
         }
-        // Measurement.
-        string reason = ai.Recorder?.NoLaunchLog is null && ai.Recorder?.TroopRoomLog is null
-            ? ""
-            : LaunchReason(game, known, gathered, target, troops);
-        if (ai.Recorder?.NoLaunchLog is not null)
+
+        ai.Queries.RecordAge(game, "attack", target);
+        if (siege)
         {
-            NoLaunchWhy(game, true, reason);
+            // Measurement.
+            ai.Recorder?.SiegeLaunches?.Add(
+                (game.Day, gathered.Sum(f => known.Strength(f, ai.Side)), known.Strength(target, ai.Enemy)));
+        }
+
+        (attackGroup.HeldSince, ai.Chat.LaunchedAt) = (null, target.Ref);
+        if (ai.Recorder is not null)
+        {
+            // Measurement.
+            ai.Recorder.AttackLaunches++;
+            if (ai.Swarm.LastSystems)
+            {
+                ai.Recorder.SweepLaunches++;
+            }
+        }
+
+        if (single && ai.Recorder is not null)
+        {
+            // Measurement.
+            ai.Recorder.BareSingleUses++;
         }
 
         if (fleets.Count > 0)
         {
             // Measurement.
-            RecordSwarmTroops(
-                game, attackGroup, fleets[0], staging, troops, reason == "not enough troops loaded", used);
+            RecordSwarmTroops(game, attackGroup, fleets[0], staging, troops, false, used);
         }
 
-        if (gathered.Count == 0)
-        {
-            // Nothing gathered: no patience clock.
-            return;
-        }
-
-        attackGroup.HeldSince ??= game.Day;
-        if (game.Day - attackGroup.HeldSince >= TargetPatienceDays
-            && !committed
-            && !ai.Swarm.SweepTargets.Contains(target))
-        {
-            _passed[target.Ref] = game.Day + PassDays;
-            Groups.Remove(attackGroup);
-        }
+        return true;
     }
 
     /// <summary>

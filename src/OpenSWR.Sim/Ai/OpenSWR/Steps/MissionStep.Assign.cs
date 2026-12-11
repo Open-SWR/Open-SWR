@@ -108,13 +108,9 @@ internal sealed partial class MissionStep
     bool Send(MissionPlan plan, StarSystem target, bool race, params MissionKind[] kinds)
     {
         GameState game = plan.Game;
-        Known known = plan.Known;
         SectorMap map = plan.Map;
-        Claims used = plan.Used;
-        List<Character> free = plan.Free;
         List<Mission> running = plan.Running;
         HashSet<GameObject?> targeted = plan.Targeted;
-        List<(MissionKind Kind, GameObject Target)> sentNow = plan.SentNow;
         Dictionary<StarSystem, Seen> views = plan.Views;
         bool spying = kinds.Contains(MissionKind.Espionage) && views[target].Owner != ai.Side;
         // Measurement only.
@@ -147,120 +143,153 @@ internal sealed partial class MissionStep
                 continue;
             }
             // Espionage by an idle special force the eligibility list offers, before a character.
-            if (kind == MissionKind.Espionage && ScoutUnits(game) is var allScouts)
+            if (kind == MissionKind.Espionage && SendSpecialForceSpy(plan, target, type, Spy) is { } spySent)
             {
-                foreach (Agent? force in FreeSpecialForces(game, used)
-                             .Where(a => !allScouts.Contains(a))
-                             .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage))
-                             .ThenBy(a => a.Key))
-                {
-                    if (!ai.Queries.MissionValid(game, type.Common.Ref, [force], [], target))
-                    {
-                        continue;
-                    }
-                    // A retry at a foiled target goes only with decoys (else it waits).
-                    if (SpyDecoys(plan, force, type.Common.Ref, target) is not { } spyDecoys)
-                    {
-                        Spy("retry waits");
-                        return false;
-                    }
-                    Command command =
-                        OrderDesk.CreateMission(ai.Side, [force], target, type.Common.Ref, spyDecoys);
-                    if (!ai.Desk.Issue(game, command, used))
-                    {
-                        continue;
-                    }
-
-                    RecordEstimate(game, known, kind, target, [force], -1, -1);
-                    targeted.Add(target);
-                    sentNow.Add((kind, target));
-                    if (views[target].Owner != ai.Side)
-                    {
-                        plan.SentSpying++;
-                    }
-
-                    Spy("sent");
-                    return true;
-                }
+                return spySent;
             }
-            // A race target takes the nearest character whose chance passes (Palpatine, Luke and Mon Mothma stay
-            // out), so it arrives first.
-            IOrderedEnumerable<Character> order = race
-                ? free.Where(c => c.Ref is not (Refs.Palpatine or Refs.Luke or Refs.Mothma))
-                    .OrderBy(c => Orders.TravelDays(
-                        game, (StarSystem)Missions.Location(c)!, target, Orders.Speed(game, c)))
-                    .ThenBy(c => c.Key)
-                : free.OrderByDescending(c => Missions.Enhanced(game, c, SkillFor(kind))).ThenBy(c => c.Key);
-            foreach (Character? character in order)
+
+            if (SendCharacter(plan, target, race, kind, type, Spy) is { } sent)
             {
-                if (!ai.Desk.Room)
-                {
-                    return false;
-                }
-
-                bool chanced = kind is MissionKind.Diplomacy or MissionKind.SubdueUprising;
-                int chance = chanced ? Chance(game, known, kind, character, target) : -1;
-                if (chanced && chance < MinChance)
-                {
-                    // Chance too low: a race target tries the next character; else the best-suited one is too low,
-                    // so the target is skipped.
-                    if (race)
-                    {
-                        continue;
-                    }
-
-                    break;
-                }
-                if (!ai.Queries.MissionValid(game, type.Common.Ref, [character], [], target))
-                {
-                    continue;
-                }
-                // Rules 7 and 4: a character spy takes a special-force decoy against a known detector; a retry
-                // needs decoys.
-                List<GameObject>? decoys =
-                    kind == MissionKind.Espionage ? SpyDecoys(plan, character, type.Common.Ref, target) : [];
-                if (decoys is null)
-                {
-                    Spy("retry waits");
-                    return false;
-                }
-                if (!ai.Desk.Issue(
-                        game, OrderDesk.CreateMission(ai.Side, [character], target, type.Common.Ref, decoys), used))
-                {
-                    continue;
-                }
-
-                if (kind == MissionKind.Espionage && views[target].Owner != ai.Side)
-                {
-                    plan.SentSpying++;
-                }
-
-                if (kind == MissionKind.Espionage)
-                {
-                    Spy("sent");
-                }
-
-                RecordEstimate(
-                    game,
-                    known,
-                    kind,
-                    target,
-                    [character],
-                    chance,
-                    -1);
-                if (race && ai.Recorder is { } recorder)
-                {
-                    recorder.RaceDiplomacySent++;
-                }
-
-                free.Remove(character);
-                targeted.Add(target);
-                sentNow.Add((kind, target));
-                return true;
+                return sent;
             }
         }
         Spy("no valid agent");
         return false;
+    }
+
+    /// <summary>
+    /// Espionage at the target by the best free special force that is not a scouting unit: true when sent, false when
+    /// the send must stop (a retry waits for decoys), null when none could go.
+    /// </summary>
+    bool? SendSpecialForceSpy(MissionPlan plan, StarSystem target, MissionRecord type, Action<string> spy)
+    {
+        GameState game = plan.Game;
+        Claims used = plan.Used;
+        List<Agent> allScouts = ScoutUnits(game);
+        foreach (Agent? force in FreeSpecialForces(game, used)
+                     .Where(a => !allScouts.Contains(a))
+                     .OrderByDescending(a => Missions.Enhanced(game, a, SkillIndex.Espionage))
+                     .ThenBy(a => a.Key))
+        {
+            if (!ai.Queries.MissionValid(game, type.Common.Ref, [force], [], target))
+            {
+                continue;
+            }
+            // A retry at a foiled target goes only with decoys (else it waits).
+            if (SpyDecoys(plan, force, type.Common.Ref, target) is not { } spyDecoys)
+            {
+                spy("retry waits");
+                return false;
+            }
+            Command command =
+                OrderDesk.CreateMission(ai.Side, [force], target, type.Common.Ref, spyDecoys);
+            if (!ai.Desk.Issue(game, command, used))
+            {
+                continue;
+            }
+
+            RecordEstimate(game, plan.Known, MissionKind.Espionage, target, [force], -1, -1);
+            plan.Targeted.Add(target);
+            plan.SentNow.Add((MissionKind.Espionage, target));
+            if (plan.Views[target].Owner != ai.Side)
+            {
+                plan.SentSpying++;
+            }
+
+            spy("sent");
+            return true;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// One mission of the kind at the target by the best-suited free character it passes for (a race target: the
+    /// nearest): true when sent, false when the send must stop (no room, or a retry waits for decoys), null when no
+    /// character could go.
+    /// </summary>
+    bool? SendCharacter(
+        MissionPlan plan, StarSystem target, bool race, MissionKind kind, MissionRecord type, Action<string> spy)
+    {
+        GameState game = plan.Game;
+        Known known = plan.Known;
+        Claims used = plan.Used;
+        List<Character> free = plan.Free;
+        Dictionary<StarSystem, Seen> views = plan.Views;
+        // A race target takes the nearest character whose chance passes (Palpatine, Luke and Mon Mothma stay out), so
+        // it arrives first.
+        IOrderedEnumerable<Character> order = race
+            ? free.Where(c => c.Ref is not (Refs.Palpatine or Refs.Luke or Refs.Mothma))
+                .OrderBy(c => Orders.TravelDays(
+                    game, (StarSystem)Missions.Location(c)!, target, Orders.Speed(game, c)))
+                .ThenBy(c => c.Key)
+            : free.OrderByDescending(c => Missions.Enhanced(game, c, SkillFor(kind))).ThenBy(c => c.Key);
+        foreach (Character? character in order)
+        {
+            if (!ai.Desk.Room)
+            {
+                return false;
+            }
+
+            bool chanced = kind is MissionKind.Diplomacy or MissionKind.SubdueUprising;
+            int chance = chanced ? Chance(game, known, kind, character, target) : -1;
+            if (chanced && chance < MinChance)
+            {
+                // Chance too low: a race target tries the next character; else the best-suited one is too low,
+                // so the target is skipped.
+                if (race)
+                {
+                    continue;
+                }
+
+                break;
+            }
+            if (!ai.Queries.MissionValid(game, type.Common.Ref, [character], [], target))
+            {
+                continue;
+            }
+            // A character spy takes a special-force decoy against a known detector; a retry needs decoys.
+            List<GameObject>? decoys =
+                kind == MissionKind.Espionage ? SpyDecoys(plan, character, type.Common.Ref, target) : [];
+            if (decoys is null)
+            {
+                spy("retry waits");
+                return false;
+            }
+            if (!ai.Desk.Issue(
+                    game, OrderDesk.CreateMission(ai.Side, [character], target, type.Common.Ref, decoys), used))
+            {
+                continue;
+            }
+
+            if (kind == MissionKind.Espionage && views[target].Owner != ai.Side)
+            {
+                plan.SentSpying++;
+            }
+
+            if (kind == MissionKind.Espionage)
+            {
+                spy("sent");
+            }
+
+            RecordEstimate(
+                game,
+                known,
+                kind,
+                target,
+                [character],
+                chance,
+                -1);
+            if (race && ai.Recorder is { } recorder)
+            {
+                recorder.RaceDiplomacySent++;
+            }
+
+            free.Remove(character);
+            plan.Targeted.Add(target);
+            plan.SentNow.Add((kind, target));
+            return true;
+        }
+        return null;
     }
 
     /// <summary>
