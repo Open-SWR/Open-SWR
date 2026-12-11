@@ -23,10 +23,15 @@ public partial class MainMenu : Control
     /// <summary>Controls by command id, for simulated clicks.</summary>
     public Dictionary<int, FrontButton> Controls { get; } = [];
 
+    // Galaxy sizes as the game settings take them; the lever's notch 0 is the huge galaxy.
+    const int StandardGalaxy = 1;
+    const int LargeGalaxy = 2;
+    const int HugeGalaxy = 3;
+
     // Defaults: Standard galaxy, Novice, Standard Game.
-    int _galaxySize = 1;
+    int _galaxySize = StandardGalaxy;
     int _difficulty;
-    int _victory = 1;
+    int _victory = Victory.StandardVictory;
     readonly List<AnimatedButton> _animated = [];
     Timer _timer = null!;
     Lever _lever = null!;
@@ -40,13 +45,14 @@ public partial class MainMenu : Control
         {
             Rest = [CommonArt.GalaxyLeverHuge, CommonArt.GalaxyLeverLarge, CommonArt.GalaxyLeverStandard],
             Between = [CommonArt.GalaxyLeverHugeToLarge, CommonArt.GalaxyLeverLargeToStandard],
-        }, 242, 271, 44, 47, CommonTexts.SelectGalaxySize, CommonSounds.GalaxyLever, () => SetSize(3 - _lever.Notch));
+        }, 242, 271, 44, 47, CommonTexts.SelectGalaxySize, CommonSounds.GalaxyLever,
+            () => SetSize(HugeGalaxy - _lever.Notch));
         Add(ControlIds.MainMenuStandardGalaxy, new FrontButton(), 290, 293, 24, 21, CommonTexts.StandardGalaxy, null,
-            () => Bay(1));
+            () => Bay(StandardGalaxy));
         Add(ControlIds.MainMenuLargeGalaxy, new FrontButton(), 326, 293, 24, 21, CommonTexts.LargeGalaxy, null,
-            () => Bay(2));
+            () => Bay(LargeGalaxy));
         Add(ControlIds.MainMenuHugeGalaxy, new FrontButton(), 362, 293, 24, 21, CommonTexts.HugeGalaxy, null,
-            () => Bay(3));
+            () => Bay(HugeGalaxy));
         Animated(ControlIds.MainMenuStartAlliance, CommonBitmaps.StartAllianceFrames, 15,
             CommonBitmaps.StartAllianceStill, 437, 307, 62, 55, CommonTexts.StartAlliance, CommonSounds.Button,
             () => StartAs(SimOwner.Alliance));
@@ -72,7 +78,12 @@ public partial class MainMenu : Control
                 Toggle = true
             },
             305, 333, 42, 30, CommonTexts.VictoryConditions, CommonSounds.Button,
-                () => { _victory = Controls[ControlIds.MainMenuVictoryConditions].Checked ? 2 : 1; QueueRedraw(); });
+                () =>
+                {
+                    _victory = Controls[ControlIds.MainMenuVictoryConditions].Checked ? Victory.HeadquartersVictory
+                        : Victory.StandardVictory;
+                    QueueRedraw();
+                });
         Animated(ControlIds.MainMenuLoadGame, CommonBitmaps.LoadGameFrames, 15, CommonBitmaps.LoadGameStill, 411, 232,
             40, 37, CommonTexts.LoadSavedGame, CommonSounds.Button, () => Load?.Invoke());
         Animated(ControlIds.MainMenuExit, CommonBitmaps.ExitFrames, 30, CommonBitmaps.ExitStill, 536, 393, 63, 64,
@@ -128,7 +139,7 @@ public partial class MainMenu : Control
             return;
         }
 
-        _lever.SetPosition(3 - size);
+        _lever.SetPosition(HugeGalaxy - size);
         Assets.PlaySound(_lever.Sound);
         SetSize(size);
     }
@@ -142,12 +153,12 @@ public partial class MainMenu : Control
         }
     }
 
-    // Settings column = difficulty + 1 (Alliance) / + 4 (Empire), via GameSettings.Column; victory flag = victory - 1.
+    // Settings column = difficulty + 1 (Alliance) / + 4 (Empire), via GameSettings.Column; victory flag as chosen.
     void StartAs(SimOwner side)
     {
         // The original takes its seed from the CRT rand().
         int seed = (int)GD.RandRange(1, 2147483646);
-        Start?.Invoke(new GameSettings(side, _galaxySize, _difficulty, _victory - 1, seed,
+        Start?.Invoke(new GameSettings(side, _galaxySize, _difficulty, _victory, seed,
             Opponent: FrontSettings.Opponent));
     }
 
@@ -162,8 +173,8 @@ public partial class MainMenu : Control
 
         (ushort indicator, int x) = _galaxySize switch
         {
-            1 => (CommonBitmaps.GalaxySizeStandard, 290),
-            2 => (CommonBitmaps.GalaxySizeLarge, 326),
+            StandardGalaxy => (CommonBitmaps.GalaxySizeStandard, 290),
+            LargeGalaxy => (CommonBitmaps.GalaxySizeLarge, 326),
             _ => (CommonBitmaps.GalaxySizeHuge, 362)
         };
         DrawTextureRect(Assets.Bitmap((ushort)indicator), new Rect2(x, 293, 24, 21), false);
@@ -173,7 +184,8 @@ public partial class MainMenu : Control
         }
 
         Assets.DrawText(this, new Rect2(271, 374, 110, 14),
-            Assets.Comm(_victory == 1 ? CommonTexts.StandardGame : CommonTexts.HeadquartersVictory), 10,
+            Assets.Comm(_victory == Victory.StandardVictory ? CommonTexts.StandardGame
+                : CommonTexts.HeadquartersVictory), 10,
             new Color(0, 1, 0), TextFormat.CentredRow);
     }
 }

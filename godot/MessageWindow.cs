@@ -65,9 +65,9 @@ public partial class MessageWindow : GameWindow
             StrategyBitmaps.AdviceMessagesTabEmpireUp, StrategyBitmaps.AdviceMessagesTabEmpireDown),
     ];
 
-    // 1 list, 2 display.
     int _tab;
-    int _mode = 1;
+    // False: the list of the tab; true: one message displayed.
+    bool _displaying;
     List<GameMessage> _list = [];
     GameMessage? _shown;
     readonly List<FrontButton> _tabs = [];
@@ -207,7 +207,7 @@ public partial class MessageWindow : GameWindow
 
     void ShowList()
     {
-        _mode = 1;
+        _displaying = false;
         _shown = null;
         _list = Messages.List(Game, TabCategory);
         _rows.Count = _list.Count;
@@ -225,7 +225,7 @@ public partial class MessageWindow : GameWindow
     /// <summary>Control states per mode and selection.</summary>
     void Update()
     {
-        bool list = _mode == 1;
+        bool list = !_displaying;
         foreach (FrontButton t in _tabs)
         {
             t.Visible = list;
@@ -285,7 +285,7 @@ public partial class MessageWindow : GameWindow
         QueueRedraw();
     }
 
-    GameMessage? Current => _mode == 2 ? _shown : _rows.Selected.Count == 1
+    GameMessage? Current => _displaying ? _shown : _rows.Selected.Count == 1
         ? _list.ElementAtOrDefault(_rows.Selected.Min) : null;
 
     /// <summary>
@@ -294,7 +294,7 @@ public partial class MessageWindow : GameWindow
     /// </summary>
     void DisplayOrIndex()
     {
-        if (_mode == 2)
+        if (_displaying)
         {
             Leave();
             ShowList();
@@ -326,7 +326,7 @@ public partial class MessageWindow : GameWindow
             screen.OpenStrike(m, () => screen.OpenMessages(tab));
             return;
         }
-        _mode = 2;
+        _displaying = true;
         _shown = m;
         _body.Text = MessageFormat.Body(m);
         // Sound (STRATEGY) + voice (sprite DLL, module 9), the previous message's stopped.
@@ -457,20 +457,20 @@ public partial class MessageWindow : GameWindow
         {
             // Display to list.
             case Key.I when key.AltPressed:
-                if (_mode == 2)
+                if (_displaying)
                 {
                     DisplayOrIndex();
                 }
 
                 return true;
-            case Key.Enter or Key.KpEnter when _mode == 1:
+            case Key.Enter or Key.KpEnter when !_displaying:
                 DisplayOrIndex();
                 return true;
-            case Key.Up or Key.Down when _mode == 1 && _list.Count > 0:
+            case Key.Up or Key.Down when !_displaying && _list.Count > 0:
                 _rows.Select(Math.Clamp((_rows.Selected.Count == 0 ? 0 : _rows.Selected.Min)
                     + (key.Keycode == Key.Up ? -1 : 1), 0, _list.Count - 1));
                 return true;
-            case Key.Left or Key.Right when _mode == 2:
+            case Key.Left or Key.Right when _displaying:
                 Step(key.Keycode == Key.Left ? -1 : 1);
                 return true;
         }
@@ -553,7 +553,7 @@ public partial class MessageWindow : GameWindow
     /// <summary>Draws the message window.</summary>
     public override void _Draw()
     {
-        if (_mode == 1)
+        if (!_displaying)
         {
             Texture2D page = Bmp(StrategyBitmaps.MessageListPage)!;
             DrawTextureRect(page, new Rect2(12, 13, 400, 306), false);

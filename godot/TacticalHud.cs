@@ -75,7 +75,7 @@ public partial class TacticalHud : Control
         Size = new Vector2(640, 480);
         MouseFilter = MouseFilterEnum.Ignore;
         TacticalUi ui = screen.Ui;
-        bool alliance = screen.Battle.Local == 0;
+        bool alliance = screen.Battle.Local == TacticalScreen.AllianceSide;
         AddChild(new TextureRect
         {
             Texture = Bmp(alliance ? TacticalBitmaps.TaskForcesLabelAlliance
@@ -198,15 +198,16 @@ public partial class TacticalHud : Control
         }
         for (int k = 0; k < 4; k++)
         {
-            _navs[k].Checked = ui.NavShown[3 - k];
+            // Button k toggles nav list 3 - k.
+            _navs[k].Checked = ui.NavShown[_navs.Length - 1 - k];
         }
 
-        _highlightEmpire.Checked = ui.Highlight[1];
-        _highlightEmpire.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[1] ? TacticalTexts.DimEmpire
-            : TacticalTexts.HighlightEmpire));
-        _highlightAlliance.Checked = ui.Highlight[0];
-        _highlightAlliance.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[0] ? TacticalTexts.DimAlliance
-            : TacticalTexts.HighlightAlliance));
+        _highlightEmpire.Checked = ui.Highlight[TacticalScreen.EmpireSide];
+        _highlightEmpire.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[TacticalScreen.EmpireSide]
+            ? TacticalTexts.DimEmpire : TacticalTexts.HighlightEmpire));
+        _highlightAlliance.Checked = ui.Highlight[TacticalScreen.AllianceSide];
+        _highlightAlliance.TooltipText = Assets.Tip(TacticalScreen.Text(ui.Highlight[TacticalScreen.AllianceSide]
+            ? TacticalTexts.DimAlliance : TacticalTexts.HighlightAlliance));
         _pause.Checked = _s.Battle.Paused;
         // Disabled during the intro.
         _pause.Disabled = _s.Battle.InIntro;

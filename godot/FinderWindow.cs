@@ -19,14 +19,15 @@ using SimOwner = OpenSWR.Sim.Owner;
 /// </summary>
 public partial class FinderWindow : GameWindow
 {
-    // Fleet: mode 1 fleets / 2 ships; Personnel: category 3 characters / 2 special forces.
     int _filter;
-    int _mode = 1;
-    int _category = 3;
+    // Fleet finder: ships instead of fleets.
+    bool _ships;
+    // Personnel finder: special forces instead of characters.
+    bool _specialForces;
     List<FinderRow> _rows = [];
     GameObject? _current;
     readonly List<(int Id, FrontButton Button, int Tip)> _filters = [];
-    readonly List<(int Id, FrontButton Button)> _modes = [];
+    readonly List<(bool Second, FrontButton Button)> _modes = [];
     CellList _list = null!;
     NameField _name = null!;
     bool _typing;
@@ -47,7 +48,7 @@ public partial class FinderWindow : GameWindow
     protected override string Title => "";
     // Strip 10586 / 10590 and button x 423.
     bool Wide => Kind is WindowKind.FleetFinder or WindowKind.PersonnelFinder;
-    bool Locations => Kind == WindowKind.TroopFinder || Kind == WindowKind.PersonnelFinder && _category == 2;
+    bool Locations => Kind == WindowKind.TroopFinder || Kind == WindowKind.PersonnelFinder && _specialForces;
 
     static Texture2D? Bmp(int id)
     {
@@ -114,27 +115,29 @@ public partial class FinderWindow : GameWindow
             }
         }
         // Fleet modes / Personnel categories on the strip; button y 0 and 54 (E second y Inferred the same).
-        (int Id, int AUp, int ADown, int EUp, int EDown, int Tip)[] modes = Kind switch
+        (bool Second, int AUp, int ADown, int EUp, int EDown, int Tip)[] modes = Kind switch
         {
-            WindowKind.FleetFinder => [(2, StrategyBitmaps.ShipModeAllianceUp, StrategyBitmaps.ShipModeAllianceDown,
+            WindowKind.FleetFinder => [(true, StrategyBitmaps.ShipModeAllianceUp, StrategyBitmaps.ShipModeAllianceDown,
                 StrategyBitmaps.ShipModeEmpireUp, StrategyBitmaps.ShipModeEmpireDown, StrategyTexts.ShipFinderTitle),
-                (1, StrategyBitmaps.FleetModeAllianceUp, StrategyBitmaps.FleetModeAllianceDown,
+                (false, StrategyBitmaps.FleetModeAllianceUp, StrategyBitmaps.FleetModeAllianceDown,
                 StrategyBitmaps.FleetModeEmpireUp, StrategyBitmaps.FleetModeEmpireDown,
                 StrategyTexts.FleetFinderTitle)],
-            WindowKind.PersonnelFinder => [(3, StrategyBitmaps.CharactersCategoryAllianceUp,
+            WindowKind.PersonnelFinder => [(false, StrategyBitmaps.CharactersCategoryAllianceUp,
                 StrategyBitmaps.CharactersCategoryAllianceDown, StrategyBitmaps.CharactersCategoryEmpireUp,
                 StrategyBitmaps.CharactersCategoryEmpireDown, StrategyTexts.Characters),
-                (2, StrategyBitmaps.SpecialForcesCategoryAllianceUp, StrategyBitmaps.SpecialForcesCategoryAllianceDown,
+                (true, StrategyBitmaps.SpecialForcesCategoryAllianceUp,
+                StrategyBitmaps.SpecialForcesCategoryAllianceDown,
                 StrategyBitmaps.SpecialForcesCategoryEmpireUp, StrategyBitmaps.SpecialForcesCategoryEmpireDown,
                 StrategyTexts.SpecialForces)],
             _ => [],
         };
         for (int i = 0; i < modes.Length; i++)
         {
-            (int Id, int AUp, int ADown, int EUp, int EDown, int Tip) m = modes[i];
+            (bool Second, int AUp, int ADown, int EUp, int EDown, int Tip) m = modes[i];
             Rect2 r = A ? new Rect2(423, 147 + 54 * i, 32, 31)
                 : new Rect2(426, 143 + 54 * i, Kind == WindowKind.FleetFinder ? 44 : 42, 41);
-            _modes.Add((m.Id, Btn(r, A ? m.AUp : m.EUp, A ? m.ADown : m.EDown, m.Tip, () => SetMode(m.Id))));
+            _modes.Add((m.Second,
+                Btn(r, A ? m.AUp : m.EUp, A ? m.ADown : m.EDown, m.Tip, () => SetMode(m.Second))));
             if (Kind == WindowKind.FleetFinder)
             {
                 _modes[^1].Button.Sound = Assets.Click;
@@ -186,12 +189,23 @@ public partial class FinderWindow : GameWindow
     /// Fleet mode change: name box cleared, page switched, refilled with the filter kept; Personnel category likewise
     /// (Inferred).
     /// </summary>
-    void SetMode(int id)
+    void SetMode(bool second)
     {
+        if (second == (Kind == WindowKind.FleetFinder ? _ships : _specialForces))
+        {
+            Fill(keep: true);
+            return;
+        }
+
         if (Kind == WindowKind.FleetFinder)
-        { if (_mode == id) { Fill(keep: true); return; } _mode = id; }
+        {
+            _ships = second;
+        }
         else
-        { if (_category == id) { Fill(keep: true); return; } _category = id; }
+        {
+            _specialForces = second;
+        }
+
         _name.Clear();
         _current = null;
         Fill();
@@ -205,10 +219,10 @@ public partial class FinderWindow : GameWindow
         _rows = Kind switch
         {
             WindowKind.SystemFinder => Finders.Systems(Game, side, _filter, N),
-            WindowKind.FleetFinder => Finders.Fleets(Game, side, _mode == 2, _filter, N),
+            WindowKind.FleetFinder => Finders.Fleets(Game, side, _ships, _filter, N),
             WindowKind.TroopFinder => Finders.Locations(Game, side, s, Families.Troop, Families.CapitalShip,
                 Finders.TroopTypes[_filter - 1], N),
-            _ when _category == 2 => Finders.Locations(Game, side, s, Families.SpecialForce, Families.Mission,
+            _ when _specialForces => Finders.Locations(Game, side, s, Families.SpecialForce, Families.Mission,
                 Finders.SpecialForceTypes[_filter - 1], N),
             _ => Finders.Characters(Game, side, s, N, Assets.Stra),
         };
@@ -220,9 +234,9 @@ public partial class FinderWindow : GameWindow
             b.Checked = id == _filter;
         }
 
-        foreach ((int id, FrontButton? b) in _modes)
+        foreach ((bool second, FrontButton? b) in _modes)
         {
-            b.Checked = id == (Kind == WindowKind.FleetFinder ? _mode : _category);
+            b.Checked = second == (Kind == WindowKind.FleetFinder ? _ships : _specialForces);
         }
 
         QueueRedraw();
@@ -359,14 +373,9 @@ public partial class FinderWindow : GameWindow
     /// <summary>Env demo: Fleet Finder ships mode / Personnel special forces; then the first row selected.</summary>
     public void Demo(string mode)
     {
-        if (mode == "ships")
+        if (mode is "ships" or "specforces")
         {
-            SetMode(2);
-        }
-
-        if (mode == "specforces")
-        {
-            SetMode(2);
+            SetMode(true);
         }
 
         if (_rows.Count > 0)
@@ -391,14 +400,14 @@ public partial class FinderWindow : GameWindow
     {
         WindowKind.SystemFinder => (StrategyBitmaps.SystemFinderPage, StrategyTexts.SystemFinderTitle,
             StrategyTexts.SystemFinderLabel),
-        WindowKind.FleetFinder => _mode == 2
+        WindowKind.FleetFinder => _ships
             ? (A ? StrategyBitmaps.ShipFinderPageAlliance : StrategyBitmaps.ShipFinderPageEmpire,
             StrategyTexts.ShipFinderTitle, StrategyTexts.ShipFinderLabel)
             : (A ? StrategyBitmaps.FleetFinderPageAlliance : StrategyBitmaps.FleetFinderPageEmpire,
             StrategyTexts.FleetFinderTitle, StrategyTexts.FleetFinderLabel),
         WindowKind.TroopFinder => (_filter == 1 ? StrategyBitmaps.TroopFinderPageAlliance
             : StrategyBitmaps.TroopFinderPageEmpire, StrategyTexts.TroopFinderTitle, StrategyTexts.TroopFinderLabel),
-        _ => (_category == 3
+        _ => (!_specialForces
             ? (_filter == 1 ? StrategyBitmaps.CharactersPageAlliance : StrategyBitmaps.CharactersPageEmpire)
             : (_filter == 1 ? StrategyBitmaps.SpecialForcesPageAlliance : StrategyBitmaps.SpecialForcesPageEmpire),
             StrategyTexts.PersonnelFinderTitle, StrategyTexts.PersonnelFinderLabel),
@@ -408,7 +417,7 @@ public partial class FinderWindow : GameWindow
     /// Filter caption: the selected filter's tooltip (Fleet Finder: 6274-6276 fleets / 6279-6281 ships).
     /// </summary>
     string Caption => Kind == WindowKind.FleetFinder
-        ? Assets.Stra((_mode == 2 ? StrategyTexts.AllShips : StrategyTexts.AllFleets) + _filter - 1)
+        ? Assets.Stra((_ships ? StrategyTexts.AllShips : StrategyTexts.AllFleets) + _filter - 1)
         : Assets.Stra(_filters.FirstOrDefault(f => f.Id == _filter).Tip);
 
     /// <summary>Draws the finder window.</summary>

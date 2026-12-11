@@ -14,8 +14,11 @@ using OpenSWR.Sim;
 /// </summary>
 public partial class ResearchPanel : Control
 {
-    static readonly (int K, string Name, string Facility)[] Lines = [(0, "SHIP", "shipyards"),
-        (2, "TROOP", "training facilities"), (1, "FACILITY", "construction yards")];
+    // Research line k numbers as the manufacturing kind.
+    static readonly (int K, string Name, string Facility)[] Lines = [
+        ((int)ManufacturingKind.Ship, "SHIP", "shipyards"),
+        ((int)ManufacturingKind.Training, "TROOP", "training facilities"),
+        ((int)ManufacturingKind.Construction, "FACILITY", "construction yards")];
 
     readonly Label _text = new();
     GameState? _game;

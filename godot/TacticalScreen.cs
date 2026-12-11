@@ -22,6 +22,10 @@ public partial class TacticalScreen : Control
 {
     internal static readonly Rect2 View = new(17, 30, 439, 437);
     internal const string Dll = "TACTICAL.DLL";
+    /// <summary>Engine side index of the Alliance in a tactical battle.</summary>
+    internal const int AllianceSide = 0;
+    /// <summary>Engine side index of the Empire in a tactical battle.</summary>
+    internal const int EmpireSide = 1;
     internal readonly TacticalBattle Battle;
     internal TacticalUi Ui => Battle.Ui;
     internal readonly OpenSWR.Data.Dat.GameDefinitions Definitions;
@@ -508,8 +512,8 @@ public partial class TacticalScreen : Control
         var line = new Rect2(0, 0, View.Size.X, Assets.LineHeight(6));
         if (Battle.Paused)
         {
-            Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6, Battle.Local == 0 ? new Color(1, 0, 0)
-            : new Color(0, 1, 0), TextFormat.TopLeft);
+            Assets.DrawText(_overlay, line, Text(TacticalTexts.BattlePaused), 6,
+                Battle.Local == AllianceSide ? new Color(1, 0, 0) : new Color(0, 1, 0), TextFormat.TopLeft);
         }
 
         if (!Ui.InCommand && !Battle.Done)

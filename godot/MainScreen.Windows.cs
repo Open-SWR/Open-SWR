@@ -498,8 +498,9 @@ public partial class MainScreen
             "troop" => Own(x => Family.IsTroop(x.Type)),
             "fighter" => Own(x => Family.Of(x.Type) is >= Families.Fighter and < Families.Headquarters),
             "facility" => Own(x => Family.Of(x.Type) is >= Families.Shipyard and < Families.ManufacturingEnd),
-            "manager" => game.Systems.FirstOrDefault(s => s.Owner == Side && s.Managers[1] is { } m
-                && Economy.Members(m).Count > 0)?.Managers[1],
+            "manager" => game.Systems.FirstOrDefault(s => s.Owner == Side
+                && s.Managers[(int)ManufacturingKind.Construction] is { } m
+                && Economy.Members(m).Count > 0)?.Managers[(int)ManufacturingKind.Construction],
             "mission" => game.Missions.FirstOrDefault(m => m.Owner == Side && !m.Destroyed),
             _ => null,
         };

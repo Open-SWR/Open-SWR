@@ -15,6 +15,10 @@ using SimOwner = OpenSWR.Sim.Owner;
 /// </summary>
 public partial class PlanetWindow : SystemWindow
 {
+    // Tab titles and tooltips, in tab order.
+    static readonly int[] TabTitles = [StrategyTexts.PlanetPersonnel, StrategyTexts.PlanetTrooperRegiments,
+        StrategyTexts.PlanetFighterSquadrons, StrategyTexts.PlanetShields, StrategyTexts.PlanetBatteries];
+
     int _tab = ControlIds.PlanetPersonnelTab;
     List<ViewObject> _items = [];
     readonly List<FrontButton> _tabs = [];
@@ -43,15 +47,16 @@ public partial class PlanetWindow : SystemWindow
                 }, wrap: true), draggable: true);
         Active = _list;
         int[] xs = [28, 64, 100, 136, 172];
-        int[] tips = [StrategyTexts.PlanetPersonnel, StrategyTexts.PlanetTrooperRegiments,
-            StrategyTexts.PlanetFighterSquadrons, StrategyTexts.PlanetShields, StrategyTexts.PlanetBatteries];
         for (int t = ControlIds.PlanetPersonnelTab; t <= ControlIds.PlanetBatteriesTab; t++)
         {
             int tab = t;
-            _tabs.Add(Tab(xs[t - 1], 20, 36, 33, 0, 0, tips[t - 1], () => SelectTab(tab)));
+            _tabs.Add(Tab(xs[TabIndex(t)], 20, 36, 33, 0, 0, TabTitles[TabIndex(t)], () => SelectTab(tab)));
         }
         SelectTab(ControlIds.PlanetPersonnelTab);
     }
+
+    // Position of a tab id in the tab order.
+    static int TabIndex(int tab) => tab - ControlIds.PlanetPersonnelTab;
 
     /// <summary>Object behind row i of the list, or null when the row has none.</summary>
     protected override GameObject? ItemOf(CellList list, int i) => _items.ElementAtOrDefault(i).Object;
@@ -84,9 +89,9 @@ public partial class PlanetWindow : SystemWindow
                 ControlIds.PlanetBatteriesTab => (any ? StrategyBitmaps.BatteriesTabUp
                     : StrategyBitmaps.BatteriesTabNone, StrategyBitmaps.BatteriesTabDown),
                 _ => TabImages(new[] { StrategyBitmaps.PersonnelTabNeutral, StrategyBitmaps.TrooperRegimentsTabNeutral,
-                    StrategyBitmaps.FighterSquadronsTabNeutral }[t - 1], any),
+                    StrategyBitmaps.FighterSquadronsTabNeutral }[TabIndex(t)], any),
             };
-            FrontButton b = _tabs[t - 1];
+            FrontButton b = _tabs[TabIndex(t)];
             (b.Up, b.Down, b.CheckedImage) = (Bitmap(up), Bitmap(down), Bitmap(down));
             b.Checked = t == _tab;
         }
@@ -120,9 +125,7 @@ public partial class PlanetWindow : SystemWindow
     {
         base._Draw();
         Assets.DrawText(this, new Rect2(2, 51, 231, 12),
-            Assets.Stra(new[] { StrategyTexts.PlanetPersonnel, StrategyTexts.PlanetTrooperRegiments,
-            StrategyTexts.PlanetFighterSquadrons, StrategyTexts.PlanetShields,
-            StrategyTexts.PlanetBatteries }[_tab - 1]), 4, Colors.White, TextFormat.CentredRow);
+            Assets.Stra(TabTitles[TabIndex(_tab)]), 4, Colors.White, TextFormat.CentredRow);
         Assets.DrawText(this, new Rect2(2, 63, 228, 14), _items.Count.ToString(), 4, Colors.White,
             TextFormat.CentredRow);
     }

@@ -25,6 +25,9 @@ public enum DisplayOption
 /// </summary>
 public static class FrontSettings
 {
+    // Attenuation of a silent bus, in hundredths of a decibel.
+    const int Silence = -9600;
+
     /// <summary>Music volume setting.</summary>
     public static int MusicVolume { get; set; }
     /// <summary>Sound effects volume setting.</summary>
@@ -143,14 +146,14 @@ public static class FrontSettings
             AudioServer.SetBusName(bus, name);
         }
         AudioServer.SetBusVolumeDb(bus, attenuation / 100f);
-        AudioServer.SetBusMute(bus, attenuation <= -9600);
+        AudioServer.SetBusMute(bus, attenuation <= Silence);
     }
 
-    /// <summary>Slider 0...100: attenuation: 2000*log10(v/100), -9600 for 0.</summary>
-    public static int ToAttenuation(int v) => v <= 0 ? -9600 : (int)(2000 * Math.Log10(v / 100.0));
+    /// <summary>Slider 0...100: attenuation: 2000*log10(v/100), silence for 0.</summary>
+    public static int ToAttenuation(int v) => v <= 0 ? Silence : (int)(2000 * Math.Log10(v / 100.0));
 
     /// <summary>
-    /// Attenuation: slider: 100*10^(A/2000), 0 below -9600. Rounding Inferred (rounded here so values round-trip).
+    /// Attenuation: slider: 100*10^(A/2000), 0 below silence. Rounding Inferred (rounded here so values round-trip).
     /// </summary>
-    public static int ToSlider(int a) => a < -9600 ? 0 : (int)Math.Round(100 * Math.Pow(10, a / 2000.0));
+    public static int ToSlider(int a) => a < Silence ? 0 : (int)Math.Round(100 * Math.Pow(10, a / 2000.0));
 }

@@ -64,8 +64,8 @@ public partial class EncyclopediaWindow : GameWindow
     readonly List<Entry> _catalogue;
     List<Entry> _list = [];
     int _topic = ControlIds.AllDatabasesTopic;
-    // 1 index, 2 entry.
-    int _page = 1;
+    // False: the index page; true: an entry page.
+    bool _entryPage;
     Entry? _entry;
     readonly List<(int Id, FrontButton Button)> _topics = [];
     FrontButton _display = null!;
@@ -126,12 +126,14 @@ public partial class EncyclopediaWindow : GameWindow
     static Entry Of(SdCommon c, Func<SdCommon, string> name) => new(c.Ref, c.StringId, name(c),
         c.StringModule == GameDefinitions.ModStringModule);
 
+    static Texture2D? Bmp(int id) => Assets.TryStrategy(id);
+
     FrontButton Btn(Rect2 r, int up, int down, int tip, Action command)
     {
         var b = new FrontButton
         {
-            Up = Assets.TryStrategy(up),
-            Down = Assets.TryStrategy(down),
+            Up = Bmp(up),
+            Down = Bmp(down),
             Command = command,
             TooltipText = tip == 0 ? ""
             : UiFrame.Label(tip)
@@ -261,7 +263,7 @@ public partial class EncyclopediaWindow : GameWindow
 
     void ShowIndex()
     {
-        _page = 1;
+        _entryPage = false;
         Update();
         _name.CallDeferred(Control.MethodName.GrabFocus);
     }
@@ -271,7 +273,7 @@ public partial class EncyclopediaWindow : GameWindow
         if (e is null)
         { ShowIndex(); return; }
         _entry = e;
-        _page = 2;
+        _entryPage = true;
         // A mod description wins; mod records never read the install's texts (their StringId is 0).
         byte[]? bytes = e.Mod || Game.Definitions.Descriptions.ContainsKey(e.Ref) ? null
             : Assets.RcData(e.Id, "ENCYTEXT.DLL");
@@ -293,7 +295,7 @@ public partial class EncyclopediaWindow : GameWindow
 
     void Update()
     {
-        bool index = _page == 1;
+        bool index = !_entryPage;
         foreach ((int _, FrontButton? b) in _topics)
         {
             b.Visible = index;
@@ -325,13 +327,13 @@ public partial class EncyclopediaWindow : GameWindow
     {
         switch (key.Keycode)
         {
-            case Key.I when key.AltPressed && _page == 2:
+            case Key.I when key.AltPressed && _entryPage:
                 ShowIndex();
                 return true;
-            case Key.Left or Key.Right when _page == 2:
+            case Key.Left or Key.Right when _entryPage:
                 Step(key.Keycode == Key.Left ? -1 : 1);
                 return true;
-            case Key.Enter or Key.KpEnter when _page == 1 && Selected is { } e:
+            case Key.Enter or Key.KpEnter when !_entryPage && Selected is { } e:
                 ShowEntry(e);
                 return true;
         }
@@ -349,16 +351,16 @@ public partial class EncyclopediaWindow : GameWindow
     public override void _Draw()
     {
         // Index 10338 (list panel art), entry 10337 (Inferred by the art).
-        DrawTextureRect(Assets.TryStrategy(_page == 1 ? StrategyBitmaps.EncyclopediaIndexPage
-            : StrategyBitmaps.EncyclopediaEntryPage)!, new Rect2(12, _page == 1 ? 13 : 14, 400, 306), false);
+        DrawTextureRect(Bmp(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage
+            : StrategyBitmaps.EncyclopediaIndexPage)!, new Rect2(12, _entryPage ? 14 : 13, 400, 306), false);
         if (DrawLog.On)
         {
             DrawLog.Bitmap(this,
-            Assets.TryStrategy(_page == 1 ? StrategyBitmaps.EncyclopediaIndexPage : StrategyBitmaps.EncyclopediaEntryPage),
-            new Rect2(12, _page == 1 ? 13 : 14, 400, 306));
+            Bmp(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage : StrategyBitmaps.EncyclopediaIndexPage),
+            new Rect2(12, _entryPage ? 14 : 13, 400, 306));
         }
 
-        if (_page == 2 && _entry is { } e)
+        if (_entryPage && _entry is { } e)
         {
             if (Picture(e, out Vector2 size) is { } pic)
             {
@@ -367,24 +369,24 @@ public partial class EncyclopediaWindow : GameWindow
 
             Assets.DrawText(this, new Rect2(52, 14, 326, 16), e.Name, 5, Colors.White, TextFormat.CentredRow);
         }
-        DrawTextureRect(Assets.TryStrategy(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
+        DrawTextureRect(Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
             new Rect2(0, 0, 470, 331), false);
         if (DrawLog.On)
         {
-            DrawLog.Bitmap(this, Assets.TryStrategy(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire),
+            DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire),
             new Rect2(0, 0, 470, 331));
         }
 
-        DrawTextureRect(Assets.TryStrategy(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire)!,
+        DrawTextureRect(Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire)!,
             new Rect2(412, 0, 58, 330), false);
         if (DrawLog.On)
         {
             DrawLog.Bitmap(this,
-            Assets.TryStrategy(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire),
+            Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire),
             new Rect2(412, 0, 58, 330));
         }
 
-        if (_page != 1)
+        if (_entryPage)
         {
             return;
         }

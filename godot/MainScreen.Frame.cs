@@ -395,12 +395,12 @@ public partial class MainScreen
             switch (k.Keycode)
             {
                 case Key.P when _auto:
-                    SetSpeed(0);
+                    SetSpeed(SpeedLevel.Paused);
                     return true;
-                case Key.Equal or Key.KpAdd when _auto && _speed < 4:
+                case Key.Equal or Key.KpAdd when _auto && _speed < SpeedLevel.Fastest:
                     SetSpeed(_speed + 1);
                     return true;
-                case Key.Minus or Key.KpSubtract when _speed > 1:
+                case Key.Minus or Key.KpSubtract when _speed > SpeedLevel.Slowest:
                     _speed--;
                     if (_auto)
                     {

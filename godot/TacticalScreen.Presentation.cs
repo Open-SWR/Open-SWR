@@ -176,14 +176,28 @@ public partial class TacticalScreen
 
     // Bolts and the superlaser beam.
 
-    static readonly Dictionary<(int Style, float Length), ArrayMesh> BoltMeshes = [];
+    // Bolt drawing styles (the shot's style 1, 2 and 3).
+    enum BoltStyle
+    {
+        OneNeedle,
+        SplitNeedle,
+        TwinNeedles,
+    }
+
+    // Shot values from which a bolt takes its stronger style, per shot message.
+    const double HeavyLaserValue = 28.8;
+    const double HeavyTurbolaserValue = 34.666668;
+    const double HeavyIonValue = 32.0;
+    const double HeavyOtherValue = 12.8;
+
+    static readonly Dictionary<(BoltStyle Style, float Length), ArrayMesh> BoltMeshes = [];
 
     /// <summary>
-    /// Bolt mesh, nose -Z toward the target (LookAt): style 1 one needle z 0: L, style 2 two needles 0: L/3 and 2L/3:
-    /// L, style 3 two needles at x = +/- 0.1; a needle of width 0.002 draws as a line (Inferred, openswr design: Godot
-    /// rasterises nothing that thin).
+    /// Bolt mesh, nose -Z toward the target (LookAt): one needle z 0: L; split needle: two needles 0: L/3 and 2L/3: L;
+    /// twin needles: two needles at x = +/- 0.1; a needle of width 0.002 draws as a line (Inferred, openswr design:
+    /// Godot rasterises nothing that thin).
     /// </summary>
-    static ArrayMesh BoltMesh(int style, float length)
+    static ArrayMesh BoltMesh(BoltStyle style, float length)
     {
         if (BoltMeshes.TryGetValue((style, length), out ArrayMesh? m))
         {
@@ -192,8 +206,9 @@ public partial class TacticalScreen
 
         Vector3[] v = style switch
         {
-            2 => [new(0, 0, 0), new(0, 0, -0.333f * length), new(0, 0, -0.666f * length), new(0, 0, -length)],
-            3 => [new(-0.1f, 0, 0), new(-0.1f, 0, -length), new(0.1f, 0, 0), new(0.1f, 0, -length)],
+            BoltStyle.SplitNeedle => [new(0, 0, 0), new(0, 0, -0.333f * length), new(0, 0, -0.666f * length),
+                new(0, 0, -length)],
+            BoltStyle.TwinNeedles => [new(-0.1f, 0, 0), new(-0.1f, 0, -length), new(0.1f, 0, 0), new(0.1f, 0, -length)],
             _ => [new(0, 0, 0), new(0, 0, -length)],
         };
         var arrays = new Godot.Collections.Array();
@@ -205,13 +220,15 @@ public partial class TacticalScreen
     }
 
     /// <summary>Length and style of a bolt by message and shot value.</summary>
-    static (float Length, int Style) BoltShape(TacticalShot s) => s.Kind switch
+    static (float Length, BoltStyle Style) BoltShape(TacticalShot s) => s.Kind switch
     {
-        TacticalMessage.LaserShot => (0.5f, s.Value >= 28.8 ? 2 : 1),
-        TacticalMessage.TurbolaserShot => s.Value < 34.666668 ? (0.65f, 1)
-            : TacticalTypeIndex.TurbolaserStyleTwo(s.To.TypeIndex) ? (0.75f, 2) : (1.0f, 3),
-        TacticalMessage.IonShot => s.Value >= 32.0 ? (1.0f, 3) : (0.4f, 1),
-        _ => (0.2f, s.Value >= 12.8 ? 3 : 1),
+        TacticalMessage.LaserShot => (0.5f, s.Value >= HeavyLaserValue ? BoltStyle.SplitNeedle : BoltStyle.OneNeedle),
+        TacticalMessage.TurbolaserShot => s.Value < HeavyTurbolaserValue ? (0.65f, BoltStyle.OneNeedle)
+            : TacticalTypeIndex.TurbolaserStyleTwo(s.To.TypeIndex) ? (0.75f, BoltStyle.SplitNeedle)
+            : (1.0f, BoltStyle.TwinNeedles),
+        TacticalMessage.IonShot => s.Value >= HeavyIonValue ? (1.0f, BoltStyle.TwinNeedles)
+            : (0.4f, BoltStyle.OneNeedle),
+        _ => (0.2f, s.Value >= HeavyOtherValue ? BoltStyle.TwinNeedles : BoltStyle.OneNeedle),
     };
 
     // The three bolt colours share their materials (never changed after creation); nav markers keep their own
@@ -230,8 +247,8 @@ public partial class TacticalScreen
         for (; _shotsSeen < Battle.Shots.Count; _shotsSeen++)
         {
             TacticalShot shot = Battle.Shots[_shotsSeen];
-            (float length, int style) = BoltShape(shot);
-            Color colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == 0
+            (float length, BoltStyle style) = BoltShape(shot);
+            Color colour = shot.Kind == TacticalMessage.IonShot ? new Color(0, 0, 1) : shot.From.Side == AllianceSide
                 ? new Color(1, 0, 0) : new Color(0, 1, 0);
             var node = new MeshInstance3D { Mesh = BoltMesh(style, length), MaterialOverride = BoltMaterial(colour) };
             _world.AddChild(node);
@@ -376,6 +393,14 @@ public partial class TacticalScreen
         (f.Flag, f.Base, f.Frames, f.Time) = (flag, b, frames, 0);
     }
 
+    // Effect loop shown on a unit.
+    enum LoopKind
+    {
+        None,
+        Tractor,
+        GravityWell,
+    }
+
     /// <summary>
     /// Effects per frame: new requests; sequences show frame floor(t / 0.1 s) 1.0 unit from the unit toward the camera
     /// in the horizontal plane and end after the last frame; a death at frame 11 hides the mesh and switches the loops
@@ -393,9 +418,10 @@ public partial class TacticalScreen
         foreach (TacticalUnit u in Battle.Units)
         {
             Fx? f = _fx.GetValueOrDefault(u);
-            int loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death ? 0
-                : Battle.GravityLoop(u) ? 2 : u.HeldBy.Count > 0 ? 1 : 0;
-            if (f is null && loop == 0)
+            LoopKind loop = !_pyro || f?.LoopsOff == true || !_nodes[u].Visible && f?.Flag != TacticalEffectFlags.Death
+                ? LoopKind.None
+                : Battle.GravityLoop(u) ? LoopKind.GravityWell : u.HeldBy.Count > 0 ? LoopKind.Tractor : LoopKind.None;
+            if (f is null && loop == LoopKind.None)
             {
                 continue;
             }
@@ -427,10 +453,10 @@ public partial class TacticalScreen
                 f.Hit.Visible = false;
             }
 
-            if (loop == 0)
+            if (loop == LoopKind.None)
             { f.Loop.Visible = false; continue; }
             f.LoopTime += delta;
-            Show(f.Loop, (loop == 2 ? TacticalBitmaps.GravityWellLoop : TacticalBitmaps.TractorLoop)
+            Show(f.Loop, (loop == LoopKind.GravityWell ? TacticalBitmaps.GravityWellLoop : TacticalBitmaps.TractorLoop)
                 + (int)(f.LoopTime / 0.1) % 8, at);
         }
 

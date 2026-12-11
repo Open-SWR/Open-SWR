@@ -17,12 +17,14 @@ using SimOwner = OpenSWR.Sim.Owner;
 /// </summary>
 public sealed class WindowManager(MainScreen screen, Control layer)
 {
+    // Minimise slots.
+    const int SlotCount = 12;
     readonly Dictionary<WindowAddress, GameWindow> _open = [];
     // Window id per slot, default = free.
-    readonly WindowAddress[] _slots = new WindowAddress[12];
+    readonly WindowAddress[] _slots = new WindowAddress[SlotCount];
     // Minimise order.
     readonly List<WindowAddress> _order = [];
-    readonly WindowSlot?[] _slotViews = new WindowSlot?[12];
+    readonly WindowSlot?[] _slotViews = new WindowSlot?[SlotCount];
     List<GameWindow> _hidden = [];
 
     /// <summary>The window that has the focus.</summary>
@@ -314,7 +316,7 @@ public sealed class WindowManager(MainScreen screen, Control layer)
                 }
 
                 w.Position = new Vector2(s.X, s.Y);
-                if (s.Slot is >= 0 and < 12 && _slots[s.Slot] == default)
+                if (s.Slot is >= 0 and < SlotCount && _slots[s.Slot] == default)
                 {
                     PlaceInSlot(w, s.Slot, hide: true);
                 }
@@ -333,7 +335,7 @@ public sealed class WindowManager(MainScreen screen, Control layer)
         }
 
         _open.Clear();
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < SlotCount; i++)
         {
             FreeSlot(i);
         }

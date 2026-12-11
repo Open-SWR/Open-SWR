@@ -45,14 +45,16 @@ public partial class MissionWindow : GameWindow
     /// <summary>Title strip text: Create Mission.</summary>
     protected override string Title => StrategyText.CreateMission;
 
+    static Texture2D? Bmp(int id) => Assets.TryStrategy(id);
+
     static Vector2 Dim(int id) => Assets.BitmapSize((ushort)id, "STRATEGY.DLL");
 
     FrontButton Add(int up, int down, int x, int y, int tip, Action command)
     {
         var b = new FrontButton
         {
-            Up = Assets.TryStrategy(up),
-            Down = Assets.TryStrategy(down),
+            Up = Bmp(up),
+            Down = Bmp(down),
             Command = command,
             TooltipText = Assets.Tip(Assets.Stra(tip))
         };
@@ -263,11 +265,11 @@ public partial class MissionWindow : GameWindow
     {
         bool mission = _page == ControlIds.MissionPage;
         Texture2D back =
-            Assets.TryStrategy(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
+            Bmp(mission ? StrategyBitmaps.MissionPageBackground : StrategyBitmaps.PersonnelPageBackground)!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         int strip = A ? StrategyBitmaps.ProductionTitleStripAlliance : StrategyBitmaps.ProductionTitleStripEmpire;
-        Texture2D stripImage = Assets.TryStrategy(strip)!;
+        Texture2D stripImage = Bmp(strip)!;
         DrawTextureRect(stripImage, new Rect2(new Vector2(2, 2), Dim(strip)), false);
         DrawLog.Bitmap(this, stripImage, new Rect2(new Vector2(2, 2), Dim(strip)));
         Assets.DrawText(this, new Rect2(5, 2, 230, 16), Title, 5, Colors.Black, TextFormat.Row);
@@ -275,7 +277,7 @@ public partial class MissionWindow : GameWindow
         {
             int h1 = A ? StrategyBitmaps.AgentsHeaderAlliance : StrategyBitmaps.AgentsHeaderEmpire, h2 = A
                 ? StrategyBitmaps.DecoysHeaderAlliance : StrategyBitmaps.DecoysHeaderEmpire;
-            (Texture2D t1, Texture2D? t2) = (Assets.TryStrategy(h1)!, Assets.TryStrategy(h2)!);
+            (Texture2D t1, Texture2D? t2) = (Bmp(h1)!, Bmp(h2)!);
             DrawTextureRect(t1, new Rect2(8, 65, 108, 27), false);
             DrawLog.Bitmap(this, t1, new Rect2(8, 65, 108, 27));
             DrawTextureRect(t2, new Rect2(136, 65, 108, 27), false);

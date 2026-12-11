@@ -229,7 +229,7 @@ public partial class TacticalScreen
                     + string.Join(" ", Battle.Units.Where(u => u.Side == Battle.Local).Select(u => u.State)));
                 break;
             case "superlaser":
-                if (Battle.Local == 1)
+                if (Battle.Local == EmpireSide)
                 {
                     Ui.Command(TacticalCommand.Superlaser);
                     Ui.Frame();
@@ -241,7 +241,7 @@ public partial class TacticalScreen
                 GD.Print($"demo superlaser: turn {Battle.Turn}, beams {Battle.Superlasers.Count}, panel {Ui.DeathStarPanel} {Ui.PanelValue}");
                 break;
             case "dsrun":
-                GD.Print($"demo dsrun: fighters {Battle.Taking.Count(u => u.Fighter && u.Side == 0)} / {Battle.Taking.Count(u => u.Fighter && u.Side == 1)}, scene alive {Battle.SceneAlive}, attack possible {Battle.AttackPossible}");
+                GD.Print($"demo dsrun: fighters {Battle.Taking.Count(u => u.Fighter && u.Side == AllianceSide)} / {Battle.Taking.Count(u => u.Fighter && u.Side == EmpireSide)}, scene alive {Battle.SceneAlive}, attack possible {Battle.AttackPossible}");
                 Ui.Command(TacticalCommand.FighterGroup1);
                 Ui.Frame();
                 Ui.AssignMission(TacticalMissionNumber.AttackDeathStar);

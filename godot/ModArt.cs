@@ -133,7 +133,8 @@ public static class ModArt
     /// </summary>
     public static (Texture2D Texture, Vector2 Size)? Install(bool gokres, int id)
     {
-        if (id is <= 0 or > ushort.MaxValue || Assets.Indexed((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL") is not { } b)
+        if (id is <= 0 or > ushort.MaxValue
+            || Assets.Indexed((ushort)id, gokres ? "GOKRES.DLL" : "STRATEGY.DLL") is not { } b)
         {
             return null;
         }

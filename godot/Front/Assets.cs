@@ -181,7 +181,8 @@ public static class Assets
 
     /// <summary>RT_RCDATA bytes of a module (e.g. ENCYTEXT.DLL encyclopedia texts); null when missing.</summary>
     public static byte[]? RcData(int id, string module) =>
-        id is > 0 and <= ushort.MaxValue && Module(module).Find(ResId.RcData, (ushort)id) is { } r ? r.Data.ToArray() : null;
+        id is > 0 and <= ushort.MaxValue && Module(module).Find(ResId.RcData, (ushort)id) is { } r
+            ? r.Data.ToArray() : null;
 
     /// <summary>STRATEGY.DLL popup-menu row entry; null when the id has none.</summary>
     public static MenuItem? Menu(int id) =>

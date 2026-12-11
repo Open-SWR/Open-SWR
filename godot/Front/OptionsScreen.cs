@@ -42,20 +42,25 @@ public partial class OptionsScreen : Control
     readonly ConfigFile _slots = new();
     // A cfg that exists but cannot be read must not be rewritten (it would drop the other slot names).
     Error _slotsLoad;
-    readonly LineEdit[] _names = new LineEdit[6];
+    // Saved-game slots, numbered from 1.
+    const int SlotCount = 6;
+    readonly LineEdit[] _names = new LineEdit[SlotCount];
     bool _savedThisVisit;
 
     static string SlotFile(int i) => $"user://saves/slot{i}.json";
+
+    // Top of slot i's row.
+    static int SlotY(int i) => 81 + 42 * (i - 1);
 
     /// <summary>Builds the controls of the options screen when it enters the scene tree.</summary>
     public override void _Ready()
     {
         Size = new Vector2(640, 480);
         _slotsLoad = _slots.Load(SlotsPath);
-        for (int i = 1; i <= 6; i++)
+        for (int i = 1; i <= SlotCount; i++)
         {
             int slot = i;
-            int y = 81 + 42 * (i - 1);
+            int y = SlotY(i);
             Add(ControlIds.OptionsSaveSlotBase + i,
                 new FrontButton
                 {
@@ -281,7 +286,7 @@ public partial class OptionsScreen : Control
             TextFormat.CentredRow);
         Assets.DrawText(this, new Rect2(25, 437, 310, 18), CommonText.Version + GameFiles.AppName, 10, Colors.Black,
             TextFormat.CentredRow);
-        for (int i = 1; i <= 6; i++)
+        for (int i = 1; i <= SlotCount; i++)
         {
             // No cfg entry: the side is unknown.
             if (!Occupied(i) || !_slots.HasSection($"slot{i}"))
@@ -292,8 +297,8 @@ public partial class OptionsScreen : Control
             var side = (SimOwner)(int)_slots.GetValue($"slot{i}", "side", 1);
             Texture2D mark = Assets.Bitmap(side == SimOwner.Empire ? (ushort)CommonBitmaps.SaveSideEmpire
                 : (ushort)CommonBitmaps.SaveSideAlliance);
-            DrawTextureRect(mark, new Rect2(85, 81 + 42 * (i - 1) + 2, 26, 19), false);
-            DrawLog.Bitmap(this, mark, new Rect2(85, 81 + 42 * (i - 1) + 2, 26, 19));
+            DrawTextureRect(mark, new Rect2(85, SlotY(i) + 2, 26, 19), false);
+            DrawLog.Bitmap(this, mark, new Rect2(85, SlotY(i) + 2, 26, 19));
         }
         Color music = FrontSettings.MusicOn ? On : Off;
         Assets.DrawText(this, new Rect2(376, 79, 183, 33), CommonText.PlayMusic, 7, music, TextFormat.Row);
