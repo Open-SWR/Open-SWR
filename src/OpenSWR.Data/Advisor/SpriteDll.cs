@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using OpenSWR.Data.Dat;
 
 namespace OpenSWR.Data.Advisor;
@@ -52,19 +51,8 @@ public sealed class SpriteDll(PeResources dll)
     public bool Has(ushort rcId) => dll.Find(ResId.RcData, rcId) is not null;
 
     /// <summary>The u16 words of RCDATA entry rcId; throws when the DLL has no such entry.</summary>
-    public ushort[] Words(ushort rcId)
-    {
-        ReadOnlySpan<byte> data = (dll.Find(ResId.RcData, rcId) ?? throw new KeyNotFoundException(
-            $"RCDATA {rcId} not in sprite DLL."))
-            .Data.Span;
-        ushort[] words = new ushort[data.Length / 2];
-        for (int i = 0; i < words.Length; i++)
-        {
-            words[i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
-        }
-
-        return words;
-    }
+    public ushort[] Words(ushort rcId) => UiRcData.Words((dll.Find(ResId.RcData, rcId)
+        ?? throw new KeyNotFoundException($"RCDATA {rcId} not in sprite DLL.")).Data.Span);
 
     /// <summary>The command entry stored in RCDATA entry rcId.</summary>
     public SpriteCommand Command(ushort rcId)

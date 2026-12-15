@@ -116,6 +116,11 @@ public static class MessageText
                 parts.Add(new MessageLiteral(Ansi.GetString(data[start..p])));
             }
 
+            if (p + 6 > end)
+            {
+                throw new InvalidDataException("Message placeholder runs past the end.");
+            }
+
             parts.Add(new MessagePlaceholder(data[p + 1], BinaryPrimitives.ReadUInt32LittleEndian(data[(p + 2)..])));
             start = p += 6;
         }

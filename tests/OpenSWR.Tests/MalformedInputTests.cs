@@ -121,6 +121,11 @@ public class MalformedInputTests
         Assert.Throws<InvalidDataException>(() => IndexedBitmap.FromDib(dib));
     }
 
+    /// <summary>A message placeholder cut off by the end of the template is refused.</summary>
+    [Fact]
+    public void AMessagePlaceholderCutOffByTheEndIsRefused() =>
+        Assert.Throws<InvalidDataException>(() => MessageText.Decode([(byte)'a', (byte)'|', 1, 1]));
+
     /// <summary>A Smacker tree of only one bits fails instead of overflowing the stack.</summary>
     [Fact]
     public void ASmackerTreeOfOnlyOneBitsFailsInsteadOfOverflowingTheStack()

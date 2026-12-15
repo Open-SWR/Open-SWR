@@ -146,7 +146,7 @@ public sealed class SmackerVideo
 
             int length = (int)U32(at);
             SmackerAudioTrack track = AudioTracks.FirstOrDefault(a => a.Track == t);
-            Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track)
+            Audio[t] = track.Compressed ? DecodeAudio(_file, at + 4, length - 4, track, FrameDuration)
                 : _file.AsSpan(at + 4, length - 4).ToArray();
             at += length;
         }
@@ -172,6 +172,8 @@ public sealed class SmackerVideo
             {
                 int count = (b & 63) + 1;
                 int src = data[i++];
+                // A damaged chunk may run past the palette end; clamp like other Smacker decoders do.
+                count = Math.Min(count, Math.Min(256 - p, 256 - src));
                 old.AsSpan(src * 3, count * 3).CopyTo(Palette.AsSpan(p * 3));
                 p += count;
             }
@@ -256,10 +258,14 @@ public sealed class SmackerVideo
 
     // Compressed audio: u32 unpacked size, then bitstream: flags, Huffman trees, first sample(s), then per-sample
     // deltas.
-    static byte[] DecodeAudio(byte[] file, int at, int length, SmackerAudioTrack track)
+    static byte[] DecodeAudio(byte[] file, int at, int length, SmackerAudioTrack track, double frameDuration)
     {
         uint unpacked = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at));
-        if (unpacked > 1 << 28 || length < 4)
+        // The first frame carries about one second of prebuffered audio, so allow four times the longer of one
+        // second and one frame; a damaged size beyond that would allocate far too much.
+        long bytesPerSecond = (long)track.SampleRate * (track.Stereo ? 2 : 1) * (track.Is16Bit ? 2 : 1);
+        double limit = bytesPerSecond * Math.Max(1000, frameDuration) / 1000 * 4;
+        if (unpacked > limit || length < 4)
         {
             throw new InvalidDataException("Smacker audio chunk size out of range.");
         }

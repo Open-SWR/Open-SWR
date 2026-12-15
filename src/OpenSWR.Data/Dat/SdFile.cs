@@ -443,9 +443,6 @@ public sealed class SdEditRecord
     /// <summary>Sets a u32 field.</summary>
     public void Set(SdField field, uint value) => Words[(int)field / 4] = value;
 
-    /// <summary>A u16 field (sector and system X / Y).</summary>
-    public ushort GetU16(SdField field) => (ushort)((int)field % 4 == 0 ? Words[(int)field / 4] & 65535
-        : Words[(int)field / 4] >> 16);
     /// <summary>Sets a u16 field.</summary>
     public void SetU16(SdField field, ushort value)
     {
