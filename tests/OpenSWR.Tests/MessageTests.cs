@@ -347,6 +347,24 @@ public partial class MessageTests
     }
 
     /// <summary>
+    /// The captured message names where the character was captured, even when the captors carry it away in the same
+    /// tick (the original stores the place when the state changes).
+    /// </summary>
+    [GameFact]
+    public void CapturedMessageNamesThePlaceOfCapture()
+    {
+        (GameState? game, Messages? log) = New(Owner.Empire);
+        Character c = game.Characters.First(x => x.Owner == Owner.Empire && x.Placed && x.Existing
+            && x.Container is StarSystem && !x.OnMission);
+        var at = (StarSystem)c.Container!;
+        StarSystem away = game.Systems.First(s => s.Owner == Owner.Alliance);
+        Prisoners.SetState(game, c, PrisonerState.Captured);
+        Objects.SetParent(game, c, away);
+        GameMessage captured = Assert.Single(log.Update(), x => x.Type == MessageType.CapturedOrEscaped);
+        Assert.Equal(Name(at.Definition.Common), captured.Body![0].Args[1].Text);
+    }
+
+    /// <summary>
     /// TaskStatus != 0 gives MissionReport. Diplomacy repeats gives kind 5 with DoYouWishMission and the mission key.
     /// CompletionStatus != 0 with TaskStatus 0 gives MissionEnded (foiled text for a character's mission).
     /// </summary>
@@ -456,11 +474,11 @@ public partial class MessageTests
     }
 
     /// <summary>
-    /// Branch (b) location line: a foiled mission whose members have already left at message time still names where
-    /// they were (PersonnelReturning), not "failed to return" (AllPersonnelAssignedMission).
+    /// Branch (b) location line: a foiled mission whose members have already left at message time names where they
+    /// went (their Return destination), not the mission's target.
     /// </summary>
     [GameFact]
-    public void FoiledMissionAfterMembersLeftNamesTheirPlace()
+    public void FoiledMissionAfterMembersLeftNamesTheirDestination()
     {
         (GameState? game, Messages? log) = New(Owner.Empire);
         Character vader = game.Known.Vader!;
@@ -471,10 +489,12 @@ public partial class MessageTests
         m.CompletionStatus = MissionCompletion.FoiledEnRoute;
         m.Leader = null;
         m.Team.Clear();
+        StarSystem home = game.Systems.First(s => s.Owner == Owner.Empire && s != target);
+        Objects.SetParent(game, vader, home);
         game.FactTrace!.Add(new(game.Day, FactKind.CompletionStatus, m.Ref, 0, 3));
         GameMessage report = Assert.Single(log.Update(), x => x.Type == MessageType.MissionEnded);
-        Assert.NotNull(m.ReportPlace);
         Assert.Equal(TextId.PersonnelReturning, report.Body![1].Template);
+        Assert.Equal(Name(home.Definition.Common), report.Body[1].Args[0].Text);
     }
 
     /// <summary>

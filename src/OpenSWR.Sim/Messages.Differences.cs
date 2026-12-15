@@ -193,7 +193,7 @@ public sealed partial class Messages
     /// </summary>
     void CharacterDifferences(int day, Character c, (Owner Owner, bool Captured, int Injury) was)
     {
-        GameObject? at = Where(c);
+        GameObject? at = c.StatePlace ?? Where(c);
         if (c.Destroyed && was.Owner == _side)
         {
             if (c.DestroyedReason != DestroyedReason.Assassination)

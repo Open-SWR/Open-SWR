@@ -56,6 +56,13 @@ public static class Prisoners
             return;
         }
 
+        c.StatePlace = c.Container switch
+        {
+            { } place when place is StarSystem
+                || Family.Of(place.Type) is >= Families.Abode and < Families.ConstructionManager => place,
+            { } ship when Family.IsCapitalShip(ship.Type) => ship.Container,
+            _ => null,
+        };
         c.State = state;
         SetCaptured(game, c, state == PrisonerState.Captured);
         c.Captor = null;

@@ -280,6 +280,12 @@ public sealed class Character(CharacterRecord definition, Owner owner) : Agent(d
     /// <see cref="Prisoners.SetState"/>.
     /// </summary>
     public PrisonerState State { get; set; } = PrisonerState.Free;
+    /// <summary>
+    /// UI only: where the character was when State last changed (its system, abode, or the fleet of its ship). The
+    /// captured and escaped messages name it, as the original stores it when the change happens, before the prisoner
+    /// is moved. Not saved.
+    /// </summary>
+    public GameObject? StatePlace { get; set; }
     /// <summary>Character Captured = (State = Captured), recomputed by the state hook.</summary>
     public bool Captured { get; set; }
     /// <summary>CanEscape (= Captured, drives timer Escape), EscapeRequest.</summary>

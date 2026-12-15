@@ -75,27 +75,19 @@ public sealed class Mission(MissionRecord record, uint id) : GameObject(record.C
     /// <summary>UI only: the first Team member at the same snapshot.</summary>
     public Agent? ReportMember { get; private set; }
     /// <summary>
-    /// UI only, same snapshot: the first member (key order) not Destroyed and not captured with a system or fleet above
-    /// it (the location line of the MissionEnded message).
+    /// UI only: the Team and Decoy members at the same snapshot. The MissionEnded location line walks them after they
+    /// left, as the original walks the mission's finished-member list. Not saved.
     /// </summary>
-    public GameObject? ReportPlace { get; private set; }
+    public List<Agent> ReportMembers { get; private set; } = [];
 
     void Snapshot()
     {
         (ReportLeader, ReportMember) = (Leader, Team.FirstOrDefault());
-        ReportPlace = Members.Where(x => !x.Destroyed && x is not Character { Captured: true }).OrderBy(x => x.Key)
-            .Select(x =>
-            {
-                GameObject? p = x.Container;
-                while (p is not null
-            and not (StarSystem or Fleet))
-                {
-                    p = p.Container;
-                }
-
-                return p;
-            })
-            .FirstOrDefault(p => p is not null);
+        // A later status change after the members left keeps the earlier list.
+        if (Team.Count + Decoys.Count > 0)
+        {
+            ReportMembers = [.. Team.Concat(Decoys)];
+        }
     }
     /// <summary>Phase 0..11, plus the ReadyForNextPhase and Mandatory flags.</summary>
     public int Phase { get; set; }

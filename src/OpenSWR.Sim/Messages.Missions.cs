@@ -246,13 +246,14 @@ public sealed partial class Messages
     }
 
     /// <summary>
-    /// Location line: the first member (key order, Inferred) whose view is present, not Destroyed and not Captured,
-    /// with a system or fleet above its view to TextId.PersonnelReturning (its name), else
-    /// <see cref="Mission.ReportPlace"/>, else TextId.AllPersonnelAssignedMission.
+    /// Location line, built after the tick: the first member who left the mission (key order) whose view is present,
+    /// not Destroyed and not Captured, with a system or fleet above its view to TextId.PersonnelReturning (its name);
+    /// a foiled team has already departed, so this names its Return destination. Else
+    /// TextId.AllPersonnelAssignedMission.
     /// </summary>
     MessageText Where(Mission m)
     {
-        foreach (Agent x in m.Members.OrderBy(x => x.Key))
+        foreach (Agent x in m.ReportMembers.OrderBy(x => x.Key))
         {
             Seen v = Knowledge.See(_game, x, _side);
             if (!Knowledge.IsLive(x, _side) && !_game.Views.ContainsKey((x, _side)) || v.Destroyed || v.Captured)
@@ -270,8 +271,7 @@ public sealed partial class Messages
                 }
             }
         }
-        // Members already left: the place snapshot at the notification.
-        return m.ReportPlace is { } at ? T(TextId.PersonnelReturning, Name(at)) : T(TextId.AllPersonnelAssignedMission);
+        return T(TextId.AllPersonnelAssignedMission);
     }
 
     /// <summary>
