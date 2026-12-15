@@ -160,14 +160,17 @@ public static class TacticalBitmaps
     public const int UnitPictureBase = 2001;
     /// <summary>Maneuver diagram: base + (maneuver - 7): left hook, right hook, hammer, anvil, stop.</summary>
     public const int ManeuverDiagramBase = 2101;
-    /// <summary>Mission diagrams (order of 2151-2157 Inferred).</summary>
+    /// <summary>
+    /// Mission diagrams. Order from the art: a capital ship in the sight, a fighter in the sight, a fighter flying back
+    /// to its carrier.
+    /// </summary>
     public const int AttackCapitalShipsDiagramAlliance = 2151;
-    public const int RecoverDiagramAlliance = 2152;
-    public const int AttackFightersDiagramAlliance = 2153;
+    public const int AttackFightersDiagramAlliance = 2152;
+    public const int RecoverDiagramAlliance = 2153;
     public const int AttackDeathStarDiagram = 2154;
     public const int AttackCapitalShipsDiagramEmpire = 2155;
-    public const int RecoverDiagramEmpire = 2156;
-    public const int AttackFightersDiagramEmpire = 2157;
+    public const int AttackFightersDiagramEmpire = 2156;
+    public const int RecoverDiagramEmpire = 2157;
     public const int NoMissionDiagram = 2158;
 
     // Scene effect images (type 303): first frame of each sequence.

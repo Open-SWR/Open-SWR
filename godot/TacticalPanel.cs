@@ -378,7 +378,6 @@ public partial class TacticalPanel : Control
             case TacticalPage.FighterGroup when _object is TacticalGroup g:
                 DrawFighters(g);
                 break;
-            // Order of 2151-2157 Inferred.
             case TacticalPage.Missions:
                 DrawDiagram(_screen.Battle.Local == 0
                 ? _mission switch
