@@ -166,6 +166,25 @@ public class ObjectMenuTests
     }
 
     /// <summary>
+    /// The Command rows follow the character's definition: a post it cannot hold is greyed, None stays enabled.
+    /// </summary>
+    [GameFact]
+    public void CommandRowsFollowDefinition()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 0, 0, 532947196), Definitions);
+        List<Character> own = [.. game.Systems.SelectMany(s => s.Contents).OfType<Character>()
+            .Where(c => c.Owner == Owner.Alliance)];
+        Character limited = own.First(c => c.Definition.CanBeCommander == 0 || c.Definition.CanBeAdmiral == 0
+            || c.Definition.CanBeGeneral == 0);
+        List<CommandRow> rows = ObjectCommands.Rows(game, Owner.Alliance, [(limited, GroupMode.Object)]);
+        bool Enabled(CommandType id) => rows.First(r => r.Id == id).Enabled;
+        Assert.True(Enabled(CommandType.ClearCommand));
+        Assert.Equal(limited.Definition.CanBeCommander != 0, Enabled(CommandType.MakeCommander));
+        Assert.Equal(limited.Definition.CanBeAdmiral != 0, Enabled(CommandType.MakeAdmiral));
+        Assert.Equal(limited.Definition.CanBeGeneral != 0, Enabled(CommandType.MakeGeneral));
+    }
+
+    /// <summary>
     /// A command kind has one holder per post. Giving it to a second character aboard the same fleet clears the first.
     /// </summary>
     [GameFact]

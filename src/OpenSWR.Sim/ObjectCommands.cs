@@ -167,6 +167,13 @@ public static class ObjectCommands
         {
             return false;
         }
+        // Inferred (the applicability test is not read): a command post the character's definition does not allow is
+        // greyed; validation itself has no such check.
+        if (id is CommandType.MakeCommander or CommandType.MakeAdmiral or CommandType.MakeGeneral
+            && !selection.All(s => s.Object is Character c && CanHold(c, id)))
+        {
+            return false;
+        }
 
         OrderResult result = Orders.Validate(game, Build(id, side, selection));
         if (result.Success)
@@ -184,6 +191,14 @@ public static class ObjectCommands
             _ => false,
         };
     }
+
+    /// <summary>The character's definition allows the command post the command gives.</summary>
+    static bool CanHold(Character character, CommandType id) => id switch
+    {
+        CommandType.MakeCommander => character.Definition.CanBeCommander != 0,
+        CommandType.MakeAdmiral => character.Definition.CanBeAdmiral != 0,
+        _ => character.Definition.CanBeGeneral != 0,
+    };
 
     /// <summary>The selection's agents: agents directly, a system's own characters for the ground mode.</summary>
     static List<Agent> Agents(IReadOnlyList<(GameObject Object, GroupMode Mode)> selection, Owner side) =>
