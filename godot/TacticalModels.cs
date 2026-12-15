@@ -98,7 +98,10 @@ public static class TacticalModels
         {
             try
             { texture = Texture(RleImage.Decode(res.Data.Span), transparent: 0, palette); }
-            catch (System.IO.InvalidDataException) { }
+            catch (Exception ex) when (Damaged(ex))
+            {
+                GD.PushWarning($"tactical image {id}: {ex.Message}");
+            }
         }
 
         return Textures[key] = texture;
@@ -190,14 +193,26 @@ public static class TacticalModels
         }
 
         ArrayMesh? mesh = null;
-        if (Assets.Module(Module).Find(new ResId(ResourceTypes.TacticalModel), (ushort)id) is { } res
-            && XFile.Parse(XFile.Decompress(res.Data.Span)).FirstOrDefault(n => n.Type == "Mesh") is { } node)
+        try
         {
-            mesh = Build(XMesh.From(node));
+            if (Assets.Module(Module).Find(new ResId(ResourceTypes.TacticalModel), (ushort)id) is { } res
+                && XFile.Parse(XFile.Decompress(res.Data.Span)).FirstOrDefault(n => n.Type == "Mesh") is { } node)
+            {
+                mesh = Build(XMesh.From(node));
+            }
+        }
+        // A damaged model: the caller draws the placeholder.
+        catch (Exception ex) when (Damaged(ex))
+        {
+            GD.PushWarning($"tactical model {id}: {ex.Message}");
         }
 
         return Meshes[id] = mesh;
     }
+
+    // The errors a damaged model or image throws while it is decoded.
+    static bool Damaged(Exception ex) =>
+        ex is System.IO.InvalidDataException or ArgumentException or IndexOutOfRangeException;
 
     /// <summary>
     /// One surface per material; polygons as fans; per face corner the vertex position / UV and the normal of the
@@ -282,7 +297,15 @@ public static class TacticalModels
         Texture2D? texture = null;
         if (named.TryGetValue(file, out PeResource? res) && !RleImage.IsPalette(res.Data.Span))
         {
-            texture = Texture(RleImage.Decode(res.Data.Span), transparent: -1);
+            try
+            {
+                texture = Texture(RleImage.Decode(res.Data.Span), transparent: -1);
+            }
+            // A damaged texture: the material keeps its face colour.
+            catch (Exception ex) when (Damaged(ex))
+            {
+                GD.PushWarning($"tactical texture {file}: {ex.Message}");
+            }
         }
 
         return Textures[file] = texture;

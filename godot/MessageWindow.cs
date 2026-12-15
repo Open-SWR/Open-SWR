@@ -516,9 +516,7 @@ public partial class MessageWindow : GameWindow
         }
 
         OpenSWR.Data.IndexedBitmap b = OpenSWR.Data.MessageRowPicture.Build(i, Load(bar));
-        var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8,
-            OpenSWR.Data.IndexedBitmap.ToRgba(b.Pixels, b.Palette, 0));
-        var texture = ImageTexture.CreateFromImage(image);
+        Texture2D texture = Assets.Texture(b, 0);
         if (DrawLog.On)
         {
             DrawLog.Tag(texture, $"rowpic:{icon}:{bar}", 0);

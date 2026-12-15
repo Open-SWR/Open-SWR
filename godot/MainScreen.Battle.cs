@@ -15,6 +15,8 @@ public partial class MainScreen
             CloseWait();
         }
 
+        // The battle window plays its own music.
+        _music?.Stop();
         _window = window;
         window.Closed += () =>
         {
@@ -22,6 +24,7 @@ public partial class MainScreen
             _map.Refresh();
             if (window is not BattleStartWindow)
             {
+                PickMusic();
                 Run();
                 return;
             }
@@ -89,7 +92,15 @@ public partial class MainScreen
             {
                 _tactical?.QueueFree();
                 _tactical = null;
+                PickMusic();
                 Run();
+            }).CallDeferred(),
+            // Back to the strategy screen with the clock stopped; the battle's result is not applied.
+            Faulted = ex => Callable.From(() =>
+            {
+                _tactical?.QueueFree();
+                _tactical = null;
+                Fault(ex);
             }).CallDeferred(),
         };
         var layer = new CanvasLayer { Layer = 50 };

@@ -56,9 +56,7 @@ public static class Assets
         var b = IndexedBitmap.FromDib(res.Data.Span);
         Sizes[(module, id)] = new Vector2I(b.Width, b.Height);
         bool opaque = module == "COMMON.DLL" && Opaque(id);
-        var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8,
-            IndexedBitmap.ToRgba(b.Pixels, b.Palette, opaque ? -1 : ColourKey));
-        Texture2D texture = Bitmaps[(module, id)] = ImageTexture.CreateFromImage(image);
+        Texture2D texture = Bitmaps[(module, id)] = Texture(b, opaque ? -1 : ColourKey);
         DrawLog.Register(texture, module, id, Sizes[(module, id)], opaque ? -1 : ColourKey);
         return texture;
     }
@@ -107,6 +105,25 @@ public static class Assets
         ImageTexture.CreateFromImage(Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8,
             IndexedBitmap.ToRgba(b.Pixels, b.Palette, key)));
 
+    // Only the last track is kept: music tracks are large and one plays at a time.
+    static (string File, AudioStreamWav Stream)? _lastMusic;
+
+    /// <summary>
+    /// The MDATA music track <paramref name="file"/> (a WAV) from the install; throws IOException when it cannot be
+    /// read.
+    /// </summary>
+    public static AudioStreamWav Music(string file)
+    {
+        if (_lastMusic is { } last && last.File == file)
+        {
+            return last.Stream;
+        }
+
+        var stream = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(GameDir, "MDATA", file)));
+        _lastMusic = (file, stream);
+        return stream;
+    }
+
     static readonly Dictionary<int, Texture2D?> EDataPictures = [];
 
     /// <summary>
@@ -129,9 +146,7 @@ public static class Assets
         }
         // BITMAPFILEHEADER, then the DIB.
         var b = IndexedBitmap.FromDib(File.ReadAllBytes(path).AsSpan(14));
-        var image = Image.CreateFromData(b.Width, b.Height, false, Image.Format.Rgba8,
-            IndexedBitmap.ToRgba(b.Pixels, b.Palette, -1));
-        var texture = ImageTexture.CreateFromImage(image);
+        Texture2D texture = Texture(b, -1);
         if (DrawLog.On)
         {
             DrawLog.Tag(texture, "edata:" + name);

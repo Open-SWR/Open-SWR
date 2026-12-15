@@ -157,8 +157,7 @@ public abstract partial class BattleWindow : Control
 
         try
         {
-            _music.Stream = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(Assets.GameDir, "MDATA",
-                file)));
+            _music.Stream = Assets.Music(file);
             _music.Play();
         }
         catch (IOException) { }

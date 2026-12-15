@@ -245,12 +245,7 @@ public partial class MainScreen : Node2D
             { game.Clock.Step(game); }
             catch (System.Exception ex) when (ex is not System.OutOfMemoryException)
             {
-                _fault = ex.Message;
-                _auto = false;
-                GD.PushError(ex.ToString());
-                Assets.Confirm(GetNode("Hud"), "The game hit an error and stopped: " + ex.Message
-                    + "\nSaving is disabled; load a saved game.", () => { });
-                UpdateStatus();
+                Fault(ex);
                 return;
             }
         }
@@ -258,14 +253,36 @@ public partial class MainScreen : Node2D
         {
             _auto = false;
         }
-        // The day's messages; the newest two titles also in the status line until the next day.
-        List<GameMessage> added = Deliver();
-        _message = string.Join("; ", added.TakeLast(2).Select(MessageFormat.Title));
-        _map.Refresh();
-        _research.Refresh();
-        Windows.Refresh();
+
+        try
+        {
+            // The day's messages; the newest two titles also in the status line until the next day.
+            List<GameMessage> added = Deliver();
+            _message = string.Join("; ", added.TakeLast(2).Select(MessageFormat.Title));
+            _map.Refresh();
+            _research.Refresh();
+            Windows.Refresh();
+            UpdateStatus();
+            PlayEvent();
+        }
+        catch (System.Exception ex) when (ex is not System.OutOfMemoryException)
+        {
+            Fault(ex);
+        }
+    }
+
+    /// <summary>
+    /// Stops the game after an unexpected error: the clock and auto-advance stop, saving is refused until a game is
+    /// loaded, and the player is told.
+    /// </summary>
+    internal void Fault(System.Exception ex)
+    {
+        _fault = ex.Message;
+        _auto = false;
+        GD.PushError(ex.ToString());
+        Assets.Confirm(GetNode("Hud"), "The game hit an error and stopped: " + ex.Message
+            + "\nSaving is disabled; load a saved game.", () => { });
         UpdateStatus();
-        PlayEvent();
     }
 
     /// <summary>

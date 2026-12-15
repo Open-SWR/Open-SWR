@@ -117,6 +117,7 @@ public sealed class AdvisorSprites(SpriteDll dll)
     public string Module { get; set; } = "SPRITE.DLL";
     readonly Dictionary<ushort, Texture2D[]> _clips = [];
     readonly Dictionary<ushort, Texture2D> _bitmaps = [];
+    readonly Dictionary<ushort, AudioStreamWav?> _waves = [];
 
     /// <summary>Returns the sprite DLL bitmap with this resource id as a texture.</summary>
     public Texture2D Bitmap(ushort id)
@@ -124,7 +125,7 @@ public sealed class AdvisorSprites(SpriteDll dll)
         if (!_bitmaps.TryGetValue(id, out Texture2D? texture))
         {
             IndexedBitmap b = dll.Bitmap(id);
-            _bitmaps[id] = texture = Texture(b.Width, b.Height, b.Pixels, b.Palette);
+            _bitmaps[id] = texture = Assets.Texture(b, SpriteDll.TransparentIndex);
             DrawLog.Register(texture, Module, id, new Vector2I(b.Width, b.Height), SpriteDll.TransparentIndex);
         }
         return texture;
@@ -141,7 +142,8 @@ public sealed class AdvisorSprites(SpriteDll dll)
         {
             IndexedFrames indexed = dll.ClipFrames(clip);
             _clips[rcId] = frames = [.. indexed.Frames.Select(
-                f => Texture(indexed.Width, indexed.Height, f, indexed.Palette))];
+                f => Assets.Texture(new IndexedBitmap(indexed.Width, indexed.Height, f, indexed.Palette),
+                SpriteDll.TransparentIndex))];
             // Frame 0 = the base RT_BITMAP, frame i = 302 delta BaseBitmap + i over it.
             if (DrawLog.On)
             {
@@ -157,11 +159,8 @@ public sealed class AdvisorSprites(SpriteDll dll)
     }
 
     /// <summary>Returns the sprite DLL wave with this resource id, or null when it has none.</summary>
-    public AudioStreamWav? Wave(ushort id) => dll.Wave(id) is { } wav ? AudioStreamWav.LoadFromBuffer(wav) : null;
-
-    static ImageTexture Texture(int w, int h, byte[] pixels, byte[] palette) => ImageTexture.CreateFromImage(
-        Image.CreateFromData(w, h, false, Image.Format.Rgba8,
-            IndexedBitmap.ToRgba(pixels, palette, SpriteDll.TransparentIndex)));
+    public AudioStreamWav? Wave(ushort id) => _waves.TryGetValue(id, out AudioStreamWav? cached) ? cached
+        : _waves[id] = dll.Wave(id) is { } wav ? AudioStreamWav.LoadFromBuffer(wav) : null;
 }
 
 /// <summary>Sprite command (types 4/19 clip, 17/21 still, 18 hold, 20 relay).</summary>

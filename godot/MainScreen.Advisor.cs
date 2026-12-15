@@ -135,8 +135,7 @@ public partial class MainScreen
         }
         try
         {
-            _music.Stream = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(_gameDir, "MDATA",
-                $"MDATA.{track}")));
+            _music.Stream = Assets.Music($"MDATA.{track}");
             if (_music.IsInsideTree())
             {
                 _music.Play();
@@ -176,6 +175,7 @@ public partial class MainScreen
     /// </summary>
     public override void _EnterTree()
     {
+        ApplyLogOption();
         if (_game is null || _advisor is null)
         {
             return;

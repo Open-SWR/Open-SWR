@@ -165,8 +165,7 @@ public partial class FrontEnd : Node
         {
             try
             {
-                _music.Stream ??= AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(Path.Combine(GameDir, "MDATA",
-                    Music.Menu)));
+                _music.Stream ??= Assets.Music(Music.Menu);
                 _music.Play();
             }
             catch (IOException ex)

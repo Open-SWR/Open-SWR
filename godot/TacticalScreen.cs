@@ -63,6 +63,11 @@ public partial class TacticalScreen : Control
     public Action? Finished { get; set; }
     /// <summary>Game Options page asks for the options screen (host state 11).</summary>
     public Action? OptionsRequested { get; set; }
+    /// <summary>
+    /// Runs once when the battle hit an unexpected error; the screen stops and no result is applied.
+    /// </summary>
+    public Action<Exception>? Faulted { get; set; }
+    bool _faulted;
 
     /// <summary>Creates the tactical screen.</summary>
     public TacticalScreen(TacticalBattle battle, OpenSWR.Data.Dat.GameDefinitions definitions)
@@ -407,10 +412,30 @@ public partial class TacticalScreen : Control
     /// <summary>Advances the tactical screen each frame.</summary>
     public override void _Process(double delta)
     {
+        if (_faulted)
+        {
+            return;
+        }
+
         PlayMovie();
-        // The UI queues are drained before the turn logic, so orders take the current stamp base.
-        Ui.Frame();
-        Battle.Advance(delta * 1000);
+        try
+        {
+            // The UI queues are drained before the turn logic, so orders take the current stamp base.
+            Ui.Frame();
+            Battle.Advance(delta * 1000);
+        }
+        // A repeating error would otherwise freeze the battle for ever.
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _faulted = true;
+            if (Faulted is null)
+            {
+                GD.PushError(ex.ToString());
+            }
+
+            Faulted?.Invoke(ex);
+            return;
+        }
         // Cross and arrow cursors (RT_CURSOR not decoded: Godot shapes).
         MouseDefaultCursorShape = Ui.TargetCursor ? CursorShape.Cross : CursorShape.Arrow;
         if (_held is { } h && Time.GetTicksMsec() >= h.Next)

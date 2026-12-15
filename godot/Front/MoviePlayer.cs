@@ -93,13 +93,21 @@ public partial class MoviePlayer : Control
             return;
         }
 
+        bool decoded = false;
         for (_ms += delta * 1000; _ms >= _video.FrameDuration; _ms -= _video.FrameDuration)
         {
-            if (!Next())
+            if (!Decode())
             {
                 End();
                 return;
             }
+
+            decoded = true;
+        }
+        // Frames skipped to catch up are decoded (each is a delta on the last) but only the newest is shown.
+        if (decoded)
+        {
+            Upload();
         }
     }
 
@@ -134,6 +142,18 @@ public partial class MoviePlayer : Control
 
     bool Next()
     {
+        if (!Decode())
+        {
+            return false;
+        }
+
+        Upload();
+        return true;
+    }
+
+    // Decodes the next frame and queues its audio; false at the end or on a damaged movie.
+    bool Decode()
+    {
         try
         {
             if (!_video.NextFrame())
@@ -147,6 +167,18 @@ public partial class MoviePlayer : Control
             GD.PushWarning($"movie {File}: {ex.Message}");
             return false;
         }
+
+        if (_track >= 0 && _playback is not null && _video.Audio[_track] is { } pcm)
+        {
+            PushAudio(pcm);
+        }
+
+        return true;
+    }
+
+    // Converts the current frame to RGB and uploads it.
+    void Upload()
+    {
         byte[] pixels = _video.Pixels;
         byte[] palette = _video.Palette;
         for (int i = 0; i < pixels.Length; i++)
@@ -159,12 +191,6 @@ public partial class MoviePlayer : Control
         _image.SetData(_video.Width, _video.Height, false, Image.Format.Rgb8, _rgb);
         _texture.Update(_image);
         QueueRedraw();
-        if (_track >= 0 && _playback is not null && _video.Audio[_track] is { } pcm)
-        {
-            PushAudio(pcm);
-        }
-
-        return true;
     }
 
     // PCM (16-bit signed LE or 8-bit unsigned, interleaved when stereo): generator frames.
