@@ -2,6 +2,17 @@
 
 All changes between release tags. Newest first.
 
+## v0.2.2 (2026-12-15)
+
+Bug fixes:
+- Command posts a character cannot hold are greyed out in the menu. Prisoners can no longer take command posts or Retire.
+- The blockade message picture depends on which side is blockading.
+- The strike result window lists each side's units on its own tab.
+- A foiled mission's report names where the team is returning to, not the mission's target.
+- The captured and escaped messages name where it happened, not where the captors are taking the prisoner.
+- Tactical battles start paused, as in the original. The intro still plays.
+- The Attack Fighters and Recover mission diagrams in tactical battles were swapped.
+
 ## v0.2.1 (2026-12-11)
 
 - Fixes the Windows release build, which could not unpack Godot, so v0.2.0 has no downloads. Same game as v0.2.0.
