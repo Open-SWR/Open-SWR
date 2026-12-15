@@ -45,11 +45,6 @@ public partial class StatusWindow : GameWindow
     /// <summary>Title strip text: the title of the shown status page, empty when it has none.</summary>
     protected override string Title => _page.Title == 0 ? "" : Assets.Stra(_page.Title);
 
-    static Texture2D? Bmp(int id, string module = "STRATEGY.DLL")
-    {
-        return id is <= 0 or > ushort.MaxValue ? null : Assets.TryBitmap((ushort)id, module);
-    }
-
     static Vector2 Dim(int id, string module = "STRATEGY.DLL") => Assets.BitmapSize((ushort)id, module);
 
     /// <summary>Builds the controls of the status window when it enters the scene tree.</summary>
@@ -57,9 +52,9 @@ public partial class StatusWindow : GameWindow
     {
         var enc = new FrontButton
         {
-            Up = Bmp(StrategyBitmaps.EncyclopediaAllianceUp),
-            Down = Bmp(StrategyBitmaps.EncyclopediaAllianceDown),
-            DisabledImage = Bmp(StrategyBitmaps.EncyclopediaDisabled),
+            Up = Assets.TryStrategy(StrategyBitmaps.EncyclopediaAllianceUp),
+            Down = Assets.TryStrategy(StrategyBitmaps.EncyclopediaAllianceDown),
+            DisabledImage = Assets.TryStrategy(StrategyBitmaps.EncyclopediaDisabled),
             TooltipText = Assets.Tip(StrategyText.Encyclopedia),
             Disabled = _object is null,
             Command = () => { GameObject o = _object!; Screen.Windows.Close(this); Screen.OpenEncyclopedia(o, 0); }
@@ -68,8 +63,8 @@ public partial class StatusWindow : GameWindow
         AddChild(enc);
         var close = new FrontButton
         {
-            Up = Bmp(StrategyBitmaps.PanelCloseAllianceUp),
-            Down = Bmp(StrategyBitmaps.PanelCloseAllianceDown),
+            Up = Assets.TryStrategy(StrategyBitmaps.PanelCloseAllianceUp),
+            Down = Assets.TryStrategy(StrategyBitmaps.PanelCloseAllianceDown),
             TooltipText = Assets.Tip(StrategyText.Close),
             Command = () => Screen.Windows.Close(this)
         };
@@ -107,7 +102,7 @@ public partial class StatusWindow : GameWindow
     {
         StatusItem item = _page.Items[i];
         string module = item.Gokres ? "GOKRES.DLL" : "STRATEGY.DLL";
-        if (Bmp(item.Picture, module) is { } t)
+        if (item.Picture is > 0 and <= ushort.MaxValue && Assets.TryBitmap((ushort)item.Picture, module) is { } t)
         {
             Vector2 size = Dim(item.Picture, module);
             float k = Math.Min(1, Math.Min(36 / size.X, 40 / size.Y));
@@ -152,7 +147,7 @@ public partial class StatusWindow : GameWindow
     /// <summary>Draws the status window.</summary>
     public override void _Draw()
     {
-        Texture2D back = Bmp(Background())!;
+        Texture2D back = Assets.TryStrategy(Background())!;
         DrawTextureRect(back, new Rect2(Vector2.Zero, Size), false);
         DrawLog.Bitmap(this, back, new Rect2(Vector2.Zero, Size));
         bool manager = _object is ManufacturingManager;

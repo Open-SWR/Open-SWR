@@ -30,7 +30,7 @@ public partial class TacticalHud : Control
     /// <summary>
     /// A TACTICAL bitmap; none when this install lacks it (1184 / 1185 of the Attack Death Star radio are absent).
     /// </summary>
-    static Texture2D? Bmp(int id)
+    internal static Texture2D? Bmp(int id)
     {
         return Assets.TryBitmap((ushort)id, TacticalScreen.Dll);
     }

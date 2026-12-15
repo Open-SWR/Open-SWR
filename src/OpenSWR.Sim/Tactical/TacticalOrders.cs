@@ -365,18 +365,6 @@ public sealed partial class TacticalBattle
     /// </summary>
     public void SetTactic(TacticalGroup g, TacticalTactic t) => RequestMode(g, t);
 
-    /// <summary>The local side's world withdraw when it may retreat; the withdraw command.</summary>
-    public bool WithdrawLocal()
-    {
-        if (!RetreatPossible(Local))
-        {
-            return false;
-        }
-
-        Withdraw(Local);
-        return true;
-    }
-
     // Helpers.
 
     /// <summary>

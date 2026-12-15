@@ -148,7 +148,7 @@ public partial class TacticalTests
         Assert.Equal((17.0, 35.0, 23.0), (isd.Range.Lo, isd.Range.Hi, isd.Range.Distance));
         battle.UpdateBand(viscount);
         Assert.Equal((17.0, 40.0, 10.0), (viscount.Range.Lo, viscount.Range.Hi, viscount.Range.Distance));
-        Assert.True(battle.OrderMode(isd, TacticalTactic.Surround));
+        battle.SetTactic(isd, TacticalTactic.Surround);
         for (int i = 0; i < 5; i++)
         {
             // The tactic order stamped 3 runs at turn 4: the surround range object, sphere formation.
@@ -272,7 +272,7 @@ public partial class TacticalTests
     /// <summary>
     /// Nav points: the nav replace order with a grid point changes the UI list at once and the simulation list one turn
     /// after its stamp; the formation moves to the point (line mover, r = 1) and drops it from the simulation and the
-    /// UI list on arrival the set-nav-point order sets the nav point at once when it runs.
+    /// UI list on arrival.
     /// </summary>
     [GameFact]
     public void NavPointOrders()
@@ -302,8 +302,5 @@ public partial class TacticalTests
         Assert.Empty(g.Waypoints);
         Assert.Empty(g.UiNav);
         Assert.InRange((g.NavPoint - wp.Position).Length, 0, 1.0);
-        Assert.True(battle.OrderPoint(g, new V3(-30, 0, -30)));
-        battle.Advance(5000);
-        Assert.Equal(-30, g.NavPoint.X, 0);
     }
 }

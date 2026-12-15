@@ -333,7 +333,10 @@ public class TacticalHangarTests
         TacticalUnit well = battle.Units.Single(u => u.Side == 1);
         bool allowed = battle.Sides[0].RetreatAllowed;
         Assert.False(battle.RetreatPossible(0));
-        Assert.False(battle.WithdrawLocal());
+        // The Withdraw button does nothing: the player stays in command.
+        battle.Ui.Command(TacticalCommand.Withdraw);
+        battle.Ui.Drain();
+        Assert.True(battle.Ui.InCommand);
         Assert.Equal(battle.Sides[1].RetreatAllowed && battle.CanJump(well), battle.RetreatPossible(1));
         battle.Destroy(well);
         Assert.Equal(allowed, battle.RetreatPossible(0));

@@ -157,8 +157,7 @@ public partial class MainScreen
             case ObjectCommands.Status:
                 OpenStatus(first);
                 break;
-            case CommandType.Move or CommandType.MoveVariant or CommandType.SetProductionTarget
-                or CommandType.CreateMission when target is null:
+            case { } waiting when target is null && ObjectCommands.NeedsTarget(waiting):
                 _pending = (id, selection);
                 // REBEXE group cursor 1002 (GameCursors).
                 Input.SetDefaultCursorShape(Input.CursorShape.Cross);

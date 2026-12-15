@@ -50,17 +50,12 @@ public partial class FinderWindow : GameWindow
     bool Wide => Kind is WindowKind.FleetFinder or WindowKind.PersonnelFinder;
     bool Locations => Kind == WindowKind.TroopFinder || Kind == WindowKind.PersonnelFinder && _specialForces;
 
-    static Texture2D? Bmp(int id)
-    {
-        return id == 0 ? null : Assets.TryBitmap((ushort)id, "STRATEGY.DLL");
-    }
-
     FrontButton Btn(Rect2 r, int up, int down, int tip, Action command)
     {
         var b = new FrontButton
         {
-            Up = Bmp(up),
-            Down = Bmp(down),
+            Up = Assets.TryStrategy(up),
+            Down = Assets.TryStrategy(down),
             Command = command,
             TooltipText = tip == 0 ? ""
             : UiFrame.Label(tip)
@@ -424,17 +419,19 @@ public partial class FinderWindow : GameWindow
     public override void _Draw()
     {
         (int picture, int title, int label) = Page;
-        if (Bmp(picture) is { } p)
+        if (Assets.TryStrategy(picture) is { } p)
         {
             DrawTextureRect(p, new Rect2(12, 13, 400, 306), false);
             DrawLog.Bitmap(this, p,
             new Rect2(12, 13, 400, 306));
         }
-        Texture2D frame = Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
+        Texture2D frame =
+            Assets.TryStrategy(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!;
         DrawTextureRect(frame, new Rect2(0, 0, 470, 331), false);
         DrawLog.Bitmap(this, frame, new Rect2(0, 0, 470, 331));
         Texture2D strip =
-            Bmp(Wide ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire)
+            Assets.TryStrategy(Wide
+            ? (A ? StrategyBitmaps.WideFinderStripAlliance : StrategyBitmaps.WideFinderStripEmpire)
             : (A ? StrategyBitmaps.FinderStripAlliance : StrategyBitmaps.FinderStripEmpire))!;
         DrawTextureRect(strip, new Rect2(412, 0, 58, 330), false);
         DrawLog.Bitmap(this, strip, new Rect2(412, 0, 58, 330));

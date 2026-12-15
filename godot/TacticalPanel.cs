@@ -40,20 +40,13 @@ public partial class TacticalPanel : Control
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    /// <summary>
-    /// A TACTICAL bitmap; none when the install lacks it (every id used here exists in the original TACTICAL.DLL).
-    /// </summary>
-    static Texture2D? Bmp(int id)
-    {
-        return Assets.TryBitmap((ushort)id, TacticalScreen.Dll);
-    }
     TacticalUi Ui => _screen.Ui;
 
     HudButton Button(int x, int y, int w, int h, int up, int down, int tooltip, Action? command = null,
         int? disabled = null)
     {
-        (Texture2D? u, Texture2D? dn) = (Bmp(up), Bmp(down));
-        Texture2D? dis = disabled is { } d ? Bmp(d) : null;
+        (Texture2D? u, Texture2D? dn) = (TacticalHud.Bmp(up), TacticalHud.Bmp(down));
+        Texture2D? dis = disabled is { } d ? TacticalHud.Bmp(d) : null;
         var b = new HudButton
         {
             Up = u,
@@ -420,8 +413,8 @@ public partial class TacticalPanel : Control
     // Draws a TACTICAL bitmap into a logical rect, and into the draw log when it is on.
     void Blit(int id, Rect2 r)
     {
-        DrawTextureRect(Bmp(id), r, false);
-        DrawLog.Bitmap(this, Bmp(id), r);
+        DrawTextureRect(TacticalHud.Bmp(id), r, false);
+        DrawLog.Bitmap(this, TacticalHud.Bmp(id), r);
     }
 
     /// <summary>
@@ -481,7 +474,7 @@ public partial class TacticalPanel : Control
         {
             int icon = _screen.Definitions.Resolve(o.Type) is { } rec
                 ? TacticalUi.OfficerIcon(ModArt.PictureNumber(rec.Common.StringId)) : 0;
-            if (icon == 0 || Bmp(icon) is not { } tex)
+            if (icon == 0 || TacticalHud.Bmp(icon) is not { } tex)
             {
                 continue;
             }
@@ -499,7 +492,7 @@ public partial class TacticalPanel : Control
         Vector2 Dim(ushort id) => Assets.BitmapSize(id, TacticalScreen.Dll);
         float left = Dim(k.Up).X;
         float right = Dim(k.Down).X;
-        Texture2D? track = Bmp(k.Track);
+        Texture2D? track = TacticalHud.Bmp(k.Track);
         for (float x = x0 + left; x < x1 - right; x += Dim(k.Track).X)
         {
             float part = Math.Min(Dim(k.Track).X, x1 - right - x);

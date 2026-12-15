@@ -295,37 +295,4 @@ public sealed partial class TacticalBattle
 
     /// <summary>Type index of the SD class (its default size is 19.0 instead of 3.6).</summary>
     const int StarDestroyerTypeIndex = 21;
-
-    /// <summary>
-    /// Set-nav-point message (payload group, x, y, z) through the message queue: the nav point := (x, y, z) at once
-    /// when it runs. No UI path posts it.
-    /// </summary>
-    public bool OrderPoint(TacticalGroup g, V3 p)
-    {
-        if (Done || !_groups.Contains(g))
-        {
-            return false;
-        }
-
-        Post(Stamp, TacticalMessage.SetNavPoint, () =>
-        {
-            if (_groups.Contains(g) && g.Nav is not null)
-            {
-                g.Nav.Point = p;
-            }
-        });
-        return true;
-    }
-
-    /// <summary>Set-mode message (acceleration mode): the request sets the requested mode at once.</summary>
-    public bool OrderMode(TacticalGroup g, TacticalTactic mode)
-    {
-        if (Done || !_groups.Contains(g))
-        {
-            return false;
-        }
-
-        RequestMode(g, mode);
-        return true;
-    }
 }

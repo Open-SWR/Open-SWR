@@ -126,14 +126,12 @@ public partial class EncyclopediaWindow : GameWindow
     static Entry Of(SdCommon c, Func<SdCommon, string> name) => new(c.Ref, c.StringId, name(c),
         c.StringModule == GameDefinitions.ModStringModule);
 
-    static Texture2D? Bmp(int id) => Assets.TryStrategy(id);
-
     FrontButton Btn(Rect2 r, int up, int down, int tip, Action command)
     {
         var b = new FrontButton
         {
-            Up = Bmp(up),
-            Down = Bmp(down),
+            Up = Assets.TryStrategy(up),
+            Down = Assets.TryStrategy(down),
             Command = command,
             TooltipText = tip == 0 ? ""
             : UiFrame.Label(tip)
@@ -351,12 +349,13 @@ public partial class EncyclopediaWindow : GameWindow
     public override void _Draw()
     {
         // Index 10338 (list panel art), entry 10337 (Inferred by the art).
-        DrawTextureRect(Bmp(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage
+        DrawTextureRect(Assets.TryStrategy(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage
             : StrategyBitmaps.EncyclopediaIndexPage)!, new Rect2(12, _entryPage ? 14 : 13, 400, 306), false);
         if (DrawLog.On)
         {
             DrawLog.Bitmap(this,
-            Bmp(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage : StrategyBitmaps.EncyclopediaIndexPage),
+            Assets.TryStrategy(_entryPage ? StrategyBitmaps.EncyclopediaEntryPage
+            : StrategyBitmaps.EncyclopediaIndexPage),
             new Rect2(12, _entryPage ? 14 : 13, 400, 306));
         }
 
@@ -369,20 +368,22 @@ public partial class EncyclopediaWindow : GameWindow
 
             Assets.DrawText(this, new Rect2(52, 14, 326, 16), e.Name, 5, Colors.White, TextFormat.CentredRow);
         }
-        DrawTextureRect(Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
+        DrawTextureRect(
+            Assets.TryStrategy(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire)!,
             new Rect2(0, 0, 470, 331), false);
         if (DrawLog.On)
         {
-            DrawLog.Bitmap(this, Bmp(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire),
+            DrawLog.Bitmap(this,
+            Assets.TryStrategy(A ? StrategyBitmaps.PanelFrameAlliance : StrategyBitmaps.PanelFrameEmpire),
             new Rect2(0, 0, 470, 331));
         }
 
-        DrawTextureRect(Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire)!,
-            new Rect2(412, 0, 58, 330), false);
+        DrawTextureRect(Assets.TryStrategy(A ? StrategyBitmaps.EncyclopediaStripAlliance
+            : StrategyBitmaps.EncyclopediaStripEmpire)!, new Rect2(412, 0, 58, 330), false);
         if (DrawLog.On)
         {
             DrawLog.Bitmap(this,
-            Bmp(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire),
+            Assets.TryStrategy(A ? StrategyBitmaps.EncyclopediaStripAlliance : StrategyBitmaps.EncyclopediaStripEmpire),
             new Rect2(412, 0, 58, 330));
         }
 
