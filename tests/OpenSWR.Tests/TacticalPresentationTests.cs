@@ -245,7 +245,8 @@ public class TacticalPresentationTests
 
     /// <summary>
     /// The intro: no turns for 1500 intro ms (min(frame ms x 0.4, 200) per call), the UI observing, the jump-in sound
-    /// per local group member; the drawn offset -d*F at t = 0, 0 at the end.
+    /// per local group member; the drawn offset -d*F at t = 0, 0 at the end. The battle starts paused: the intro still
+    /// plays, then no turn runs until the player resumes.
     /// </summary>
     [GameFact]
     public void IntroHoldsTheTurnsAndDrawsTheJumpIn()
@@ -254,6 +255,7 @@ public class TacticalPresentationTests
             [SdRef.Make(Families.CapitalShip, 66), SdRef.Make(Families.CapitalShip, 66)],
             [SdRef.Make(Families.CapitalShip, 66)]);
         b.StartIntro();
+        Assert.True(b.Paused);
         Assert.Equal([30, 30], b.Sounds);
         Assert.False(b.Ui.InCommand);
         TacticalUnit u = a[0];
@@ -274,6 +276,11 @@ public class TacticalPresentationTests
         Assert.False(b.InIntro);
         Assert.True(b.Ui.InCommand);
         Assert.Equal(V3.Zero, b.IntroOffset(u));
+        b.Advance(1000);
+        Assert.Equal(0, b.Turn);
+        b.Paused = false;
+        b.Advance(1000);
+        Assert.True(b.Turn > 0);
     }
 
     /// <summary>

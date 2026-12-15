@@ -28,6 +28,8 @@ public partial class TacticalScreen
         if (!steps.Any(s => s.StartsWith("intro")))
         {
             Battle.SkipIntro();
+            // Demos show the battle running.
+            Battle.Paused = false;
         }
 
         foreach (string mode in steps)

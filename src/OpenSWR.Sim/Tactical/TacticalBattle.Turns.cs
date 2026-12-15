@@ -10,11 +10,11 @@ public sealed partial class TacticalBattle
     /// first at once), between two turns the 20 fixed frame steps of <see cref="FrameMs"/> (openswr design, not
     /// original: turn logic, then the frames up to the next turn); the frame update runs from turn counter 3 on
     /// (latency) and not in the end state; the end test after each; in state 5 the 4000 ms end countdown, then done.
-    /// Nothing while paused.
+    /// The intro plays also while paused; after it, nothing while paused.
     /// </summary>
     public void Advance(double ms)
     {
-        if (Done || Paused)
+        if (Done)
         {
             return;
         }
@@ -23,6 +23,11 @@ public sealed partial class TacticalBattle
         {
             // World state 2 (the intro): no turns.
             IntroStep(ms);
+            return;
+        }
+
+        if (Paused)
+        {
             return;
         }
 

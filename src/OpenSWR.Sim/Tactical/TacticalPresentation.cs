@@ -335,11 +335,12 @@ public sealed partial class TacticalBattle
 
     /// <summary>
     /// Starts the intro: the UI is taken out of command; every non-docked member of every group of the local side plays
-    /// FighterJumpIn (fighter) / CapitalJumpIn (capital ship) and is shown at t = 0.
+    /// FighterJumpIn (fighter) / CapitalJumpIn (capital ship) and is shown at t = 0. The battle starts paused, as the
+    /// original's world setup does: the intro still plays, then nothing runs until the player resumes.
     /// </summary>
     public void StartIntro()
     {
-        _intro = 0;
+        (_intro, Paused) = (0, true);
         Ui.InCommand = false;
         foreach (TacticalGroup g in _groups.Where(g => g.Side == Local))
         {
