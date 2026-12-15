@@ -272,6 +272,29 @@ public partial class MessageTests
     }
 
     /// <summary>
+    /// Blockade pictures follow the blockading side: 1027 an Alliance fleet, 1028 an Imperial fleet, for either player.
+    /// </summary>
+    [GameFact]
+    public void BlockadePictureFollowsBlockader()
+    {
+        (GameState? alliance, Messages? allianceLog) = New();
+        alliance.Systems.First(s => s.Owner == Owner.Alliance && s.Populated).Blockade = true;
+        Assert.Equal(1028, Assert.Single(allianceLog.Update(), x => x.Type == MessageType.Blockade).Picture);
+
+        (GameState? empire, Messages? empireLog) = New(Owner.Empire);
+        empire.Systems.First(s => s.Owner == Owner.Empire && s.Populated).Blockade = true;
+        Assert.Equal(1027, Assert.Single(empireLog.Update(), x => x.Type == MessageType.Blockade).Picture);
+        Fleet fleet = empire.Fleets.First(f => f.Owner == Owner.Empire && f.Usable);
+        StarSystem target = empire.Systems.First(s => s.Owner == Owner.Alliance);
+        target.Add(fleet);
+        Knowledge.RecomputeSystem(empire, target);
+        empireLog.Update();
+        target.Blockade = true;
+        GameMessage own = Assert.Single(empireLog.Update(), x => x.Type == MessageType.Blockade);
+        Assert.Equal((TextId.FleetInitiatesBlockade, 1028), (own.Title!.Template, own.Picture));
+    }
+
+    /// <summary>
     /// Research raised gives ResearchComplete kind 4 with the encyclopedia key. Characters captured
     /// (CapturedOrEscaped), injured / healed (InjuredOrHealed). A manager queue running empty gives QueueEmpty (texts
     /// by kind, picture of the yard, code 3, sound 1101).

@@ -101,21 +101,25 @@ public sealed partial class Messages
         Smuggling(day, s, now);
         // MessageType.Blockade: Blockade set in the view: an own fleet blockades (TextId.FleetInitiatesBlockade /
         // TextId.InitiatedBlockade) or the own system is blockaded (TextId.UnderBlockade /
-        // TextId.ShipsDetectedWorldUnder).
+        // TextId.ShipsDetectedWorldUnder). Picture 1027 shows an Alliance fleet, 1028 an Imperial one; the picture
+        // follows the blockading side (Inferred: an Empire player's own blockade shows the Imperial fleet).
         if (now.Blockade && !was.Blockade)
         {
+            int alliancePicture = 1027, empirePicture = 1028;
             if (now.Owner == _side)
             {
                 Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
                     T(TextId.UnderBlockade, Name(s)),
-                [T(TextId.ShipsDetectedWorldUnder, MessageArg.Of(Enemy), Name(s))], s, 1028, 1118),
+                [T(TextId.ShipsDetectedWorldUnder, MessageArg.Of(Enemy), Name(s))], s,
+                Enemy == Owner.Alliance ? alliancePicture : empirePicture, 1118),
                 AdvisorCode.SystemBlockaded);
             }
             else if (s.Contents.OfType<Fleet>().FirstOrDefault(f => f.Owner == _side && f.Existing) is { } fleet)
             {
                 Tag(Add(day, MessageType.Blockade, MessageCategory.Conflict, MessageKinds.Normal,
                     T(TextId.FleetInitiatesBlockade, Name(s)),
-                    [T(TextId.InitiatedBlockade, "", Name(s), Name(fleet))], fleet, 1027, 1118),
+                    [T(TextId.InitiatedBlockade, "", Name(s), Name(fleet))], fleet,
+                    _side == Owner.Alliance ? alliancePicture : empirePicture, 1118),
                     AdvisorCode.BlockadeStarted);
             }
         }
