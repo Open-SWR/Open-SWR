@@ -728,7 +728,8 @@ public partial class MessageTests
             m.Select(x => x.Title!.Template));
         Assert.All(m.Take(8), x => Assert.Equal((7, AdvisorCode.None), (x.Kind, x.AdvisorCode)));
         Assert.Equal((3, AdvisorCode.Assault, Owner.Empire), (m[8].Kind, m[8].AdvisorCode, m[8].Attacker));
-        Assert.Equal([ship], m[1].Strike![2]);
+        // The attacker's destroyed ship is on the attacker tab whatever its Completed.
+        Assert.Equal([ship], m[1].Strike![3]);
         Assert.Equal([ship], m[2].Strike![3]);
 
         using var stream = new MemoryStream();
@@ -739,6 +740,30 @@ public partial class MessageTests
             Assert.Equal((3, Owner.None, (List<GameObject>[]?)null), (x.Kind, x.Attacker, x.Strike)));
         Assert.Equal(m.Select(x => (x.Assault, x.Defender, x.Picture)),
             loaded.Select(x => (x.Assault, x.Defender, x.Picture)));
+    }
+
+    /// <summary>
+    /// Each side's units are on its own tab: the attacker's troops landed in the system and its destroyed units on the
+    /// attacker lists, the defender's on the system lists.
+    /// </summary>
+    [GameFact]
+    public void StrikeListsBySide()
+    {
+        (GameState? game, Messages? log) = New(Owner.Empire);
+        StarSystem s = game.Systems.First(x => x.Owner == Owner.Alliance
+            && Family.IsTroop(x.Contents.FirstOrDefault(y => y.Owner == Owner.Alliance && y.Usable)?.Type ?? 0));
+        GameObject defenders = s.Contents.First(y => y.Owner == Owner.Alliance && Family.IsTroop(y.Type) && y.Usable);
+        GameObject landed = game.Created.First(o => o.Owner == Owner.Empire && Family.IsTroop(o.Type) && o.Usable);
+        GameObject lost = game.Created.Last(o => o.Owner == Owner.Empire && Family.IsTroop(o.Type) && o.Usable);
+        Fleet fleet = game.Fleets.First(f => f.Owner == Owner.Empire);
+        var e = SideSet.Only(Owner.Empire);
+        game.StrikeTrace!.Add(new(game.Day, s, true, Owner.Empire, Owner.Alliance, e, e, [new(fleet, e, [], [])],
+            [defenders, landed], [(lost, e, true), (defenders, e, true)]));
+        List<GameObject>[] l = Assert.Single(log.Update(), x => x.Type == MessageType.Strike).Strike!;
+        Assert.Equal([landed], l[1]);
+        Assert.Equal([defenders], l[0]);
+        Assert.Equal([lost], l[3]);
+        Assert.Equal([defenders], l[2]);
     }
 
     /// <summary>

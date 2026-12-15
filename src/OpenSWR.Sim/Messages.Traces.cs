@@ -8,9 +8,10 @@ public sealed partial class Messages
     /// view is live for the side at the end (only the end pulse validates the message). the defender is the system
     /// owner when the view was live at the start (else 0: the neutral bodies); the attacker is the owner of an
     /// attacking fleet live for the side. Lists (mode-1 walks = Usable content views): L70 the system's contents
-    /// (assault: Captured characters to L90 when owned by the defender, else L98), L78 the live fleets' capital ships
-    /// and their contents (Captured characters to L90), the objects destroyed with a view live at the destroy or with a
-    /// once-Created frozen view at the staging pass to L80 when not Completed or a system, else L88. Skipped when the
+    /// not owned by the attacker (assault: Captured characters to L90 when owned by the defender, else L98), L78 the
+    /// live fleets' capital ships and their contents (Captured characters to L90) and the attacker's units in the
+    /// system, the objects destroyed with a view live at the destroy or with a once-Created frozen view at the staging
+    /// pass to L88 when owned by the attacker, else L80. Skipped when the
     /// side's system view is Destroyed (type MessageType.PlanetDestroyed instead). Coruscant: the classifier drops only
     /// the start pulse; the end pulse still builds the message, and the type-4 owner message and the
     /// MessageType.CoruscantCaptured event are separate groups (ViewMessageType.Owner and the victory-state view
@@ -40,9 +41,13 @@ public sealed partial class Messages
             Owner attacker = r.Fleets.Any(f => f.Live[_side]) ? r.Attacker : Owner.None;
             List<GameObject>[] l = [[], [], [], [], [], []];
             static bool Prisoner(GameObject o) => o is Character { Captured: true };
+            // openswr deviation: the original lists every unit in the system on the system tab (an assault's landed
+            // troops included) and the destroyed units by Completed; here each side's units go to its own tab: the
+            // attacker's to the attacker lists, every other owner's to the system lists.
+            bool Attackers(GameObject o) => o is not StarSystem && o.Owner == r.Attacker;
             foreach (GameObject o in r.Contents)
             {
-                l[r.Assault && Prisoner(o) ? o.Owner == defender ? 4 : 5 : 0].Add(o);
+                l[r.Assault && Prisoner(o) ? o.Owner == defender ? 4 : 5 : Attackers(o) ? 1 : 0].Add(o);
             }
 
             foreach (StrikeFleet f in r.Fleets.Where(f => f.Live[_side]))
@@ -53,9 +58,21 @@ public sealed partial class Messages
                     l[Prisoner(o) ? 4 : 1].Add(o);
                 }
             }
+            // The bombardment picture keeps the original's split: an unfinished unit or a system destroyed, else a
+            // completed unit destroyed.
+            bool unfinishedDestroyed = false, completedDestroyed = false;
             foreach ((GameObject o, SideSet live, bool completed) in r.Destroyed.Where(d => d.Live[_side]))
             {
-                l[!completed || o is StarSystem ? 2 : 3].Add(o);
+                if (!completed || o is StarSystem)
+                {
+                    unfinishedDestroyed = true;
+                }
+                else
+                {
+                    completedDestroyed = true;
+                }
+
+                l[Attackers(o) ? 3 : 2].Add(o);
             }
             // Attacker 0 names side 2.
             var att = MessageArg.Of(attacker == Owner.Alliance ? Owner.Alliance : Owner.Empire);
@@ -79,7 +96,7 @@ public sealed partial class Messages
                 title = T(TextId.OrbitalBombardment, sys);
                 body = def is { } d ? T(TextId.OrbitalStrikeSystem, att, d, sys)
                     : T(TextId.OrbitalStrikeNonAligned, att, sys);
-                picture = l[2].Count > 0 ? 11163 : l[3].Count > 0 ? 11164 : 11162;
+                picture = unfinishedDestroyed ? 11163 : completedDestroyed ? 11164 : 11162;
             }
             bool mine = attacker == _side;
             GameMessage m =
