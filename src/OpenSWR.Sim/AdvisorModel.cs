@@ -1,4 +1,5 @@
 using OpenSWR.Sim.Ai;
+using static OpenSWR.Sim.GameMath;
 
 namespace OpenSWR.Sim;
 
@@ -722,9 +723,6 @@ public sealed class AdvisorModel(Owner side)
     }
 
     // List builders (the marks are never asked for).
-
-    /// <summary>Squared distance of a map offset: the rank key of the distance lists.</summary>
-    internal static int Squared(int dx, int dy) => dx * dx + dy * dy;
 
     /// <summary>
     /// The system reached by walking the player's view parents up from <paramref name="o"/> (a manager's parent is its

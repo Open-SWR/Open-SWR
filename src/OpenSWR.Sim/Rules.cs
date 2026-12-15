@@ -11,6 +11,9 @@ public static class GameMath
 
     /// <summary>(a + b - 1) div b.</summary>
     public static int CeilDiv(int a, int b) => (a + b - 1) / b;
+
+    /// <summary>Squared length of a map offset: the rank key of the distance lists.</summary>
+    public static int Squared(int dx, int dy) => dx * dx + dy * dy;
 }
 
 /// <summary>GNPRTB / SDPRTB parameters read with the settings column.</summary>

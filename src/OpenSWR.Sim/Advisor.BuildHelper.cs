@@ -127,7 +127,7 @@ public sealed partial class Advisor
         sectors.Push(new Ai.RankedList(game.Sectors.OrderBy(x => x.Ref)
         .Where(x => systems[x].Any(Own) && systems[x].Any(Idle)).Select(x => ((object)x,
             at is null ? 0
-                : AdvisorModel.Squared(x.Definition.X - at.Sector.Definition.X,
+                : GameMath.Squared(x.Definition.X - at.Sector.Definition.X,
                     x.Definition.Y - at.Sector.Definition.Y))),
                     RankOrder.Descending, Rand));
         if (sectors.Pick() is not Sector sector)
@@ -138,7 +138,7 @@ public sealed partial class Advisor
         var list = new Ai.ListStack();
         list.Push(new Ai.RankedList(systems[sector].Where(x => Idle(x) && Own(x)).Select(x => ((object)x,
             at is null ? 0
-                : AdvisorModel.Squared(x.Definition.X - at.Definition.X, x.Definition.Y - at.Definition.Y))),
+                : GameMath.Squared(x.Definition.X - at.Definition.X, x.Definition.Y - at.Definition.Y))),
                 RankOrder.Descending, Rand));
         return list.Pick() is StarSystem picked ? picked.Managers[(int)mk] : null;
     }

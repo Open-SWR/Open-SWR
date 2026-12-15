@@ -109,7 +109,7 @@ public static partial class Systems
                     : Own(x, Families.Troop, Families.CapitalShip)).ToList();
                 if (units.Count > 0)
                 {
-                    Objects.Destroy(game, units[game.Random.Roll(units.Count - 1, DrawSite.IncidentPick)],
+                    Objects.Destroy(game, game.Random.Pick(units, DrawSite.IncidentPick),
                     DestroyedReason.Incident);
                 }
 

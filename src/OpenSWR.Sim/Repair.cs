@@ -8,7 +8,6 @@ namespace OpenSWR.Sim;
 public static class Repair
 {
     static bool Repairable(GameObject o) => Family.Of(o.Type) is >= Families.CapitalShip and < Families.Headquarters;
-    static bool IsFighter(GameObject o) => Family.Of(o.Type) is >= Families.Fighter and < Families.Headquarters;
     static int Sd(GameState game, GameObject o, SdField field) => game.Definitions.Resolve(o.Type)!.Get(field);
 
     // Damage setters (every write recomputes Damaged).
@@ -48,7 +47,8 @@ public static class Repair
             return;
         }
 
-        bool damaged = IsFighter(unit) ? unit.SquadSizeDamage != 0 : unit.HullDamage != 0 || CriticalSum(unit) != 0;
+        bool damaged = Family.IsFighter(unit.Type) ? unit.SquadSizeDamage != 0
+            : unit.HullDamage != 0 || CriticalSum(unit) != 0;
         if (unit.Damaged == damaged)
         {
             return;
@@ -63,7 +63,7 @@ public static class Repair
     /// repair days, chosen by FastRepair.
     /// </summary>
     static int Period(GameState game, GameObject unit) =>
-        (IsFighter(unit) ? unit.FastRepair ? game.Rules.FighterFastRepairDays : game.Rules.FighterRepairDays
+        (Family.IsFighter(unit.Type) ? unit.FastRepair ? game.Rules.FighterFastRepairDays : game.Rules.FighterRepairDays
         : unit.FastRepair ? game.Rules.CapitalShipFastRepairDays : game.Rules.CapitalShipRepairDays);
 
     /// <summary>
@@ -142,14 +142,14 @@ public static class Repair
             foreach (GameObject ship in fleet.Contents.Where(x => Family.IsCapitalShip(x.Type) && x.Existing).ToList())
             {
                 UpdateFastRepair(game, s, ship);
-                foreach (GameObject f in ship.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+                foreach (GameObject f in ship.Contents.Where(x => Family.IsFighter(x.Type) && x.Existing).ToList())
                 {
                     UpdateFastRepair(game, s, f);
                 }
             }
         }
 
-        foreach (GameObject f in s.Contents.Where(x => IsFighter(x) && x.Existing).ToList())
+        foreach (GameObject f in s.Contents.Where(x => Family.IsFighter(x.Type) && x.Existing).ToList())
         {
             UpdateFastRepair(game, s, f);
         }
@@ -204,7 +204,7 @@ public static class Repair
     /// </summary>
     internal static void Step(GameState game, GameObject unit)
     {
-        if (IsFighter(unit))
+        if (Family.IsFighter(unit.Type))
         {
             if (unit.SquadSizeDamage > 0)
             {

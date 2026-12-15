@@ -1,3 +1,5 @@
+using static OpenSWR.Sim.GameMath;
+
 namespace OpenSWR.Sim.Ai;
 
 /// <summary>Computer world model, part: ranked sector, system and fleet lists.</summary>
@@ -35,8 +37,6 @@ public sealed partial class WorldModel
         return new(sector.Systems.Where(pass).Select(x => ((object)x, at is null ? 0 : Squared(
             x.System.Definition.X - at.Definition.X, x.System.Definition.Y - at.Definition.Y))), dir, Rand);
     }
-
-    static int Squared(int dx, int dy) => dx * dx + dy * dy;
 
     /// <summary>Sector list: value is the sector's field, or 100 when it is 0 (not specced: reads 0, so 100).</summary>
     public RankedList SectorDefaultList(Func<AiSector, bool> pass, RankOrder dir) =>

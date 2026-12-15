@@ -712,8 +712,7 @@ public static class Economy
 
     /// <summary>
     /// Facility balancing: need = TotalRequired - Overflow - Completed. Picks re-walk members in key order and keep
-    /// only a strictly better one, so ties go to the first in key order. Waking needs the Usable flag and
-    /// Suspended clear; otherwise the pick stays IDLE and still counts.
+    /// only a strictly better one, so ties go to the first in key order.
     /// </summary>
     public static void Balance(GameState game, ManufacturingManager m)
     {
@@ -736,16 +735,8 @@ public static class Economy
             for (int i = Math.Min(need - active, usable.Count(f => f.State == FacilityState.Idle)); i > 0; i--)
             {
                 // First of equal minima.
-                Facility? pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate);
-                if (pick is null)
-                {
-                    break;
-                }
-
-                if (pick.Usable)
-                {
-                    SetState(game, pick, FacilityState.Waiting);
-                }
+                Facility pick = usable.Where(f => f.State == FacilityState.Idle).MinBy(f => f.ProcessingRate)!;
+                SetState(game, pick, FacilityState.Waiting);
             }
         }
         else
@@ -902,7 +893,7 @@ public static class Economy
             return;
         }
 
-        GameObject pick = candidates[game.Random.Roll(candidates.Count - 1, DrawSite.Autoscrap)];
+        GameObject pick = game.Random.Pick(candidates, DrawSite.Autoscrap);
         pick.AutoscrapRequested = true;
         Objects.Destroy(game, pick, DestroyedReason.MaintenanceScrap);
     }

@@ -174,7 +174,8 @@ public static class NewGame
 
         core.RemoveAll(s => s.Common.Ref == Refs.Coruscant);
         rim.RemoveAll(s => s.Common.Ref == Refs.Yavin);
-        SystemRecord hq = rim[game.Random.Roll(rimCount - 2, DrawSite.Allocation)];
+        // Roll can return its bound, one past the list; the clamp to the last system is Inferred.
+        SystemRecord hq = rim[Math.Min(game.Random.Roll(rimCount - 2, DrawSite.Allocation), rim.Count - 1)];
         rim.Remove(hq);
 
         // Coruscant, set aside above, takes one place of the Empire loyal bucket.
@@ -184,7 +185,7 @@ public static class NewGame
         };
         for (int k = coreCount - 2; k >= 0; k--)
         {
-            SystemRecord system = core[game.Random.Roll(k, DrawSite.Allocation)];
+            SystemRecord system = core[Math.Min(game.Random.Roll(k, DrawSite.Allocation), core.Count - 1)];
             core.Remove(system);
             (List<SystemRecord> List, int Room) bucket = buckets.First(x => x.List.Count < x.Room);
             bucket.List.Add(system);
@@ -549,7 +550,7 @@ public static class NewGame
             }
 
             var systems = game.SystemsOf(side).ToList();
-            StarSystem system = systems[game.Random.Roll(systems.Count - 1, DrawSite.UnitSystem)];
+            StarSystem system = game.Random.Pick(systems, DrawSite.UnitSystem);
             GameObject target = system;
             if (entry.Items[0].Ref.Value != 0 && Family.IsCapitalShip(entry.Items[0].Ref.Value))
             {
@@ -621,14 +622,16 @@ public static class NewGame
     {
         var systems = game.SystemsOf(side).ToList();
         var fleets = game.FleetsOf(side).Where(f => f.Usable).ToList();
-        int r = game.Random.Roll(systems.Count + fleets.Count - 1, DrawSite.Location);
+        // Roll can return its bound, one past the last fleet; the clamp is Inferred.
+        int r = Math.Min(game.Random.Roll(systems.Count + fleets.Count - 1, DrawSite.Location),
+            systems.Count + fleets.Count - 1);
         if (r < systems.Count)
         {
             return systems[r];
         }
 
         var ships = fleets[r - systems.Count].Contents.Where(o => Family.IsCapitalShip(o.Type)).ToList();
-        return ships[game.Random.Roll(ships.Count - 1, DrawSite.Location)];
+        return game.Random.Pick(ships, DrawSite.Location);
     }
 
     // Places one random unplaced minor of the side at a random location.
@@ -642,7 +645,7 @@ public static class NewGame
             return;
         }
 
-        Place(game, unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)], location);
+        Place(game, game.Random.Pick(unplaced, DrawSite.Minor), location);
         // Last minor placed.
         if (unplaced.Count == 1)
         {

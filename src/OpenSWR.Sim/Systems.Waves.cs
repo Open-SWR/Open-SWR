@@ -147,7 +147,7 @@ public static partial class Systems
     static StarSystem? Pick(GameState game, string site)
     {
         var systems = game.Systems.Where(x => x.Existing).ToList();
-        return systems.Count == 0 ? null : systems[game.Random.Roll(systems.Count - 1, site)];
+        return systems.Count == 0 ? null : game.Random.Pick(systems, site);
     }
 
     /// <summary>
@@ -360,9 +360,8 @@ public static partial class Systems
 
         for (; k > 0 && facilities.Count > 0; k--)
         {
-            int i = game.Random.Roll(facilities.Count - 1, DrawSite.EnergyOverflow);
-            GameObject f = facilities[i];
-            facilities.RemoveAt(i);
+            GameObject f = game.Random.Pick(facilities, DrawSite.EnergyOverflow);
+            facilities.Remove(f);
             Overflow(game, f);
         }
     }

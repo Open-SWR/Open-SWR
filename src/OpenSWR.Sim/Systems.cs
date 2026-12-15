@@ -107,9 +107,8 @@ public static partial class Systems
             : s.Support >= g ? Owner.Alliance
             : s.SupportFor(Owner.Empire) >= g ? Owner.Empire
             : Owner.Neutral;
-        bool Troops(Owner side) => s.Contents.Any(o => Family.IsTroop(o.Type) && o.Usable && o.Owner == side);
-        bool a = Troops(Owner.Alliance);
-        bool e = Troops(Owner.Empire);
+        bool a = Troops(s, Owner.Alliance) > 0;
+        bool e = Troops(s, Owner.Empire) > 0;
         Owner military = a && e ? s.Control.Military : a ? Owner.Alliance : e ? Owner.Empire : Owner.None;
         return new(military != Owner.None ? military : support, support, military);
     }

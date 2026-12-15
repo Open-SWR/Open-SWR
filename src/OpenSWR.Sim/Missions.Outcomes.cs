@@ -102,7 +102,7 @@ public static partial class Missions
                 ?? unmarked.FirstOrDefault(x => x.Ref == Refs.Vader) : null;
             if (pick is null && unmarked.Count > 0)
             {
-                pick = unmarked[game.Random.Roll(unmarked.Count - 1, DrawSite.ForcePick)];
+                pick = game.Random.Pick(unmarked, DrawSite.ForcePick);
             }
 
             if (pick is not null)
@@ -631,13 +631,13 @@ public static partial class Missions
             && x.Usable && x.Owner == target.Owner && x != target).ToList();
         for (int k = Math.Min(n, candidates.Count); k > 0; k--)
         {
-            int i = game.Random.Roll(candidates.Count - 1, DrawSite.RevealPick);
+            StarSystem picked = game.Random.Pick(candidates, DrawSite.RevealPick);
             // ExtraSystemKey setter: live side views post extra system notification (mission, system) before the hook;
             // key not stored (no sim reader).
-            game.ViewMessage(ViewMessageType.EspionageExtraSystem, m, candidates[i]);
+            game.ViewMessage(ViewMessageType.EspionageExtraSystem, m, picked);
             // Class hook.
-            Knowledge.Update(game, candidates[i], KnowledgeMode.Everything, m.Owner);
-            candidates.RemoveAt(i);
+            Knowledge.Update(game, picked, KnowledgeMode.Everything, m.Owner);
+            candidates.Remove(picked);
         }
     }
 
@@ -655,7 +655,7 @@ public static partial class Missions
             return null;
         }
 
-        Character c = unplaced[game.Random.Roll(unplaced.Count - 1, DrawSite.Minor)];
+        Character c = game.Random.Pick(unplaced, DrawSite.Minor);
         Objects.SetParent(game, c, location);
         Objects.SetCreated(game, c);
         NewGame.StatRoll(game, c);

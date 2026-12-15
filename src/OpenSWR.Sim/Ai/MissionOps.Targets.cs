@@ -321,7 +321,8 @@ public static partial class MissionOps
             return null;
         }
 
-        int i = m.Rand(candidates.Count);
+        // Rand(n) can rarely return n; the original reads past its list there, the clamp is Inferred.
+        int i = Math.Min(m.Rand(candidates.Count), candidates.Count - 1);
         op.Objective = candidates[i].Agent;
         return r;
     }

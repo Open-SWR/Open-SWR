@@ -51,6 +51,21 @@ public class GameRandomTests
         Assert.Equal(101, rng.Rand(101));
     }
 
+    /// <summary>Pick clamps the rare out-of-range roll to the last item and draws like roll(count - 1).</summary>
+    [Fact]
+    public void PickClampsToLastItem()
+    {
+        // Seed s with 41358*s == 2147483646, so the next state is 2147483646 and roll(2) returns 3.
+        long seed = int.MaxValue - BigIntegerModInverse(41358, int.MaxValue);
+        Assert.Equal(2147483646L, 41358L * seed % int.MaxValue);
+        var pick = new GameRandom((int)seed);
+        var roll = new GameRandom((int)seed);
+        Assert.Equal("c", pick.Pick<string>(["a", "b", "c"]));
+        Assert.Equal(3, roll.Roll(2));
+        Assert.Equal(roll.State, pick.State);
+        Assert.Equal(1, pick.Draws);
+    }
+
     static long BigIntegerModInverse(long a, long m) => (long)System.Numerics.BigInteger.ModPow(a, m - 2, m);
 
     /// <summary>A seed outside the generator's range throws.</summary>

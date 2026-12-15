@@ -53,6 +53,13 @@ public sealed class GameRandom
     /// <summary>K >= 0 gives 0..k (rarely k + 1); k &lt; 0 gives -rand(1 - k). roll(0) draws nothing.</summary>
     public int Roll(int k, string site = "") => k >= 0 ? Rand(k + 1, site) : -Rand(1 - k, site);
 
+    /// <summary>
+    /// One item drawn as roll(count - 1) (same draws and trace). Roll can return count, where the original reads one
+    /// past its list; the clamp to the last item is Inferred.
+    /// </summary>
+    public T Pick<T>(IReadOnlyList<T> items, string site = "") =>
+        items[Math.Min(Roll(items.Count - 1, site), items.Count - 1)];
+
     /// <summary>Random number from lo to hi, both included.</summary>
     public int Between(int lo, int hi, string site = "") => lo + Roll(hi - lo, site);
 
