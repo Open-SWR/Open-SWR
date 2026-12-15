@@ -185,6 +185,23 @@ public class ObjectMenuTests
     }
 
     /// <summary>
+    /// A prisoner's captor sees its Command rows and Retire greyed.
+    /// </summary>
+    [GameFact]
+    public void PrisonerCommandRowsGreyed()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196), Definitions);
+        Character prisoner = game.Systems.SelectMany(s => s.Contents).OfType<Character>().First(c =>
+            c.Owner == Owner.Alliance && c.Definition.CanBeGeneral != 0);
+        Prisoners.Capture(game, prisoner, null);
+        Assert.Equal((true, Owner.Empire), (prisoner.Captured, prisoner.Owner));
+        List<CommandRow> rows = ObjectCommands.Rows(game, Owner.Empire, [(prisoner, GroupMode.Object)]);
+        Assert.All(rows.Where(r => r.Id is CommandType.ClearCommand or CommandType.MakeCommander
+            or CommandType.MakeAdmiral or CommandType.MakeGeneral or CommandType.CharacterOrder),
+            r => Assert.False(r.Enabled));
+    }
+
+    /// <summary>
     /// A command kind has one holder per post. Giving it to a second character aboard the same fleet clears the first.
     /// </summary>
     [GameFact]

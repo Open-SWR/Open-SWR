@@ -174,6 +174,13 @@ public static class ObjectCommands
         {
             return false;
         }
+        // Inferred: a prisoner belongs to its captor's side but takes no command post and cannot be retired.
+        if (id is CommandType.ClearCommand or CommandType.MakeCommander or CommandType.MakeAdmiral
+            or CommandType.MakeGeneral or CommandType.CharacterOrder
+            && selection.Any(s => s.Object is Character { Captured: true }))
+        {
+            return false;
+        }
 
         OrderResult result = Orders.Validate(game, Build(id, side, selection));
         if (result.Success)
