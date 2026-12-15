@@ -50,8 +50,9 @@ public static class FrontSettings
     /// </summary>
     public static readonly Vector2I[] Resolutions = [new(640, 480), new(800, 600), new(1024, 768), new(1280, 960),
         new(1600, 1200), new(1920, 1440), new(2560, 1920)];
+    static readonly Vector2I DefaultResolution = new(1280, 960);
     /// <summary>Window size chosen in the launcher.</summary>
-    public static Vector2I Resolution { get; set; } = new(1280, 960);
+    public static Vector2I Resolution { get; set; } = DefaultResolution;
     /// <summary>True for full-screen mode.</summary>
     public static bool Fullscreen { get; set; }
     /// <summary>The computer opponent of new games (launcher option): the original AI by default.</summary>
@@ -60,6 +61,11 @@ public static class FrontSettings
     /// The OpenSWR AI's chat lines to the player (launcher option; a preference, not game state): on by default.
     /// </summary>
     public static bool ComputerChat { get; set; } = true;
+    /// <summary>
+    /// Writes a readable detail block for every human command into the game log (openswr extra, off by default): the
+    /// mission kind, target and each team member or decoy with its loyalty for missions.
+    /// </summary>
+    public static bool HumanActionLog { get; set; }
 
     /// <summary>Reads the settings from the settings file.</summary>
     public static void Load()
@@ -73,11 +79,15 @@ public static class FrontSettings
             Displays[o] = (bool)cfg.GetValue("options", DisplayKey(o), true);
         }
 
-        Resolution = (Vector2I)cfg.GetValue("display", "resolution", Resolution);
+        // A hand-edited or damaged entry falls back to the default instead of an odd or zero window size.
+        Variant resolution = cfg.GetValue("display", "resolution", DefaultResolution);
+        Resolution = resolution.VariantType == Variant.Type.Vector2I && Resolutions.Contains(resolution.AsVector2I())
+            ? resolution.AsVector2I() : DefaultResolution;
         Fullscreen = (bool)cfg.GetValue("display", "fullscreen", false);
         Opponent = (int)cfg.GetValue("options", "computer_opponent", 0) == 1 ? OpenSWR.Sim.ComputerOpponent.OpenSWR
             : OpenSWR.Sim.ComputerOpponent.Original;
         ComputerChat = (bool)cfg.GetValue("options", "computer_chat", true);
+        HumanActionLog = (bool)cfg.GetValue("options", "human_action_log", false);
         Apply();
     }
 
@@ -107,7 +117,31 @@ public static class FrontSettings
         cfg.SetValue("display", "fullscreen", Fullscreen);
         cfg.SetValue("options", "computer_opponent", (int)Opponent);
         cfg.SetValue("options", "computer_chat", ComputerChat);
-        cfg.Save(GameFiles.SettingsPath);
+        cfg.SetValue("options", "human_action_log", HumanActionLog);
+        SaveAtomically(cfg, GameFiles.SettingsPath);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="cfg"/> to a temporary file first and then replaces <paramref name="file"/> with it, so a
+    /// crash or a full disk mid-write keeps the old file whole. A failure is a warning.
+    /// </summary>
+    public static void SaveAtomically(ConfigFile cfg, string file)
+    {
+        string tmp = file + ".tmp";
+        Error error = cfg.Save(tmp);
+        if (error != Error.Ok)
+        {
+            GD.PushWarning($"{file} not saved: {error}");
+            return;
+        }
+        try
+        {
+            System.IO.File.Move(ProjectSettings.GlobalizePath(tmp), ProjectSettings.GlobalizePath(file), true);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"{file} not saved: {ex.Message}");
+        }
     }
 
     /// <summary>Creates the buses if missing and sets their volume from the attenuation.</summary>

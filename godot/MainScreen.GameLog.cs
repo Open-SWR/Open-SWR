@@ -40,13 +40,26 @@ public partial class MainScreen
             }
 
             _gameLog = GameLog.Attach(game, new System.IO.StreamWriter(new System.IO.FileStream(file,
-                System.IO.FileMode.CreateNew)), loaded);
+                System.IO.FileMode.CreateNew)), loaded, o => ObjectName(o, title: false),
+                FrontSettings.HumanActionLog);
             GD.Print($"game log: {file}");
             DeleteOldGameLogs(folder, file);
         }
         catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
         {
             GD.PushWarning($"no game log: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Takes over the Log Player Actions option when the screen comes back from the options screen (which takes it out
+    /// of the tree), so a change made during a game applies to the running log.
+    /// </summary>
+    void ApplyLogOption()
+    {
+        if (_gameLog is not null)
+        {
+            _gameLog.HumanDetail = FrontSettings.HumanActionLog;
         }
     }
 

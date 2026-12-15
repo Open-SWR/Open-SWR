@@ -136,6 +136,34 @@ public sealed class LogCommand
     public int RefusalCategory { get; set; }
     /// <summary>Refusal code when refused.</summary>
     public int RefusalCode { get; set; }
+    /// <summary>Readable detail of the action when human-action logging is on and the side is human; else null.</summary>
+    public LogHumanAction? Human { get; set; }
+}
+
+/// <summary>
+/// Readable detail of one human command, written only when human-action logging is on. For a mission it names the
+/// mission kind, the target and every team member and decoy with its loyalty; for another command it names the target
+/// and the acting units.
+/// </summary>
+public sealed class LogHumanAction
+{
+    /// <summary>Mission kind of a mission-creation command, else null.</summary>
+    public string? Mission { get; set; }
+    /// <summary>Readable name of the target object (the target planet or character), or null.</summary>
+    public string? Target { get; set; }
+    /// <summary>The acting units: a mission's team and decoys, else the command's units.</summary>
+    public List<LogActor> Actors { get; set; } = [];
+}
+
+/// <summary>One participant of a human action: its role, name and loyalty.</summary>
+public sealed class LogActor
+{
+    /// <summary>Role in the action: "team" or "decoy" for a mission, else "unit".</summary>
+    public string Role { get; set; } = "";
+    /// <summary>Readable name of the unit.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Loyalty skill of the unit (0 for a unit without one).</summary>
+    public int Loyalty { get; set; }
 }
 
 /// <summary>A side's battle decision float as the battle setup read it.</summary>
@@ -294,17 +322,28 @@ public sealed class GameLog : IDisposable
     readonly GameState _game;
     readonly TextWriter _writer;
     readonly List<LogFloat> _floats = [];
+    readonly Func<GameObject, string>? _name;
     int _day;
 
-    GameLog(GameState game, TextWriter writer) => (_game, _writer, _day) = (game, writer, game.Day);
+    GameLog(GameState game, TextWriter writer, Func<GameObject, string>? name, bool humanDetail) =>
+        (_game, _writer, _name, HumanDetail, _day) = (game, writer, name, humanDetail, game.Day);
+
+    /// <summary>
+    /// True while every human command also gets a readable detail block (<see cref="LogHumanAction"/>); the player can
+    /// switch it during a game, and the change applies from the next command.
+    /// </summary>
+    public bool HumanDetail { get; set; }
 
     /// <summary>
     /// Starts the log of <paramref name="game"/> on <paramref name="writer"/> (closed by Dispose) and writes the
-    /// header.
+    /// header. With <paramref name="humanDetail"/> on, every human command also gets a readable detail block
+    /// (<see cref="LogHumanAction"/>); <paramref name="name"/> resolves an object to its display name for it (the raw
+    /// family and index without one).
     /// </summary>
-    public static GameLog Attach(GameState game, TextWriter writer, bool loaded = false)
+    public static GameLog Attach(GameState game, TextWriter writer, bool loaded = false,
+        Func<GameObject, string>? name = null, bool humanDetail = false)
     {
-        var log = new GameLog(game, writer);
+        var log = new GameLog(game, writer, name, humanDetail);
         UiRandom.Shared.EnsureSeeded();
         GameSettings settings = game.Settings;
         log.Write(new LogLine
@@ -396,8 +435,37 @@ public sealed class GameLog : IDisposable
         }
         if (c.Type != CommandType.TickToken)
         {
-            Write(new LogLine { Command = Describe(_game, c, result) });
+            LogCommand line = Describe(_game, c, result);
+            if (HumanDetail && IsHuman(c.Side))
+            {
+                line.Human = HumanAction(c);
+            }
+
+            Write(new LogLine { Command = line });
         }
+    }
+
+    bool IsHuman(Owner side) =>
+        _game.Controllers.TryGetValue(side, out Controller? controller)
+        && controller is not (ComputerController or OpenSWRController);
+
+    /// <summary>The readable detail of a human command: mission kind and target (when a mission), and every unit.</summary>
+    LogHumanAction HumanAction(Command c)
+    {
+        string Name(GameObject o) => _name?.Invoke(o) ?? $"{Family.Of(o.Type)}:{SdRef.IndexOf(o.Type)}";
+        // A mission order without a mission type (0) is logged like any other command.
+        bool mission = c.Type is CommandType.CreateMission or CommandType.CreateMoveMission && c.Fields.Length >= 3
+            && c.Fields[2] != 0;
+        LogActor Actor(GameObject o, string role) =>
+            new() { Role = role, Name = Name(o), Loyalty = o is Agent a ? a.Skills[SkillIndex.Loyalty] : 0 };
+        var action = new LogHumanAction
+        {
+            Mission = mission ? ((MissionKind)Family.Of(c.Fields[2])).ToString() : null,
+            Target = c.ArgRef is { } target ? Name(target) : null,
+        };
+        action.Actors.AddRange(c.Targets.Select(t => Actor(t.Target, mission ? "team" : "unit")));
+        action.Actors.AddRange(c.Decoys.Select(d => Actor(d, "decoy")));
+        return action;
     }
 
     /// <summary>A battle setup read a side's decision float.</summary>

@@ -167,17 +167,11 @@ public static class ObjectCommands
         {
             return false;
         }
-        // Inferred (the applicability test is not read): a command post the character's definition does not allow is
-        // greyed; validation itself has no such check.
-        if (id is CommandType.MakeCommander or CommandType.MakeAdmiral or CommandType.MakeGeneral
-            && !selection.All(s => s.Object is Character c && CanHold(c, id)))
-        {
-            return false;
-        }
-        // Inferred: a prisoner belongs to its captor's side but takes no command post and cannot be retired.
+        // Inferred (the applicability test is not read; validation has no such check): a prisoner takes no command
+        // post and cannot be retired, and a post the character's definition does not allow is greyed.
         if (id is CommandType.ClearCommand or CommandType.MakeCommander or CommandType.MakeAdmiral
             or CommandType.MakeGeneral or CommandType.CharacterOrder
-            && selection.Any(s => s.Object is Character { Captured: true }))
+            && !selection.All(s => s.Object is Character c && Allowed(c, id)))
         {
             return false;
         }
@@ -199,12 +193,16 @@ public static class ObjectCommands
         };
     }
 
-    /// <summary>The character's definition allows the command post the command gives.</summary>
-    static bool CanHold(Character character, CommandType id) => id switch
+    /// <summary>
+    /// A Command row or Retire for the character: never for a prisoner (it belongs to its captor's side); a post only
+    /// when the character's definition allows it.
+    /// </summary>
+    static bool Allowed(Character character, CommandType id) => !character.Captured && id switch
     {
         CommandType.MakeCommander => character.Definition.CanBeCommander != 0,
         CommandType.MakeAdmiral => character.Definition.CanBeAdmiral != 0,
-        _ => character.Definition.CanBeGeneral != 0,
+        CommandType.MakeGeneral => character.Definition.CanBeGeneral != 0,
+        _ => true,
     };
 
     /// <summary>The selection's agents: agents directly, a system's own characters for the ground mode.</summary>

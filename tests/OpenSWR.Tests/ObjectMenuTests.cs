@@ -196,9 +196,10 @@ public class ObjectMenuTests
         Prisoners.Capture(game, prisoner, null);
         Assert.Equal((true, Owner.Empire), (prisoner.Captured, prisoner.Owner));
         List<CommandRow> rows = ObjectCommands.Rows(game, Owner.Empire, [(prisoner, GroupMode.Object)]);
-        Assert.All(rows.Where(r => r.Id is CommandType.ClearCommand or CommandType.MakeCommander
-            or CommandType.MakeAdmiral or CommandType.MakeGeneral or CommandType.CharacterOrder),
-            r => Assert.False(r.Enabled));
+        List<CommandRow> greyed = [.. rows.Where(r => r.Id is CommandType.ClearCommand or CommandType.MakeCommander
+            or CommandType.MakeAdmiral or CommandType.MakeGeneral or CommandType.CharacterOrder)];
+        Assert.Equal(5, greyed.Count);
+        Assert.All(greyed, r => Assert.False(r.Enabled));
     }
 
     /// <summary>

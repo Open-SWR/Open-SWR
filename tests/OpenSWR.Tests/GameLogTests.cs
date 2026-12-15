@@ -93,6 +93,135 @@ public class GameLogTests
         Assert.True(replay.DifferenceCount > 0);
     }
 
+    /// <summary>
+    /// With human-action logging on, a human mission command gets a detail block: the mission kind, the resolved names,
+    /// and every team member and decoy with its role and loyalty.
+    /// </summary>
+    [GameFact]
+    public void HumanActionLogDetailsAMission()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed), Definitions);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        game.Sides[Owner.Alliance].Speed = TicksPerDay;
+
+        Character[] characters = [.. game.Characters.Where(c => c.Skills[SkillIndex.Loyalty] > 0).Take(2)];
+        StarSystem target = game.Systems.First();
+        MissionRecord mission = Definitions.Missions.First(m
+            => (MissionKind)Family.Of(m.Common.Ref) == MissionKind.Espionage);
+        var kind = (MissionKind)Family.Of(mission.Common.Ref);
+
+        var text = new StringWriter();
+        using (GameLog.Attach(game, text, name: o => $"NAME{o.Id}", humanDetail: true))
+        {
+            game.Clock.Submit(new Command(CommandType.CreateMission, Owner.Alliance)
+            {
+                Targets = [(characters[0], GroupMode.Object)],
+                Decoys = [characters[1]],
+                ArgRef = target,
+                Fields = [0, 0, mission.Common.Ref],
+            });
+            while (game.Clock.DispatchOne(game))
+            { }
+        }
+
+        string log = text.ToString();
+        Assert.Contains("\"human\":{", log);
+        Assert.Contains($"\"mission\":\"{kind}\"", log);
+        Assert.Contains($"\"target\":\"NAME{target.Id}\"", log);
+        Assert.Contains("\"role\":\"team\"", log);
+        Assert.Contains("\"role\":\"decoy\"", log);
+        Assert.Contains($"\"name\":\"NAME{characters[0].Id}\"", log);
+        Assert.Contains("\"loyalty\":", log);
+    }
+
+    /// <summary>A new game with a human Alliance and a computer Empire, for logging single commands.</summary>
+    static GameState HumanGame()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 1, 1, 0, Seed), Definitions);
+        game.Controllers[Owner.Alliance] = new HumanController(Owner.Alliance);
+        game.Controllers[Owner.Empire] = new ComputerController(Owner.Empire);
+        return game;
+    }
+
+    /// <summary>Runs the command as the strategy screen does with a player's order and returns its log line.</summary>
+    static string LoggedLine(GameState game, StringWriter text, Command command)
+    {
+        game.Clock.Submit(command);
+        while (game.Clock.DispatchOne(game))
+        { }
+
+        return text.ToString().Split('\n').Last(l => l.Contains("\"command\":"));
+    }
+
+    static Command Rename(GameState game, Owner side) => new(CommandType.Rename, side)
+    {
+        Targets = [(game.Characters.First(), GroupMode.Object)],
+        Text = "Renamed",
+    };
+
+    /// <summary>A human command that is not a mission lists its units with the role unit and names no mission.</summary>
+    [GameFact]
+    public void HumanNonMissionCommandListsUnits()
+    {
+        GameState game = HumanGame();
+        var text = new StringWriter();
+        using var log = GameLog.Attach(game, text, humanDetail: true);
+        string line = LoggedLine(game, text, Rename(game, Owner.Alliance));
+        Assert.Contains("\"human\":{", line);
+        Assert.Contains("\"role\":\"unit\"", line);
+        Assert.DoesNotContain("\"mission\":", line);
+    }
+
+    /// <summary>A mission order without a mission type names no mission kind.</summary>
+    [GameFact]
+    public void TypelessMissionNamesNoMission()
+    {
+        GameState game = HumanGame();
+        var text = new StringWriter();
+        using var log = GameLog.Attach(game, text, humanDetail: true);
+        string line = LoggedLine(game, text, new Command(CommandType.CreateMission, Owner.Alliance)
+        {
+            Targets = [(game.Characters.First(), GroupMode.Object)],
+            ArgRef = game.Systems.First(),
+            Fields = [0, 0, 0],
+        });
+        Assert.Contains("\"human\":{", line);
+        Assert.DoesNotContain("\"mission\":", line);
+    }
+
+    /// <summary>A computer side's command gets no detail block, even with human-action logging on.</summary>
+    [GameFact]
+    public void ComputerCommandHasNoHumanDetail()
+    {
+        GameState game = HumanGame();
+        var text = new StringWriter();
+        using var log = GameLog.Attach(game, text, humanDetail: true);
+        string line = LoggedLine(game, text, Rename(game, Owner.Empire));
+        Assert.DoesNotContain("\"human\":", line);
+    }
+
+    /// <summary>Human-action logging switched on during a game applies from the next command.</summary>
+    [GameFact]
+    public void HumanDetailSwitchedOnAppliesToTheNextCommand()
+    {
+        GameState game = HumanGame();
+        var text = new StringWriter();
+        using var log = GameLog.Attach(game, text);
+        string before = LoggedLine(game, text, Rename(game, Owner.Alliance));
+        log.HumanDetail = true;
+        string after = LoggedLine(game, text, Rename(game, Owner.Alliance));
+        Assert.DoesNotContain("\"human\":", before);
+        Assert.Contains("\"human\":{", after);
+    }
+
+    /// <summary>Without human-action logging, a command line carries no detail block.</summary>
+    [GameFact]
+    public void NoHumanDetailByDefault()
+    {
+        string log = LoggedGame();
+        Assert.DoesNotContain("\"human\":", log);
+    }
+
     /// <summary>A log of a loaded game is refused for replay.</summary>
     [Fact]
     public void LoadedLogIsRefused()

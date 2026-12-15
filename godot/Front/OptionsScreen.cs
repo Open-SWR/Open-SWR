@@ -40,7 +40,8 @@ public partial class OptionsScreen : Control
     public Dictionary<int, FrontButton> Controls { get; } = [];
 
     readonly ConfigFile _slots = new();
-    // A cfg that exists but cannot be read must not be rewritten (it would drop the other slot names).
+    // A cfg that exists but cannot be opened must not be rewritten (it would drop the other slot names); one that does
+    // not parse has lost its names already and is overwritten.
     Error _slotsLoad;
     // Saved-game slots, numbered from 1.
     const int SlotCount = 6;
@@ -138,6 +139,21 @@ public partial class OptionsScreen : Control
             });
         }
 
+        // openreb extra: toggle the human-action game log. No original art or string, so it reuses the display-toggle
+        // art and a plain label in the free band below the save slots.
+        Add(ControlIds.OptionsHumanActionLog, new FrontButton
+        {
+            Up = CommonArt.DisplayToggleOff,
+            CheckedImage = CommonArt.DisplayToggleOn,
+            DisabledImage = CommonArt.DisplayToggleDisabled,
+            Toggle = true,
+            Checked = FrontSettings.HumanActionLog,
+        }, 34, 341, 35, 22, null, () =>
+        {
+            FrontSettings.HumanActionLog = Controls[ControlIds.OptionsHumanActionLog].Checked;
+            FrontSettings.Save();
+            QueueRedraw();
+        });
         Add(ControlIds.OptionsRestart, new FrontButton { Up = CommonArt.RestartUp, Down = CommonArt.RestartDown }, 76,
             381, 42, 42, CommonTexts.RestartGame, RestartGame);
         // Return button images by context.
@@ -151,10 +167,21 @@ public partial class OptionsScreen : Control
                 DisabledImage = Assets.Bitmap((ushort)(r + 2)),
                 Disabled = !InGame
             },
-            162, 382, 42, 42, CommonTexts.ReturnToCommandCenter, () => { FrontSettings.Save(); Return?.Invoke(); });
+            162, 382, 42, 42, CommonTexts.ReturnToCommandCenter, () => Return?.Invoke());
         Add(ControlIds.OptionsExit, new FrontButton { Up = CommonArt.ExitUp, Down = CommonArt.ExitDown }, 248, 381, 42,
-            42, CommonTexts.OptionsExit, () => Exit?.Invoke());
+            42, CommonTexts.OptionsExit, () =>
+            {
+                // Quitting may end the program before the screen leaves the tree.
+                FrontSettings.Save();
+                Exit?.Invoke();
+            });
     }
+
+    /// <summary>
+    /// Saves the settings once on every way out of the screen (Return, Restart, Load, closing the game); the sliders only
+    /// apply their changes while they move.
+    /// </summary>
+    public override void _ExitTree() => FrontSettings.Save();
 
     // (id, toggle y, label y, string, option).
     static readonly (int Id, int Y, int LabelY, int Text, DisplayOption Option)[] Tactical =
@@ -194,9 +221,8 @@ public partial class OptionsScreen : Control
             Changed = v =>
             {
                 set(v);
-                // Changes apply immediately.
+                // Changes apply immediately; the settings file is written when the screen closes.
                 FrontSettings.Apply();
-                FrontSettings.Save();
             },
         });
     }
@@ -234,9 +260,9 @@ public partial class OptionsScreen : Control
         string name = _names[slot - 1].Text.Trim();
         _slots.SetValue($"slot{slot}", "name", name);
         _slots.SetValue($"slot{slot}", "side", (int)side);
-        if (_slotsLoad is Error.Ok or Error.FileNotFound)
+        if (_slotsLoad is Error.Ok or Error.FileNotFound or Error.ParseError)
         {
-            _slots.Save(SlotsPath);
+            FrontSettings.SaveAtomically(_slots, SlotsPath);
         }
 
         _names[slot - 1].Text = name;
@@ -261,7 +287,6 @@ public partial class OptionsScreen : Control
     // Restart confirmation text Inferred: REBDLOG 4634 / 4635 ("Returning to the shuttle cockpit ...").
     void RestartGame()
     {
-        FrontSettings.Save();
         if (InGame && !_savedThisVisit)
         {
             Assets.Confirm(this, $"{DialogText.RestartWarning}\n{DialogText.RestartQuestion}",
@@ -300,6 +325,8 @@ public partial class OptionsScreen : Control
             DrawTextureRect(mark, new Rect2(85, SlotY(i) + 2, 26, 19), false);
             DrawLog.Bitmap(this, mark, new Rect2(85, SlotY(i) + 2, 26, 19));
         }
+        Color log = FrontSettings.HumanActionLog ? On : Off;
+        Assets.DrawText(this, new Rect2(76, 344, 240, 16), "Log Player Actions", 7, log, TextFormat.Row);
         Color music = FrontSettings.MusicOn ? On : Off;
         Assets.DrawText(this, new Rect2(376, 79, 183, 33), CommonText.PlayMusic, 7, music, TextFormat.Row);
         Assets.DrawText(this, new Rect2(581, 79, 31, 33),

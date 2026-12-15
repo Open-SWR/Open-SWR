@@ -33,6 +33,8 @@ public static class ControlIds
     public const int OptionsShowPyrotechnics = 163;
     public const int OptionsHighDetailModels = 164;
     public const int OptionsDisplayHolocube = 166;
+    /// <summary>openreb extra: toggles the human-action game log; no original control id.</summary>
+    public const int OptionsHumanActionLog = 167;
 
     // Strategy frame buttons.
     public const int SystemFinderButton = 301;
