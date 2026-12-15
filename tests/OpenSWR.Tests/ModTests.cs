@@ -278,6 +278,41 @@ public class ModTests(ITestOutputHelper output)
         Assert.Contains("only data: URIs and files inside the mod folder", e.Message);
     }
 
+    /// <summary>A .glb model whose JSON chunk names a file outside the mod folder is refused.</summary>
+    [GameFact]
+    public void AGlbModelNamingAFileOutsideTheModFolderIsRefused()
+    {
+        byte[] json = System.Text.Encoding.UTF8.GetBytes(
+            """{"asset": {"version": "2.0"}, "buffers": [{"uri": "../outside.bin"}]}""");
+        byte[] glb = [.. "glTF"u8, .. BitConverter.GetBytes(2), .. BitConverter.GetBytes(20 + json.Length),
+            .. BitConverter.GetBytes(json.Length), .. "JSON"u8, .. json];
+        ModLoadException e = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.glb"}""",
+            dir => Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"])), ("ship.glb", glb));
+        Assert.Contains("only data: URIs and files inside the mod folder", e.Message);
+    }
+
+    /// <summary>A .gltf model whose buffer file is larger than the model cap is refused.</summary>
+    [GameFact]
+    public void AGltfModelWithABufferLargerThanTheCapIsRefused()
+    {
+        byte[] gltf = System.Text.Encoding.UTF8.GetBytes(
+            """{"asset": {"version": "2.0"}, "buffers": [{"uri": "big.bin"}]}""");
+        ModLoadException e = WithMod(
+            """{"op": "override", "type": "fighter", "id": "base:fighter:3", "model": "ship.gltf"}""",
+            dir =>
+            {
+                // A sparse file: cheap to create, over the 64 MB cap by one byte.
+                using (FileStream f = File.Create(Path.Combine(dir, "m", "big.bin")))
+                {
+                    f.SetLength(64L * 1048576 + 1);
+                }
+
+                return Assert.Throws<ModLoadException>(() => ModLoader.Load(GameDir.Path, dir, ["m"]));
+            }, ("ship.gltf", gltf));
+        Assert.Contains("with the files it names is larger than 64 MB", e.Message);
+    }
+
     /// <summary>Fields load under their names; the old offset names are refused.</summary>
     [GameFact]
     public void FieldsLoadUnderTheirNames()
@@ -459,10 +494,13 @@ public class ModTests(ITestOutputHelper output)
     [InlineData("""{"op": "override", "type": "capitalShip", "id": "base:capitalShip:65", "producer": 5}""",
         "bad defs.json: record 0:")]
     [InlineData("""{"op": "replace", "type": "table", "id": "SYFCCRTB", "entries": [{"key": "5", "value": 0}]}""",
-        "bad defs.json: record 0:")]
+        "entries[0]: key: an integer")]
     [InlineData("""{"op": "replace", "type": "table", "id": "SYFCCRTB", "entries": [{"key": 0, "value": true}]}""",
-        "bad defs.json: record 0:")]
-    [InlineData("""{"op": "replace", "type": "seedTable", "id": "CMUNALTB", "entries": [{"key": 1, "items": [true]}]}""", "bad defs.json: record 0:")]
+        "entries[0]: value: must be an integer, a record id or null")]
+    [InlineData("""{"op": "replace", "type": "seedTable", "id": "CMUNALTB", "entries": [{"key": 1, "items": [true]}]}""", "entries[0]: items[0]: must be an integer, a record id or null")]
+    // Arcs whose sum would wrap the attack strength.
+    [InlineData("""{"op": "override", "type": "capitalShip", "id": "base:capitalShip:65", "fore": {"turbolaser": 2147483647}, "aft": {"turbolaser": 1}}""",
+        "attackStrength.turbolaser: arcs sum above 2147483647")]
     // The old hex forms (no 0x prefix either) and numbers written as strings are refused, with a message that says
     // what to write.
     [InlineData("""{"op": "add", "type": "capitalShip", "id": "x", "name": "X", "family": "15"}""",

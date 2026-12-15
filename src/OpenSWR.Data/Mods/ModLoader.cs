@@ -144,7 +144,8 @@ public static class ModLoader
         {
             errors.Add($"{where}: {field}: '{rel}' is larger than {MaxModelBytes / BytesPerMegabyte} MB.");
         }
-        else if (full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase) && GltfUriError(full, root) is { } bad)
+        else if ((full.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
+            || full.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase)) && GltfFileError(full, root) is { } bad)
         {
             errors.Add($"{where}: {field}: '{rel}' {bad}.");
         }
@@ -181,18 +182,27 @@ public static class ModLoader
 
     /// <summary>Whether the full path <paramref name="full"/> lies inside the folder <paramref name="root"/> (with its
     /// trailing separator).</summary>
-    static bool Inside(string root, string full) => full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    static bool Inside(string root, string full) => full.StartsWith(root,
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>
-    /// What is wrong with the buffer and image uris of a .gltf file, or null: each must be a data: URI or a relative
-    /// path inside the mod folder <paramref name="root"/> (the engine opens them relative to the file, unchecked).
+    /// What is wrong with a .gltf or .glb model file, or null: its JSON is read (a .glb holds it in its first chunk)
+    /// and its uris checked by <see cref="GltfUriError"/>.
     /// </summary>
-    static string? GltfUriError(string gltf, string root)
+    static string? GltfFileError(string model, string root)
     {
+        byte[]? json = model.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
+            ? GlbJson(model)
+            : File.ReadAllBytes(model);
+        if (json is null)
+        {
+            return "is not a binary glTF file";
+        }
+
         JsonDocument doc;
         try
         {
-            doc = JsonDocument.Parse(File.ReadAllBytes(gltf));
+            doc = JsonDocument.Parse(json);
         }
         catch (JsonException)
         {
@@ -201,43 +211,94 @@ public static class ModLoader
 
         using (doc)
         {
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            return doc.RootElement.ValueKind != JsonValueKind.Object
+                ? "is not a glTF JSON file"
+                : GltfUriError(doc.RootElement, model, root);
+        }
+    }
+
+    /// <summary>
+    /// The JSON chunk of a .glb file: a 12-byte header (magic "glTF", version, total length), then the first chunk's
+    /// length at byte 12, its type "JSON" at byte 16 and its data from byte 20. Null when the file is not shaped so.
+    /// </summary>
+    static byte[]? GlbJson(string glb)
+    {
+        using FileStream f = File.OpenRead(glb);
+        byte[] head = new byte[20];
+        if (f.ReadAtLeast(head, head.Length, false) < head.Length || !head.AsSpan(0, 4).SequenceEqual("glTF"u8)
+            || !head.AsSpan(16, 4).SequenceEqual("JSON"u8))
+        {
+            return null;
+        }
+
+        uint length = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(12));
+        if (length > f.Length - head.Length)
+        {
+            return null;
+        }
+
+        byte[] json = new byte[length];
+        f.ReadExactly(json);
+        return json;
+    }
+
+    /// <summary>
+    /// What is wrong with the buffer and image uris of a glTF JSON document, or null: each must be a data: URI or a
+    /// relative path inside the mod folder <paramref name="root"/> (the engine opens them relative to the file,
+    /// unchecked). The model and the files it names are read whole into memory, so together they must fit
+    /// <see cref="MaxModelBytes"/>; named PNGs must fit <see cref="MaxPictureSide"/>.
+    /// </summary>
+    static string? GltfUriError(JsonElement gltf, string model, string root)
+    {
+        long total = new FileInfo(model).Length;
+        foreach (string list in GltfUriLists)
+        {
+            if (!gltf.TryGetProperty(list, out JsonElement items) || items.ValueKind != JsonValueKind.Array)
             {
-                return "is not a glTF JSON file";
+                continue;
             }
 
-            foreach (string list in GltfUriLists)
+            foreach (JsonElement item in items.EnumerateArray())
             {
-                if (!doc.RootElement.TryGetProperty(list, out JsonElement items) || items.ValueKind != JsonValueKind.Array)
+                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("uri", out JsonElement u))
                 {
                     continue;
                 }
 
-                foreach (JsonElement item in items.EnumerateArray())
+                string uri = u.ValueKind == JsonValueKind.String ? u.GetString()! : u.ToString();
+                if (u.ValueKind == JsonValueKind.String && uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("uri", out JsonElement u))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    string uri = u.ValueKind == JsonValueKind.String ? u.GetString()! : u.ToString();
-                    if (u.ValueKind == JsonValueKind.String && uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+                string path = Uri.UnescapeDataString(uri);
+                string full = path.Contains(':')
+                    ? ""
+                    : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(model)!, path));
+                // A colon is a scheme or a drive: never a path relative to the mod folder.
+                if (u.ValueKind != JsonValueKind.String || path.Contains(':') || !Inside(root, full))
+                {
+                    return $"names '{uri}' in {list}: only data: URIs and files inside the mod folder";
+                }
 
-                    string path = Uri.UnescapeDataString(uri);
-                    // A colon is a scheme or a drive: never a path relative to the mod folder.
-                    if (u.ValueKind != JsonValueKind.String || path.Contains(':')
-                        || !Inside(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(gltf)!, path))))
-                    {
-                        return $"names '{uri}' in {list}: only data: URIs and files inside the mod folder";
-                    }
+                // A missing file is the engine's load error, not a risk.
+                if (!File.Exists(full))
+                {
+                    continue;
+                }
+
+                total += new FileInfo(full).Length;
+                if (full.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && PngSize(full) is { } size
+                    && Math.Max(size.Width, size.Height) > MaxPictureSide)
+                {
+                    return $"names '{uri}', larger than {MaxPictureSide} pixels on a side (it is decoded to memory)";
                 }
             }
         }
 
-        return null;
+        return total > MaxModelBytes
+            ? $"with the files it names is larger than {MaxModelBytes / BytesPerMegabyte} MB"
+            : null;
     }
 
     /// <summary>Width and height from a PNG's IHDR chunk; null when the file is not a PNG.</summary>

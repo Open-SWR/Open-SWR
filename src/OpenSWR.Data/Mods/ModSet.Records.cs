@@ -14,8 +14,19 @@ sealed partial class ModSet
     /// <summary>Applies the definition JSON files of one mod, in file name order.</summary>
     public void Apply(ModManifest mod)
     {
-        foreach (string path in Directory.GetFiles(mod.Dir, "*.json", SearchOption.AllDirectories)
-            .OrderBy(p => p, StringComparer.Ordinal))
+        string[] paths;
+        try
+        {
+            paths = Directory.GetFiles(mod.Dir, "*.json", SearchOption.AllDirectories);
+        }
+        catch (Exception e)
+            when (e is IOException or UnauthorizedAccessException)
+        {
+            _errors.Add($"{mod.Id}: {e.Message}");
+            return;
+        }
+
+        foreach (string path in paths.OrderBy(p => p, StringComparer.Ordinal))
         {
             string file = Path.GetRelativePath(mod.Dir, path).Replace('\\', '/');
             if (file == "mod.json")
@@ -447,7 +458,7 @@ sealed partial class ModSet
         if (key.File is "CAPSHPSD" or "FIGHTSD"
             && set.Any(s => s.Split('.')[0] is "fore" or "aft" or "port" or "starboard"))
         {
-            FillWeaponSums(words, set);
+            FillWeaponSums(words, set, where);
         }
     }
 
@@ -534,22 +545,37 @@ sealed partial class ModSet
 
     /// <summary>
     /// Weapon sums (shipped data: AttackStrength = sum of the four arcs, TotalAttackStrength = sum of AttackStrength)
-    /// follow the arcs when a mod sets an arc but not the sums.
+    /// follow the arcs when a mod sets an arc but not the sums. Each arc may be up to the field limit, so the sums are
+    /// taken wide and refused above it rather than wrapped.
     /// </summary>
-    static void FillWeaponSums(SdEditRecord words, HashSet<string> set)
+    void FillWeaponSums(SdEditRecord words, HashSet<string> set, string where)
     {
         foreach ((string Name, SdField Fore, SdField Aft, SdField Port, SdField Starboard, SdField Range,
             SdField Attack) w in WeaponTypes)
         {
             if (!set.Contains($"attackStrength.{w.Name}"))
             {
-                words.Set(w.Attack, words.Get(w.Fore) + words.Get(w.Aft) + words.Get(w.Port) + words.Get(w.Starboard));
+                long sum = (long)words.Get(w.Fore) + words.Get(w.Aft) + words.Get(w.Port) + words.Get(w.Starboard);
+                if (sum > int.MaxValue)
+                {
+                    _errors.Add($"{where}: attackStrength.{w.Name}: arcs sum above {int.MaxValue}.");
+                    continue;
+                }
+
+                words.Set(w.Attack, (uint)sum);
             }
         }
 
         if (!set.Contains("totalAttackStrength"))
         {
-            words.Set(SdField.TotalAttackStrength, WeaponTypes.Aggregate(0u, (sum, w) => sum + words.Get(w.Attack)));
+            long total = WeaponTypes.Sum(w => (long)words.Get(w.Attack));
+            if (total > int.MaxValue)
+            {
+                _errors.Add($"{where}: totalAttackStrength: attack strengths sum above {int.MaxValue}.");
+                return;
+            }
+
+            words.Set(SdField.TotalAttackStrength, (uint)total);
         }
     }
 

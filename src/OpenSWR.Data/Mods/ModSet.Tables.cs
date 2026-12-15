@@ -113,16 +113,29 @@ sealed partial class ModSet
         {
             string at = $"{where}: entries[{k++}]";
             if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("key", out JsonElement keyEl)
-                || !keyEl.TryGetInt32(out int key))
+                || keyEl.ValueKind != JsonValueKind.Number || !keyEl.TryGetInt32(out int key))
             {
                 _errors.Add($"{at}: key: an integer.");
                 continue;
             }
 
             // A bad base id is already reported: 0 keeps the resolver from reporting it again.
-            object? Value(JsonElement v) => v.ValueKind == JsonValueKind.String
-                ? (object?)FullId(mod, v.GetString()!, where) ?? 0
-                : v.ValueKind == JsonValueKind.Null ? null : v.TryGetInt32(out int i) ? i : (object)"";
+            object? Value(JsonElement v, string field)
+            {
+                switch (v.ValueKind)
+                {
+                    case JsonValueKind.String:
+                        return (object?)FullId(mod, v.GetString()!, where) ?? 0;
+                    case JsonValueKind.Null:
+                        return null;
+                    case JsonValueKind.Number when v.TryGetInt32(out int i):
+                        return i;
+                    default:
+                        _errors.Add($"{at}: {field}: must be an integer, a record id or null.");
+                        return 0;
+                }
+            }
+
             if (seed)
             {
                 uint count = 1;
@@ -138,11 +151,13 @@ sealed partial class ModSet
                     continue;
                 }
 
-                raw.Add(new RawEntry(key, null, count, items.EnumerateArray().Select(Value).ToArray()));
+                raw.Add(new RawEntry(key, null, count,
+                    items.EnumerateArray().Select((it, j) => Value(it, $"items[{j}]")).ToArray()));
             }
             else
             {
-                raw.Add(new RawEntry(key, x.TryGetProperty("value", out JsonElement v) ? Value(v) : 0, 0, []));
+                raw.Add(new RawEntry(key, x.TryGetProperty("value", out JsonElement v) ? Value(v, "value") : 0, 0,
+                    []));
             }
         }
 
