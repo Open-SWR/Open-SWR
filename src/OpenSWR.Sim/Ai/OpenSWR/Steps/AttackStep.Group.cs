@@ -19,8 +19,21 @@ internal sealed partial class AttackStep
             return;
         }
 
-        bool committed = ai.Queries.Fleets(game).Any(f => f.Container == target);
+        bool committed = CommittedAt(game, target);
         (List<Fleet> there, bool siege) = LandAtTarget(game, known, used, target, committed);
+        if (game.Settings.Difficulty == 2 && Passed(target))
+        {
+            return;
+        }
+        if (game.Settings.Difficulty == 2 && !ai.Queries.FreshDefenses(game, target)
+            && fleets.Any(f => f.Container != target && ai.Queries.Idle(game, f, used)))
+        {
+            if (ai.Desk.Room && !ai.CharacterMissions.ScoutAssault(game, known, used, target))
+            {
+                PassAssault(game, target);
+            }
+            return;
+        }
         if (!Gather(game, used, fleets, staging, there))
         {
             return;
@@ -64,6 +77,9 @@ internal sealed partial class AttackStep
         }
     }
 
+    bool CommittedAt(GameState game, StarSystem target) =>
+        ai.Queries.Fleets(game).Any(f => f.Container == target);
+
     /// <summary>
     /// At the target: the fleets with troops aboard land them once no known enemy fleet is left (the siege target
     /// is bombarded first); returns those fleets and whether the target is the siege target.
@@ -82,6 +98,12 @@ internal sealed partial class AttackStep
         bool clear = there.Count > 0 && !ai.Swarm.EnemyFleetBars(known, target);
         // The siege target: bombard until the defence and troops are gone, then land.
         bool siege = ai.Swarm.Siege == target;
+        // A second planning pass can run before the first landing or bombardment is dispatched.
+        if (game.Settings.Difficulty == 2 && ai.Outbox.Concat(game.Clock.PendingCommands).Any(c =>
+            c.Side == ai.Side && c.ArgRef == target && (c.Type == CommandType.Assault || c.Type.IsBombard())))
+        {
+            return (there, siege);
+        }
         // Measurement only: why a siege decision at the target lands or not.
         if (siege && ai.Recorder?.SiegeAtTarget is { } atTarget && committed)
         {
@@ -115,6 +137,19 @@ internal sealed partial class AttackStep
 
         return (there, siege);
     }
+
+    internal void PassAssault(GameState game, StarSystem target)
+    {
+        if (Groups.Any(g => g.Target == target) && !Passed(target))
+        {
+            _passed[target.Ref] = game.Day + PassDays;
+            // Keep the existing saved group responsible for fleets already bound for this target.
+            var committed = ai.Queries.Fleets(game).Where(f => f.Container == target).Select(f => f.Ref).ToHashSet();
+            Groups.RemoveAll(g => g.Target == target && (g.Fleet is not { } fleet || !committed.Contains(fleet)));
+        }
+    }
+
+    internal bool Passed(StarSystem target) => _passed.ContainsKey(target.Ref);
 
     /// <summary>
     /// The group's idle fleets elsewhere gather at the staging system; false when the day's budget ran out.

@@ -238,7 +238,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         if (ai.IsEmpire)
         {
             // The groups follow the siege target.
-            FollowSiege(_groups);
+            FollowSiege(round, SiegePassed(game) ? null : Siege);
         }
     }
 
@@ -524,6 +524,11 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             if (!ai.Desk.Room)
             {
                 break;
+            }
+
+            if (round.Game.Settings.Difficulty == 2 && !_groups.Contains(group))
+            {
+                continue;
             }
 
             bool siegeGroup = Siege is { } at && group.Target == at;

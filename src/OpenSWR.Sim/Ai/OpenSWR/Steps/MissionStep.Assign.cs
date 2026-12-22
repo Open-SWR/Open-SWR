@@ -7,6 +7,58 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed partial class MissionStep
 {
+    IEnumerable<Command> QueuedScouts(GameState game) =>
+        ai.Outbox.Concat(game.Clock.PendingCommands).Where(c => c.Side == ai.Side
+            && c.Type == CommandType.CreateMission
+            && (MissionKind)Family.Of(c.Fields[2]) is MissionKind.Espionage or MissionKind.Reconnaissance);
+
+    List<Mission> Running(GameState game) =>
+        [.. game.Missions.Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)];
+
+    // Attack planning runs before mission assignment. Count orders not yet dispatched by the clock.
+    void IncludeQueuedScouts(MissionPlan plan)
+    {
+        foreach (Command command in QueuedScouts(plan.Game))
+        {
+            plan.Targeted.Add(command.ArgRef);
+            if (command.Targets.Any(t => t.Target is Character))
+            {
+                plan.CharacterScouts++;
+            }
+            if ((MissionKind)Family.Of(command.Fields[2]) == MissionKind.Espionage)
+            {
+                plan.SentSpying++;
+            }
+        }
+    }
+
+    internal bool ScoutAssault(GameState game, Known known, Claims used, StarSystem target)
+    {
+        List<Mission> running = Running(game);
+        if (QueuedScouts(game).Any(c => c.ArgRef == target)
+            || running.Any(m => m.Objective == target && m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance))
+        {
+            return true;
+        }
+
+        EndPivots(game);
+        ReserveForPivots(game, known, used);
+        var plan = new MissionPlan(game, known, ai.Queries.Sectors(game), used, [], [], running, ai.Side);
+        IncludeQueuedScouts(plan);
+        if (plan.CharacterScouts < MaxScouts)
+        {
+            plan.Free.AddRange(game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key));
+        }
+        if (plan.Views[target].Explored && Send(plan, target, false, MissionKind.Espionage))
+        {
+            return true;
+        }
+        return TypeOf(game, MissionKind.Reconnaissance) is { } recon
+            && ScoutUnits(game).FirstOrDefault(a => ai.Queries.FreeUnit(a, used)
+                && ai.Queries.MissionValid(game, recon.Common.Ref, [a], [], target)) is { } unit
+            && ai.Desk.Issue(game, OrderDesk.CreateMission(ai.Side, [unit], target, recon.Common.Ref), used);
+    }
+
     /// <summary>
     /// The free characters go on missions in this priority order: hold home (subdue), scout (espionage, or
     /// reconnaissance where espionage is not offered; at most <see cref="MaxScouts"/>), strengthen the home sector
@@ -24,9 +76,7 @@ internal sealed partial class MissionStep
         _plannedAt.Clear();
         var free = game.Characters.Where(c => ai.Queries.Free(c, used)).OrderBy(c => c.Key).ToList();
         var scoutUnits = ScoutUnits(game).Where(a => ai.Queries.FreeUnit(a, used)).ToList();
-        var running = game.Missions
-            .Where(m => m.Owner == ai.Side && !m.Deleted && m.CompletionStatus == MissionCompletion.None)
-            .ToList();
+        List<Mission> running = Running(game);
         Recall(game, known, running, used);
         // Idle special forces alone can still go.
         if ((free.Count == 0 && scoutUnits.Count == 0 && !(FreeSpecialForces(game, used).Count > 0)) || !ai.Desk.Room)
@@ -35,6 +85,10 @@ internal sealed partial class MissionStep
         }
 
         var plan = new MissionPlan(game, known, map, used, free, scoutUnits, running, ai.Side);
+        if (game.Settings.Difficulty == 2)
+        {
+            IncludeQueuedScouts(plan);
+        }
         // The Empire: Mon Mothma's abduction comes before every other mission, then Vader's abductions.
         if (ai.IsEmpire)
         {
@@ -448,8 +502,7 @@ internal sealed partial class MissionStep
                 && m.TargetLocation is StarSystem { } watched
                 && watched.Owner == ai.Side),
             sentWatches = 0;
-        int scouting = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance
-            && m.Team.Any(a => a is Character));
+        int scouting = plan.CharacterScouts;
         foreach (StarSystem system in ai.Defences.WatchTargets(game, known))
         {
             if (watches >= MaxWatches || scouting + sentWatches >= MaxScouts || free.Count == 0 || !ai.Desk.Room)
@@ -478,7 +531,6 @@ internal sealed partial class MissionStep
         Claims used = plan.Used;
         List<Character> free = plan.Free;
         List<Agent> scoutUnits = plan.ScoutUnits;
-        List<Mission> running = plan.Running;
         HashSet<GameObject?> targeted = plan.Targeted;
         Dictionary<StarSystem, Seen> views = plan.Views;
         // 2. Scout: systems never seen or not seen for ScoutAgainDays, home sector first, then by ring, nearest system
@@ -523,8 +575,7 @@ internal sealed partial class MissionStep
             }
         }
 
-        int scouts = running.Count(m => m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance
-            && m.Team.Any(a => a is Character)) + sentWatches;
+        int scouts = plan.CharacterScouts + sentWatches;
         var explored = unscouted.Where(s => views[s].Explored).ToList();
         for (int i = 0; i < explored.Count; i++)
         {
@@ -840,6 +891,9 @@ internal sealed partial class MissionStep
 
         /// <summary>Espionage missions sent now at systems the side does not own.</summary>
         public int SentSpying { get; set; }
+        /// <summary>Character scouts already running or ordered before regular assignment.</summary>
+        public int CharacterScouts { get; set; } = running.Count(m =>
+            m.Kind is MissionKind.Espionage or MissionKind.Reconnaissance && m.Team.Any(a => a is Character));
 
         /// <summary>The espionage budget, worked out on first use.</summary>
         public int? SpyBudget { get; set; }
