@@ -572,7 +572,8 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         {
             var landing = new Command(CommandType.Assault, ai.Side)
             {
-                ArgRef = target, Targets = [(committed, GroupMode.Object)],
+                ArgRef = target,
+                Targets = [(committed, GroupMode.Object)],
             };
             OrderResult legal = Orders.Validate(game, landing);
             Assert.True(legal.Success, $"Expected a legal landing, got {legal}. Blockaded {target.Blockade}, "
