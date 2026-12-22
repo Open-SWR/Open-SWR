@@ -190,6 +190,9 @@ public static partial class SaveGame
                 CompletionStatus = v.CompletionStatus,
                 NeverBeenControlled = v.NeverBeenControlled,
                 Updated = v.Updated,
+                DefensesUpdated = v.DefensesUpdated > 1 && game.Settings.Difficulty is 1 or 2
+                    && game.Controllers.GetValueOrDefault(side) is Ai.OpenSWRController
+                    ? v.DefensesUpdated : 0,
             });
         }
         // Dead slots are not written: an inactive slot of an object in staging (destroyed, final move made) that no

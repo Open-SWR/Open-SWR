@@ -256,6 +256,8 @@ public static partial class SaveGame
         public MissionCompletion CompletionStatus { get; set; }
         /// <summary>OpenSWR view update day.</summary>
         public int Updated { get; set; }
+        /// <summary>OpenSWR defense report day, absent from older saves.</summary>
+        public int DefensesUpdated { get; set; }
         /// <summary>System view NeverBeenControlled.</summary>
         public bool NeverBeenControlled { get; set; }
     }

@@ -85,25 +85,33 @@ internal sealed partial class SwarmStep
     /// Siege retarget: when the siege target changes (the HQ moved and the view knows the new system), the groups on the
     /// old one take the new one; with no new one they choose again.
     /// </summary>
-    void FollowSiege(IEnumerable<AttackGroup> groups)
+    void FollowSiege(SwarmRound round, StarSystem? target)
     {
-        if (_lastSiege is { } old && old != Siege?.Ref)
+        if (_lastSiege is { } old && old != target?.Ref)
         {
-            foreach (AttackGroup? group in groups.Where(g => g.Target?.Ref == old))
+            foreach (AttackGroup? group in _groups.Where(g => g.Target?.Ref == old))
             {
-                group.Target = Siege!;
+                if (round.Game.Settings.Difficulty == 2 && round.FleetOf(group).Container == group.Target)
+                {
+                    continue;
+                }
+
+                group.Target = target!;
             }
         }
 
-        _lastSiege = Siege?.Ref;
+        _lastSiege = target?.Ref;
     }
+
+    bool SiegePassed(GameState game) =>
+        game.Settings.Difficulty == 2 && Siege is { } target && ai.Attacks.Passed(target);
 
     /// <summary>
     /// A swarm group's fleet within <see cref="ReachDays"/> (speed 100) of the siege target takes it, whatever other
     /// groups hold.
     /// </summary>
     bool SiegeReach(GameState game, StarSystem from) =>
-        Siege is { } siege && Orders.TravelDays(game, from, siege, ReachSpeed) <= ReachDays;
+        Siege is { } siege && !SiegePassed(game) && Orders.TravelDays(game, from, siege, ReachSpeed) <= ReachDays;
 
     /// <summary>Test hook: the siege target a fleet at <paramref name="from"/> takes (null: none in reach).</summary>
     internal StarSystem? SiegeTargetFor(GameState game, StarSystem from)

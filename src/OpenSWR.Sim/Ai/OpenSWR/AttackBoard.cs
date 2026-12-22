@@ -8,14 +8,31 @@ namespace OpenSWR.Sim.Ai;
 /// </summary>
 internal sealed class AttackGroup(StarSystem target)
 {
+    StarSystem _target = target;
+
     /// <summary>The target system.</summary>
-    public StarSystem Target { get; set; } = target;
+    public StarSystem Target
+    {
+        get => _target;
+        set
+        {
+            if (_target != value)
+            {
+                Partner = null;
+            }
+            _target = value;
+        }
+    }
     /// <summary>The staging system (null = none).</summary>
     public StarSystem? Staging { get; set; }
     /// <summary>The first day the group was held back (null = not held).</summary>
     public int? HeldSince { get; set; }
-    /// <summary>The group's one fleet.</summary>
+    /// <summary>The group's lead fleet.</summary>
     public uint? Fleet { get; set; }
+    /// <summary>The second fleet reserved until a joint launch.</summary>
+    public uint? Partner { get; set; }
+
+    internal bool Contains(Fleet fleet) => Fleet == fleet.Ref || Partner == fleet.Ref;
 }
 
 /// <summary>
@@ -30,7 +47,9 @@ internal sealed class AttackBoard
     internal List<AttackGroup> Groups => _groups;
 
     /// <summary>The fleet leaves its attack group.</summary>
-    internal void Release(Fleet fleet) => _groups.RemoveAll(g => g.Fleet == fleet.Ref);
+    internal void Release(Fleet fleet) => _groups.RemoveAll(g => g.Contains(fleet));
+
+    internal bool Assigned(Fleet fleet) => _groups.Any(g => g.Contains(fleet));
 
     /// <summary>Adds an attack group (tests).</summary>
     internal void AddGroup(StarSystem target, StarSystem? staging) => _groups.Add(new(target) { Staging = staging });
@@ -55,9 +74,21 @@ internal sealed class AttackBoard
     {
         if (_groups.Count > 0)
         {
-            json["groups"] = new JsonArray([.. _groups.Select(g => (JsonNode)(g.Fleet is { } fleetRef
-                ? new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1, fleetRef)
-                : new JsonArray(g.Target.Ref, g.Staging?.Ref ?? 0, g.HeldSince ?? -1)))]);
+            var groups = new JsonArray();
+            foreach (AttackGroup group in _groups)
+            {
+                var entry = new JsonArray(group.Target.Ref, group.Staging?.Ref ?? 0, group.HeldSince ?? -1);
+                if (group.Fleet is { } fleet)
+                {
+                    entry.Add(fleet);
+                    if (group.Partner is { } partner)
+                    {
+                        entry.Add(partner);
+                    }
+                }
+                groups.Add(entry);
+            }
+            json["groups"] = groups;
         }
     }
 
@@ -76,7 +107,8 @@ internal sealed class AttackBoard
                 {
                     Staging = System((uint)entry[1]!),
                     HeldSince = (int)entry[2]! is var held && held >= 0 ? held : null,
-                    Fleet = entry.AsArray().Count > 3 ? (uint)entry[3]! : null
+                    Fleet = entry.AsArray().Count > 3 ? (uint)entry[3]! : null,
+                    Partner = entry.AsArray().Count > 4 ? (uint)entry[4]! : null
                 });
             }
         }

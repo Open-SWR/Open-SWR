@@ -156,7 +156,7 @@ internal sealed class BlockadeStep(OpenSWRController ai) : IAiPersisted
         && f.Container is StarSystem { } at && at.Owner == ai.Side
         && Orders.TravelDays(game, at, target, Orders.Speed(game, f)) <= BlockadeTravelDays
         && known.Strength(f, ai.Side) >= Math.Max(1, HuntStep.HuntFactor * ai.Hunt.SpaceStrength(known, target))
-        && (ai.IsEmpire || (ai.Board.Groups.All(g => g.Fleet != f.Ref) && !CarriesLeader(f)));
+        && (ai.IsEmpire || (!ai.Board.Assigned(f) && !CarriesLeader(f)));
 
     /// <summary>Luke or Mon Mothma is in the fleet or aboard one of its ships.</summary>
     internal static bool CarriesLeader(Fleet fleet) =>

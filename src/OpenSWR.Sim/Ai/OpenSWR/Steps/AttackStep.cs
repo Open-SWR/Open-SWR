@@ -113,6 +113,10 @@ internal sealed partial class AttackStep(OpenSWRController ai) : IAiStep, IAiPer
                 .ThenBy(s => Orders.Distance(s, target))
                 .ThenBy(s => s.Key)
                 .FirstOrDefault();
+        if (game.Settings.Difficulty == 2)
+        {
+            ai.Swarm.ClaimQueuedPartners(game, used);
+        }
         // Strikes against enemy fleets seen near a base.
         ai.Hunt.HuntFleets(game, known, used, bases);
         // Fleets in orbit of the enemy's mining systems suspend their facilities.

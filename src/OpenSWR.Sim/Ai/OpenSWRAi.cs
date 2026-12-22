@@ -382,6 +382,13 @@ public sealed partial class OpenSWRController : Controller
                     break;
                 case ViewMessageType.CompletionStatus:
                     ObserveMission(mission);
+                    if (game.Settings.Difficulty == 2
+                        && mission.Kind is MissionKind.Espionage or MissionKind.Reconnaissance
+                        && mission.TaskStatus != MissionTaskStatus.Succeeded
+                        && mission.Objective is StarSystem target && !Queries.FreshDefenses(game, target))
+                    {
+                        Attacks.PassAssault(game, target);
+                    }
                     if (mission is
                         {
                             CompletionStatus: MissionCompletion.FoiledEnRoute or MissionCompletion.Foiled,

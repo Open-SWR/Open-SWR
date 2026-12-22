@@ -25,6 +25,10 @@ public static partial class Knowledge
         if (full)
         {
             Refresh(game, s, side);
+            if (mode is KnowledgeMode.Military or KnowledgeMode.Everything && !IsLive(s, side))
+            {
+                game.Views[(s, side)].DefensesUpdated = game.Day;
+            }
         }
         else if (!IsLive(s, side))
         {

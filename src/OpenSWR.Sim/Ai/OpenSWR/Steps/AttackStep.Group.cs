@@ -19,8 +19,21 @@ internal sealed partial class AttackStep
             return;
         }
 
-        bool committed = ai.Queries.Fleets(game).Any(f => f.Container == target);
+        bool committed = CommittedAt(game, target);
         (List<Fleet> there, bool siege) = LandAtTarget(game, known, used, target, committed);
+        if (game.Settings.Difficulty == 2 && Passed(target))
+        {
+            return;
+        }
+        if (game.Settings.Difficulty == 2 && !ai.Queries.FreshDefenses(game, target)
+            && fleets.Any(f => f.Container != target && ai.Queries.Idle(game, f, used)))
+        {
+            if (ai.Desk.Room && !ai.CharacterMissions.ScoutAssault(game, known, used, target))
+            {
+                PassAssault(game, target);
+            }
+            return;
+        }
         if (!Gather(game, used, fleets, staging, there))
         {
             return;
@@ -64,6 +77,9 @@ internal sealed partial class AttackStep
         }
     }
 
+    bool CommittedAt(GameState game, StarSystem target) =>
+        ai.Queries.Fleets(game).Any(f => f.Container == target);
+
     /// <summary>
     /// At the target: the fleets with troops aboard land them once no known enemy fleet is left (the siege target
     /// is bombarded first); returns those fleets and whether the target is the siege target.
@@ -82,6 +98,12 @@ internal sealed partial class AttackStep
         bool clear = there.Count > 0 && !ai.Swarm.EnemyFleetBars(known, target);
         // The siege target: bombard until the defence and troops are gone, then land.
         bool siege = ai.Swarm.Siege == target;
+        // A second planning pass can run before the first landing or bombardment is dispatched.
+        if (game.Settings.Difficulty == 2 && ai.Outbox.Concat(game.Clock.PendingCommands).Any(c =>
+            c.Side == ai.Side && c.ArgRef == target && (c.Type == CommandType.Assault || c.Type.IsBombard())))
+        {
+            return (there, siege);
+        }
         // Measurement only: why a siege decision at the target lands or not.
         if (siege && ai.Recorder?.SiegeAtTarget is { } atTarget && committed)
         {
@@ -115,6 +137,19 @@ internal sealed partial class AttackStep
 
         return (there, siege);
     }
+
+    internal void PassAssault(GameState game, StarSystem target)
+    {
+        if (Groups.Any(g => g.Target == target) && !Passed(target))
+        {
+            _passed[target.Ref] = game.Day + PassDays;
+            // Keep the existing saved group responsible for fleets already bound for this target.
+            var committed = ai.Queries.Fleets(game).Where(f => f.Container == target).Select(f => f.Ref).ToHashSet();
+            Groups.RemoveAll(g => g.Target == target && (g.Fleet is not { } fleet || !committed.Contains(fleet)));
+        }
+    }
+
+    internal bool Passed(StarSystem target) => _passed.ContainsKey(target.Ref);
 
     /// <summary>
     /// The group's idle fleets elsewhere gather at the staging system; false when the day's budget ran out.
@@ -217,8 +252,7 @@ internal sealed partial class AttackStep
         bool single = troops == 1 && BareSingleSend(known, target, ai.Queries.TroopsAboard(gathered));
         // An unscouted target with no enemy fleet seen yet (median 0) waits for a look.
         Func<List<Fleet>, bool>? accept = !ai.Queries.Fresh(game, target)
-            ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))
-                && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target))
+            ? group => AcceptStale(game, target, group.Sum(f => known.Strength(f, ai.Side)))
             : null;
         if (siege)
         {
@@ -241,7 +275,8 @@ internal sealed partial class AttackStep
             f => known.Strength(f, ai.Side),
             used,
             troops,
-            accept))
+            accept,
+            jointOnly: attackGroup.Partner is not null))
         {
             return false;
         }
@@ -255,6 +290,7 @@ internal sealed partial class AttackStep
         }
 
         (attackGroup.HeldSince, ai.Chat.LaunchedAt) = (null, target.Ref);
+        attackGroup.Partner = null;
         if (ai.Recorder is not null)
         {
             // Measurement.
@@ -294,14 +330,14 @@ internal sealed partial class AttackStep
         Func<Fleet, int> value,
         Claims used,
         int troops = 1,
-        Func<List<Fleet>, bool>? accept = null)
+        Func<List<Fleet>, bool>? accept = null,
+        bool jointOnly = false)
     {
         bool Predicted(List<Fleet> group) => group.Sum(value) >= LaunchMargin * defence;
         bool Ready(List<Fleet> group) => group.Count > 0
-            && group.Any(ai.Queries.Carrying)
-            && ai.Queries.TroopsAboard(group) >= troops
+            && HasLaunchTroops(group, troops)
             && (accept ?? Predicted)(group);
-        if (!Ready(gathered) || !ai.Desk.Room)
+        if ((jointOnly && gathered.Count != 2) || !Ready(gathered) || !ai.Desk.Room)
         {
             return false;
         }
@@ -315,6 +351,10 @@ internal sealed partial class AttackStep
             return true;
         }
 
+        if (jointOnly)
+        {
+            return false;
+        }
         var valid = gathered.Where(f => ai.Desk.Valid(game, OrderDesk.Move(ai.Side, f, target))).ToList();
         if (!Ready(valid) || OrderDesk.Budget - ai.Desk.Issued < valid.Count)
         {
@@ -327,6 +367,22 @@ internal sealed partial class AttackStep
         }
 
         return true;
+    }
+
+    bool HasLaunchTroops(List<Fleet> fleets, int troops) =>
+        fleets.Any(ai.Queries.Carrying) && ai.Queries.TroopsAboard(fleets) >= troops;
+
+    bool AcceptStale(GameState game, StarSystem target, int strength) =>
+        ai.Swarm.SwarmStaleAccept(strength)
+        && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target));
+
+    internal bool CanLaunchSolo(GameState game, Known known, Fleet fleet, StarSystem target, double required)
+    {
+        int strength = known.Strength(fleet, ai.Side);
+        return strength >= required
+            && HasLaunchTroops([fleet], ai.Swarm.SwarmTroopsFor(game, known, fleet, target))
+            && (ai.Queries.Fresh(game, target) || AcceptStale(game, target, strength))
+            && ai.Desk.Valid(game, OrderDesk.Move(ai.Side, fleet, target));
     }
 
     /// <summary>The view shows the enemy system bare: no troops, defence facilities, yards or shields.</summary>
