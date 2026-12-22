@@ -242,6 +242,14 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         }
     }
 
+    bool ExposedShipyard(SwarmRound round, StarSystem system) =>
+        round.Game.Settings.Difficulty is 1 or 2
+        && ai.Queries.FreshDefenses(round.Game, system)
+        && round.Known.Contents(system).Any(v => v.Owner == ai.Enemy && Family.Of(v.Object.Type) == Families.Shipyard)
+        && !round.Known.HasFleets(system, ai.Enemy)
+        && !ai.Queries.EnemyGarrisonSeen(round.Known, system)
+        && round.Known.Strength(system, ai.Enemy) == 0;
+
     /// <summary>
     /// The nearest free target for a fleet at a system: the siege target in its reach; else the nearest candidate with
     /// room for another group (an extra group: also no known enemy fleet and its attack troops fit the troop room).
@@ -256,6 +264,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     && (!LastReload || FitsRoom(game, known, fleet, c))
                     && (!extra || (!known.HasFleets(c, ai.Enemy) && FitsRoom(game, known, fleet, c))))
                 .OrderBy(c => Orders.Distance(from, c))
+                .ThenByDescending(c => ExposedShipyard(round, c))
                 .ThenByDescending(c => ai.SystemValues.Value(game, c, round.Home))
                 .ThenBy(c => c.Key)
                 .FirstOrDefault()
@@ -277,6 +286,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                     .All(g => round.FleetOrNull(g) is not { } holder
                         || !FitsRoom(game, known, holder, c)))
             .OrderBy(c => Orders.Distance(from, c))
+            .ThenByDescending(c => ExposedShipyard(round, c))
             .ThenBy(c => c.Key)
             .FirstOrDefault();
     }
@@ -318,6 +328,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                             && ai.Queries.EnemyTroops(known, c) == 0
                             && FitsRoom(game, known, fleet, c))
                         .OrderBy(c => Orders.Distance(from, c))
+                        .ThenByDescending(c => ExposedShipyard(round, c))
                         .ThenBy(c => c.Key)
                         .FirstOrDefault() is { } empty)
                 {

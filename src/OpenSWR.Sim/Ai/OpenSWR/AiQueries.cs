@@ -382,6 +382,11 @@ internal sealed class AiQueries(OpenSWRController ai)
     internal bool Fresh(GameState game, StarSystem system) =>
         ViewAge(game, system) <= OpenSWRController.FreshDays && !Unscouted(game, system);
 
+    internal bool FreshDefenses(GameState game, StarSystem system) =>
+        Knowledge.IsLive(system, ai.Side)
+        || (game.Views.TryGetValue((system, ai.Side), out View? view)
+            && view.DefensesUpdated > 1 && game.Day - view.DefensesUpdated <= OpenSWRController.FreshDays);
+
     /// <summary>
     /// Measurement (aimatch only): records a decision against a system with the side's view age there.
     /// </summary>

@@ -403,6 +403,7 @@ public static partial class SaveGame
                 CompletionStatus = v.CompletionStatus,
                 NeverBeenControlled = v.NeverBeenControlled,
                 Updated = v.Updated,
+                DefensesUpdated = v.DefensesUpdated,
             };
         }
 

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using OpenSWR.Sim;
 using OpenSWR.Sim.Ai;
 using Xunit.Abstractions;
@@ -10,10 +12,10 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
-    static (GameState Game, OpenSWRController Ai) Game(bool control)
+    static (GameState Game, OpenSWRController Ai) Game(bool control, GameDefinitions? definitions = null)
     {
         GameState game = NewGame.Create(new GameSettings(Owner.Alliance, 2, 0, 0, 532947196,
-            Opponent: ComputerOpponent.OpenSWR), Definitions);
+            Opponent: ComputerOpponent.OpenSWR), definitions ?? Definitions);
         var ai = new OpenSWRController(Owner.Empire) { Recorder = new TestRecorder { IssueTrace = [] } };
         game.Controllers[Owner.Empire] = control ? ai : new HumanController(Owner.Empire);
         game.Controllers[Owner.Alliance] = control ? new ComputerController(Owner.Alliance) { Rand = _ => 0 }
@@ -26,6 +28,115 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         game.BattleResults = _ => null;
         game.Clock.Step(game);
         return (game, ai);
+    }
+
+    // Change difficulty after setup and use one rules column for all three levels.
+    static (GameState Game, OpenSWRController Ai) MatchedGame(int difficulty, GameDefinitions? definitions = null)
+    {
+        (GameState original, OpenSWRController ai) = Game(control: false, definitions);
+        original.Clock.RunUntilDay(original, OpenSWRController.FreshDays + 3);
+        using var save = new MemoryStream();
+        SaveGame.Save(original, save);
+        JsonNode data = JsonNode.Parse(save.ToArray())!;
+        data["settings"]!["difficulty"] = difficulty;
+        data["settings"]!["headToHead"] = true;
+        using var matched = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(data));
+        GameState game = SaveGame.Load(matched, definitions ?? Definitions, _ => _ => 0);
+        game.Controllers[Owner.Empire] = ai;
+        return (game, ai);
+    }
+
+    static Fleet AssaultFleet(GameState game, StarSystem at)
+    {
+        CapitalShipRecord row = game.Definitions.CapitalShips.Where(r => r.Empire != 0
+            && r.TroopCapacity >= SwarmStep.SwarmTroops).OrderBy(r => r.Common.Ref).First();
+        var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
+        GameObject ship = Objects.Create(game, row.Common.Ref, Owner.Empire, fleet, completed: true);
+        uint troop = game.Definitions.Troops.Where(t => t.Empire != 0).OrderBy(t => t.MaintenanceCost).First()
+            .Common.Ref;
+        for (int i = 0; i < SwarmStep.SwarmTroops; i++)
+        {
+            Objects.Create(game, troop, Owner.Empire, ship, completed: true);
+        }
+
+        game.Clock.Flush(game);
+        return fleet;
+    }
+
+    static List<Command> Moves(OpenSWRController ai, Fleet fleet) =>
+        [.. ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.Move
+            && t.Command.Targets.Any(x => x.Target == fleet)).Select(t => t.Command)];
+
+    /// <summary>Only a recently observed exposed yard wins the tie in the fleet's actual move.</summary>
+    [GameTheory]
+    [InlineData(0, "fresh", false)]
+    [InlineData(1, "fresh", true)]
+    [InlineData(2, "fresh", true)]
+    [InlineData(1, "age29", true)]
+    [InlineData(2, "age30", true)]
+    [InlineData(1, "guarded", false)]
+    [InlineData(2, "guarded", false)]
+    [InlineData(1, "stale", false)]
+    [InlineData(2, "stale", false)]
+    [InlineData(1, "partial", false)]
+    [InlineData(2, "partial", false)]
+    [InlineData(1, "hidden", true)]
+    [InlineData(2, "hidden", true)]
+    [InlineData(1, "farther", false)]
+    [InlineData(2, "farther", false)]
+    public void ShipyardBreaksOnlyDistanceTiesWithRecentDefenseIntel(int difficulty, string report, bool prefer)
+    {
+        (GameState game, OpenSWRController ai) = MatchedGame(difficulty);
+        var pairs = from origin in ai.Queries.Own(game)
+                    from targets in game.Systems.Where(s => !s.Populated && s.Owner == Owner.Neutral
+                        && Orders.TravelDays(game, origin, s, OpenSWRController.ReachSpeed)
+                            <= OpenSWRController.ReachDays).GroupBy(s => Orders.Distance(origin, s))
+                    where targets.Count() >= 2
+                    select new { Origin = origin, Targets = targets };
+        var pair = pairs.First();
+        StarSystem at = pair.Origin;
+        var ordered = pair.Targets.OrderByDescending(s => ai.SystemValues.Value(game, s,
+            SystemValues.HomeSector(game, ai.Side))).ThenBy(s => s.Key).ToList();
+        StarSystem first = ordered[0];
+        StarSystem yard = ordered[1];
+        if (report == "farther")
+        {
+            first = game.Systems.First(s => !s.Populated && s.Owner == Owner.Neutral
+                && Orders.Distance(at, s) < Orders.Distance(at, yard));
+        }
+        first.Owner = yard.Owner = Owner.Alliance;
+        first.Populated = yard.Populated = true;
+        first.Energy = yard.Energy = 8;
+        uint type = game.Definitions.Facilities.First(f => Family.Of(f.Common.Ref) == Families.Shipyard).Common.Ref;
+        GameObject facility = Objects.Create(game, type, Owner.Alliance, yard, completed: true);
+        Fleet fleet = AssaultFleet(game, at);
+        Knowledge.Update(game, first, KnowledgeMode.Everything, ai.Side);
+        Knowledge.Update(game, yard, report == "partial" ? KnowledgeMode.Production : KnowledgeMode.Military, ai.Side);
+        if (report == "stale")
+        {
+            game.Views[(yard, ai.Side)].DefensesUpdated = 2;
+            Knowledge.Update(game, yard, KnowledgeMode.Support, ai.Side);
+        }
+        if (report is "age29" or "age30")
+        {
+            int age = report == "age29" ? 29 : 30;
+            game.Views[(yard, ai.Side)].DefensesUpdated = game.Day - age;
+        }
+        if (report is "hidden" or "guarded")
+        {
+            OpenSWRAiFixture.NewFleet(game, game.Definitions.CapitalShips.First(s => s.Alliance != 0).Common.Ref, yard);
+            game.Clock.Flush(game);
+            if (report == "guarded")
+            {
+                Knowledge.Update(game, yard, KnowledgeMode.Everything, ai.Side);
+            }
+        }
+        var known = new OpenSWRController.Known(game, ai.Side);
+        Assert.Contains(known.Contents(yard), v => v.Object == facility);
+        Assert.Equal(report == "guarded", known.HasFleets(yard, Owner.Alliance));
+        ai.Swarm.AddSwarmGroup(at, at, fleet);
+        ai.Swarm.SwarmAttack(game, known, new Claims(), [first, yard], [first, yard], _ => at);
+        Assert.Same(prefer ? yard : first, Assert.Single(Moves(ai, fleet)).ArgRef);
     }
 
     /// <summary>
@@ -76,18 +187,7 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             .OrderBy(s => s.Key).First();
         StarSystem at = game.Systems.Where(s => s.Owner == Owner.Empire).OrderBy(s => Orders.Distance(s, target))
             .First();
-        CapitalShipRecord row = game.Definitions.CapitalShips.Where(r => r.Empire != 0
-            && r.TroopCapacity >= SwarmStep.SwarmTroops).OrderBy(r => r.Common.Ref).First();
-        var fleet = (Fleet)Objects.Create(game, Refs.Fleet, Owner.Empire, at, completed: true);
-        GameObject ship = Objects.Create(game, row.Common.Ref, Owner.Empire, fleet, completed: true);
-        uint troop = game.Definitions.Troops.Where(t => t.Empire != 0).OrderBy(t => t.MaintenanceCost).First()
-            .Common.Ref;
-        for (int i = 0; i < SwarmStep.SwarmTroops; i++)
-        {
-            Objects.Create(game, troop, Owner.Empire, ship, completed: true);
-        }
-
-        game.Clock.Flush(game);
+        Fleet fleet = AssaultFleet(game, at);
         ai.Swarm.AddSwarmGroup(target, at, fleet);
         var k = new OpenSWRController.Known(game, Owner.Empire);
         // The median enemy fleet: far stronger.

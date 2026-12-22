@@ -151,6 +151,9 @@ public sealed class View
     /// original reads it.
     /// </summary>
     public int Updated { get; set; }
+
+    /// <summary>Last observation covering both fleets and ground defenses. Zero means unknown.</summary>
+    public int DefensesUpdated { get; set; }
 }
 
 /// <summary>
@@ -555,6 +558,10 @@ public static partial class Knowledge
         }
 
         v.Updated = game.Day;
+        if (fromLive && o is StarSystem)
+        {
+            v.DefensesUpdated = game.Day;
+        }
         // View Destroyed write / view parent change.
         if (!fromLive && (v.Destroyed != wasDestroyed || v.Parent != oldParent))
         {
