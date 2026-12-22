@@ -147,6 +147,13 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         round.OpenSwarm = ai.IsAlliance && !round.Sweeping;
         round.MainGroups = round.OpenSwarm ? [.. ai.Doctrine.MainGroups(game, known)] : [];
         RetargetGroups(round);
+        if (game.Settings.Difficulty == 2)
+        {
+            foreach (AttackGroup group in _groups)
+            {
+                TryPair(round, group);
+            }
+        }
         round.LineFleet = ai.IsAlliance;
         FormGroups(round);
         // Generals go only to the groups whose target holds known enemy troops, where landing troops duel and a
@@ -359,10 +366,13 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         bool dominant = round.OpenSwarm && ai.Queries.Dominant(game);
         foreach (Fleet? fleet in round.Fleets
             .Where(f => _idleSince.TryGetValue(f.Ref, out int since)
-                && game.Day - since > IdleDays
-                && _groups.All(g => g.Fleet != f.Ref))
+                && game.Day - since > IdleDays)
             .OrderBy(f => f.Key))
         {
+            if (ai.Board.Assigned(fleet))
+            {
+                continue;
+            }
             // The last sweep sends every idle fleet: the last systems need more groups than the main fleets. So does
             // the open swarm while the side dominates, as extra groups.
             bool beyondMain = round.LineFleet && !round.Sweeping && _groups.Count >= DoctrineService.MainFleets;
@@ -376,7 +386,12 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 ai.Attacks.NoLaunchWhy(game, false, NoTargetWhy(round, beyondMain));
                 continue;
             }
-            _groups.Add(new(target) { Staging = (StarSystem)fleet.Container!, Fleet = fleet.Ref });
+            var group = new AttackGroup(target) { Staging = (StarSystem)fleet.Container!, Fleet = fleet.Ref };
+            _groups.Add(group);
+            if (game.Settings.Difficulty == 2)
+            {
+                TryPair(round, group);
+            }
         }
     }
 
@@ -408,6 +423,10 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         // A group without troops aboard and none spare at its base returns to the nearest own base.
         foreach (AttackGroup group in _groups)
         {
+            if (group.Partner is not null)
+            {
+                continue;
+            }
             Fleet fleet = round.FleetOf(group);
             // With the enemy down to its last systems, a short group with no spare at its base reloads where the spare
             // troops are.
@@ -467,7 +486,8 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             return;
         }
 
-        foreach (AttackGroup? group in _groups.Where(g => g.Target is not null && g.Target != Siege))
+        foreach (AttackGroup? group in _groups.Where(g =>
+            g.Target is not null && g.Target != Siege && g.Partner is null))
         {
             if (round.FleetOf(group) is not { Enroute: false } host
                 || host.Container != group.Staging
@@ -482,7 +502,7 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
                 .Where(d => d != host
                     && d.Container == host.Container
                     && ai.Queries.Idle(game, d, used)
-                    && _groups.All(o => o.Fleet != d.Ref)
+                    && !ai.Board.Assigned(d)
                     && (!earlyMerge
                         || (_idleSince.TryGetValue(d.Ref, out int idleFrom) && game.Day - idleFrom > IdleDays)))
                 .OrderBy(d => d.Key)
@@ -538,6 +558,19 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
             }
 
             siegeRun |= siegeGroup;
+            if (round.Game.Settings.Difficulty == 2 && !siegeGroup)
+            {
+                Fleet lead = round.FleetOf(group);
+                if (group.Partner is { } partner)
+                {
+                    RunPair(round, group, lead, round.FleetByRef(partner));
+                    continue;
+                }
+                if (PendingMove(round.Game, lead) is not null)
+                {
+                    continue;
+                }
+            }
             ai.Attacks.Run(round.Game, round.Known, round.Used, group, siegeGroup
                 ? [.. _groups.Where(x => x.Target == group.Target).Select(x => round.FleetOf(x))]
                 : [round.FleetOf(group)]);
@@ -596,9 +629,10 @@ internal sealed partial class SwarmStep(OpenSWRController ai) : IAiPersisted
         public bool LineFleet { get; set; }
 
         public Fleet FleetOf(AttackGroup group) => _fleetByRef[group.Fleet!.Value];
+        public Fleet? FleetByRef(uint fleetRef) => _fleetByRef.GetValueOrDefault(fleetRef);
 
         public Fleet? FleetOrNull(AttackGroup group) =>
-            group.Fleet is { } fleetRef ? _fleetByRef.GetValueOrDefault(fleetRef) : null;
+            group.Fleet is { } fleetRef ? FleetByRef(fleetRef) : null;
     }
 
     /// <summary>

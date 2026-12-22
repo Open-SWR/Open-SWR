@@ -129,7 +129,7 @@ internal sealed class RimDropStep(OpenSWRController ai) : IAiStep
         }
 
         var idle = fleets.Where(f => ai.Queries.Idle(game, f, used) && f.Container is StarSystem at
-                && at.Owner == ai.Side && ai.Board.Groups.All(g => g.Fleet != f.Ref)
+                && at.Owner == ai.Side && !ai.Board.Assigned(f)
                 // With the extra trips Coruscant keeps its fleets.
                 && !(extraTrips && at == game.Known.Coruscant))
             .OrderBy(f => known.Strength(f, ai.Side)).ThenBy(f => f.Key).ToList();

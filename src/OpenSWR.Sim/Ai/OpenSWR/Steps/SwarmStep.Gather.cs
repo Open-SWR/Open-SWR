@@ -25,7 +25,7 @@ internal sealed partial class SwarmStep
         }
 
         foreach (Fleet fleet in fleets
-            .Where(f => _groups.All(g => g.Fleet != f.Ref)
+            .Where(f => !ai.Board.Assigned(f)
                 && ai.Queries.Idle(game, f, used)
                 && f.Container is StarSystem { } at
                 && at.Owner == ai.Side)

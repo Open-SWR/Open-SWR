@@ -252,8 +252,7 @@ internal sealed partial class AttackStep
         bool single = troops == 1 && BareSingleSend(known, target, ai.Queries.TroopsAboard(gathered));
         // An unscouted target with no enemy fleet seen yet (median 0) waits for a look.
         Func<List<Fleet>, bool>? accept = !ai.Queries.Fresh(game, target)
-            ? group => ai.Swarm.SwarmStaleAccept(group.Sum(f => known.Strength(f, ai.Side)))
-                && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target))
+            ? group => AcceptStale(game, target, group.Sum(f => known.Strength(f, ai.Side)))
             : null;
         if (siege)
         {
@@ -276,7 +275,8 @@ internal sealed partial class AttackStep
             f => known.Strength(f, ai.Side),
             used,
             troops,
-            accept))
+            accept,
+            jointOnly: attackGroup.Partner is not null))
         {
             return false;
         }
@@ -290,6 +290,7 @@ internal sealed partial class AttackStep
         }
 
         (attackGroup.HeldSince, ai.Chat.LaunchedAt) = (null, target.Ref);
+        attackGroup.Partner = null;
         if (ai.Recorder is not null)
         {
             // Measurement.
@@ -329,14 +330,14 @@ internal sealed partial class AttackStep
         Func<Fleet, int> value,
         Claims used,
         int troops = 1,
-        Func<List<Fleet>, bool>? accept = null)
+        Func<List<Fleet>, bool>? accept = null,
+        bool jointOnly = false)
     {
         bool Predicted(List<Fleet> group) => group.Sum(value) >= LaunchMargin * defence;
         bool Ready(List<Fleet> group) => group.Count > 0
-            && group.Any(ai.Queries.Carrying)
-            && ai.Queries.TroopsAboard(group) >= troops
+            && HasLaunchTroops(group, troops)
             && (accept ?? Predicted)(group);
-        if (!Ready(gathered) || !ai.Desk.Room)
+        if ((jointOnly && gathered.Count != 2) || !Ready(gathered) || !ai.Desk.Room)
         {
             return false;
         }
@@ -350,6 +351,10 @@ internal sealed partial class AttackStep
             return true;
         }
 
+        if (jointOnly)
+        {
+            return false;
+        }
         var valid = gathered.Where(f => ai.Desk.Valid(game, OrderDesk.Move(ai.Side, f, target))).ToList();
         if (!Ready(valid) || OrderDesk.Budget - ai.Desk.Issued < valid.Count)
         {
@@ -362,6 +367,22 @@ internal sealed partial class AttackStep
         }
 
         return true;
+    }
+
+    bool HasLaunchTroops(List<Fleet> fleets, int troops) =>
+        fleets.Any(ai.Queries.Carrying) && ai.Queries.TroopsAboard(fleets) >= troops;
+
+    bool AcceptStale(GameState game, StarSystem target, int strength) =>
+        ai.Swarm.SwarmStaleAccept(strength)
+        && (ai.Swarm.MedianEnemyFleet > 0 || !ai.Queries.Unscouted(game, target));
+
+    internal bool CanLaunchSolo(GameState game, Known known, Fleet fleet, StarSystem target, double required)
+    {
+        int strength = known.Strength(fleet, ai.Side);
+        return strength >= required
+            && HasLaunchTroops([fleet], ai.Swarm.SwarmTroopsFor(game, known, fleet, target))
+            && (ai.Queries.Fresh(game, target) || AcceptStale(game, target, strength))
+            && ai.Desk.Valid(game, OrderDesk.Move(ai.Side, fleet, target));
     }
 
     /// <summary>The view shows the enemy system bare: no troops, defence facilities, yards or shields.</summary>

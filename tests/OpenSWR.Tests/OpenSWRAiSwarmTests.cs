@@ -288,6 +288,31 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Assert.True(Orders.Validate(game, retry).Success);
     }
 
+    static (GameState Game, OpenSWRController Ai, Fleet Lead, Fleet Partner, StarSystem Target) Pair(
+        int difficulty, int defenders, GameDefinitions? definitions = null)
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, StarSystem target) = Assault(difficulty, definitions);
+        StarSystem at = ai.Queries.Own(game).Where(s => s != lead.Container)
+            .MinBy(s => Orders.Distance(s, (StarSystem)lead.Container!))!;
+        Fleet partner = AssaultFleet(game, at);
+        var known = new OpenSWRController.Known(game, ai.Side);
+        int strength = known.Strength(lead, ai.Side);
+        Assert.Equal(strength, known.Strength(partner, ai.Side));
+        uint type = game.Definitions.CapitalShips.Where(s => s.Alliance != 0)
+            .MinBy(s => Math.Abs(known.Value(s.Common.Ref) - strength))!.Common.Ref;
+        for (int i = 0; i < defenders; i++)
+        {
+            OpenSWRAiFixture.NewFleet(game, type, target);
+        }
+        game.Clock.Flush(game);
+        Knowledge.Update(game, target, KnowledgeMode.Military, ai.Side);
+        double required = AttackStep.LaunchMargin
+            * new OpenSWRController.Known(game, ai.Side).Strength(target, ai.Enemy);
+        Assert.Equal(defenders == 0, strength >= required);
+        Assert.Equal(defenders <= 1, 2 * strength >= required);
+        return (game, ai, lead, partner, target);
+    }
+
     static Claims OtherFleets(GameState game, OpenSWRController ai, Fleet lead, Fleet? partner = null)
     {
         var used = new Claims();
@@ -296,6 +321,49 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             used.Claim(fleet);
         }
         return used;
+    }
+
+    /// <summary>A real scouting result unlocks a paired launch when neither fleet passes the strength check alone.</summary>
+    [GameFact]
+    public void SuccessfulScoutUnlocksPairedAttack()
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) = Pair(2, 1);
+        var staging = (StarSystem)lead.Container!;
+        Fleets.Move(game, partner, staging);
+        game.Controllers[ai.Side] = new HumanController(ai.Side);
+        int stagedBy = game.Day + OpenSWRController.ReachDays + 1;
+        while (partner.Enroute && game.Day < stagedBy)
+        {
+            game.Clock.Step(game);
+        }
+        Assert.False(partner.Enroute);
+        Assert.Same(staging, partner.Container);
+        game.Views[(target, ai.Side)].DefensesUpdated = 0;
+        Claims used = OtherFleets(game, ai, lead, partner);
+        Plan(game, ai, used);
+        Command scout = Assert.Single(Scouts(ai, target));
+        Assert.True(Orders.Validate(game, scout).Success);
+        Assert.Empty(Moves(ai, lead));
+        Assert.Empty(Moves(ai, partner));
+
+        ai.SubmitOutbox(game);
+        game.Clock.Step(game);
+        Mission mission = Assert.Single(game.Missions, m => m.Owner == ai.Side && m.Objective == target);
+        int deadline = game.Day + 120;
+        while (mission.TaskStatus == MissionTaskStatus.Pending && mission.CompletionStatus == MissionCompletion.None
+            && game.Day < deadline)
+        {
+            game.Clock.Step(game);
+        }
+        Assert.Equal(MissionTaskStatus.Succeeded, mission.TaskStatus);
+        Assert.True(ai.Queries.FreshDefenses(game, target));
+        ai.DayDue();
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Command attack = Assert.Single(Moves(ai, lead));
+        Assert.Same(attack, Assert.Single(Moves(ai, partner)));
+        Assert.Same(target, attack.ArgRef);
+        Assert.Equal(2, attack.Targets.Count);
+        Assert.True(Orders.Validate(game, attack).Success);
     }
 
     /// <summary>A foiled assault scout uses the same mission and agents across a reload.</summary>
@@ -341,6 +409,132 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
         Assert.Equal(OpenSWRAiFixture.Kind(scout), OpenSWRAiFixture.Kind(reloadedScout));
         Assert.Equal(scout.Targets.Select(x => x.Target.Ref), reloadedScout.Targets.Select(x => x.Target.Ref));
         Assert.Equal(scout.Decoys.Select(x => x.Ref), reloadedScout.Decoys.Select(x => x.Ref));
+    }
+
+    /// <summary>Pairs use normal travel and land on the same day even with different speed values.</summary>
+    [GameTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void PairedLaunchRequiresMatchingArrivalDays(bool sameDays, bool changeAfterStaging)
+    {
+        GameDefinitions? definitions = null;
+        if (sameDays)
+        {
+            definitions = GameDefinitions.Load(GameDir.Path);
+        }
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) = Pair(2, 1, definitions);
+        var staging = (StarSystem)lead.Container!;
+        int fast = Orders.Speed(game, lead);
+        int travelDays = Orders.TravelDays(game, staging, target, fast);
+        GameObject ship = Assert.Single(partner.Contents, x => Family.IsCapitalShip(x.Type));
+        if (sameDays)
+        {
+            // Give the backup drive a distinct speed in the same whole-day travel interval.
+            int speed = Orders.TravelDays(game, staging, target, fast + 1) == travelDays ? fast + 1 : fast - 1;
+            game.Definitions.Resolve(ship.Type)!.Body[((int)SdField.HyperdriveIfDamaged - SdFile.CommonSize) / 4] =
+                (uint)speed;
+        }
+        ship.SetCritical(CriticalSlot.PrimaryHyperdrive, 1);
+        if (!sameDays)
+        {
+            ship.SetCritical(CriticalSlot.BackupHyperdrive, 1);
+        }
+        int slow = Orders.Speed(game, partner);
+        Assert.NotEqual(fast, slow);
+        Assert.Equal(sameDays, travelDays == Orders.TravelDays(game, staging, target, slow));
+        AttackGroup group = Assert.Single(ai.Board.Groups);
+        if (changeAfterStaging)
+        {
+            Fleets.SetParent(game, partner, staging);
+            group.Partner = partner.Ref;
+        }
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Assert.Empty(Moves(ai, lead));
+        if (!sameDays)
+        {
+            Assert.Empty(Moves(ai, partner));
+            Assert.DoesNotContain(ai.Board.Groups, g => g.Partner == partner.Ref);
+            return;
+        }
+
+        Assert.Same(staging, Assert.Single(Moves(ai, partner)).ArgRef);
+        ai.SubmitOutbox(game);
+        game.Controllers[ai.Side] = new HumanController(ai.Side);
+        game.Clock.Step(game);
+        while (partner.Enroute)
+        {
+            game.Clock.Step(game);
+        }
+        Knowledge.Update(game, target, KnowledgeMode.Everything, ai.Side);
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Assert.Same(target, Assert.Single(Moves(ai, lead)).ArgRef);
+        Assert.Same(Moves(ai, lead)[0], Moves(ai, partner).Last());
+        int depart = game.Day;
+        game.Clock.TimerTrace = [];
+        var battleDays = new List<int>();
+        game.BattleResults = at =>
+        {
+            if (at == target)
+            {
+                Assert.False(lead.Enroute);
+                Assert.False(partner.Enroute);
+                battleDays.Add(game.Day);
+            }
+            return null;
+        };
+        ai.SubmitOutbox(game);
+        game.Clock.Step(game);
+        while (lead.Enroute || partner.Enroute)
+        {
+            game.Clock.Step(game);
+        }
+        Assert.False(lead.Enroute);
+        Assert.False(partner.Enroute);
+        Assert.InRange(game.Day - depart, travelDays - 1, travelDays + 1);
+        var arrivals = game.Clock.TimerTrace.Where(t => t.Type == TimerType.Travel && t.Fire
+            && (t.Target == lead.Ref || t.Target == partner.Ref)).ToList();
+        Assert.Equal(2, arrivals.Count);
+        Assert.Equal(arrivals[0].Day, arrivals[1].Day);
+        Assert.Equal(arrivals[0].Day, Assert.Single(battleDays));
+    }
+
+    /// <summary>A sufficient fleet launches solo whether the strength check changes before or after staging.</summary>
+    [GameTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReadySoloFleetDoesNotWaitForAPartner(bool newReport)
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) = Pair(2, 1);
+        Fleet solo = newReport ? lead : partner;
+        Fleet extra = newReport ? partner : lead;
+        if (newReport)
+        {
+            Plan(game, ai, OtherFleets(game, ai, lead, partner));
+            Assert.Single(Moves(ai, partner));
+            Assert.Empty(Moves(ai, lead));
+            ai.SubmitOutbox(game);
+            game.Controllers[ai.Side] = new HumanController(ai.Side);
+            game.Clock.Step(game);
+            Assert.True(partner.Enroute);
+            Objects.Destroy(game, Assert.Single(target.Contents.OfType<Fleet>(), f => f.Existing),
+                DestroyedReason.Scrapped);
+            game.Clock.Flush(game);
+            Knowledge.Update(game, target, KnowledgeMode.Everything, ai.Side);
+        }
+        else
+        {
+            GameObject ship = Assert.Single(partner.Contents, x => Family.IsCapitalShip(x.Type));
+            Objects.Create(game, ship.Type, ai.Side, partner, completed: true);
+            game.Clock.Flush(game);
+        }
+        int previous = Moves(ai, extra).Count;
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Command launch = Assert.Single(Moves(ai, solo));
+        Assert.Same(solo, Assert.Single(launch.Targets).Target);
+        Assert.Same(target, launch.ArgRef);
+        Assert.Equal(previous, Moves(ai, extra).Count);
+        Assert.False(ai.Board.Assigned(extra));
     }
 
     /// <summary>An inbound fleet does not excuse a blind departure, and an arrived fleet can still land.</summary>
@@ -472,6 +666,202 @@ public class OpenSWRAiSwarmTests(ITestOutputHelper output)
             ai.SubmitOutbox(game);
         }
     }
+
+    /// <summary>Wait through travel and a reload, then issue one joint order unless disrupted.</summary>
+    [GameTheory]
+    [InlineData("normal")]
+    [InlineData("hidden")]
+    [InlineData("reinforced")]
+    [InlineData("diverted")]
+    public void StageTwoFleets(string change)
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) = Pair(2, 1);
+        var staging = (StarSystem)lead.Container!;
+        int days = Orders.TravelDays(game, (StarSystem)partner.Container!, staging, Orders.Speed(game, partner));
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Assert.Empty(Moves(ai, lead));
+        Assert.Same(staging, Assert.Single(Moves(ai, partner)).ArgRef);
+        ai.SubmitOutbox(game);
+        game.Controllers[ai.Side] = new HumanController(ai.Side);
+        int start = game.Day;
+        game.Clock.Step(game);
+        Assert.True(partner.Enroute);
+        game.Controllers[ai.Side] = ai;
+        (game, ai) = Reload(game);
+        lead = ai.Queries.WarFleets(game).Single(f => f.Ref == lead.Ref);
+        partner = ai.Queries.WarFleets(game).Single(f => f.Ref == partner.Ref);
+        target = game.Systems.Single(s => s.Ref == target.Ref);
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Assert.Empty(Moves(ai, lead));
+        Assert.Empty(Moves(ai, partner));
+        game.Controllers[ai.Side] = new HumanController(ai.Side);
+        while (partner.Enroute && game.Day <= start + days + 1 && !game.GameOver)
+        {
+            game.Clock.Step(game);
+        }
+        Assert.False(partner.Enroute);
+        Assert.Same(lead.Container, partner.Container);
+        Assert.InRange(game.Day - start, days - 1, days + 1);
+        if (game.Day - start > OpenSWRController.FreshDays)
+        {
+            Plan(game, ai, OtherFleets(game, ai, lead, partner));
+            Assert.Empty(Moves(ai, lead));
+            Assert.Empty(Moves(ai, partner));
+            Assert.Single(Scouts(ai, target));
+            Knowledge.Update(game, target, KnowledgeMode.Military, ai.Side);
+        }
+        if (change is "hidden" or "reinforced")
+        {
+            Defend(game, target, 4);
+            if (change == "reinforced")
+            {
+                Knowledge.Update(game, target, KnowledgeMode.Military, ai.Side);
+            }
+        }
+        Claims used = OtherFleets(game, ai, lead, partner);
+        if (change == "diverted")
+        {
+            used.Claim(partner);
+        }
+        Plan(game, ai, used);
+        if (change is "reinforced" or "diverted")
+        {
+            Assert.Empty(Moves(ai, lead));
+            Assert.Empty(Moves(ai, partner));
+            Assert.DoesNotContain(ai.Board.Groups, g => g.Target == target);
+            return;
+        }
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Command launch = Assert.Single(Moves(ai, lead));
+        Assert.Same(launch, Assert.Single(Moves(ai, partner)));
+        Assert.Same(target, launch.ArgRef);
+        Assert.Equal(2, launch.Targets.Count);
+        Assert.True(Orders.Validate(game, launch).Success);
+    }
+
+    /// <summary>Full attack planning after reload respects queued staging, then launches or releases the pair.</summary>
+    [GameTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void FullAttackRespectsQueuedPairStaging(bool submitted, bool cancel)
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) = Pair(2, 1);
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        var staging = (StarSystem)lead.Container!;
+        Assert.Same(staging, Assert.Single(Moves(ai, partner)).ArgRef);
+        if (submitted)
+        {
+            ai.SubmitOutbox(game);
+        }
+
+        (game, ai) = Reload(game);
+        lead = ai.Queries.WarFleets(game).Single(f => f.Ref == lead.Ref);
+        partner = ai.Queries.WarFleets(game).Single(f => f.Ref == partner.Ref);
+        target = game.Systems.Single(s => s.Ref == target.Ref);
+        staging = (StarSystem)lead.Container!;
+        IEnumerable<Command> PartnerMoves(IEnumerable<Command> commands) =>
+            commands.Where(c => c.Type == CommandType.Move && c.Targets.Any(t => t.Target == partner));
+
+        Assert.Equal(submitted ? 1 : 0, PartnerMoves(game.Clock.PendingCommands).Count());
+        Assert.Equal(submitted ? 0 : 1, PartnerMoves(ai.Outbox).Count());
+        AttackGroup group = Assert.Single(ai.Board.Groups, g => g.Fleet == lead.Ref);
+        Assert.Equal(partner.Ref, group.Partner);
+        for (int i = 0; i < 2; i++)
+        {
+            ai.Attacks.Attack(game, new(game, ai.Side), OtherFleets(game, ai, lead, partner),
+                [], ai.Queries.Sectors(game));
+            Assert.Same(staging, Assert.Single(PartnerMoves(ai.Outbox.Concat(game.Clock.PendingCommands))).ArgRef);
+            Assert.Contains(group, ai.Board.Groups);
+            Assert.Equal(partner.Ref, group.Partner);
+            Assert.DoesNotContain(partner.Ref, ai.Hunt.Rallied.Keys);
+            Assert.Empty(Moves(ai, lead));
+        }
+
+        var executions = new List<OrderResult>();
+        game.Clock.Executed = (c, result) =>
+        {
+            if (c.ArgRef == staging && PartnerMoves([c]).Any())
+            {
+                executions.Add(result);
+            }
+        };
+        ai.SubmitOutbox(game);
+        game.Controllers[ai.Side] = new HumanController(ai.Side);
+        game.Clock.Step(game);
+        Assert.True(Assert.Single(executions).Success);
+        Assert.True(partner.Enroute);
+        int deadline = game.Day + OpenSWRController.ReachDays + 1;
+        while (partner.Enroute && game.Day < deadline)
+        {
+            game.Clock.Step(game);
+        }
+        Assert.False(partner.Enroute);
+        Assert.Same(staging, partner.Container);
+        Knowledge.Update(game, target, KnowledgeMode.Military, ai.Side);
+        ai.DayDue();
+        if (cancel)
+        {
+            Claims used = OtherFleets(game, ai, lead, partner);
+            used.Claim(partner);
+            Plan(game, ai, used);
+            Assert.False(ai.Board.Assigned(lead));
+            Assert.False(ai.Board.Assigned(partner));
+            Assert.Empty(Moves(ai, lead));
+            Assert.Empty(Moves(ai, partner));
+
+            foreach (Fleet defender in target.Contents.OfType<Fleet>().Where(f => f.Existing).ToList())
+            {
+                Objects.Destroy(game, defender, DestroyedReason.Scrapped);
+            }
+            game.Clock.Flush(game);
+            game.Clock.RunUntilDay(game, game.Day + SwarmStep.IdleDays + 1);
+            Knowledge.Update(game, target, KnowledgeMode.Everything, ai.Side);
+            ai.DayDue();
+            ai.Swarm.SwarmAttack(game, new(game, ai.Side), used, [target], [target], _ => staging);
+            Command solo = Assert.Single(Moves(ai, lead));
+            Assert.Same(target, solo.ArgRef);
+            Assert.Same(lead, Assert.Single(solo.Targets).Target);
+            Assert.True(Orders.Validate(game, solo).Success);
+            return;
+        }
+
+        Plan(game, ai, OtherFleets(game, ai, lead, partner));
+        Command launch = Assert.Single(Moves(ai, lead));
+        Assert.Same(launch, Assert.Single(Moves(ai, partner)));
+        Assert.Same(target, launch.ArgRef);
+        Assert.Equal(2, launch.Targets.Count);
+        Assert.True(Orders.Validate(game, launch).Success);
+    }
+    /// <summary>Single attacks, inadequate pairs, existing assignments and lower levels do not stage.</summary>
+    [GameTheory]
+    [InlineData(0, 1, "idle")]
+    [InlineData(1, 1, "idle")]
+    [InlineData(2, 0, "idle")]
+    [InlineData(2, 2, "idle")]
+    [InlineData(2, 1, "defense")]
+    [InlineData(2, 1, "committed")]
+    public void NoStaging(int difficulty, int defenders, string role)
+    {
+        (GameState game, OpenSWRController ai, Fleet lead, Fleet partner, StarSystem target) =
+            Pair(difficulty, defenders);
+        Claims used = OtherFleets(game, ai, lead, partner);
+        if (role == "defense")
+        {
+            used.Claim(partner);
+        }
+        if (role == "committed")
+        {
+            StarSystem other = ai.Queries.EnemySystems(game).First(s => s != target);
+            ai.Swarm.AddSwarmGroup(other, (StarSystem)partner.Container!, partner);
+        }
+        Plan(game, ai, used);
+        Assert.DoesNotContain(Moves(ai, partner), c => c.ArgRef == lead.Container || c.ArgRef == target);
+        Assert.Equal(defenders == 0 ? 1 : 0, Moves(ai, lead).Count(c => c.ArgRef == target));
+    }
+
     static List<Command> Moves(OpenSWRController ai, Fleet fleet) =>
         [.. ai.Recorded().IssueTrace!.Where(t => t.Result.Success && t.Command.Type == CommandType.Move
             && t.Command.Targets.Any(x => x.Target == fleet)).Select(t => t.Command)];

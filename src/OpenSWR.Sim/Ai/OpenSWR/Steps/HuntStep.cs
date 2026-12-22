@@ -155,7 +155,7 @@ internal sealed class HuntStep(OpenSWRController ai) : IAiPersisted
     /// fleets carrying Luke or Mon Mothma out of the strikes.
     /// </summary>
     bool Takes(Fleet fleet) => ai.IsEmpire
-        || (ai.Board.Groups.All(g => g.Fleet != fleet.Ref) && !ai.Blockades.FleetRefs.Contains(fleet.Ref)
+        || (!ai.Board.Assigned(fleet) && !ai.Blockades.FleetRefs.Contains(fleet.Ref)
             && !BlockadeStep.CarriesLeader(fleet));
 
     /// <summary>
