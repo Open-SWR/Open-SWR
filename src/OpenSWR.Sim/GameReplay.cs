@@ -160,7 +160,8 @@ public sealed class GameReplay
         LogHeader h = Header;
         GameState game =
             NewGame.Create(new GameSettings(h.PlayerSide, h.GalaxySize, h.Difficulty, h.VictoryFlag, h.Seed,
-            h.HeadToHead, h.Opponent), definitions);
+                h.HeadToHead, h.Opponent, h.NoNaturalDisasters, h.NoResourceDepletion, h.NoResourceDiscoveries,
+                h.NoBountyHunters, h.NoRandomPrisonerEscapes), definitions);
         foreach (LogController c in h.Controllers)
         {
             game.Sides[c.Side].Speed = c.Speed;

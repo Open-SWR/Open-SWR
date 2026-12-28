@@ -175,6 +175,9 @@ public static partial class Systems
         const int RawMaterialLost = 1, EnergyLost = 2, RawMaterialFound = 3, EnergyFound = 4;
         switch (Missions.Table(game, "RESRCTB", game.Random.Percent(DrawSite.Resources)))
         {
+            case RawMaterialLost or EnergyLost when game.Settings.NoResourceDepletion:
+            case RawMaterialFound or EnergyFound when game.Settings.NoResourceDiscoveries:
+                return;
             case RawMaterialLost when mine && r > g.RawMaterialsMin:
                 r--;
                 break;
@@ -211,7 +214,7 @@ public static partial class Systems
     /// </summary>
     internal static void DisasterEvent(GameState game)
     {
-        if (Pick(game, DrawSite.SystemEventA) is not { } s)
+        if (game.Settings.NoNaturalDisasters || Pick(game, DrawSite.SystemEventA) is not { } s)
         {
             return;
         }

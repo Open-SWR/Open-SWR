@@ -51,6 +51,18 @@ public class StoryTests(ITestOutputHelper output)
         Assert.False(luke.OnMission);
     }
 
+    /// <summary>Disabling bounty hunters skips the attack roll and the mission.</summary>
+    [GameFact]
+    public void BountyHuntersOff()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196,
+            NoBountyHunters: true), Definitions);
+        long draws = game.Random.Draws;
+        Story.BountyTimer(game);
+        Assert.Equal(draws, game.Random.Draws);
+        Assert.DoesNotContain(game.Missions, m => m.Type == Refs.BountyMission);
+    }
+
     /// <summary>
     /// The bounty timer: a hunter in Jabba's Palace starts a Bounty mission. A failed evasion captures Han (TaskStatus
     /// 3, no escape). Bounty members return to the palace. Han held there sets HanCapturedAtPalace (bounty timer off),

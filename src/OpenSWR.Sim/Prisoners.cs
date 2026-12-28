@@ -710,7 +710,8 @@ public static class Prisoners
     /// </summary>
     internal static void EscapeCheck(GameState game, Character c)
     {
-        if (!game.Random.Chance(EscapeChance(game, EscapeKey(game, c)), DrawSite.Escape))
+        if (game.Settings.NoRandomPrisonerEscapes
+            || !game.Random.Chance(EscapeChance(game, EscapeKey(game, c)), DrawSite.Escape))
         {
             return;
         }

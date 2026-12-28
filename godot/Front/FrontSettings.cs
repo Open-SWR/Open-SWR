@@ -3,6 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
+internal enum CampaignEvent
+{
+    NaturalDisasters,
+    ResourceDepletion,
+    ResourceDiscoveries,
+    BountyHunters,
+    RandomPrisonerEscapes
+}
+
 /// <summary>Tactical display options (the original's registry DisplayOpts), each switched on or off.</summary>
 public enum DisplayOption
 {
@@ -57,6 +66,29 @@ public static class FrontSettings
     public static bool Fullscreen { get; set; }
     /// <summary>The computer opponent of new games (launcher option): the original AI by default.</summary>
     public static OpenSWR.Sim.ComputerOpponent Opponent { get; set; }
+    static Dictionary<CampaignEvent, bool> _events = Enum.GetValues<CampaignEvent>().ToDictionary(e => e,
+        _ => true);
+
+    internal static bool EventEnabled(CampaignEvent option) => _events[option];
+
+    internal static bool SaveEvents(Dictionary<CampaignEvent, bool> choices)
+    {
+        if (GameFiles.LoadSettings() is not { } cfg)
+        {
+            return false;
+        }
+        foreach ((CampaignEvent option, bool enabled) in choices)
+        {
+            cfg.SetValue("options", option.ToString().ToSnakeCase(), enabled);
+        }
+        if (!SaveAtomically(cfg, GameFiles.SettingsPath))
+        {
+            return false;
+        }
+        _events = choices;
+        return true;
+    }
+
     /// <summary>
     /// The OpenSWR AI's chat lines to the player (launcher option; a preference, not game state): on by default.
     /// </summary>
@@ -87,6 +119,11 @@ public static class FrontSettings
         Opponent = (int)cfg.GetValue("options", "computer_opponent", 0) == 1 ? OpenSWR.Sim.ComputerOpponent.OpenSWR
             : OpenSWR.Sim.ComputerOpponent.Original;
         ComputerChat = (bool)cfg.GetValue("options", "computer_chat", true);
+        foreach (CampaignEvent option in Enum.GetValues<CampaignEvent>())
+        {
+            Variant value = cfg.GetValue("options", option.ToString().ToSnakeCase(), true);
+            _events[option] = value.VariantType != Variant.Type.Bool || value.AsBool();
+        }
         HumanActionLog = (bool)cfg.GetValue("options", "human_action_log", false);
         Apply();
     }
@@ -125,22 +162,24 @@ public static class FrontSettings
     /// Writes <paramref name="cfg"/> to a temporary file first and then replaces <paramref name="file"/> with it, so a
     /// crash or a full disk mid-write keeps the old file whole. A failure is a warning.
     /// </summary>
-    public static void SaveAtomically(ConfigFile cfg, string file)
+    public static bool SaveAtomically(ConfigFile cfg, string file)
     {
         string tmp = file + ".tmp";
         Error error = cfg.Save(tmp);
         if (error != Error.Ok)
         {
             GD.PushWarning($"{file} not saved: {error}");
-            return;
+            return false;
         }
         try
         {
             System.IO.File.Move(ProjectSettings.GlobalizePath(tmp), ProjectSettings.GlobalizePath(file), true);
+            return true;
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"{file} not saved: {ex.Message}");
+            return false;
         }
     }
 

@@ -166,6 +166,16 @@ public static partial class SaveGame
         public bool HeadToHead { get; set; }
         /// <summary>The computer opponent choice.</summary>
         public ComputerOpponent Opponent { get; set; }
+        /// <summary>Omitted in standard games and older saves.</summary>
+        public bool NoNaturalDisasters { get; set; }
+        /// <summary>Suppress ordinary resource losses.</summary>
+        public bool NoResourceDepletion { get; set; }
+        /// <summary>Suppress new resource discoveries.</summary>
+        public bool NoResourceDiscoveries { get; set; }
+        /// <summary>Suppress bounty hunter attacks.</summary>
+        public bool NoBountyHunters { get; set; }
+        /// <summary>Suppress timed escapes and escapes during uprisings.</summary>
+        public bool NoRandomPrisonerEscapes { get; set; }
     }
 
     sealed class SideDto

@@ -191,6 +191,28 @@ public class UprisingTests
         Assert.Equal(clone.State, game.Random.State);
     }
 
+    /// <summary>Both escape incidents are suppressed independently of troop losses.</summary>
+    [GameTheory]
+    [InlineData(11)]
+    [InlineData(30)]
+    public void NoRandomPrisonerEscapes(int key)
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196,
+            NoRandomPrisonerEscapes: true), Definitions);
+        StarSystem s = game.Known.Coruscant!;
+        List<Character> prisoners = Characters(s, Owner.Empire);
+        Assert.NotEmpty(prisoners);
+        foreach (Character c in prisoners)
+        {
+            (c.State, c.Captured) = (PrisonerState.Captured, true);
+        }
+        List<GameObject> troops = Troops(s, Owner.Empire);
+        AimKey(game, s, key);
+        Systems.Incident(game, s);
+        Assert.All(prisoners, c => Assert.True(c.Captured));
+        Assert.Contains(troops, t => t.Destroyed);
+    }
+
     /// <summary>
     /// Key 11: u1 = 2, u2 = 4. c = captured count, k = roll(c - 1). The cursor passes k captured characters and picks
     /// the one under it, captured or not (k = 0: the first character, here a free one).

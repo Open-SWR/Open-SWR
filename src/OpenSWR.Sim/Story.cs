@@ -422,7 +422,7 @@ public static class Story
     /// </summary>
     internal static void BountyTimer(GameState game)
     {
-        if (!game.Random.Chance(game.Rules.BountyHuntersChance, DrawSite.BountyHunters))
+        if (game.Settings.NoBountyHunters || !game.Random.Chance(game.Rules.BountyHuntersChance, DrawSite.BountyHunters))
         {
             return;
         }

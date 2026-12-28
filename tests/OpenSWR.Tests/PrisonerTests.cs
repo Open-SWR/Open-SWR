@@ -306,6 +306,26 @@ public class PrisonerTests
             new[] { -50, -49, -11, 10, 16, 50, 200 }.Select(k => Prisoners.EscapeChance(game, k)));
     }
 
+    /// <summary>Disabling escape rolls leaves explicit releases available.</summary>
+    [GameFact]
+    public void RandomEscapesOff()
+    {
+        GameState game = NewGame.Create(new GameSettings(Owner.Empire, 1, 0, 0, 532947196,
+            NoRandomPrisonerEscapes: true), Definitions);
+        Character c = Major(game, Owner.Alliance);
+        game.Known.Coruscant!.Add(c);
+        Prisoners.Capture(game, c, null);
+        game.Clock.Flush(game);
+        List<(string Site, int N, int Result)> draws = Trace(game);
+        Prisoners.EscapeTimer(game, c);
+        game.Clock.Flush(game);
+        Assert.DoesNotContain(draws, d => d.Site == DrawSite.Escape);
+        Assert.True(c.Captured);
+        Assert.False(c.EscapeRequest);
+        Prisoners.Release(game, c);
+        Assert.False(c.Captured);
+    }
+
     /// <summary>
     /// A successful check sets EscapeRequest. The gate needs not OnMission and is rerun when OnMission clears.
     /// </summary>
