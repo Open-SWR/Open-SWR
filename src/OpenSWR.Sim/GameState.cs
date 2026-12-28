@@ -66,10 +66,11 @@ public enum ComputerOpponent
     OpenSWR
 }
 
-/// <summary>New-game options. <see cref="Opponent"/> is an openswr option, not in the original.</summary>
+/// <summary>New-game options, including the OpenSWR opponent and optional campaign rules.</summary>
 public sealed record GameSettings(Owner PlayerSide, int GalaxySize, int Difficulty, int VictoryFlag, int Seed,
-bool HeadToHead = false,
-    ComputerOpponent Opponent = ComputerOpponent.Original)
+    bool HeadToHead = false, ComputerOpponent Opponent = ComputerOpponent.Original, bool NoNaturalDisasters = false,
+    bool NoResourceDepletion = false, bool NoResourceDiscoveries = false, bool NoBountyHunters = false,
+    bool NoRandomPrisonerEscapes = false)
 {
     /// <summary>TB settings column: 1 + 3*(side - 1) + difficulty; head to head = 7.</summary>
     public int Column => HeadToHead ? 7 : 1 + 3 * ((int)PlayerSide - 1) + Difficulty;

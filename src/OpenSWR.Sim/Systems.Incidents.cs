@@ -97,6 +97,11 @@ public static partial class Systems
     {
         // The incident kinds, the UPRIS1TB / UPRIS2TB table values.
         const int FacilityLost = 1, TroopLost = 2, CharacterInjured = 3, PrisonerEscapes = 4, AllPrisonersEscape = 5;
+        if (game.Settings.NoRandomPrisonerEscapes && value is PrisonerEscapes or AllPrisonersEscape)
+        {
+            return;
+        }
+
         bool Own(GameObject x, uint lo, uint hi) => x.Usable && x.Owner == o && Family.Of(x.Type) >= lo
             && Family.Of(x.Type) < hi;
         var characters = s.Contents.OfType<Character>()

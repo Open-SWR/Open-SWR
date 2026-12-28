@@ -106,7 +106,8 @@ public static partial class SaveGame
     {
         SettingsDto st = d.Settings;
         var game = new GameState(new GameSettings(st.PlayerSide, st.GalaxySize, st.Difficulty, st.VictoryFlag, st.Seed,
-            st.HeadToHead, st.Opponent), defs);
+            st.HeadToHead, st.Opponent, st.NoNaturalDisasters, st.NoResourceDepletion, st.NoResourceDiscoveries,
+            st.NoBountyHunters, st.NoRandomPrisonerEscapes), defs);
         foreach (uint i in d.Sectors)
         {
             game.Sectors.Add(new Sector(defs.Sectors.First(r => r.Common.Index == i)));

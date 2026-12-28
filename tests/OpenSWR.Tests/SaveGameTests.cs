@@ -10,6 +10,42 @@ public class SaveGameTests
     static GameDefinitions? _definitions;
     static GameDefinitions Definitions => _definitions ??= GameDefinitions.Load(GameDir.Path);
 
+    /// <summary>Event rules stay independent across saves and replay setup.</summary>
+    [GameTheory]
+    [InlineData(true, false, false, false, false)]
+    [InlineData(false, true, false, true, false)]
+    [InlineData(false, false, true, false, true)]
+    [InlineData(true, true, true, true, true)]
+    public void EventRulesRoundTrip(bool disasters, bool depletion, bool discoveries, bool bounty, bool escapes)
+    {
+        var settings = new GameSettings(Owner.Alliance, 1, 0, 0, 532947196,
+            NoNaturalDisasters: disasters, NoResourceDepletion: depletion, NoResourceDiscoveries: discoveries,
+            NoBountyHunters: bounty, NoRandomPrisonerEscapes: escapes);
+        GameState game = NewGame.Create(settings, Definitions);
+        var log = new StringWriter();
+        GameLog.Attach(game, log).Dispose();
+        Assert.Equal(settings, GameReplay.Read(new StringReader(log.ToString())).Create(Definitions).Settings);
+
+        byte[] save = Save(game);
+        GameState loaded = SaveGame.Load(new MemoryStream(save), Definitions);
+        Assert.Equal(settings, loaded.Settings);
+        Assert.Equal(save, Save(loaded));
+        loaded.ResourceTrace = [];
+        for (int i = 0; i < 500; i++)
+        {
+            Systems.ResourceEvent(loaded);
+        }
+        Assert.Equal(!depletion, loaded.ResourceTrace.Any(r => r.RawNew < r.RawOld || r.EnergyNew < r.EnergyOld));
+        Assert.Equal(!discoveries, loaded.ResourceTrace.Any(r => r.RawNew > r.RawOld || r.EnergyNew > r.EnergyOld));
+
+        loaded.ResourceTrace.Clear();
+        for (int i = 0; i < 50 && loaded.ResourceTrace.Count == 0; i++)
+        {
+            Systems.DisasterEvent(loaded);
+        }
+        Assert.Equal(!disasters, loaded.ResourceTrace.Any(r => r.Disaster));
+    }
+
     /// <summary>
     /// Save gives load gives save gives the same bytes (40 days of a fresh game with no orders: pending timers, views).
     /// </summary>

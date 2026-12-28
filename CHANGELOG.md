@@ -2,6 +2,13 @@
 
 All changes between release tags. Newest first.
 
+## v0.3.0 (2026-12-28)
+
+- The new bridge launcher includes a Game Rules panel. Natural disasters, resource depletion, resource discoveries, bounty hunters and random prisoner escapes can each be turned off.
+- All five events start enabled. The launcher remembers your choices for future games. Saves and replays retain the rules chosen for each campaign.
+- The OpenSWR opponent improves target selection, scouting and coordinated fleet attacks.
+- Player action logging is optional. Settings are saved atomically, and the game handles damaged resources and mod errors more reliably.
+
 ## v0.2.2 (2026-12-15)
 
 Bug fixes:

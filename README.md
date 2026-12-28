@@ -34,11 +34,13 @@ On first start the launcher asks for the game folder (the folder that contains `
 
 ### Settings
 
-Settings live in `settings.cfg` in Godot's user folder (on Windows `%APPDATA%\Godot\app_userdata\openreb\settings.cfg`; use forward slashes in paths):
+Settings live in `settings.cfg` in Godot's user folder (on Windows `%APPDATA%\Godot\app_userdata\openswr\settings.cfg`). Use forward slashes in paths.
 
 - `[game] dir`: the game folder.
 - `[mods] dir`: the mods folder (default `user://mods`, or env `OPENSWR_MODS_DIR`).
 - `[options] computer_opponent`: `0` for the original AI (default), `1` for the OpenSWR AI.
+- In the launcher, open **Game Rules**, choose which events to keep and click **Apply**. All five start on. The launcher remembers your choices for future campaigns. Saves and replays keep their campaign's rules.
+- The five `[options]` keys are `natural_disasters`, `resource_depletion`, `resource_discoveries`, `bounty_hunters` and `random_prisoner_escapes`. Disabling depletion still allows disaster damage. Disabling random escapes prevents timed and uprising escapes while leaving rescues and releases available.
 
 ### Saves and game logs
 

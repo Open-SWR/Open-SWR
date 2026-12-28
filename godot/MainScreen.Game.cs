@@ -251,6 +251,14 @@ public partial class MainScreen
             ? ComputerOpponent.OpenSWR : FrontSettings.Opponent;
         settings ??= new GameSettings(_side == 0 ? SimOwner.Alliance : SimOwner.Empire, _galaxySize, Difficulty: 1,
             VictoryFlag: 0, fixedSeed > 0 ? fixedSeed : (int)GD.RandRange(1, 2147483646), Opponent: opponent);
+        settings = settings with
+        {
+            NoNaturalDisasters = !FrontSettings.EventEnabled(CampaignEvent.NaturalDisasters),
+            NoResourceDepletion = !FrontSettings.EventEnabled(CampaignEvent.ResourceDepletion),
+            NoResourceDiscoveries = !FrontSettings.EventEnabled(CampaignEvent.ResourceDiscoveries),
+            NoBountyHunters = !FrontSettings.EventEnabled(CampaignEvent.BountyHunters),
+            NoRandomPrisonerEscapes = !FrontSettings.EventEnabled(CampaignEvent.RandomPrisonerEscapes)
+        };
         SimOwner side = settings.PlayerSide;
         int seed = settings.Seed;
         _galaxySize = settings.GalaxySize;

@@ -46,6 +46,16 @@ public sealed class LogHeader
     public bool HeadToHead { get; set; }
     /// <summary>Computer opponent kind.</summary>
     public ComputerOpponent Opponent { get; set; }
+    /// <summary>Whether this campaign suppresses natural disasters.</summary>
+    public bool NoNaturalDisasters { get; set; }
+    /// <summary>Whether ordinary resource losses are disabled.</summary>
+    public bool NoResourceDepletion { get; set; }
+    /// <summary>Whether resource discoveries are disabled.</summary>
+    public bool NoResourceDiscoveries { get; set; }
+    /// <summary>Whether bounty hunter attacks are disabled.</summary>
+    public bool NoBountyHunters { get; set; }
+    /// <summary>Whether random prisoner escapes are disabled.</summary>
+    public bool NoRandomPrisonerEscapes { get; set; }
     /// <summary>Clock day the log starts on.</summary>
     public int StartDay { get; set; }
     /// <summary>The game came from a save.</summary>
@@ -360,6 +370,11 @@ public sealed class GameLog : IDisposable
                 VictoryFlag = settings.VictoryFlag,
                 HeadToHead = settings.HeadToHead,
                 Opponent = settings.Opponent,
+                NoNaturalDisasters = settings.NoNaturalDisasters,
+                NoResourceDepletion = settings.NoResourceDepletion,
+                NoResourceDiscoveries = settings.NoResourceDiscoveries,
+                NoBountyHunters = settings.NoBountyHunters,
+                NoRandomPrisonerEscapes = settings.NoRandomPrisonerEscapes,
                 StartDay = game.Day,
                 Loaded = loaded,
                 AiRandomState = UiRandom.Shared.State,
